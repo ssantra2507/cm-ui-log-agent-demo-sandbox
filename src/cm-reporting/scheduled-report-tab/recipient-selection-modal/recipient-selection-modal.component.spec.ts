@@ -186,6 +186,32 @@ describe('RecipientSelectionModalComponent', () => {
       expect(formatted).toContain('23');
     });
 
+    it('should not include seconds in the formatted date', () => {
+      component.modalData = {
+        reportName: 'Test Report',
+        reportDate: new Date('2025-05-21T12:23:45'),
+        recipients: [],
+      };
+
+      const formatted = component.getFormattedDate();
+
+      // With seconds removed, the pattern is HH:MM AM/PM (single colon, no :SS)
+      expect(formatted).not.toContain(':45');
+      expect(formatted).toMatch(/\d{2}:\d{2}\s?[AP]M/i);
+    });
+
+    it('should strip the comma between date and time', () => {
+      component.modalData = {
+        reportName: 'Test Report',
+        reportDate: new Date('2025-05-21T12:23:00'),
+        recipients: [],
+      };
+
+      const formatted = component.getFormattedDate();
+
+      expect(formatted).not.toContain(',');
+    });
+
     it('should return empty string when reportDate is null', () => {
       component.modalData = {
         reportName: 'Test Report',
@@ -441,6 +467,64 @@ describe('RecipientSelectionModalComponent', () => {
       const paged = component.pagedRecipients;
       // All should be considered equal, order preserved from original
       expect(paged.length).toBe(3);
+    });
+  });
+
+  describe('Dynamic fields (title, description, submitLabel)', () => {
+    beforeEach(() => {
+      component.modalData = {
+        reportName: 'My Report',
+        reportDate: new Date('2026-07-24'),
+        recipients: [{ oid: '1', recipientName: 'Alice', selected: false }],
+      };
+      fixture.detectChanges();
+    });
+
+    it('should use default title when title is not provided', () => {
+      const el: HTMLElement = fixture.nativeElement;
+      const title = el.querySelector('.mainTitle');
+      expect(title?.textContent).toContain('Delete report instances for');
+      expect(title?.textContent).toContain('My Report');
+    });
+
+    it('should use custom title when title is provided', () => {
+      component.modalData = { ...component.modalData, title: 'Edit scheduled report for My Report' };
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('.mainTitle')?.textContent).toContain('Edit scheduled report for My Report');
+    });
+
+    it('should use default description when description is not provided', () => {
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('.description')?.textContent).toContain('Select the recipient(s) whose report instances you want to delete');
+    });
+
+    it('should use custom description when description is provided', () => {
+      component.modalData = { ...component.modalData, description: 'Select the recipient(s) whose report you want to edit.' };
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('.description')?.textContent).toContain('Select the recipient(s) whose report you want to edit.');
+    });
+
+    it('should show Delete button text when submitLabel is not provided', () => {
+      const el: HTMLElement = fixture.nativeElement;
+      const btn = el.querySelector('sympl-primary-button');
+      expect(btn?.getAttribute('text')).toBe('Delete');
+    });
+
+    it('should show custom button label when submitLabel is provided', () => {
+      component.modalData = { ...component.modalData, submitLabel: 'Edit' };
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      const btn = el.querySelector('sympl-primary-button');
+      expect(btn?.getAttribute('text')).toBe('Edit');
+    });
+
+    it('should not include This action cannot be undone in description when custom description is used', () => {
+      component.modalData = { ...component.modalData, description: 'Select the recipient(s) whose report you want to edit.' };
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.querySelector('.description')?.textContent).not.toContain('This action cannot be undone');
     });
   });
 });

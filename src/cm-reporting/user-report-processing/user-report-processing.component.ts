@@ -66,7 +66,7 @@ import { ScheduledReportsState } from 'src/cm-model/scheduled-reports';
 import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/schedule-report/schedule-report.component';
 import {
   StandardReportCompilePayload,
-  StandardReportTabComponent,
+  StandardReportTabComponent, StandardReportTabState,
 } from 'src/cm-reporting/standard-report-tab/standard-report-tab.component';
 import { StandardReportCompileRequest } from 'projects/cm-midas-api/model/standardReportCompileRequest';
 import {
@@ -163,6 +163,7 @@ interface ReportProcessingPillState {
   currentReportTypeInfo: UserReportDefn | null;
   currentReportDefinition: ReporTrackReport | null;
   scheduledReports?: ScheduledReportsState | null;
+  standardReportsState?: StandardReportTabState | null;
   activeTab?: string;
   scheduleSidebarOpen?: boolean;
   scheduleSnapshot?: SelectionCriteriaSnapshot | null;
@@ -319,8 +320,10 @@ export class UserReportProcessComponent
 
   @ViewChild('scheduledReportTab') scheduledReportTab?: ScheduledReportTabComponent;
   @ViewChild('userScheduleReport') userScheduleReport?: ScheduleReportComponent;
+  @ViewChild(StandardReportTabComponent) standardReportTab?: StandardReportTabComponent;
 
   private cachedScheduledReportsState: ScheduledReportsState | null = null;
+  private cachedStandardReportsState: StandardReportTabState | null = null;
 
   onScheduledReportsStateChanged(state: ScheduledReportsState): void {
     this.cachedScheduledReportsState = state;
@@ -586,6 +589,7 @@ export class UserReportProcessComponent
         currentReportTypeInfo: this.currentReportTypeInfo,
         currentReportDefinition: this.currentReportDefinition,
         scheduledReports: this.scheduledReportTab?.getStateForStorage() ?? this.cachedScheduledReportsState,
+        standardReportsState: this.standardReportTab?.getStateForStorage() ?? this.cachedStandardReportsState,
         activeTab: this.activeTab(),
         scheduleSidebarOpen: this.showScheduleSidebar(),
         scheduleSnapshot: this.userScheduleReport?.buildCriteriaSnapshot() ?? this.scheduleSnapshot(),
@@ -722,6 +726,13 @@ export class UserReportProcessComponent
       this.cachedScheduledReportsState = pillState.scheduledReports;
       setTimeout(() => {
         this.scheduledReportTab?.restoreState(pillState.scheduledReports);
+        this.cdRef.detectChanges();
+      }, 0);
+    }
+    if (pillState.standardReportsState) {
+      this.cachedStandardReportsState = pillState.standardReportsState;
+      setTimeout(() => {
+        this.standardReportTab?.restoreState(pillState.standardReportsState);
         this.cdRef.detectChanges();
       }, 0);
     }
@@ -1234,8 +1245,16 @@ export class UserReportProcessComponent
   }
 
   public loadHelpDocument(): void {
-    const help_Arg = this.activeTab() === 'Scheduled reports' ? 'Scheduled_reports' : 'User_Reports';
-    this.helpService.loadHelpDocument(help_Arg);
+    const tab = this.activeTab();
+    let helpArg: string;
+    if (tab === 'Scheduled reports') {
+      helpArg = 'Scheduled_reports';
+    } else if (tab === 'Standard reports') {
+      helpArg = this.standardReportTab?.helpTopic() ?? 'Standard_reports';
+    } else {
+      helpArg = 'User_Reports';
+    }
+    this.helpService.loadHelpDocument(helpArg);
   }
 
   public openScheduleSidebar(): void {

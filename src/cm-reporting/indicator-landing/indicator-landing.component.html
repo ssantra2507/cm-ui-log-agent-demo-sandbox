@@ -65,6 +65,7 @@
                     [disableAllFacilityCheck]="disableAllFacilityCheck"
                     [restrictionData]="restrictionData"
                     [submittedIPForm]="submittedIPForm"
+                    [isProfileReadOnly]="isProfileReadOnly"
                   >
                   </cm-app-profile-tab>
                 </sympl-tab>
@@ -77,7 +78,7 @@
                   <cm-app-manual-entry-tab
                     [theForm]="theForm.get('ManualEntryTab')"
                     [submitted]="submittedMEForm"
-                    [functionCode]="functionCode"
+                    functionCode="MIND"
                     [userOID]="userOID"
                     [lookupID]="lookupID"
                     [filterParameter]="filterParameter"
@@ -204,10 +205,10 @@
                 ></sympl-primary-button>
                 <sympl-tertiary-button
                   type="button"
-                  text="Cancel"
+                  text="Clear"
                   class="text-nowrap button-pad float-end"
                   [disabled]="reportDataTransferComponent?.isCompiling()"
-                  (click)="reportDataTransferComponent?.onCancel()"
+                  (click)="reportDataTransferComponent?.onClear()"
                 ></sympl-tertiary-button>
 
                 }

@@ -12,6 +12,7 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
@@ -19,19 +20,35 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
 import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
-import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import { BaseField, DictTerm, ReportChosenPatient, StdReport } from 'projects/cm-midas-api';
 import { ReportService, SubReportField } from 'src/cm-services/reporting/report.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/schedule-report/schedule-report.component';
+import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 
 export interface StandardReportCompilePayload {
   stdReport: StdReport;
   reportName: string;
   userReportName: string;
   output: 'gen' | 'pdf' | string;
+}
+
+export interface StandardReportTabState {
+  standardReportList: ISymplDropdownOption[];
+  selectedReport: string | null;
+  reportType: string | null;
+  subReportList: ISymplDropdownOption[];
+  selectedSubReport: string | null;
+  criteriaModel: Record<string, unknown>;
+  outputValue: string | null;
+  definitionLoaded: boolean;
+  selectionCriteriaFields: ExtendedFormlyFieldConfig[];
+  rawStdReport: StdReport | null;
+  scheduleSidebarOpen: boolean;
+  scheduleReportDefinition: StdReport | null;
+  scheduleComponentState: ScheduleReportState | null;
 }
 
 @Component({
@@ -62,8 +79,6 @@ export class StandardReportTabComponent implements OnInit {
   readonly compile = output<StandardReportCompilePayload>();
   readonly schedule = output<void>();
 
-  readonly emptyReportDefinition: ReporTrackReport = { Parameters: [] };
-
   /** Raw StdReport payload from the last getStandardReportDefinition / getSubReportDefinitionRaw
    *  call. Used to rebuild the compile payload with user-entered field values. */
   private rawStdReport: StdReport | null = null;
@@ -73,6 +88,21 @@ export class StandardReportTabComponent implements OnInit {
   reportType = signal<string | null>(null);
   subReportList = signal<ISymplDropdownOption[]>([]);
   selectedSubReport = signal<string | null>(null);
+  private helpReportName = signal<string | null>(null);
+  private helpSubReportName = signal<string | null>(null);
+  private formatHelpTopic(name: string): string {
+    return name
+      .replace(/\s*([^a-zA-Z0-9\s])\s*/g, '$1')
+      .replace(/\s+/g, '_');
+  }
+  /** Help topic for the current selection — read by parent to route help. */
+  readonly helpTopic = computed<string>(() => {
+    const sub = this.helpSubReportName();
+    if (sub) return `${this.formatHelpTopic(sub)}_Sub-report`;
+    const rpt = this.helpReportName();
+    if (rpt) return this.formatHelpTopic(rpt);
+    return 'Standard_reports';
+  });
   selectionCriteriaFields = signal<ExtendedFormlyFieldConfig[]>([]);
   criteriaModel: Record<string, unknown> = {};
   isLoading = signal<boolean>(false);
@@ -81,12 +111,16 @@ export class StandardReportTabComponent implements OnInit {
   definitionLoaded = signal<boolean>(false);
   formKey = signal<number>(0);
   showScheduleSidebar = signal<boolean>(false);
+  scheduleReportDefinition = signal<StdReport | null>(null);
+  scheduleRestoredState: ScheduleReportState | null = null;
   selectedReportName = computed(() => {
     const key = this.selectedReport();
     if (!key) return '';
     return this.standardReportList().find((r) => r.key === key)?.text ?? '';
   });
+  private scheduleReportRef = viewChild<ScheduleReportComponent>('stdScheduleReport');
   private sidebarWasOpen = false;
+  private savedComponentState: ScheduleReportState | null = null;
 
   constructor() {
     effect(() => {
@@ -94,11 +128,14 @@ export class StandardReportTabComponent implements OnInit {
       const sidebarOpen = untracked(() => this.showScheduleSidebar());
       if (!isActive && sidebarOpen) {
         this.sidebarWasOpen = true;
+        this.savedComponentState = untracked(() => this.scheduleReportRef()?.getStateForStorage() ?? null);
         this.showScheduleSidebar.set(false);
         document.body.classList.remove('timeline-sidebar-open');
         this.sidebarService.setScheduleSidebarStatus(false);
       } else if (isActive && this.sidebarWasOpen) {
         this.sidebarWasOpen = false;
+        this.scheduleRestoredState = this.savedComponentState;
+        this.savedComponentState = null;
         this.showScheduleSidebar.set(true);
         document.body.classList.add('timeline-sidebar-open');
         this.sidebarService.setScheduleSidebarStatus(true);
@@ -140,10 +177,15 @@ export class StandardReportTabComponent implements OnInit {
   }
 
   onReportSelect(key: string): void {
+    if (this.showScheduleSidebar()) {
+      this.closeScheduleSidebar();
+    }
     this.selectedReport.set(key);
     this.reportType.set(null);
     this.subReportList.set([]);
     this.selectedSubReport.set(null);
+    this.helpReportName.set(null);
+    this.helpSubReportName.set(null);
     this.selectionCriteriaFields.set([]);
     this.criteriaModel = {};
     this.definitionLoaded.set(false);
@@ -156,6 +198,8 @@ export class StandardReportTabComponent implements OnInit {
 
   onSubReportSelect(key: string): void {
     this.selectedSubReport.set(key);
+    const subName = this.subReportList().find((s) => s.key === key)?.text ?? null;
+    this.helpSubReportName.set(subName);
     this.selectionCriteriaFields.set([]);
     this.criteriaModel = {};
     this.definitionLoaded.set(false);
@@ -172,10 +216,15 @@ export class StandardReportTabComponent implements OnInit {
   }
 
   onClear(): void {
+    if (this.showScheduleSidebar()) {
+      this.closeScheduleSidebar();
+    }
     this.selectedReport.set(null);
     this.reportType.set(null);
     this.subReportList.set([]);
     this.selectedSubReport.set(null);
+    this.helpReportName.set(null);
+    this.helpSubReportName.set(null);
     this.selectionCriteriaFields.set([]);
     this.criteriaModel = {};
     this.definitionLoaded.set(false);
@@ -187,6 +236,7 @@ export class StandardReportTabComponent implements OnInit {
 
   onCompile(): void {
     this.compileAttempted.set(true);
+    this.criteriaForm.markAllAsTouched();
     if (!this.selectedReport() || !this.definitionLoaded()) return;
 
     const outputVal = this.criteriaForm.get('output')?.value as string | null;
@@ -340,19 +390,77 @@ export class StandardReportTabComponent implements OnInit {
 
   onSchedule(): void {
     this.compileAttempted.set(true);
+    this.criteriaForm.markAllAsTouched();
     if (!this.selectedReport() || !this.definitionLoaded()) return;
-    if (this.subReportList().length > 0 && !this.selectedSubReport()) return;
-    if (!this.criteriaForm.get('output')?.value) return;
+
+    const outputVal = this.criteriaForm.get('output')?.value as string | null;
+    if (!outputVal) return;
+
+    if (!this.validateMandatoryFields()) return;
+
+    const payload = this.buildCompilePayload(outputVal);
+    if (!payload) return;
+
+    this.scheduleReportDefinition.set(payload.stdReport);
     this.showScheduleSidebar.set(true);
     document.body.classList.add('timeline-sidebar-open');
     this.sidebarService.setScheduleSidebarStatus(true);
     this.schedule.emit();
+    this.cdr.markForCheck();
   }
 
   closeScheduleSidebar(): void {
     this.showScheduleSidebar.set(false);
+    this.scheduleReportDefinition.set(null);
+    this.scheduleRestoredState = null;
+    this.savedComponentState = null;
     document.body.classList.remove('timeline-sidebar-open');
     this.sidebarService.setScheduleSidebarStatus(false);
+  }
+
+  getStateForStorage(): StandardReportTabState {
+    return {
+      standardReportList: this.standardReportList(),
+      selectedReport: this.selectedReport(),
+      reportType: this.reportType(),
+      subReportList: this.subReportList(),
+      selectedSubReport: this.selectedSubReport(),
+      criteriaModel: { ...this.criteriaModel },
+      outputValue: this.criteriaForm.get('output')?.value ?? null,
+      definitionLoaded: this.definitionLoaded(),
+      selectionCriteriaFields: this.selectionCriteriaFields(),
+      rawStdReport: this.rawStdReport,
+      scheduleSidebarOpen: this.showScheduleSidebar(),
+      scheduleReportDefinition: this.scheduleReportDefinition(),
+      scheduleComponentState: this.scheduleReportRef()?.getStateForStorage() ?? this.savedComponentState,
+    };
+  }
+
+  restoreState(state: StandardReportTabState | null | undefined): void {
+    if (!state) return;
+
+    this.standardReportList.set(state.standardReportList);
+    this.selectedReport.set(state.selectedReport);
+    this.reportType.set(state.reportType);
+    this.subReportList.set(state.subReportList);
+    this.selectedSubReport.set(state.selectedSubReport);
+    this.criteriaModel = { ...state.criteriaModel };
+    this.selectionCriteriaFields.set(state.selectionCriteriaFields);
+    this.rawStdReport = state.rawStdReport ?? null;
+    this.definitionLoaded.set(state.definitionLoaded);
+    this.formKey.update(k => k + 1);
+
+    this.criteriaForm = this.fb.group({ output: [state.outputValue ?? null] });
+
+    if (state.scheduleSidebarOpen) {
+      this.scheduleReportDefinition.set(state.scheduleReportDefinition);
+      this.scheduleRestoredState = state.scheduleComponentState ?? null;
+      this.showScheduleSidebar.set(true);
+      document.body.classList.add('timeline-sidebar-open');
+      this.sidebarService.setScheduleSidebarStatus(true);
+    }
+
+    this.cdr.markForCheck();
   }
 
   /** Prefix fieldId so it's always a valid CSS selector (cm-dictionarymultr uses querySelector) */
@@ -362,7 +470,7 @@ export class StandardReportTabComponent implements OnInit {
 
   private buildFormlyFields(rows: SubReportField[][]): ExtendedFormlyFieldConfig[] {
     return rows.map((row) => ({
-      fieldGroupClassName: 'row g-3 mb-2 align-items-end',
+      fieldGroupClassName: 'row g-3 mb-2 align-items-start',
       fieldGroup: row.map((field) => this.toFormlyField(field)),
     }));
   }
@@ -374,6 +482,37 @@ export class StandardReportTabComponent implements OnInit {
 
   private inputField(config: ExtendedFormlyFieldConfig): FormlyFieldConfig {
     return config as FormlyFieldConfig;
+  }
+
+  private isFieldValueEmpty(key: string, fieldType: string): boolean {
+    const ctrl = this.criteriaForm.get(key);
+    const value = ctrl?.value;
+    if (value == null || value === '') return true;
+    if (fieldType === 'SelectMultipleFromLookup') {
+      if (Array.isArray(value)) {
+        const filled = value.filter((row: unknown) => this.unwrapMultiDictRow(row) !== null);
+        return filled.length === 0;
+      }
+      return true;
+    }
+    if (fieldType === 'SelectSingleFromLookup') {
+      if (typeof value === 'object' && value !== null) {
+        const term = value as { OID?: unknown; Name?: string; Code?: string };
+        return !Number(term.OID ?? 0) && !term.Name?.trim() && !term.Code?.trim();
+      }
+      return !value;
+    }
+    return false;
+  }
+
+  private requiredErrorTemplate(key: string, fieldType: string): ExtendedFormlyFieldConfig {
+    return {
+      template: '<div class="invalid-feedback d-block">Required</div>',
+      hide: true,
+      expressions: {
+        hide: () => !this.compileAttempted() || !this.isFieldValueEmpty(key, fieldType),
+      },
+    } as ExtendedFormlyFieldConfig;
   }
 
   private toFormlyField(field: SubReportField): ExtendedFormlyFieldConfig {
@@ -393,7 +532,8 @@ export class StandardReportTabComponent implements OnInit {
             this.inputField({
               key,
               type: 'cm-formly-date',
-              props: { label: field.label, required: field.mandatory },
+              props: { label: field.label, required: false },
+              expressions: field.mandatory ? { 'props.required': () => this.compileAttempted() } : undefined,
               data: {
                 fieldID: key,
                 fieldType: 'DateField',
@@ -414,7 +554,8 @@ export class StandardReportTabComponent implements OnInit {
             this.inputField({
               key,
               type: 'cm-formly-date',
-              props: { label: field.label, required: field.mandatory, dpConfig: { minMode: 'month' } },
+              props: { label: field.label, required: false, dpConfig: { minMode: 'month' } },
+              expressions: field.mandatory ? { 'props.required': () => this.compileAttempted() } : undefined,
               data: {
                 fieldID: key,
                 fieldType: 'DateField',
@@ -445,6 +586,7 @@ export class StandardReportTabComponent implements OnInit {
                 model: null,
               },
             }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'TimeField')] : []),
           ],
         };
 
@@ -466,6 +608,7 @@ export class StandardReportTabComponent implements OnInit {
                 model: null,
               },
             }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'TextSingle')] : []),
           ],
         };
 
@@ -509,6 +652,7 @@ export class StandardReportTabComponent implements OnInit {
                 model: null,
               },
             }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'Encounter')] : []),
           ],
         };
 
@@ -543,6 +687,7 @@ export class StandardReportTabComponent implements OnInit {
                 model: null,
               },
             }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'SelectSingleFromList')] : []),
           ],
         };
       }
@@ -555,7 +700,15 @@ export class StandardReportTabComponent implements OnInit {
             this.inputField({
               key,
               type: 'cm-formly-dictionary',
-              props: { label: field.label, required: field.mandatory, dictionary: field.dictionary, multiple: false },
+              props: {
+                label: field.label,
+                required: field.mandatory,
+                dictionary: field.dictionary,
+                multiple: false,
+                filter: field.filter ?? this.getDictFilter(field.dictionary) ?? undefined,
+                filterParameter: field.filterParameter ?? this.getDictFilterParameter(field.dictionary) ?? undefined,
+                dictUserOID: this.getDictNeedsUserOid(field.dictionary) || field.filterParameter ? this.userOid : undefined,
+              },
               data: {
                 fieldID: key,
                 fieldType: 'SelectSingleFromLookup',
@@ -565,6 +718,7 @@ export class StandardReportTabComponent implements OnInit {
                 model: null,
               },
             }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'SelectSingleFromLookup')] : []),
           ],
         };
 
@@ -580,9 +734,9 @@ export class StandardReportTabComponent implements OnInit {
                 label: field.label,
                 required: field.mandatory,
                 dictionary: field.dictionary,
-                filter: this.getDictFilter(field.dictionary) ?? undefined,
-                filterParameter: this.getDictFilterParameter(field.dictionary) ?? undefined,
-                dictUserOID: this.getDictNeedsUserOid(field.dictionary) ? this.userOid : undefined,
+                filter: field.filter ?? this.getDictFilter(field.dictionary) ?? undefined,
+                filterParameter: field.filterParameter ?? this.getDictFilterParameter(field.dictionary) ?? undefined,
+                dictUserOID: this.getDictNeedsUserOid(field.dictionary) || field.filterParameter ? this.userOid : undefined,
               },
               data: {
                 fieldID: key,
@@ -593,6 +747,7 @@ export class StandardReportTabComponent implements OnInit {
                 model: null,
               },
             }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'SelectMultipleFromLookup')] : []),
           ],
         };
 
@@ -626,6 +781,7 @@ export class StandardReportTabComponent implements OnInit {
         next: (def) => {
           this.reportType.set(def.reportType);
           this.isLoadingDefinition.set(false);
+          this.helpReportName.set(def.raw?.Name ?? null);
           if (!def.subReports.length) {
             // No sub-types: use the Fields already returned by this call
             this.selectedSubReport.set(reportOid);

@@ -28,6 +28,7 @@ import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
+import { StdReport } from 'projects/cm-midas-api/model/stdReport';
 import { ReporTrackDocument } from 'projects/cm-midas-api/model/reporTrackDocument';
 import { SchedReportParams } from 'projects/cm-midas-api/model/schedReportParams';
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
@@ -125,6 +126,7 @@ export class ScheduleReportComponent {
   public graphPayload = input<SmarTrackCompileGINDInput | null>(null);
   public profilePayload = input<SmarTrackCompileInput | null>(null);
   public reportDefinition = input<ReporTrackReport | null>(null);
+  public stdReportDefinition = input<StdReport | null>(null);
   public documentResponses = input<ReporTrackDocument[]>([]);
   public initialReportName = input<string>('');
   public reportType = input<string>('');
@@ -168,7 +170,7 @@ export class ScheduleReportComponent {
   // All "Between"/"NotBetween" date-range parameters for this report. Single reports expose
   // them on the top-level definition; groups have a null definition, so the params live on
   // each group item. Gather from both so date logic works for every report type.
-  private dateRangeParameters = computed<ReporTrackReportParameter[]>(() => {
+  public dateRangeParameters = computed<ReporTrackReportParameter[]>(() => {
     const excludedOperators = new Set(['IsEntered', 'IsNotEntered', 'IsLike', 'IsNotLike']);
     const isDateParam = (p: ReporTrackReportParameter) =>
       p.DataType === 'Date' && !!p.Operator && !excludedOperators.has(p.Operator);
@@ -197,9 +199,7 @@ export class ScheduleReportComponent {
   // report actually has date range parameters (datefieldcount > 0).
   public hasDateParameters = computed(() => this.dateRangeParameters().length > 0);
   // Back from settings is available whenever an earlier user-report step was shown.
-  public canGoBackFromSettings = computed(
-    () => !this.isUserReport() || this.hasSelectionCriteria() || this.hasDateParameters()
-  );
+  public canGoBackFromSettings = computed(() => !this.isUserReport() || this.hasSelectionCriteria());
   private readonly scheduleMessages = {
     graph: {
       button: 'Schedule graph',
@@ -260,17 +260,17 @@ export class ScheduleReportComponent {
         if (name && this.reportNameCtrl.value !== name) {
           this.reportNameCtrl.setValue(name);
         }
-        // User-report flow: criteria (if any) -> general date settings (only when the report
-        // has date params, per legacy) -> settings. Land on the first applicable step once
-        // the report data is available. Single reports expose a report definition; groups
+        // User-report flow: criteria (if any) -> settings (date settings now render inline on
+        // the settings screen instead of their own step). Land on the first applicable step
+        // once the report data is available. Single reports expose a report definition; groups
         // have a null definition (params live on the group items), so key off the group
         // report type instead, otherwise the redirect never fires and the view stays stuck
         // on the initial 'general' (Date settings) screen.
-        const dataReady = !!this.reportDefinition() || this.reportType() === 'ReporTrack Group';
+        const dataReady =
+          !!this.reportDefinition() || !!this.stdReportDefinition() || this.reportType() === 'ReporTrack Group';
         if (!this.entryRedirectDone && dataReady) {
           this.entryRedirectDone = true;
           if (this.hasSelectionCriteria()) this.currentView.set('criteria');
-          else if (this.hasDateParameters()) this.currentView.set('general');
           else this.currentView.set('settings');
         }
       }
@@ -298,10 +298,13 @@ export class ScheduleReportComponent {
       this.startTimeCtrl.setValue(d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }));
     }
 
-    this.setupRecurrence.set(!!data.recurrencePatternOID);
+    const occurrences = recurrence?.EndAfterOccurences ?? 0;
+    const isOneTime = occurrences === 0 || occurrences === 1;
+    this.recurrenceToggleDisabled.set(isOneTime);
+    this.setupRecurrence.set(!!data.recurrencePatternOID && !isOneTime);
     this.reportNameCtrl.setValue(data.userReportName || data.reportName || '');
 
-    if (recurrence && (recurrence.EndAfterOccurences ?? 0) > 1) {
+    if (recurrence && !isOneTime) {
       this.patchRecurrenceFromData(recurrence);
     }
 
@@ -474,8 +477,13 @@ export class ScheduleReportComponent {
   public settingsSubmitted = signal(false);
   public criteriaSubmitted = signal(false);
   public setupRecurrence = signal(false);
+  public recurrenceToggleDisabled = signal(false);
   public relativeToSelectedDate = signal(false);
   public monthlyRelative = signal(false);
+  // Keyed by paramKey/groupParamKey — one independent "Relative to selected date"/"Monthly"
+  // pair per date-settings card, mirroring dateSettingsMap/lastDaysMap.
+  public relativeToSelectedDateMap = signal<Record<string, boolean>>({});
+  public monthlyRelativeMap = signal<Record<string, boolean>>({});
   public recipients = signal<Recipient[]>([]);
 
   public recurrenceTab = signal<'daily' | 'weekly' | 'monthly' | 'yearly'>('weekly');
@@ -691,7 +699,14 @@ export class ScheduleReportComponent {
    * The weekly/end-by defaults only fill empty values; the Monthly/Yearly seed runs once
    * (guarded by recurrenceDefaultsSeeded) so a returning user's choices are preserved. */
   public onSetupRecurrenceChange(value: boolean): void {
+    // sympl-toggle's [value] binding re-fires (symplvalue) on programmatic writes too (its
+    // Stencil @Watch doesn't distinguish a user click from Angular pushing the bound value), so
+    // restoreState()'s setupRecurrence.set() echoes back here with the same value already set.
+    // A real user click always carries a value that differs from the current signal (the signal
+    // hasn't been updated yet), so that's a reliable, timing-independent way to detect the echo.
+    const isEcho = value === this.setupRecurrence();
     this.setupRecurrence.set(value);
+    if (isEcho) return;
     if (!value) {
       if (this.autoFilledStartDate) {
         this.startDateCtrl.setValue('');
@@ -745,9 +760,21 @@ export class ScheduleReportComponent {
     return this.monthlyWeekOptions[Math.min(occurrence, 5) - 1];
   }
 
-  public onRelativeToSelectedDateChange(value: boolean): void {
-    this.relativeToSelectedDate.set(value);
-    if (!value) this.monthlyRelative.set(false);
+  public getRelativeToSelectedDate(key: string): boolean {
+    return this.relativeToSelectedDateMap()[key] ?? false;
+  }
+
+  public getMonthlyRelative(key: string): boolean {
+    return this.monthlyRelativeMap()[key] ?? false;
+  }
+
+  public onRelativeToSelectedDateChange(key: string, value: boolean): void {
+    this.relativeToSelectedDateMap.update((m) => ({ ...m, [key]: value }));
+    if (!value) this.monthlyRelativeMap.update((m) => ({ ...m, [key]: false }));
+  }
+
+  public setMonthlyRelative(key: string, value: boolean): void {
+    this.monthlyRelativeMap.update((m) => ({ ...m, [key]: value }));
   }
 
   public onEndAfterChange(val: number): void {
@@ -814,11 +841,12 @@ export class ScheduleReportComponent {
     this.settingsSubmitted.set(false);
     this.criteriaSubmitted.set(false);
     this.setupRecurrence.set(false);
+    this.recurrenceToggleDisabled.set(false);
     this.recurrenceDefaultsSeeded = false;
     this.autoFilledStartDate = false;
     this.autoFilledStartTime = false;
-    this.relativeToSelectedDate.set(false);
-    this.monthlyRelative.set(false);
+    this.relativeToSelectedDateMap.set({});
+    this.monthlyRelativeMap.set({});
     this.recipients.set([]);
     this.recipientsHaveBeenSet.set(false);
     this.enteredDateRange.set(null);
@@ -859,8 +887,8 @@ export class ScheduleReportComponent {
       recipients: this.recipients(),
       recipientsInitialized: this.recipientsHaveBeenSet(),
       setupRecurrence: this.setupRecurrence(),
-      relativeToSelectedDate: this.relativeToSelectedDate(),
-      monthlyRelative: this.monthlyRelative(),
+      relativeToSelectedDateMap: this.relativeToSelectedDateMap(),
+      monthlyRelativeMap: this.monthlyRelativeMap(),
       recurrenceTab: this.recurrenceTab(),
       daily: this.daily(),
       weekly: this.weekly(),
@@ -878,11 +906,8 @@ export class ScheduleReportComponent {
 
   public restoreState(state: ScheduleReportState): void {
     if (!state) return;
-    if (state.reportName) {
-      this.isRestoringState = true;
-      this.reportNameCtrl.setValue(state.reportName);
-      this.isRestoringState = false;
-    }
+    this.isRestoringState = true;
+    if (state.reportName) this.reportNameCtrl.setValue(state.reportName);
     if (state.startDate) this.startDateCtrl.setValue(state.startDate);
     if (state.startTime) this.startTimeCtrl.setValue(state.startTime);
     this.dateSettings.set(state.dateSettings ?? 'keep');
@@ -896,8 +921,8 @@ export class ScheduleReportComponent {
     this.setupRecurrence.set(state.setupRecurrence ?? false);
     // Restored state already carries the user's patterns, so don't reseed defaults over them.
     this.recurrenceDefaultsSeeded = true;
-    this.relativeToSelectedDate.set(state.relativeToSelectedDate ?? false);
-    this.monthlyRelative.set(state.monthlyRelative ?? false);
+    this.relativeToSelectedDateMap.set(state.relativeToSelectedDateMap ?? {});
+    this.monthlyRelativeMap.set(state.monthlyRelativeMap ?? {});
     this.recurrenceTab.set(state.recurrenceTab ?? 'daily');
     if (state.daily) this.daily.set(state.daily);
     if (state.weekly) this.weekly.set(state.weekly);
@@ -906,11 +931,22 @@ export class ScheduleReportComponent {
     if (state.recurrenceEnd) this.recurrenceEnd.set(state.recurrenceEnd);
     if (state.recurrenceFieldMissingMap) this.recurrenceFieldMissingMap.set(state.recurrenceFieldMissingMap);
     if (state.endByDate) this.endByDateCtrl.setValue(state.endByDate);
-    this.currentView.set(state.currentView ?? 'general');
+    // 'general' is the graph/profile-only view — a user-report can never land there, so a
+    // restored 'general' (e.g. saved before the entry-redirect effect fired) must be corrected
+    // rather than trusted, or reopening the pill would show the wrong title/report-name field.
+    const restoredView = state.currentView ?? 'general';
+    this.currentView.set(
+      this.isUserReport() && restoredView === 'general'
+        ? this.hasSelectionCriteria()
+          ? 'criteria'
+          : 'settings'
+        : restoredView
+    );
     this.entryRedirectDone = true;
     this.generalSubmitted.set(state.generalSubmitted ?? false);
     this.settingsSubmitted.set(state.settingsSubmitted ?? false);
     this.criteriaSubmitted.set(state.criteriaSubmitted ?? false);
+    this.isRestoringState = false;
   }
 
   private hasMissingLastDays(): boolean {
@@ -1047,7 +1083,7 @@ export class ScheduleReportComponent {
     this.criteriaSubmitted.set(true);
     if (!this.selectionCriteriaRef()?.isValid()) return;
     this.captureEnteredDateRange();
-    this.currentView.set(this.hasDateParameters() ? 'general' : 'settings');
+    this.currentView.set('settings');
   }
 
   public buildCriteriaSnapshot(): SelectionCriteriaSnapshot | null {
@@ -1084,20 +1120,14 @@ export class ScheduleReportComponent {
 
   public onBack(): void {
     if (this.isUserReport()) {
-      // Settings -> date settings (if shown) else back to criteria.
-      if (this.hasDateParameters()) this.currentView.set('general');
-      else if (this.hasSelectionCriteria()) this.currentView.set('criteria');
+      // Settings -> back to criteria (date settings now render inline on the settings screen).
+      if (this.hasSelectionCriteria()) this.currentView.set('criteria');
       return;
     }
     this.currentView.set('general');
   }
 
   public isSaving = signal(false);
-
-  /** General Date settings -> selection criteria (user-report only). */
-  public onGeneralBack(): void {
-    this.currentView.set('criteria');
-  }
 
   public onDateSettingsChange(value: 'keep' | 'auto' | 'monthly'): void {
     this.dateSettings.set(value);
@@ -1489,7 +1519,8 @@ export class ScheduleReportComponent {
       !this.isSettingsFormValid() ||
       this.isSaving() ||
       this.hasMissingRecurrenceFields() ||
-      this.hasInvalidEndByDate()
+      this.hasInvalidEndByDate() ||
+      this.hasMissingLastDays()
     )
       return;
 
@@ -1623,6 +1654,12 @@ export class ScheduleReportComponent {
     }
 
     if (this.isUserReport()) {
+      if (this.scheduleType() === 'standard-report') {
+        base.reportName = this.stdReportDefinition()?.Name || this.initialReportName() || reportName;
+        base.userReportName = this.initialReportName() || base.reportName;
+        base.reportType = 'M';
+        return base;
+      }
       // ReporTrack report/document/group. Legacy Report_Schedule sends the Report_Type
       // enum name ("ReporTrack") as ReportType, NOT the descriptor "ReporTrack Document".
       // ReportName is the underlying report (group name for groups); the schedule keeps
@@ -1949,7 +1986,33 @@ export class ScheduleReportComponent {
       return forkJoin(calls).pipe(map(() => void 0)) as Observable<void>;
     }
 
-    // STANDARD REPORTRACK: Single API call
+    // STANDARD REPORT (Mumps/Text): Use StdReportStart API with StdReport payload
+    const stdDef = this.stdReportDefinition();
+    if (stdDef) {
+      return this.scheduleReportingService
+        .stdReportStart({ ...stdDef, Scheduled: '1', OutputDevice: undefined }, recurrenceOID)
+        .pipe(
+          map((response) => {
+            if (response?.MessageError && response.MessageError.trim() !== '') {
+              if (!this.setupRecurrence()) {
+                this.toastService.ErrorToast(
+                  `Error in SQL code: ${response.MessageError}\n\nReport processing canceled.`
+                );
+              } else {
+                this.toastService.ErrorToast(
+                  `${response.MessageError}\n\nScheduling of this report has been canceled.`
+                );
+              }
+            }
+          }),
+          catchError((err: unknown) => {
+            console.error('[Standard Report] StdReportStart failed:', err);
+            return of(void 0);
+          })
+        ) as Observable<void>;
+    }
+
+    // REPORTRACK: Single API call
     const reportPayload = this.buildReporTrackPayload();
     if (!reportPayload) return of(void 0);
     return this.scheduleReportingService.reporTrackReportStart(reportPayload, recurrenceOID).pipe(
@@ -1962,7 +2025,6 @@ export class ScheduleReportComponent {
             this.toastService.ErrorToast(`${response.MessageError}\n\nScheduling of this report has been canceled.`);
           }
         }
-        return of(void 0); // Continue even if fails
       }),
       catchError((err: unknown) => {
         console.error('[Standard Report] ReporTrackReportStart failed:', err);

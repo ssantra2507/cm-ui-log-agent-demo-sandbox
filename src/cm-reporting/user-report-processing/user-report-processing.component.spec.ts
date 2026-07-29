@@ -1,5 +1,5 @@
 /// <reference types="jasmine" />
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { UserReportProcessComponent } from './user-report-processing.component';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { Location } from '@angular/common';
@@ -108,6 +108,7 @@ const mockLockingService = {
 
 const mockParameterProcessor = {
   processParameters: jasmine.createSpy('processParameters').and.returnValue(of([])),
+  processQuestions: jasmine.createSpy('processQuestions').and.returnValue(of([])),
   isMultiTextParam: jasmine.createSpy('isMultiTextParam').and.returnValue(false),
   isLookupCandidate: jasmine.createSpy('isLookupCandidate').and.returnValue(false),
 };
@@ -207,6 +208,7 @@ describe('UserReportProcessComponent', () => {
       ReportType: 'ReporTrack Document',
     }));
     mockParameterProcessor.processParameters.and.returnValue(of([]));
+    mockParameterProcessor.processQuestions.and.returnValue(of([]));
     mockParameterProcessor.isMultiTextParam.and.returnValue(false);
     mockDocumentViewerService.getDocument.and.returnValue(of({ Report: { ReportStyle: 0, Parameters: [] }, Functions: [] }));
     mockDocumentViewerService.documentGroupGet.and.returnValue(of({ Items: [] }));
@@ -7918,13 +7920,37 @@ describe('UserReportProcessComponent', () => {
     });
   });
 
-  // ── loadHelpDocument - Scheduled reports branch ───────────────────────────
-  describe('loadHelpDocument - Scheduled reports tab', () => {
+  // ── loadHelpDocument - routes by active tab ───────────────────────────────
+  describe('loadHelpDocument - tab routing', () => {
     it('should call helpService.loadHelpDocument with "Scheduled_reports" when on Scheduled reports tab', () => {
       component.activeTab.set('Scheduled reports');
       mockHelpService.loadHelpDocument.calls.reset();
       component.loadHelpDocument();
       expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('Scheduled_reports');
+    });
+
+    it('should call helpService.loadHelpDocument with "Standard_reports" when on Standard reports tab and no report selected', () => {
+      component.activeTab.set('Standard reports');
+      component['standardReportTab'] = undefined;
+      mockHelpService.loadHelpDocument.calls.reset();
+      component.loadHelpDocument();
+      expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('Standard_reports');
+    });
+
+    it('should use the formatted report-level help topic when a report is selected', () => {
+      component.activeTab.set('Standard reports');
+      component['standardReportTab'] = { helpTopic: () => 'Access_Log-CM' } as any;
+      mockHelpService.loadHelpDocument.calls.reset();
+      component.loadHelpDocument();
+      expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('Access_Log-CM');
+    });
+
+    it('should use the formatted sub-report-level help topic with _Sub_report suffix when a sub-report is selected', () => {
+      component.activeTab.set('Standard reports');
+      component['standardReportTab'] = { helpTopic: () => 'User_Access_Log_Sub-Report_Sub_report' } as any;
+      mockHelpService.loadHelpDocument.calls.reset();
+      component.loadHelpDocument();
+      expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('User_Access_Log_Sub-Report_Sub_report');
     });
 
     it('should call helpService.loadHelpDocument with "User_Reports" when on User reports tab', () => {
@@ -8451,6 +8477,607 @@ describe('UserReportProcessComponent', () => {
       component.scheduleGroupDefinitions.set(defs);
       const stored: any = component['getDataToStore']();
       expect(stored.pillState.scheduleGroupDefinitions).toEqual(defs);
+    });
+  });
+
+  // ── getDataToStore - standardReportsState ─────────────────────────────────
+  describe('getDataToStore - standardReportsState', () => {
+    it('should include standardReportsState from standardReportTab when available', () => {
+      const mockState = {
+        standardReportList: [{ key: '508', text: 'ACCESS LOG' }],
+        selectedReport: '508',
+        reportType: 'Mumps',
+        subReportList: [],
+        selectedSubReport: '508',
+        criteriaModel: { f_1: 'val' },
+        outputValue: 'gen',
+        definitionLoaded: true,
+        selectionCriteriaFields: [],
+        rawStdReport: null,
+        scheduleSidebarOpen: false,
+        scheduleReportDefinition: null,
+        scheduleComponentState: null,
+      };
+      component['standardReportTab'] = { getStateForStorage: () => mockState } as any;
+      const stored: any = component['getDataToStore']();
+      expect(stored.pillState.standardReportsState).toEqual(mockState);
+    });
+
+    it('should fall back to cachedStandardReportsState when standardReportTab is undefined', () => {
+      const cached = {
+        standardReportList: [{ key: '510', text: 'BILLING' }],
+        selectedReport: '510',
+        reportType: 'Crystal',
+        subReportList: [],
+        selectedSubReport: null,
+        criteriaModel: {},
+        outputValue: null,
+        definitionLoaded: false,
+        selectionCriteriaFields: [],
+        rawStdReport: null,
+        scheduleSidebarOpen: false,
+        scheduleReportDefinition: null,
+        scheduleComponentState: null,
+      };
+      component['standardReportTab'] = undefined;
+      component['cachedStandardReportsState'] = cached as any;
+      const stored: any = component['getDataToStore']();
+      expect(stored.pillState.standardReportsState).toEqual(cached);
+    });
+
+    it('should return null standardReportsState when both tab and cache are unavailable', () => {
+      component['standardReportTab'] = undefined;
+      component['cachedStandardReportsState'] = null;
+      const stored: any = component['getDataToStore']();
+      expect(stored.pillState.standardReportsState).toBeNull();
+    });
+  });
+
+  // ── assignDataFromStorage - standardReportsState ──────────────────────────
+  describe('assignDataFromStorage - standardReportsState', () => {
+    const basePillState = {
+      formValues: {
+        report: '101',
+        reportType: 'ReporTrack Document',
+        output: 'gen',
+        delimiter: '',
+        customDelimiter: '',
+        recordSelection: false,
+        documentFunction: 'CMDL',
+      },
+      showDelimiterOptions: false,
+      showCustomDelimiter: false,
+      selectedEpisodes: [],
+      selectedPatients: [],
+      selectionCriteriaModel: {},
+      showSelectionCriteria: false,
+      multiTextEntries: {},
+      multiDictEntries: {},
+      functionList: [],
+      hasDocumentSelectionCriteria: false,
+      outputList: [],
+      groupItems: [],
+      groupFunctionCode: '',
+      groupHasFunction: false,
+      groupRecordSelection: false,
+      groupSelectedEpisodes: [],
+      currentParameters: [],
+      predefinedSelectionCriteria: [],
+      currentReportTypeInfo: null,
+      currentReportDefinition: null,
+    };
+
+    beforeEach(() => {
+      spyOn(component.cdRef, 'detectChanges');
+      spyOn(component, 'updateMyFooter');
+      component.reportList.set([{ key: '101', text: 'Test' }]);
+    });
+
+    it('should cache standardReportsState when present in pillState', () => {
+      const stdState = {
+        standardReportList: [{ key: '508', text: 'ACCESS LOG' }],
+        selectedReport: '508',
+        reportType: 'Mumps',
+        subReportList: [],
+        selectedSubReport: '508',
+        criteriaModel: { f_3: '01/01/2026' },
+        outputValue: 'pdf',
+        definitionLoaded: true,
+        selectionCriteriaFields: [],
+        rawStdReport: null,
+        scheduleSidebarOpen: false,
+        scheduleReportDefinition: null,
+        scheduleComponentState: null,
+      };
+      const pillState = { ...basePillState, standardReportsState: stdState };
+      component['assignDataFromStorage']({ pillState } as any);
+      expect(component['cachedStandardReportsState']).toEqual(stdState as any);
+    });
+
+    it('should call standardReportTab.restoreState in a setTimeout when standardReportsState is present', fakeAsync(() => {
+      const stdState = {
+        standardReportList: [{ key: '508', text: 'ACCESS LOG' }],
+        selectedReport: '508',
+        reportType: 'Mumps',
+        subReportList: [],
+        selectedSubReport: '508',
+        criteriaModel: {},
+        outputValue: 'gen',
+        definitionLoaded: true,
+        selectionCriteriaFields: [],
+        rawStdReport: null,
+        scheduleSidebarOpen: false,
+        scheduleReportDefinition: null,
+        scheduleComponentState: null,
+      };
+      const restoreSpy = jasmine.createSpy('restoreState');
+      component['standardReportTab'] = { restoreState: restoreSpy } as any;
+      const pillState = { ...basePillState, standardReportsState: stdState };
+      component['assignDataFromStorage']({ pillState } as any);
+
+      // restoreState should NOT have been called synchronously
+      expect(restoreSpy).not.toHaveBeenCalled();
+
+      // After the setTimeout fires, it should be called
+      tick(0);
+      expect(restoreSpy).toHaveBeenCalledWith(stdState);
+    }));
+
+    it('should call cdRef.detectChanges after restoring standard reports state', fakeAsync(() => {
+      const stdState = {
+        standardReportList: [],
+        selectedReport: null,
+        reportType: null,
+        subReportList: [],
+        selectedSubReport: null,
+        criteriaModel: {},
+        outputValue: null,
+        definitionLoaded: false,
+        selectionCriteriaFields: [],
+        rawStdReport: null,
+        scheduleSidebarOpen: false,
+        scheduleReportDefinition: null,
+        scheduleComponentState: null,
+      };
+      component['standardReportTab'] = { restoreState: jasmine.createSpy('restoreState') } as any;
+      const pillState = { ...basePillState, standardReportsState: stdState };
+      component['assignDataFromStorage']({ pillState } as any);
+      (component.cdRef.detectChanges as jasmine.Spy).calls.reset();
+
+      tick(0);
+      expect(component.cdRef.detectChanges).toHaveBeenCalled();
+    }));
+
+    it('should not call restoreState when standardReportTab is undefined', fakeAsync(() => {
+      const stdState = {
+        standardReportList: [],
+        selectedReport: null,
+        reportType: null,
+        subReportList: [],
+        selectedSubReport: null,
+        criteriaModel: {},
+        outputValue: null,
+        definitionLoaded: false,
+        selectionCriteriaFields: [],
+        rawStdReport: null,
+        scheduleSidebarOpen: false,
+        scheduleReportDefinition: null,
+        scheduleComponentState: null,
+      };
+      component['standardReportTab'] = undefined;
+      const pillState = { ...basePillState, standardReportsState: stdState };
+      component['assignDataFromStorage']({ pillState } as any);
+      tick(0);
+      // Should not throw; restoreState is never called on undefined
+      expect(component['cachedStandardReportsState']).toEqual(stdState as any);
+    }));
+
+    it('should NOT cache or restore when standardReportsState is absent from pillState', fakeAsync(() => {
+      component['cachedStandardReportsState'] = null;
+      const restoreSpy = jasmine.createSpy('restoreState');
+      component['standardReportTab'] = { restoreState: restoreSpy } as any;
+      const pillState = { ...basePillState }; // no standardReportsState
+      component['assignDataFromStorage']({ pillState } as any);
+      tick(0);
+      expect(component['cachedStandardReportsState']).toBeNull();
+      expect(restoreSpy).not.toHaveBeenCalled();
+    }));
+
+    it('should NOT cache or restore when standardReportsState is null', fakeAsync(() => {
+      component['cachedStandardReportsState'] = null;
+      const restoreSpy = jasmine.createSpy('restoreState');
+      component['standardReportTab'] = { restoreState: restoreSpy } as any;
+      const pillState = { ...basePillState, standardReportsState: null };
+      component['assignDataFromStorage']({ pillState } as any);
+      tick(0);
+      expect(component['cachedStandardReportsState']).toBeNull();
+      expect(restoreSpy).not.toHaveBeenCalled();
+    }));
+
+    it('should restore standardReportsState with schedule sidebar open', fakeAsync(() => {
+      const stdState = {
+        standardReportList: [{ key: '508', text: 'ACCESS LOG' }],
+        selectedReport: '508',
+        reportType: 'Mumps',
+        subReportList: [],
+        selectedSubReport: '508',
+        criteriaModel: {},
+        outputValue: 'gen',
+        definitionLoaded: true,
+        selectionCriteriaFields: [],
+        rawStdReport: null,
+        scheduleSidebarOpen: true,
+        scheduleReportDefinition: { Name: 'Report', Parameters: [] },
+        scheduleComponentState: { reportName: 'Scheduled', startDate: '07/21/2026' },
+      };
+      const restoreSpy = jasmine.createSpy('restoreState');
+      component['standardReportTab'] = { restoreState: restoreSpy } as any;
+      const pillState = { ...basePillState, standardReportsState: stdState };
+      component['assignDataFromStorage']({ pillState } as any);
+      tick(0);
+      expect(restoreSpy).toHaveBeenCalledWith(stdState);
+    }));
+  });
+
+  // ─── getUserAccess / isScheduleButtonHidden ───────────────────────────────
+
+  describe('getUserAccess / isScheduleButtonHidden', () => {
+    it('should set isScheduleButtonHidden to false when user has RSMAI access', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code: string) => code === 'RSMAI');
+      const newFixture = TestBed.createComponent(UserReportProcessComponent);
+      const newComp = newFixture.componentInstance;
+      newFixture.detectChanges();
+      expect(newComp.isScheduleButtonHidden).toBeFalse();
+    });
+
+    it('should set isScheduleButtonHidden to true when user lacks RSMAI access', () => {
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code: string) => code !== 'RSMAI');
+      const newFixture = TestBed.createComponent(UserReportProcessComponent);
+      const newComp = newFixture.componentInstance;
+      newFixture.detectChanges();
+      expect(newComp.isScheduleButtonHidden).toBeTrue();
+    });
+
+    it('should call getUserAccess with RSMAI', () => {
+      const spy = spyOn(component as any, 'getUserAccess').and.callThrough();
+      // Re-init to trigger the getUserAccess call path
+      (component as any).isScheduleButtonHidden = (component as any).getUserAccess('RSMAI');
+      expect(spy).toHaveBeenCalledWith('RSMAI');
+    });
+  });
+
+  // ─── loadUserReportSelectionCriteria (Crystal path) ──────────────────────
+
+  describe('loadUserReportSelectionCriteria (private)', () => {
+    const crystalTypeInfo = {
+      ReportType: 'Crystal',
+      ReporTrackName: null,
+      OID: 42,
+      CrystalReportNames: [{ Name: 'CrystalReport1' }],
+      UserQuestions: [
+        { Prompt: 'Start Date', PredicateValues: [], PromptForValues: true },
+      ],
+    } as any;
+
+    beforeEach(() => {
+      mockParameterProcessor.processQuestions.calls.reset();
+      mockParameterProcessor.processQuestions.and.returnValue(of([{ key: 'StartDate', type: 'input' }]));
+    });
+
+    it('should set showSelectionCriteria to true when UserQuestions exist', () => {
+      component['loadUserReportSelectionCriteria'](crystalTypeInfo);
+      expect(component.showSelectionCriteria()).toBeTrue();
+    });
+
+    it('should set currentQuestions from userReport.UserQuestions', () => {
+      component['loadUserReportSelectionCriteria'](crystalTypeInfo);
+      expect(component['currentQuestions']).toEqual(crystalTypeInfo.UserQuestions);
+    });
+
+    it('should populate selectionCriteriaFields from processQuestions result', () => {
+      component['loadUserReportSelectionCriteria'](crystalTypeInfo);
+      expect(component.selectionCriteriaFields().length).toBeGreaterThan(0);
+    });
+
+    it('should reset selectionCriteriaModel to empty object on success', () => {
+      component.selectionCriteriaModel = { old: 'value' };
+      component['loadUserReportSelectionCriteria'](crystalTypeInfo);
+      expect(component.selectionCriteriaModel).toEqual({});
+    });
+
+    it('should call clearSelectionCriteria when UserQuestions is empty', () => {
+      const spy = spyOn(component as any, 'clearSelectionCriteria').and.callThrough();
+      component['loadUserReportSelectionCriteria']({ ...crystalTypeInfo, UserQuestions: [] });
+      expect(spy).toHaveBeenCalled();
+    });
+
+    it('should call clearSelectionCriteria when UserQuestions is undefined', () => {
+      const spy = spyOn(component as any, 'clearSelectionCriteria').and.callThrough();
+      component['loadUserReportSelectionCriteria']({ ...crystalTypeInfo, UserQuestions: undefined });
+      expect(spy).toHaveBeenCalled();
+    });
+
+    it('should call clearSelectionCriteria on processQuestions error', () => {
+      (mockParameterProcessor as any).processQuestions.and.returnValue(throwError(() => new Error('fail')));
+      const spy = spyOn(component as any, 'clearSelectionCriteria').and.callThrough();
+      component['loadUserReportSelectionCriteria'](crystalTypeInfo);
+      expect(spy).toHaveBeenCalled();
+    });
+
+    it('should call addSelectionCriteriaControls after fields are set', () => {
+      const spy = spyOn(component as any, 'addSelectionCriteriaControls').and.callThrough();
+      component['loadUserReportSelectionCriteria'](crystalTypeInfo);
+      expect(spy).toHaveBeenCalled();
+    });
+
+    it('should populate resolvedDictionaryKeys from dictionary-type fields', () => {
+      (mockParameterProcessor as any).processQuestions.and.returnValue(
+        of([{ key: 'MyDict', type: 'cm-formly-dictionary', props: { multiple: false } }])
+      );
+      component['loadUserReportSelectionCriteria'](crystalTypeInfo);
+      expect(component['resolvedDictionaryKeys'].has('MyDict')).toBeTrue();
+    });
+  });
+
+  // ─── compileReport - Crystal branch ──────────────────────────────────────
+
+  describe('compileReport - Crystal branch', () => {
+    beforeEach(() => {
+      component['currentReportTypeInfo'] = {
+        ReportType: 'Crystal',
+        ReporTrackName: null,
+        OID: 42,
+        CrystalReportNames: [{ Name: 'CrystalReport1' }],
+        ReportSQLType: 'Standard',
+      } as any;
+      component['midasUser'] = { SessionID: '99', OID: 1, Name: 'TestUser', Code: 'TST' } as any;
+    });
+
+    it('should set compileAttempted to true', () => {
+      component.compileReport();
+      expect(component.compileAttempted()).toBeTrue();
+    });
+
+    it('should write crystalReportInstance to sessionStorage', () => {
+      sessionStorage.removeItem('crystalReportInstance');
+      component.compileReport();
+      expect(sessionStorage.getItem('crystalReportInstance')).toBe('1');
+    });
+
+    it('should increment crystalReportInstance on successive calls', () => {
+      sessionStorage.setItem('crystalReportInstance', '3');
+      component.compileReport();
+      expect(sessionStorage.getItem('crystalReportInstance')).toBe('4');
+    });
+
+    it('should write user-report-parameters to sessionStorage', () => {
+      component.compileReport();
+      const raw = sessionStorage.getItem('user-report-parameters');
+      expect(raw).toBeTruthy();
+      const params = JSON.parse(raw!);
+      expect(params.name).toBe('CrystalReport1');
+      expect(params.OID).toBe(42);
+    });
+
+    it('should include sessionID in user-report-parameters', () => {
+      component.compileReport();
+      const params = JSON.parse(sessionStorage.getItem('user-report-parameters')!);
+      expect(params.sessionID).toBe('99');
+    });
+
+    it('should include currentQuestions in user-report-parameters', () => {
+      component['currentQuestions'] = [{ Prompt: 'Start Date' } as any];
+      component.compileReport();
+      const params = JSON.parse(sessionStorage.getItem('user-report-parameters')!);
+      expect(params.questions).toEqual([{ Prompt: 'Start Date' }]);
+    });
+
+    it('should include selectionCriteriaModel in user-report-parameters', () => {
+      component.selectionCriteriaModel = { StartDate: '01/01/2026' };
+      component.compileReport();
+      const params = JSON.parse(sessionStorage.getItem('user-report-parameters')!);
+      expect(params.selectionCriteria).toEqual({ StartDate: '01/01/2026' });
+    });
+
+    it('should navigate to /reporting/crystalviewer', () => {
+      component.compileReport();
+      expect(routerNavigateSpy).toHaveBeenCalledWith(['/reporting/crystalviewer'], { replaceUrl: true });
+    });
+
+    it('should return early without validating report/output fields', () => {
+      // Even with no report/output selected, Crystal path should navigate
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue(null);
+      component.userReportForm.controls.ReportCreteria.controls.output.setValue(null);
+      component.compileReport();
+      expect(routerNavigateSpy).toHaveBeenCalled();
+    });
+
+    afterEach(() => {
+      sessionStorage.removeItem('crystalReportInstance');
+      sessionStorage.removeItem('user-report-parameters');
+    });
+  });
+
+  // ─── buildQuestionsSelectionCriteriaPayload ───────────────────────────────
+
+  describe('buildQuestionsSelectionCriteriaPayload (private)', () => {
+    it('should return empty Parameters when currentQuestions is empty', () => {
+      component['currentQuestions'] = [];
+      const result = component['buildQuestionsSelectionCriteriaPayload']();
+      expect(result.Parameters).toEqual([]);
+    });
+
+    it('should build PredicateValues from model for plain text question', () => {
+      component['currentQuestions'] = [{ Prompt: 'Start Date', PredicateValues: [] } as any];
+      component.selectionCriteriaModel = { StartDate: '01/01/2026' };
+      const result = component['buildQuestionsSelectionCriteriaPayload']();
+      expect(result.Parameters.length).toBe(1);
+      expect((result.Parameters[0] as any).PredicateValues).toEqual([{ OID: 0, Name: '01/01/2026' }]);
+    });
+
+    it('should exclude question when model value is falsy', () => {
+      component['currentQuestions'] = [{ Prompt: 'Start Date', PredicateValues: [] } as any];
+      component.selectionCriteriaModel = {};
+      const result = component['buildQuestionsSelectionCriteriaPayload']();
+      expect(result.Parameters).toEqual([]);
+    });
+
+    it('should build dictionary PredicateValues when key is in resolvedDictionaryKeys', () => {
+      component['currentQuestions'] = [{ Prompt: 'Facility', PredicateValues: [] } as any];
+      component['resolvedDictionaryKeys'] = new Set(['Facility']);
+      component.selectionCriteriaModel = { Facility: { OID: 5, Name: 'Main', Code: 'MN' } };
+      const result = component['buildQuestionsSelectionCriteriaPayload']();
+      expect((result.Parameters[0] as any).PredicateValues).toEqual([{ OID: 5, Name: 'Main', Code: 'MN' }]);
+    });
+
+    it('should build dictionary PredicateValues from array when value is array', () => {
+      component['currentQuestions'] = [{ Prompt: 'Facility', PredicateValues: [] } as any];
+      component['resolvedDictionaryKeys'] = new Set(['Facility']);
+      component.selectionCriteriaModel = {
+        Facility: [{ OID: 1, Name: 'A', Code: '' }, { OID: 2, Name: 'B', Code: '' }],
+      };
+      const result = component['buildQuestionsSelectionCriteriaPayload']();
+      expect((result.Parameters[0] as any).PredicateValues.length).toBe(2);
+    });
+
+    it('should exclude dictionary question when model value is null', () => {
+      component['currentQuestions'] = [{ Prompt: 'Facility', PredicateValues: [] } as any];
+      component['resolvedDictionaryKeys'] = new Set(['Facility']);
+      component.selectionCriteriaModel = { Facility: null };
+      const result = component['buildQuestionsSelectionCriteriaPayload']();
+      expect(result.Parameters).toEqual([]);
+    });
+
+    it('should strip spaces from Prompt to form paramKey', () => {
+      component['currentQuestions'] = [{ Prompt: 'Start Date', PredicateValues: [] } as any];
+      component.selectionCriteriaModel = { StartDate: 'value' };
+      const result = component['buildQuestionsSelectionCriteriaPayload']();
+      expect(result.Parameters.length).toBe(1);
+    });
+  });
+
+  // ─── onStandardCompile ────────────────────────────────────────────────────
+
+  describe('onStandardCompile', () => {
+    const mockPayload = {
+      stdReport: { Name: 'ACCESS LOG', OID: 508, Fields: [], OutputDevice: 'Standard Window' },
+      reportName: 'ACCESS LOG',
+      userReportName: 'ACCESS LOG',
+      output: 'gen',
+    } as any;
+
+    beforeEach(() => {
+      component['midasUser'] = { OID: 1, SessionID: '99', Name: 'TestUser' } as any;
+      spyOn(window, 'open');
+    });
+
+    it('should write compile data to localStorage', () => {
+      component.onStandardCompile(mockPayload);
+      const keys = Object.keys(localStorage).filter((k) => k.startsWith('report-compile-data-ACCESS LOG'));
+      expect(keys.length).toBeGreaterThan(0);
+    });
+
+    it('should include StdReport, ReportName, UserReportName in compile data', () => {
+      component.onStandardCompile(mockPayload);
+      const key = Object.keys(localStorage).find((k) => k.startsWith('report-compile-data-ACCESS LOG'))!;
+      const data = JSON.parse(localStorage.getItem(key)!);
+      expect(data.ReportName).toBe('ACCESS LOG');
+      expect(data.UserReportName).toBe('ACCESS LOG');
+      expect(data.StdReport).toEqual(mockPayload.stdReport);
+    });
+
+    it('should include userId, sessionID, and userName in compile data', () => {
+      component.onStandardCompile(mockPayload);
+      const key = Object.keys(localStorage).find((k) => k.startsWith('report-compile-data-ACCESS LOG'))!;
+      const data = JSON.parse(localStorage.getItem(key)!);
+      expect(data.userId).toBe(1);
+      expect(data.sessionID).toBe('99');
+      expect(data.userName).toBe('TestUser');
+    });
+
+    it('should use OutputDevice from stdReport', () => {
+      component.onStandardCompile(mockPayload);
+      const key = Object.keys(localStorage).find((k) => k.startsWith('report-compile-data-ACCESS LOG'))!;
+      const data = JSON.parse(localStorage.getItem(key)!);
+      expect(data.OutputDevice).toBe('Standard Window');
+    });
+
+    it('should fall back to Standard Window when stdReport has no OutputDevice', () => {
+      const payload = { ...mockPayload, stdReport: { ...mockPayload.stdReport, OutputDevice: undefined } };
+      component.onStandardCompile(payload);
+      const key = Object.keys(localStorage).find((k) => k.startsWith('report-compile-data-ACCESS LOG'))!;
+      const data = JSON.parse(localStorage.getItem(key)!);
+      expect(data.OutputDevice).toBe('Standard Window');
+    });
+
+    it('should open report-compile-viewer with kind=standard', () => {
+      component.onStandardCompile(mockPayload);
+      const [url] = (window.open as jasmine.Spy).calls.mostRecent().args;
+      expect(url).toContain('report-compile-viewer');
+      expect(url).toContain('kind=standard');
+    });
+
+    it('should include output and reportName in the URL', () => {
+      component.onStandardCompile(mockPayload);
+      const [url] = (window.open as jasmine.Spy).calls.mostRecent().args;
+      expect(url).toContain('output=gen');
+      expect(url).toContain('name=ACCESS+LOG');
+    });
+
+    it('should include storageKey in the URL', () => {
+      component.onStandardCompile(mockPayload);
+      const [url] = (window.open as jasmine.Spy).calls.mostRecent().args;
+      expect(url).toContain('storageKey=');
+    });
+
+    it('should handle null midasUser gracefully', () => {
+      component['midasUser'] = null as any;
+      expect(() => component.onStandardCompile(mockPayload)).not.toThrow();
+    });
+
+    afterEach(() => {
+      Object.keys(localStorage)
+        .filter((k) => k.startsWith('report-compile-data-'))
+        .forEach((k) => localStorage.removeItem(k));
+    });
+  });
+
+  // ─── Crystal typeInfo triggers loadUserReportSelectionCriteria ───────────
+
+  describe('report valueChanges - Crystal type', () => {
+    beforeEach(() => {
+      if (!(mockParameterProcessor as any).processQuestions) {
+        (mockParameterProcessor as any).processQuestions = jasmine.createSpy('processQuestions').and.returnValue(of([{ key: 'StartDate', type: 'input' }]));
+      } else {
+        (mockParameterProcessor as any).processQuestions.calls.reset();
+        (mockParameterProcessor as any).processQuestions.and.returnValue(of([{ key: 'StartDate', type: 'input' }]));
+      }
+    });
+
+    it('should call loadUserReportSelectionCriteria when typeInfo.ReportType is Crystal', () => {
+      mockReportService.getReportTypeDefinition.and.returnValue(of({
+        ReportType: 'Crystal',
+        OID: 42,
+        CrystalReportNames: [{ Name: 'CR1' }],
+        UserQuestions: [{ Prompt: 'Date', PredicateValues: [] }],
+      }));
+      mockDocumentViewerService.getDocument.and.returnValue(of({
+        Report: { ReportStyle: 0, Parameters: [], ReportType: 'Crystal' },
+        Functions: [],
+      }));
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('508');
+      expect((mockParameterProcessor as any).processQuestions).toHaveBeenCalled();
+    });
+
+    it('should set showSelectionCriteria to true after Crystal type loads with UserQuestions', () => {
+      mockReportService.getReportTypeDefinition.and.returnValue(of({
+        ReportType: 'Crystal',
+        OID: 42,
+        CrystalReportNames: [{ Name: 'CR1' }],
+        UserQuestions: [{ Prompt: 'Date', PredicateValues: [] }],
+      }));
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('508');
+      expect(component.showSelectionCriteria()).toBeTrue();
     });
   });
 });

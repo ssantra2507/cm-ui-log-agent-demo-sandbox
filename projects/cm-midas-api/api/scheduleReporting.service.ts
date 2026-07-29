@@ -33,6 +33,7 @@ import { SchedReportMaintResponse } from '../model/schedReportMaintResponse';
 import { SchedReportPreviewRequest } from '../model/schedReportPreviewRequest';
 import { SchedReportPreviewResponse } from '../model/schedReportPreviewResponse';
 import { SchedReportResults } from '../model/schedReportResults';
+import { SchedReportes } from '../model/schedReportes';
 import { SchedReports } from '../model/schedReports';
 import { SchedReportsRequest } from '../model/schedReportsRequest';
 import { SmarTrackCompileGINDInput } from '../model/smarTrackCompileGINDInput';
@@ -869,7 +870,8 @@ export class ScheduleReportingService {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
-                reportProgress: reportProgress
+                reportProgress: reportProgress,
+                responseType: 'blob' as 'json',
             }
         );
     }
@@ -917,7 +919,8 @@ export class ScheduleReportingService {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
-                reportProgress: reportProgress
+                reportProgress: reportProgress,
+                responseType: 'blob' as 'json'
             }
         );
     }
@@ -970,7 +973,8 @@ export class ScheduleReportingService {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
-                reportProgress: reportProgress
+                reportProgress: reportProgress,
+                responseType: 'blob' as 'json'
             }
         );
     }
@@ -1077,7 +1081,8 @@ export class ScheduleReportingService {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
-                reportProgress: reportProgress
+                reportProgress: reportProgress,
+                responseType: 'blob' as 'json'
             }
         );
     }
@@ -1179,7 +1184,8 @@ export class ScheduleReportingService {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
-                reportProgress: reportProgress
+                reportProgress: reportProgress,
+                responseType: 'blob' as 'json'
             }
         );
     }
@@ -1383,6 +1389,60 @@ export class ScheduleReportingService {
         }
 
         return this.httpClient.request<SchedReportPreviewResponse>('post',`${this.basePath}/api/ScheduleReporting/SchedReportPreviewAsyncDocuments`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public schedReportsInFuture(body?: SchedReportes, observe?: 'body', reportProgress?: boolean): Observable<SchedReportes>;
+    public schedReportsInFuture(body?: SchedReportes, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SchedReportes>>;
+    public schedReportsInFuture(body?: SchedReportes, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SchedReportes>>;
+    public schedReportsInFuture(body?: SchedReportes, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<SchedReportes>('post',`${this.basePath}/api/ScheduleReporting/SchedReportsInFuture`,
             {
                 body: body,
                 withCredentials: this.configuration.withCredentials,
