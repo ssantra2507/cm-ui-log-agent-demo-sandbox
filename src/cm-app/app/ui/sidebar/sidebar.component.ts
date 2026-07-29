@@ -49,6 +49,12 @@ import { FavoritelookupComponent } from './favoritelookup/favoritelookup.compone
 
 type UICMFunction = FunctionListItem & CMFunction;
 
+/** Shape actually returned by hCMAssignMethByRulesGetRuleInfo (the generated client types it loosely) —
+ *  a list of prompt/value pairs rendered as the Rule Info message body. */
+interface RuleInfoResponse {
+  Field?: { Prompt: string; Value: string }[];
+}
+
 /** Component declarator for the Sidebar Component */
 @Component({
   standalone: false,

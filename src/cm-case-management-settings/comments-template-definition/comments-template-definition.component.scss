@@ -1,13 +1,219 @@
-.multi-margin .multi-dict-item {
-  margin-top: 0.063rem !important;
-}
-
-.multi-height {
-  min-height: 10.4rem;
-  max-height: 10.4rem;
-  height: max-content;
-}
-
 .label-padding-concurrent {
   padding-top: 0.375rem !important;
+}
+
+// ── Outer wrapper ────────────────────────────────────────────────────────────
+
+.ind-scrollbar {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  min-height: auto;
+  max-height: calc(100dvh - 7rem);
+}
+
+.accordion-border {
+  border-radius: 0.25rem;
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+.form-section {
+  max-height: calc(100vh - 16.5rem);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+// ── Asterisk note ────────────────────────────────────────────────────────────
+
+.asterisk-note {
+  font-size: 0.8125rem;
+  color: var(--sympl-color-text-secondary, #475467);
+  margin-bottom: 0.75rem;
+}
+
+// ── Card shell ───────────────────────────────────────────────────────────────
+
+.ctd-card {
+  border: 1px solid var(--sympl-color-border-default, #d0d5dd);
+  border-radius: 0.25rem;
+  overflow: hidden;
+}
+
+.ctd-card-header {
+  display: flex;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  background-color: var(--sympl-color-background-secondary, #f2f4f7);
+  border-bottom: 1px solid var(--sympl-color-border-default, #d0d5dd);
+
+  label {
+    font-weight: 600;
+    font-size: 0.875rem;
+  }
+}
+
+.ctd-card-body {
+  padding: 0;
+}
+
+// ── Functions – search row ────────────────────────────────────────────────────
+
+.ctd-search-row {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--sympl-color-border-default, #d0d5dd);
+}
+
+// ── Functions – list rows ─────────────────────────────────────────────────────
+
+.ctd-list-row {
+  display: flex;
+  align-items: center;
+  padding: 0.375rem 0.5rem 0.375rem 0.75rem;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.ctd-list-text {
+  flex: 1;
+  font-size: 0.875rem;
+}
+
+// ── Review Comment – column headers ──────────────────────────────────────────
+
+.ctd-col-headers {
+  display: flex;
+  align-items: center;
+  background-color: var(--sympl-color-background-secondary, #f2f4f7);
+  border-bottom: 1px solid var(--sympl-color-border-default, #d0d5dd);
+  padding: 0.25rem 0;
+
+  .referral-header {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    padding: 0.25rem 0.5rem;
+  }
+}
+
+.ctd-col-header-chevron {
+  width: 2rem;
+  flex-shrink: 0;
+}
+
+.ctd-col-header-comment {
+  flex: 1;
+}
+
+.ctd-col-header-lines {
+  width: 5rem;
+  flex-shrink: 0;
+}
+
+.ctd-col-header-actions {
+  width: 4.5rem;
+  flex-shrink: 0;
+  text-align: center;
+}
+
+// ── Review Comment – collapsed row ───────────────────────────────────────────
+
+.ctd-collapsed-row {
+  display: flex;
+  align-items: center;
+  padding: 0.25rem 0;
+  min-height: 2.25rem;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.ctd-chevron-cell {
+  width: 2rem;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ctd-comment-cell {
+  flex: 1;
+  font-size: 0.875rem;
+  padding: 0 0.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ctd-lines-cell {
+  width: 5rem;
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  padding: 0 0.5rem;
+}
+
+.ctd-actions-cell {
+  width: 4.5rem;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+// ── Review Comment – expanded row ────────────────────────────────────────────
+
+.ctd-expanded-row {
+  background-color: var(--sympl-color-background-brand-subtle, #edf4fb);
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.ctd-expanded-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+}
+
+.ctd-expanded-fields {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0 0.75rem 0.75rem;
+}
+
+.ctd-field-comment {
+  flex: 1;
+
+  label {
+    font-size: 0.8125rem;
+    margin-bottom: 0.25rem;
+  }
+}
+
+.ctd-field-lines {
+  width: 8rem;
+  flex-shrink: 0;
+
+  label {
+    font-size: 0.8125rem;
+    margin-bottom: 0.25rem;
+  }
+}
+
+// ── Utilities ─────────────────────────────────────────────────────────────────
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.gap-1 {
+  gap: 0.25rem;
+}
+
+.gap-2 {
+  gap: 0.5rem;
 }
