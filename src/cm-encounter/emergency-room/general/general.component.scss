@@ -77,6 +77,18 @@
   }
 }
 
+// Every control is wrapped in a .form-icon-wrapper so the shared rule in controls.scss
+// (.form-icon-wrapper:focus-within button.fa-times) can reveal the control's clear ("x")
+// button while the field has focus. Without a wrapper the global
+// `.form-icon.fa-times { display: none; }` keeps that button hidden for good.
+//
+// Laid out as a column flex container so the cm-* host stays a blockified, full-width flex
+// item, exactly as it rendered when it was a direct child of .form-col.
+.form-icon-wrapper {
+  display: flex;
+  flex-direction: column;
+}
+
 .text-invalid {
   display: block;
   font-size: 0.8rem;

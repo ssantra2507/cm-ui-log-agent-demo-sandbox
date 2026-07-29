@@ -18,57 +18,67 @@
       <div class="form-grid-row">
         <div class="form-col">
           <label class="field-label" for="inpStartDate">Start Date<span class="req">&nbsp;*</span></label>
-          <cm-date
-            formControlName="StartDate"
-            [readonly]="isInquiry"
-            [cmclass]="hasError(theForm.get('StartDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            [currentDateError]="validationError(theForm.get('StartDate'), 'Start Date')"
-            (changed)="onDateTimeChanged()"
-          ></cm-date>
+          <div class="form-icon-wrapper">
+            <cm-date
+              formControlName="StartDate"
+              [readonly]="isInquiry"
+              [cmclass]="hasError(theForm.get('StartDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [currentDateError]="validationError(theForm.get('StartDate'), 'Start Date')"
+              (changed)="onStartDateChanged()"
+            ></cm-date>
+          </div>
           @if (isInvalid('StartDate')) {
           <span class="text-invalid">{{ validationError(theForm.get('StartDate'), 'Start Date') }}</span>
           }
         </div>
         <div class="form-col">
           <label class="field-label" for="inpStartTime">Start Time</label>
-          <cm-time
-            formControlName="StartTime"
-            [readonly]="isInquiry || !theForm.get('StartDate')?.value"
-            [cmclass]="hasError(theForm.get('StartTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            (changed)="onDateTimeChanged()"
-          ></cm-time>
+          <div class="form-icon-wrapper">
+            <cm-time
+              formControlName="StartTime"
+              [readonly]="isStartTimeReadonly"
+              [cmclass]="hasError(theForm.get('StartTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              (changed)="onDateTimeChanged()"
+            ></cm-time>
+          </div>
           @if (hasError(theForm.get('StartTime'))) {
           <span class="text-invalid">{{ validationError(theForm.get('StartTime'), 'Start Time') }}</span>
           }
         </div>
         <div class="form-col">
           <label class="field-label" for="inpEndDate">End Date</label>
-          <cm-date
-            formControlName="EndDate"
-            [readonly]="isInquiry || !theForm.get('StartDate')?.value"
-            [cmclass]="hasError(theForm.get('EndDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            [currentDateError]="validationError(theForm.get('EndDate'), 'End Date')"
-            (changed)="onDateTimeChanged()"
-          ></cm-date>
+          <div class="form-icon-wrapper">
+            <cm-date
+              formControlName="EndDate"
+              [readonly]="isEndDateReadonly"
+              [cmclass]="hasError(theForm.get('EndDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [currentDateError]="validationError(theForm.get('EndDate'), 'End Date')"
+              (changed)="onEndDateChanged()"
+            ></cm-date>
+          </div>
           @if (isInvalid('EndDate')) {
           <span class="text-invalid">{{ validationError(theForm.get('EndDate'), 'End Date') }}</span>
           }
         </div>
         <div class="form-col">
           <label class="field-label" for="inpEndTime">End Time</label>
-          <cm-time
-            formControlName="EndTime"
-            [readonly]="isInquiry || !theForm.get('EndDate')?.value"
-            [cmclass]="hasError(theForm.get('EndTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            (changed)="onDateTimeChanged()"
-          ></cm-time>
+          <div class="form-icon-wrapper">
+            <cm-time
+              formControlName="EndTime"
+              [readonly]="isEndTimeReadonly"
+              [cmclass]="hasError(theForm.get('EndTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              (changed)="onDateTimeChanged()"
+            ></cm-time>
+          </div>
           @if (hasError(theForm.get('EndTime'))) {
           <span class="text-invalid">{{ validationError(theForm.get('EndTime'), 'End Time') }}</span>
           }
         </div>
         <div class="form-col">
           <label class="field-label" for="inpElapsedTime">Elapsed Time</label>
-          <cm-text formControlName="ElapsedTime" [readonly]="true" cmclass="form-icon-field"></cm-text>
+          <div class="form-icon-wrapper">
+            <cm-text formControlName="ElapsedTime" [readonly]="true" cmclass="form-icon-field"></cm-text>
+          </div>
         </div>
       </div>
 
@@ -76,42 +86,48 @@
       <div class="form-grid-row">
         <div class="form-col">
           <label class="field-label" for="inpAttendingPhys">Attending Phys.</label>
-          <cm-dictionary
-            name="AttendingPhysician"
-            dictionary="Providers"
-            formControlName="AttendingPhysician"
-            [readonly]="isInquiry"
-            container="body"
-            class="w-100"
-            [displayFields]="['Name']"
-            fieldLabelText="Attending Phys."
-          ></cm-dictionary>
+          <div class="form-icon-wrapper">
+            <cm-dictionary
+              name="AttendingPhysician"
+              dictionary="Providers"
+              formControlName="AttendingPhysician"
+              [readonly]="isInquiry"
+              container="body"
+              class="w-100"
+              [displayFields]="['Name']"
+              fieldLabelText="Attending Phys."
+            ></cm-dictionary>
+          </div>
         </div>
         <div class="form-col">
           <label class="field-label" for="inpTreatingPhys">Treating Phys.</label>
-          <cm-dictionary
-            name="TreatingPhysician"
-            dictionary="Providers"
-            formControlName="TreatingPhysician"
-            [readonly]="isInquiry"
-            container="body"
-            class="w-100"
-            [displayFields]="['Name']"
-            fieldLabelText="Treating Phys."
-          ></cm-dictionary>
+          <div class="form-icon-wrapper">
+            <cm-dictionary
+              name="TreatingPhysician"
+              dictionary="Providers"
+              formControlName="TreatingPhysician"
+              [readonly]="isInquiry"
+              container="body"
+              class="w-100"
+              [displayFields]="['Name']"
+              fieldLabelText="Treating Phys."
+            ></cm-dictionary>
+          </div>
         </div>
         <div class="form-col">
           <label class="field-label" for="inpDisposition">Disposition</label>
-          <cm-dictionary
-            name="Disposition"
-            dictionary="ERDisposition"
-            formControlName="Disposition"
-            [readonly]="isInquiry"
-            container="body"
-            class="w-100"
-            [displayFields]="['Name']"
-            fieldLabelText="Disposition"
-          ></cm-dictionary>
+          <div class="form-icon-wrapper">
+            <cm-dictionary
+              name="Disposition"
+              dictionary="ERDisposition"
+              formControlName="Disposition"
+              [readonly]="isInquiry"
+              container="body"
+              class="w-100"
+              [displayFields]="['Name']"
+              fieldLabelText="Disposition"
+            ></cm-dictionary>
+          </div>
         </div>
       </div>
 
@@ -119,24 +135,28 @@
       <div class="form-grid-row">
         <div class="form-col">
           <label class="field-label" for="inpAdmitAcuity">Admit Acuity</label>
-          <cm-text
-            formControlName="AdmissionAcuity"
-            [readonly]="isInquiry"
-            [maxlength]="3"
-            [cmclass]="hasError(theForm.get('AdmissionAcuity')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-          ></cm-text>
+          <div class="form-icon-wrapper">
+            <cm-text
+              formControlName="AdmissionAcuity"
+              [readonly]="isInquiry"
+              [maxlength]="3"
+              [cmclass]="hasError(theForm.get('AdmissionAcuity')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-text>
+          </div>
           @if (hasError(theForm.get('AdmissionAcuity'))) {
           <span class="text-invalid">{{ validationError(theForm.get('AdmissionAcuity'), 'Admit Acuity') }}</span>
           }
         </div>
         <div class="form-col">
           <label class="field-label" for="inpDischAcuity">Disch. Acuity</label>
-          <cm-text
-            formControlName="DischargeAcuity"
-            [readonly]="isInquiry"
-            [maxlength]="3"
-            [cmclass]="hasError(theForm.get('DischargeAcuity')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-          ></cm-text>
+          <div class="form-icon-wrapper">
+            <cm-text
+              formControlName="DischargeAcuity"
+              [readonly]="isInquiry"
+              [maxlength]="3"
+              [cmclass]="hasError(theForm.get('DischargeAcuity')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-text>
+          </div>
           @if (hasError(theForm.get('DischargeAcuity'))) {
           <span class="text-invalid">{{ validationError(theForm.get('DischargeAcuity'), 'Disch. Acuity') }}</span>
           }
@@ -150,12 +170,14 @@
       <div class="form-grid-row">
         <div class="form-col">
           <label class="field-label" for="inpAdmitDx">Admit Diagnosis</label>
-          <cm-text
-            formControlName="AdmittingDiagnosis"
-            [readonly]="isInquiry"
-            [maxlength]="600"
-            [cmclass]="hasError(theForm.get('AdmittingDiagnosis')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-          ></cm-text>
+          <div class="form-icon-wrapper">
+            <cm-text
+              formControlName="AdmittingDiagnosis"
+              [readonly]="isInquiry"
+              [maxlength]="600"
+              [cmclass]="hasError(theForm.get('AdmittingDiagnosis')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-text>
+          </div>
           @if (hasError(theForm.get('AdmittingDiagnosis'))) {
           <span class="text-invalid">{{ validationError(theForm.get('AdmittingDiagnosis'), 'Admit Diagnosis') }}</span>
           }
