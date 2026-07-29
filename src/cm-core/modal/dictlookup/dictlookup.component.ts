@@ -290,6 +290,10 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
 
     this.rowData = filteredData ?? [];
 
+    // Paging is not applicable for local data — set TotalBatches to 1 so the
+    // pagination bar satisfies [hidden]="TotalBatches <= 1" and stays hidden.
+    this.paging = { TotalBatches: 1, TotalCases: this.rowData.length, WorkID: null, BatchNumber: 1, SelectedBatch: 1 };
+
     this.isLoaded = true;
     this.updateGridHeight();
   }

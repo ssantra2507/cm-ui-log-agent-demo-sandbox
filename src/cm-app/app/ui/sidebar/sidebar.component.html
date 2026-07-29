@@ -426,15 +426,6 @@
               {{ sysRuleFunctionsDetails?.title || 'Rule Functions' }}
             </div>
           </div>
-          <div class="col-auto pe-2 pb-1">
-            <sympl-icon-button
-              icon="si-plus"
-              size="sm"
-              aria-label="Add Rule Function"
-              (click)="addSysRuleFunctionRow()"
-            >
-            </sympl-icon-button>
-          </div>
           <div class="col-auto pe-0 pb-1 popout-section">
             <sympl-tertiary-button
               type="button"
@@ -531,13 +522,16 @@
                       [attr.id]="'sysRuleMenuFn' + i"
                       aria-haspopup="true"
                       [attr.aria-expanded]="activeSysRuleMenuIndex === i"
-                      (click)="toggleSysRuleMenu(i); $event.stopPropagation()"
+                      (click)="toggleSysRuleMenu(i, $event); $event.stopPropagation()"
                     >
                       <sympl-icon name="si-more-horizontal" size="sm"></sympl-icon>
                     </button>
                     <ul
                       class="dropdown-menu dropdown-menu-right horizontal-dropdown grid-row-actions-menu"
                       [class.show]="activeSysRuleMenuIndex === i"
+                      [style.position]="'fixed'"
+                      [style.top.px]="sysRuleMenuPosition?.top"
+                      [style.left.px]="sysRuleMenuPosition?.left"
                       [attr.aria-labelledby]="'sysRuleMenuFn' + i"
                     >
                       <li class="dropdown-header text-body">Row Actions</li>
@@ -589,16 +583,6 @@
                 </div>
               }
             </div>
-            @if (sysRuleFunctionsTotal > sysRuleFunctionsPageSize) {
-              <sympl-paginator
-                [current]="sysRuleFunctionsPage"
-                (paginate)="onSysRuleFunctionsPageChange($event)"
-                [pageSize]="sysRuleFunctionsPageSize"
-                [total]="sysRuleFunctionsTotal"
-                class="pt-2"
-                compact=""
-              ></sympl-paginator>
-            }
           </div>
         </div>
       </div>

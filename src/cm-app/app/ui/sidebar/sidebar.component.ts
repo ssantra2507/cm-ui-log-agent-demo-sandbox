@@ -7,7 +7,6 @@ import {
   EventEmitter,
   HostListener,
   Inject,
-  NgZone,
   OnDestroy,
   OnInit,
   Output,
@@ -18,8 +17,9 @@ import {
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm, DictLookupResults, FunctionListItem, HomePageUpdate, HCMService, ReminderNoteUserNotes } from 'projects/cm-midas-api';
+import { ReporTrackService } from 'projects/cm-midas-api';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
-import { BehaviorSubject, EMPTY, Subscription, distinctUntilChanged, filter, switchMap, tap } from 'rxjs';
+import { BehaviorSubject, EMPTY, Subscription, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs';
 import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
@@ -117,31 +117,13 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public showSysRuleFunctions: boolean = false;
   public sysRuleFunctionsDetails: SysRuleFunctionsSidebarDetails | null = null;
-  public sysRuleFunctionsPage: number = 1;
-  public readonly sysRuleFunctionsPageSize: number = 10;
   lookupID: number;
 
-  get sysRuleFunctionsTotal(): number {
-    return this.sysRuleFunctionsDetails?.functions?.length ?? 0;
-  }
-
   get sysRuleFunctionsPagedRows(): import('src/cm-services/app/sidebar-comments.service').SysRuleFunctionRow[] {
-    const rows = this.sysRuleFunctionsDetails?.functions ?? [];
-    const start = (this.sysRuleFunctionsPage - 1) * this.sysRuleFunctionsPageSize;
-    return rows.slice(start, start + this.sysRuleFunctionsPageSize);
+    return this.sysRuleFunctionsDetails?.functions ?? [];
   }
 
-  private sysRuleZone = inject(NgZone);
   private sysRuleCdRef = inject(ChangeDetectorRef);
-
-  onSysRuleFunctionsPageChange(event: CustomEvent<{ page?: number; current?: number }>): void {
-    const detail = event?.detail ?? {};
-    const nextPage = detail.page ?? detail.current ?? 1;
-    this.sysRuleZone.run(() => {
-      this.sysRuleFunctionsPage = nextPage;
-      this.sysRuleCdRef.detectChanges();
-    });
-  }
   public commentsForm = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
 
   public commentsDetails: CommentsObj;
@@ -167,7 +149,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   // eslint-disable-next-line no-undef
   @ViewChild('listDashboards') listRefDashboards!: ElementRef<HTMLSymplListElement>;
-  // sysRuleFunctionsPage: number;
 
   /** Constructor for Sidebar Component
    * @param authenticationService is the authentication service
@@ -201,6 +182,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     private fb: FormBuilder,
     @Inject(DOCUMENT) private document: Document,
     private hcmService: HCMService,
+    private reporTrackService: ReporTrackService,
     private toastService: ToastrService
   ) {}
 
@@ -728,7 +710,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         tap((details) => {
           this.sysRuleFunctionsDetails = details;
           this.syncSysRuleFunctionLookupState(this.sysRuleFunctionsDetails?.functions);
-          this.sysRuleFunctionsPage = 1;
         })
       )
       .subscribe();
@@ -973,36 +954,39 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       functions: [],
     };
 
-    // Add at beginning
-    this.sysRuleFunctionsDetails.functions.unshift({
+    this.sysRuleFunctionsDetails.functions.push({
       Function: '',
       FunctionDictTerm: {} as DictTerm,
       FocusOrReportName: '',
       showReportLookup: false,
     });
 
-    // Always show first page since new row is inserted at the top
-    this.sysRuleFunctionsPage = 1;
-
     this.sysRuleCdRef.detectChanges();
   }
 
   private syncSysRuleFunctionLookupState(rows: SysRuleFunctionRow[] | null | undefined): void {
     rows?.forEach((row) => {
-      const fromFunctionTerm = this.isStandardReportFunction(row.FunctionDictTerm);
-      const fromFunctionName = this.isStandardReportFunction({
-        Code: row.Function,
-        Name: row.Function,
-      } as DictTerm);
-      row.showReportLookup = fromFunctionTerm || fromFunctionName;
+      const termFromDict = row.FunctionDictTerm;
+      const termFromName = { Code: row.Function, Name: row.Function } as DictTerm;
+      row.showReportLookup =
+        this.requiresReportLookup(termFromDict) || this.requiresReportLookup(termFromName);
     });
   }
 
   private isStandardReportFunction(term: DictTerm | null | undefined): boolean {
     const code = term?.Code?.toUpperCase();
     const name = term?.Name?.trim().toLowerCase();
-
     return code === 'SR' || code === 'STANDARDREPORTS' || name === 'standard reports';
+  }
+
+  private isUserReportProcessingFunction(term: DictTerm | null | undefined): boolean {
+    const code = term?.Code?.toUpperCase();
+    const name = term?.Name?.trim().toLowerCase();
+    return code === 'URP' || name === 'user report processing';
+  }
+
+  private requiresReportLookup(term: DictTerm | null | undefined): boolean {
+    return this.isStandardReportFunction(term) || this.isUserReportProcessingFunction(term);
   }
 
   isStandardReport(row: SysRuleFunctionRow): boolean {
@@ -1011,8 +995,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   onFunctionChanged(term: DictTerm, row: any): void {
     row.FunctionDictTerm = term;
-    row.showReportLookup = this.isStandardReportFunction(term);
-
+    row.showReportLookup = this.requiresReportLookup(term);
+    if (!row.showReportLookup) {
+      row.ReportDictTerm = null;
+    }
     this.sysRuleCdRef.detectChanges();
   }
 
@@ -1029,24 +1015,44 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     const row = this.sysRuleFunctionsDetails?.functions?.[absoluteIndex];
     if (!row) return;
 
-    this.hcmService.reportListGet('SRF').subscribe({
-      next: (response) => {
-        const reports = response?.Reports ?? [];
+    const isURP = this.isUserReportProcessingFunction(row.FunctionDictTerm) ||
+                  this.isUserReportProcessingFunction({ Code: row.Function, Name: row.Function } as DictTerm);
+
+    const apiCall$ = isURP
+      ? this.reporTrackService.getUserProccessingReports().pipe(
+          map((res) => ({
+            title: 'User Report Processing',
+            items: (res?.Reports ?? []).map((r) => ({
+              OID: String(r.Report?.OID ?? 0),
+              Description: r.Report?.Name ?? '',
+            })),
+          }))
+        )
+      : this.hcmService.reportListGet('SRF').pipe(
+          map((res) => ({
+            title: 'Standard Reports',
+            items: (res?.Reports ?? []).map((r) => ({
+              OID: String(r.OID ?? 0),
+              Description: r.Name ?? '',
+            })),
+          }))
+        );
+
+    apiCall$.subscribe({
+      next: ({ title, items }) => {
         const localData: DictLookupResults = {
-          Title: 'Standard Reports',
+          Title: title,
           ColumnHeaders: ['Description'],
           ColumnWidths: [9999],
-          NumResults: reports.length,
-          Results: {
-            Dict: reports.map((r) => ({ OID: String(r.OID ?? 0), Description: r.Name ?? '' })),
-          },
+          NumResults: items.length,
+          Results: { Dict: items },
         };
 
         const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
           {
-            title: 'Standard Reports',
+            title,
             fieldLabelText: 'Report Name',
-            selectionMode: 'single',
+            selectionMode: 'multiple',
             localDataSearch: true,
             data: localData,
             seedValue: row.ReportDictTerm?.Name ?? '',
@@ -1074,15 +1080,22 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   // ----- Sys Rule Functions row actions -----
 
   activeSysRuleMenuIndex: number = -1;
+  sysRuleMenuPosition: { top: number; left: number } | null = null;
   private sysRuleFunctionsClipboard: SysRuleFunctionRow | null = null;
 
-  /** Map the paged loop index to the index in the full functions array. */
   private toSysRuleFunctionAbsoluteIndex(pagedIndex: number): number {
-    return (this.sysRuleFunctionsPage - 1) * this.sysRuleFunctionsPageSize + pagedIndex;
+    return pagedIndex;
   }
 
-  toggleSysRuleMenu(pagedIndex: number): void {
-    this.activeSysRuleMenuIndex = this.activeSysRuleMenuIndex === pagedIndex ? -1 : pagedIndex;
+  toggleSysRuleMenu(pagedIndex: number, event: MouseEvent): void {
+    if (this.activeSysRuleMenuIndex === pagedIndex) {
+      this.activeSysRuleMenuIndex = -1;
+      this.sysRuleMenuPosition = null;
+    } else {
+      this.activeSysRuleMenuIndex = pagedIndex;
+      const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+      this.sysRuleMenuPosition = { top: rect.bottom, left: rect.right - 120 };
+    }
     this.sysRuleCdRef.detectChanges();
   }
 

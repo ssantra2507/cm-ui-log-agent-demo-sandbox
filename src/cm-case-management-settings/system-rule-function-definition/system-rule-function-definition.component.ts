@@ -6,11 +6,13 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { forkJoin } from 'rxjs';
 import {
   DictTerm,
+  FunctionListFavorites,
   FunctionListItem,
   HCMService,
   MidasFunctions,
   SmarTrackWorklistFromRulesToFavorites,
 } from 'projects/cm-midas-api';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { hasValue, Utilities } from 'src/cm-core/classes/utilities';
@@ -54,6 +56,7 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy 
   private authService = inject(AuthenticationService);
   private hcmApiService = inject(HCMService);
   private sidebarCommentsService = inject(SidebarCommentsService);
+  private toastService = inject(ToastNotificationService);
   private ngZone = inject(NgZone);
   private cdRef = inject(ChangeDetectorRef);
   private reportList: DictTerm[] = [];
@@ -246,10 +249,66 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy 
   }
 
   onSave(): void {
-    if (this.theForm.valid && this.theForm.dirty) {
-      // Handle save logic here
-      this.theForm.markAsPristine();
-    }
+    const systemRule = (this.theForm.get('SystemRule')?.value as string) ?? '';
+    if (!systemRule) return;
+
+    // Get live sidebar rows for the currently-selected facility
+    const selectedFacility = this.selectedFacilityIndex != null
+      ? this.facilitiesArray.at(this.selectedFacilityIndex)?.get('Facility')?.value as DictTerm
+      : null;
+    const liveRows = this.sidebarCommentsService.sysRuleFunctionsDetails.getValue()?.functions ?? [];
+
+    // Build payload from facilitiesArray — covers both existing and newly-added facilities
+    const ruleFavorites: FunctionListFavorites[] = this.facilitiesArray.controls
+      .map((ctrl) => {
+        const facility = ctrl.get('Facility')?.value as DictTerm;
+        if (!facility?.OID) return null;
+
+        // For the selected facility use live sidebar rows; for others use what the API returned
+        const isSelected = facility.OID === selectedFacility?.OID;
+        const rows = isSelected
+          ? liveRows
+          : (this.ruleFavorites?.RuleFavorites?.find((g) => g.Facility?.OID === facility.OID)?.Items ?? []).map(
+              (item): SysRuleFunctionRow => ({
+                Function: item._Function?.Name ?? item.ButtonText ?? '',
+                FunctionDictTerm: {
+                  OID: item._Function?.OID ?? item.FunctionOID ?? 0,
+                  Name: item._Function?.Name ?? item.ButtonText ?? '',
+                  Code: item._Function?.Code ?? (item.FunctionCode as string) ?? '',
+                },
+                FocusOrReportName: item.Focus?.Name ?? '',
+              })
+            );
+
+        const items: FunctionListItem[] = rows
+          .filter((r) => r.FunctionDictTerm?.OID)
+          .map((r): FunctionListItem => {
+            const functionTerm = { OID: Number(r.FunctionDictTerm.OID), Name: r.FunctionDictTerm.Name, Code: r.FunctionDictTerm.Code };
+            const item: FunctionListItem = {
+              ButtonText: r.FunctionDictTerm.Name,
+              FunctionCode: r.FunctionDictTerm.Code as MidasFunctions,
+              FunctionMenuText: r.FunctionDictTerm.Name,
+              FunctionOID: Number(r.FunctionDictTerm.OID),
+              _Function: functionTerm,
+              Focus: { OID: Number(r.ReportDictTerm?.OID ?? 0), Name: r.ReportDictTerm?.Name ?? r.FocusOrReportName ?? '' },
+              SubreportOID: Number(r.ReportDictTerm?.OID ?? 0),
+            };
+            // Server's JSON deserializer expects "Function" key, not "_Function"
+            (item as any)['Function'] = functionTerm;
+            return item;
+          });
+
+        return { Items: items, WorklistRule: systemRule, Facility: { ...facility, OID: Number(facility.OID) } } as FunctionListFavorites;
+      })
+      .filter((g): g is FunctionListFavorites => g !== null);
+
+    this.hcmApiService.sysRuleFunctionsSet(systemRule, { RuleFavorites: ruleFavorites }).subscribe({
+      next: () => {
+        this.toastService.successToast();
+        this.theForm.markAsPristine();
+      },
+      error: () => this.toastService.ErrorToast('Save failed', 'Unable to save rule functions. Please try again.'),
+    });
   }
 
 
