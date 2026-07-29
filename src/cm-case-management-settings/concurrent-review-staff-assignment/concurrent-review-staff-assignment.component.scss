@@ -34,6 +34,10 @@
     border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
     display: flex;
   }
+
+  ::ng-deep .sympl-tab__header {
+    padding: 0 1.5rem !important;
+  }
 }
 
 .accordion-border {

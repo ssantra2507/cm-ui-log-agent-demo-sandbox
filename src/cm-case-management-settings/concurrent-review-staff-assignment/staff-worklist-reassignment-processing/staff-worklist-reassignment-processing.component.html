@@ -54,15 +54,13 @@
                 {{ item.get('Reviewer')?.value?.Name || item.get('Reviewer')?.value?.Description }}
               </div>
               <div class="col-auto px-0 my-0">
-                @if (originalReviewersArray.length > 1) {
-                  <sympl-icon-button
-                    icon="si-trash-2"
-                    size="sm"
-                    aria-label="Delete reviewer"
-                    class="no-border-btn"
-                    (click)="removeReviewer(i, item)"
-                  ></sympl-icon-button>
-                }
+                <sympl-icon-button
+                  icon="si-trash-2"
+                  size="sm"
+                  aria-label="Delete reviewer"
+                  class="no-border-btn"
+                  (click)="removeReviewer(i, item)"
+                ></sympl-icon-button>
               </div>
             </div>
           }
