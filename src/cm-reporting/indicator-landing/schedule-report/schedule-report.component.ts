@@ -294,6 +294,7 @@ export class ScheduleReportComponent {
   }
 
   private patchFromEditData(data: SidebarReportDetail): void {
+    this.isRestoringState = true;
     const recurrence = this.recurrenceData();
 
     // Start date/time: prefer RecurrencePatternDefn (authoritative for edit), fall back to sidebar data
@@ -334,6 +335,7 @@ export class ScheduleReportComponent {
       this.recipientsHaveBeenSet.set(true);
     }
 
+    this.isRestoringState = false;
     this.entryRedirectDone = true;
     this.currentView.set('settings');
   }
@@ -401,7 +403,7 @@ export class ScheduleReportComponent {
 
     if (r.EndDate && r.RecurrenceEndMode === 'E') {
       this.recurrenceEnd.set({ type: 'by', afterCount: r.EndAfterOccurences ?? 1 });
-      this.endByDateCtrl.setValue(r.EndDate);
+      this.endByDateCtrl.setValue(r.EndDate, { emitEvent: false });
     } else {
       this.recurrenceEnd.set({ type: 'after', afterCount: r.EndAfterOccurences || 1 });
     }
