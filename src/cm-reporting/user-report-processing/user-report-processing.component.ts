@@ -1375,14 +1375,12 @@ export class UserReportProcessComponent
         user: this.midasUser.Code,
         reportSQLType: this.currentReportTypeInfo.ReportSQLType?.toString() || '',
         questions: this.currentQuestions,
-        selectionCriteria: this.selectionCriteriaModel,
-        reportInstance,
+        selectionCriteria: this.buildCrystalSelectionCriteria(),
         criteriaFields,
       });
-      this.sessionStorage.setItem('user-report-parameters', parameters);
-      this.router.navigate(['/reporting/crystalviewer'], { replaceUrl: true });
-      //const url = `${baseHref}#/reporting/crystalviewer`;
-      //window.open(url, '_blank');
+      // Per-instance key so concurrent viewers don't overwrite each other.
+      this.sessionStorage.setItem(`user-report-parameters|${reportInstance}`, parameters);
+      this.router.navigate(['/reporting/crystalviewer', reportInstance]);
       return;
     }
 
@@ -2208,6 +2206,22 @@ export class UserReportProcessComponent
       return field.fieldGroup.filter((f) => f.type === 'cm-formly-date').some((f) => !m[f.key?.toString()]);
     }
     return false;
+  }
+
+  /** Builds Crystal selection criteria using multi-select entries over the form model. */
+  private buildCrystalSelectionCriteria(): Record<string, unknown> {
+    const merged: Record<string, unknown> = { ...this.selectionCriteriaModel };
+    for (const [key, entries] of Object.entries(this.multiDictEntries)) {
+      if (entries?.length) {
+        merged[key] = entries.map((v) => ({ OID: v.OID ?? 0, Name: v.Name ?? '', Code: v.Code ?? '' }));
+      }
+    }
+    for (const [key, entries] of Object.entries(this.multiTextEntries)) {
+      if (entries?.length) {
+        merged[key] = entries.map((t) => ({ OID: 0, Name: t }));
+      }
+    }
+    return merged;
   }
 
   addDictEntryFromField(field: FormlyFieldConfig): void {
