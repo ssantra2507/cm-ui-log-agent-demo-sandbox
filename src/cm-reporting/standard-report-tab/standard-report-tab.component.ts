@@ -510,16 +510,25 @@ export class StandardReportTabComponent implements OnInit {
       );
       if (distributable.length > 0) {
         const colClass = this.computeColClass(distributable.length);
-        distributable.forEach((f) => (f.className = colClass));
+        distributable.forEach((f) => {
+          f.className = colClass;
+          const holder = (f.expressions as { _colHolder?: { colClass: string } })?._colHolder;
+          if (holder) holder.colClass = colClass;
+        });
       } else if (fieldConfigs.length > 1 && fieldConfigs.every((f) => f.className === 'col-12')) {
         const colClass = this.computeColClass(fieldConfigs.length);
-        fieldConfigs.forEach((f) => (f.className = colClass));
+        fieldConfigs.forEach((f) => {
+          f.className = colClass;
+          const holder = (f.expressions as { _colHolder?: { colClass: string } })?._colHolder;
+          if (holder) holder.colClass = colClass;
+        });
       }
 
       const isLiteralRow = distributable.length === 0;
       const nextRow = i + 1 < rows.length ? rows[i + 1] : null;
       const isSectionHeader = isLiteralRow && !!nextRow && nextRow.some((f) => f.fieldType !== 'Literal');
-      const spacing = isSectionHeader ? '' : 'mb-2';
+      const isBeginEndTitle = row.length === 1 && row[0].isBeginEndTitle;
+      const spacing = isBeginEndTitle ? 'mt-2' : 'mb-2';
       const alignment = distributable.length > 1 ? 'align-items-start' : 'align-items-end';
       return {
         fieldGroupClassName: `row g-3 ${spacing} ${alignment}`.trim(),
@@ -544,7 +553,11 @@ export class StandardReportTabComponent implements OnInit {
       ...origFromHooks,
       onInit: (f) => {
         origFromHooks.onInit?.(f);
-        f.formControl.addValidators([this.customValidators.notAfterOtherDateValidator(toKey, 'to date')]);
+        const toCtrl = () => this.criteriaForm.get(toKey);
+        f.formControl.addValidators([(ctrl) => {
+          if (!ctrl.value || !toCtrl()?.value) return null;
+          return this.customValidators.notAfterOtherDateValidator(toKey, 'to date')(ctrl);
+        }]);
         f.formControl.updateValueAndValidity({ emitEvent: false });
         f.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
           this.criteriaForm.get(toKey)?.updateValueAndValidity({ emitEvent: false });
@@ -557,7 +570,11 @@ export class StandardReportTabComponent implements OnInit {
       ...origToHooks,
       onInit: (f) => {
         origToHooks.onInit?.(f);
-        f.formControl.addValidators([this.customValidators.notBeforeOtherDateValidator(fromKey, 'from date')]);
+        const fromCtrl = () => this.criteriaForm.get(fromKey);
+        f.formControl.addValidators([(ctrl) => {
+          if (!ctrl.value || !fromCtrl()?.value) return null;
+          return this.customValidators.notBeforeOtherDateValidator(fromKey, 'from date')(ctrl);
+        }]);
         f.formControl.updateValueAndValidity({ emitEvent: false });
         f.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
           this.criteriaForm.get(fromKey)?.updateValueAndValidity({ emitEvent: false });
@@ -571,8 +588,26 @@ export class StandardReportTabComponent implements OnInit {
     return colMap[count] ?? 'col-2';
   }
 
+  /** Returns expressions that append an error CSS class to the outer fieldGroup wrapper
+   *  when compile was attempted and the field is empty. The baseClass is the redistributed
+   *  col class; expressions.className runs after buildFormlyFields sets it. */
+  private errorClassExpressions(key: string, fieldType: string, baseClass: string): FormlyFieldConfig['expressions'] {
+    const errorClass =
+      fieldType === 'DateField' || fieldType === 'MonthField' || fieldType === 'TimeField' ? 'date-error'
+      : fieldType === 'SelectSingleFromLookup' || fieldType === 'SelectMultipleFromLookup' ? 'dict-error'
+      : 'is-invalid';
+    // holder.colClass is updated by buildFormlyFields after redistribution
+    const holder = { colClass: baseClass };
+    const expressions: FormlyFieldConfig['expressions'] & { _colHolder?: { colClass: string } } = {
+      className: () =>
+        `${holder.colClass}${this.compileAttempted() && this.isFieldValueEmpty(key, fieldType) ? ` ${errorClass}` : ''}`,
+    };
+    expressions._colHolder = holder;
+    return expressions;
+  }
+
   private labelTemplate(field: SubReportField): ExtendedFormlyFieldConfig {
-    const star = field.mandatory ? ' <span class="text-danger">*</span>' : '';
+    const star = (field.mandatory || field.displayStar) ? ' <span class="text-danger">*</span>' : '';
     return { template: `<label class="form-label mb-1">${field.label}${star}</label>` } as ExtendedFormlyFieldConfig;
   }
 
@@ -625,6 +660,7 @@ export class StandardReportTabComponent implements OnInit {
         const dateDefault = rawDate && !isNaN(rawDate.getTime()) ? rawDate : null;
         return {
           className: 'col-lg-3 col-md-4',
+          expressions: field.mandatory ? this.errorClassExpressions(key, 'DateField', 'col-lg-3 col-md-4') : undefined,
           fieldGroup: [
             this.labelTemplate(field),
             this.inputField({
@@ -632,7 +668,6 @@ export class StandardReportTabComponent implements OnInit {
               type: 'cm-formly-date',
               defaultValue: dateDefault,
               props: { label: field.label, required: false },
-              expressions: field.mandatory ? { 'props.required': () => this.compileAttempted() } : undefined,
               hooks: {
                 onInit: (f) => {
                   f.formControl.addValidators([this.customValidators.dateSyntaxValidator(field.label)]);
@@ -648,6 +683,7 @@ export class StandardReportTabComponent implements OnInit {
                 model: null,
               },
             }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'DateField')] : []),
           ],
         };
       }
@@ -655,13 +691,13 @@ export class StandardReportTabComponent implements OnInit {
       case 'MonthField':
         return {
           className: 'col-lg-3 col-md-4',
+          expressions: field.mandatory ? this.errorClassExpressions(key, 'MonthField', 'col-lg-3 col-md-4') : undefined,
           fieldGroup: [
             this.labelTemplate(field),
             this.inputField({
               key,
               type: 'cm-formly-date',
               props: { label: field.label, required: false, dpConfig: { minMode: 'month', dateInputFormat: 'MM/YYYY' } },
-              expressions: field.mandatory ? { 'props.required': () => this.compileAttempted() } : undefined,
               data: {
                 fieldID: key,
                 fieldType: 'DateField',
@@ -671,12 +707,14 @@ export class StandardReportTabComponent implements OnInit {
                 model: null,
               },
             }),
+            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'MonthField')] : []),
           ],
         };
 
       case 'TimeField':
         return {
           className: 'col-lg-3 col-md-4',
+          expressions: field.mandatory ? this.errorClassExpressions(key, 'TimeField', 'col-lg-3 col-md-4') : undefined,
           fieldGroup: [
             this.labelTemplate(field),
             this.inputField({
@@ -696,9 +734,11 @@ export class StandardReportTabComponent implements OnInit {
           ],
         };
 
-      case 'TextSingle':
+      case 'TextSingle': {
+        const needsValidation = field.mandatory || field.displayStar;
         return {
           className: 'col-lg-4 col-md-4',
+          expressions: needsValidation ? this.errorClassExpressions(key, 'TextSingle', 'col-lg-4 col-md-4') : undefined,
           fieldGroup: [
             this.labelTemplate(field),
             this.inputField({
@@ -715,9 +755,10 @@ export class StandardReportTabComponent implements OnInit {
                 model: null,
               },
             }),
-            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'TextSingle')] : []),
+            ...(needsValidation ? [this.requiredErrorTemplate(key, 'TextSingle')] : []),
           ],
         };
+      }
 
       case 'CheckBox':
         return {
@@ -745,6 +786,7 @@ export class StandardReportTabComponent implements OnInit {
       case 'Encounter':
         return {
           className: 'col-lg-4 col-md-6',
+          expressions: field.mandatory ? this.errorClassExpressions(key, 'Encounter', 'col-lg-4 col-md-6') : undefined,
           fieldGroup: [
             this.labelTemplate(field),
             this.inputField({
@@ -767,6 +809,7 @@ export class StandardReportTabComponent implements OnInit {
       case 'TextMultiple':
         return {
           className: 'col-lg-6 col-md-6',
+          expressions: field.mandatory ? this.errorClassExpressions(key, 'TextMultiple', 'col-lg-6 col-md-6') : undefined,
           fieldGroup: [
             this.labelTemplate(field),
             this.inputField({
@@ -794,6 +837,7 @@ export class StandardReportTabComponent implements OnInit {
 
         return {
           className: 'col-lg-6 col-md-6',
+          expressions: field.mandatory ? this.errorClassExpressions(key, 'SelectSingleFromList', 'col-lg-6 col-md-6') : undefined,
           fieldGroup: [
             this.labelTemplate(field),
             this.inputField({
@@ -827,6 +871,7 @@ export class StandardReportTabComponent implements OnInit {
       case 'SelectSingleFromLookup':
         return {
           className: 'col-lg-6 col-md-6',
+          expressions: field.mandatory ? this.errorClassExpressions(key, 'SelectSingleFromLookup', 'col-lg-6 col-md-6') : undefined,
           fieldGroup: [
             this.labelTemplate(field),
             this.inputField({
@@ -842,6 +887,8 @@ export class StandardReportTabComponent implements OnInit {
                 dictUserOID: this.userOid,
                 dictLookupID: field.dictLookupId ?? undefined,
                 functionCode: field.lookupFunctionCode || 'SR',
+                searchIndices: field.dictSearchIndices ?? undefined,
+                sortColumnDirection: field.dictSortColumnDirection ?? undefined,
               },
               data: {
                 fieldID: key,
@@ -859,6 +906,7 @@ export class StandardReportTabComponent implements OnInit {
       case 'SelectMultipleFromLookup':
         return {
           className: 'col-lg-6 col-md-6',
+          expressions: field.mandatory ? this.errorClassExpressions(key, 'SelectMultipleFromLookup', 'col-lg-6 col-md-6') : undefined,
           fieldGroup: [
             this.labelTemplate(field),
             this.inputField({
@@ -873,6 +921,8 @@ export class StandardReportTabComponent implements OnInit {
                 dictUserOID: this.userOid,
                 dictLookupID: field.dictLookupId ?? undefined,
                 functionCode: field.lookupFunctionCode || 'SR',
+                searchIndices: field.dictSearchIndices ?? undefined,
+                sortColumnDirection: field.dictSortColumnDirection ?? undefined,
               },
               data: {
                 fieldID: key,
@@ -947,12 +997,62 @@ export class StandardReportTabComponent implements OnInit {
       });
   }
 
+  /** Detects a Literal whose label contains both "Begin" and "End" (case-insensitive),
+   *  e.g. "File Numbers:    Begin           End".
+   *  Returns { title, mandatory } when matched, null otherwise. */
+  private parseBeginEndLiteral(field: SubReportField): { title: string; mandatory: boolean } | null {
+    if (field.fieldType !== 'Literal') return null;
+    const label = field.label ?? '';
+    const lower = label.toLowerCase();
+    if (!lower.includes('begin') || !lower.includes('end')) return null;
+    // Extract title = everything before "Begin" (trimmed)
+    const beginIdx = lower.indexOf('begin');
+    const title = label.substring(0, beginIdx).trim();
+    return { title, mandatory: !!field.mandatory };
+  }
+
   private applyFields(fields: SubReportField[]): void {
     this.criteriaForm = this.fb.group({ output: [null] });
     this.criteriaModel = {};
 
+    // Pre-process: replace Begin/End Literal + following whitespace-label TextSingle pairs
+    // with a title Literal + Begin/End-labeled TextSingle fields.
+    const processed: SubReportField[] = [];
+    for (let i = 0; i < fields.length; i++) {
+      const field = fields[i];
+      const beginEnd = this.parseBeginEndLiteral(field);
+      if (beginEnd) {
+        // Emit title literal (section header)
+        processed.push({ ...field, label: beginEnd.title, mandatory: false, fieldType: 'Literal', newLine: true, isBeginEndTitle: true });
+        // Consume following TextSingle pairs (each pair = newLine:false + newLine:true)
+        let j = i + 1;
+        let isFirstPair = true;
+        while (j < fields.length) {
+          // Skip whitespace-only / empty Literals between pairs
+          if (fields[j].fieldType === 'Literal' && !fields[j].label?.trim()) {
+            j++;
+            continue;
+          }
+          if (fields[j].fieldType !== 'TextSingle') break;
+          const beginField = fields[j];
+          const endField = fields[j + 1]?.fieldType === 'TextSingle' ? fields[j + 1] : null;
+          if (!endField) break;
+          const beginLabel = isFirstPair ? 'Begin' : '';
+          const endLabel = isFirstPair ? 'End' : '';
+          const showStar = isFirstPair && beginEnd.mandatory;
+          processed.push({ ...beginField, label: beginLabel, displayStar: showStar, newLine: false });
+          processed.push({ ...endField, label: endLabel, displayStar: showStar, newLine: true });
+          isFirstPair = false;
+          j += 2;
+        }
+        i = j - 1;
+        continue;
+      }
+      processed.push(field);
+    }
+
     // Row grouping rules:
-    // - Skip empty Literal that is the leading field; elsewhere propagate its newLine to the next field
+    // - Skip empty/whitespace-only Literal that is the leading field; elsewhere propagate its newLine to the next field
     // - Labeled Literal: starts a new row unless the previous was also a labeled literal with newLine=false
     //   (consecutive instruction lines share a row). A labeled literal with newLine=false still forces
     //   any subsequent non-literal onto a new row.
@@ -963,20 +1063,20 @@ export class StandardReportTabComponent implements OnInit {
     let forceNewRow = false;
     let prevWasLabeledLiteralNoNewLine = false;
 
-    for (let i = 0; i < fields.length; i++) {
-      const field = fields[i];
-      const isEmptyLiteral = field.fieldType === 'Literal' && !field.label;
+    for (let i = 0; i < processed.length; i++) {
+      const field = processed[i];
+      const isEmptyLiteral = field.fieldType === 'Literal' && !field.label?.trim();
 
       if (isEmptyLiteral && !firstRendered) continue;
 
       if (isEmptyLiteral) {
-        if (field.newLine && fields[i + 1]) {
-          fields[i + 1] = { ...fields[i + 1], newLine: true };
+        if (field.newLine && processed[i + 1]) {
+          processed[i + 1] = { ...processed[i + 1], newLine: true };
         }
         continue;
       }
 
-      const isLabeledLiteral = field.fieldType === 'Literal' && !!field.label;
+      const isLabeledLiteral = field.fieldType === 'Literal' && !!field.label?.trim();
       const prevField = rows.length ? rows[rows.length - 1][rows[rows.length - 1].length - 1] : null;
       const PAIRABLE_TYPES = new Set(['DateField', 'MonthField', 'TextSingle', 'TimeField']);
       // isSamePair only applies when neither the current field nor the previous one forced a row break
@@ -995,7 +1095,7 @@ export class StandardReportTabComponent implements OnInit {
       } else if (isLabeledLiteral && prevWasLabeledLiteralNoNewLine) {
         // Consecutive labeled literals where prev had newLine=false → share the row
         rows[rows.length - 1].push(field);
-      } else if (isLabeledLiteral || forceNewRow || field.newLine || prevWasLabeledLiteralNoNewLine) {
+      } else if (isLabeledLiteral || forceNewRow || prevWasLabeledLiteralNoNewLine) {
         rows.push([field]);
       } else {
         rows[rows.length - 1].push(field);

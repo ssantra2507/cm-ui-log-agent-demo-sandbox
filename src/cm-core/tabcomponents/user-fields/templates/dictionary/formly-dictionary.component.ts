@@ -21,6 +21,8 @@ import { FormlyBaseComponent } from '../formly-base.component';
       [dictUserOID]="props.dictUserOID || to.dictUserOID"
       [dictLookupID]="props.dictLookupID || to.dictLookupID"
       [functionCode]="props.functionCode || to.functionCode"
+      [searchIndices]="props.searchIndices || to.searchIndices"
+      [sortColumnDirection]="props.sortColumnDirection || to.sortColumnDirection"
     ></cm-dictionary>
     @if (props.description || to.description) {
       <small class="form-text text-muted">{{ props.description || to.description }}</small>

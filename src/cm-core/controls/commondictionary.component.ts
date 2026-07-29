@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import { DictFilter, DictLookupParameters, DictLookupResults, DictTerm, MidasFunctions } from 'projects/cm-midas-api';
+import { DictFilter, DictLookupParameters, DictLookupResults, DictSearchIndices, DictTerm, MidasFunctions, SortColumnDirection } from 'projects/cm-midas-api';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { DictionaryService } from 'src/cm-services/public-api';
@@ -298,6 +298,34 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     return this._functionCode;
   }
 
+  /** searchIndices attribute declaration */
+  @HostBinding('attr.searchIndices') protected _searchIndices: DictSearchIndices = null;
+
+  /** searchIndices setter */
+  @Input()
+  public set searchIndices(value: DictSearchIndices) {
+    this._searchIndices = value;
+  }
+
+  /** searchIndices getter */
+  public get searchIndices(): DictSearchIndices {
+    return this._searchIndices;
+  }
+
+  /** sortColumnDirection attribute declaration */
+  @HostBinding('attr.sortColumnDirection') protected _sortColumnDirection: SortColumnDirection = null;
+
+  /** sortColumnDirection setter */
+  @Input()
+  public set sortColumnDirection(value: SortColumnDirection) {
+    this._sortColumnDirection = value;
+  }
+
+  /** sortColumnDirection getter */
+  public get sortColumnDirection(): SortColumnDirection {
+    return this._sortColumnDirection;
+  }
+
   /** cmClass attribute declaration */
   @HostBinding('attr.cmclass') protected _cmclass: string = null;
 
@@ -476,11 +504,15 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     const inputs = term ? { Input: '[' + term.trim() } : {};
     const filter = this.filter ? { Filter: this.filter, FilterParameter: this.filterParameter } : {};
     const functionCode = this.functionCode ? { FunctionCode: this.functionCode } : {};
+    const searchIndices = this.searchIndices ? { SearchIndices: this.searchIndices } : {};
+    const sortColumnDirection = this.sortColumnDirection ? { SortColumnDirection: this.sortColumnDirection } : {};
     let searchColumn = { SearchColumn: searchBy };
     return {
       ...inputs,
       ...filter,
       ...functionCode,
+      ...searchIndices,
+      ...sortColumnDirection,
       ...searchColumn,
       MaxToReturn: DictionaryConfigs?.MaxToReturn,
       ShowDeactivatedTerms: this.showDeactivate,
