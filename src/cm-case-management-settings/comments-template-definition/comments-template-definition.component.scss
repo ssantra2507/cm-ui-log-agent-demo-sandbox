@@ -39,7 +39,19 @@
   overflow: hidden;
 }
 
-.ctd-card-header {
+.ctd-functions-header {
+  display: flex;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--sympl-color-border-default, #d0d5dd);
+
+  label {
+    font-weight: 600;
+    font-size: 0.875rem;
+  }
+}
+
+.ctd-review-comment-header {
   display: flex;
   align-items: center;
   padding: 0.5rem 0.75rem;
@@ -164,7 +176,7 @@
 // ── Review Comment – expanded row ────────────────────────────────────────────
 
 .ctd-expanded-row {
-  background-color: var(--sympl-color-background-brand-subtle, #edf4fb);
+  background-color: var(--alloy-alias-color-background-primary-light);
 
   &:last-child {
     border-bottom: none;
