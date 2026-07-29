@@ -116,15 +116,18 @@
       </div>
 
       <!-- Row 3: Admit Acuity / Disch. Acuity / Code Arrest -->
-      <div class="form-grid-row form-grid-row-bottom">
+      <div class="form-grid-row">
         <div class="form-col">
           <label class="field-label" for="inpAdmitAcuity">Admit Acuity</label>
           <cm-text
             formControlName="AdmissionAcuity"
             [readonly]="isInquiry"
             [maxlength]="3"
-            cmclass="form-icon-field"
+            [cmclass]="hasError(theForm.get('AdmissionAcuity')) ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-text>
+          @if (hasError(theForm.get('AdmissionAcuity'))) {
+          <span class="text-invalid">{{ validationError(theForm.get('AdmissionAcuity'), 'Admit Acuity') }}</span>
+          }
         </div>
         <div class="form-col">
           <label class="field-label" for="inpDischAcuity">Disch. Acuity</label>
@@ -132,8 +135,11 @@
             formControlName="DischargeAcuity"
             [readonly]="isInquiry"
             [maxlength]="3"
-            cmclass="form-icon-field"
+            [cmclass]="hasError(theForm.get('DischargeAcuity')) ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-text>
+          @if (hasError(theForm.get('DischargeAcuity'))) {
+          <span class="text-invalid">{{ validationError(theForm.get('DischargeAcuity'), 'Disch. Acuity') }}</span>
+          }
         </div>
         <div class="form-col checkbox-col">
           <sympl-check-box formControlName="CodeArrest" [disabled]="isInquiry" label="Code Arrest"></sympl-check-box>
@@ -148,8 +154,11 @@
             formControlName="AdmittingDiagnosis"
             [readonly]="isInquiry"
             [maxlength]="600"
-            cmclass="form-icon-field"
+            [cmclass]="hasError(theForm.get('AdmittingDiagnosis')) ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-text>
+          @if (hasError(theForm.get('AdmittingDiagnosis'))) {
+          <span class="text-invalid">{{ validationError(theForm.get('AdmittingDiagnosis'), 'Admit Diagnosis') }}</span>
+          }
         </div>
       </div>
     </div>

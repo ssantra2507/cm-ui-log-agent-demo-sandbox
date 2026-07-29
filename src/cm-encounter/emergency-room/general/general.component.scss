@@ -33,11 +33,6 @@
   align-items: flex-start;
 }
 
-// Row where a checkbox shares space with inputs: baseline-align to the inputs.
-.form-grid-row-bottom {
-  align-items: flex-end;
-}
-
 .form-col {
   display: flex;
   flex-direction: column;
@@ -61,12 +56,20 @@
   }
 }
 
-// The Alloy checkbox has no top label; pad it so it sits on the input baseline
-// of the acuity fields in the same (flex-end aligned) row.
+// The Alloy checkbox has no top label of its own, so it would otherwise sit at the very
+// top of the row. Offset it down by the height of a .field-label plus the 4px label->field
+// gap so it lines up with the inputs beside it.
+//
+// This uses a top offset rather than bottom-aligning the row (align-items: flex-end):
+// bottom alignment pins every column to the row's baseline, so when a validation message
+// appears under one field that column grows and shoves its label and input upward, breaking
+// alignment with its neighbours (AB#1710329). Top alignment lets error text grow downward
+// into empty space, leaving the inputs where they are.
 .checkbox-col {
   flex-direction: row;
   align-items: center;
-  padding-bottom: 0.375rem;
+  // 1.25rem = --alloy-alias-type-bodysm-height (.field-label line-height), + 0.25rem gap.
+  padding-top: calc(var(--alloy-alias-type-bodysm-height, 1.25rem) + 0.25rem);
 
   // Remove top padding from label within sympl-check-box for this module only
   ::ng-deep sympl-check-box label {
