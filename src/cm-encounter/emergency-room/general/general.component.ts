@@ -88,6 +88,6 @@ export class EmergencyRoomGeneralComponent extends MidasTabComponent<EmergencyRo
     if (this.isInquiry) {
       return;
     }
-    names.forEach((name) => this.theForm.get(name)?.setValue(''));
+    names.forEach((name) => this.theForm.get(name)?.setValue(null));
   }
 }
