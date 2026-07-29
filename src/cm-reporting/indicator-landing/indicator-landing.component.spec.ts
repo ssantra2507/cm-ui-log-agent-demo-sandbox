@@ -31,7 +31,7 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 
-fdescribe('IndicatorLandingComponent', () => {
+describe('IndicatorLandingComponent', () => {
   let component: IndicatorLandingComponent;
   let fixture: ComponentFixture<IndicatorLandingComponent>;
   let graphSidebarSubject: BehaviorSubject<boolean>;
@@ -1360,85 +1360,138 @@ fdescribe('IndicatorLandingComponent', () => {
     });
   });
 
-  // ─── indicatorsMaintSingleFac ─────────────────────────────────────────────
+  // ─── checkAllFacilityRestrictions ─────────────────────────────────────────────
 
-  describe('indicatorsMaintSingleFac', () => {
-    it('should return early when facilityRestrictionsLoaded is true', () => {
+  describe('checkAllFacilityRestrictions', () => {
+    it('should return early when all restrictions already loaded', () => {
       component['facilityRestrictionsLoaded'] = true;
-      const spy = jasmine.createSpy('indicatorsMaintainedForSingleFacility');
-      component['indicatorService'] = { indicatorsMaintainedForSingleFacility: spy } as any;
+      component['facilityRestrictionsLoadedManualEntry'] = true;
+      const spy = spyOn(component['indicatorService'], 'indicatorsMaintainedForSingleFacility');
 
-      component['indicatorsMaintSingleFac']();
+      component['checkAllFacilityRestrictions']();
 
       expect(spy).not.toHaveBeenCalled();
     });
 
-    it('should set mbSingleFacility and disableAllFacilityCheck when single facility', () => {
+    it('should make ONE API call for single facility and apply to all tabs', () => {
       component['facilityRestrictionsLoaded'] = false;
+      component['facilityRestrictionsLoadedManualEntry'] = false;
+      component['tabAccess'] = { manualEntry: true } as any;
+
+      let apiCallCount = 0;
       component['indicatorService'] = {
-        indicatorsMaintainedForSingleFacility: () => of(true),
+        indicatorsMaintainedForSingleFacility: () => {
+          apiCallCount++;
+          return of(true); // Single facility site
+        },
       } as any;
 
-      component['indicatorsMaintSingleFac']();
+      component['checkAllFacilityRestrictions']();
 
+      // ONE API call should set restrictions for BOTH Graph/Profile AND Manual Entry
+      expect(apiCallCount).toBe(1);
       expect(component.restrictionData.mbSingleFacility).toBeTrue();
-      expect(component.disableAllFacilityCheck).toBeTrue();
+      expect(component.restrictionDataManualEntry.mbSingleFacility).toBeTrue();
+      expect(component['facilityRestrictionsLoaded']).toBeTrue();
+      expect(component['facilityRestrictionsLoadedManualEntry']).toBeTrue();
     });
 
-    it('should set mbHasSecurityForAllFacilities when security check returns true', () => {
+    it('should check Reporting security for Graph/Profile and Entry security for Manual Entry in parallel', () => {
       component['facilityRestrictionsLoaded'] = false;
+      component['facilityRestrictionsLoadedManualEntry'] = false;
+      component['tabAccess'] = { manualEntry: true } as any;
+
+      const securityChecks: string[] = [];
       component['indicatorService'] = {
-        indicatorsMaintainedForSingleFacility: () => of(false),
+        indicatorsMaintainedForSingleFacility: () => of(false), // Multi-facility site
       } as any;
       component['coreService'] = {
-        userHasSecurityForFacility: () => of(true),
+        userHasSecurityForFacility: (type: string) => {
+          securityChecks.push(type);
+          return of(true);
+        },
       } as any;
 
-      component['indicatorsMaintSingleFac']();
+      component['checkAllFacilityRestrictions']();
 
+      // Both security types should be checked in parallel
+      expect(securityChecks).toContain('Reporting');
+      expect(securityChecks).toContain('Entry');
       expect(component.restrictionData.mbHasSecurityForAllFacilities).toBeTrue();
-      expect(component.disableAllFacilityCheck).toBeFalse();
+      expect(component.restrictionDataManualEntry.mbHasSecurityForAllFacilities).toBeTrue();
     });
 
-    it('should set disableAllFacilityCheck true when no security for all facilities', () => {
+    it('should only check Graph/Profile when Manual Entry tab not accessible', () => {
       component['facilityRestrictionsLoaded'] = false;
+      component['facilityRestrictionsLoadedManualEntry'] = false;
+      component['tabAccess'] = { manualEntry: false } as any;
+
+      const securityChecks: string[] = [];
       component['indicatorService'] = {
         indicatorsMaintainedForSingleFacility: () => of(false),
       } as any;
       component['coreService'] = {
-        userHasSecurityForFacility: () => of(false),
+        userHasSecurityForFacility: (type: string) => {
+          securityChecks.push(type);
+          return of(true);
+        },
       } as any;
 
-      component['indicatorsMaintSingleFac']();
+      component['checkAllFacilityRestrictions']();
 
-      expect(component.disableAllFacilityCheck).toBeTrue();
+      // Only Reporting security checked, not Entry
+      expect(securityChecks).toContain('Reporting');
+      expect(securityChecks).not.toContain('Entry');
+      expect(component['facilityRestrictionsLoaded']).toBeTrue();
+      expect(component['facilityRestrictionsLoadedManualEntry']).toBeFalse();
     });
 
-    it('should check and disable ManualEntryTab facility checkbox when single facility', () => {
-      component['facilityRestrictionsLoaded'] = false;
+    it('should only check Manual Entry when Graph/Profile already loaded', () => {
+      component['facilityRestrictionsLoaded'] = true; // Already loaded
+      component['facilityRestrictionsLoadedManualEntry'] = false;
+      component['tabAccess'] = { manualEntry: true } as any;
+
+      const securityChecks: string[] = [];
       component['indicatorService'] = {
-        indicatorsMaintainedForSingleFacility: () => of(true),
+        indicatorsMaintainedForSingleFacility: () => of(false),
+      } as any;
+      component['coreService'] = {
+        userHasSecurityForFacility: (type: string) => {
+          securityChecks.push(type);
+          return of(true);
+        },
       } as any;
 
-      component['indicatorsMaintSingleFac']();
+      component['checkAllFacilityRestrictions']();
 
-      const meCheckbox = component.theForm.get('ManualEntryTab.selectAllFacilitiesCheckBox');
-      expect(meCheckbox?.value).toBeTrue();
-      expect(meCheckbox?.disabled).toBeTrue();
+      // Only Entry security checked, not Reporting
+      expect(securityChecks).not.toContain('Reporting');
+      expect(securityChecks).toContain('Entry');
+      expect(component['facilityRestrictionsLoadedManualEntry']).toBeTrue();
     });
   });
 
-  // ─── setAndDisableSelectAllFacilities ─────────────────────────────────────
+  // ─── setAndDisableSelectAllFacilitiesGraphProfile ─────────────────────────────────────
 
-  describe('setAndDisableSelectAllFacilities', () => {
-    it('should set and disable both ProfileTab and ManualEntryTab facility checkboxes', () => {
-      component.setAndDisableSelectAllFacilities();
+  describe('setAndDisableSelectAllFacilitiesGraphProfile', () => {
+    it('should set and disable ProfileTab facility checkbox', () => {
+      component.setAndDisableSelectAllFacilitiesGraphProfile();
 
       const profileCheckbox = component.theForm.get('ProfileTab.selectAllFacilitiesCheckBox');
-      const meCheckbox = component.theForm.get('ManualEntryTab.selectAllFacilitiesCheckBox');
 
       expect(profileCheckbox?.value).toBeTrue();
       expect(profileCheckbox?.disabled).toBeTrue();
+    });
+  });
+
+  // ─── setAndDisableSelectAllFacilitiesManualEntry ─────────────────────────────────────
+
+  describe('setAndDisableSelectAllFacilitiesManualEntry', () => {
+    it('should set and disable ManualEntryTab facility checkbox', () => {
+      component.setAndDisableSelectAllFacilitiesManualEntry();
+
+      const meCheckbox = component.theForm.get('ManualEntryTab.selectAllFacilitiesCheckBox');
+
       expect(meCheckbox?.value).toBeTrue();
       expect(meCheckbox?.disabled).toBeTrue();
     });

@@ -328,6 +328,16 @@ export class UserReportProcessComponent
   onScheduledReportsStateChanged(state: ScheduledReportsState): void {
     this.cachedScheduledReportsState = state;
   }
+
+  onStandardReportsStateChanged(state: StandardReportTabState): void {
+    this.cachedStandardReportsState = state;
+    if (this.activeTab() === 'Standard reports') {
+      const reportName = state?.selectedReport
+        ? (state.standardReportList ?? []).find((r) => r.key === state.selectedReport)?.text ?? ''
+        : '';
+      this.openItemsService.setItemDescription(this.footerItemIndex, reportName);
+    }
+  }
   public isScheduleButtonHidden = false;
   constructor(protected commonPropertiesService: CommonPropertiesService) {
     super(
@@ -478,7 +488,11 @@ export class UserReportProcessComponent
         this.closeScheduleSidebar();
       }
       this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - Standard reports');
-      this.openItemsService.setItemDescription(this.footerItemIndex, '');
+      const stdState = this.standardReportTab?.getStateForStorage() ?? this.cachedStandardReportsState;
+      const stdReportName = stdState?.selectedReport
+        ? (stdState.standardReportList ?? []).find((r) => r.key === stdState.selectedReport)?.text ?? ''
+        : '';
+      this.openItemsService.setItemDescription(this.footerItemIndex, stdReportName);
       this.rewriteURL('SR' as MidasFunctions);
     } else {
       // Leaving Scheduled reports — strip the sidebar body class so the User

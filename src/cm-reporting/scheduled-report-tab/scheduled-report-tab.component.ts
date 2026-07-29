@@ -554,6 +554,10 @@ export class ScheduledReportTabComponent implements OnInit, OnDestroy {
   }
 
   /** Fetches a single page of reports for the table view. */
+  public reloadCurrentPage(): void {
+    this.loadPagedReports(this.tableCurrentPage());
+  }
+
   private loadPagedReports(page = 1): void {
     const range = this.getDateRange();
     const comp = this.mode === 'maintenance' ? 'No' : 'Yes';

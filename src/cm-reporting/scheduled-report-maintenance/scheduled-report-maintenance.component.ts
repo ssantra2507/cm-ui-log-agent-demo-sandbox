@@ -123,6 +123,10 @@ export class ScheduledReportMaintenanceComponent
     this.editSidebarData.set(null);
   }
 
+  onEditSaved(): void {
+    this.scheduledReportTab?.reloadCurrentPage();
+  }
+
   onScheduledReportsStateChanged(state: ScheduledReportsState): void {
     this.cachedScheduledReportsState = state;
   }
