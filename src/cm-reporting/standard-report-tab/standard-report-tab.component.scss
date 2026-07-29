@@ -17,6 +17,25 @@
     ::ng-deep formly-field:has(> formly-group.pb-2) {
         margin-top: 0.5rem;
     }
+
+    ::ng-deep .form-check-label {
+        margin-top: 0.4rem;
+    }
+
+    ::ng-deep cm-formly-field-custom-multitext > .col {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    ::ng-deep cm-formly-field-custom-multitext .row.flex-nowrap {
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+    ::ng-deep cm-formly-field-custom-multitext .col.form-icon-wrapper {
+        padding-left: 0;
+        padding-right: 0;
+    }
 }
 
 .standard-schedule-sidebar {
