@@ -32,9 +32,8 @@
 
 .form-area {
   background-color: var(--alloy-alias-color-background-light);
-  border-radius: 10px;
-  border-bottom-right-radius: 0px;
-  border-bottom-left-radius: 0px;
+  border-radius: 4px;
+  border: 1px solid var(--alloy-alias-color-border-subtle);
 }
 
 .form-header {
