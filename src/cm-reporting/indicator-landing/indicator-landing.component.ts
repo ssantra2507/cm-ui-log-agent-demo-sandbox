@@ -71,7 +71,17 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { BehaviorSubject, Observable, Subscription, catchError, debounceTime, map, of, switchMap } from 'rxjs';
+import {
+  BehaviorSubject,
+  Observable,
+  Subscription,
+  catchError,
+  debounceTime,
+  forkJoin,
+  map,
+  of,
+  switchMap,
+} from 'rxjs';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
@@ -511,8 +521,7 @@ export class IndicatorLandingComponent
     const skipGraphIndicatorRestore =
       hasRouterTabOverride && routerState.activeTab === 'GraphTab' && !!routerState.selectedNode;
     this.restoreFromStorageIfExists(!hasRouterTabOverride, skipGraphIndicatorRestore);
-    this.indicatorsMaintSingleFac(); // Graph and Profile tabs facility restrictions
-    this.checkManualEntryFacilityRestrictions(); // Manual Entry tab facility restrictions
+    this.checkAllFacilityRestrictions(); // Check facility restrictions for all tabs
     this.getSiteParameters();
     this.userOID = this.authservice.getUser().OID;
 
@@ -3098,122 +3107,119 @@ export class IndicatorLandingComponent
    */
 
   /**
-   * Checks facility restrictions for Graph and Profile tabs (Reporting security)
-   * Legacy: IndicatorGraph.vb and IndicatorProfile.vb use Reporting security
+   * Checks facility restrictions for all tabs with ONE shared API call
+   * Makes a single call to indicatorsMaintainedForSingleFacility(), then applies
+   * tab-specific security checks (Reporting for Graph/Profile, Entry for Manual Entry)
    */
-  private indicatorsMaintSingleFac(): void {
-    if (this.facilityRestrictionsLoaded) {
+  private checkAllFacilityRestrictions(): void {
+    // Skip if already loaded (both Graph/Profile AND Manual Entry)
+    if (this.facilityRestrictionsLoaded && this.facilityRestrictionsLoadedManualEntry) {
       return;
     }
 
+    // Skip if no tabs need checking
+    const needsGraphProfile = !this.facilityRestrictionsLoaded;
+    const needsManualEntry = this.tabAccess.manualEntry && !this.facilityRestrictionsLoadedManualEntry;
+
+    if (!needsGraphProfile && !needsManualEntry) {
+      return;
+    }
+
+    // Make ONE API call to check single facility status
     this.subSink.sink = this.indicatorService
       .indicatorsMaintainedForSingleFacility()
       .pipe(
-        switchMap((res) => {
-          if (res) {
-            this.onSelectAllToggle({
-              checked: true,
-              tab: 'ProfileTab',
-              type: 'facility',
-              enablefacility: true,
-            });
-
+        switchMap((isSingleFacility) => {
+          if (isSingleFacility) {
+            // Single facility site: all tabs get same restrictions
+            if (needsGraphProfile) {
+              this.onSelectAllToggle({
+                checked: true,
+                tab: 'ProfileTab',
+                type: 'facility',
+                enablefacility: true,
+              });
+            }
+            // Both tabs get same single-facility result
             return of({
-              value: res,
-              fromSecurityCheck: false,
+              singleFacility: isSingleFacility,
+              reportingSecurity: null,
+              entrySecurity: null,
             });
           }
 
-          // For Graph and Profile tabs: use Reporting security
-          return this.coreService.userHasSecurityForFacility('Reporting', 0).pipe(
-            map((securityResult) => ({
-              value: securityResult,
-              fromSecurityCheck: true,
-            }))
+          // Multi-facility site: check tab-specific security in parallel
+          const checks = [];
+
+          if (needsGraphProfile) {
+            checks.push(
+              this.coreService.userHasSecurityForFacility('Reporting', 0).pipe(
+                map((result) => ({ reportingSecurity: result })),
+                catchError(() => of({ reportingSecurity: false }))
+              )
+            );
+          }
+
+          if (needsManualEntry) {
+            checks.push(
+              this.coreService.userHasSecurityForFacility('Entry', 0).pipe(
+                map((result) => ({ entrySecurity: result })),
+                catchError(() => of({ entrySecurity: false }))
+              )
+            );
+          }
+
+          // Run security checks in parallel, then merge results
+          return forkJoin(checks).pipe(
+            map((results) => {
+              const merged: { singleFacility: boolean; reportingSecurity: boolean | null; entrySecurity: boolean | null } =
+                { singleFacility: false, reportingSecurity: null, entrySecurity: null };
+              results.forEach((r) => Object.assign(merged, r));
+              return merged;
+            })
           );
         }),
         catchError((err) => {
-          console.error('Error in facility check (Graph/Profile):', err);
+          console.error('Error in facility check:', err);
           return of({
-            value: false,
-            fromSecurityCheck: false,
+            singleFacility: false,
+            reportingSecurity: false,
+            entrySecurity: false,
           });
         })
       )
       .subscribe((result) => {
-        if (result.fromSecurityCheck) {
-          this.disableAllFacilityCheck = !result.value;
-          this.restrictionData.mbHasSecurityForAllFacilities = result.value;
-        } else {
-          this.restrictionData.mbSingleFacility = result.value;
-          this.disableAllFacilityCheck = result.value;
-          this.setAndDisableSelectAllFacilitiesGraphProfile();
-        }
-        this.facilityRestrictionsLoaded = true;
-      });
-  }
-
-  /**
-   * Checks facility restrictions for Manual Entry tab (Entry security)
-   * Legacy: IndicatorManual.vb line 1349 uses FunctionType.Entry
-   * This is separate from Graph/Profile to maintain independent security checks
-   */
-  private checkManualEntryFacilityRestrictions(): void {
-    if (!this.tabAccess.manualEntry) {
-      return; // Skip if Manual Entry tab not accessible
-    }
-
-    // Avoid redundant API calls - check if already loaded
-    if (this.facilityRestrictionsLoadedManualEntry) {
-      return;
-    }
-
-    this.subSink.sink = this.indicatorService
-      .indicatorsMaintainedForSingleFacility()
-      .pipe(
-        switchMap((res) => {
-          if (res) {
-            // Single facility site: check and disable "All Facilities" checkbox
-            return of({
-              value: res,
-              fromSecurityCheck: false,
-            });
+        // Apply restrictions for Graph/Profile tabs
+        if (needsGraphProfile) {
+          if (result.singleFacility) {
+            this.restrictionData.mbSingleFacility = true;
+            this.disableAllFacilityCheck = true;
+            this.setAndDisableSelectAllFacilitiesGraphProfile();
+          } else {
+            const reportingSecurity = result.reportingSecurity ?? false;
+            this.disableAllFacilityCheck = !reportingSecurity;
+            this.restrictionData.mbHasSecurityForAllFacilities = reportingSecurity;
           }
-
-          // For Manual Entry tab: use Entry security (legacy parity)
-          return this.coreService.userHasSecurityForFacility('Entry', 0).pipe(
-            map((securityResult) => ({
-              value: securityResult,
-              fromSecurityCheck: true,
-            }))
-          );
-        }),
-        catchError((err) => {
-          console.error('Error in facility check (Manual Entry):', err);
-          return of({
-            value: false,
-            fromSecurityCheck: false,
-          });
-        })
-      )
-      .subscribe((result) => {
-        if (result.fromSecurityCheck) {
-          // User security check result
-          this.disableAllFacilityCheckManualEntry = !result.value;
-          this.restrictionDataManualEntry.mbHasSecurityForAllFacilities = result.value;
-        } else {
-          // Single facility site result
-          this.restrictionDataManualEntry.mbSingleFacility = result.value;
-          this.disableAllFacilityCheckManualEntry = result.value;
-          // Set and disable the Manual Entry checkbox if single facility
-          const manualEntryTab = this.theForm.get('ManualEntryTab');
-          if (manualEntryTab && result.value) {
-            manualEntryTab.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
-            manualEntryTab.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
-          }
+          this.facilityRestrictionsLoaded = true;
         }
-        // Mark as loaded to avoid redundant API calls on subsequent visits
-        this.facilityRestrictionsLoadedManualEntry = true;
+
+        // Apply restrictions for Manual Entry tab
+        if (needsManualEntry) {
+          if (result.singleFacility) {
+            this.restrictionDataManualEntry.mbSingleFacility = true;
+            this.disableAllFacilityCheckManualEntry = true;
+            const manualEntryTab = this.theForm.get('ManualEntryTab');
+            if (manualEntryTab) {
+              manualEntryTab.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
+              manualEntryTab.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
+            }
+          } else {
+            const entrySecurity = result.entrySecurity ?? false;
+            this.disableAllFacilityCheckManualEntry = !entrySecurity;
+            this.restrictionDataManualEntry.mbHasSecurityForAllFacilities = entrySecurity;
+          }
+          this.facilityRestrictionsLoadedManualEntry = true;
+        }
       });
   }
 

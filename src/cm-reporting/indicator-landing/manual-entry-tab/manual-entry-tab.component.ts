@@ -99,6 +99,11 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   public asterisksMessage = constantRDE?.asterisksMessage;
   public showDataEntry = false;
   public activeDataTab: 'Totals' | CategoryKind = 'Totals';
+
+  // Facility control visibility (for Emp Health/Workers Comp indicators)
+  public showFacilityControls = true;
+  public showAllFacilitiesCheckbox = true;
+
   private savedFormValues: {
     indicator: unknown;
     startMonth: unknown;
@@ -250,38 +255,59 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     // Legacy: dicIndicator_Validated in IndicatorManual.vb lines 1542-1568
     const indicator = this.theForm.get('indicator')?.value as DictItem | null;
     if (!indicator?.OID || indicator.OID <= 0) {
+      // No indicator selected - reset to default visibility
+      this.showFacilityControls = true;
+      this.showAllFacilitiesCheckbox = true;
+
+      this.theForm.get('selectAllFacilitiesCheckBox')?.setValue(false, { emitEvent: false });
+      this.cd.markForCheck();
       return;
     }
 
-    this.indicatorProfileService.getIndicatorIsEmpHealthWorkCompRule(indicator.OID).subscribe({
-      next: (isEmpHealthWorkComp) => {
-        const selectAllControl = this.theForm.get('selectAllFacilitiesCheckBox');
-        const facilityControl = this.theForm.get('facility');
+    this.indicatorProfileService
+      .getIndicatorIsEmpHealthWorkCompRule(indicator.OID)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (isEmpHealthWorkComp) => {
+          const selectAllControl = this.theForm.get('selectAllFacilitiesCheckBox');
+          const facilityControl = this.theForm.get('facility');
 
-        if (isEmpHealthWorkComp) {
-          // This is a workers comp or employee health indicator - specific facilities do not apply
-          // Check "All Facilities" and clear facility selection
-          selectAllControl?.setValue(true, { emitEvent: false });
-          facilityControl?.setValue(null, { emitEvent: false });
+          if (isEmpHealthWorkComp) {
+            // This is a workers comp or employee health indicator
+            // Specific facilities do not apply - hide facility controls
+            // Legacy VB lines 1547-1551
+            this.showFacilityControls = false; // Hide facility dictionary
+            this.showAllFacilitiesCheckbox = false; // Hide "All Facilities" checkbox
+            selectAllControl?.setValue(true, { emitEvent: false }); // Check "All Facilities"
+            facilityControl?.setValue(null, { emitEvent: false }); // Clear facility
 
-          // Remove facility 'required' error since all facilities is now checked
-          const errors = { ...facilityControl?.errors };
-          delete errors.required;
-          facilityControl?.setErrors(Object.keys(errors).length ? errors : null);
-        } else {
-          // This is not a workers comp or employee health indicator
-          // Uncheck "All Facilities" unless single facility site parameter is set
-          if (!this.restrictionData?.mbSingleFacility) {
-            selectAllControl?.setValue(false, { emitEvent: false });
+            // Remove facility 'required' error since all facilities is now checked
+            const errors = { ...facilityControl?.errors };
+            delete errors.required;
+            facilityControl?.setErrors(Object.keys(errors).length ? errors : null);
+          } else {
+            // This is not a workers comp or employee health indicator
+            // Specific facilities may be relevant - show facility controls
+            // Legacy VB lines 1553-1558
+            this.showFacilityControls = true; // Show facility dictionary
+            this.showAllFacilitiesCheckbox = true; // Show "All Facilities" checkbox
+
+            // Uncheck "All Facilities" unless single facility site parameter is set
+            if (!this.restrictionData?.mbSingleFacility) {
+              selectAllControl?.setValue(false, { emitEvent: false });
+            }
           }
-        }
 
-        this.cd.markForCheck();
-      },
-      error: (err) => {
-        console.error('Error checking indicator type:', err);
-      },
-    });
+          this.cd.markForCheck();
+        },
+        error: (err) => {
+          console.error('Error checking indicator type:', err);
+          // On error, default to showing controls
+          this.showFacilityControls = true;
+          this.showAllFacilitiesCheckbox = true;
+          this.cd.markForCheck();
+        },
+      });
   }
 
   onFacilityChange(event: unknown): void {
@@ -362,6 +388,9 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
 
     const subscription = this.messageRef.onHidden?.subscribe(() => {
       if (this.messageRef?.content?.value === 'OK') {
+        this.theForm.get('selectAllFacilitiesCheckBox')?.setValue(false, { emitEvent: false });
+        this.showFacilityControls = true;
+        this.showAllFacilitiesCheckbox = true;
         this.resetDataEntry();
         this.savedFormValues = null;
       } else {
@@ -774,6 +803,8 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
       selectAllFacilitiesCheckBox: this.theForm.get('selectAllFacilitiesCheckBox')?.value ?? false,
       showDataEntry: this.showDataEntry,
       activeDataTab: this.activeDataTab,
+      showFacilityControls: this.showFacilityControls, // Persist visibility
+      showAllFacilitiesCheckbox: this.showAllFacilitiesCheckbox, // Persist visibility
       totalMonths: this.totalMonths.map((v) => ({ ...v })),
       serviceEntries: this.cloneEntries(this.serviceEntries),
       specialtyEntries: this.cloneEntries(this.specialtyEntries),
@@ -820,6 +851,10 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     this.activeDataTab = state.activeDataTab ?? 'Totals';
     this.submitted = state.submittedMEForm ?? false;
     this.providerValuesChanged = state.providerValuesChanged ?? false;
+
+    // Restore facility control visibility (for Employee Health/Workers Comp indicators)
+    this.showFacilityControls = state.showFacilityControls ?? true;
+    this.showAllFacilitiesCheckbox = state.showAllFacilitiesCheckbox ?? true;
 
     this.totalMonths = (state.totalMonths ?? []).map((v: IndicatorValue) => ({ ...v }));
     this.serviceEntries = this.cloneEntries(state.serviceEntries ?? []);
