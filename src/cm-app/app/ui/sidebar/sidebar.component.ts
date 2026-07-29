@@ -58,6 +58,12 @@ import { FavoritelookupComponent } from './favoritelookup/favoritelookup.compone
 
 type UICMFunction = FunctionListItem & CMFunction;
 
+/** Shape actually returned by hCMAssignMethByRulesGetRuleInfo (the generated client types it loosely) —
+ *  a list of prompt/value pairs rendered as the Rule Info message body. */
+interface RuleInfoResponse {
+  Field?: { Prompt: string; Value: string }[];
+}
+
 /** Component declarator for the Sidebar Component */
 @Component({
   standalone: false,
@@ -779,10 +785,14 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   private ruleRowValidator(group: AbstractControl): ValidationErrors | null {
+    const assignOID = group.get('AssignOID')?.value ?? 0;
     const rule = group.get('Rule')?.value;
     const priority = group.get('Priority')?.value;
-    const hasRule = rule != null;
+    const hasRule = rule != null && Number(rule.OID) !== 0;
     const hasPriority = priority !== '' && priority != null;
+    if (assignOID !== 0 && (!hasRule || !hasPriority)) {
+      return { savedRowEmpty: true };
+    }
     if (hasRule !== hasPriority) {
       return { ruleRowIncomplete: true };
     }
@@ -794,12 +804,16 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     const fa = this.rulesForm.get('Rules') as FormArray;
     fa.clear();
     rules.forEach((rule) => {
-      fa.push(this.fb.group({
+      const group = this.fb.group({
         AssignOID: [rule.AssignOID ?? 0],
         Rule: [rule.Rule ?? null],
         Priority: [rule.Priority ?? ''],
         Active: [rule.Active ?? false],
-      }, { validators: this.ruleRowValidator }));
+      }, { validators: this.ruleRowValidator });
+      if ((rule.AssignOID ?? 0) !== 0) {
+        group.get('Rule').disable({ emitEvent: false });
+      }
+      fa.push(group);
     });
   }
 
@@ -848,7 +862,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     if (!ruleOID) return;
 
     this.hcmService.hCMAssignMethByRulesGetRuleInfo(ruleOID).subscribe({
-      next: (response: any) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       next: (response:any) => {
         const fields: { Prompt: string; Value: string }[] = response?.Field ?? [];
         const lines = fields.map((f) => `${f.Prompt} ${f.Value}`).join('<br>');
         const message = `<div style="text-align:left">${lines || 'No information available.'}</div>`;
@@ -873,11 +888,12 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   onRuleFieldChange(index: number): void {
     const group = this.rulesFormArray.at(index) as FormGroup;
+    const raw = group.getRawValue();
     this.sidebarCommentStatus.requestAssignmentRuleUpdate(index, {
-      AssignOID: group.get('AssignOID').value,
-      Rule: group.get('Rule').value,
-      Priority: group.get('Priority').value,
-      Active: group.get('Active').value,
+      AssignOID: raw.AssignOID,
+      Rule: raw.Rule,
+      Priority: raw.Priority,
+      Active: raw.Active,
     });
   }
 
@@ -887,10 +903,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
     for (let i = this.rulesFormArray.length - 1; i >= 0; i--) {
       const group = this.rulesFormArray.at(i) as FormGroup;
+      const assignOID = group.get('AssignOID')?.value ?? 0;
       const rule = group.get('Rule')?.value;
       const priority = group.get('Priority')?.value;
       const isEmpty = rule == null && (priority === '' || priority == null);
-      if (isEmpty) {
+      if (isEmpty && assignOID === 0) {
         this.rulesFormArray.removeAt(i);
         this.sidebarCommentStatus.requestAssignmentRuleDeleteSilent(i);
       }
@@ -898,11 +915,12 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
     this.rulesFormArray.controls.forEach((ctrl, i) => {
       const group = ctrl as FormGroup;
+      const raw = group.getRawValue();
       this.sidebarCommentStatus.requestAssignmentRuleUpdate(i, {
-        AssignOID: group.get('AssignOID').value,
-        Rule: group.get('Rule').value,
-        Priority: group.get('Priority').value,
-        Active: group.get('Active').value,
+        AssignOID: raw.AssignOID,
+        Rule: raw.Rule,
+        Priority: raw.Priority,
+        Active: raw.Active,
       });
     });
   }

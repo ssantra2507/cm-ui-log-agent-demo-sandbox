@@ -26,7 +26,7 @@ export class MissingDataScanComponent implements OnInit {
 
   ngOnInit(): void {
     this.theForm = this.fb.group({
-      numberOfDays: [null, [Validators.required, Validators.min(1)]],
+      numberOfDays: [null, [Validators.required, Validators.min(1), Validators.max(999)]],
     });
   }
 

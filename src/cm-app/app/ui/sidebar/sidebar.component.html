@@ -721,7 +721,7 @@
                       class="w-100"
                       (changed)="onRuleFieldChange(i)"
                     ></cm-dictionary>
-                    @if (ruleCtrl.errors?.['ruleRowIncomplete'] && ruleSaveAttempted && !ruleCtrl.get('Rule')?.value) {
+                    @if ((ruleCtrl.errors?.['ruleRowIncomplete'] || ruleCtrl.errors?.['savedRowEmpty']) && (ruleSaveAttempted || ruleCtrl.get('Rule')?.touched) && !ruleCtrl.get('Rule')?.value?.OID) {
                       <div class="text-invalid">Required</div>
                     }
                   </div>
@@ -740,7 +740,7 @@
                       cmclass="form-control form-control-sm text-center"
                       (change)="onRuleFieldChange(i)"
                     ></cm-text>
-                    @if (ruleCtrl.errors?.['ruleRowIncomplete'] && ruleSaveAttempted && !ruleCtrl.get('Priority')?.value) {
+                    @if ((ruleCtrl.errors?.['ruleRowIncomplete'] || ruleCtrl.errors?.['savedRowEmpty']) && (ruleSaveAttempted || ruleCtrl.get('Priority')?.touched) && !ruleCtrl.get('Priority')?.value) {
                       <div class="text-invalid">Required</div>
                     }
                   </div>

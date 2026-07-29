@@ -1,24 +1,23 @@
 <div class="container-fluid py-3">
-  <p class="mb-3">Scan for all inpatients discharged within the past number of days</p>
+  <p class="scan-header mb-3">Scan for all inpatients discharged within the past number of days</p>
 
   <form [formGroup]="theForm">
     <div class="row">
       <div class="col-md-3">
         <label class="form-label" for="numberOfDays">Days</label>
-        <input
+        <cm-text
           id="numberOfDays"
-          type="number"
-          class="form-control"
           formControlName="numberOfDays"
-          min="1"
-          placeholder=""
-        />
+          cmclass="form-control"
+          maxlength="3"
+          (keypress)="$event.charCode >= 48 && $event.charCode <= 57 || $event.preventDefault()"
+        ></cm-text>
         @if (theForm.get('numberOfDays').invalid && theForm.get('numberOfDays').touched) {
           <div class="text-danger small mt-1">
             @if (theForm.get('numberOfDays').hasError('required')) {
               Days is required.
-            } @else if (theForm.get('numberOfDays').hasError('min')) {
-              Days must be at least 1.
+            } @else if (theForm.get('numberOfDays').hasError('min') || theForm.get('numberOfDays').hasError('max')) {
+              Days must be between 1 and 999.
             }
           </div>
         }

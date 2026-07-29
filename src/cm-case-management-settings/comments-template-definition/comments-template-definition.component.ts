@@ -1,7 +1,15 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormArray,
+  FormBuilder,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -12,7 +20,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
-import { OpenitemsService } from 'src/cm-services/public-api';
+import { DictionaryService, OpenitemsService } from 'src/cm-services/public-api';
 import { PillEntity } from 'src/cm-model/core';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 
@@ -46,8 +54,16 @@ export class CommentsTemplateDefinitionComponent
   reviewCommentTemplate = { Comments: [''], Lines: [''] };
 
   isDescriptionSelected = false;
-
   isAddMode = false;
+
+  /** standalone search control for the Functions typeahead — not part of the FormArray */
+  functionSearchControl = new FormControl<DictTerm | null>(null);
+
+  /** index of the currently expanded Review Comment accordion row; null = all collapsed */
+  expandedReviewCommentIndex: number | null = null;
+
+  private closeAfterSave = false;
+  private currentLockID: number | undefined;
 
   constructor(
     openItemsService: OpenitemsService,
@@ -57,6 +73,7 @@ export class CommentsTemplateDefinitionComponent
     sessionStorage: SessionStorageService,
     private fb: FormBuilder,
     private hcmApiService: HCMService,
+    private dictonaryService: DictionaryService,
     private toastService: ToastNotificationService,
     private customValidators: CMValidators,
     private route: ActivatedRoute
@@ -129,6 +146,56 @@ export class CommentsTemplateDefinitionComponent
 
   getReviewCommentControls(): AbstractControl[] {
     return this.reviewCommentFormArray.controls;
+  }
+
+  /** Returns only filled function rows with their original FormArray index */
+  getFilledFunctionControls(): { control: AbstractControl; index: number }[] {
+    return this.functionsFormArray.controls
+      .map((control, index) => ({ control, index }))
+      .filter(({ control }) => hasValue(control));
+  }
+
+  /** Called when a value is selected from the function search input; appends it to the FormArray */
+  onFunctionSearchSelected(fn: DictTerm): void {
+    if (!fn?.OID) return;
+    const fa = this.functionsFormArray;
+    if (fa.length > 0 && !hasValue(fa.controls[fa.length - 1])) {
+      fa.removeAt(fa.length - 1);
+    }
+    fa.push(this.fb.group({ Function: [fn, this.customValidators.dictionaryRequiredValidator()] }));
+    this.fillLastItem(fa, this.functionsTemplate);
+    this.functionSearchControl.reset(null, { emitEvent: false });
+  }
+
+  expandReviewCommentRow(index: number): void {
+    this.expandedReviewCommentIndex = index;
+  }
+
+  closeReviewCommentRow(): void {
+    this.expandedReviewCommentIndex = null;
+  }
+
+  /** Adds a new Review Comment row and expands it; reuses the existing empty last row if present */
+  addReviewComment(): void {
+    if (!this.fieldsEnabled) return;
+    const fa = this.reviewCommentFormArray;
+    const lastIndex = fa.length - 1;
+    if (lastIndex >= 0 && !hasValue(fa.controls[lastIndex])) {
+      this.expandedReviewCommentIndex = lastIndex;
+      return;
+    }
+    fa.push(this.fb.group({ ...this.reviewCommentTemplate }));
+    this.expandedReviewCommentIndex = fa.length - 1;
+  }
+
+  /** Duplicates the Review Comment row at the given index and opens the duplicate */
+  duplicateReviewComment(index: number): void {
+    const item = this.reviewCommentFormArray.controls[index];
+    if (!hasValue(item)) return;
+    const dup = this.fb.group({ ...item.value });
+    this.reviewCommentFormArray.insert(index + 1, dup);
+    this.fillLastItem(this.reviewCommentFormArray, this.reviewCommentTemplate);
+    this.expandedReviewCommentIndex = index + 1;
   }
 
   /** canDeleteItem takes an item and its index and returns whether it can be deleted. */
@@ -225,9 +292,14 @@ export class CommentsTemplateDefinitionComponent
     }
   }
 
-  /** fieldsEnabled controls whether Code, Functions and Review Comment are editable.
-   * They stay disabled until a Description has been chosen (existing entry) or typed (Add mode).
-   */
+  onDescriptionChange(): void {
+    this.dictonaryService.getAutoAssignCode(Dictionary.HCMCommentsTemplates531).subscribe({
+      next: (autoAssignCode: string) => {
+        this.theForm.get('Code')?.setValue(autoAssignCode);
+      },
+    });
+  }
+
   get fieldsEnabled(): boolean {
     if (this.isAddMode) {
       return !!this.theForm?.get('Description')?.value;
@@ -235,23 +307,32 @@ export class CommentsTemplateDefinitionComponent
     return this.isDescriptionSelected;
   }
 
-  /** saveDisabled keeps Save disabled until fields are enabled and, once an existing template
-   * has been selected, until the user actually changes something on the form.
-   */
   get saveDisabled(): boolean {
-    if (!this.fieldsEnabled) {
+    // console.log(
+    //   'Review Functions',
+    //   this.getReviewCommentControls().filter((item) => !!item.value.Comments && !!item.value.Lines).length
+    // );
+
+    console.log(this.isAddMode, this.isDescriptionSelected);
+    if (this.isAddMode || this.isDescriptionSelected) {
+      if (
+        this.getFilledFunctionControls().length === 0 ||
+        this.getReviewCommentControls().filter((item) => !!item.value.Comments && !!item.value.Lines).length === 0
+      ) {
+        return true;
+      } else {
+        return false;
+      }
+    } else {
       return true;
     }
-    return this.isDescriptionSelected && this.theForm.pristine;
   }
 
-  /** true once Deactivate has been clicked for the currently loaded template, i.e. its Name ends with '@' */
   private get isDeactivated(): boolean {
     const description = this.theForm?.get('Description')?.value as DictTerm;
     return !!description?.Name?.endsWith('@');
   }
 
-  /** addButtonLabel switches to 'Activate'/'Deactivate' once an existing template has been loaded */
   get addButtonLabel(): string {
     if (!this.isDescriptionSelected) {
       return 'Add';
@@ -259,7 +340,6 @@ export class CommentsTemplateDefinitionComponent
     return this.isDeactivated ? 'Activate' : 'Deactivate';
   }
 
-  /** onAddOrDeactivateClicked routes to Add (new template) or Deactivate/Activate (loaded template) based on current state */
   onAddOrDeactivateClicked(): void {
     if (this.isDescriptionSelected) {
       this.toggleActivation();
@@ -268,25 +348,22 @@ export class CommentsTemplateDefinitionComponent
     this.onAddClicked();
   }
 
-  /** toggleActivation appends or removes the '@' suffix on the loaded template's Name in the Description field,
-   * following the same convention used by Form Definition since HCM has no dedicated (de)activate endpoint.
-   * The actual persistence happens when the user clicks Save, same as any other change.
-   */
   private toggleActivation(): void {
     const descriptionControl = this.theForm.get('Description');
     const description = descriptionControl.value as DictTerm;
     if (!description?.Name) {
       return;
     }
-    const newName = this.isDeactivated ? description.Name.slice(0, -1) : `${description.Name}@`;
+    const newName = this.isDeactivated ? description.Name.slice(0, -1) : `${description.Name} @`;
     descriptionControl.setValue({ ...description, Name: newName });
     descriptionControl.markAsDirty();
   }
 
-  /** onAddClicked resets the form and switches Description to free-text entry for a brand-new template */
   onAddClicked(): void {
     this.isAddMode = true;
     this.isDescriptionSelected = false;
+    this.expandedReviewCommentIndex = null;
+    this.currentLockID = undefined;
     this.theForm.reset();
 
     this.functionsFormArray.clear();
@@ -301,6 +378,7 @@ export class CommentsTemplateDefinitionComponent
       return;
     }
     this.isDescriptionSelected = true;
+    this.expandedReviewCommentIndex = null;
     this.hcmApiService.hCMCmtTemplDefnGet(item.OID).subscribe({
       next: (response: CommentTemplate) => {
         this.patchFormFromResponse(response);
@@ -313,14 +391,13 @@ export class CommentsTemplateDefinitionComponent
     });
   }
 
-  /** save runs the duplicate code check and, if the code is unique, persists the template */
-  save(): void {
+  save(closeAfter = false): void {
     if (!this.theForm.valid) {
       this.theForm.markAllAsTouched();
       return;
     }
+    this.closeAfterSave = closeAfter;
     const description = this.theForm.get('Description').value;
-    // const descriptionOID = typeof description === 'object' ? description?.OID : undefined;
     const code = this.theForm.get('Code').value as string;
 
     this.hcmApiService.codeCheckDuplicate(Dictionary.HCMCommentsTemplates531, code, description?.OID).subscribe({
@@ -340,11 +417,13 @@ export class CommentsTemplateDefinitionComponent
     const isDescriptionObject = typeof description === 'object';
     const request: CommentTemplate = {
       OID: isDescriptionObject ? description?.OID : undefined,
+      LockID: this.currentLockID,
       Name: isDescriptionObject ? description?.Name : description,
       Code: this.theForm.get('Code').value,
       Functions: this.functionsFormArray.controls
         .filter((fn) => hasValue(fn))
         .map((fn) => ({ CTFunction: fn.get('Function').value })),
+      AllServices: false,
       Prompts: this.reviewCommentFormArray.controls
         .filter((prompt) => hasValue(prompt))
         .map((prompt) => ({ Comments: prompt.get('Comments').value, Lines: prompt.get('Lines').value })),
@@ -354,12 +433,17 @@ export class CommentsTemplateDefinitionComponent
       this.theForm.get('Description').setValue({ OID: oid, Name: request.Name, Code: request.Code });
       this.isAddMode = false;
       this.isDescriptionSelected = true;
+      this.expandedReviewCommentIndex = null;
       this.theForm.markAsPristine();
       this.toastService.successToast();
+      if (this.closeAfterSave) {
+        this.cancelForm();
+      }
     });
   }
 
   private patchFormFromResponse(response: CommentTemplate): void {
+    this.currentLockID = response?.LockID;
     this.theForm.patchValue({
       Code: response?.Code,
     });
