@@ -166,9 +166,13 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
   }
 
   private ruleRowValidator(group: AbstractControl): ValidationErrors | null {
+    const assignOID = group.get('AssignOID')?.value ?? 0;
+    if (assignOID !== 0) {
+      return null;
+    }
     const rule = group.get('Rule')?.value;
     const priority = group.get('Priority')?.value;
-    const hasRule = rule != null;
+    const hasRule = rule != null && Number(rule.OID) !== 0;
     const hasPriority = priority !== '' && priority != null;
     if (hasRule !== hasPriority) {
       return { ruleRowIncomplete: true };
@@ -185,7 +189,8 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     }, { validators: this.ruleRowValidator });
   }
 
-  private loadAssignMethByRules(): void {
+  // eslint-disable-next-line  @typescript-eslint/no-unsafe-return
+  private loadAssignMethByRules() {
     const previousIndex = this.selectedFacilityIndex;
     this.hcmApiService.hCMAssignMethByRulesGet().subscribe({
       next: (response: HCMAssignMethByRules) => {
@@ -197,7 +202,7 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
 
         const restoreIndex = previousIndex != null && previousIndex < this.facilitiesFormArray.length
           ? previousIndex
-          : (this.facilitiesFormArray.length > 0 ? 0 : null);
+          : null;
 
         if (restoreIndex != null && this.hasValue(this.facilitiesFormArray.at(restoreIndex))) {
           this.selectedFacilityIndex = restoreIndex;
@@ -275,21 +280,23 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     const request: HCMAssignMethByRules = {
       LockID: this.lockID,
       Facilities: this.facilitiesFormArray.controls
-        .filter((facility) => this.hasValue(facility))
+        .filter((facility) => Number((facility.get('Facility').value as DictTerm)?.OID) > 0)
         .map((facility) => {
           const fac: DictTerm = facility.get('Facility').value;
           return {
             Facility: { OID: Number(fac?.OID), Name: fac?.Name, Code: fac?.Code },
             Rules: (facility.get('Rules') as FormArray).controls
-              .filter((rule) => rule.get('Rule').value != null || (rule.get('Priority').value !== '' && rule.get('Priority').value != null) || rule.get('Active').value)
-              .map((rule) => {
-                const r: DictTerm = rule.get('Rule').value;
-                const priority = rule.get('Priority').value;
+              // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+              .map((rule) => (rule as FormGroup).getRawValue())
+              .filter((raw) => Number(raw.AssignOID) !== 0 || Number(raw.Rule?.OID) > 0 || (raw.Priority !== '' && raw.Priority != null) || raw.Active)
+              .map((raw) => {
+                const r: DictTerm = raw.Rule;
+                const priority = raw.Priority;
                 return {
-                  AssignOID: Number(rule.get('AssignOID').value) || 0,
+                  AssignOID: Number(raw.AssignOID) || 0,
                   Rule: { OID: Number(r?.OID), Name: r?.Name, Code: r?.Code },
                   Priority: priority !== '' && priority != null ? String(priority) : '0',
-                  Active: rule.get('Active').value,
+                  Active: raw.Active,
                 };
               }),
           };
