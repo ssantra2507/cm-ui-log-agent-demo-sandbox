@@ -1,8 +1,12 @@
 @use 'src/cm-app/variables' as *;
 @use 'src/cm-app/commonmixins' as *;
 
-:host ::ng-deep .table-overflow {
-  max-height: calc(100dvh - 32rem);
+.reassignment-header {
+  @include typography-content(headingsm, --alloy-alias-color-text-strong);
+}
+
+:host ::ng-deep .reviewer-table-overflow {
+  max-height: 12.5rem;
   overflow-y: auto;
   overflow-x: hidden;
 }

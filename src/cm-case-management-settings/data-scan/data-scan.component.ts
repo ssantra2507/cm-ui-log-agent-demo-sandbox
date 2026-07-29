@@ -123,10 +123,21 @@ export class DataScanComponent
   @ViewChild(CriticalEventScanComponent)
   criticalEventScan: CriticalEventScanComponent;
 
+  @ViewChild(MissingDataScanComponent)
+  missingDataScan: MissingDataScanComponent;
+
+  get isMissingDataTab(): boolean {
+    return this.activeTab === 'Missing Data';
+  }
+
   saveForm(): void {
     if (this.activeTab === 'Critical Events') {
       this.subSink.sink = this.criticalEventScan?.save().subscribe();
     }
+  }
+
+  runMissingScan(): void {
+    this.missingDataScan?.runScan();
   }
 
   cancelForm(): void {
