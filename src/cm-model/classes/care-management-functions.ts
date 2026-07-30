@@ -719,33 +719,6 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
-  public static IndicatorProfile: CMModuleFunction = {
-    IDEdit: MidasFunctions.RIND,
-    FeatureLevel: FeatureLevel.System,
-    DefaultRoute: 'reporting/indicators/',
-    MidFMNumber: 1,
-    GlobalReference: [MidasFunctions.RIND],
-    GetPillKey: (functionCode: MidasFunctions) => {
-      return functionCode;
-    },
-    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
-      return [baseRoute, functionCode];
-    },
-  };
-
-  public static IndicatorManual: CMModuleFunction = {
-    IDEdit: MidasFunctions.MIND,
-    FeatureLevel: FeatureLevel.System,
-    DefaultRoute: 'reporting/indicators/',
-    MidFMNumber: 1,
-    GlobalReference: [MidasFunctions.MIND],
-    GetPillKey: (functionCode: MidasFunctions) => {
-      return functionCode;
-    },
-    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
-      return [baseRoute, functionCode];
-    },
-  };
 
   public static UserDocumentProcessing: CMModuleFunction = {
     IDEdit: MidasFunctions.GRPT,
@@ -1184,16 +1157,6 @@ export class CareManagementFunctions {
     {
       FunctionCode: MidasFunctions.GIND,
       DisplayName: 'Indicators',
-      ClickAction: 'openDefaultRouteFunction',
-    },
-    {
-      FunctionCode: MidasFunctions.RIND,
-      DisplayName: 'Indicator Profile',
-      ClickAction: 'openDefaultRouteFunction',
-    },
-    {
-      FunctionCode: MidasFunctions.MIND,
-      DisplayName: 'Manual Entry',
       ClickAction: 'openDefaultRouteFunction',
     },
     {

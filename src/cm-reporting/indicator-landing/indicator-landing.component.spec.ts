@@ -43,12 +43,15 @@ describe('IndicatorLandingComponent', () => {
     events: of({}),
   };
 
+  const paramMapSubject = new Subject<any>();
+
   const activatedRouteMock = {
     snapshot: {
       paramMap: {
         get: () => 'TEST',
       },
     },
+    paramMap: paramMapSubject.asObservable(),
   };
 
   const openItemsServiceMock = {
@@ -503,6 +506,59 @@ describe('IndicatorLandingComponent', () => {
     expect(component.activeTab).toBeNull();
   });
 
+  it('should set activeTab to ProfileTab when functionCode is RIND and profiles access exists, even when graph access exists', () => {
+    component['functionCode'] = 'RIND' as any;
+    component['tabAccess'] = { graphs: true, profiles: true, manualEntry: false };
+    component.setActiveTab();
+    expect(component.activeTab).toBe('ProfileTab');
+  });
+
+  it('should fall through to GraphTab when functionCode is RIND but profiles access is denied', () => {
+    component['functionCode'] = 'RIND' as any;
+    component['tabAccess'] = { graphs: true, profiles: false, manualEntry: false };
+    component.setActiveTab();
+    expect(component.activeTab).toBe('GraphTab');
+  });
+
+  it('should switch to GraphTab when paramMap emits GIND while on ProfileTab', () => {
+    component.activeTab = 'ProfileTab';
+    component['functionCode'] = 'RIND' as any;
+    component['tabAccess'] = { graphs: true, profiles: true, manualEntry: false };
+
+    paramMapSubject.next({ get: () => 'GIND' });
+
+    expect(component['functionCode']).toBe('GIND' as any);
+    expect(component.activeTab).toBe('GraphTab');
+  });
+
+  it('should switch to ProfileTab when paramMap emits RIND while on GraphTab', () => {
+    component.activeTab = 'GraphTab';
+    component['functionCode'] = 'GIND' as any;
+    component['tabAccess'] = { graphs: true, profiles: true, manualEntry: false };
+
+    paramMapSubject.next({ get: () => 'RIND' });
+
+    expect(component['functionCode']).toBe('RIND' as any);
+    expect(component.activeTab).toBe('ProfileTab');
+  });
+
+  it('should not change activeTab when paramMap emits the same functionCode', () => {
+    component.activeTab = 'ProfileTab';
+    component['functionCode'] = 'RIND' as any;
+
+    paramMapSubject.next({ get: () => 'RIND' });
+
+    expect(component.activeTab).toBe('ProfileTab');
+  });
+
+  it('should update addlParams.FunctionCode when paramMap emits a new FunctionCode', () => {
+    component['functionCode'] = 'RIND' as any;
+
+    paramMapSubject.next({ get: () => 'GIND' });
+
+    expect(component.addlParams.FunctionCode).toBe('GIND' as any);
+  });
+
   // ---------------------------
   // TREND CHANGE
   // ---------------------------
@@ -638,6 +694,63 @@ describe('IndicatorLandingComponent', () => {
     expect(routerMock.navigate).not.toHaveBeenCalled();
   });
 
+  it('should block onViewGraph when indicators has duplicate error', () => {
+    const graphTab = component.theForm.get('GraphTab');
+    const indicators = graphTab?.get('indicators');
+    indicators?.setErrors({ duplicates: true });
+
+    component.onViewGraph();
+
+    // Should return early without navigating
+    expect(component.submittedIGForm).toBeTrue();
+    expect(routerMock.navigate).not.toHaveBeenCalled();
+  });
+
+  it('should block onViewGraph when facilities has duplicate error', () => {
+    const graphTab = component.theForm.get('GraphTab');
+    const facilities = graphTab?.get('facilities');
+    facilities?.setErrors({ duplicates: true });
+
+    component.onViewGraph();
+
+    // Should return early without navigating
+    expect(component.submittedIGForm).toBeTrue();
+    expect(routerMock.navigate).not.toHaveBeenCalled();
+  });
+
+  it('should block onViewGraph even when select all checkbox is checked and duplicates exist', () => {
+    const graphTab = component.theForm.get('GraphTab');
+    graphTab?.get('selectAllFacilitiesCheckBox')?.setValue(true);
+    const facilities = graphTab?.get('facilities');
+    facilities?.setErrors({ duplicates: true });
+
+    component.onViewGraph();
+
+    // Should return early due to duplicate error, not navigate
+    expect(component.submittedIGForm).toBeTrue();
+    expect(routerMock.navigate).not.toHaveBeenCalled();
+  });
+
+  it('should block onViewGraph with required error when select all facilities is checked then unchecked leaving facilities empty', () => {
+    const graphTab = component.theForm.get('GraphTab');
+    const selectAllCtrl = graphTab?.get('selectAllFacilitiesCheckBox');
+    const facilitiesCtrl = graphTab?.get('facilities');
+
+    // Simulate checking "select all" (facilities validation passes while checked)
+    selectAllCtrl?.setValue(true);
+    facilitiesCtrl?.updateValueAndValidity();
+    expect(facilitiesCtrl?.valid).toBeTrue();
+
+    // Simulate unchecking "select all" while facilities array remains empty
+    selectAllCtrl?.setValue(false);
+
+    component.onViewGraph();
+
+    // facilitiesCtrl should be revalidated and show required error, blocking navigation
+    expect(facilitiesCtrl?.hasError('required')).toBeTrue();
+    expect(routerMock.navigate).not.toHaveBeenCalled();
+  });
+
   // ---------------------------
   // viewProfile VALIDATION
   // ---------------------------
@@ -658,6 +771,73 @@ describe('IndicatorLandingComponent', () => {
     component.theForm.get('ProfileTab')?.patchValue({ startMonth: '', endMonth: '' });
     component.viewProfile();
     expect(component.theForm.get('ProfileTab')?.invalid).toBeTrue();
+  });
+
+  it('should block viewProfile when facilities has duplicate error', () => {
+    const profileTab = component.theForm.get('ProfileTab');
+    const facilities = profileTab?.get('facilities');
+    facilities?.setErrors({ duplicates: true });
+
+    component.viewProfile();
+
+    // Should return early without proceeding
+    expect(component.submittedIPForm).toBeTrue();
+  });
+
+  it('should block viewProfile when provider has duplicate error', () => {
+    const profileTab = component.theForm.get('ProfileTab');
+    const provider = profileTab?.get('provider');
+    provider?.setErrors({ duplicates: true });
+
+    component.viewProfile();
+
+    // Should return early without proceeding
+    expect(component.submittedIPForm).toBeTrue();
+  });
+
+  it('should block viewProfile when specialty has duplicate error', () => {
+    const profileTab = component.theForm.get('ProfileTab');
+    const specialty = profileTab?.get('specialty');
+    specialty?.setErrors({ duplicates: true });
+
+    component.viewProfile();
+
+    // Should return early without proceeding
+    expect(component.submittedIPForm).toBeTrue();
+  });
+
+  it('should block viewProfile when services has duplicate error', () => {
+    const profileTab = component.theForm.get('ProfileTab');
+    const services = profileTab?.get('services');
+    services?.setErrors({ duplicates: true });
+
+    component.viewProfile();
+
+    // Should return early without proceeding
+    expect(component.submittedIPForm).toBeTrue();
+  });
+
+  it('should block viewProfile when providerGroups has duplicate error', () => {
+    const profileTab = component.theForm.get('ProfileTab');
+    const providerGroups = profileTab?.get('providerGroups');
+    providerGroups?.setErrors({ duplicates: true });
+
+    component.viewProfile();
+
+    // Should return early without proceeding
+    expect(component.submittedIPForm).toBeTrue();
+  });
+
+  it('should block viewProfile even when select all checkbox is checked and duplicates exist', () => {
+    const profileTab = component.theForm.get('ProfileTab');
+    profileTab?.get('selectAllFacilitiesCheckBox')?.setValue(true);
+    const facilities = profileTab?.get('facilities');
+    facilities?.setErrors({ duplicates: true });
+
+    component.viewProfile();
+
+    // Should return early due to duplicate error, not proceed
+    expect(component.submittedIPForm).toBeTrue();
   });
 
   it('should check crosstab validation when sidebar is visible', () => {
@@ -711,6 +891,40 @@ describe('IndicatorLandingComponent', () => {
 
   it('should handle null FormArray gracefully', () => {
     expect(() => component.resetFormArray(null as any, 'facility')).not.toThrow();
+  });
+
+  // ---------------------------
+  // conditionalFacilityValidator
+  // ---------------------------
+
+  it('should return required error when select all is unchecked and facilities array is empty', () => {
+    const graphTab = component.theForm.get('GraphTab');
+    graphTab?.get('selectAllFacilitiesCheckBox')?.setValue(false);
+    const validator = component.conditionalFacilityValidator('facility');
+    const fa = graphTab?.get('facilities') as FormArray;
+    const result = validator(fa);
+    expect(result).toEqual({ required: true });
+  });
+
+  it('should return null when select all is checked even if facilities array is empty', () => {
+    const graphTab = component.theForm.get('GraphTab');
+    graphTab?.get('selectAllFacilitiesCheckBox')?.setValue(true);
+    const validator = component.conditionalFacilityValidator('facility');
+    const fa = graphTab?.get('facilities') as FormArray;
+    const result = validator(fa);
+    expect(result).toBeNull();
+  });
+
+  it('should return required error when select all is unchecked again after being checked', () => {
+    const graphTab = component.theForm.get('GraphTab');
+    const validator = component.conditionalFacilityValidator('facility');
+    const fa = graphTab?.get('facilities') as FormArray;
+
+    graphTab?.get('selectAllFacilitiesCheckBox')?.setValue(true);
+    expect(validator(fa)).toBeNull();
+
+    graphTab?.get('selectAllFacilitiesCheckBox')?.setValue(false);
+    expect(validator(fa)).toEqual({ required: true });
   });
 
   // ---------------------------

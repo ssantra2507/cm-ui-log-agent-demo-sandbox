@@ -164,13 +164,13 @@ export class ParameterProcessorService {
       className: 'col-12 mb-3 d-block',
       props: {
         label,
-        required: param.Mandatory,
+        required: false,
         description: param.PromptForValues ? '' : 'Value will be requested at runtime',
         disabled: !param.PromptForValues,
       },
       templateOptions: {
         label,
-        required: param.Mandatory,
+        required: false,
         description: param.PromptForValues ? '' : 'Value will be requested at runtime',
         disabled: !param.PromptForValues,
       },
@@ -262,6 +262,7 @@ export class ParameterProcessorService {
     config: ExtendedFormlyFieldConfig,
     param: ReporTrackReportParameter
   ): ExtendedFormlyFieldConfig {
+    const isMoment = param.DataType === 'Moment';
     config.type = 'cm-formly-date';
     config.wrappers = ['form-field'];
 
@@ -272,6 +273,7 @@ export class ParameterProcessorService {
       fieldWidth: '100%',
       field: null,
       model: null,
+      isMoment,
     };
 
     config.props = {
@@ -282,7 +284,7 @@ export class ParameterProcessorService {
       ...config.templateOptions,
       required: false,
     };
-    config.className = 'col-12 mb-3 d-block date-required';
+    config.className = isMoment ? 'col-12 mb-3 d-block' : 'col-12 mb-3 d-block date-required';
     return config;
   }
 
@@ -293,12 +295,14 @@ export class ParameterProcessorService {
     const paramKey = param.OID?.toString() || param.DisplayName;
     const displayName = config.props.label;
     const groupLabel = `${displayName} is ${param.Operator}`;
+    const isMoment = param.DataType === 'Moment';
+    const dateClassName = isMoment ? 'col-md-6' : 'col-md-6 date-required';
 
     const startDateField: ExtendedFormlyFieldConfig = {
       key: `${paramKey}_start`,
       type: 'cm-formly-date',
       wrappers: ['form-field'],
-      className: 'col-md-6 date-required',
+      className: dateClassName,
       data: {
         fieldID: `${paramKey}_start`,
         inGrid: false,
@@ -306,6 +310,7 @@ export class ParameterProcessorService {
         fieldWidth: '100%',
         field: null,
         model: null,
+        isMoment,
       },
       props: {
         label: 'Start',
@@ -323,7 +328,7 @@ export class ParameterProcessorService {
       key: `${paramKey}_end`,
       type: 'cm-formly-date',
       wrappers: ['form-field'],
-      className: 'col-md-6 date-required',
+      className: dateClassName,
       data: {
         fieldID: `${paramKey}_end`,
         inGrid: false,
@@ -331,6 +336,7 @@ export class ParameterProcessorService {
         fieldWidth: '100%',
         field: null,
         model: null,
+        isMoment,
       },
       props: {
         label: 'End',
@@ -443,6 +449,10 @@ export class ParameterProcessorService {
     const label = config.props.label;
     const dictionary = resolvedDictionary || param.SpecialLookup;
     const isMandatory = this.isMandatoryFacilityDictionary(param, resolvedDictionary);
+    const hasCodeField = (param.DataSourceFields || []).some(
+      f => f?.toUpperCase().endsWith('.CODE')
+    );
+    const displayFields = hasCodeField ? ['Code'] : ['Name'];
 
     config.className = isMandatory ? 'col-12 mb-3 d-block dict-required' : 'col-12 mb-3 d-block';
 
@@ -453,6 +463,7 @@ export class ParameterProcessorService {
       required: false,
       mandatory: isMandatory,
       multiple: param.Operator === 'InList' || param.Operator === 'NotInList',
+      displayFields,
     };
     config.templateOptions = {
       ...config.templateOptions,
@@ -461,21 +472,18 @@ export class ParameterProcessorService {
       required: false,
       mandatory: isMandatory,
       multiple: param.Operator === 'InList' || param.Operator === 'NotInList',
+      displayFields,
     };
 
     return config;
   }
 
   private isMandatoryFacilityDictionary(param: ReporTrackReportParameter, resolvedDictionary?: string): boolean {
-    if (
-      resolvedDictionary === 'Facilities' ||
-      resolvedDictionary === 'Facility' ||
-      resolvedDictionary === DictionaryEnum.Facilities
-    ) {
+    if (resolvedDictionary === 'Facilities' || resolvedDictionary === 'Facility' || resolvedDictionary === DictionaryEnum.Facilities) {
       return true;
     }
     const facilityFields = param.DataSourceFields || [];
-    return facilityFields.some((f) => f?.toUpperCase() === 'CSQL.FACILITY.CODE');
+    return facilityFields.some(f => f?.toUpperCase() === 'CSQL.FACILITY.CODE');
   }
 
   private buildSelectField(
@@ -512,6 +520,10 @@ export class ParameterProcessorService {
       options,
     };
     return config;
+  }
+
+  isIndicatorParam(param: ReporTrackReportParameter): boolean {
+    return param.ParameterType === 'Indicator';
   }
 
   isMultiTextParam(param: ReporTrackReportParameter): boolean {
@@ -553,14 +565,18 @@ export class ParameterProcessorService {
       model: null,
     };
 
+    const isMandatory = !!param.Mandatory;
     const inputType = forceType || (param.DataType === 'Integer' || param.DataType === 'Numeric' ? 'number' : 'text');
+    config.className = isMandatory ? 'col-12 mb-3 d-block text-required' : 'col-12 mb-3 d-block';
     config.props = {
       ...config.props,
       type: inputType,
+      mandatory: isMandatory,
     };
     config.templateOptions = {
       ...config.templateOptions,
       type: inputType,
+      mandatory: isMandatory,
     };
     return config;
   }
@@ -575,7 +591,7 @@ export class ParameterProcessorService {
     config.data = {
       fieldID: param.OID?.toString() || param.DisplayName || '',
       inGrid: false,
-      fieldType: param.DataType === 'Integer' ? 'Numeric' : 'Numeric',
+      fieldType: 'Numeric',
       fieldWidth: '100%',
       field: null,
       model: null,

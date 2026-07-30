@@ -80,6 +80,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   fileIndex: number = 0;
   iframeUrlDoc: string;
   public bsModalRef: BsModalRef;
+  completionDone:boolean;
 
   // Pagination fields
   paging = {
