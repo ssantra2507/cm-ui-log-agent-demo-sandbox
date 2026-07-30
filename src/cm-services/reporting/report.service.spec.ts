@@ -9,7 +9,7 @@ import { AuthenticationService } from '../core/authentication.service';
 /** Wraps a value in of() and casts to any to satisfy overloaded spy return types. */
 const ret = (val: unknown) => of(val) as any;
 
-fdescribe('ReportService (reporting)', () => {
+describe('ReportService (reporting)', () => {
   let service: ReportService;
   let httpMock: HttpTestingController;
   let reporTrackSpy: jasmine.SpyObj<ReporTrackService>;
