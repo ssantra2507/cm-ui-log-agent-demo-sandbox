@@ -654,11 +654,11 @@ export class StandardReportTabComponent implements OnInit {
     const s = String(val);
     const mmYyyy = s.match(/^(\d{1,2})\/(\d{4})$/);
     if (mmYyyy) {
-      const d = new Date(+mmYyyy[2], +mmYyyy[1] - 1, 1);
-      return isNaN(d.getTime()) ? null : d;
+      const dateObj = new Date(+mmYyyy[2], +mmYyyy[1] - 1, 1);
+      return isNaN(dateObj.getTime()) ? null : dateObj;
     }
-    const d = new Date(s);
-    return isNaN(d.getTime()) ? null : d;
+    const dateObj = new Date(s);
+    return isNaN(dateObj.getTime()) ? null : dateObj;
   }
 
   /** Adds From>To / To<From cross-validators to a date pair (fieldGroup index 1 is the input). */
@@ -1177,8 +1177,7 @@ export class StandardReportTabComponent implements OnInit {
     // Pattern 2: "Title From:" or "Title To:" — label ends with the keyword (no colon before keyword)
     const TRAILING_FROM_TO_RE = /^(.+?)\s+(from|to):?\s*$/i;
     const normalized: SubReportField[] = [];
-    for (let i = 0; i < fields.length; i++) {
-      const field = fields[i];
+    for (const field of fields) {
       if (field.fieldType === 'TextSingle') {
         const trimmedLabel = field.label?.trim() ?? '';
         const match = trimmedLabel.match(INLINE_SECTION_RE) ?? trimmedLabel.match(TRAILING_FROM_TO_RE);
