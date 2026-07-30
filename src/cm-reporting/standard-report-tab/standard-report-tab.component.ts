@@ -543,10 +543,10 @@ export class StandardReportTabComponent implements OnInit {
       const nextRowIsDateRange = !!nextRow && nextRow.some((f) => DATE_RANGE_TYPES.has(f.fieldType));
       const spacing = isBeginEndTitle ? 'mt-2'
         : (literalAfterControls || rowHasSpacerAbove) ? 'mb-2'
-        : sectionHeaderAfterControls ? (nextRowIsDateRange ? 'mb-0' : 'mb-1')
-        : firstCheckboxInRun ? 'mt-2 mb-2'
+        : sectionHeaderAfterControls ? 'mt-1 mb-0'
+        : firstCheckboxInRun ? (prevRowIsSectionHeader ? 'mb-2' : 'mt-2 mb-2')
         : firstAfterCheckboxRun ? 'mb-2'
-        : isSectionHeader ? (nextRowIsDateRange ? 'mb-0' : 'mb-1')
+        : isSectionHeader ? 'mb-0'
         : 'mb-2';
       const gutter = prevRowIsSectionHeader ? 'gy-1 gx-3' : 'g-3';
       const alignment = distributable.length > 1 ? 'align-items-start' : 'align-items-end';
@@ -1075,11 +1075,55 @@ export class StandardReportTabComponent implements OnInit {
     this.criteriaForm = this.fb.group({ output: [null] });
     this.criteriaModel = {};
 
+    // Pre-process: fix TextSingle fields whose label embeds a section title, e.g. "Procedure: From Code:"
+    // The API should emit a separate Literal but doesn't. Split into a Literal + plain-labeled TextSingle.
+    const INLINE_SECTION_RE = /^(.+?):\s*(from\b.*|to\b.*|begin\b.*|end\b.*|start\b.*)/i;
+    const normalized: SubReportField[] = [];
+    for (let i = 0; i < fields.length; i++) {
+      const field = fields[i];
+      if (field.fieldType === 'TextSingle') {
+        const match = field.label?.trim().match(INLINE_SECTION_RE);
+        if (match) {
+          const title = match[1].trim() + ':';
+          const fieldLabel = match[2].trim();
+          // Inject a Literal section header only when prev field is NOT already that same literal
+          const prevNorm = normalized[normalized.length - 1];
+          const prevIsThisTitle = prevNorm?.fieldType === 'Literal' && prevNorm.label?.trim() === title;
+          if (!prevIsThisTitle) {
+            normalized.push({ ...field, fieldType: 'Literal', label: title, mandatory: false, newLine: true });
+          }
+          normalized.push({ ...field, label: fieldLabel, newLine: prevIsThisTitle ? field.newLine : false });
+          continue;
+        }
+      }
+      // Merge trailing Literal unit suffix into preceding TextSingle label.
+      // e.g. TextSingle "Readmissions within:" + Literal "days" → "Readmissions within (days):"
+      if (
+        field.fieldType === 'Literal' &&
+        field.label?.trim() &&
+        normalized.length > 0 &&
+        normalized[normalized.length - 1].fieldType === 'TextSingle' &&
+        !normalized[normalized.length - 1].newLine
+      ) {
+        const prev = normalized[normalized.length - 1];
+        const suffix = field.label.trim();
+        const baseLabel = prev.label?.replace(/:?\s*$/, '') ?? '';
+        normalized[normalized.length - 1] = {
+          ...prev,
+          label: `${baseLabel} (${suffix}):`,
+          newLine: field.newLine,
+        };
+        continue;
+      }
+      normalized.push(field);
+    }
+    const fields2 = normalized;
+
     // Pre-process: replace Begin/End Literal + following whitespace-label TextSingle pairs
     // with a title Literal + Begin/End-labeled TextSingle fields.
     const processed: SubReportField[] = [];
-    for (let i = 0; i < fields.length; i++) {
-      const field = fields[i];
+    for (let i = 0; i < fields2.length; i++) {
+      const field = fields2[i];
       const beginEnd = this.parseBeginEndLiteral(field);
       if (beginEnd) {
         // Emit title literal (section header)
@@ -1087,15 +1131,15 @@ export class StandardReportTabComponent implements OnInit {
         // Consume following TextSingle pairs (each pair = newLine:false + newLine:true)
         let j = i + 1;
         let isFirstPair = true;
-        while (j < fields.length) {
+        while (j < fields2.length) {
           // Skip whitespace-only / empty Literals between pairs
-          if (fields[j].fieldType === 'Literal' && !fields[j].label?.trim()) {
+          if (fields2[j].fieldType === 'Literal' && !fields2[j].label?.trim()) {
             j++;
             continue;
           }
-          if (fields[j].fieldType !== 'TextSingle') break;
-          const beginField = fields[j];
-          const endField = fields[j + 1]?.fieldType === 'TextSingle' ? fields[j + 1] : null;
+          if (fields2[j].fieldType !== 'TextSingle') break;
+          const beginField = fields2[j];
+          const endField = fields2[j + 1]?.fieldType === 'TextSingle' ? fields2[j + 1] : null;
           if (!endField) break;
           const beginLabel = isFirstPair ? 'Begin' : '';
           const endLabel = isFirstPair ? 'End' : '';
