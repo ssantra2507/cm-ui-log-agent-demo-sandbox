@@ -308,12 +308,6 @@ export class CommentsTemplateDefinitionComponent
   }
 
   get saveDisabled(): boolean {
-    // console.log(
-    //   'Review Functions',
-    //   this.getReviewCommentControls().filter((item) => !!item.value.Comments && !!item.value.Lines).length
-    // );
-
-    console.log(this.isAddMode, this.isDescriptionSelected);
     if (this.isAddMode || this.isDescriptionSelected) {
       if (
         this.getFilledFunctionControls().length === 0 ||
