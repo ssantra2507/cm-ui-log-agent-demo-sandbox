@@ -328,6 +328,16 @@ export class UserReportProcessComponent
   onScheduledReportsStateChanged(state: ScheduledReportsState): void {
     this.cachedScheduledReportsState = state;
   }
+
+  onStandardReportsStateChanged(state: StandardReportTabState): void {
+    this.cachedStandardReportsState = state;
+    if (this.activeTab() === 'Standard reports') {
+      const reportName = state?.selectedReport
+        ? (state.standardReportList ?? []).find((r) => r.key === state.selectedReport)?.text ?? ''
+        : '';
+      this.openItemsService.setItemDescription(this.footerItemIndex, reportName);
+    }
+  }
   public isScheduleButtonHidden = false;
   constructor(protected commonPropertiesService: CommonPropertiesService) {
     super(
@@ -478,7 +488,11 @@ export class UserReportProcessComponent
         this.closeScheduleSidebar();
       }
       this.openItemsService.setItemName(this.footerItemIndex, displayName + ' - Standard reports');
-      this.openItemsService.setItemDescription(this.footerItemIndex, '');
+      const stdState = this.standardReportTab?.getStateForStorage() ?? this.cachedStandardReportsState;
+      const stdReportName = stdState?.selectedReport
+        ? (stdState.standardReportList ?? []).find((r) => r.key === stdState.selectedReport)?.text ?? ''
+        : '';
+      this.openItemsService.setItemDescription(this.footerItemIndex, stdReportName);
       this.rewriteURL('SR' as MidasFunctions);
     } else {
       // Leaving Scheduled reports — strip the sidebar body class so the User
@@ -1361,14 +1375,12 @@ export class UserReportProcessComponent
         user: this.midasUser.Code,
         reportSQLType: this.currentReportTypeInfo.ReportSQLType?.toString() || '',
         questions: this.currentQuestions,
-        selectionCriteria: this.selectionCriteriaModel,
-        reportInstance,
+        selectionCriteria: this.buildCrystalSelectionCriteria(),
         criteriaFields,
       });
-      this.sessionStorage.setItem('user-report-parameters', parameters);
-      this.router.navigate(['/reporting/crystalviewer'], { replaceUrl: true });
-      //const url = `${baseHref}#/reporting/crystalviewer`;
-      //window.open(url, '_blank');
+      // Per-instance key so concurrent viewers don't overwrite each other.
+      this.sessionStorage.setItem(`user-report-parameters|${reportInstance}`, parameters);
+      this.router.navigate(['/reporting/crystalviewer', reportInstance]);
       return;
     }
 
@@ -2194,6 +2206,22 @@ export class UserReportProcessComponent
       return field.fieldGroup.filter((f) => f.type === 'cm-formly-date').some((f) => !m[f.key?.toString()]);
     }
     return false;
+  }
+
+  /** Builds Crystal selection criteria using multi-select entries over the form model. */
+  private buildCrystalSelectionCriteria(): Record<string, unknown> {
+    const merged: Record<string, unknown> = { ...this.selectionCriteriaModel };
+    for (const [key, entries] of Object.entries(this.multiDictEntries)) {
+      if (entries?.length) {
+        merged[key] = entries.map((v) => ({ OID: v.OID ?? 0, Name: v.Name ?? '', Code: v.Code ?? '' }));
+      }
+    }
+    for (const [key, entries] of Object.entries(this.multiTextEntries)) {
+      if (entries?.length) {
+        merged[key] = entries.map((t) => ({ OID: 0, Name: t }));
+      }
+    }
+    return merged;
   }
 
   addDictEntryFromField(field: FormlyFieldConfig): void {

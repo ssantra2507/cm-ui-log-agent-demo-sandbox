@@ -37,6 +37,7 @@ import {
   IndicatorManualSpecialty,
   IndicatorValue,
 } from 'projects/cm-midas-api/';
+import { IndicatorProfileService } from 'projects/cm-midas-api';
 import { ManualEntryData } from 'src/cm-model/indicator';
 
 /**
@@ -61,6 +62,7 @@ export interface CategoryEntry {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, FormsModule, CommonModule, CmCoreModule, TooltipModule],
+  providers: [IndicatorProfileService],
   templateUrl: './manual-entry-tab.component.html',
   styleUrl: './manual-entry-tab.component.scss',
 })
@@ -69,6 +71,7 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   private cd = inject(ChangeDetectorRef);
   private modalService = inject(BsModalService);
   private destroyRef = inject(DestroyRef);
+  private indicatorProfileService = inject(IndicatorProfileService);
   private messageRef: BsModalRef<MessageComponent> | null = null;
 
   @Input({ required: true }) theForm!: UntypedFormGroup;
@@ -80,6 +83,11 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   @Input() _functionCode: string = 'MIND';
   @Input() _filter: string = 'FacilitiesForUser';
   @Input() disableAllFacilityCheck: boolean = false;
+  @Input() disableFacilityLookup: boolean = false; // Disable facility dictionary when single facility site
+  @Input() restrictionData: {
+    mbSingleFacility: boolean;
+    mbHasSecurityForAllFacilities: boolean;
+  };
 
   @Output() enterValues = new EventEmitter<{
     indicator: DictItem;
@@ -92,6 +100,11 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   public asterisksMessage = constantRDE?.asterisksMessage;
   public showDataEntry = false;
   public activeDataTab: 'Totals' | CategoryKind = 'Totals';
+
+  // Facility control visibility (for Emp Health/Workers Comp indicators)
+  public showFacilityControls = true;
+  public showAllFacilitiesCheckbox = true;
+
   private savedFormValues: {
     indicator: unknown;
     startMonth: unknown;
@@ -207,26 +220,121 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     const change = changes.disableAllFacilityCheck;
-    if (!change) return;
+    if (change) {
+      const control = this.theForm?.get('selectAllFacilitiesCheckBox');
+      if (control) {
+        // When parent disables the checkbox (due to mbSingleFacility or lack of security),
+        // the checkbox state is already set by parent's setAndDisableSelectAllFacilities().
+        // We just need to handle the enable/disable state here.
+        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+        change.currentValue ? control.disable({ emitEvent: false }) : control.enable({ emitEvent: false });
 
-    const control = this.theForm?.get('selectAllFacilitiesCheckBox');
-    if (!control) return;
+        // When checkbox is checked (single facility mode), clear the facility field
+        // This ensures the facility dictionary doesn't hold a stale value
+        if (control.value === true && change.currentValue === true) {
+          const facilityControl = this.theForm?.get('facility');
+          if (facilityControl?.value) {
+            facilityControl.setValue(null, { emitEvent: false });
+            // Remove facility 'required' error when all facilities is checked
+            const errors = { ...facilityControl.errors };
+            delete errors.required;
+            facilityControl.setErrors(Object.keys(errors).length ? errors : null);
+          }
+        }
+      }
+    }
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    change.currentValue ? control.disable({ emitEvent: false }) : control.enable({ emitEvent: false });
+    // Handle facility dictionary disable state (single facility site parameter)
+    const disableChange = changes.disableFacilityLookup;
+    if (disableChange) {
+      const facilityControl = this.theForm?.get('facility');
+      if (facilityControl) {
+        // Disable/enable the FormControl - this triggers setDisabledState in cm-dictionary
+        if (disableChange.currentValue) {
+          facilityControl.disable({ emitEvent: false });
+        } else {
+          facilityControl.enable({ emitEvent: false });
+        }
+        this.cd.markForCheck();
+      }
+    }
   }
 
   onIndicatorChange(): void {
+    // Check if data entry is active - prompt to clear if changing indicator
     if (this.showDataEntry && !this.isConfirmDialogOpen && !this.suppressWarning) {
       this.confirmClearDataEntry();
+      return;
     }
+
+    // Check if this is an Employee Health or Workers Comp indicator
+    // Legacy: dicIndicator_Validated in IndicatorManual.vb lines 1542-1568
+    const indicator = this.theForm.get('indicator')?.value as DictItem | null;
+    if (!indicator?.OID || indicator.OID <= 0) {
+      // No indicator selected - reset to default visibility
+      this.showFacilityControls = true;
+      this.showAllFacilitiesCheckbox = true;
+
+      this.theForm.get('selectAllFacilitiesCheckBox')?.setValue(false, { emitEvent: false });
+      this.cd.markForCheck();
+      return;
+    }
+
+    this.indicatorProfileService
+      .getIndicatorIsEmpHealthWorkCompRule(indicator.OID)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (isEmpHealthWorkComp) => {
+          const selectAllControl = this.theForm.get('selectAllFacilitiesCheckBox');
+          const facilityControl = this.theForm.get('facility');
+
+          if (isEmpHealthWorkComp) {
+            // This is a workers comp or employee health indicator
+            // Specific facilities do not apply - hide facility controls
+            // Legacy VB lines 1547-1551
+            this.showFacilityControls = false; // Hide facility dictionary
+            this.showAllFacilitiesCheckbox = false; // Hide "All Facilities" checkbox
+            selectAllControl?.setValue(true, { emitEvent: false }); // Check "All Facilities"
+            facilityControl?.setValue(null, { emitEvent: false }); // Clear facility
+
+            // Remove facility 'required' error since all facilities is now checked
+            const errors = { ...facilityControl?.errors };
+            delete errors.required;
+            facilityControl?.setErrors(Object.keys(errors).length ? errors : null);
+          } else {
+            // This is not a workers comp or employee health indicator
+            // Specific facilities may be relevant - show facility controls
+            // Legacy VB lines 1553-1558
+            this.showFacilityControls = true; // Show facility dictionary
+            this.showAllFacilitiesCheckbox = true; // Show "All Facilities" checkbox
+
+            // Uncheck "All Facilities" unless single facility site parameter is set
+            if (!this.restrictionData?.mbSingleFacility) {
+              selectAllControl?.setValue(false, { emitEvent: false });
+            }
+          }
+
+          this.cd.markForCheck();
+        },
+        error: (err) => {
+          console.error('Error checking indicator type:', err);
+          // On error, default to showing controls
+          this.showFacilityControls = true;
+          this.showAllFacilitiesCheckbox = true;
+          this.cd.markForCheck();
+        },
+      });
   }
 
   onFacilityChange(event: unknown): void {
     const value = event as DictItem;
-    if (value?.OID) {
-      this.theForm.get('selectAllFacilitiesCheckBox')?.setValue(false, { emitEvent: false });
+    const selectAllControl = this.theForm.get('selectAllFacilitiesCheckBox');
+
+    // Uncheck "All Facilities" when a specific facility is selected
+    if (value?.OID && value.OID > 0) {
+      selectAllControl?.setValue(false, { emitEvent: false });
     }
+
     if (this.showDataEntry && !this.isConfirmDialogOpen && !this.suppressWarning) {
       this.confirmClearDataEntry();
     }
@@ -234,11 +342,20 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
 
   onSelectAllFacilitiesChange(event: Event): void {
     const checked = (event.target as HTMLInputElement).checked;
+    const facilityControl = this.theForm.get('facility');
+    const selectAllControl = this.theForm.get('selectAllFacilitiesCheckBox');
+
     if (checked) {
-      this.theForm.get('facility')?.setValue(null, { emitEvent: false });
+      // Clear facility field when "All facilities" is checked
+      facilityControl?.setValue(null, { emitEvent: false });
+      // Remove facility 'required' error when all facilities is checked
+      const errors = { ...facilityControl?.errors };
+      delete errors.required;
+      facilityControl?.setErrors(Object.keys(errors).length ? errors : null);
     } else {
-      this.theForm.get('selectAllFacilitiesCheckBox')?.setValue(false, { emitEvent: false });
+      selectAllControl?.setValue(false, { emitEvent: false });
     }
+
     if (this.showDataEntry && !this.isConfirmDialogOpen && !this.suppressWarning) {
       this.confirmClearDataEntry();
     }
@@ -287,6 +404,9 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
 
     const subscription = this.messageRef.onHidden?.subscribe(() => {
       if (this.messageRef?.content?.value === 'OK') {
+        this.theForm.get('selectAllFacilitiesCheckBox')?.setValue(false, { emitEvent: false });
+        this.showFacilityControls = true;
+        this.showAllFacilitiesCheckbox = true;
         this.resetDataEntry();
         this.savedFormValues = null;
       } else {
@@ -699,6 +819,9 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
       selectAllFacilitiesCheckBox: this.theForm.get('selectAllFacilitiesCheckBox')?.value ?? false,
       showDataEntry: this.showDataEntry,
       activeDataTab: this.activeDataTab,
+      showFacilityControls: this.showFacilityControls, // Persist visibility (Emp Health/Workers Comp)
+      showAllFacilitiesCheckbox: this.showAllFacilitiesCheckbox, // Persist visibility (Emp Health/Workers Comp)
+      disableFacilityLookup: this.disableFacilityLookup, // Persist disable state (Single facility site)
       totalMonths: this.totalMonths.map((v) => ({ ...v })),
       serviceEntries: this.cloneEntries(this.serviceEntries),
       specialtyEntries: this.cloneEntries(this.specialtyEntries),
@@ -745,6 +868,24 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     this.activeDataTab = state.activeDataTab ?? 'Totals';
     this.submitted = state.submittedMEForm ?? false;
     this.providerValuesChanged = state.providerValuesChanged ?? false;
+
+    // Restore facility control visibility (for Employee Health/Workers Comp indicators)
+    this.showFacilityControls = state.showFacilityControls ?? true;
+    this.showAllFacilitiesCheckbox = state.showAllFacilitiesCheckbox ?? true;
+
+    // Restore facility dictionary disable state (for Single facility site)
+    this.disableFacilityLookup = state.disableFacilityLookup ?? false;
+
+    // Apply the disable state to the facility FormControl
+    const facilityControl = this.theForm.get('facility');
+    if (facilityControl && this.disableFacilityLookup) {
+      facilityControl.disable({ emitEvent: false });
+    } else if (facilityControl && !this.disableFacilityLookup) {
+      facilityControl.enable({ emitEvent: false });
+    }
+
+    // Trigger change detection to update template bindings
+    this.cd.markForCheck();
 
     this.totalMonths = (state.totalMonths ?? []).map((v: IndicatorValue) => ({ ...v }));
     this.serviceEntries = this.cloneEntries(state.serviceEntries ?? []);
