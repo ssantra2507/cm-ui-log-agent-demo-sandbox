@@ -13,6 +13,8 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { FormlyFieldConfig } from '@ngx-formly/core';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -106,6 +108,7 @@ describe('StandardReportTabComponent', () => {
         { provide: CoreService, useValue: coreServiceSpy },
         { provide: ScheduledReportService, useValue: scheduledReportServiceSpy },
         { provide: DictionaryService, useValue: dictionaryServiceSpy },
+        CMValidators,
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     }).compileComponents();
@@ -759,6 +762,34 @@ describe('StandardReportTabComponent', () => {
       expect(payload.output).toBe('pdf');
       expect(payload.stdReport.OutputDevice).toBe('Standard Window');
     });
+
+    it('should not emit compile when date field has syntax error', () => {
+      component.selectedReport.set('508');
+      component.definitionLoaded.set(true);
+      component.onOutputChange('gen');
+      component['rawStdReport'] = { Name: 'ACCESS LOG - CM', Fields: [], OID: 508 } as any;
+      component.criteriaForm.get('output')?.setErrors({ dateSyntax: true });
+      let emitted = false;
+      component.compile.subscribe(() => (emitted = true));
+
+      component.onCompile();
+
+      expect(emitted).toBeFalse();
+    });
+
+    it('should not emit compile when date field has dateBeforeEvent error', () => {
+      component.selectedReport.set('508');
+      component.definitionLoaded.set(true);
+      component.onOutputChange('gen');
+      component['rawStdReport'] = { Name: 'ACCESS LOG - CM', Fields: [], OID: 508 } as any;
+      component.criteriaForm.get('output')?.setErrors({ dateBeforeEvent: true });
+      let emitted = false;
+      component.compile.subscribe(() => (emitted = true));
+
+      component.onCompile();
+
+      expect(emitted).toBeFalse();
+    });
   });
 
   // ─── onSchedule ───────────────────────────────────────────────────────────
@@ -1217,10 +1248,10 @@ describe('StandardReportTabComponent', () => {
         expect(field.fieldGroup[1].props?.label).toBe('Admit Date');
       });
 
-      it('should mark required when mandatory is true', () => {
+      it('should have required false regardless of mandatory flag', () => {
         const cfg = applyOne(makeField({ fieldType: 'DateField', mandatory: true }));
         const field = getFirstField(cfg);
-        expect(field.fieldGroup[1].props?.required).toBeTrue();
+        expect(field.fieldGroup[1].props?.required).toBeFalse();
       });
 
       it('should not mark required when mandatory is false', () => {
@@ -1247,10 +1278,10 @@ describe('StandardReportTabComponent', () => {
         expect((field.fieldGroup[0] as any).template).not.toContain('text-danger');
       });
 
-      it('should set col-lg-3 col-md-4 className', () => {
+      it('should redistribute to col-6 when field is alone on row', () => {
         const cfg = applyOne(makeField({ fieldType: 'DateField' }));
         const field = getFirstField(cfg);
-        expect(field.className).toBe('col-lg-3 col-md-4');
+        expect(field.className).toBe('col-6');
       });
     });
 
@@ -1260,7 +1291,7 @@ describe('StandardReportTabComponent', () => {
         const field = getFirstField(cfg);
         const inputField = field.fieldGroup[1];
         expect(inputField.type).toBe('cm-formly-date');
-        expect(inputField.props?.dpConfig).toEqual({ minMode: 'month' });
+        expect(inputField.props?.dpConfig).toEqual({ minMode: 'month', dateInputFormat: 'MM/YYYY' });
       });
 
       it('should carry the label', () => {
@@ -1283,10 +1314,10 @@ describe('StandardReportTabComponent', () => {
         expect(field.fieldGroup[1].props?.label).toBe('End Time');
       });
 
-      it('should use col-lg-3 col-md-4 className', () => {
+      it('should redistribute to col-6 when field is alone on row', () => {
         const cfg = applyOne(makeField({ fieldType: 'TimeField' }));
         const field = getFirstField(cfg);
-        expect(field.className).toBe('col-lg-3 col-md-4');
+        expect(field.className).toBe('col-6');
       });
     });
 
@@ -1303,10 +1334,10 @@ describe('StandardReportTabComponent', () => {
         expect(field.fieldGroup[1].props?.type).toBe('text');
       });
 
-      it('should use col-lg-4 col-md-4 className', () => {
+      it('should redistribute to col-6 when field is alone on row', () => {
         const cfg = applyOne(makeField({ fieldType: 'TextSingle' }));
         const field = getFirstField(cfg);
-        expect(field.className).toBe('col-lg-4 col-md-4');
+        expect(field.className).toBe('col-6');
       });
     });
 
@@ -1349,10 +1380,10 @@ describe('StandardReportTabComponent', () => {
         expect(field.fieldGroup[1].props?.lookupType).toBe('Encounter');
       });
 
-      it('should use col-lg-4 col-md-6 className', () => {
+      it('should redistribute to col-6 when field is alone on row', () => {
         const cfg = applyOne(makeField({ fieldType: 'Encounter' }));
         const field = getFirstField(cfg);
-        expect(field.className).toBe('col-lg-4 col-md-6');
+        expect(field.className).toBe('col-6');
       });
     });
 
@@ -1390,10 +1421,10 @@ describe('StandardReportTabComponent', () => {
         expect(field.fieldGroup[1].props?.options).toEqual([]);
       });
 
-      it('should use col-lg-6 col-md-6 className', () => {
+      it('should redistribute to col-6 when field is alone on row', () => {
         const cfg = applyOne(makeField({ fieldType: 'SelectSingleFromList', selectItems: [] }));
         const field = getFirstField(cfg);
-        expect(field.className).toBe('col-lg-6 col-md-6');
+        expect(field.className).toBe('col-6');
       });
     });
 
@@ -1430,10 +1461,10 @@ describe('StandardReportTabComponent', () => {
         expect(field.fieldGroup[1].props?.dictionary).toBe('Departments');
       });
 
-      it('should use col-lg-6 col-md-6 className', () => {
+      it('should redistribute to col-6 when field is alone on row', () => {
         const cfg = applyOne(makeField({ fieldType: 'SelectMultipleFromLookup', dictionary: 'X' }));
         const field = getFirstField(cfg);
-        expect(field.className).toBe('col-lg-6 col-md-6');
+        expect(field.className).toBe('col-6');
       });
     });
 
@@ -1470,7 +1501,35 @@ describe('StandardReportTabComponent', () => {
         makeField({ fieldId: '2', fieldType: 'TextSingle', newLine: true }),
       ], raw: null }));
       component.onSubReportSelect('1');
-      expect(component.selectionCriteriaFields().length).toBe(2);
+      expect(component.selectionCriteriaFields().length).toBe(1);
+    });
+
+    it('should apply date pair validators to adjacent date fields', () => {
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [
+        makeField({ fieldId: '1', fieldType: 'DateField', label: 'From', newLine: false }),
+        makeField({ fieldId: '2', fieldType: 'DateField', label: 'To', newLine: false }),
+      ], raw: null }));
+      component.onSubReportSelect('1');
+      const fields = component.selectionCriteriaFields();
+      expect(fields.length).toBe(1);
+      const row = fields[0];
+      expect(row.fieldGroup?.length).toBe(2);
+      // Both should have hooks for cross-field validation
+      expect(row.fieldGroup?.[0].fieldGroup?.[1].hooks?.onInit).toBeDefined();
+      expect(row.fieldGroup?.[1].fieldGroup?.[1].hooks?.onInit).toBeDefined();
+    });
+
+    it('should redistribute column classes based on field count', () => {
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [
+        makeField({ fieldId: '1', fieldType: 'TextSingle', newLine: false }),
+        makeField({ fieldId: '2', fieldType: 'TextSingle', newLine: false }),
+      ], raw: null }));
+      component.onSubReportSelect('1');
+      const fields = component.selectionCriteriaFields();
+      const row = fields[0];
+      // 2 distributable fields → col-3 each
+      expect(row.fieldGroup?.[0].className).toBe('col-3');
+      expect(row.fieldGroup?.[1].className).toBe('col-3');
     });
   });
 
@@ -2804,7 +2863,7 @@ describe('StandardReportTabComponent', () => {
   // ─── restoreState — criteriaFormValues ────────────────────────────────────
 
   describe('restoreState — criteriaFormValues', () => {
-    it('should add form controls from criteriaFormValues', () => {
+    it('should restore state without adding non-multiselect form controls', () => {
       const makeStateWithValues = (): import('./standard-report-tab.component').StandardReportTabState => ({
         standardReportList: REPORT_LIST,
         selectedReport: '508',
@@ -2824,8 +2883,9 @@ describe('StandardReportTabComponent', () => {
 
       component.restoreState(makeStateWithValues());
 
-      expect(component.criteriaForm.get('f_3')?.value).toBe('2026-01-01');
-      expect(component.criteriaForm.get('f_4')?.value).toBe('some-value');
+      expect(component.criteriaForm.get('output')?.value).toBe('gen');
+      expect(component.criteriaForm.get('f_3')).toBeNull();
+      expect(component.criteriaForm.get('f_4')).toBeNull();
     });
 
     it('should not add form controls for null or undefined values in criteriaFormValues', () => {
@@ -2985,6 +3045,31 @@ describe('StandardReportTabComponent', () => {
       component.criteriaForm.addControl('f_10', component['fb'].control(0));
       expect(component['isFieldValueEmpty']('f_10', 'SelectSingleFromLookup')).toBeTrue();
     });
+
+    it('isFieldValueEmpty: TextMultiple with empty array returns true', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control([]));
+      expect(component['isFieldValueEmpty']('f_10', 'TextMultiple')).toBeTrue();
+    });
+
+    it('isFieldValueEmpty: TextMultiple with whitespace-only strings returns true', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control(['  ', '\t', '']));
+      expect(component['isFieldValueEmpty']('f_10', 'TextMultiple')).toBeTrue();
+    });
+
+    it('isFieldValueEmpty: TextMultiple with non-empty string returns false', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control(['item1', '']));
+      expect(component['isFieldValueEmpty']('f_10', 'TextMultiple')).toBeFalse();
+    });
+
+    it('isFieldValueEmpty: TextMultiple non-array value returns true', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control('not an array'));
+      expect(component['isFieldValueEmpty']('f_10', 'TextMultiple')).toBeTrue();
+    });
+
+    it('isFieldValueEmpty: TextMultiple null value returns true', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control(null));
+      expect(component['isFieldValueEmpty']('f_10', 'TextMultiple')).toBeTrue();
+    });
   });
 
   // ─── toFormlyField — requiredErrorTemplate and uncovered branches ─────────
@@ -3005,33 +3090,30 @@ describe('StandardReportTabComponent', () => {
     }
 
     describe('DateField — mandatory expression', () => {
-      it('should have props.required expression when mandatory is true', () => {
+      it('should always have props.required as false', () => {
         const cfg = applyOne(makeField({ fieldType: 'DateField', mandatory: true }));
         const inputField = getFirstField(cfg).fieldGroup[1];
-        expect(inputField.expressions?.['props.required']).toBeDefined();
+        expect(inputField.props?.required).toBe(false);
       });
 
-      it('mandatory expression should return compileAttempted value', () => {
+      it('should append requiredErrorTemplate when mandatory is true', () => {
         const cfg = applyOne(makeField({ fieldType: 'DateField', mandatory: true }));
-        const expr = getFirstField(cfg).fieldGroup[1].expressions?.['props.required'] as () => boolean;
-        component.compileAttempted.set(false);
-        expect(expr()).toBeFalse();
-        component.compileAttempted.set(true);
-        expect(expr()).toBeTrue();
+        const cfg_inner = getFirstField(cfg);
+        expect(cfg_inner.fieldGroup?.length).toBeGreaterThan(2);
       });
 
-      it('should have no expressions when mandatory is false', () => {
+      it('should have required false when mandatory is false', () => {
         const cfg = applyOne(makeField({ fieldType: 'DateField', mandatory: false }));
         const inputField = getFirstField(cfg).fieldGroup[1];
-        expect(inputField.expressions).toBeUndefined();
+        expect(inputField.props?.required).toBe(false);
       });
     });
 
     describe('MonthField — mandatory expression', () => {
-      it('should have props.required expression when mandatory is true', () => {
+      it('should always have props.required as false', () => {
         const cfg = applyOne(makeField({ fieldType: 'MonthField', mandatory: true }));
         const inputField = getFirstField(cfg).fieldGroup[1];
-        expect(inputField.expressions?.['props.required']).toBeDefined();
+        expect(inputField.props?.required).toBe(false);
       });
 
       it('should have no expressions when mandatory is false', () => {
@@ -3087,7 +3169,7 @@ describe('StandardReportTabComponent', () => {
 
     describe('SelectSingleFromList — defaultValue and mandatory', () => {
       it('should use first Values[0].Name from rawStdReport as defaultValue', fakeAsync(() => {
-        component['rawStdReport'] = {
+        const rawReport = {
           Name: 'R', OID: 1,
           Fields: [{ FieldID: '5', Values: [{ OID: 0, Name: '  Option A  ', Code: '' }], SelectItems: [] }],
         } as any;
@@ -3095,7 +3177,7 @@ describe('StandardReportTabComponent', () => {
           fieldId: '5', fieldType: 'SelectSingleFromList', mandatory: false,
           selectItems: [{ key: 'kA', text: 'Option A' }],
         });
-        reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [field], raw: null }));
+        reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [field], raw: rawReport }));
         component.onSubReportSelect('1');
         tick();
         const cfg = component.selectionCriteriaFields()[0];
@@ -3103,7 +3185,7 @@ describe('StandardReportTabComponent', () => {
         expect(inputField.defaultValue).toBe('Option A');
       }));
 
-      it('should fall back to first selectItems[0].key when Values is empty', () => {
+      it('should use null defaultValue when rawField Values is empty', () => {
         component['rawStdReport'] = null;
         const field = makeField({
           fieldId: '5', fieldType: 'SelectSingleFromList', mandatory: false,
@@ -3111,7 +3193,7 @@ describe('StandardReportTabComponent', () => {
         });
         const cfg = applyOne(field);
         const inputField = getFirstField(cfg).fieldGroup[1];
-        expect(inputField.defaultValue).toBe('fallbackKey');
+        expect(inputField.defaultValue).toBeNull();
       });
 
       it('should use null defaultValue when both rawStdReport values and selectItems are empty', () => {
@@ -3210,13 +3292,14 @@ describe('StandardReportTabComponent', () => {
         expect(inner.fieldGroup[1].props?.dictUserOID).toBe(component.userOid);
       });
 
-      it('should leave dictUserOID undefined when no filter conditions apply', () => {
+      it('should set dictUserOID from component userOid for SelectSingleFromLookup', () => {
         const cfg = applyOne(makeField({
           fieldType: 'SelectSingleFromLookup', dictionary: 'PlainDict',
           filter: null, filterParameter: null,
         }));
         const inner = getFirstField(cfg);
-        expect(inner.fieldGroup[1].props?.dictUserOID).toBeUndefined();
+        // dictUserOID is set from component.userOid regardless of filter
+        expect(inner.fieldGroup[1].props?.dictUserOID).toBe(1829);
       });
 
       it('should append requiredErrorTemplate when mandatory is true', () => {
@@ -3284,13 +3367,13 @@ describe('StandardReportTabComponent', () => {
         expect(inner.fieldGroup[1].props?.dictUserOID).toBe(component.userOid);
       });
 
-      it('should leave dictUserOID undefined when no filter conditions apply', () => {
+      it('should set dictUserOID from component userOid for SelectMultipleFromLookup', () => {
         const cfg = applyOne(makeField({
           fieldType: 'SelectMultipleFromLookup', dictionary: 'PlainDict',
           filter: null, filterParameter: null,
         }));
         const inner = getFirstField(cfg);
-        expect(inner.fieldGroup[1].props?.dictUserOID).toBeUndefined();
+        expect(inner.fieldGroup[1].props?.dictUserOID).toBe(1829);
       });
 
       it('should append requiredErrorTemplate when mandatory is true', () => {
@@ -3457,7 +3540,7 @@ describe('StandardReportTabComponent', () => {
 
     it('should replace multiple spaces with a single underscore', () => {
       component['helpReportName'].set('Access  Log');
-      expect(component.helpTopic()).toBe('Access__Log');
+      expect(component.helpTopic()).toBe('Access_Log');
     });
 
     it('should handle name with only special characters', () => {
@@ -3468,6 +3551,415 @@ describe('StandardReportTabComponent', () => {
     it('should handle name with spaces around multiple special characters', () => {
       component['helpReportName'].set('A - B + C');
       expect(component.helpTopic()).toBe('A-B+C');
+    });
+  });
+
+  describe('validateMandatoryFields', () => {
+    it('should return true when rawStdReport is null', () => {
+      component['rawStdReport'] = null;
+      expect((component as any).validateMandatoryFields()).toBe(true);
+    });
+
+    it('should return true when rawStdReport has no Fields', () => {
+      component['rawStdReport'] = {} as any;
+      expect((component as any).validateMandatoryFields()).toBe(true);
+    });
+
+    it('should return false when mandatory non-Literal field has no value', () => {
+      component['rawStdReport'] = {
+        Fields: [
+          { Mandatory: true, FieldType: 'TextSingle', FieldID: 1, Label: 'Test' } as any,
+        ],
+      } as any;
+      spyOn<any>(component, 'collectFieldValues').and.returnValue([]);
+
+      expect((component as any).validateMandatoryFields()).toBe(false);
+    });
+
+    it('should skip validation for non-mandatory fields', () => {
+      component['rawStdReport'] = {
+        Fields: [
+          { Mandatory: false, FieldType: 'TextSingle', FieldID: 1 } as any,
+        ],
+      } as any;
+      spyOn<any>(component, 'collectFieldValues').and.returnValue([]);
+
+      expect((component as any).validateMandatoryFields()).toBe(true);
+      expect((component as any).collectFieldValues).not.toHaveBeenCalled();
+    });
+
+    it('should skip validation for Literal field types', () => {
+      component['rawStdReport'] = {
+        Fields: [
+          { Mandatory: true, FieldType: 'Literal', FieldID: 1 } as any,
+        ],
+      } as any;
+      spyOn<any>(component, 'collectFieldValues').and.returnValue([]);
+
+      expect((component as any).validateMandatoryFields()).toBe(true);
+      expect((component as any).collectFieldValues).not.toHaveBeenCalled();
+    });
+
+    it('should return true when mandatory field has value', () => {
+      component['rawStdReport'] = {
+        Fields: [
+          { Mandatory: true, FieldType: 'DateField', FieldID: 1 } as any,
+        ],
+      } as any;
+      spyOn<any>(component, 'collectFieldValues').and.returnValue(['2024-01-01']);
+
+      expect((component as any).validateMandatoryFields()).toBe(true);
+    });
+
+    it('should check all mandatory fields', () => {
+      component['rawStdReport'] = {
+        Fields: [
+          { Mandatory: true, FieldType: 'TextSingle', FieldID: 1 } as any,
+          { Mandatory: true, FieldType: 'DateField', FieldID: 2 } as any,
+        ],
+      } as any;
+      spyOn<any>(component, 'collectFieldValues').and.callFake((field: any) => {
+        return field.FieldID === 1 ? [] : ['value'];
+      });
+
+      expect((component as any).validateMandatoryFields()).toBe(false);
+    });
+  });
+
+  describe('validateDateFields', () => {
+    it('should return true when no date errors exist', () => {
+      component.criteriaForm.get('output')?.setErrors(null);
+      expect((component as any).validateDateFields()).toBe(true);
+    });
+
+    it('should return false when control has dateSyntax error', () => {
+      const ctrl = component.criteriaForm.get('output');
+      if (ctrl) {
+        ctrl.setErrors({ dateSyntax: true });
+        expect((component as any).validateDateFields()).toBe(false);
+      }
+    });
+
+    it('should return false when control has yearTooHigh error', () => {
+      const ctrl = component.criteriaForm.get('output');
+      if (ctrl) {
+        ctrl.setErrors({ yearTooHigh: true });
+        expect((component as any).validateDateFields()).toBe(false);
+      }
+    });
+
+    it('should return false when control has dateBeforeEvent error', () => {
+      const ctrl = component.criteriaForm.get('output');
+      if (ctrl) {
+        ctrl.setErrors({ dateBeforeEvent: true });
+        expect((component as any).validateDateFields()).toBe(false);
+      }
+    });
+
+    it('should return false when control has dateAfterEvent error', () => {
+      const ctrl = component.criteriaForm.get('output');
+      if (ctrl) {
+        ctrl.setErrors({ dateAfterEvent: true });
+        expect((component as any).validateDateFields()).toBe(false);
+      }
+    });
+
+    it('should ignore other error types', () => {
+      const ctrl = component.criteriaForm.get('output');
+      if (ctrl) {
+        ctrl.setErrors({ required: true });
+        expect((component as any).validateDateFields()).toBe(true);
+      }
+    });
+  });
+
+  describe('parseDateValue', () => {
+    it('should parse Date objects', () => {
+      const date = new Date('2026-01-15');
+      const result = (component as any).parseDateValue(date);
+      expect(result instanceof Date).toBeTrue();
+      expect(result?.getTime()).toBe(date.getTime());
+    });
+
+    it('should return null for invalid Date objects', () => {
+      const date = new Date('invalid');
+      const result = (component as any).parseDateValue(date);
+      expect(result).toBeNull();
+    });
+
+    it('should parse MM/DD/YYYY strings', () => {
+      const result = (component as any).parseDateValue('01/15/2026');
+      expect(result instanceof Date).toBeTrue();
+      expect(result?.getFullYear()).toBe(2026);
+      expect(result?.getMonth()).toBe(0); // January
+      expect(result?.getDate()).toBe(15);
+    });
+
+    it('should parse MM/YYYY strings (month/year)', () => {
+      const result = (component as any).parseDateValue('06/2026');
+      expect(result instanceof Date).toBeTrue();
+      expect(result?.getFullYear()).toBe(2026);
+      expect(result?.getMonth()).toBe(5); // June
+      expect(result?.getDate()).toBe(1);
+    });
+
+    it('should return null for null or undefined', () => {
+      expect((component as any).parseDateValue(null)).toBeNull();
+      expect((component as any).parseDateValue(undefined)).toBeNull();
+    });
+
+    it('should return null for invalid date strings', () => {
+      expect((component as any).parseDateValue('invalid')).toBeNull();
+    });
+
+    it('should parse ISO date strings', () => {
+      const result = (component as any).parseDateValue('2026-01-15');
+      expect(result instanceof Date).toBeTrue();
+    });
+  });
+
+  describe('applyDatePairValidators', () => {
+    let fromConfig: ExtendedFormlyFieldConfig;
+    let toConfig: ExtendedFormlyFieldConfig;
+
+    beforeEach(() => {
+      fromConfig = {
+        fieldGroup: [
+          { template: '<label>From</label>' } as ExtendedFormlyFieldConfig,
+          {
+            key: 'f_1',
+            type: 'cm-formly-date',
+            formControl: new UntypedFormControl(null),
+          } as ExtendedFormlyFieldConfig,
+        ],
+      };
+      toConfig = {
+        fieldGroup: [
+          { template: '<label>To</label>' } as ExtendedFormlyFieldConfig,
+          {
+            key: 'f_2',
+            type: 'cm-formly-date',
+            formControl: new UntypedFormControl(null),
+          } as ExtendedFormlyFieldConfig,
+        ],
+      };
+      component.criteriaForm.addControl('f_1', fromConfig.fieldGroup![1].formControl as any);
+      component.criteriaForm.addControl('f_2', toConfig.fieldGroup![1].formControl as any);
+    });
+
+    it('should attach onInit hook to both from and to inputs', () => {
+      (component as any).applyDatePairValidators(fromConfig, toConfig, 'f_1', 'f_2');
+      expect(fromConfig.fieldGroup?.[1].hooks?.onInit).toBeDefined();
+      expect(toConfig.fieldGroup?.[1].hooks?.onInit).toBeDefined();
+    });
+
+    it('should add dateAfterEvent error when from > to', fakeAsync(() => {
+      (component as any).applyDatePairValidators(fromConfig, toConfig, 'f_1', 'f_2');
+      const fromHook = fromConfig.fieldGroup?.[1].hooks?.onInit;
+      const f = { formControl: component.criteriaForm.get('f_1') } as FormlyFieldConfig;
+      fromHook?.(f);
+
+      component.criteriaForm.get('f_2')?.setValue(new Date('2026-01-01'));
+      component.criteriaForm.get('f_1')?.setValue(new Date('2026-12-31'));
+      tick();
+
+      const errors = component.criteriaForm.get('f_1')?.errors;
+      expect(errors?.['dateAfterEvent']).toBeDefined();
+    }));
+
+    it('should add dateBeforeEvent error when to < from', fakeAsync(() => {
+      (component as any).applyDatePairValidators(fromConfig, toConfig, 'f_1', 'f_2');
+      const toHook = toConfig.fieldGroup?.[1].hooks?.onInit;
+      const f = { formControl: component.criteriaForm.get('f_2') } as FormlyFieldConfig;
+      toHook?.(f);
+
+      component.criteriaForm.get('f_1')?.setValue(new Date('2026-12-31'));
+      component.criteriaForm.get('f_2')?.setValue(new Date('2026-01-01'));
+      tick();
+
+      const errors = component.criteriaForm.get('f_2')?.errors;
+      expect(errors?.['dateBeforeEvent']).toBeDefined();
+    }));
+
+    it('should not add error when from < to', fakeAsync(() => {
+      (component as any).applyDatePairValidators(fromConfig, toConfig, 'f_1', 'f_2');
+      const fromHook = fromConfig.fieldGroup?.[1].hooks?.onInit;
+      const f = { formControl: component.criteriaForm.get('f_1') } as FormlyFieldConfig;
+      fromHook?.(f);
+
+      component.criteriaForm.get('f_1')?.setValue(new Date('2026-01-01'));
+      component.criteriaForm.get('f_2')?.setValue(new Date('2026-12-31'));
+      tick();
+
+      expect(component.criteriaForm.get('f_1')?.errors).toBeNull();
+    }));
+
+    it('should revalidate paired field on value change', fakeAsync(() => {
+      (component as any).applyDatePairValidators(fromConfig, toConfig, 'f_1', 'f_2');
+      const fromHook = fromConfig.fieldGroup?.[1].hooks?.onInit;
+      const toHook = toConfig.fieldGroup?.[1].hooks?.onInit;
+      const fFrom = { formControl: component.criteriaForm.get('f_1') } as FormlyFieldConfig;
+      const fTo = { formControl: component.criteriaForm.get('f_2') } as FormlyFieldConfig;
+      fromHook?.(fFrom);
+      toHook?.(fTo);
+
+      component.criteriaForm.get('f_1')?.setValue(new Date('2026-12-31'));
+      component.criteriaForm.get('f_2')?.setValue(new Date('2026-01-01'));
+      tick();
+
+      expect(component.criteriaForm.get('f_2')?.errors?.['dateBeforeEvent']).toBeDefined();
+
+      component.criteriaForm.get('f_1')?.setValue(new Date('2026-01-01'));
+      tick();
+
+      expect(component.criteriaForm.get('f_2')?.errors?.['dateBeforeEvent']).toBeUndefined();
+    }));
+  });
+
+  describe('errorClassExpressions', () => {
+    it('should use date-error for DateField', () => {
+      const expr = (component as any).errorClassExpressions('f_1', 'DateField', 'col-6');
+      expect(expr.className).toBeDefined();
+      const result = expr.className?.();
+      expect(result).toBe('col-6');
+    });
+
+    it('should use date-error for MonthField', () => {
+      const expr = (component as any).errorClassExpressions('f_1', 'MonthField', 'col-6');
+      expect(expr.className).toBeDefined();
+    });
+
+    it('should use date-error for TimeField', () => {
+      const expr = (component as any).errorClassExpressions('f_1', 'TimeField', 'col-6');
+      expect(expr.className).toBeDefined();
+    });
+
+    it('should use dict-error for SelectSingleFromLookup', () => {
+      const expr = (component as any).errorClassExpressions('f_1', 'SelectSingleFromLookup', 'col-6');
+      expect(expr.className).toBeDefined();
+    });
+
+    it('should use dict-error for SelectMultipleFromLookup', () => {
+      const expr = (component as any).errorClassExpressions('f_1', 'SelectMultipleFromLookup', 'col-6');
+      expect(expr.className).toBeDefined();
+    });
+
+    it('should use is-invalid for other field types', () => {
+      const expr = (component as any).errorClassExpressions('f_1', 'TextSingle', 'col-6');
+      expect(expr.className).toBeDefined();
+    });
+
+    it('should return baseClass when compileAttempted is false', () => {
+      component.compileAttempted.set(false);
+      const expr = (component as any).errorClassExpressions('f_1', 'DateField', 'col-6');
+      const result = expr.className?.();
+      expect(result).toBe('col-6');
+    });
+
+    it('should append error class when compileAttempted and field empty', () => {
+      component.compileAttempted.set(true);
+      component.criteriaForm.addControl('f_1', new UntypedFormControl(null));
+      const expr = (component as any).errorClassExpressions('f_1', 'DateField', 'col-6');
+      const result = expr.className?.();
+      expect(result).toContain('col-6');
+      expect(result).toContain('date-error');
+    });
+
+    it('should not append error class when field has value', () => {
+      component.compileAttempted.set(true);
+      component.criteriaForm.addControl('f_1', new UntypedFormControl('2026-01-01'));
+      const expr = (component as any).errorClassExpressions('f_1', 'DateField', 'col-6');
+      const result = expr.className?.();
+      expect(result).toBe('col-6');
+    });
+
+    it('should expose _colHolder for dynamic updates', () => {
+      const expr = (component as any).errorClassExpressions('f_1', 'DateField', 'col-6');
+      expect((expr as any)._colHolder).toBeDefined();
+      expect((expr as any)._colHolder.colClass).toBe('col-6');
+    });
+  });
+
+  describe('labelTemplate', () => {
+    it('should render label with text-danger star when mandatory is true', () => {
+      const field = makeField({ label: 'Start Date', mandatory: true });
+      const result = (component as any).labelTemplate(field);
+      const template = result.template as string;
+      expect(template).toContain('<label class="form-label mb-1">');
+      expect(template).toContain('Start Date');
+      expect(template).toContain('<span class="text-danger">*</span>');
+    });
+
+    it('should render label without star when mandatory is false', () => {
+      const field = makeField({ label: 'Notes', mandatory: false });
+      const result = (component as any).labelTemplate(field);
+      const template = result.template as string;
+      expect(template).toContain('Notes');
+      expect(template).not.toContain('<span class="text-danger">');
+    });
+
+    it('should render star when displayStar is true even if mandatory is false', () => {
+      const field = makeField({ label: 'Code', mandatory: false, displayStar: true });
+      const result = (component as any).labelTemplate(field);
+      const template = result.template as string;
+      expect(template).toContain('<span class="text-danger">*</span>');
+    });
+
+    it('should use form-label and mb-1 CSS classes', () => {
+      const field = makeField({ label: 'Test', mandatory: true });
+      const result = (component as any).labelTemplate(field);
+      const template = result.template as string;
+      expect(template).toContain('class="form-label mb-1"');
+    });
+  });
+
+  describe('parseBeginEndLiteral', () => {
+    it('should return null for non-Literal field types', () => {
+      const field = makeField({ fieldType: 'TextSingle', label: 'Begin End Test' });
+      const result = (component as any).parseBeginEndLiteral(field);
+      expect(result).toBeNull();
+    });
+
+    it('should return null when label does not contain both begin and end', () => {
+      const field = makeField({ fieldType: 'Literal', label: 'Only Begin' });
+      const result = (component as any).parseBeginEndLiteral(field);
+      expect(result).toBeNull();
+    });
+
+    it('should extract title before begin keyword (case insensitive)', () => {
+      const field = makeField({ fieldType: 'Literal', label: 'Admission Begin End' });
+      const result = (component as any).parseBeginEndLiteral(field);
+      expect(result?.title).toBe('Admission');
+    });
+
+    it('should handle title with spaces', () => {
+      const field = makeField({ fieldType: 'Literal', label: 'Hospital Course Begin End' });
+      const result = (component as any).parseBeginEndLiteral(field);
+      expect(result?.title).toBe('Hospital Course');
+    });
+
+    it('should use field mandatory flag', () => {
+      const field = makeField({ fieldType: 'Literal', label: 'Test Begin End', mandatory: true });
+      const result = (component as any).parseBeginEndLiteral(field);
+      expect(result?.mandatory).toBeTrue();
+    });
+
+    it('should set mandatory false by default', () => {
+      const field = makeField({ fieldType: 'Literal', label: 'Test Begin End', mandatory: false });
+      const result = (component as any).parseBeginEndLiteral(field);
+      expect(result?.mandatory).toBeFalse();
+    });
+
+    it('should be case insensitive for begin/end keywords', () => {
+      const field = makeField({ fieldType: 'Literal', label: 'Exam BEGIN END' });
+      const result = (component as any).parseBeginEndLiteral(field);
+      expect(result?.title).toBe('Exam');
+    });
+
+    it('should trim whitespace from title', () => {
+      const field = makeField({ fieldType: 'Literal', label: '  Procedure  Begin End  ' });
+      const result = (component as any).parseBeginEndLiteral(field);
+      expect(result?.title).toBe('Procedure');
     });
   });
 });

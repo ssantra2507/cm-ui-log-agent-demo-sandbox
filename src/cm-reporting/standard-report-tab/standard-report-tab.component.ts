@@ -654,8 +654,8 @@ export class StandardReportTabComponent implements OnInit {
     const s = String(val);
     const mmYyyy = s.match(/^(\d{1,2})\/(\d{4})$/);
     if (mmYyyy) {
-      const dateObj = new Date(+mmYyyy[2], +mmYyyy[1] - 1, 1);
-      return isNaN(dateObj.getTime()) ? null : dateObj;
+      const parsed = new Date(+mmYyyy[2], +mmYyyy[1] - 1, 1);
+      return isNaN(parsed.getTime()) ? null : parsed;
     }
     const dateObj = new Date(s);
     return isNaN(dateObj.getTime()) ? null : dateObj;
