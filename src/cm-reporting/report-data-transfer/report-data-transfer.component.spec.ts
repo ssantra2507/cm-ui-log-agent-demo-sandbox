@@ -198,7 +198,7 @@ function cleanSessionStorage(): void {
 
 // ─── Suite ───────────────────────────────────────────────────────────────────
 
-fdescribe('ReportDataTransferComponent', () => {
+describe('ReportDataTransferComponent', () => {
   let component: ReportDataTransferComponent;
   let fixture: ComponentFixture<ReportDataTransferComponent>;
 
