@@ -433,6 +433,7 @@ export class ScheduledReportTabComponent implements OnInit, OnDestroy {
       scheduledDateRange: this.scheduledDateRange(),
       includeAllReports: this.includeAllReports(),
       customRange: this.customRange(),
+      loadedDateRange: this.loadedDateRange(),
       reportsLoaded: this.reportsLoaded(),
       dateRangeLabel: this.dateRangeLabel(),
       viewMode: this.viewMode,
@@ -450,14 +451,19 @@ export class ScheduledReportTabComponent implements OnInit, OnDestroy {
     this.fromStorage = true;
 
     // Re-check access on restore to prevent security bypass
-    // Only restore includeAllReports=true if user has RSMGR access
+    // Only restore includeAllReports=true if user has RSMGR access.
+    // The checkbox reflects the LIVE user choice (formValues.includeAllReports);
+    // the committed signal reflects only what was applied on the last "Load reports".
+    // Restoring these independently keeps the checkbox state on tab switch even when
+    // the box was toggled without clicking Load.
     const canIncludeAll = this.canIncludeAllReports();
-    const includeAllReportsValue = canIncludeAll ? state.includeAllReports : false;
+    const checkboxValue = canIncludeAll ? state.formValues.includeAllReports : false;
+    const committedIncludeAll = canIncludeAll ? state.includeAllReports : false;
 
     this.scheduledForm.patchValue(
       {
         dateRange: state.formValues.dateRange,
-        includeAllReports: includeAllReportsValue,
+        includeAllReports: checkboxValue,
         fromDate: state.formValues.fromDate,
         toDate: state.formValues.toDate,
       },
@@ -476,14 +482,21 @@ export class ScheduledReportTabComponent implements OnInit, OnDestroy {
     }
 
     this.scheduledDateRange.set(state.scheduledDateRange);
-    this.includeAllReports.set(includeAllReportsValue);
+    this.includeAllReports.set(committedIncludeAll);
     this.customRange.set(
       state.customRange ? { start: new Date(state.customRange.start), end: new Date(state.customRange.end) } : null
     );
     this.reportsLoaded.set(state.reportsLoaded);
     this.dateRangeLabel.set(state.dateRangeLabel);
     this.viewMode = state.viewMode;
-    this.loadedDateRange.set(this.dateRangeDates());
+    // Restore the COMMITTED range from state, not this.dateRangeDates() (which reads the live
+    // dropdown). Recomputing from the live dropdown would refetch under a changed-but-not-loaded
+    // selection and refresh the displayed data on tab return.
+    this.loadedDateRange.set(
+      state.loadedDateRange
+        ? { start: new Date(state.loadedDateRange.start), end: new Date(state.loadedDateRange.end) }
+        : this.dateRangeDates() // fallback for older cached state without a committed range
+    );
     this.reportCount.set(state.reportCount);
 
     const restoredReports = (state.reports || []).map((r) => ({
@@ -559,7 +572,9 @@ export class ScheduledReportTabComponent implements OnInit, OnDestroy {
   }
 
   private loadPagedReports(page = 1): void {
-    const range = this.getDateRange();
+    // Use the committed range (frozen on "Load reports"), NOT the live dropdown — so a
+    // dropdown change without clicking Load doesn't alter the data fetched on tab return.
+    const range = this.loadedDateRange();
     const comp = this.mode === 'maintenance' ? 'No' : 'Yes';
     this.tablePageSize = this.mode === 'maintenance' ? 5 : this.tablePageSize ;
     // Resolve the server UTC offset first (cached after the initial fetch) so the
@@ -598,7 +613,8 @@ export class ScheduledReportTabComponent implements OnInit, OnDestroy {
 
   /** Fetches all reports (no pagination) for calendar and timeline views. */
   private loadAllReports(): void {
-    const range = this.getDateRange();
+    // Committed range only (see loadPagedReports) — keeps calendar/timeline data stable across tab switches.
+    const range = this.loadedDateRange();
     const comp = this.mode === 'maintenance' ? 'No' : 'Yes';
     // Resolve the server UTC offset first (cached after the initial fetch) so the
     // compiled-datetime conversion in mapReports always uses a settled offset.
