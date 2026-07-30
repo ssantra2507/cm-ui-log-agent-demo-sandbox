@@ -8010,9 +8010,109 @@ describe('UserReportProcessComponent', () => {
       );
     });
 
-    it('should clear pill description when switching to Standard reports', () => {
+    it('should set pill description to empty string when no standard report is selected', () => {
       mockOpenItemsService.setItemDescription.calls.reset();
       component.activeTab.set('User reports');
+      component['cachedStandardReportsState'] = null;
+      component['standardReportTab'] = undefined;
+      component.onTabSelect('Standard reports');
+      expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(
+        component['footerItemIndex'],
+        ''
+      );
+    });
+
+    it('should set pill description to selected report name when switching to Standard reports', () => {
+      mockOpenItemsService.setItemDescription.calls.reset();
+      component.activeTab.set('User reports');
+      component['cachedStandardReportsState'] = {
+        standardReportList: [{ key: '508', text: 'ACCESS LOG - CM' }],
+        selectedReport: '508',
+        reportType: 'Mumps',
+        subReportList: [],
+        selectedSubReport: null,
+        criteriaModel: {},
+        criteriaFormValues: {},
+        outputValue: null,
+        definitionLoaded: true,
+        selectionCriteriaFields: [],
+        rawStdReport: null,
+        scheduleSidebarOpen: false,
+        scheduleReportDefinition: null,
+        scheduleComponentState: null,
+      };
+      component['standardReportTab'] = undefined;
+      component.onTabSelect('Standard reports');
+      expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(
+        component['footerItemIndex'],
+        'ACCESS LOG - CM'
+      );
+    });
+
+    it('should prefer live tab state over cache for pill description when switching to Standard reports', () => {
+      mockOpenItemsService.setItemDescription.calls.reset();
+      component.activeTab.set('User reports');
+      component['cachedStandardReportsState'] = {
+        standardReportList: [{ key: '508', text: 'CACHED REPORT' }],
+        selectedReport: '508',
+        reportType: 'Mumps',
+        subReportList: [],
+        selectedSubReport: null,
+        criteriaModel: {},
+        criteriaFormValues: {},
+        outputValue: null,
+        definitionLoaded: true,
+        selectionCriteriaFields: [],
+        rawStdReport: null,
+        scheduleSidebarOpen: false,
+        scheduleReportDefinition: null,
+        scheduleComponentState: null,
+      };
+      component['standardReportTab'] = {
+        getStateForStorage: () => ({
+          standardReportList: [{ key: '510', text: 'BILLING REPORT' }],
+          selectedReport: '510',
+          reportType: 'Crystal',
+          subReportList: [],
+          selectedSubReport: null,
+          criteriaModel: {},
+          criteriaFormValues: {},
+          outputValue: null,
+          definitionLoaded: true,
+          selectionCriteriaFields: [],
+          rawStdReport: null,
+          scheduleSidebarOpen: false,
+          scheduleReportDefinition: null,
+          scheduleComponentState: null,
+        }),
+      } as any;
+      component.onTabSelect('Standard reports');
+      expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(
+        component['footerItemIndex'],
+        'BILLING REPORT'
+      );
+    });
+
+    it('should set pill description to empty string when selected report key not found in list', () => {
+      mockOpenItemsService.setItemDescription.calls.reset();
+      component.activeTab.set('User reports');
+      component['cachedStandardReportsState'] = {
+        standardReportList: [{ key: '508', text: 'ACCESS LOG - CM' }],
+        selectedReport: '999',
+        reportType: 'Mumps',
+        subReportList: [],
+        selectedSubReport: null,
+        criteriaModel: {},
+        criteriaFormValues: {},
+        outputValue: null,
+        definitionLoaded: true,
+        selectionCriteriaFields: [],
+        rawStdReport: null,
+        scheduleSidebarOpen: false,
+        scheduleReportDefinition: null,
+        scheduleComponentState: null,
+      };
+      component['standardReportTab'] = undefined;
       component.onTabSelect('Standard reports');
       expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(
         component['footerItemIndex'],
@@ -8717,6 +8817,135 @@ describe('UserReportProcessComponent', () => {
       tick(0);
       expect(restoreSpy).toHaveBeenCalledWith(stdState);
     }));
+  });
+
+  // ─── onStandardReportsStateChanged ───────────────────────────────────────
+
+  describe('onStandardReportsStateChanged', () => {
+    const makeStdState = (overrides = {}): any => ({
+      standardReportList: [{ key: '508', text: 'ACCESS LOG' }],
+      selectedReport: '508',
+      reportType: 'Mumps',
+      subReportList: [],
+      selectedSubReport: '508',
+      criteriaModel: {},
+      criteriaFormValues: {},
+      outputValue: 'gen',
+      definitionLoaded: true,
+      selectionCriteriaFields: [],
+      rawStdReport: null,
+      scheduleSidebarOpen: false,
+      scheduleReportDefinition: null,
+      scheduleComponentState: null,
+      ...overrides,
+    });
+
+    it('should set cachedStandardReportsState to the provided state', () => {
+      const state = makeStdState();
+      component.onStandardReportsStateChanged(state);
+      expect(component['cachedStandardReportsState']).toEqual(state);
+    });
+
+    it('should overwrite a previously cached state', () => {
+      const first = makeStdState({ selectedReport: '508' });
+      const second = makeStdState({ selectedReport: '510', reportType: 'Crystal' });
+      component.onStandardReportsStateChanged(first);
+      component.onStandardReportsStateChanged(second);
+      expect(component['cachedStandardReportsState']).toEqual(second);
+    });
+
+    it('should allow null to clear the cached state', () => {
+      component['cachedStandardReportsState'] = makeStdState();
+      component.onStandardReportsStateChanged(null as any);
+      expect(component['cachedStandardReportsState']).toBeNull();
+    });
+
+    it('getDataToStore should use the latest cached state when standardReportTab is unavailable', () => {
+      const state = makeStdState({ reportType: 'Mumps', outputValue: 'pdf' });
+      component.onStandardReportsStateChanged(state);
+      component['standardReportTab'] = undefined;
+      const stored: any = component['getDataToStore']();
+      expect(stored.pillState.standardReportsState).toEqual(state);
+    });
+
+    it('getDataToStore should prefer live tab state over cached state when tab is available', () => {
+      const cached = makeStdState({ reportType: 'Crystal' });
+      const live = makeStdState({ reportType: 'Mumps', outputValue: 'pdf' });
+      component.onStandardReportsStateChanged(cached);
+      component['standardReportTab'] = { getStateForStorage: () => live } as any;
+      const stored: any = component['getDataToStore']();
+      expect(stored.pillState.standardReportsState).toEqual(live);
+    });
+
+    it('should call setItemDescription with report name when active tab is Standard reports and report is selected', () => {
+      component.activeTab.set('Standard reports');
+      mockOpenItemsService.setItemDescription.calls.reset();
+      const state = makeStdState({ selectedReport: '508', standardReportList: [{ key: '508', text: 'ACCESS LOG - CM' }] });
+      component.onStandardReportsStateChanged(state);
+      expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(
+        component['footerItemIndex'],
+        'ACCESS LOG - CM'
+      );
+    });
+
+    it('should call setItemDescription with empty string when active tab is Standard reports but no report selected', () => {
+      component.activeTab.set('Standard reports');
+      mockOpenItemsService.setItemDescription.calls.reset();
+      const state = makeStdState({ selectedReport: null });
+      component.onStandardReportsStateChanged(state);
+      expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(
+        component['footerItemIndex'],
+        ''
+      );
+    });
+
+    it('should call setItemDescription with empty string when selected report key not found in list', () => {
+      component.activeTab.set('Standard reports');
+      mockOpenItemsService.setItemDescription.calls.reset();
+      const state = makeStdState({ selectedReport: '999', standardReportList: [{ key: '508', text: 'ACCESS LOG' }] });
+      component.onStandardReportsStateChanged(state);
+      expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(
+        component['footerItemIndex'],
+        ''
+      );
+    });
+
+    it('should NOT call setItemDescription when active tab is User reports', () => {
+      component.activeTab.set('User reports');
+      mockOpenItemsService.setItemDescription.calls.reset();
+      const state = makeStdState();
+      component.onStandardReportsStateChanged(state);
+      expect(mockOpenItemsService.setItemDescription).not.toHaveBeenCalled();
+    });
+
+    it('should NOT call setItemDescription when active tab is Scheduled reports', () => {
+      component.activeTab.set('Scheduled reports');
+      mockOpenItemsService.setItemDescription.calls.reset();
+      const state = makeStdState();
+      component.onStandardReportsStateChanged(state);
+      expect(mockOpenItemsService.setItemDescription).not.toHaveBeenCalled();
+    });
+
+    it('should handle null standardReportList gracefully and set description to empty string', () => {
+      component.activeTab.set('Standard reports');
+      mockOpenItemsService.setItemDescription.calls.reset();
+      const state = makeStdState({ selectedReport: '508', standardReportList: null });
+      component.onStandardReportsStateChanged(state);
+      expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(
+        component['footerItemIndex'],
+        ''
+      );
+    });
+
+    it('should handle null state gracefully without calling setItemDescription', () => {
+      component.activeTab.set('Standard reports');
+      mockOpenItemsService.setItemDescription.calls.reset();
+      expect(() => component.onStandardReportsStateChanged(null as any)).not.toThrow();
+      expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(
+        component['footerItemIndex'],
+        ''
+      );
+    });
   });
 
   // ─── getUserAccess / isScheduleButtonHidden ───────────────────────────────

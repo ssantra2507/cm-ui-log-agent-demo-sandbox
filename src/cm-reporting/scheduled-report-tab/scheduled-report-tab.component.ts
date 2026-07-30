@@ -567,6 +567,10 @@ export class ScheduledReportTabComponent implements OnInit, OnDestroy {
   }
 
   /** Fetches a single page of reports for the table view. */
+  public reloadCurrentPage(): void {
+    this.loadPagedReports(this.tableCurrentPage());
+  }
+
   private loadPagedReports(page = 1): void {
     // Use the committed range (frozen on "Load reports"), NOT the live dropdown — so a
     // dropdown change without clicking Load doesn't alter the data fetched on tab return.
