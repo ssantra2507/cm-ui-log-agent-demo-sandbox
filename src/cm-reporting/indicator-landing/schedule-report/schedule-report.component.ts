@@ -250,6 +250,13 @@ export class ScheduleReportComponent {
     this.startTimeCtrl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.autoFilledStartTime = false;
     });
+    // Typing or picking a date in the "End by" picker implicitly means the user intends
+    // "End by" mode, so switch the radio automatically if it hasn't been clicked yet.
+    this.endByDateCtrl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => {
+      if (!this.isRestoringState && value) {
+        this.recurrenceEnd.update((s) => (s.type === 'by' ? s : { ...s, type: 'by' }));
+      }
+    });
     // The "End by" 366-day cap is relative to the start date, so re-run its validator whenever
     // the start date changes (the datepicker maxDate updates via endByDpConfig, but a typed
     // end date already entered must be re-checked against the new start).
@@ -287,6 +294,7 @@ export class ScheduleReportComponent {
   }
 
   private patchFromEditData(data: SidebarReportDetail): void {
+    this.isRestoringState = true;
     const recurrence = this.recurrenceData();
 
     // Start date/time: prefer RecurrencePatternDefn (authoritative for edit), fall back to sidebar data
@@ -327,6 +335,7 @@ export class ScheduleReportComponent {
       this.recipientsHaveBeenSet.set(true);
     }
 
+    this.isRestoringState = false;
     this.entryRedirectDone = true;
     this.currentView.set('settings');
   }
@@ -394,7 +403,7 @@ export class ScheduleReportComponent {
 
     if (r.EndDate && r.RecurrenceEndMode === 'E') {
       this.recurrenceEnd.set({ type: 'by', afterCount: r.EndAfterOccurences ?? 1 });
-      this.endByDateCtrl.setValue(r.EndDate);
+      this.endByDateCtrl.setValue(r.EndDate, { emitEvent: false });
     } else {
       this.recurrenceEnd.set({ type: 'after', afterCount: r.EndAfterOccurences || 1 });
     }
@@ -940,7 +949,7 @@ export class ScheduleReportComponent {
     if (!this.endByDateCtrl.value) {
       const endBy = new Date(start);
       endBy.setDate(endBy.getDate() + 63);
-      this.endByDateCtrl.setValue(this.formatShortDate(endBy));
+      this.endByDateCtrl.setValue(this.formatShortDate(endBy), { emitEvent: false });
     }
   }
 

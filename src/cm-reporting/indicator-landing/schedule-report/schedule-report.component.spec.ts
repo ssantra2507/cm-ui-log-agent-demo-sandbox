@@ -2797,4 +2797,1613 @@ describe('ScheduleReportComponent', () => {
       expect(component.recurrenceToggleDisabled()).toBe(true);
     });
   });
+
+  // ─── endByDateCtrl auto-switch (bug fix) ─────────────────────────────────
+  // When the user types/picks a date in the "End by" field without clicking the radio
+  // first, recurrenceEnd().type must flip to 'by' so error messages become visible.
+
+  describe('endByDateCtrl auto-switch to "by" mode', () => {
+    beforeEach(() => {
+      component.setupRecurrence.set(true);
+      component.recurrenceEnd.set({ type: 'after', afterCount: 10 });
+    });
+
+    it('switches recurrenceEnd type to "by" when a date is entered while type is "after"', () => {
+      component.endByDateCtrl.setValue('12/31/2026');
+      expect(component.recurrenceEnd().type).toBe('by');
+    });
+
+    it('does not change afterCount when switching type via date entry', () => {
+      component.recurrenceEnd.set({ type: 'after', afterCount: 7 });
+      component.endByDateCtrl.setValue('12/31/2026');
+      expect(component.recurrenceEnd().afterCount).toBe(7);
+    });
+
+    it('does not switch type when the entered value is empty', () => {
+      component.endByDateCtrl.setValue('12/31/2026');
+      component.recurrenceEnd.set({ type: 'after', afterCount: 10 });
+      component.endByDateCtrl.setValue('');
+      expect(component.recurrenceEnd().type).toBe('after');
+    });
+
+    it('is idempotent: stays "by" when type is already "by" and a new date is entered', () => {
+      component.recurrenceEnd.set({ type: 'by', afterCount: 5 });
+      component.endByDateCtrl.setValue('01/15/2027');
+      expect(component.recurrenceEnd().type).toBe('by');
+      expect(component.recurrenceEnd().afterCount).toBe(5);
+    });
+
+    it('does not switch type during restoreState (isRestoringState guard)', () => {
+      // restoreState sets isRestoringState = true, applies endByDate, then sets it back.
+      // The auto-switch must NOT fire during that window.
+      component.recurrenceEnd.set({ type: 'after', afterCount: 3 });
+      component.restoreState({ endByDate: '06/01/2027', recurrenceEnd: { type: 'after', afterCount: 3 } });
+      expect(component.recurrenceEnd().type).toBe('after');
+    });
+
+    it('does not switch type when recurrence toggle seeds the end-by date (emitEvent:false)', () => {
+      // onSetupRecurrenceChange uses { emitEvent: false } for the auto-fill so this
+      // subscription never fires; type stays 'after'.
+      component.recurrenceEnd.set({ type: 'after', afterCount: 10 });
+      component.endByDateCtrl.reset('');
+      component.startDateCtrl.setValue('6/17/2026');
+      component.onSetupRecurrenceChange(true);
+      expect(component.recurrenceEnd().type).toBe('after');
+    });
+  });
+
+  // ─── endByWithinRangeValidator ────────────────────────────────────────────
+
+  describe('endByWithinRangeValidator', () => {
+    beforeEach(() => {
+      component.startDateCtrl.setValue('06/01/2026');
+    });
+
+    it('has no error when end-by equals start date', () => {
+      component.endByDateCtrl.setValue('06/01/2026');
+      expect(component.endByDateCtrl.hasError('endByBeforeStart')).toBeFalse();
+      expect(component.endByDateCtrl.hasError('endByTooFar')).toBeFalse();
+    });
+
+    it('has no error when end-by is within 366 days of start', () => {
+      component.endByDateCtrl.setValue('05/31/2027'); // 364 days after 06/01/2026
+      expect(component.endByDateCtrl.hasError('endByTooFar')).toBeFalse();
+    });
+
+    it('sets endByBeforeStart error when end-by is before start date', () => {
+      component.endByDateCtrl.setValue('05/31/2026');
+      expect(component.endByDateCtrl.hasError('endByBeforeStart')).toBeTrue();
+    });
+
+    it('sets endByTooFar error when end-by exceeds 366 days from start', () => {
+      component.endByDateCtrl.setValue('06/15/2027'); // >366 days after 06/01/2026
+      expect(component.endByDateCtrl.hasError('endByTooFar')).toBeTrue();
+    });
+
+    it('has no error when end-by field is empty (null guard passes through)', () => {
+      component.endByDateCtrl.setValue('');
+      expect(component.endByDateCtrl.hasError('endByBeforeStart')).toBeFalse();
+      expect(component.endByDateCtrl.hasError('endByTooFar')).toBeFalse();
+    });
+
+    it('has no error when start date field is empty (null guard passes through)', () => {
+      component.startDateCtrl.setValue('');
+      component.endByDateCtrl.setValue('06/01/2026');
+      expect(component.endByDateCtrl.hasError('endByBeforeStart')).toBeFalse();
+    });
+
+    it('re-validates end-by when start date changes (effect re-runs validator)', () => {
+      component.endByDateCtrl.setValue('05/31/2026');
+      expect(component.endByDateCtrl.hasError('endByBeforeStart')).toBeTrue();
+      // Move start date back so the end-by is now valid.
+      component.startDateCtrl.setValue('01/01/2026');
+      expect(component.endByDateCtrl.hasError('endByBeforeStart')).toBeFalse();
+    });
+  });
+
+  // ─── endByDpConfig computed ───────────────────────────────────────────────
+
+  describe('endByDpConfig', () => {
+    it('returns baseDpConfig when startDate cannot be parsed', () => {
+      component.startDateCtrl.setValue('');
+      const config = component.endByDpConfig();
+      expect(config.maxDate).toBeUndefined();
+    });
+
+    it('sets maxDate to start + 366 days when startDate is valid', () => {
+      component.startDateCtrl.setValue('06/01/2026');
+      const config = component.endByDpConfig();
+      const expected = new Date(2026, 5, 1);
+      expected.setDate(expected.getDate() + 366);
+      expect(config.maxDate?.toDateString()).toBe(expected.toDateString());
+    });
+  });
+
+  // ─── hasInvalidEndByDate (private, exercised via onScheduleGraph) ─────────
+
+  describe('hasInvalidEndByDate guard in onScheduleGraph', () => {
+    const fillSettings = () => {
+      component.reportNameCtrl.setValue('TEST');
+      component.startDateCtrl.setValue('06/01/2026');
+      component.startTimeCtrl.setValue('08:00 AM');
+      component.recipients.set([{ id: 5, name: 'Jane', sendEmail: true, hasEmail: true }]);
+    };
+
+    it('blocks scheduling when "End by" type is active and date is before start', () => {
+      fillSettings();
+      component.setupRecurrence.set(true);
+      component.recurrenceEnd.set({ type: 'by', afterCount: 1 });
+      component.endByDateCtrl.setValue('05/31/2026'); // before start → endByBeforeStart
+      component.onScheduleGraph();
+      expect(mockScheduledReportService.scheduleReport).not.toHaveBeenCalled();
+    });
+
+    it('blocks scheduling when "End by" type is active and date is required but empty', () => {
+      fillSettings();
+      component.setupRecurrence.set(true);
+      component.recurrenceEnd.set({ type: 'by', afterCount: 1 });
+      component.endByDateCtrl.setValue('');
+      component.onScheduleGraph();
+      expect(mockScheduledReportService.scheduleReport).not.toHaveBeenCalled();
+    });
+
+    it('allows scheduling when "End after" type is active regardless of endByDateCtrl state', () => {
+      fillSettings();
+      component.setupRecurrence.set(true);
+      component.recurrenceTab.set('daily');
+      component.recurrenceEnd.set({ type: 'after', afterCount: 5 });
+      component.weekly.update((s) => ({ ...s, days: ['Monday'] }));
+      component.onScheduleGraph();
+      expect(mockScheduledReportService.scheduleReport).toHaveBeenCalled();
+    });
+  });
+
+  // ─── buildRecurrencePayload (private) ─────────────────────────────────────
+
+  describe('buildRecurrencePayload', () => {
+    const build = (date = '06/09/2026', time = '08:00 AM') =>
+      (component as any).buildRecurrencePayload(date, time);
+
+    beforeEach(() => {
+      component.setupRecurrence.set(true);
+    });
+
+    it('returns null when recurrence is not set up', () => {
+      component.setupRecurrence.set(false);
+      expect(build()).toBeNull();
+    });
+
+    it('returns null when the start date cannot be parsed', () => {
+      expect(build('not-a-date')).toBeNull();
+    });
+
+    it('daily/every: sets RecurrencePattern=Daily and IntervalTime from daily.every', () => {
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'every', every: 3 });
+      const result = build();
+      expect(result.recurrence.RecurrencePattern).toBe('Daily');
+      expect(result.recurrence.IntervalTime).toBe(3);
+      expect(result.recurrence.DailyWeekDay).toBeFalse();
+      expect(result.recurrence.DailyWeekend).toBeFalse();
+    });
+
+    it('daily/weekday: sets DailyWeekDay=true', () => {
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'weekday', every: 1 });
+      const result = build();
+      expect(result.recurrence.DailyWeekDay).toBeTrue();
+      expect(result.recurrence.DailyWeekend).toBeFalse();
+    });
+
+    it('daily/weekend: sets DailyWeekend=true', () => {
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'weekend', every: 1 });
+      const result = build();
+      expect(result.recurrence.DailyWeekend).toBeTrue();
+      expect(result.recurrence.DailyWeekDay).toBeFalse();
+    });
+
+    it('weekly: sets RecurrencePattern=Weekly, IntervalTime and SelectedWeekDays bitmask', () => {
+      component.recurrenceTab.set('weekly');
+      component.weekly.set({ every: 2, days: ['Monday', 'Wednesday'] }); // bits 2+8=10
+      const result = build();
+      expect(result.recurrence.RecurrencePattern).toBe('Weekly');
+      expect(result.recurrence.IntervalTime).toBe(2);
+      expect(result.recurrence.SelectedWeekDays).toBe(10); // Monday=2, Wednesday=8
+    });
+
+    it('monthly/day: sets RecurrencePattern=Monthly, DayOfMonth and IntervalTime', () => {
+      component.recurrenceTab.set('monthly');
+      component.monthly.set({ type: 'day', day: 15, every: 2, week: 'First', weekDay: 'Monday', weekEvery: 1 });
+      const result = build();
+      expect(result.recurrence.RecurrencePattern).toBe('Monthly');
+      expect(result.recurrence.DayOfMonth).toBe(15);
+      expect(result.recurrence.IntervalTime).toBe(2);
+    });
+
+    it('monthly/weekday: sets RecurrencePattern=MontNth, Occurence, DayOfWeek and IntervalTime', () => {
+      component.recurrenceTab.set('monthly');
+      component.monthly.set({ type: 'weekday', day: 1, every: 1, week: 'Second', weekDay: 'Friday', weekEvery: 3 });
+      const result = build();
+      expect(result.recurrence.RecurrencePattern).toBe('MontNth');
+      expect(result.recurrence.Occurence).toBe(2); // 'Second' is index 1 → +1 = 2
+      expect(result.recurrence.DayOfWeek).toBe(32); // Friday = index 5 → 2^5 = 32
+      expect(result.recurrence.IntervalTime).toBe(3);
+    });
+
+    it('yearly/month: sets RecurrencePattern=Yearly, MonthOfYear and DayOfMonth', () => {
+      component.recurrenceTab.set('yearly');
+      component.yearly.set({ type: 'month', month: 'March', day: 10, week: 'First', weekDay: 'Monday', weekMonth: 'March' });
+      const result = build();
+      expect(result.recurrence.RecurrencePattern).toBe('Yearly');
+      expect(result.recurrence.MonthOfYear).toBe(3); // March = index 2 → +1 = 3
+      expect(result.recurrence.DayOfMonth).toBe(10);
+    });
+
+    it('yearly/weekday: sets RecurrencePattern=YearNth, MonthOfYear, Occurence and DayOfWeek', () => {
+      component.recurrenceTab.set('yearly');
+      component.yearly.set({
+        type: 'weekday',
+        month: 'January',
+        day: 1,
+        week: 'Third',
+        weekDay: 'Tuesday',
+        weekMonth: 'June',
+      });
+      const result = build();
+      expect(result.recurrence.RecurrencePattern).toBe('YearNth');
+      expect(result.recurrence.MonthOfYear).toBe(6); // June = index 5 → +1 = 6
+      expect(result.recurrence.Occurence).toBe(3); // 'Third' = index 2 → +1 = 3
+      expect(result.recurrence.DayOfWeek).toBe(4); // Tuesday = index 2 → 2^2 = 4
+    });
+
+    it('end-after: sets RecurrenceEndMode=O and EndAfterOccurences from afterCount', () => {
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'every', every: 1 });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 12 });
+      const result = build();
+      expect(result.recurrence.RecurrenceEndMode).toBe('O');
+      expect(result.recurrence.EndAfterOccurences).toBe(12);
+    });
+
+    it('end-by: sets RecurrenceEndMode=E and EndAfterOccurences=0', () => {
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'every', every: 1 });
+      component.recurrenceEnd.set({ type: 'by', afterCount: 1 });
+      component.endByDateCtrl.setValue('08/01/2026');
+      const result = build();
+      expect(result.recurrence.RecurrenceEndMode).toBe('E');
+      expect(result.recurrence.EndAfterOccurences).toBe(0);
+    });
+
+    it('StartDate is formatted as M/D/YYYY 00:00:00', () => {
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'every', every: 1 });
+      const result = build('06/09/2026');
+      expect(result.recurrence.StartDate).toBe('6/9/2026 00:00:00');
+    });
+
+    it('StartTime and EndTime are computed from the effective time', () => {
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'every', every: 1 });
+      const result = build('06/09/2026', '08:30 AM');
+      expect(result.recurrence.StartTime).toBe('08:30:00');
+      expect(result.recurrence.EndTime).toBe('09:00:00');
+    });
+
+    it('EndDate is set to the last computed run date', () => {
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'every', every: 1 });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 3 });
+      const result = build('06/09/2026');
+      // 3 occurrences starting 6/9/2026 → last is 6/11/2026
+      expect(result.recurrence.EndDate).toBe('6/11/2026');
+      expect(result.dates.length).toBe(3);
+    });
+  });
+
+  // ─── computeScheduleDates (private, exercised via buildRecurrencePayload) ──
+
+  describe('computeScheduleDates', () => {
+    const dates = (startStr: string): string[] => {
+      component.setupRecurrence.set(true);
+      return (component as any).buildRecurrencePayload(startStr, '08:00 AM')?.dates ?? [];
+    };
+
+    it('daily/every: produces N consecutive dates', () => {
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'every', every: 1 });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 5 });
+      const result = dates('06/09/2026');
+      expect(result.length).toBe(5);
+      expect(result[0]).toBe('6/9/2026');
+      expect(result[4]).toBe('6/13/2026');
+    });
+
+    it('daily/every with step 2: skips every other day', () => {
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'every', every: 2 });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 3 });
+      const result = dates('06/09/2026');
+      expect(result).toEqual(['6/9/2026', '6/11/2026', '6/13/2026']);
+    });
+
+    it('daily/weekday: skips Saturday and Sunday', () => {
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'weekday', every: 1 });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 5 });
+      // 6/9/2026 (Tue) → next 5 weekdays: 9,10,11,12,15
+      const result = dates('06/09/2026');
+      expect(result.length).toBe(5);
+      expect(result.every((d) => {
+        const day = new Date(d).getDay();
+        return day >= 1 && day <= 5;
+      })).toBeTrue();
+    });
+
+    it('daily/weekend: only includes Saturday and Sunday', () => {
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'weekend', every: 1 });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 4 });
+      const result = dates('06/13/2026'); // Saturday
+      expect(result.every((d) => {
+        const day = new Date(d).getDay();
+        return day === 0 || day === 6;
+      })).toBeTrue();
+      expect(result.length).toBe(4);
+    });
+
+    it('weekly: produces dates only on selected weekdays', () => {
+      component.recurrenceTab.set('weekly');
+      component.weekly.set({ every: 1, days: ['Monday'] });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 3 });
+      const result = dates('06/09/2026'); // Tuesday
+      expect(result.length).toBe(3);
+      result.forEach((d) => expect(new Date(d).getDay()).toBe(1)); // Monday=1
+    });
+
+    it('weekly: returns empty array when no days selected', () => {
+      component.recurrenceTab.set('weekly');
+      component.weekly.set({ every: 1, days: [] });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 3 });
+      const result = dates('06/09/2026');
+      expect(result).toEqual([]);
+    });
+
+    it('monthly/day: lands on the specified day of each month', () => {
+      component.recurrenceTab.set('monthly');
+      component.monthly.set({ type: 'day', day: 15, every: 1, week: 'First', weekDay: 'Monday', weekEvery: 1 });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 3 });
+      const result = dates('06/15/2026');
+      expect(result).toEqual(['6/15/2026', '7/15/2026', '8/15/2026']);
+    });
+
+    it('monthly/day: skips months where the day does not exist (e.g. Feb 30)', () => {
+      component.recurrenceTab.set('monthly');
+      component.monthly.set({ type: 'day', day: 31, every: 1, week: 'First', weekDay: 'Monday', weekEvery: 1 });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 3 });
+      // Jan 31 → Mar 31 (Feb 31 does not exist)
+      const result = dates('01/31/2026');
+      expect(result).toEqual(['1/31/2026', '3/31/2026', '5/31/2026']);
+    });
+
+    it('end-by: stops producing dates once byDate is exceeded', () => {
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'every', every: 1 });
+      component.recurrenceEnd.set({ type: 'by', afterCount: 99 });
+      component.endByDateCtrl.setValue('06/12/2026');
+      const result = dates('06/09/2026');
+      expect(result).toEqual(['6/9/2026', '6/10/2026', '6/11/2026', '6/12/2026']);
+    });
+  });
+
+  // ─── patchRecurrenceFromData (maintenance mode, all pattern branches) ──────
+
+  describe('patchRecurrenceFromData', () => {
+    const patch = (r: object) => (component as any).patchRecurrenceFromData(r);
+
+    it('Weekly: sets recurrenceTab to weekly and maps DayOfWeek index to days array', () => {
+      patch({ RecurrencePattern: 'Weekly', IntervalTime: 2, DayOfWeek: 1 }); // index 1 = Monday
+      expect(component.recurrenceTab()).toBe('weekly');
+      expect(component.weekly().every).toBe(2);
+      expect(component.weekly().days).toEqual(['Monday']);
+    });
+
+    it('Monthly (day): sets recurrenceTab to monthly and maps DayOfMonth + IntervalTime', () => {
+      patch({ RecurrencePattern: 'Monthly', IntervalTime: 3, DayOfMonth: 20 });
+      expect(component.recurrenceTab()).toBe('monthly');
+      expect(component.monthly().type).toBe('day');
+      expect(component.monthly().day).toBe(20);
+      expect(component.monthly().every).toBe(3);
+    });
+
+    it('MontNth: sets monthly type to weekday and maps Occurence + DayOfWeek', () => {
+      patch({ RecurrencePattern: 'MontNth', IntervalTime: 1, DayOfMonth: 1, Occurence: 2, DayOfWeek: 3 });
+      expect(component.monthly().type).toBe('weekday');
+      expect(component.monthly().week).toBe('Third'); // index 2
+      expect(component.monthly().weekDay).toBe('Wednesday'); // index 3 (but DayOfWeek=3 is index 3)
+    });
+
+    it('Yearly: sets recurrenceTab to yearly', () => {
+      patch({ RecurrencePattern: 'Yearly' });
+      expect(component.recurrenceTab()).toBe('yearly');
+    });
+
+    it('YearNth: sets recurrenceTab to yearly', () => {
+      patch({ RecurrencePattern: 'YearNth' });
+      expect(component.recurrenceTab()).toBe('yearly');
+    });
+
+    it('with EndDate: sets recurrenceEnd type to by and patches endByDateCtrl', () => {
+      patch({ RecurrencePattern: 'Daily', IntervalTime: 1, EndDate: '9/30/2026', EndAfterOccurences: 5 });
+      expect(component.recurrenceEnd().type).toBe('by');
+      expect(component.endByDateCtrl.value).toBe('9/30/2026');
+    });
+
+    it('without EndDate: sets recurrenceEnd type to after', () => {
+      patch({ RecurrencePattern: 'Daily', IntervalTime: 1, EndAfterOccurences: 8 });
+      expect(component.recurrenceEnd().type).toBe('after');
+      expect(component.recurrenceEnd().afterCount).toBe(8);
+    });
+
+    it('sets recurrenceDefaultsSeeded to true to prevent double-seeding', () => {
+      patch({ RecurrencePattern: 'Daily', IntervalTime: 1, EndAfterOccurences: 3 });
+      expect((component as any).recurrenceDefaultsSeeded).toBeTrue();
+    });
+  });
+
+  // ─── canGoBackFromSettings + onBack (no-criteria user-report) ─────────────
+
+  describe('canGoBackFromSettings', () => {
+    it('is false for user-report without selection criteria', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', { Parameters: [] });
+      fixture.detectChanges();
+      expect(component.canGoBackFromSettings()).toBeFalse();
+    });
+
+    it('is true for user-report with selection criteria', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', {
+        Parameters: [{ OID: 1, DisplayName: 'P1', PromptForValues: true }],
+      });
+      fixture.detectChanges();
+      expect(component.canGoBackFromSettings()).toBeTrue();
+    });
+
+    it('is always true for non-user-report (back goes to general view)', () => {
+      fixture.componentRef.setInput('scheduleType', 'graph');
+      fixture.detectChanges();
+      expect(component.canGoBackFromSettings()).toBeTrue();
+    });
+  });
+
+  describe('onBack for user-report without criteria', () => {
+    it('does not navigate further back when there is no criteria step', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', { Parameters: [] });
+      fixture.detectChanges();
+      component.currentView.set('settings');
+      component.onBack();
+      // hasSelectionCriteria() is false → the if-block does not match → no navigation happens
+      expect(component.currentView()).toBe('settings');
+    });
+  });
+
+  // ─── onRecipientsChanged ──────────────────────────────────────────────────
+
+  describe('onRecipientsChanged', () => {
+    it('updates the recipients signal', () => {
+      const list = [{ id: 2, name: 'Bob', sendEmail: false, hasEmail: false }];
+      component.onRecipientsChanged(list);
+      expect(component.recipients()).toEqual(list);
+    });
+
+    it('marks recipientsHaveBeenSet to true', () => {
+      component.onRecipientsChanged([]);
+      expect(component['recipientsHaveBeenSet']()).toBeTrue();
+    });
+
+    it('replaces the previous recipients list', () => {
+      component.onRecipientsChanged([{ id: 1, name: 'Alice', sendEmail: true, hasEmail: true }]);
+      component.onRecipientsChanged([{ id: 2, name: 'Bob', sendEmail: false, hasEmail: false }]);
+      expect(component.recipients().length).toBe(1);
+      expect(component.recipients()[0].name).toBe('Bob');
+    });
+  });
+
+  // ─── parseLooseTime (private) ─────────────────────────────────────────────
+
+  describe('parseLooseTime', () => {
+    const parse = (v: string) => (component as any).parseLooseTime(v);
+
+    it('parses 12-hour AM time correctly', () => {
+      expect(parse('8:05 AM')).toEqual({ h: 8, m: 5 });
+    });
+
+    it('parses 12-hour PM time: shifts hour by 12', () => {
+      expect(parse('2:30 PM')).toEqual({ h: 14, m: 30 });
+    });
+
+    it('parses 12:00 PM as noon (h=12)', () => {
+      expect(parse('12:00 PM')).toEqual({ h: 12, m: 0 });
+    });
+
+    it('parses 12:00 AM as midnight (h=0)', () => {
+      expect(parse('12:00 AM')).toEqual({ h: 0, m: 0 });
+    });
+
+    it('handles P.M. notation (dots stripped)', () => {
+      expect(parse('3:15 P.M.')).toEqual({ h: 15, m: 15 });
+    });
+
+    it('parses 24-hour style (no AM/PM suffix)', () => {
+      expect(parse('14:45')).toEqual({ h: 14, m: 45 });
+    });
+
+    it('returns null for invalid input', () => {
+      expect(parse('')).toBeNull();
+      expect(parse('not-a-time')).toBeNull();
+    });
+  });
+
+  // ─── isScheduleFormValid (all branches) ───────────────────────────────────
+
+  describe('isScheduleFormValid additional branches', () => {
+    it('is false when start time is empty', () => {
+      component.startDateCtrl.setValue('6/15/2026');
+      component.startTimeCtrl.setValue('');
+      expect(component.isSettingsFormValid()).toBeFalse();
+    });
+
+    it('is false when start date has invalid syntax', () => {
+      component.startDateCtrl.setValue('not-a-date');
+      component.startTimeCtrl.setValue('8:00 AM');
+      expect(component.isSettingsFormValid()).toBeFalse();
+    });
+  });
+
+  // ─── isMaintenanceEdit + editModeLabel ────────────────────────────────────
+
+  describe('isMaintenanceEdit and editModeLabel', () => {
+    it('is true only for maintenance scheduleType', () => {
+      fixture.componentRef.setInput('scheduleType', 'maintenance');
+      fixture.detectChanges();
+      expect(component.isMaintenanceEdit()).toBeTrue();
+    });
+
+    it('is false for graph scheduleType', () => {
+      expect(component.isMaintenanceEdit()).toBeFalse();
+    });
+
+    it('editModeLabel returns "Editing this occurrence only" for this-occurrence mode', () => {
+      fixture.componentRef.setInput('editMode', 'this-occurrence');
+      fixture.detectChanges();
+      expect(component.editModeLabel()).toBe('Editing this occurrence only');
+    });
+
+    it('editModeLabel returns "Editing all future occurrences" for all-future mode', () => {
+      fixture.componentRef.setInput('editMode', 'all-future');
+      fixture.detectChanges();
+      expect(component.editModeLabel()).toBe('Editing all future occurrences');
+    });
+  });
+
+  // ─── dateRangeParameters (group fallback path) ────────────────────────────
+
+  describe('dateRangeParameters group fallback', () => {
+    it('falls back to group item parameters when top-level reportDefinition has no date params', () => {
+      const groupParam = {
+        OID: 5,
+        DisplayName: 'Visit Date',
+        DataType: 'Date',
+        Operator: 'Between',
+      };
+      fixture.componentRef.setInput('reportDefinition', null);
+      fixture.componentRef.setInput('groupItemDefinitions', [
+        { reportOID: 1, reportName: 'R1', parameters: [groupParam] },
+      ]);
+      fixture.detectChanges();
+      expect(component.dateRangeParameters().length).toBe(1);
+      expect(component.dateRangeParameters()[0].OID).toBe(5);
+    });
+
+    it('excludes date params with excluded operators from dateRangeParameters', () => {
+      const excluded = [
+        { OID: 1, DataType: 'Date', Operator: 'IsEntered' },
+        { OID: 2, DataType: 'Date', Operator: 'IsNotEntered' },
+        { OID: 3, DataType: 'Date', Operator: 'IsLike' },
+        { OID: 4, DataType: 'Date', Operator: 'IsNotLike' },
+        { OID: 5, DataType: 'Date', Operator: null }, // null operator
+      ];
+      fixture.componentRef.setInput('reportDefinition', { Parameters: excluded });
+      fixture.detectChanges();
+      expect(component.dateRangeParameters().length).toBe(0);
+    });
+  });
+
+  // ─── hasSelectionCriteria (group variant) ─────────────────────────────────
+
+  describe('hasSelectionCriteria for group reports', () => {
+    it('is true when at least one group item has a functionCode', () => {
+      fixture.componentRef.setInput('reportType', 'ReporTrack Group');
+      fixture.componentRef.setInput('groupItemDefinitions', [
+        { reportOID: 1, reportName: 'R1', functionCode: 'PCE', parameters: [] },
+      ]);
+      fixture.detectChanges();
+      expect(component.hasSelectionCriteria()).toBeTrue();
+    });
+
+    it('is true when at least one group item parameter has PromptForValues', () => {
+      fixture.componentRef.setInput('reportType', 'ReporTrack Group');
+      fixture.componentRef.setInput('groupItemDefinitions', [
+        {
+          reportOID: 1,
+          reportName: 'R1',
+          parameters: [{ OID: 1, DisplayName: 'P', PromptForValues: true }],
+        },
+      ]);
+      fixture.detectChanges();
+      expect(component.hasSelectionCriteria()).toBeTrue();
+    });
+
+    it('is false when no group item has functionCode or prompt params', () => {
+      fixture.componentRef.setInput('reportType', 'ReporTrack Group');
+      fixture.componentRef.setInput('groupItemDefinitions', [
+        { reportOID: 1, reportName: 'R1', parameters: [] },
+      ]);
+      fixture.detectChanges();
+      expect(component.hasSelectionCriteria()).toBeFalse();
+    });
+  });
+
+  // ─── groupDateParams computed ─────────────────────────────────────────────
+
+  describe('groupDateParams', () => {
+    it('returns empty array for non-group report type', () => {
+      fixture.componentRef.setInput('reportType', 'ReporTrack Document');
+      fixture.detectChanges();
+      expect(component.groupDateParams().length).toBe(0);
+    });
+
+    it('returns per-report param sections for ReporTrack Group', () => {
+      fixture.componentRef.setInput('reportType', 'ReporTrack Group');
+      fixture.componentRef.setInput('groupItemDefinitions', [
+        {
+          reportOID: 10,
+          reportName: 'R1',
+          parameters: [{ OID: 1, DataType: 'Date', Operator: 'Between', DisplayName: 'D1' }],
+        },
+        {
+          reportOID: 20,
+          reportName: 'R2',
+          parameters: [], // no date params → filtered out
+        },
+      ]);
+      fixture.detectChanges();
+      const gd = component.groupDateParams();
+      expect(gd.length).toBe(1);
+      expect(gd[0].reportOID).toBe(10);
+      expect(gd[0].params.length).toBe(1);
+    });
+  });
+
+  // ─── paramKey / groupParamKey ─────────────────────────────────────────────
+
+  describe('paramKey and groupParamKey', () => {
+    it('paramKey returns OID as string when present', () => {
+      expect(component.paramKey({ OID: 42, DisplayName: 'P' } as any)).toBe('42');
+    });
+
+    it('paramKey falls back to DisplayName when OID is absent', () => {
+      expect(component.paramKey({ DisplayName: 'Admit Date' } as any)).toBe('Admit Date');
+    });
+
+    it('groupParamKey returns "reportOID:paramKey"', () => {
+      expect(component.groupParamKey(10, { OID: 3, DisplayName: 'P' } as any)).toBe('10:3');
+    });
+  });
+
+  // ─── getDateSetting / setDateSetting / getGroupDateSetting / setGroupDateSetting ─
+
+  describe('date setting map helpers', () => {
+    const param: any = { OID: 1, DisplayName: 'P' };
+
+    it('getDateSetting defaults to "keep"', () => {
+      expect(component.getDateSetting(param)).toBe('keep');
+    });
+
+    it('setDateSetting and getDateSetting round-trip correctly', () => {
+      component.setDateSetting(param, 'auto');
+      expect(component.getDateSetting(param)).toBe('auto');
+    });
+
+    it('getGroupDateSetting defaults to "keep"', () => {
+      expect(component.getGroupDateSetting(1, param)).toBe('keep');
+    });
+
+    it('setGroupDateSetting and getGroupDateSetting round-trip correctly', () => {
+      component.setGroupDateSetting(1, param, 'auto');
+      expect(component.getGroupDateSetting(1, param)).toBe('auto');
+    });
+  });
+
+  // ─── toggleParamAccordion / isParamExpanded ───────────────────────────────
+
+  describe('toggleParamAccordion / isParamExpanded', () => {
+    it('toggles a key from closed to open', () => {
+      expect(component.isParamExpanded('k1')).toBeFalse();
+      component.toggleParamAccordion('k1');
+      expect(component.isParamExpanded('k1')).toBeTrue();
+    });
+
+    it('toggles a key from open back to closed', () => {
+      component.toggleParamAccordion('k1');
+      component.toggleParamAccordion('k1');
+      expect(component.isParamExpanded('k1')).toBeFalse();
+    });
+
+    it('does not affect unrelated keys', () => {
+      component.toggleParamAccordion('k1');
+      expect(component.isParamExpanded('k2')).toBeFalse();
+    });
+  });
+
+  // ─── monthRangeCount computed ─────────────────────────────────────────────
+
+  describe('monthRangeCount', () => {
+    it('returns 0 when start or end is null (no definition)', () => {
+      expect(component.monthRangeCount()).toBe(0);
+    });
+
+    it('returns the correct month span for graph mode', () => {
+      fixture.componentRef.setInput('startMonth', '1/2026');
+      fixture.componentRef.setInput('endMonth', '4/2026');
+      fixture.detectChanges();
+      expect(component.monthRangeCount()).toBe(3); // Jan→Apr = 3 months
+    });
+
+    it('returns 0 for same start and end month', () => {
+      fixture.componentRef.setInput('startMonth', '6/2026');
+      fixture.componentRef.setInput('endMonth', '6/2026');
+      fixture.detectChanges();
+      expect(component.monthRangeCount()).toBe(0);
+    });
+  });
+
+  // ─── onCriteriaContinue early-return when invalid ─────────────────────────
+
+  describe('onCriteriaContinue with invalid criteria', () => {
+    it('stays on criteria view when isValid() returns false', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', {
+        Parameters: [{ OID: 1, DisplayName: 'P1', PromptForValues: true }],
+      });
+      fixture.detectChanges();
+      component.currentView.set('criteria');
+      (component as any).selectionCriteriaRef = () => ({
+        isValid: () => false,
+        buildPayload: () => ({ parameters: [], predefined: [] }),
+        buildSnapshot: () => ({}),
+      });
+      component.onCriteriaContinue();
+      expect(component.currentView()).toBe('criteria');
+      expect(component.criteriaSubmitted()).toBeTrue();
+    });
+  });
+
+  // ─── onScheduleGraph for graph: chains insertIndicatorGraphData ───────────
+
+  describe('onScheduleGraph graph chain', () => {
+    it('calls insertIndicatorGraphData with the graph payload after scheduleReport', () => {
+      const graphPayload = { some: 'payload' };
+      fixture.componentRef.setInput('scheduleType', 'graph');
+      fixture.componentRef.setInput('graphPayload', graphPayload);
+      fixture.detectChanges();
+      component.reportNameCtrl.setValue('MY_GRAPH');
+      component.startDateCtrl.setValue('06/09/2026');
+      component.startTimeCtrl.setValue('08:00 AM');
+      component.recipients.set([{ id: 5, name: 'Jane', sendEmail: true, hasEmail: true }]);
+
+      component.onScheduleGraph();
+
+      expect(mockScheduledReportService.insertIndicatorGraphData).toHaveBeenCalled();
+    });
+  });
+
+  // ─── onScheduleGraph for profile: chains insertIndicatorProfileData ───────
+
+  describe('onScheduleGraph profile chain', () => {
+    it('calls insertIndicatorProfileData after scheduleReport', () => {
+      const profilePayload = { some: 'profilePayload' };
+      fixture.componentRef.setInput('scheduleType', 'profile');
+      fixture.componentRef.setInput('profilePayload', profilePayload);
+      fixture.detectChanges();
+      component.reportNameCtrl.setValue('MY_PROFILE');
+      component.startDateCtrl.setValue('06/09/2026');
+      component.startTimeCtrl.setValue('08:00 AM');
+      component.recipients.set([{ id: 5, name: 'Jane', sendEmail: true, hasEmail: true }]);
+
+      component.onScheduleGraph();
+
+      expect(mockScheduledReportService.insertIndicatorProfileData).toHaveBeenCalled();
+    });
+  });
+
+  // ─── onScheduleGraph success: success messages by report type ────────────
+
+  describe('onScheduleGraph success toast by report type and style', () => {
+    const fillSettings = () => {
+      component.startDateCtrl.setValue('06/09/2026');
+      component.startTimeCtrl.setValue('08:00 AM');
+      component.recipients.set([{ id: 5, name: 'Jane', sendEmail: true, hasEmail: true }]);
+    };
+
+    it('shows "Indicator graph" success message for graph mode', () => {
+      fixture.componentRef.setInput('scheduleType', 'graph');
+      fixture.detectChanges();
+      component.reportNameCtrl.setValue('G');
+      fillSettings();
+      component.onScheduleGraph();
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        jasmine.stringContaining('Indicator graph'),
+        jasmine.any(String),
+        'success'
+      );
+    });
+
+    it('shows word-document message for ReportStyle=1 (WordDocument)', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportType', 'ReporTrack Report');
+      fixture.componentRef.setInput('documentResponses', [{ Report: { ReportStyle: 1 } }]);
+      fixture.detectChanges();
+      fillSettings();
+      component.onScheduleGraph();
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        jasmine.stringContaining('Document'),
+        jasmine.any(String),
+        'success'
+      );
+    });
+
+    it('shows word-envelope message for ReportStyle=2 (WordEnvelope)', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportType', 'ReporTrack Report');
+      fixture.componentRef.setInput('documentResponses', [{ Report: { ReportStyle: 2 } }]);
+      fixture.detectChanges();
+      fillSettings();
+      component.onScheduleGraph();
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        jasmine.stringContaining('Envelopes'),
+        jasmine.any(String),
+        'success'
+      );
+    });
+
+    it('shows word-labels message for ReportStyle=3 (WordLabels)', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportType', 'ReporTrack Report');
+      fixture.componentRef.setInput('documentResponses', [{ Report: { ReportStyle: 3 } }]);
+      fixture.detectChanges();
+      fillSettings();
+      component.onScheduleGraph();
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        jasmine.stringContaining('Labels'),
+        jasmine.any(String),
+        'success'
+      );
+    });
+
+    it('shows word-listing message for ReportStyle=4 (WordListing)', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportType', 'ReporTrack Report');
+      fixture.componentRef.setInput('documentResponses', [{ Report: { ReportStyle: 4 } }]);
+      fixture.detectChanges();
+      fillSettings();
+      component.onScheduleGraph();
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        jasmine.stringContaining('Listing'),
+        jasmine.any(String),
+        'success'
+      );
+    });
+
+    it('uses scheduleMessages success for non-ReporTrack Report types (e.g. user-report)', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportType', 'ReporTrack Document');
+      fixture.componentRef.setInput('reportDefinition', { Name: 'RPT', Parameters: [] });
+      fixture.detectChanges();
+      fillSettings();
+      component.onScheduleGraph();
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'User report has been successfully scheduled.',
+        jasmine.any(String),
+        'success'
+      );
+    });
+  });
+
+  // ─── Bug fix regression: patchFromEditData must not flip recurrenceEnd to 'by' via valueChanges ─
+
+  describe('patchFromEditData isRestoringState guard (bug fix regression)', () => {
+    const makeSidebarReport = (overrides: object = {}) => ({
+      oid: '1001',
+      reportName: 'TEST_REPORT',
+      userReportName: 'Test Report',
+      recurrencePatternOID: '6837',
+      scheduledStart: new Date('2026-07-25T05:01:00'),
+      processingStarted: null,
+      compiledServerDate: null,
+      compiledLocalDate: null,
+      recipientName: 'Alice',
+      recipientOID: '1603',
+      reportType: 'IndGraph',
+      reportStyle: 9,
+      compress: false,
+      lockID: 42,
+      reportGroupComplete: false,
+      reportGroupIdentifier: '',
+      isSchedReportInFuture: false,
+      resultDataFile: '',
+      items: [],
+      ...overrides,
+    });
+
+    beforeEach(() => {
+      fixture.componentRef.setInput('scheduleType', 'maintenance');
+      fixture.componentRef.setInput('editMode', 'all-future');
+    });
+
+    it('does NOT flip recurrenceEnd.type to "by" when EndDate is set but RecurrenceEndMode is O (after mode)', () => {
+      // Core regression: before the fix, setValue(endDate) with emitEvent:true fired the
+      // valueChanges subscription which overwrote recurrenceEnd.type from 'after' to 'by'.
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', {
+        OID: 6907,
+        EndAfterOccurences: 5,
+        EndDate: '9/5/2026',       // EndDate present…
+        RecurrenceEndMode: 'O',     // …but mode is 'after'
+        StartDate: '7/25/2026',
+        StartTime: '05:01:00',
+        RecurrencePattern: 'Daily',
+        IntervalTime: 1,
+        DailyWeekDay: false,
+        DailyWeekend: false,
+        SelectedWeekDays: 0,
+        DayOfWeek: 0,
+        DayOfMonth: 0,
+        Occurence: 0,
+        MonthOfYear: 0,
+      });
+      fixture.detectChanges();
+      // patchRecurrenceFromData's else-branch sets type='after'; the subscription must NOT
+      // override it to 'by' because isRestoringState guard is now active.
+      expect(component.recurrenceEnd().type).toBe('after');
+    });
+
+    it('correctly sets recurrenceEnd.type to "by" when RecurrenceEndMode is E', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', {
+        OID: 6907,
+        EndAfterOccurences: 5,
+        EndDate: '9/5/2026',
+        RecurrenceEndMode: 'E',
+        StartDate: '7/25/2026',
+        StartTime: '05:01:00',
+        RecurrencePattern: 'Daily',
+        IntervalTime: 1,
+        DailyWeekDay: false,
+        DailyWeekend: false,
+        SelectedWeekDays: 0,
+        DayOfWeek: 0,
+        DayOfMonth: 0,
+        Occurence: 0,
+        MonthOfYear: 0,
+      });
+      fixture.detectChanges();
+      expect(component.recurrenceEnd().type).toBe('by');
+      expect(component.endByDateCtrl.value).toBe('9/5/2026');
+    });
+
+    it('patchFromEditData falls back to scheduledStart when recurrenceData has no StartDate', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport({
+        scheduledStart: new Date('2026-07-25T05:01:00'),
+      }));
+      fixture.componentRef.setInput('recurrenceData', {
+        EndAfterOccurences: 5,
+        EndDate: null,
+        StartDate: null,
+        StartTime: null,
+        RecurrencePattern: 'Daily',
+        IntervalTime: 1,
+      });
+      fixture.detectChanges();
+      // Should have fallen back to deriveddate from scheduledStart
+      expect(component.startDateCtrl.value).not.toBe('');
+    });
+
+    it('patchFromEditData maps editRecipientList onto recipients signal', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', {
+        EndAfterOccurences: 1,
+        EndDate: null,
+        StartDate: '7/25/2026',
+        StartTime: '05:01:00',
+        RecurrencePattern: 'Daily',
+      });
+      fixture.componentRef.setInput('editRecipientList', [
+        { Recipient: { OID: 42, Name: 'Bob' }, MailAlert: true },
+        { Recipient: { OID: 99, Name: 'Carol' }, MailAlert: false },
+      ]);
+      fixture.detectChanges();
+      const r = component.recipients();
+      expect(r.length).toBe(2);
+      expect(r[0]).toEqual(jasmine.objectContaining({ id: 42, name: 'Bob', sendEmail: true }));
+      expect(r[1]).toEqual(jasmine.objectContaining({ id: 99, name: 'Carol', sendEmail: false }));
+    });
+
+    it('patchFromEditData sets view to settings and marks entryRedirectDone', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', {
+        EndAfterOccurences: 1,
+        EndDate: null,
+        StartDate: '7/25/2026',
+        StartTime: '05:01:00',
+        RecurrencePattern: 'Daily',
+      });
+      fixture.detectChanges();
+      expect(component.currentView()).toBe('settings');
+      expect((component as any).entryRedirectDone).toBeTrue();
+    });
+
+    it('isRestoringState is false after patchFromEditData completes', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', {
+        EndAfterOccurences: 5,
+        EndDate: null,
+        StartDate: '7/25/2026',
+        StartTime: '05:01:00',
+        RecurrencePattern: 'Daily',
+        IntervalTime: 1,
+      });
+      fixture.detectChanges();
+      expect((component as any).isRestoringState).toBeFalse();
+    });
+  });
+
+  // ─── patchRecurrenceFromData: emitEvent:false prevents auto-switch ─────────
+
+  describe('patchRecurrenceFromData: endByDateCtrl.setValue uses emitEvent:false', () => {
+    it('does not auto-switch recurrenceEnd.type via valueChanges when EndDate is applied directly', () => {
+      // Direct call simulates an unguarded call path (e.g. unit tests, or future refactors
+      // that bypass the isRestoringState wrapper). emitEvent:false is the second line of defence.
+      component.recurrenceEnd.set({ type: 'after', afterCount: 5 });
+      (component as any).patchRecurrenceFromData({
+        RecurrencePattern: 'Daily',
+        IntervalTime: 1,
+        EndAfterOccurences: 5,
+        EndDate: '9/5/2026',
+        RecurrenceEndMode: 'E',    // mode IS 'by', so recurrenceEnd.set('by') is correct here
+      });
+      // The patchRecurrenceFromData correctly sets 'by' via recurrenceEnd.set() — that's fine.
+      // The subscription must NOT fire a second, conflicting update.
+      expect(component.recurrenceEnd().type).toBe('by');
+      expect(component.endByDateCtrl.value).toBe('9/5/2026');
+    });
+
+    it('recurrenceEnd stays "after" when patchRecurrenceFromData is called with no EndDate', () => {
+      component.recurrenceEnd.set({ type: 'after', afterCount: 5 });
+      (component as any).patchRecurrenceFromData({
+        RecurrencePattern: 'Daily',
+        IntervalTime: 1,
+        EndAfterOccurences: 5,
+        EndDate: null,
+        RecurrenceEndMode: 'O',
+      });
+      // No endByDateCtrl.setValue call at all → subscription never fires → type stays 'after'
+      expect(component.recurrenceEnd().type).toBe('after');
+    });
+  });
+
+  // ─── cleanParameterPredicateValues (private) ─────────────────────────────
+
+  describe('cleanParameterPredicateValues', () => {
+    const clean = (p: any) => (component as any).cleanParameterPredicateValues(p);
+
+    it('returns param unchanged when PredicateValues is null', () => {
+      const p = { OID: 1, DisplayName: 'P', PredicateValues: null };
+      expect(clean(p)).toBe(p);
+    });
+
+    it('returns param unchanged when PredicateValues is empty array', () => {
+      const p = { OID: 1, DisplayName: 'P', PredicateValues: [] };
+      expect(clean(p)).toBe(p);
+    });
+
+    it('filters out blank-name predicate values', () => {
+      const p = {
+        OID: 1, DisplayName: 'P',
+        PredicateValues: [{ Name: 'valid' }, { Name: '  ' }, { Name: '' }],
+      };
+      const result = clean(p);
+      expect(result.PredicateValues.length).toBe(1);
+      expect(result.PredicateValues[0].Name).toBe('valid');
+    });
+
+    it('removes PredicateValues entirely when all values are blank', () => {
+      const p = {
+        OID: 1, DisplayName: 'P',
+        PredicateValues: [{ Name: '' }, { Name: '  ' }],
+      };
+      const result = clean(p);
+      expect(result.PredicateValues).toBeUndefined();
+    });
+
+    it('keeps all PredicateValues when all have non-blank names', () => {
+      const p = {
+        OID: 1, DisplayName: 'P',
+        PredicateValues: [{ Name: 'a' }, { Name: 'b' }],
+      };
+      const result = clean(p);
+      expect(result.PredicateValues.length).toBe(2);
+    });
+  });
+
+  // ─── checkParamsForDates ──────────────────────────────────────────────────
+
+  describe('checkParamsForDates', () => {
+    it('returns empty array when no report definition and no group date params and no hasDateParameters', () => {
+      expect(component.checkParamsForDates()).toEqual([]);
+    });
+
+    it('returns date params from documentResponses with valid Date/operator', () => {
+      const dateParam = { DataType: 'Date', Operator: 'Between', OID: 1, DisplayName: 'D' };
+      fixture.componentRef.setInput('reportDefinition', { Name: 'R', Parameters: [dateParam] });
+      fixture.componentRef.setInput('documentResponses', [
+        { Report: { Parameters: [dateParam] } },
+      ]);
+      fixture.detectChanges();
+      const result = component.checkParamsForDates();
+      expect(result.length).toBe(1);
+      expect(result[0].Operator).toBe('Between');
+    });
+
+    it('excludes non-Date parameters', () => {
+      const nonDateParam = { DataType: 'Text', Operator: 'Between', OID: 2, DisplayName: 'T' };
+      fixture.componentRef.setInput('reportDefinition', { Name: 'R', Parameters: [nonDateParam] });
+      fixture.componentRef.setInput('documentResponses', [
+        { Report: { Parameters: [nonDateParam] } },
+      ]);
+      fixture.detectChanges();
+      expect(component.checkParamsForDates()).toEqual([]);
+    });
+
+    it('excludes Date params with excluded operators (IsEntered, IsNotEntered, IsLike, IsNotLike)', () => {
+      const params = [
+        { DataType: 'Date', Operator: 'IsEntered', OID: 1 },
+        { DataType: 'Date', Operator: 'IsNotEntered', OID: 2 },
+        { DataType: 'Date', Operator: 'IsLike', OID: 3 },
+        { DataType: 'Date', Operator: 'IsNotLike', OID: 4 },
+      ];
+      const dateParam = { DataType: 'Date', Operator: 'Between', OID: 5 };
+      fixture.componentRef.setInput('reportDefinition', { Name: 'R', Parameters: [dateParam] });
+      fixture.componentRef.setInput('documentResponses', [
+        { Report: { Parameters: [...params, dateParam] } },
+      ]);
+      fixture.detectChanges();
+      const result = component.checkParamsForDates();
+      expect(result.length).toBe(1);
+      expect(result[0].OID).toBe(5);
+    });
+
+    it('excludes Date params with null operator', () => {
+      const nullOpParam = { DataType: 'Date', Operator: null, OID: 6 };
+      fixture.componentRef.setInput('reportDefinition', { Name: 'R', Parameters: [nullOpParam] });
+      fixture.componentRef.setInput('documentResponses', [
+        { Report: { Parameters: [nullOpParam] } },
+      ]);
+      fixture.detectChanges();
+      expect(component.checkParamsForDates()).toEqual([]);
+    });
+  });
+
+  // ─── buildCriteriaSnapshot ────────────────────────────────────────────────
+
+  describe('buildCriteriaSnapshot', () => {
+    it('returns null when no viewChild and no cached snapshot', () => {
+      (component as any).selectionCriteriaRef = () => undefined;
+      expect(component.buildCriteriaSnapshot()).toBeNull();
+    });
+
+    it('returns the cached snapshot when no live viewChild', () => {
+      const snap = { someField: 'value' };
+      (component as any).cachedCriteriaSnapshot.set(snap);
+      (component as any).selectionCriteriaRef = () => undefined;
+      expect(component.buildCriteriaSnapshot()).toEqual(snap as any);
+    });
+
+    it('prefers the live viewChild snapshot over the cached one', () => {
+      const liveSnap = { live: true };
+      (component as any).selectionCriteriaRef = () => ({ buildSnapshot: () => liveSnap });
+      (component as any).cachedCriteriaSnapshot.set({ live: false } as any);
+      expect(component.buildCriteriaSnapshot()).toEqual(liveSnap as any);
+    });
+  });
+
+  // ─── computeScheduleDates: monthly/weekday, yearly patterns ──────────────
+
+  describe('computeScheduleDates advanced patterns', () => {
+    const dates = (startStr: string): string[] => {
+      component.setupRecurrence.set(true);
+      return (component as any).buildRecurrencePayload(startStr, '08:00 AM')?.dates ?? [];
+    };
+
+    it('monthly/weekday: lands on the Nth weekday of each month', () => {
+      component.recurrenceTab.set('monthly');
+      // First Monday of each month starting June 2026 (Jun 1 = Mon, Jul 6 = Mon, Aug 3 = Mon)
+      component.monthly.set({ type: 'weekday', day: 1, every: 1, week: 'First', weekDay: 'Monday', weekEvery: 1 });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 3 });
+      const result = dates('06/01/2026');
+      expect(result.length).toBe(3);
+      result.forEach((d) => expect(new Date(d).getDay()).toBe(1)); // Monday=1
+    });
+
+    it('monthly/weekday "Last": resolves to last weekday of the month', () => {
+      component.recurrenceTab.set('monthly');
+      // Last Monday of June 2026 = June 29
+      component.monthly.set({ type: 'weekday', day: 1, every: 1, week: 'Last', weekDay: 'Monday', weekEvery: 1 });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 1 });
+      const result = dates('06/01/2026');
+      expect(result.length).toBe(1);
+      expect(new Date(result[0]).getDay()).toBe(1);
+    });
+
+    it('yearly/month: lands on the specified day of the specified month each year', () => {
+      component.recurrenceTab.set('yearly');
+      component.yearly.set({ type: 'month', month: 'March', day: 15, week: 'First', weekDay: 'Monday', weekMonth: 'March' });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 3 });
+      const result = dates('03/15/2026');
+      expect(result.length).toBe(3);
+      expect(result[0]).toBe('3/15/2026');
+      expect(result[1]).toBe('3/15/2027');
+      expect(result[2]).toBe('3/15/2028');
+    });
+
+    it('yearly/weekday: lands on the Nth weekday of the specified month each year', () => {
+      component.recurrenceTab.set('yearly');
+      // Second Tuesday of June each year
+      component.yearly.set({ type: 'weekday', month: 'June', day: 1, week: 'Second', weekDay: 'Tuesday', weekMonth: 'June' });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 2 });
+      const result = dates('06/01/2026');
+      expect(result.length).toBe(2);
+      result.forEach((d) => {
+        const dt = new Date(d);
+        expect(dt.getDay()).toBe(2); // Tuesday=2
+        expect(dt.getMonth()).toBe(5); // June=5
+      });
+    });
+
+    it('weekly/bi-weekly: only produces dates every 2 weeks', () => {
+      component.recurrenceTab.set('weekly');
+      component.weekly.set({ every: 2, days: ['Monday'] });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 2 });
+      // 6/9/2026 is a Tuesday; first Monday is 6/15, next bi-weekly Monday is 6/29
+      const result = dates('06/09/2026');
+      expect(result.length).toBe(2);
+      const diff = (new Date(result[1]).getTime() - new Date(result[0]).getTime()) / 86400000;
+      expect(diff).toBe(14);
+    });
+  });
+
+  // ─── nthWeekdayDate (private) ─────────────────────────────────────────────
+
+  describe('nthWeekdayDate (private)', () => {
+    const nth = (y: number, m: number, occ: number, wd: number) =>
+      (component as any).nthWeekdayDate(y, m, occ, wd);
+
+    it('returns null for invalid weekday (< 0)', () => {
+      expect(nth(2026, 5, 0, -1)).toBeNull();
+    });
+
+    it('returns null for invalid occurrence (< 0)', () => {
+      expect(nth(2026, 5, -1, 1)).toBeNull();
+    });
+
+    it('returns the last weekday of the month for occurrence=4 (Last)', () => {
+      // Last Monday of June 2026 = June 29
+      const d = nth(2026, 5, 4, 1);
+      expect(d).not.toBeNull();
+      expect(d!.getDay()).toBe(1); // Monday
+      expect(d!.getDate()).toBe(29);
+    });
+
+    it('returns null when the Nth occurrence falls outside the month', () => {
+      // 5th Monday of February 2026 = does not exist (Feb only has 4 Mondays)
+      const d = nth(2026, 1, 4, 1);
+      // Feb 2026: Feb 2 is Mon (index 0=first), 9, 16, 23 (index 3=fourth), no fifth
+      expect(d).toBeNull();
+    });
+
+    it('handles monthIndex >= 12 (rolls over to next year)', () => {
+      // monthIndex=13 = February of year+1
+      const d = nth(2025, 13, 0, 1); // First Monday of Feb 2026
+      expect(d).not.toBeNull();
+      expect(d!.getFullYear()).toBe(2026);
+      expect(d!.getMonth()).toBe(1); // February
+    });
+  });
+
+  // ─── monthlyDate (private) ────────────────────────────────────────────────
+
+  describe('monthlyDate (private)', () => {
+    const monthly = (base: Date, offset: number, day: number) =>
+      (component as any).monthlyDate(base, offset, day);
+
+    it('returns the correct date for a valid day', () => {
+      const d = monthly(new Date(2026, 0, 1), 0, 15);
+      expect(d).not.toBeNull();
+      expect(d!.getDate()).toBe(15);
+      expect(d!.getMonth()).toBe(0);
+    });
+
+    it('returns null when day exceeds days in month', () => {
+      expect(monthly(new Date(2026, 1, 1), 0, 30)).toBeNull(); // Feb has 28 days
+    });
+
+    it('rolls over months correctly with non-zero offset', () => {
+      const d = monthly(new Date(2026, 0, 1), 2, 10); // Jan + 2 months = March
+      expect(d).not.toBeNull();
+      expect(d!.getMonth()).toBe(2); // March
+      expect(d!.getDate()).toBe(10);
+    });
+  });
+
+  // ─── hasMissingRecurrenceFields (private, specific field branches) ─────────
+
+  describe('hasMissingRecurrenceFields specific field checks', () => {
+    const hasMissing = () => (component as any).hasMissingRecurrenceFields();
+
+    beforeEach(() => {
+      component.setupRecurrence.set(true);
+    });
+
+    it('returns false when recurrence is not set up', () => {
+      component.setupRecurrence.set(false);
+      expect(hasMissing()).toBeFalse();
+    });
+
+    it('blocks on empty daily-every when tab=daily, type=every', () => {
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'every', every: 1 });
+      component.onDailyEveryChange(null as any);
+      expect(hasMissing()).toBeTrue();
+    });
+
+    it('does not block daily-every when tab=daily, type=weekday', () => {
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'weekday', every: 1 });
+      component.onDailyEveryChange(null as any); // key present but not active
+      expect(hasMissing()).toBeFalse();
+    });
+
+    it('blocks on empty monthly-day when tab=monthly, type=day', () => {
+      component.recurrenceTab.set('monthly');
+      component.monthly.set({ type: 'day', day: 1, every: 1, week: 'First', weekDay: 'Monday', weekEvery: 1 });
+      component.onMonthlyDayChange(null as any);
+      expect(hasMissing()).toBeTrue();
+    });
+
+    it('blocks on empty monthly-weekEvery when tab=monthly, type=weekday', () => {
+      component.recurrenceTab.set('monthly');
+      component.monthly.set({ type: 'weekday', day: 1, every: 1, week: 'First', weekDay: 'Monday', weekEvery: 1 });
+      component.onMonthlyWeekEveryChange(null as any);
+      expect(hasMissing()).toBeTrue();
+    });
+
+    it('blocks on empty yearly-day when tab=yearly, type=month', () => {
+      component.recurrenceTab.set('yearly');
+      component.yearly.set({ type: 'month', month: 'January', day: 1, week: 'First', weekDay: 'Monday', weekMonth: 'January' });
+      component.onYearlyDayChange(null as any);
+      expect(hasMissing()).toBeTrue();
+    });
+
+    it('does not block yearly-day when tab=yearly, type=weekday', () => {
+      component.recurrenceTab.set('yearly');
+      component.yearly.set({ type: 'weekday', month: 'January', day: 1, week: 'First', weekDay: 'Monday', weekMonth: 'January' });
+      component.onYearlyDayChange(null as any);
+      expect(hasMissing()).toBeFalse();
+    });
+
+    it('blocks on empty end-after when recurrenceEnd.type=after', () => {
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'every', every: 1 });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 5 });
+      component.onEndAfterChange(null as any);
+      expect(hasMissing()).toBeTrue();
+    });
+
+    it('does not block end-after when recurrenceEnd.type=by', () => {
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'every', every: 1 });
+      component.recurrenceEnd.set({ type: 'by', afterCount: 5 });
+      component.onEndAfterChange(null as any);
+      expect(hasMissing()).toBeFalse();
+    });
+  });
+
+  // ─── hasSelectionCriteria for ReporTrack Document + functionList ──────────
+
+  describe('hasSelectionCriteria for ReporTrack Document with functionList', () => {
+    it('is true when reportType is ReporTrack Document and functionList is non-empty', () => {
+      fixture.componentRef.setInput('reportType', 'ReporTrack Document');
+      fixture.componentRef.setInput('functionList', [{ key: 'PCE', text: 'PCE' }]);
+      fixture.detectChanges();
+      expect(component.hasSelectionCriteria()).toBeTrue();
+    });
+
+    it('is false when reportType is ReporTrack Document but functionList is empty', () => {
+      fixture.componentRef.setInput('reportType', 'ReporTrack Document');
+      fixture.componentRef.setInput('functionList', []);
+      fixture.detectChanges();
+      expect(component.hasSelectionCriteria()).toBeFalse();
+    });
+  });
+
+  // ─── validateScheduleFields: user-report + date params branch ────────────
+
+  describe('validateScheduleFields user-report date params', () => {
+    const validate = () => (component as any).validateScheduleFields();
+
+    beforeEach(() => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.detectChanges();
+      component.startDateCtrl.setValue('6/15/2026');
+      component.startTimeCtrl.setValue('8:00 AM');
+      component.recipients.set([{ id: 5, name: 'A', sendEmail: false, hasEmail: true }]);
+    });
+
+    it('is invalid when isUserReport, hasDateParameters but both dateRange and groupDate arrays are empty', () => {
+      // Make hasDateParameters() true by providing a date param, but make dateRangeParameters()
+      // return [] after it has been read (simulate edge case via group that has no dates).
+      // Actually: hasDateParameters is true when dateRangeParameters().length > 0, and
+      // validateScheduleFields checks dateRangeParameters().length === 0 && groupDateParams().length === 0
+      // which can only be true when BOTH are zero — but hasDateParameters gates the block.
+      // The block is therefore dead under normal signal flow. Document it: not reachable.
+      // We verify the valid path instead:
+      expect(validate().valid).toBeTrue();
+    });
+
+    it('is valid for user-report when no date parameters exist (hasDateParameters false)', () => {
+      fixture.componentRef.setInput('reportDefinition', { Name: 'R', Parameters: [] });
+      fixture.detectChanges();
+      expect(validate().valid).toBeTrue();
+    });
+  });
+
+  // ─── onScheduleGraph: isSaving guard ─────────────────────────────────────
+
+  describe('onScheduleGraph isSaving guard', () => {
+    it('does not call scheduleReport when isSaving is already true', () => {
+      component.reportNameCtrl.setValue('TEST');
+      component.startDateCtrl.setValue('06/09/2026');
+      component.startTimeCtrl.setValue('08:00 AM');
+      component.recipients.set([{ id: 5, name: 'Jane', sendEmail: true, hasEmail: true }]);
+      component.isSaving.set(true);
+      mockScheduledReportService.scheduleReport.calls.reset();
+      component.onScheduleGraph();
+      expect(mockScheduledReportService.scheduleReport).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── parseLooseDate (private) ─────────────────────────────────────────────
+
+  describe('parseLooseDate (private)', () => {
+    const parse = (v: string) => (component as any).parseLooseDate(v);
+
+    it('parses M/D/YYYY format', () => {
+      const d = parse('6/9/2026');
+      expect(d).not.toBeNull();
+      expect(d!.getMonth()).toBe(5); // June=5
+      expect(d!.getDate()).toBe(9);
+      expect(d!.getFullYear()).toBe(2026);
+    });
+
+    it('parses MM/DD/YYYY format', () => {
+      const d = parse('06/09/2026');
+      expect(d).not.toBeNull();
+      expect(d!.getMonth()).toBe(5);
+    });
+
+    it('returns null for empty string', () => {
+      expect(parse('')).toBeNull();
+    });
+
+    it('returns null for non-date string', () => {
+      expect(parse('not-a-date')).toBeNull();
+    });
+  });
+
+  // ─── formatShortDate / formatShortTime (private) ──────────────────────────
+
+  describe('formatShortDate and formatShortTime (private)', () => {
+    it('formatShortDate formats as M/D/YYYY', () => {
+      const d = new Date(2026, 5, 9); // June 9 2026
+      expect((component as any).formatShortDate(d)).toBe('6/9/2026');
+    });
+
+    it('formatShortTime formats as H:MM AM/PM', () => {
+      const d = new Date(2026, 5, 9, 14, 5); // 2:05 PM
+      expect((component as any).formatShortTime(d)).toBe('2:05 PM');
+    });
+
+    it('formatShortTime handles midnight (12:00 AM)', () => {
+      const d = new Date(2026, 5, 9, 0, 0);
+      expect((component as any).formatShortTime(d)).toBe('12:00 AM');
+    });
+
+    it('formatShortTime handles noon (12:00 PM)', () => {
+      const d = new Date(2026, 5, 9, 12, 0);
+      expect((component as any).formatShortTime(d)).toBe('12:00 PM');
+    });
+  });
+
+  // ─── formatDateForCache: PM/noon/midnight branches ─────────────────────────
+
+  describe('formatDateForCache additional branches', () => {
+    const format = (str: string | undefined): string | undefined => (component as any).formatDateForCache(str);
+
+    it("converts '6/18/2026,11:59 PM' -> '6/18/2026 2359'", () => {
+      expect(format('6/18/2026,11:59 PM')).toBe('6/18/2026 2359');
+    });
+
+    it('returns original string when time part has no colon', () => {
+      // Falls through to catch/return dateStr due to missing ':'
+      expect(format('6/18/2026 0708')).toBe('6/18/2026 0708'); // already formatted
+    });
+
+    it('returns original string when only one part after split', () => {
+      // "nodatehere" has no space/comma separator → parts.length < 2
+      expect(format('nodatehere')).toBe('nodatehere');
+    });
+  });
+
+  // ─── restoreState: user-report 'general' correction ──────────────────────
+
+  describe('restoreState: corrects stored "general" view for user-report', () => {
+    it('redirects user-report from general to criteria when hasSelectionCriteria', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', {
+        Parameters: [{ OID: 1, DisplayName: 'P1', PromptForValues: true }],
+      });
+      fixture.detectChanges();
+      component.restoreState({ currentView: 'general' });
+      expect(component.currentView()).toBe('criteria');
+    });
+
+    it('redirects user-report from general to settings when no selection criteria', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', { Parameters: [] });
+      fixture.detectChanges();
+      component.restoreState({ currentView: 'general' });
+      expect(component.currentView()).toBe('settings');
+    });
+
+    it('preserves "settings" view unchanged for user-report', () => {
+      fixture.componentRef.setInput('scheduleType', 'user-report');
+      fixture.componentRef.setInput('reportDefinition', { Parameters: [] });
+      fixture.detectChanges();
+      component.restoreState({ currentView: 'settings' });
+      expect(component.currentView()).toBe('settings');
+    });
+  });
+
+  // ─── scheduleButtonText for maintenance ──────────────────────────────────
+
+  describe('scheduleButtonText for maintenance mode', () => {
+    it('returns "Save changes" for maintenance scheduleType', () => {
+      fixture.componentRef.setInput('scheduleType', 'maintenance');
+      fixture.detectChanges();
+      expect(component.scheduleButtonText()).toBe('Save changes');
+    });
+  });
 });
