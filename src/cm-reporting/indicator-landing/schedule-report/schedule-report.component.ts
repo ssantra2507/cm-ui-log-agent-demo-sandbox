@@ -252,14 +252,9 @@ export class ScheduleReportComponent {
     });
     // Typing or picking a date in the "End by" picker implicitly means the user intends
     // "End by" mode, so switch the radio automatically if it hasn't been clicked yet.
-    effect(() => {
-      const data = this.editData();
-      if (data && this.isMaintenanceEdit()) {
-        untracked(() => {
-          this.isRestoringState = true;
-          this.patchFromEditData(data);
-          this.isRestoringState = false;
-        });
+    this.endByDateCtrl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => {
+      if (!this.isRestoringState && value) {
+        this.recurrenceEnd.update((s) => (s.type === 'by' ? s : { ...s, type: 'by' }));
       }
     });
     // The "End by" 366-day cap is relative to the start date, so re-run its validator whenever
