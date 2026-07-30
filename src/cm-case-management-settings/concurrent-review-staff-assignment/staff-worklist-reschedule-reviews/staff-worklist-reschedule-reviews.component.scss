@@ -1,0 +1,48 @@
+@import 'src/cm-app/variables';
+@import 'src/cm-app/commonmixins.scss';
+
+.page-title{
+    margin-right: 25px;
+}
+
+.reschedule-table-wrapper {
+    margin-top: 1rem;
+    overflow-x: auto;
+}
+
+.reschedule-table {
+    width: 100%;
+    border-collapse: collapse;
+
+    th,
+    td {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.8125rem;
+        border: 1px solid var(--alloy-comp-color-table-border-light, #e0e0e0);
+        text-align: left;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 250px;
+    }
+
+    .reschedule-table-header th {
+        background-color: $table-header-bg-color;
+        border-color: var(--alloy-comp-color-table-border-light, #c9c9c9);
+        font-weight: 600;
+        color: var(--alloy-alias-color-text-strong, #1a1a1a);
+    }
+
+    tbody tr {
+        cursor: pointer;
+
+        &:hover {
+            background-color: #eef4ff;
+        }
+
+        &.is-selected {
+            background-color: #4a90e2;
+            color: #fff;
+        }
+    }
+}

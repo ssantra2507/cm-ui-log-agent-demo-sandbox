@@ -1,53 +1,27 @@
 <div class="container-fluid py-3">
-  <p class="required pt-1 pb-3 asterisk-text"> Asterisks indicate required fields. </p>
-  <form [formGroup]="theForm" autocomplete="off">
-  <div class="row mb-3">
-    <div class="col-lg-2 col-md-12">
-      <label class="required">Reviewer</label>
-    </div>
-    <div class="col-lg-3 col-md-12 form-icon-wrapper">
-      <cm-dictionary
-        dictionary="Employees"
-        formControlName="Reviewer"
-        fieldLabelText="Reviewer"
-        container="body"
-        cmclass="form-icon-field"
-      ></cm-dictionary>
-    </div>
-    <div class="col-lg-2 col-md-12">
-      <label>Facility</label>
-    </div>
-    <div class="col-lg-3 col-md-12 form-icon-wrapper">
-      <cm-dictionary
-        dictionary="Facilities"
-        formControlName="Facility"
-        fieldLabelText="Facility"
-        container="body"
-        cmclass="form-icon-field"
-      ></cm-dictionary>
-    </div>
+  <div class="d-flex align-items-center">
+    <div class="form-header page-title">Concurrent Review Staff Assignment</div>
+    <sympl-secondary-button text="Add Review" (click)="addReview()"></sympl-secondary-button>
   </div>
-  <div class="row mb-3">
-    <div class="col-lg-2 col-md-12">
-      <label class="required">Current Review Date</label>
-    </div>
-    <div class="col-lg-2 col-md-12 form-icon-wrapper">
-      <cm-date formControlName="CurrentReviewDate" cmclass="form-icon-field"></cm-date>
-    </div>
-    <div class="col-lg-2 col-md-12">
-      <label class="required">New Review Date</label>
-    </div>
-    <div class="col-lg-2 col-md-12 form-icon-wrapper">
-      <cm-date formControlName="NewReviewDate" cmclass="form-icon-field"></cm-date>
-    </div>
+
+  <div class="reschedule-table-wrapper">
+    <table class="reschedule-table">
+      <thead class="reschedule-table-header">
+        <tr>
+          <th>Patient Name</th>
+          <th>Encounter No.</th>
+          <th>Assigned To</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows; track $index) {
+          <tr role="button" [class.is-selected]="selectedRowIndex === $index" (click)="selectRow($index)">
+            <td>{{ row.PatientName }}</td>
+            <td>{{ row.EncounterNo }}</td>
+            <td>{{ row.AssignedTo }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
   </div>
-  <div class="row mb-3">
-    <div class="col-lg-2 col-md-12">
-      <label>Reason</label>
-    </div>
-    <div class="col-lg-6 col-md-12">
-      <textarea class="form-control" rows="3" formControlName="Reason" maxlength="500"></textarea>
-    </div>
-  </div>
-  </form>
 </div>

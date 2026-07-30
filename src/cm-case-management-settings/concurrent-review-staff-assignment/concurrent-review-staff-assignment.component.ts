@@ -135,6 +135,7 @@ export class ConcurrentReviewStaffAssignmentComponent
   cancelForm(): void {
     this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
     this.sidebarCommentsService.setReassignedReviewsSidebarStatus(false);
+    this.sidebarCommentsService.setRescheduleReviewSidebarStatus(false);
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
@@ -162,6 +163,9 @@ export class ConcurrentReviewStaffAssignmentComponent
       }
       if (tabName !== 'Assignment Definition') {
         this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
+      }
+      if (tabName !== 'Staff Worklist Reschedule Reviews') {
+        this.sidebarCommentsService.setRescheduleReviewSidebarStatus(false);
       }
       this.activeTab = tabName;
     }

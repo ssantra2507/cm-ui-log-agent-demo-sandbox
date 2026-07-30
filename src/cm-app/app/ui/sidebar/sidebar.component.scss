@@ -348,6 +348,26 @@
   }
 }
 
+
+  .popout-section {
+    display: flex;
+    align-items: center;
+  }
+
+  .reschedule-review-form {
+    label {
+      display: block;
+      margin-bottom: 0.25rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
+    }
+
+    .reschedule-comments-box {
+      min-height: 5rem;
+      resize: vertical;
+    }
+  }
+
 .assignment-rules-template-section {
   height: 100%;
   overflow: hidden;
