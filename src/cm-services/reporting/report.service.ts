@@ -38,6 +38,7 @@ export interface SubReportField {
   dictSortColumnDirection?: 'Descending' | 'Ascending';
   displayStar?: boolean;
   isBeginEndTitle?: boolean;
+  spacerAbove?: boolean;
 }
 
 // Extended interface for mock data that includes Code property

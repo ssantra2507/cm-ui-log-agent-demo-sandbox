@@ -10,7 +10,7 @@
     }
 
     ::ng-deep .check-inline {
-        margin-top: 1rem;
+        margin-top: 0.5rem;
         margin-right: 0;
     }
 
@@ -19,11 +19,7 @@
     }
 
     ::ng-deep formly-field:has(> formly-group.pb-2) {
-        margin-top: 0.5rem;
-    }
-
-    ::ng-deep .form-check-label {
-        margin-top: 0.4rem;
+        margin-top: 0.6rem;
     }
 
     ::ng-deep cm-formly-field-custom-multitext > .col {

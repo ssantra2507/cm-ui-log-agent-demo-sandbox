@@ -524,17 +524,52 @@ export class StandardReportTabComponent implements OnInit {
         });
       }
 
-      const isLiteralRow = distributable.length === 0;
+      const isLiteralRow = row.every((f) => f.fieldType === 'Literal');
       const nextRow = i + 1 < rows.length ? rows[i + 1] : null;
+      const prevRow = i > 0 ? rows[i - 1] : null;
       const isSectionHeader = isLiteralRow && !!nextRow && nextRow.some((f) => f.fieldType !== 'Literal');
       const isBeginEndTitle = row.length === 1 && row[0].isBeginEndTitle;
-      const spacing = isBeginEndTitle ? 'mt-2' : 'mb-2';
+      const prevRowHasControls = !!prevRow && prevRow.some((f) => f.fieldType !== 'Literal');
+      const prevRowHasNonCheckboxControls = !!prevRow && prevRow.some((f) => f.fieldType !== 'Literal' && f.fieldType !== 'CheckBox');
+      const literalAfterControls = isLiteralRow && !isBeginEndTitle && !isSectionHeader && prevRowHasControls;
+      const sectionHeaderAfterControls = isSectionHeader && prevRowHasNonCheckboxControls;
+      const rowHasSpacerAbove = row[0]?.spacerAbove === true;
+      const isCheckboxRow = row.some((f) => f.fieldType === 'CheckBox');
+      const prevRowIsCheckbox = !!prevRow && prevRow.some((f) => f.fieldType === 'CheckBox');
+      const firstCheckboxInRun = isCheckboxRow && !prevRowIsCheckbox;
+      const firstAfterCheckboxRun = !isCheckboxRow && !isLiteralRow && prevRowIsCheckbox;
+      const prevRowIsSectionHeader = !!prevRow && prevRow.every((f) => f.fieldType === 'Literal') && !prevRow[0]?.isBeginEndTitle;
+      const DATE_RANGE_TYPES = new Set(['DateField', 'MonthField', 'TimeField', 'TextSingle']);
+      const nextRowIsDateRange = !!nextRow && nextRow.some((f) => DATE_RANGE_TYPES.has(f.fieldType));
+      const spacing = isBeginEndTitle ? 'mt-2'
+        : (literalAfterControls || rowHasSpacerAbove) ? 'mb-2'
+        : sectionHeaderAfterControls ? (nextRowIsDateRange ? 'mb-0' : 'mb-1')
+        : firstCheckboxInRun ? 'mt-2 mb-2'
+        : firstAfterCheckboxRun ? 'mb-2'
+        : isSectionHeader ? (nextRowIsDateRange ? 'mb-0' : 'mb-1')
+        : 'mb-2';
+      const gutter = prevRowIsSectionHeader ? 'gy-1 gx-3' : 'g-3';
       const alignment = distributable.length > 1 ? 'align-items-start' : 'align-items-end';
+
       return {
-        fieldGroupClassName: `row g-3 ${spacing} ${alignment}`.trim(),
+        fieldGroupClassName: `row ${gutter} ${spacing} ${alignment}`.trim(),
         fieldGroup: fieldConfigs,
       };
     });
+  }
+
+  /** Parses a date value that may be a Date object, MM/DD/YYYY, or MM/YYYY string. */
+  private parseDateValue(val: unknown): Date | null {
+    if (!val) return null;
+    if (val instanceof Date) return isNaN(val.getTime()) ? null : val;
+    const s = String(val);
+    const mmYyyy = s.match(/^(\d{1,2})\/(\d{4})$/);
+    if (mmYyyy) {
+      const d = new Date(+mmYyyy[2], +mmYyyy[1] - 1, 1);
+      return isNaN(d.getTime()) ? null : d;
+    }
+    const d = new Date(s);
+    return isNaN(d.getTime()) ? null : d;
   }
 
   /** Adds From>To / To<From cross-validators to a date pair (fieldGroup index 1 is the input). */
@@ -555,8 +590,10 @@ export class StandardReportTabComponent implements OnInit {
         origFromHooks.onInit?.(f);
         const toCtrl = () => this.criteriaForm.get(toKey);
         f.formControl.addValidators([(ctrl) => {
-          if (!ctrl.value || !toCtrl()?.value) return null;
-          return this.customValidators.notAfterOtherDateValidator(toKey, 'to date')(ctrl);
+          const fromDate = this.parseDateValue(ctrl.value);
+          const toDate = this.parseDateValue(toCtrl()?.value);
+          if (!fromDate || !toDate) return null;
+          return fromDate > toDate ? { dateAfterEvent: 'to date', fieldDisplayName: undefined } : null;
         }]);
         f.formControl.updateValueAndValidity({ emitEvent: false });
         f.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
@@ -572,8 +609,10 @@ export class StandardReportTabComponent implements OnInit {
         origToHooks.onInit?.(f);
         const fromCtrl = () => this.criteriaForm.get(fromKey);
         f.formControl.addValidators([(ctrl) => {
-          if (!ctrl.value || !fromCtrl()?.value) return null;
-          return this.customValidators.notBeforeOtherDateValidator(fromKey, 'from date')(ctrl);
+          const toDate = this.parseDateValue(ctrl.value);
+          const fromDate = this.parseDateValue(fromCtrl()?.value);
+          if (!toDate || !fromDate) return null;
+          return toDate < fromDate ? { dateBeforeEvent: 'from date', fieldDisplayName: undefined } : null;
         }]);
         f.formControl.updateValueAndValidity({ emitEvent: false });
         f.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
@@ -698,6 +737,27 @@ export class StandardReportTabComponent implements OnInit {
               key,
               type: 'cm-formly-date',
               props: { label: field.label, required: false, dpConfig: { minMode: 'month', dateInputFormat: 'MM/YYYY' } },
+              hooks: {
+                onInit: (f) => {
+                  f.formControl.addValidators([(ctrl) => {
+                    const val = ctrl.value;
+                    if (!val) return null;
+                    let d: Date;
+                    if (val instanceof Date) {
+                      d = val;
+                    } else {
+                      const mmYyyy = String(val).match(/^(\d{1,2})\/(\d{4})$/);
+                      d = mmYyyy ? new Date(+mmYyyy[2], +mmYyyy[1] - 1, 1) : new Date(val);
+                    }
+                    if (isNaN(d.getTime())) return { dateSyntax: true };
+                    const year = d.getFullYear();
+                    if (year >= 2700) return { yearTooHigh: true };
+                    if (year < 1800) return { dateSyntax: true };
+                    return null;
+                  }]);
+                  f.formControl.updateValueAndValidity({ emitEvent: false });
+                },
+              },
               data: {
                 fieldID: key,
                 fieldType: 'DateField',
@@ -1070,8 +1130,8 @@ export class StandardReportTabComponent implements OnInit {
       if (isEmptyLiteral && !firstRendered) continue;
 
       if (isEmptyLiteral) {
-        if (field.newLine && processed[i + 1]) {
-          processed[i + 1] = { ...processed[i + 1], newLine: true };
+        if (processed[i + 1]) {
+          processed[i + 1] = { ...processed[i + 1], newLine: field.newLine || processed[i + 1].newLine, spacerAbove: true };
         }
         continue;
       }
