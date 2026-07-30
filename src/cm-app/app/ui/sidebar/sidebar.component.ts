@@ -753,6 +753,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   closeReassignedReviews() {
+    const popOutElem = this.document.body?.querySelector('.side-bar-popout');
+    if (popOutElem) {
+      this.renderer?.removeClass(popOutElem, 'side-bar-popout');
+      this.sidebarState = false;
+    }
     this.sidebarCommentStatus.setReassignedReviewsSidebarStatus(false);
   }
 
@@ -935,6 +940,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   closeAssignmentRules() {
+    const popOutElem = this.document.body?.querySelector('.side-bar-popout');
+    if (popOutElem) {
+      this.renderer?.removeClass(popOutElem, 'side-bar-popout');
+      this.sidebarState = false;
+    }
     this.sidebarCommentStatus.setAssignmentRulesSidebarStatus(false);
   }
 
