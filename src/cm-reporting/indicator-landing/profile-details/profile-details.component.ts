@@ -1249,7 +1249,18 @@ export class ProfileDetailsComponent
     const columns = this.columns();
     if (!rows.length || !columns.length) return;
 
-    const exportData = rows
+    const headerRow: Record<string, string> = { Indicator: 'Indicator' };
+    if (this.showFacilityColumn()) {
+      headerRow.Facility = 'Facility';
+    }
+    if (this.showBenchMark()) {
+      headerRow['Bench Mark'] = 'Bench Mark';
+    }
+    columns.forEach((col) => {
+      headerRow[col.Label] = col.Label;
+    });
+
+    const dataRows = rows
       .filter((r) => !r.isSubHeading && !r.isSpacer && !r.isLabelTextRow)
       .map((row) => {
         const obj: Record<string, string> = { Indicator: row.indicator };
@@ -1265,7 +1276,7 @@ export class ProfileDetailsComponent
         return obj;
       });
 
-    Utilities.exportCSVFile(exportData, this.profileTitle() || 'Profile');
+    Utilities.exportToExcelFile([headerRow, ...dataRows], this.profileTitle() || 'Profile');
   }
 
   copyAsText(): void {

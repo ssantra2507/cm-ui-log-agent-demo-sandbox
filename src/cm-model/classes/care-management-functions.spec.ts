@@ -154,6 +154,12 @@ describe('CareManagementFunctions', () => {
       expect(result.IDView).toBe(MidasFunctions.REGI);
     });
 
+    it('should return module for RIND (Indicator Profile)', () => {
+      const result = instance.getFunctionFromFunctionCode(MidasFunctions.RIND);
+      expect(result).toBeDefined();
+      expect(result.IDEdit).toBe(MidasFunctions.RIND);
+    });
+
     it('should return undefined for an unknown function code', () => {
       expect(instance.getFunctionFromFunctionCode('BOGUS' as MidasFunctions)).toBeUndefined();
     });
@@ -164,6 +170,10 @@ describe('CareManagementFunctions', () => {
   describe('isInList', () => {
     it('should return true for STW (Access Worklists)', () => {
       expect(instance.isInList('STW')).toBeTrue();
+    });
+
+    it('should return true for RIND (Indicator Profile)', () => {
+      expect(instance.isInList('RIND')).toBeTrue();
     });
 
     it('should return true for ESD (User Fields Definition)', () => {
@@ -952,6 +962,22 @@ describe('CareManagementFunctions', () => {
         expect(
           CMFunctionsTree.Indicator.GetRouteParams('reporting/indicators/', MidasFunctions.GIND, null)
         ).toEqual(['reporting/indicators/', MidasFunctions.GIND]);
+      });
+    });
+
+    describe('IndicatorProfile (System-level)', () => {
+      it('GetPillKey returns just functionCode', () => {
+        expect(CMFunctionsTree.IndicatorProfile.GetPillKey(MidasFunctions.RIND, null)).toBe(MidasFunctions.RIND);
+      });
+
+      it('GetRouteParams returns [baseRoute, functionCode]', () => {
+        expect(
+          CMFunctionsTree.IndicatorProfile.GetRouteParams('reporting/indicators/', MidasFunctions.RIND, null)
+        ).toEqual(['reporting/indicators/', MidasFunctions.RIND]);
+      });
+
+      it('has FeatureLevel.System', () => {
+        expect(CMFunctionsTree.IndicatorProfile.FeatureLevel).toBe(FeatureLevel.System);
       });
     });
 

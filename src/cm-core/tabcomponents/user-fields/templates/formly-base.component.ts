@@ -1,4 +1,5 @@
 import { Component, AfterViewInit, OnDestroy } from '@angular/core';
+import { ValidatorFn } from '@angular/forms';
 import { FieldType } from '@ngx-formly/core';
 import { BaseFieldTypes } from 'projects/cm-midas-api';
 import { ExtendedFormlyFieldConfig, FieldData } from 'src/cm-services/core/rules.service';
@@ -54,8 +55,18 @@ export class FormlyBaseComponent extends FieldType<ExtendedFormlyFieldConfig> im
     }
     setTimeout(() => {
       if (this.field?.validators?.validation) {
-        this.formControl.addValidators([...this.field.validators.validation]);
-        this.formControl.updateValueAndValidity();
+        const existing: ValidatorFn[] = Array.isArray(this.field.validators.validation)
+          ? this.field.validators.validation
+          : [this.field.validators.validation];
+        // Filter out validators already present on the control so that a tab
+        // re-activation (which destroys/recreates this component but reuses the
+        // underlying persistent formControl) does not stack duplicates and
+        // make updateValueAndValidity an N-times re-run.
+        const fresh = existing.filter((v) => !this.formControl.hasValidator(v));
+        if (fresh.length > 0) {
+          this.formControl.addValidators(fresh);
+          this.formControl.updateValueAndValidity();
+        }
       }
     });
   }

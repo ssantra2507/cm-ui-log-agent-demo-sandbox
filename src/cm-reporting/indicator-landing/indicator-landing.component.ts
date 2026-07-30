@@ -381,6 +381,7 @@ export class IndicatorLandingComponent
       FunctionCode: this._functionCode as MidasFunctions,
       FilterParameter: this.filterParameter,
     };
+
   }
 
   protected getIndicatorTabAccess(funCode: string): boolean {
@@ -608,15 +609,27 @@ export class IndicatorLandingComponent
     profileTab?.markAllAsTouched();
     profileTab?.markAsDirty();
 
-    const disabledArrays = this.disableIrrelevantFormArrays(profileTab);
-
-    // Update validation for all FormArrays
+    // Update validation for all FormArrays BEFORE disabling any controls
     ['facilities', 'provider', 'specialty', 'services', 'providerGroups'].forEach((arrayName) => {
       const formArray = profileTab?.get(arrayName);
       formArray?.markAsTouched();
       formArray?.updateValueAndValidity({ emitEvent: false });
     });
     profileTab?.updateValueAndValidity({ emitEvent: false });
+
+    // Check for duplicate errors in any form array
+    const hasDuplicateErrors = ['facilities', 'provider', 'specialty', 'services', 'providerGroups'].some(
+      (arrayName) => {
+        const formArray = profileTab?.get(arrayName);
+        return formArray?.hasError('duplicates');
+      }
+    );
+
+    if (hasDuplicateErrors) {
+      return;
+    }
+
+    const disabledArrays = this.disableIrrelevantFormArrays(profileTab);
 
     if (this.showCrossTabSidebar && this.crosstabSidebarComponent?.hasValidationErrors()) {
       this.crosstabSidebarComponent.focusOnFirstError();
@@ -991,7 +1004,15 @@ export class IndicatorLandingComponent
       return;
     }
 
-    if (type !== 'facility') this.resetFormArray(fa, type);
+    if (type !== 'facility') {
+      // Save any duplicate errors before resetting
+      const duplicatesError = fa?.errors?.duplicates;
+      this.resetFormArray(fa, type);
+      // Restore duplicates error if it existed
+      if (duplicatesError) {
+        fa?.setErrors({ duplicates: true });
+      }
+    }
 
     placeholder$.next(`Selecting all ${label}...`);
 
@@ -1316,13 +1337,19 @@ export class IndicatorLandingComponent
     this.submittedIGForm = true;
     graphTab?.markAllAsTouched();
 
-    // When "All Facilities" is checked, temporarily disable facilities validation
-    // to allow form submission even with empty facilities array
     const selectAllChecked = graphTab?.get('selectAllFacilitiesCheckBox')?.value === true;
     const facilitiesCtrl = graphTab?.get('facilities');
-    if (selectAllChecked) {
-      facilitiesCtrl?.disable({ emitEvent: false });
+
+    facilitiesCtrl?.updateValueAndValidity({ emitEvent: false });
+    graphTab?.updateValueAndValidity({ emitEvent: false });
+
+    // Check if facilities has duplicate errors
+    const facilitiesErrors = facilitiesCtrl?.errors;
+    if (facilitiesErrors?.duplicates) {
+      return;
     }
+
+
 
     graphTab?.updateValueAndValidity({ emitEvent: false });
 

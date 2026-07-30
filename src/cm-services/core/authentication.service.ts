@@ -185,7 +185,7 @@ export class AuthenticationService {
     // User timed out
     idle.onTimeout.subscribe(() => {
       this.authService.logout();
-      if (this.openItemsService.getDirtyItemsCount() > 0) {
+      if (this.openItemsService.getDirtyItemsCount() > 0 && !this.idleCloseForms) {
         this.toastService.genericToast('Unsaved Changes', 'A page has unsaved changes.', 'warning');
         this.idleReset();
       } else {
@@ -249,7 +249,13 @@ export class AuthenticationService {
         //  If Idle Timeout was reset due to user activity that does NOT result in clicking either button, logout
         //  Otherwise, idle.onTimeout method will handle logout
         if (!this.timedOut) {
-          this.logoutCheck();
+          if (this.idleCloseForms) {
+            this.closeAllModals();
+            this.logout(LogoutReason.Timeout);
+            return;
+          } else {
+            this.logoutCheck();
+          }
         }
       } else {
         // 'LOG OUT' Button Clicked
@@ -582,61 +588,57 @@ export class AuthenticationService {
     // Logout the user
     this.nameId = this.sessionStorage.getItemAsString('NameID');
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
-    if (!this.nameId) {
-      if (this.midasUser) {
-        this.authService.logout().subscribe(
-          () => {},
-          () => {} //we do not care if it fails or not. If user already logged out or session is invalid
-        );
-        // Stop idle
-        this.logoutEvent.emit();
+    const SLO = this.sessionStorage.getItemAsString('SLO');
+      if (!this.nameId || SLO === '0' || !SLO) {
+        if (this.midasUser) {
+          this.authService.logout().subscribe(
+            () => {},
+            () => {} //we do not care if it fails or not. If user already logged out or session is invalid
+          );
+          // Stop idle
+          this.logoutEvent.emit();
+          // Log user out of web interface regardless of successful API Call, requiring new session to be established.
+          this.loggedIn = false;
+          // Remove user from memory
+          this.midasUser = null;
+          this.environmentService.ApiToken = null;
+          // Perform Care Management Cleanup
+          this.CMCleanup(true);
+          this.loggingOut = false;
+          // Redirect to appropriate login
+          const redirect = this.isAppModeRDE()
+            ? '/rde/login'
+            : this.isAppModeFOCUSRDE() &&
+              !this.isPrevieMode() &&
+              !this.unauthorizedCall &&
+              !this.timedOut &&
+              !this.sessionExpired
+            ? '/focus'
+            : '/login';
 
-        // Log user out of web interface regardless of successful API Call, requiring new session to be established.
-        this.loggedIn = false;
-
-        // Remove user from memory
-        this.midasUser = null;
-
-        this.environmentService.ApiToken = null;
-
-        // Perform Care Management Cleanup
-        this.CMCleanup(true);
-
-        this.loggingOut = false;
-
-        // Redirect to appropriate login
-        const redirect = this.isAppModeRDE()
-          ? '/rde/login'
-          : this.isAppModeFOCUSRDE() &&
-            !this.isPrevieMode() &&
-            !this.unauthorizedCall &&
-            !this.timedOut &&
-            !this.sessionExpired
-          ? '/focus'
-          : '/login';
-
-        if (!this.showSwitchSitesMenu) {
-          this.router.navigate([redirect], { queryParams: { menu: 0 }, state: { reason: logoutReason } });
-        } else {
-          this.router.navigate([redirect], { state: { reason: logoutReason } });
-        }
-      }
-    } else {
-      const userID = this.getUser().Code;
-      this.authService.logout().subscribe(() => {
-
-        this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
-          if (data) {
-            this.logoutOkta();
+          if (!this.showSwitchSitesMenu) {
+            this.router.navigate([redirect], { queryParams: { menu: 0 }, state: { reason: logoutReason } });
           } else {
-            const signonurl = this.sessionStorage.getItemAsString('signonurl');
-            window.location.href = signonurl;
+            this.router.navigate([redirect], { state: { reason: logoutReason } });
           }
-        });
-      });
-    }
-  }
+        }
+      } else {
+        const userID = this.getUser().Code;
 
+        this.authService.logout().subscribe(() => {
+
+          this.authService.getIsLoggedInFlag(userID).subscribe((data) => {
+            if (data) {
+              this.logoutOkta();
+            } else {
+              const signonurl = this.sessionStorage.getItemAsString('signonurl');
+              window.location.href = signonurl;
+            }
+          });
+        });
+      }
+
+  }
   logoutOkta() {
     this.nameId = this.sessionStorage.getItemAsString('NameID');
     this.sessionIndex = this.sessionStorage.getItemAsString('SessionIndex');
@@ -1112,18 +1114,20 @@ export class AuthenticationService {
 
   /** logout executed by menu item in header or by idle timeout - checks for unsaved items. */
   logoutCheck(): void {
+    const dirtyIndex = this.openItemsService.getIndexOfDirty();
+    const thisItem = this.openItemsService.getItem(dirtyIndex);
     // Check for unsaved items.
     const dirtyItemsCount = this.openItemsService.getDirtyItemsCount();
-    if (dirtyItemsCount > 0) {
+    if (dirtyItemsCount === 1 && thisItem?.name !== 'Worklist') {
       this.toastService.genericToast('Unsaved Changes', 'A page has unsaved changes.', 'warning');
-      this.idleReset();
     }
+    if (dirtyItemsCount > 0) {
+       this.idleReset();
+     }
     if (dirtyItemsCount > 1) {
       return;
     } else if (dirtyItemsCount === 1) {
-      const dirtyIndex = this.openItemsService.getIndexOfDirty();
       if (dirtyIndex && dirtyIndex >= 0) {
-        const thisItem = this.openItemsService.getItem(dirtyIndex);
         if (thisItem?.name === 'Worklist') {
           this.loggingOut = true;
           // Navigate home, which will also save the worklist.

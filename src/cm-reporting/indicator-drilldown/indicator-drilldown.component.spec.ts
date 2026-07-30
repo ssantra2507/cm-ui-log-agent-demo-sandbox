@@ -21,6 +21,7 @@ import {
   SmarTrackCompileDrillDownResults,
   SmarTrackCompileDrillDownEncounterItems,
   SmarTrackCompileEncounterItem,
+  SmarTrackCompileNonPatient,
   MidasFunctions,
   SmarTrackRules,
   SmarTrackCompileIDTypes,
@@ -470,7 +471,7 @@ describe('IndicatorDrilldownComponent', () => {
 
   describe('onCustomSort', () => {
     it('should set sortField and sortOrder', () => {
-      const data = [
+      const data: SmarTrackCompileEncounterItem[] = [
         { DisplayData: [{ DisplayText: 'B' }] },
         { DisplayData: [{ DisplayText: 'A' }] },
       ];
@@ -480,13 +481,112 @@ describe('IndicatorDrilldownComponent', () => {
     });
 
     it('should update sortOrder to descending', () => {
-      const data = [
+      const data: SmarTrackCompileEncounterItem[] = [
         { DisplayData: [{ DisplayText: 'A' }] },
         { DisplayData: [{ DisplayText: 'B' }] },
       ];
       component.onCustomSort({ field: '0', order: -1, data } as any);
       expect(component.sortField()).toBe('0');
       expect(component.sortOrder()).toBe(-1);
+    });
+
+    it('should sort non-patient data ascending by field key', () => {
+      component.activeTab.set('nonPatient');
+      const data: SmarTrackCompileNonPatient[] = [
+        { NonPatientID: '2', Name: 'Beta' },
+        { NonPatientID: '1', Name: 'Alpha' },
+      ];
+      component.onCustomSort({ field: '0', order: 1, data } as any);
+      expect(data[0].NonPatientID).toBe('1');
+      expect(data[1].NonPatientID).toBe('2');
+    });
+
+    it('should sort non-patient data descending by field key', () => {
+      component.activeTab.set('nonPatient');
+      const data: SmarTrackCompileNonPatient[] = [
+        { NonPatientID: '1', Name: 'Alpha' },
+        { NonPatientID: '2', Name: 'Beta' },
+      ];
+      component.onCustomSort({ field: '0', order: -1, data } as any);
+      expect(data[0].NonPatientID).toBe('2');
+      expect(data[1].NonPatientID).toBe('1');
+    });
+
+    it('should sort non-patient data by Name column', () => {
+      component.activeTab.set('nonPatient');
+      const data: SmarTrackCompileNonPatient[] = [
+        { NonPatientID: '1', Name: 'Charlie' },
+        { NonPatientID: '2', Name: 'Alpha' },
+      ];
+      component.onCustomSort({ field: '1', order: 1, data } as any);
+      expect(data[0].Name).toBe('Alpha');
+      expect(data[1].Name).toBe('Charlie');
+    });
+
+    it('should handle null/undefined values in non-patient data', () => {
+      component.activeTab.set('nonPatient');
+      const data: SmarTrackCompileNonPatient[] = [
+        { NonPatientID: '1', Name: 'Beta' },
+        { NonPatientID: undefined, Name: 'Alpha' },
+      ];
+      component.onCustomSort({ field: '0', order: 1, data } as any);
+      expect(data[0].NonPatientID).toBeUndefined();
+      expect(data[1].NonPatientID).toBe('1');
+    });
+
+    it('should sort non-patient EventDate column ascending as dates not strings', () => {
+      component.activeTab.set('nonPatient');
+      const data: SmarTrackCompileNonPatient[] = [
+        { EventDate: '6/10/2026' },
+        { EventDate: '6/2/2026' },
+      ];
+      component.onCustomSort({ field: '2', order: 1, data } as any);
+      expect(data[0].EventDate).toBe('6/2/2026');
+      expect(data[1].EventDate).toBe('6/10/2026');
+    });
+
+    it('should sort non-patient EventDate column descending as dates not strings', () => {
+      component.activeTab.set('nonPatient');
+      const data: SmarTrackCompileNonPatient[] = [
+        { EventDate: '6/2/2026' },
+        { EventDate: '6/10/2026' },
+      ];
+      component.onCustomSort({ field: '2', order: -1, data } as any);
+      expect(data[0].EventDate).toBe('6/10/2026');
+      expect(data[1].EventDate).toBe('6/2/2026');
+    });
+
+    it('should sort non-patient DateOfBirth column ascending as dates not strings', () => {
+      component.activeTab.set('nonPatient');
+      const data: SmarTrackCompileNonPatient[] = [
+        { DateOfBirth: '11/3/1990' },
+        { DateOfBirth: '3/15/1990' },
+      ];
+      component.onCustomSort({ field: '3', order: 1, data } as any);
+      expect(data[0].DateOfBirth).toBe('3/15/1990');
+      expect(data[1].DateOfBirth).toBe('11/3/1990');
+    });
+
+    it('should sort encounter DisplayData date column ascending as dates not strings', () => {
+      component.activeTab.set('encounters');
+      const data: SmarTrackCompileEncounterItem[] = [
+        { DisplayData: [{ DisplayText: '6/10/2026' }] },
+        { DisplayData: [{ DisplayText: '6/2/2026' }] },
+      ];
+      component.onCustomSort({ field: '0', order: 1, data } as any);
+      expect(data[0].DisplayData![0].DisplayText).toBe('6/2/2026');
+      expect(data[1].DisplayData![0].DisplayText).toBe('6/10/2026');
+    });
+
+    it('should sort encounter DisplayData date column descending as dates not strings', () => {
+      component.activeTab.set('encounters');
+      const data: SmarTrackCompileEncounterItem[] = [
+        { DisplayData: [{ DisplayText: '6/2/2026' }] },
+        { DisplayData: [{ DisplayText: '6/10/2026' }] },
+      ];
+      component.onCustomSort({ field: '0', order: -1, data } as any);
+      expect(data[0].DisplayData![0].DisplayText).toBe('6/10/2026');
+      expect(data[1].DisplayData![0].DisplayText).toBe('6/2/2026');
     });
   });
 
@@ -1207,24 +1307,14 @@ describe('IndicatorDrilldownComponent', () => {
       spinnerServiceMock.hide.calls.reset();
     });
 
-    it('should log error and return early when facility OID is null', () => {
-      spyOn(console, 'error');
-      component.ddi = { EncFacility: { OID: null } };
+    it('should return early when ddi is null', () => {
+      component.ddi = null;
       component.chooseIdTypes();
-      expect(console.error).toHaveBeenCalledWith('Facility OID not available');
       expect(drilldownServiceMock.getIdTypes).not.toHaveBeenCalled();
     });
 
-    it('should log error and return early when facility OID is undefined', () => {
-      spyOn(console, 'error');
+    it('should default facilityOid to 0 when EncFacility OID is null or undefined', () => {
       component.ddi = { EncFacility: {} };
-      component.chooseIdTypes();
-      expect(console.error).toHaveBeenCalledWith('Facility OID not available');
-      expect(drilldownServiceMock.getIdTypes).not.toHaveBeenCalled();
-    });
-
-    it('should allow facilityOid of 0 (zero is valid)', () => {
-      component.ddi = { EncFacility: { OID: 0 } };
       component.chooseIdTypes();
       expect(drilldownServiceMock.getIdTypes).toHaveBeenCalledWith(0);
     });
@@ -4558,6 +4648,9 @@ describe('IndicatorDrilldownComponent', () => {
           })
         ),
       };
+
+      // Reset onHidden to a fresh Subject to prevent stale subscriptions from previous tests
+      modalServiceMock.onHidden = new Subject();
 
       component['hcmService'] = hcmServiceMock;
       spyOn(component as any, 'showSpinner');

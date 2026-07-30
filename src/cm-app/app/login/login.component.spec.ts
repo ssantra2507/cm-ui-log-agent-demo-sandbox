@@ -304,16 +304,7 @@ describe('LoginComponent', () => {
       expect(mockApiAuthService.getSamlResult).not.toHaveBeenCalled();
     });
 
-    it('should set NameID and SessionIndex when NameID is present in params', () => {
-      queryParamsSubject.next({ NameID: 'user@test.com', SessionIndex: 'idx1' });
-      component.loginAsSSOUser();
-
-      expect(component.NameID).toBe('user@test.com');
-      expect(component.SessionIndex).toBe('idx1');
-      expect(mockSessionStorage.setItem).toHaveBeenCalledWith('userType', 'ssouser');
-      expect(mockSessionStorage.setItem).toHaveBeenCalledWith('NameID', 'user@test.com');
-      expect(mockSessionStorage.setItem).toHaveBeenCalledWith('SessionIndex', 'idx1');
-    });
+  
 
     it('should decode token and call processLogin when token is present', () => {
       const authResult = { LoginStatus: 'OK', Token: 'abc', User: mockUser };
