@@ -1606,6 +1606,93 @@ describe('ScheduledReportTabComponent', () => {
     });
   });
 
+  // Regression: switching tabs must NOT refresh the displayed data or lose the
+  // "Include all reports" checkbox when the user changed a selection without
+  // clicking "Load reports". Data is driven by the COMMITTED range/flag; the
+  // dropdown and checkbox reflect the LIVE (uncommitted) user choice.
+  describe('committed vs live state on tab switch (AB regression)', () => {
+    const restoreBaseState = (overrides: Partial<ScheduledReportsState> = {}): ScheduledReportsState => ({
+      formValues: { dateRange: 'Next 30 days', includeAllReports: false, fromDate: '', toDate: '', fromDateTouched: false, fromDateDirty: false, toDateTouched: false, toDateDirty: false },
+      scheduledDateRange: 'Next 30 days',
+      includeAllReports: false,
+      customRange: null,
+      loadedDateRange: { start: new Date('2026-07-30'), end: new Date('2026-08-29') },
+      reportsLoaded: true,
+      dateRangeLabel: '07/30/2026 – 08/29/2026',
+      viewMode: 'table',
+      reports: [],
+      reportCount: 5,
+      timeline: null,
+      calendar: null,
+      table: { currentPage: 1, pageSize: 5, sortColumn: '', sortAsc: true },
+      ...overrides,
+    });
+
+    it('fetches with the committed loadedDateRange, not the live dropdown, on restore', () => {
+      mockScheduledReportService.getScheduledReportsPaged.calls.reset();
+      // Live dropdown says "Custom range" (changed but not loaded); committed range is Next 30 days.
+      component.restoreState(
+        restoreBaseState({
+          scheduledDateRange: 'Custom range',
+          formValues: { dateRange: 'Custom range', includeAllReports: false, fromDate: '', toDate: '', fromDateTouched: false, fromDateDirty: false, toDateTouched: false, toDateDirty: false },
+        })
+      );
+      const args = mockScheduledReportService.getScheduledReportsPaged.calls.mostRecent().args;
+      // startDate/endDate must come from the committed range, not be null (Custom range with no dates).
+      expect(args[1]).toEqual(new Date('2026-07-30'));
+      expect(args[2]).toEqual(new Date('2026-08-29'));
+    });
+
+    it('restores loadedDateRange from the committed state, not the live dropdown', () => {
+      component.restoreState(restoreBaseState({ scheduledDateRange: 'Custom range' }));
+      expect(component.loadedDateRange()).toEqual({ start: new Date('2026-07-30'), end: new Date('2026-08-29') });
+    });
+
+    it('restores the checkbox from the live formValues.includeAllReports', () => {
+      // User checked the box but did not click Load: live=true, committed=false.
+      component.restoreState(
+        restoreBaseState({
+          includeAllReports: false,
+          formValues: { dateRange: 'Next 30 days', includeAllReports: true, fromDate: '', toDate: '', fromDateTouched: false, fromDateDirty: false, toDateTouched: false, toDateDirty: false },
+        })
+      );
+      expect(component.scheduledForm.get('includeAllReports')?.value).toBe(true);
+    });
+
+    it('keeps the committed includeAllReports signal separate from the checkbox on restore', () => {
+      component.restoreState(
+        restoreBaseState({
+          includeAllReports: false,
+          formValues: { dateRange: 'Next 30 days', includeAllReports: true, fromDate: '', toDate: '', fromDateTouched: false, fromDateDirty: false, toDateTouched: false, toDateDirty: false },
+        })
+      );
+      // Not yet loaded → committed flag stays false, so the fetch does not include all reports.
+      expect(component.includeAllReports()).toBe(false);
+    });
+
+    it('does not restore a checked box when the user lacks RSMGR access', async () => {
+      await createComponent(false); // no RSMGR access
+      component.restoreState(
+        restoreBaseState({
+          formValues: { dateRange: 'Next 30 days', includeAllReports: true, fromDate: '', toDate: '', fromDateTouched: false, fromDateDirty: false, toDateTouched: false, toDateDirty: false },
+        })
+      );
+      expect(component.scheduledForm.get('includeAllReports')?.value).toBe(false);
+    });
+
+    it('persists loadedDateRange in getStateForStorage', () => {
+      component.loadedDateRange.set({ start: new Date('2026-07-30'), end: new Date('2026-08-29') });
+      const state = component.getStateForStorage();
+      expect(state.loadedDateRange).toEqual({ start: new Date('2026-07-30'), end: new Date('2026-08-29') });
+    });
+
+    it('falls back to the live dropdown range for older cached state without loadedDateRange', () => {
+      component.restoreState(restoreBaseState({ loadedDateRange: undefined, scheduledDateRange: 'Next 30 days' }));
+      // dateRangeDates() computes Next 30 days from the restored dropdown → non-null.
+      expect(component.loadedDateRange()).not.toBeNull();
+    });
+  });
+
   describe('restoreState (validation restore)', () => {
     it('should set validators and mark fromDate as touched+dirty when restored state has Custom range with fromDateTouched and fromDateDirty', () => {
       component.restoreState({
