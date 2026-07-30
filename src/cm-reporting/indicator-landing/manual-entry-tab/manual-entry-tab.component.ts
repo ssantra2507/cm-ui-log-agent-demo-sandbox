@@ -83,6 +83,7 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   @Input() _functionCode: string = 'MIND';
   @Input() _filter: string = 'FacilitiesForUser';
   @Input() disableAllFacilityCheck: boolean = false;
+  @Input() disableFacilityLookup: boolean = false; // Disable facility dictionary when single facility site
   @Input() restrictionData: {
     mbSingleFacility: boolean;
     mbHasSecurityForAllFacilities: boolean;
@@ -219,27 +220,42 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     const change = changes.disableAllFacilityCheck;
-    if (!change) return;
+    if (change) {
+      const control = this.theForm?.get('selectAllFacilitiesCheckBox');
+      if (control) {
+        // When parent disables the checkbox (due to mbSingleFacility or lack of security),
+        // the checkbox state is already set by parent's setAndDisableSelectAllFacilities().
+        // We just need to handle the enable/disable state here.
+        // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+        change.currentValue ? control.disable({ emitEvent: false }) : control.enable({ emitEvent: false });
 
-    const control = this.theForm?.get('selectAllFacilitiesCheckBox');
-    if (!control) return;
+        // When checkbox is checked (single facility mode), clear the facility field
+        // This ensures the facility dictionary doesn't hold a stale value
+        if (control.value === true && change.currentValue === true) {
+          const facilityControl = this.theForm?.get('facility');
+          if (facilityControl?.value) {
+            facilityControl.setValue(null, { emitEvent: false });
+            // Remove facility 'required' error when all facilities is checked
+            const errors = { ...facilityControl.errors };
+            delete errors.required;
+            facilityControl.setErrors(Object.keys(errors).length ? errors : null);
+          }
+        }
+      }
+    }
 
-    // When parent disables the checkbox (due to mbSingleFacility or lack of security),
-    // the checkbox state is already set by parent's setAndDisableSelectAllFacilities().
-    // We just need to handle the enable/disable state here.
-    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
-    change.currentValue ? control.disable({ emitEvent: false }) : control.enable({ emitEvent: false });
-
-    // When checkbox is checked (single facility mode), clear the facility field
-    // This ensures the facility dictionary doesn't hold a stale value
-    if (control.value === true && change.currentValue === true) {
+    // Handle facility dictionary disable state (single facility site parameter)
+    const disableChange = changes.disableFacilityLookup;
+    if (disableChange) {
       const facilityControl = this.theForm?.get('facility');
-      if (facilityControl?.value) {
-        facilityControl.setValue(null, { emitEvent: false });
-        // Remove facility 'required' error when all facilities is checked
-        const errors = { ...facilityControl.errors };
-        delete errors.required;
-        facilityControl.setErrors(Object.keys(errors).length ? errors : null);
+      if (facilityControl) {
+        // Disable/enable the FormControl - this triggers setDisabledState in cm-dictionary
+        if (disableChange.currentValue) {
+          facilityControl.disable({ emitEvent: false });
+        } else {
+          facilityControl.enable({ emitEvent: false });
+        }
+        this.cd.markForCheck();
       }
     }
   }
@@ -803,8 +819,9 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
       selectAllFacilitiesCheckBox: this.theForm.get('selectAllFacilitiesCheckBox')?.value ?? false,
       showDataEntry: this.showDataEntry,
       activeDataTab: this.activeDataTab,
-      showFacilityControls: this.showFacilityControls, // Persist visibility
-      showAllFacilitiesCheckbox: this.showAllFacilitiesCheckbox, // Persist visibility
+      showFacilityControls: this.showFacilityControls, // Persist visibility (Emp Health/Workers Comp)
+      showAllFacilitiesCheckbox: this.showAllFacilitiesCheckbox, // Persist visibility (Emp Health/Workers Comp)
+      disableFacilityLookup: this.disableFacilityLookup, // Persist disable state (Single facility site)
       totalMonths: this.totalMonths.map((v) => ({ ...v })),
       serviceEntries: this.cloneEntries(this.serviceEntries),
       specialtyEntries: this.cloneEntries(this.specialtyEntries),
@@ -855,6 +872,20 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     // Restore facility control visibility (for Employee Health/Workers Comp indicators)
     this.showFacilityControls = state.showFacilityControls ?? true;
     this.showAllFacilitiesCheckbox = state.showAllFacilitiesCheckbox ?? true;
+
+    // Restore facility dictionary disable state (for Single facility site)
+    this.disableFacilityLookup = state.disableFacilityLookup ?? false;
+
+    // Apply the disable state to the facility FormControl
+    const facilityControl = this.theForm.get('facility');
+    if (facilityControl && this.disableFacilityLookup) {
+      facilityControl.disable({ emitEvent: false });
+    } else if (facilityControl && !this.disableFacilityLookup) {
+      facilityControl.enable({ emitEvent: false });
+    }
+
+    // Trigger change detection to update template bindings
+    this.cd.markForCheck();
 
     this.totalMonths = (state.totalMonths ?? []).map((v: IndicatorValue) => ({ ...v }));
     this.serviceEntries = this.cloneEntries(state.serviceEntries ?? []);
