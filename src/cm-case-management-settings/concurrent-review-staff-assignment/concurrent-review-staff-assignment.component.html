@@ -15,20 +15,20 @@
               class="hydrated"
               (selectedTabWithInfo)="onTabSelect($event.detail?.name)"
             >
-              <sympl-tab name="Staff Work Assignment Definition" icon="si-file-text" [selected]="true">
-                <cm-staff-work-assignment-definition (saveComplete)="onDefinitionSaveComplete($event)"></cm-staff-work-assignment-definition>
-              </sympl-tab>
-              <sympl-tab name="Staff Work Assignment" icon="si-user">
-                <cm-staff-work-assignment></cm-staff-work-assignment>
-              </sympl-tab>
-              <sympl-tab name="Staff Worklist Pending Reviews" icon="si-clock">
+              <sympl-tab name="Pending Reviews" [selected]="true">
                 <cm-staff-worklist-pending-reviews></cm-staff-worklist-pending-reviews>
               </sympl-tab>
-              <sympl-tab name="Staff Worklist Reassignment Processing" icon="si-refresh-cw">
+              <sympl-tab name="Reschedule Reviews">
+                <cm-staff-worklist-reschedule-reviews></cm-staff-worklist-reschedule-reviews>
+              </sympl-tab>
+              <sympl-tab name="Work Assignment">
+                <cm-staff-work-assignment></cm-staff-work-assignment>
+              </sympl-tab>
+              <sympl-tab name="Reassignment Processing">
                 <cm-staff-worklist-reassignment-processing (closeRequested)="cancelForm()"></cm-staff-worklist-reassignment-processing>
               </sympl-tab>
-              <sympl-tab name="Staff Worklist Reschedule Reviews" icon="si-calendar">
-                <cm-staff-worklist-reschedule-reviews></cm-staff-worklist-reschedule-reviews>
+              <sympl-tab name="Assignment Definition">
+                <cm-staff-work-assignment-definition (saveComplete)="onDefinitionSaveComplete($event)"></cm-staff-work-assignment-definition>
               </sympl-tab>
             </sympl-tabs>
           </div>
@@ -40,7 +40,7 @@
   <div class="container-fluid bottom-buttons global-actions py-2 px-0">
     <div class="col-md-12 lower-btn-row row form-lower-button-row">
       <div class="float-end lower-btn-section padding-right">
-        @if (activeTab === 'Staff Worklist Reassignment Processing') {
+        @if (activeTab === 'Reassignment Processing') {
           <sympl-tertiary-button
             text="Cancel"
             class="text-nowrap button-pad float-end"

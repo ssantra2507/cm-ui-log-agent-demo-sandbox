@@ -14,8 +14,8 @@ export const hcmCaseManagementSettingsRoutes: Routes = [
   {
     path: 'systemRuleFunctionDefinition/:FunctionCode',
     loadComponent: () =>
-      import('./system-rule-function-definition/system-rule-function-definition.component').then(
-        (m) => m.SystemRuleFunctionDefinitionComponent
+      import('./system-rule-function-definition/system-rule-function-definition-page.component').then(
+        (m) => m.SystemRuleFunctionDefinitionPageComponent
       ),
     canDeactivate: [CanDeactivateGuard],
   },

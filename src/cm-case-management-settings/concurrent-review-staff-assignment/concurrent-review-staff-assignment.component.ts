@@ -94,16 +94,16 @@ export class ConcurrentReviewStaffAssignmentComponent
 
   /** saveDisabled - disables Save / Save & close until the active tab has unsaved changes */
   get saveDisabled(): boolean {
-    if (this.activeTab === 'Staff Worklist Pending Reviews') {
+    if (this.activeTab === 'Pending Reviews') {
       return !this.pendingReviews?.isDirty;
     }
     return false;
   }
 
   saveForm(): void {
-    if (this.activeTab === 'Staff Work Assignment Definition') {
+    if (this.activeTab === 'Assignment Definition') {
       this.definitionComponent?.triggerSave(false);
-    }else if  (this.activeTab === 'Staff Worklist Pending Reviews') {
+    } else if (this.activeTab === 'Pending Reviews') {
       this.subSink.sink = this.pendingReviews?.save().subscribe({
         next: () => {
           this.pendingReviews.isDirty = false;
@@ -113,11 +113,11 @@ export class ConcurrentReviewStaffAssignmentComponent
   }
 
   saveAndClose(): void {
-    if (this.activeTab === 'Staff Work Assignment Definition') {
+    if (this.activeTab === 'Assignment Definition') {
       this.definitionComponent?.triggerSave(true);
       return;
     }
-    if (this.activeTab === 'Staff Worklist Pending Reviews') {
+    if (this.activeTab === 'Pending Reviews') {
       this.subSink.sink = this.pendingReviews?.save().subscribe({
         next: () => this.cancelForm(),
       });
@@ -153,16 +153,14 @@ export class ConcurrentReviewStaffAssignmentComponent
   @ViewChild(StaffWorkAssignmentDefinitionComponent)
   definitionComponent: StaffWorkAssignmentDefinitionComponent;
 
-  activeTab = 'Staff Work Assignment Definition';
-
-
+  activeTab = 'Pending Reviews';
 
   onTabSelect(tabName: string): void {
     if (tabName) {
-      if (tabName !== 'Staff Worklist Reassignment Processing') {
+      if (tabName !== 'Reassignment Processing') {
         this.sidebarCommentsService.setReassignedReviewsSidebarStatus(false);
       }
-      if (tabName !== 'Staff Work Assignment Definition') {
+      if (tabName !== 'Assignment Definition') {
         this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
       }
       this.activeTab = tabName;

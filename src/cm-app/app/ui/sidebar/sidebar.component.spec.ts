@@ -16,7 +16,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { CareManagementFunctions, CMFunction } from 'src/cm-model/classes/care-management-functions';
-import { FunctionListItem, HCMService, MidasFunctions } from 'projects/cm-midas-api';
+import { FunctionListItem, HCMService, MidasFunctions, ReporTrackService } from 'projects/cm-midas-api';
 import { MidasUser, ReminderNote } from 'src/cm-model/user';
 import { Utilities, MAX_WINDOW_WIDTH_IPAD } from 'src/cm-core/classes/utilities';
 
@@ -100,6 +100,7 @@ describe('SidebarComponent', () => {
   const reassignedReviewsSidebarStatusSubject = new BehaviorSubject<boolean>(false);
   const assignmentRulesSidebarStatusSubject = new BehaviorSubject<boolean>(false);
   const assignmentRuleFlushSubject = new Subject<void>();
+  const sysRuleFunctionsSidebarStatusSubject = new BehaviorSubject<boolean>(false);
 
   const sidebarCommentsServiceMock = {
     getCommentSidebarStatus: jasmine.createSpy('getCommentSidebarStatus').and.returnValue(commentSidebarStatusSubject.asObservable()),
@@ -119,6 +120,10 @@ describe('SidebarComponent', () => {
     requestAssignmentRuleAdd: jasmine.createSpy('requestAssignmentRuleAdd'),
     requestAssignmentRuleDelete: jasmine.createSpy('requestAssignmentRuleDelete'),
     requestAssignmentRuleUpdate: jasmine.createSpy('requestAssignmentRuleUpdate'),
+    getSysRuleFunctionsSidebarStatus: jasmine.createSpy('getSysRuleFunctionsSidebarStatus').and.returnValue(sysRuleFunctionsSidebarStatusSubject.asObservable()),
+    setSysRuleFunctionsSidebarStatus: jasmine.createSpy('setSysRuleFunctionsSidebarStatus'),
+    getSysRuleFunctionsDetails: jasmine.createSpy('getSysRuleFunctionsDetails').and.returnValue(EMPTY),
+    setSysRuleFunctionsDetails: jasmine.createSpy('setSysRuleFunctionsDetails'),
     doclistComments: doclistCommentsSubject,
     adjustCommentSectionHeight: jasmine.createSpy('adjustCommentSectionHeight').and.returnValue({
       hostElem: null, elemHeight: 100, elemWidth: 200,
@@ -180,7 +185,7 @@ describe('SidebarComponent', () => {
     selectDashboard: jasmine.createSpy('selectDashboard'),
   };
 
-  let mockDocBody: { querySelector: jasmine.Spy };
+  let mockDocBody: { querySelector: jasmine.Spy; classList: { add: jasmine.Spy; remove: jasmine.Spy } };
 
   const mockElementRef = {
     nativeElement: document.createElement('div'),
@@ -226,6 +231,7 @@ describe('SidebarComponent', () => {
         { provide: HomeService, useValue: homeServiceMock },
         { provide: DashboardService, useValue: dashboardServiceMock },
         { provide: HCMService, useValue: hcmServiceMock },
+        { provide: ReporTrackService, useValue: { getUserProccessingReports: jasmine.createSpy('getUserProccessingReports').and.returnValue(EMPTY) } },
         { provide: ToastrService, useValue: toastrServiceMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],
@@ -244,7 +250,10 @@ describe('SidebarComponent', () => {
     };
 
     // Replace the component's injected document with a mock to avoid affecting real DOM
-    mockDocBody = { querySelector: jasmine.createSpy('querySelector').and.returnValue(null) };
+    mockDocBody = {
+      querySelector: jasmine.createSpy('querySelector').and.returnValue(null),
+      classList: { add: jasmine.createSpy('add'), remove: jasmine.createSpy('remove') },
+    };
     component['document'] = { body: mockDocBody } as any;
   });
 

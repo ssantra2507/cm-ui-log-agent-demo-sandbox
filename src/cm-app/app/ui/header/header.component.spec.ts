@@ -128,6 +128,7 @@ describe('HeaderComponent', () => {
     setDocumentSidebarStatus: jasmine.createSpy('setDocumentSidebarStatus'),
     setReassignedReviewsSidebarStatus: jasmine.createSpy('setReassignedReviewsSidebarStatus'),
     setAssignmentRulesSidebarStatus: jasmine.createSpy('setAssignmentRulesSidebarStatus'),
+    setSysRuleFunctionsSidebarStatus: jasmine.createSpy('setSysRuleFunctionsSidebarStatus'),
   };
 
   const dashboardServiceMock = {

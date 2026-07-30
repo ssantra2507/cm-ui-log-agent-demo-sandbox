@@ -4,6 +4,22 @@ import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { CommentsObj, CrossTabObj, DocumentObj } from 'src/cm-model/sidebarComments';
 import { DictTerm, HCMAssignMethByRulesRule, HCMStaffWorkReassignReview } from 'projects/cm-midas-api';
 
+export interface SysRuleFunctionRow {
+  Function: string;
+  FunctionDictTerm: DictTerm;
+  FocusOrReportName: string;
+
+  showReportLookup?: boolean;
+  showReportDictionary?: boolean;
+  ReportDictTerm?: DictTerm;
+}
+
+export interface SysRuleFunctionsSidebarDetails {
+  title: string;
+  functions: SysRuleFunctionRow[];
+  reports?: DictTerm[];
+}
+
 export interface ReassignedReviewsSidebarDetails {
   title: string;
   reviews: HCMStaffWorkReassignReview[];
@@ -97,6 +113,10 @@ export class SidebarCommentsService {
     this.#assignmentRuleUpdate.next({ index, rule });
   }
 
+  showSysRuleFunctionsSidebar = new BehaviorSubject<boolean>(false);
+
+  sysRuleFunctionsDetails = new BehaviorSubject<SysRuleFunctionsSidebarDetails | null>(null);
+
   showCrossTabSidebar = new BehaviorSubject<boolean>(false);
 
   crossTabDetails = new BehaviorSubject<CrossTabObj | null>(null);
@@ -186,6 +206,22 @@ export class SidebarCommentsService {
 
   setAssignmentRulesDetails(details: AssignmentRulesSidebarDetails | null): void {
     this.assignmentRulesDetails.next(details);
+  }
+
+  getSysRuleFunctionsSidebarStatus(): Observable<boolean> {
+    return this.showSysRuleFunctionsSidebar.asObservable();
+  }
+
+  setSysRuleFunctionsSidebarStatus(state: boolean): void {
+    this.showSysRuleFunctionsSidebar.next(state);
+  }
+
+  getSysRuleFunctionsDetails(): Observable<SysRuleFunctionsSidebarDetails | null> {
+    return this.sysRuleFunctionsDetails.asObservable();
+  }
+
+  setSysRuleFunctionsDetails(details: SysRuleFunctionsSidebarDetails | null): void {
+    this.sysRuleFunctionsDetails.next(details);
   }
 
   getCrossTabSidebarStatus(): Observable<boolean> {
