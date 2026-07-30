@@ -1183,4 +1183,50 @@ describe('DictionaryMultRComponent', () => {
       expect(component.fa.length).toBeGreaterThanOrEqual(2);
     });
   });
+
+  describe('modal dictSearchBy initialization', () => {
+    it('should set dictSearchBy to Code when searchIndices is Code', () => {
+      component.searchIndices = 'Code' as any;
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      spyOn(modalService, 'show').and.returnValue({ content: {} } as any);
+
+      component.openDictionarySearch(0, component.fa.controls[0]);
+
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.dictSearchBy).toBe('Code');
+    });
+
+    it('should set dictSearchBy to Code when searchIndices is CodeName', () => {
+      component.searchIndices = 'CodeName' as any;
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      spyOn(modalService, 'show').and.returnValue({ content: {} } as any);
+
+      component.openDictionarySearch(0, component.fa.controls[0]);
+
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.dictSearchBy).toBe('Code');
+    });
+
+    it('should set dictSearchBy to Description when searchIndices is Name', () => {
+      component.searchIndices = 'Name' as any;
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      spyOn(modalService, 'show').and.returnValue({ content: {} } as any);
+
+      component.openDictionarySearch(0, component.fa.controls[0]);
+
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.dictSearchBy).toBe('Description');
+    });
+
+    it('should default dictSearchBy to Description when searchIndices is null', () => {
+      component.searchIndices = null;
+      spyOn(Utilities, 'getModalOptions').and.returnValue({} as any);
+      spyOn(modalService, 'show').and.returnValue({ content: {} } as any);
+
+      component.openDictionarySearch(0, component.fa.controls[0]);
+
+      const callArgs = (Utilities.getModalOptions as jasmine.Spy).calls.mostRecent().args[0];
+      expect(callArgs.dictSearchBy).toBe('Description');
+    });
+  });
 });
