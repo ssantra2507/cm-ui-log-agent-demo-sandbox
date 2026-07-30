@@ -66,7 +66,8 @@ import { ScheduledReportsState } from 'src/cm-model/scheduled-reports';
 import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/schedule-report/schedule-report.component';
 import {
   StandardReportCompilePayload,
-  StandardReportTabComponent, StandardReportTabState,
+  StandardReportTabComponent,
+  StandardReportTabState,
 } from 'src/cm-reporting/standard-report-tab/standard-report-tab.component';
 import { StandardReportCompileRequest } from 'projects/cm-midas-api/model/standardReportCompileRequest';
 import {
@@ -1476,6 +1477,11 @@ export class UserReportProcessComponent
    * that use the "Standard Window" output device, i.e. output=standard) never come through here.
    */
   public onStandardCompile(payload: StandardReportCompilePayload): void {
+    if (payload.stdReport?.ReportType === 'Crystal') {
+      this.compileCrystalStandardReport(payload);
+      return;
+    }
+
     const compileData: StandardReportCompileRequest = {
       StdReport: payload.stdReport,
       ReportName: payload.reportName,
@@ -1499,6 +1505,40 @@ export class UserReportProcessComponent
       storageKey,
     });
     window.open(`${baseHref}#/report-compile-viewer?${params.toString()}`, '_blank');
+  }
+
+  /**
+   * Compile a Crystal-type Standard Report through the ASP.NET Crystal viewer.
+   */
+  private compileCrystalStandardReport(payload: StandardReportCompilePayload): void {
+    const std = payload.stdReport;
+    const reportName = std.CrystalReportNames?.[0]?.CrystalReportName;
+    if (!reportName) {
+      this.toastService.ErrorToast('No Crystal report name available for this report');
+      return;
+    }
+
+    const reportInstance =
+      sessionStorage.getItem('crystalReportInstance') === null
+        ? 1
+        : +sessionStorage.getItem('crystalReportInstance') + 1;
+    sessionStorage.setItem('crystalReportInstance', reportInstance.toString());
+
+    const parameters = JSON.stringify({
+      name: reportName,
+      OID: std.OID,
+      sessionID: this.midasUser?.SessionID?.toString() || '',
+      version: require('../../../package.json').version,
+      user: this.midasUser.Code,
+      reportSQLType: std.ReportSQLType?.toString() || '',
+      kind: 'standard',
+      reportDisplayName: std.Name ?? '',
+      userId: this.midasUser?.OID,
+      fields: std.Fields ?? [],
+    });
+
+    this.sessionStorage.setItem(`user-report-parameters|${reportInstance}`, parameters);
+    this.router.navigate(['/reporting/crystalviewer', reportInstance]);
   }
 
   private compileGroupReport(): void {
