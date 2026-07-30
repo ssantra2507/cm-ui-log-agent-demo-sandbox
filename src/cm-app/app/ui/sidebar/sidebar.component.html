@@ -689,12 +689,11 @@
           <sympl-tertiary-button type="button" icon="si-x" aria-label="close" (click)="closeAssignmentRules()"></sympl-tertiary-button>
         </div>
       </div>
-      <div class="row ms-1 me-2 mb-2 align-items-center">
+      <div class="row ms-1 me-2 mb-2 d-flex justify-content-end">
         <div class="col-auto">
           <sympl-secondary-button
             type="button"
-            text="Add Rule"
-            icon="si-plus"
+            text="Add rule"
             class="text-nowrap button-pad"
             (click)="addAssignmentRule()"
           ></sympl-secondary-button>
@@ -734,13 +733,13 @@
                       <div class="text-invalid">Required</div>
                     }
                   </div>
-                  <div class="col-2 py-1 d-flex justify-content-center align-items-center">
-                    <input
-                      type="checkbox"
-                      formControlName="Active"
-                      class="form-check-input"
-                      (change)="onRuleFieldChange(i)"
-                    />
+                  <div class="col-2 py-1 d-flex justify-content-center align-items-center rule-active-cell">
+                    <sympl-toggle
+                      lang="en"
+                      aria-label="Active"
+                      [value]="ruleCtrl.get('Active')?.value"
+                      (symplvalue)="onRuleActiveChanged(i, $event)"
+                    ></sympl-toggle>
                   </div>
                   <div class="col-2 py-1 px-1 d-flex flex-column justify-content-center align-items-center">
                     <cm-text
