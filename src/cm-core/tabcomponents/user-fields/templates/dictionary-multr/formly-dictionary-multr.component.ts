@@ -19,6 +19,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
       #multr
       [fgName]="fieldID"
       [dictionary]="props.dictionary || to.dictionary"
+      [fieldLabelText]="props.label ?? to.label ?? ''"
       [templateItem]="templateItem"
       [parentArray]="[]"
       displayField="Name"

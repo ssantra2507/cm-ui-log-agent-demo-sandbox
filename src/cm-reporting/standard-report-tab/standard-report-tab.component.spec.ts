@@ -3882,8 +3882,7 @@ describe('StandardReportTabComponent', () => {
 
   describe('labelTemplate', () => {
     it('should render label with text-danger star when mandatory is true', () => {
-      const field = makeField({ label: 'Start Date', mandatory: true });
-      const result = (component as any).labelTemplate(field);
+      const result = (component as any).labelTemplate('Start Date', true);
       const template = result.template as string;
       expect(template).toContain('<label class="form-label mb-1">');
       expect(template).toContain('Start Date');
@@ -3891,23 +3890,20 @@ describe('StandardReportTabComponent', () => {
     });
 
     it('should render label without star when mandatory is false', () => {
-      const field = makeField({ label: 'Notes', mandatory: false });
-      const result = (component as any).labelTemplate(field);
+      const result = (component as any).labelTemplate('Notes', false);
       const template = result.template as string;
       expect(template).toContain('Notes');
       expect(template).not.toContain('<span class="text-danger">');
     });
 
     it('should render star when displayStar is true even if mandatory is false', () => {
-      const field = makeField({ label: 'Code', mandatory: false, displayStar: true });
-      const result = (component as any).labelTemplate(field);
+      const result = (component as any).labelTemplate('Code', false, true);
       const template = result.template as string;
       expect(template).toContain('<span class="text-danger">*</span>');
     });
 
     it('should use form-label and mb-1 CSS classes', () => {
-      const field = makeField({ label: 'Test', mandatory: true });
-      const result = (component as any).labelTemplate(field);
+      const result = (component as any).labelTemplate('Test', true);
       const template = result.template as string;
       expect(template).toContain('class="form-label mb-1"');
     });

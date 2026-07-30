@@ -15,7 +15,7 @@ import { FormlyBaseComponent } from '../formly-base.component';
       #dictControl
       [formControl]="formControl"
       [dictionary]="props.dictionary || to.dictionary"
-      [fieldLabelText]="props.label || to.label"
+      [fieldLabelText]="props.label ?? to.label ?? ''"
       [filter]="props.filter || to.filter"
       [filterParameter]="props.filterParameter || to.filterParameter"
       [dictUserOID]="props.dictUserOID || to.dictUserOID"

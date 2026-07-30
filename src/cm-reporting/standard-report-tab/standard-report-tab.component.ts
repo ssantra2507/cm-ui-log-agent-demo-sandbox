@@ -734,9 +734,9 @@ export class StandardReportTabComponent implements OnInit {
     return expressions;
   }
 
-  private labelTemplate(field: SubReportField): ExtendedFormlyFieldConfig {
-    const star = (field.mandatory || field.displayStar) ? ' <span class="text-danger">*</span>' : '';
-    return { template: `<label class="form-label mb-1">${field.label}${star}</label>` } as ExtendedFormlyFieldConfig;
+  private labelTemplate(label: string, mandatory: boolean, displayStar?: boolean): ExtendedFormlyFieldConfig {
+    const star = (mandatory || displayStar) ? ' <span class="text-danger">*</span>' : '';
+    return { template: `<label class="form-label mb-1">${label}${star}</label>` } as ExtendedFormlyFieldConfig;
   }
 
   private inputField(config: ExtendedFormlyFieldConfig): FormlyFieldConfig {
@@ -782,10 +782,11 @@ export class StandardReportTabComponent implements OnInit {
 
   private toFormlyField(field: SubReportField): ExtendedFormlyFieldConfig {
     const key = this.fkey(field.fieldId);
+    const label = field.label?.replace(/:\s*$/, '') ?? '';
     switch (field.fieldType) {
       case 'Literal':
         return {
-          template: `<span class="fw-semibold">${field.label}</span>`,
+          template: `<span class="fw-semibold">${label}</span>`,
           className: 'col-12',
         };
 
@@ -796,12 +797,12 @@ export class StandardReportTabComponent implements OnInit {
           className: 'col-lg-3 col-md-4',
           expressions: field.mandatory ? this.errorClassExpressions(key, 'DateField', 'col-lg-3 col-md-4') : undefined,
           fieldGroup: [
-            this.labelTemplate(field),
+            this.labelTemplate(label, field.mandatory, field.displayStar),
             this.inputField({
               key,
               type: 'cm-formly-date',
               defaultValue: dateDefault,
-              props: { label: field.label, required: false },
+              props: { label, required: false },
               hooks: {
                 onInit: (f) => {
                   f.formControl.addValidators([this.customValidators.dateSyntaxValidator(field.label)]);
@@ -827,11 +828,11 @@ export class StandardReportTabComponent implements OnInit {
           className: 'col-lg-3 col-md-4',
           expressions: field.mandatory ? this.errorClassExpressions(key, 'MonthField', 'col-lg-3 col-md-4') : undefined,
           fieldGroup: [
-            this.labelTemplate(field),
+            this.labelTemplate(label, field.mandatory, field.displayStar),
             this.inputField({
               key,
               type: 'cm-formly-date',
-              props: { label: field.label, required: false, dpConfig: { minMode: 'month', dateInputFormat: 'MM/YYYY' } },
+              props: { label, required: false, dpConfig: { minMode: 'month', dateInputFormat: 'MM/YYYY' } },
               hooks: {
                 onInit: (f) => {
                   f.formControl.addValidators([(ctrl) => {
@@ -871,11 +872,11 @@ export class StandardReportTabComponent implements OnInit {
           className: 'col-lg-3 col-md-4',
           expressions: field.mandatory ? this.errorClassExpressions(key, 'TimeField', 'col-lg-3 col-md-4') : undefined,
           fieldGroup: [
-            this.labelTemplate(field),
+            this.labelTemplate(label, field.mandatory, field.displayStar),
             this.inputField({
               key,
               type: 'cm-formly-time',
-              props: { label: field.label, required: field.mandatory },
+              props: { label, required: field.mandatory },
               data: {
                 fieldID: key,
                 fieldType: 'TimeField',
@@ -895,12 +896,12 @@ export class StandardReportTabComponent implements OnInit {
           className: 'col-lg-4 col-md-4',
           expressions: needsValidation ? this.errorClassExpressions(key, 'TextSingle', 'col-lg-4 col-md-4') : undefined,
           fieldGroup: [
-            this.labelTemplate(field),
+            this.labelTemplate(label, field.mandatory, field.displayStar),
             this.inputField({
               key,
               type: 'cm-formly-text',
               defaultValue: field.defaultValue ?? null,
-              props: { label: field.label, required: field.mandatory, type: 'text' },
+              props: { label, required: field.mandatory, type: 'text' },
               data: {
                 fieldID: key,
                 fieldType: 'TextSingle',
@@ -915,7 +916,7 @@ export class StandardReportTabComponent implements OnInit {
         };
       }
 
-      case 'CheckBox':
+      case 'CheckBox': {
         return {
           className: 'col-auto',
           fieldGroupClassName: 'd-flex align-items-center pb-2 gap-2',
@@ -924,7 +925,7 @@ export class StandardReportTabComponent implements OnInit {
               key,
               type: 'cm-formly-checkbox',
               defaultValue: field.defaultValue === 'Y',
-              props: { label: field.label, required: field.mandatory, indeterminate: false },
+              props: { label, required: field.mandatory, indeterminate: false },
               data: {
                 fieldID: key,
                 fieldType: 'CheckBox',
@@ -934,20 +935,21 @@ export class StandardReportTabComponent implements OnInit {
                 model: null,
               },
             }),
-            { template: `<label class="form-check-label">${field.label}</label>` },
+            { template: `<label class="form-check-label">${label}</label>` },
           ],
         };
+      }
 
       case 'Encounter':
         return {
           className: 'col-lg-4 col-md-6',
           expressions: field.mandatory ? this.errorClassExpressions(key, 'Encounter', 'col-lg-4 col-md-6') : undefined,
           fieldGroup: [
-            this.labelTemplate(field),
+            this.labelTemplate(label, field.mandatory, field.displayStar),
             this.inputField({
               key,
               type: 'cm-formly-encounter-lookup',
-              props: { label: field.label, required: field.mandatory, lookupType: 'Encounter' },
+              props: { label, required: field.mandatory, lookupType: 'Encounter' },
               data: {
                 fieldID: key,
                 fieldType: 'Encounter',
@@ -966,12 +968,12 @@ export class StandardReportTabComponent implements OnInit {
           className: 'col-lg-6 col-md-6',
           expressions: field.mandatory ? this.errorClassExpressions(key, 'TextMultiple', 'col-lg-6 col-md-6') : undefined,
           fieldGroup: [
-            this.labelTemplate(field),
+            this.labelTemplate(label, field.mandatory, field.displayStar),
             this.inputField({
               key,
               type: 'cm-formly-multitext',
               defaultValue: [],
-              props: { label: field.label, required: field.mandatory, hideIcons: true },
+              props: { label, required: field.mandatory, hideIcons: true },
               data: {
                 fieldID: key,
                 fieldType: 'TextMultiple',
@@ -994,13 +996,13 @@ export class StandardReportTabComponent implements OnInit {
           className: 'col-lg-6 col-md-6',
           expressions: field.mandatory ? this.errorClassExpressions(key, 'SelectSingleFromList', 'col-lg-6 col-md-6') : undefined,
           fieldGroup: [
-            this.labelTemplate(field),
+            this.labelTemplate(label, field.mandatory, field.displayStar),
             this.inputField({
               key,
               type: 'cm-formly-select-from-list',
               defaultValue,
               props: {
-                label: field.label,
+                label,
                 required: field.mandatory,
                 multiple: false,
                 hideIcons: true,
@@ -1028,12 +1030,12 @@ export class StandardReportTabComponent implements OnInit {
           className: 'col-lg-6 col-md-6',
           expressions: field.mandatory ? this.errorClassExpressions(key, 'SelectSingleFromLookup', 'col-lg-6 col-md-6') : undefined,
           fieldGroup: [
-            this.labelTemplate(field),
+            this.labelTemplate(label, field.mandatory, field.displayStar),
             this.inputField({
               key,
               type: 'cm-formly-dictionary',
               props: {
-                label: field.label,
+                label,
                 required: field.mandatory,
                 dictionary: field.dictionary,
                 multiple: false,
@@ -1063,12 +1065,12 @@ export class StandardReportTabComponent implements OnInit {
           className: 'col-lg-6 col-md-6',
           expressions: field.mandatory ? this.errorClassExpressions(key, 'SelectMultipleFromLookup', 'col-lg-6 col-md-6') : undefined,
           fieldGroup: [
-            this.labelTemplate(field),
+            this.labelTemplate(label, field.mandatory, field.displayStar),
             this.inputField({
               key,
               type: 'cm-formly-dictionarymultr',
               props: {
-                label: field.label,
+                label,
                 required: field.mandatory,
                 dictionary: field.dictionary,
                 filter: field.filter ?? this.getDictFilter(field.dictionary) ?? undefined,
