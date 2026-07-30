@@ -216,11 +216,7 @@ function resetAllSpies(): void {
 
 // ─── Suite ───────────────────────────────────────────────────────────────────
 
-<<<<<<< HEAD
 describe('DatavisionNavigatorComponent', () => {
-=======
-fdescribe('DatavisionNavigatorComponent', () => {
->>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
   let component: DatavisionNavigatorComponent;
   let fixture: ComponentFixture<DatavisionNavigatorComponent>;
 
