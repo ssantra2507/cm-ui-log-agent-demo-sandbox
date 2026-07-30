@@ -1,23 +1,18 @@
-<form
-  [formGroup]="theForm"
-  autocomplete="off"
-  autocorrect="off"
-  autocapitalize="off"
-  spellcheck="true"
-  class="tabform"
->
+<form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="true" class="tabform">
   <div class="container-fluid form-section text-wrap">
     <!-- Required-fields legend -->
     <div class="form-legend">
       <div class="legend-line"><span class="req">*</span> Asterisks indicate required fields.</div>
-      <div class="legend-line legend-subtle">Edits are not saved until you either &ldquo;Save&rdquo; or &ldquo;Save &amp; close&rdquo;.</div>
+      <div class="legend-line legend-subtle">
+        Edits are not saved until you either &ldquo;Save&rdquo; or &ldquo;Save &amp; close&rdquo;.
+      </div>
     </div>
 
     <div class="form-grid">
-      <!-- Row 1: Start Date / Start Time / End Date / End Time / Elapsed Time -->
+      <!-- Row 1: Start date / Start time / End date / End time / Elapsed time -->
       <div class="form-grid-row">
         <div class="form-col">
-          <label class="field-label" for="inpStartDate">Start Date<span class="req">&nbsp;*</span></label>
+          <label class="field-label" for="inpStartDate">Start date<span class="req">&nbsp;*</span></label>
           <div class="form-icon-wrapper">
             <cm-date
               formControlName="StartDate"
@@ -32,7 +27,7 @@
           }
         </div>
         <div class="form-col">
-          <label class="field-label" for="inpStartTime">Start Time</label>
+          <label class="field-label" for="inpStartTime">Start time</label>
           <div class="form-icon-wrapper">
             <cm-time
               formControlName="StartTime"
@@ -46,7 +41,7 @@
           }
         </div>
         <div class="form-col">
-          <label class="field-label" for="inpEndDate">End Date</label>
+          <label class="field-label" for="inpEndDate">End date</label>
           <div class="form-icon-wrapper">
             <cm-date
               formControlName="EndDate"
@@ -61,7 +56,7 @@
           }
         </div>
         <div class="form-col">
-          <label class="field-label" for="inpEndTime">End Time</label>
+          <label class="field-label" for="inpEndTime">End time</label>
           <div class="form-icon-wrapper">
             <cm-time
               formControlName="EndTime"
@@ -75,7 +70,7 @@
           }
         </div>
         <div class="form-col">
-          <label class="field-label" for="inpElapsedTime">Elapsed Time</label>
+          <label class="field-label" for="inpElapsedTime">Elapsed time</label>
           <div class="form-icon-wrapper">
             <cm-text formControlName="ElapsedTime" [readonly]="true" cmclass="form-icon-field"></cm-text>
           </div>
@@ -85,7 +80,7 @@
       <!-- Row 2: Attending Physician / Treating Physician / Disposition -->
       <div class="form-grid-row">
         <div class="form-col">
-          <label class="field-label" for="inpAttendingPhys">Attending Phys.</label>
+          <label class="field-label" for="inpAttendingPhys">Attending Physician</label>
           <div class="form-icon-wrapper">
             <cm-dictionary
               name="AttendingPhysician"
@@ -95,12 +90,12 @@
               container="body"
               class="w-100"
               [displayFields]="['Name']"
-              fieldLabelText="Attending Phys."
+              fieldLabelText="Attending Physician"
             ></cm-dictionary>
           </div>
         </div>
         <div class="form-col">
-          <label class="field-label" for="inpTreatingPhys">Treating Phys.</label>
+          <label class="field-label" for="inpTreatingPhys">Treating Physician</label>
           <div class="form-icon-wrapper">
             <cm-dictionary
               name="TreatingPhysician"
@@ -110,7 +105,7 @@
               container="body"
               class="w-100"
               [displayFields]="['Name']"
-              fieldLabelText="Treating Phys."
+              fieldLabelText="Treating Physician"
             ></cm-dictionary>
           </div>
         </div>
@@ -131,10 +126,10 @@
         </div>
       </div>
 
-      <!-- Row 3: Admit Acuity / Disch. Acuity / Code Arrest -->
+      <!-- Row 3: Admit acuity / Discharge acuity / Code Arrest -->
       <div class="form-grid-row">
         <div class="form-col">
-          <label class="field-label" for="inpAdmitAcuity">Admit Acuity</label>
+          <label class="field-label" for="inpAdmitAcuity">Admit acuity</label>
           <div class="form-icon-wrapper">
             <cm-text
               formControlName="AdmissionAcuity"
@@ -148,7 +143,7 @@
           }
         </div>
         <div class="form-col">
-          <label class="field-label" for="inpDischAcuity">Disch. Acuity</label>
+          <label class="field-label" for="inpDischAcuity">Discharge acuity</label>
           <div class="form-icon-wrapper">
             <cm-text
               formControlName="DischargeAcuity"
@@ -158,7 +153,7 @@
             ></cm-text>
           </div>
           @if (hasError(theForm.get('DischargeAcuity'))) {
-          <span class="text-invalid">{{ validationError(theForm.get('DischargeAcuity'), 'Disch. Acuity') }}</span>
+          <span class="text-invalid">{{ validationError(theForm.get('DischargeAcuity'), 'Discharge Acuity') }}</span>
           }
         </div>
         <div class="form-col checkbox-col">
@@ -166,10 +161,10 @@
         </div>
       </div>
 
-      <!-- Row 4: Admit Diagnosis (full width, single line) -->
+      <!-- Row 4: Admit diagnosis (full width, single line) -->
       <div class="form-grid-row">
         <div class="form-col">
-          <label class="field-label" for="inpAdmitDx">Admit Diagnosis</label>
+          <label class="field-label" for="inpAdmitDx">Admit diagnosis</label>
           <div class="form-icon-wrapper">
             <cm-text
               formControlName="AdmittingDiagnosis"
@@ -179,7 +174,7 @@
             ></cm-text>
           </div>
           @if (hasError(theForm.get('AdmittingDiagnosis'))) {
-          <span class="text-invalid">{{ validationError(theForm.get('AdmittingDiagnosis'), 'Admit Diagnosis') }}</span>
+          <span class="text-invalid">{{ validationError(theForm.get('AdmittingDiagnosis'), 'Admit diagnosis') }}</span>
           }
         </div>
       </div>

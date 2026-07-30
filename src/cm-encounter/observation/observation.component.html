@@ -24,7 +24,7 @@
       <!-- Main form area -->
       <div class="container-fluid no-padding alloybody form-background">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2">
-          <tabset type="pills" [justified]="true" #formTabs>
+          <tabset type="pills" #formTabs class="cm-module-tabs">
             <tab heading="General" [active]="true" (selectTab)="onTabSelect($event)">
               @if (theData) {
               <app-observation-general-tab
