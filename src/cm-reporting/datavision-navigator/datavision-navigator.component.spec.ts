@@ -216,7 +216,11 @@ function resetAllSpies(): void {
 
 // ─── Suite ───────────────────────────────────────────────────────────────────
 
+<<<<<<< HEAD
 describe('DatavisionNavigatorComponent', () => {
+=======
+fdescribe('DatavisionNavigatorComponent', () => {
+>>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
   let component: DatavisionNavigatorComponent;
   let fixture: ComponentFixture<DatavisionNavigatorComponent>;
 
@@ -1224,9 +1228,15 @@ describe('DatavisionNavigatorComponent', () => {
     it('should load child nodes and update nodeChildrenMap for multi-chunk paths', () => {
       // '0101' = 4 chars → chunks ['01','01'] → root 0→mockNode, then child lookup
       datavisionServiceMock.findNodeByIndicatorCode.and.returnValue(of('0101'));
+<<<<<<< HEAD
       datavisionServiceMock.getChildNodes.and.returnValue(
         of([{ Description: 'Child A', NodeKey: 'N01-C01', Level: 'Intermediate', HasChildren: false }])
       );
+=======
+      datavisionServiceMock.getChildNodes.and.returnValue(of([
+        { Description: 'Child A', NodeKey: 'N01-C01', Level: 'Intermediate', HasChildren: false }
+      ]));
+>>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
 
       component.searchTerm.set('CHILD');
       component.onSearchIconClick();
@@ -1236,19 +1246,29 @@ describe('DatavisionNavigatorComponent', () => {
 
     it('should preserve highlight state on existing nodes when re-loading children', () => {
       const existingChild: DatavisionNode = {
+<<<<<<< HEAD
         Description: 'Child A',
         NodeKey: 'N01-C01',
         Level: 'Intermediate',
         HasChildren: false,
         isHighlighted: true,
+=======
+        Description: 'Child A', NodeKey: 'N01-C01', Level: 'Intermediate', HasChildren: false, isHighlighted: true
+>>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
       };
       component.nodeChildrenMap.set(new Map([['N01', [existingChild]]]));
       component.sections.set(mockSections);
 
       datavisionServiceMock.findNodeByIndicatorCode.and.returnValue(of('0101'));
+<<<<<<< HEAD
       datavisionServiceMock.getChildNodes.and.returnValue(
         of([{ Description: 'Child A', NodeKey: 'N01-C01', Level: 'Intermediate', HasChildren: false }])
       );
+=======
+      datavisionServiceMock.getChildNodes.and.returnValue(of([
+        { Description: 'Child A', NodeKey: 'N01-C01', Level: 'Intermediate', HasChildren: false }
+      ]));
+>>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
 
       component.searchTerm.set('PRESERVE');
       component.onSearchIconClick();
@@ -1299,12 +1319,16 @@ describe('DatavisionNavigatorComponent', () => {
     });
 
     it('should find a node nested in children map', () => {
+<<<<<<< HEAD
       const child: DatavisionNode = {
         Description: 'Child',
         NodeKey: 'N01-C01',
         Level: 'Intermediate',
         HasChildren: false,
       };
+=======
+      const child: DatavisionNode = { Description: 'Child', NodeKey: 'N01-C01', Level: 'Intermediate', HasChildren: false };
+>>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
       component.nodeChildrenMap.set(new Map([['N01', [child]]]));
 
       const found = (component as any).findNodeByKey('N01-C01', [mockNode]);
@@ -1363,12 +1387,17 @@ describe('DatavisionNavigatorComponent', () => {
 
     it('should call genericToast with Error when buildComparativeReportUrl errors', () => {
       const rateNode: DatavisionNode = {
+<<<<<<< HEAD
         Description: 'Rate',
         NodeKey: 'N01',
         Level: 'R',
         HasChildren: false,
         DocumentCode: 'ICD001',
         Indicator: { Code: 'ICD001', Name: 'Rate', OID: 1 },
+=======
+        Description: 'Rate', NodeKey: 'N01', Level: 'R', HasChildren: false,
+        DocumentCode: 'ICD001', Indicator: { Code: 'ICD001', Name: 'Rate', OID: 1 }
+>>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
       };
       coreServiceMock.getSiteParameter.and.returnValue(throwError(() => new Error('network')));
       component.selectedNode.set(rateNode);
@@ -1393,11 +1422,16 @@ describe('DatavisionNavigatorComponent', () => {
 
     it('should return Anchor when node has no Indicator.Code but has Anchor', () => {
       const anchorNode: DatavisionNode = {
+<<<<<<< HEAD
         Description: 'Anchor',
         NodeKey: 'N01',
         Level: 'P',
         HasChildren: false,
         Anchor: 'ANCHOR123',
+=======
+        Description: 'Anchor', NodeKey: 'N01', Level: 'P', HasChildren: false,
+        Anchor: 'ANCHOR123'
+>>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
       };
       const result = (component as any).deriveIndCode(anchorNode);
       expect(result).toBe('ANCHOR123');
@@ -1443,11 +1477,16 @@ describe('DatavisionNavigatorComponent', () => {
       // isCMEIndicator: 'CMEXX'.substring(0,3)='CME' → true → enters buildRadarGraphUrl
       // deriveCodeType('')='' → codeType='' → falsy → notice toast before returning EMPTY
       const emptyLevelNode: DatavisionNode = {
+<<<<<<< HEAD
         Description: 'E',
         NodeKey: 'N01',
         Level: '' as any,
         HasChildren: false,
         Indicator: { Code: 'CMEXX', Name: 'E', OID: 1 },
+=======
+        Description: 'E', NodeKey: 'N01', Level: '' as any, HasChildren: false,
+        Indicator: { Code: 'CMEXX', Name: 'E', OID: 1 }
+>>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
       };
       component.selectedNode.set(emptyLevelNode);
       component.onActionClick('radar-graph');
@@ -1575,10 +1614,14 @@ describe('DatavisionNavigatorComponent', () => {
 
     it('should update nodeChildrenMap with the fetched non-root nodes', () => {
       const child: DatavisionNode = {
+<<<<<<< HEAD
         Description: 'Child A',
         NodeKey: 'N01-C01',
         Level: 'Intermediate',
         HasChildren: false,
+=======
+        Description: 'Child A', NodeKey: 'N01-C01', Level: 'Intermediate', HasChildren: false,
+>>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
       };
       // '0101' → root index 0 → mockNode (expand), then child lookup → [child] → last chunk → child
       datavisionServiceMock.findNodeByIndicatorCode.and.returnValue(of('0101'));
@@ -1593,20 +1636,28 @@ describe('DatavisionNavigatorComponent', () => {
 
     it('should preserve isHighlighted=true from existing nodes when non-root path re-fetches', () => {
       const existingHighlighted: DatavisionNode = {
+<<<<<<< HEAD
         Description: 'Child A',
         NodeKey: 'N01-C01',
         Level: 'Intermediate',
         HasChildren: false,
         isHighlighted: true,
+=======
+        Description: 'Child A', NodeKey: 'N01-C01', Level: 'Intermediate', HasChildren: false, isHighlighted: true,
+>>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
       };
       // Pre-populate map with the highlighted node
       component.nodeChildrenMap.set(new Map([[mockNode.NodeKey, [existingHighlighted]]]));
 
       const freshChild: DatavisionNode = {
+<<<<<<< HEAD
         Description: 'Child A',
         NodeKey: 'N01-C01',
         Level: 'Intermediate',
         HasChildren: false,
+=======
+        Description: 'Child A', NodeKey: 'N01-C01', Level: 'Intermediate', HasChildren: false,
+>>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
       };
       datavisionServiceMock.findNodeByIndicatorCode.and.returnValue(of('0101'));
       datavisionServiceMock.getChildNodes.and.returnValue(of([freshChild]));
@@ -1624,20 +1675,28 @@ describe('DatavisionNavigatorComponent', () => {
       // freshChild has NodeKey 'N01-C01' (different key → preservation skips it)
       // We verify freshChild.isHighlighted stays undefined/falsy before the last-chunk highlight
       const existingNode: DatavisionNode = {
+<<<<<<< HEAD
         Description: 'Other Child',
         NodeKey: 'N01-C99',
         Level: 'Intermediate',
         HasChildren: false,
         isHighlighted: false,
+=======
+        Description: 'Other Child', NodeKey: 'N01-C99', Level: 'Intermediate', HasChildren: false, isHighlighted: false,
+>>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
       };
       component.nodeChildrenMap.set(new Map([[mockNode.NodeKey, [existingNode]]]));
 
       // freshChild has a DIFFERENT NodeKey → preservation loop finds no match → no copy
       const freshChild: DatavisionNode = {
+<<<<<<< HEAD
         Description: 'Child A',
         NodeKey: 'N01-C01',
         Level: 'Intermediate',
         HasChildren: false,
+=======
+        Description: 'Child A', NodeKey: 'N01-C01', Level: 'Intermediate', HasChildren: false,
+>>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
       };
       datavisionServiceMock.findNodeByIndicatorCode.and.returnValue(of('0101'));
       datavisionServiceMock.getChildNodes.and.returnValue(of([freshChild]));
@@ -1667,6 +1726,7 @@ describe('DatavisionNavigatorComponent', () => {
       // chunk 1 (non-root, path='N01'): getChildNodes → [child] index 0 → child (NOT last → recurse)
       // chunk 2 (non-root, path='N0101'): getChildNodes → [grandchild] index 0 → grandchild (LAST → return)
       const child: DatavisionNode = {
+<<<<<<< HEAD
         Description: 'Child',
         NodeKey: 'N01-C01',
         Level: 'Intermediate',
@@ -1677,6 +1737,12 @@ describe('DatavisionNavigatorComponent', () => {
         NodeKey: 'N01-C01-I01',
         Level: 'Indicator',
         HasChildren: false,
+=======
+        Description: 'Child', NodeKey: 'N01-C01', Level: 'Intermediate', HasChildren: true,
+      };
+      const grandchild: DatavisionNode = {
+        Description: 'Grandchild', NodeKey: 'N01-C01-I01', Level: 'Indicator', HasChildren: false,
+>>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
       };
       datavisionServiceMock.findNodeByIndicatorCode.and.returnValue(of('010101'));
       // First non-root getChildNodes call returns child; second returns grandchild
@@ -1691,6 +1757,7 @@ describe('DatavisionNavigatorComponent', () => {
 
     it('should expand intermediate nodes (add to expandedNodeKeys) during recursive descent', () => {
       const child: DatavisionNode = {
+<<<<<<< HEAD
         Description: 'Child',
         NodeKey: 'N01-C01',
         Level: 'Intermediate',
@@ -1701,6 +1768,12 @@ describe('DatavisionNavigatorComponent', () => {
         NodeKey: 'N01-C01-I01',
         Level: 'Indicator',
         HasChildren: false,
+=======
+        Description: 'Child', NodeKey: 'N01-C01', Level: 'Intermediate', HasChildren: true,
+      };
+      const grandchild: DatavisionNode = {
+        Description: 'Grandchild', NodeKey: 'N01-C01-I01', Level: 'Indicator', HasChildren: false,
+>>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
       };
       datavisionServiceMock.findNodeByIndicatorCode.and.returnValue(of('010101'));
       datavisionServiceMock.getChildNodes.and.returnValues(of([child]), of([grandchild]));
@@ -1714,6 +1787,7 @@ describe('DatavisionNavigatorComponent', () => {
 
     it('should call progressCallback for each non-root chunk traversed', () => {
       const child: DatavisionNode = {
+<<<<<<< HEAD
         Description: 'Child',
         NodeKey: 'N01-C01',
         Level: 'Intermediate',
@@ -1724,6 +1798,12 @@ describe('DatavisionNavigatorComponent', () => {
         NodeKey: 'N01-C01-I01',
         Level: 'Indicator',
         HasChildren: false,
+=======
+        Description: 'Child', NodeKey: 'N01-C01', Level: 'Intermediate', HasChildren: true,
+      };
+      const grandchild: DatavisionNode = {
+        Description: 'Grandchild', NodeKey: 'N01-C01-I01', Level: 'Indicator', HasChildren: false,
+>>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
       };
       datavisionServiceMock.findNodeByIndicatorCode.and.returnValue(of('010101'));
       datavisionServiceMock.getChildNodes.and.returnValues(of([child]), of([grandchild]));
@@ -1878,11 +1958,15 @@ describe('DatavisionNavigatorComponent', () => {
 
     it('should clear highlighted nodes in nodeChildrenMap when search is cleared', () => {
       const childHighlighted: DatavisionNode = {
+<<<<<<< HEAD
         Description: 'Child',
         NodeKey: 'N01-C01',
         Level: 'Intermediate',
         HasChildren: false,
         isHighlighted: true,
+=======
+        Description: 'Child', NodeKey: 'N01-C01', Level: 'Intermediate', HasChildren: false, isHighlighted: true,
+>>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
       };
       component.nodeChildrenMap.set(new Map([[mockNode.NodeKey, [childHighlighted]]]));
 
@@ -1916,9 +2000,13 @@ describe('DatavisionNavigatorComponent', () => {
   // ─── getDataToStore — scrollPosition, searchTerm, lastSearchedTerm ────────
 
   describe('getDataToStore() — additional fields', () => {
+<<<<<<< HEAD
     beforeEach(() => {
       fixture.detectChanges();
     });
+=======
+    beforeEach(() => { fixture.detectChanges(); });
+>>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
 
     it('should include searchTerm and lastSearchedTerm in stored state', () => {
       component.searchTerm.set('my query');
@@ -1942,9 +2030,13 @@ describe('DatavisionNavigatorComponent', () => {
   // ─── deriveProfileName — P/E level with long NodeKey gets parent prefix ───
 
   describe('deriveProfileName (private)', () => {
+<<<<<<< HEAD
     beforeEach(() => {
       fixture.detectChanges();
     });
+=======
+    beforeEach(() => { fixture.detectChanges(); });
+>>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
 
     it('should prefix parent description for P-level node with NodeKey > 3 chars', () => {
       // N01 is in mockSections; N01-P01 is "child" of N01
@@ -1991,8 +2083,13 @@ describe('DatavisionNavigatorComponent', () => {
     it('should call getChildNodes for expanded nodes that have children but no cached map entry', () => {
       const storedState: DatavisionNavigatorState = {
         sections: mockSections,
+<<<<<<< HEAD
         expandedNodeKeys: [mockNode.NodeKey], // mockNode.HasChildren = true
         nodeChildrenMap: [], // no cached children → triggers loadChildNodes
+=======
+        expandedNodeKeys: [mockNode.NodeKey],   // mockNode.HasChildren = true
+        nodeChildrenMap: [],                     // no cached children → triggers loadChildNodes
+>>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
       };
       openItemsServiceMock.getItemIndexByProp.and.returnValue(1);
       sessionStorageMock.getItemAsValue.and.returnValue(storedState);
@@ -2307,10 +2404,14 @@ describe('DatavisionNavigatorComponent', () => {
       // To reach L480-481 we need the switchMap pipe itself to error
       // Achieve it by making map(groups => ...) throw: pass a null group entry
       const rateWithNullIndicator: DatavisionNode = {
+<<<<<<< HEAD
         Description: 'Rate',
         NodeKey: 'N01-C01-R01',
         Level: 'R',
         HasChildren: true,
+=======
+        Description: 'Rate', NodeKey: 'N01-C01-R01', Level: 'R', HasChildren: true,
+>>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
         Indicator: { Code: 'R1', Name: 'R1', OID: 1 },
       };
       // Cache the container's children so of(cachedChildren) is used (no catchError wrapper)
@@ -2321,7 +2422,13 @@ describe('DatavisionNavigatorComponent', () => {
       // by having datavisionService.getChildNodes return throwError (which per-rate catches)
       // and additionally spy on navigateWithIndicators to confirm it's called with []
       const navigateSpy = spyOn<any>(component, 'navigateWithIndicators').and.callThrough();
+<<<<<<< HEAD
       datavisionServiceMock.getChildNodes.and.returnValue(throwError(() => new Error('rate detail error')));
+=======
+      datavisionServiceMock.getChildNodes.and.returnValue(
+        throwError(() => new Error('rate detail error'))
+      );
+>>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
 
       component.selectedNode.set(containerNode);
       component.onActionClick('detail-profile');

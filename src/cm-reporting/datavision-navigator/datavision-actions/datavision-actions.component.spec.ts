@@ -7,7 +7,11 @@ import {
 } from 'src/cm-services/reporting/datavision-action-visibility.service';
 import { DatavisionNode } from 'src/cm-model/datavision-navigator';
 
+<<<<<<< HEAD
 describe('DatavisionActionsComponent', () => {
+=======
+fdescribe('DatavisionActionsComponent', () => {
+>>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
   let component: DatavisionActionsComponent;
   let fixture: ComponentFixture<DatavisionActionsComponent>;
   let visibilityServiceSpy: jasmine.SpyObj<DatavisionActionVisibilityService>;

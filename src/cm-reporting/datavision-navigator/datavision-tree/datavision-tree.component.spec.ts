@@ -13,7 +13,11 @@ function makeNode(overrides: Partial<DatavisionNode> = {}): DatavisionNode {
   };
 }
 
+<<<<<<< HEAD
 describe('DatavisionTreeComponent', () => {
+=======
+fdescribe('DatavisionTreeComponent', () => {
+>>>>>>> 498adac14bcbca9f17dff3791edd714aea5a91e1
   let component: DatavisionTreeComponent;
   let fixture: ComponentFixture<DatavisionTreeComponent>;
 
