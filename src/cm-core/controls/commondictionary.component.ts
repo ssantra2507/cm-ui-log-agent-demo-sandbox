@@ -523,7 +523,12 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
    * of dictionary responses for the typeahead.
    */
   protected getDictionaryAsObservable(term: string) {
-    const addlParams = this.addPayerAndContext(this.getDictionaryParameters(term, 'Both'));
+    const CODE_FIRST = new Set(['Code', 'CodeName', 'CodeOtherNosName']);
+    const NAME_FIRST = new Set(['Name', 'NameCode', 'NameCodeExternalCode']);
+    const searchBy = CODE_FIRST.has(this.searchIndices as string) ? 'Code'
+      : NAME_FIRST.has(this.searchIndices as string) ? 'Description'
+      : 'Both';
+    const addlParams = this.addPayerAndContext(this.getDictionaryParameters(term, searchBy));
     return this.dictionaryService
       .getDictionary(this.dictionaryList[this.dictionary], addlParams, false)
       .pipe(map((dict) => this.parseDictionary(dict)));

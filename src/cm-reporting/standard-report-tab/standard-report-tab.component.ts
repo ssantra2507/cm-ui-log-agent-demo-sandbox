@@ -262,6 +262,7 @@ export class StandardReportTabComponent implements OnInit {
     if (!raw?.Fields) return true;
     for (const f of raw.Fields) {
       if (!f.Mandatory) continue;
+      if ((f.FieldType as string) === 'Literal') continue;
       if (this.collectFieldValues(f).length === 0) return false;
     }
     return true;
@@ -542,9 +543,9 @@ export class StandardReportTabComponent implements OnInit {
       const RANGE_TYPES = new Set(['DateField', 'MonthField', 'TimeField', 'TextSingle']);
       const nextRowIsRange = !!nextRow && nextRow.some((f) => RANGE_TYPES.has(f.fieldType));
       const spacing = isBeginEndTitle ? 'mt-2'
-        : (literalAfterControls || rowHasSpacerAbove) ? 'mb-2'
-        : sectionHeaderAfterControls ? (nextRowIsRange ? 'mb-0' : 'mt-2 mb-0')
-        : firstCheckboxInRun ? (prevRowIsSectionHeader ? 'mb-2' : 'mt-2 mb-2')
+        : (literalAfterControls || (rowHasSpacerAbove && !isSectionHeader)) ? 'mb-2'
+        : sectionHeaderAfterControls ? (nextRowIsRange ? 'mt-1 mb-0' : 'mt-2 mb-0')
+        : firstCheckboxInRun ? (prevRowIsSectionHeader ? 'mb-1' : 'mt-2 mb-2')
         : firstAfterCheckboxRun ? 'mb-2'
         : isSectionHeader ? 'mb-0'
         : 'mb-2';
@@ -671,6 +672,12 @@ export class StandardReportTabComponent implements OnInit {
         return !Number(term.OID ?? 0) && !term.Name?.trim() && !term.Code?.trim();
       }
       return !value;
+    }
+    if (fieldType === 'TextMultiple') {
+      if (Array.isArray(value)) {
+        return value.filter((v: unknown) => typeof v === 'string' && v.trim()).length === 0;
+      }
+      return true;
     }
     return false;
   }
@@ -1077,16 +1084,19 @@ export class StandardReportTabComponent implements OnInit {
 
     // Pre-process: fix TextSingle fields whose label embeds a section title, e.g. "Procedure: From Code:"
     // The API should emit a separate Literal but doesn't. Split into a Literal + plain-labeled TextSingle.
+    // Pattern 1: "Title: From Something:" — colon-separated prefix
     const INLINE_SECTION_RE = /^(.+?):\s*(from\b.*|to\b.*|begin\b.*|end\b.*|start\b.*)/i;
+    // Pattern 2: "Title From:" or "Title To:" — label ends with the keyword (no colon before keyword)
+    const TRAILING_FROM_TO_RE = /^(.+?)\s+(from|to):?\s*$/i;
     const normalized: SubReportField[] = [];
     for (let i = 0; i < fields.length; i++) {
       const field = fields[i];
       if (field.fieldType === 'TextSingle') {
-        const match = field.label?.trim().match(INLINE_SECTION_RE);
+        const trimmedLabel = field.label?.trim() ?? '';
+        const match = trimmedLabel.match(INLINE_SECTION_RE) ?? trimmedLabel.match(TRAILING_FROM_TO_RE);
         if (match) {
-          const title = match[1].trim() + ':';
-          const fieldLabel = match[2].trim();
-          // Inject a Literal section header only when prev field is NOT already that same literal
+          const title = match[1].replace(/:$/, '').trim() + ':';
+          const fieldLabel = (match[2].endsWith(':') ? match[2] : match[2] + ':').trim();
           const prevNorm = normalized[normalized.length - 1];
           const prevIsThisTitle = prevNorm?.fieldType === 'Literal' && prevNorm.label?.trim() === title;
           if (!prevIsThisTitle) {
