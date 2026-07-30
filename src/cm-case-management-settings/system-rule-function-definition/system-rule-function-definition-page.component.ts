@@ -62,7 +62,7 @@ export class SystemRuleFunctionDefinitionPageComponent
     this.getOrInitializePill({
       Name: this.title,
       Description: this.title,
-      Route: routeParams.join(''),
+      Route: routeParams.join('/'),
       componentKey: pillKey,
     });
 

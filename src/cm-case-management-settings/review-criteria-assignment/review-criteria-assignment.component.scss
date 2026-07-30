@@ -83,6 +83,10 @@
 .rca-toggle-cell {
   min-width: 8rem;
   white-space: nowrap;
+
+  ::ng-deep sympl-toggle .sympl-toggle-text {
+    display: none;
+  }
 }
 
 .rca-toggle-label {

@@ -7,3 +7,15 @@
 .grid-row-selected {
   background-color: var(--sympl-color-surface-selected, #e8f0fe);
 }
+
+.col-rules {
+  width: 5.5rem;
+  min-width: 5.5rem;
+  max-width: 5.5rem;
+}
+
+.col-actions {
+  width: 3rem;
+  min-width: 3rem;
+  max-width: 3rem;
+}

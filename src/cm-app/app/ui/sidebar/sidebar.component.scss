@@ -342,6 +342,12 @@
   }
 }
 
+.rule-active-cell {
+  ::ng-deep sympl-toggle .sympl-toggle-text {
+    display: none;
+  }
+}
+
 .assignment-rules-template-section {
   height: 100%;
   overflow: hidden;

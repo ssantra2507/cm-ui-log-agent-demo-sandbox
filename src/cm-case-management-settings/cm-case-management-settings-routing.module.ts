@@ -43,10 +43,5 @@ export const hcmCaseManagementSettingsRoutes: Routes = [
       ),
     canDeactivate: [CanDeactivateGuard],
   },
-  {
-    path: ':FunctionCode',
-    loadComponent: () => import('./hcm-maintenance/hcm-maintenance.component').then((m) => m.HcmMaintenanceComponent),
-    canDeactivate: [CanDeactivateGuard],
-  },
   { path: '**', redirectTo: '/home', pathMatch: 'full' },
 ];

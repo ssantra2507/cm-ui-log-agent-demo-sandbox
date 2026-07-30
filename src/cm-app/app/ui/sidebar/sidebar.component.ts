@@ -753,6 +753,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   closeReassignedReviews() {
+    const popOutElem = this.document.body?.querySelector('.side-bar-popout');
+    if (popOutElem) {
+      this.renderer?.removeClass(popOutElem, 'side-bar-popout');
+      this.sidebarState = false;
+    }
     this.sidebarCommentStatus.setReassignedReviewsSidebarStatus(false);
   }
 
@@ -881,6 +886,20 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     });
   }
 
+  onRuleActiveChanged(index: number, value: unknown): void {
+    const group = this.rulesFormArray.at(index) as FormGroup;
+    let parsed: boolean;
+    if (typeof value === 'boolean') {
+      parsed = value;
+    } else if (value != null && typeof value === 'object' && 'detail' in value) {
+      parsed = !!(value as { detail: unknown }).detail;
+    } else {
+      parsed = !!value;
+    }
+    group.get('Active')?.setValue(parsed);
+    this.onRuleFieldChange(index);
+  }
+
   onRuleFieldChange(index: number): void {
     const group = this.rulesFormArray.at(index) as FormGroup;
     const raw = group.getRawValue();
@@ -921,6 +940,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   closeAssignmentRules() {
+    const popOutElem = this.document.body?.querySelector('.side-bar-popout');
+    if (popOutElem) {
+      this.renderer?.removeClass(popOutElem, 'side-bar-popout');
+      this.sidebarState = false;
+    }
     this.sidebarCommentStatus.setAssignmentRulesSidebarStatus(false);
   }
 
