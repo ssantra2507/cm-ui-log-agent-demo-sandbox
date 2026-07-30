@@ -508,14 +508,14 @@ describe('IndicatorLandingComponent', () => {
 
   it('should set activeTab to ProfileTab when functionCode is RIND and profiles access exists, even when graph access exists', () => {
     component['functionCode'] = 'RIND' as any;
-    component['tabAccess'] = { graphs: true, profiles: true, manualEntry: false };
+    component['tabAccess'] = { graphs: true, profiles: true, manualEntry: false, reportDataTransfer: false, isScheduleButtonHidden: false };
     component.setActiveTab();
     expect(component.activeTab).toBe('ProfileTab');
   });
 
   it('should fall through to GraphTab when functionCode is RIND but profiles access is denied', () => {
     component['functionCode'] = 'RIND' as any;
-    component['tabAccess'] = { graphs: true, profiles: false, manualEntry: false };
+    component['tabAccess'] = { graphs: true, profiles: false, manualEntry: false, reportDataTransfer: false, isScheduleButtonHidden: false };
     component.setActiveTab();
     expect(component.activeTab).toBe('GraphTab');
   });
@@ -523,7 +523,7 @@ describe('IndicatorLandingComponent', () => {
   it('should switch to GraphTab when paramMap emits GIND while on ProfileTab', () => {
     component.activeTab = 'ProfileTab';
     component['functionCode'] = 'RIND' as any;
-    component['tabAccess'] = { graphs: true, profiles: true, manualEntry: false };
+    component['tabAccess'] = { graphs: true, profiles: true, manualEntry: false, reportDataTransfer: false, isScheduleButtonHidden: false };
 
     paramMapSubject.next({ get: () => 'GIND' });
 
@@ -534,7 +534,7 @@ describe('IndicatorLandingComponent', () => {
   it('should switch to ProfileTab when paramMap emits RIND while on GraphTab', () => {
     component.activeTab = 'GraphTab';
     component['functionCode'] = 'GIND' as any;
-    component['tabAccess'] = { graphs: true, profiles: true, manualEntry: false };
+    component['tabAccess'] = { graphs: true, profiles: true, manualEntry: false, reportDataTransfer: false, isScheduleButtonHidden: false };
 
     paramMapSubject.next({ get: () => 'RIND' });
 
