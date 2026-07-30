@@ -41,53 +41,8 @@ export class EmergencyRoomGeneralComponent extends MidasTabComponent<EmergencyRo
     super(modalService);
   }
 
-  /** Start Time is only editable once Start Date has a value — a time on its own is meaningless
-   * (calculateElapsedTime() in the parent returns 0:00 without both). */
-  get isStartTimeReadonly(): boolean {
-    return this.isInquiry || !this.theForm.get('StartDate')?.value;
-  }
-
-  /** End Date is only editable once Start Date has a value: an encounter cannot end before it starts. */
-  get isEndDateReadonly(): boolean {
-    return this.isInquiry || !this.theForm.get('StartDate')?.value;
-  }
-
-  /** End Time is only editable once End Date is itself active AND has a value. End Date being
-   * active depends on Start Date, so Start Date is checked too — otherwise clearing Start Date
-   * would leave End Time editable against a greyed-out End Date. */
-  get isEndTimeReadonly(): boolean {
-    return this.isEndDateReadonly || !this.theForm.get('EndDate')?.value;
-  }
-
-  /** Start Date changed. Emptying it also deactivates Start Time, End Date and End Time, so their
-   * values are cleared — a readonly control hides its clear ("x") button, so a value left behind
-   * could not be edited or removed by the user yet would still be saved. */
-  onStartDateChanged(): void {
-    if (!this.theForm.get('StartDate')?.value) {
-      this.clearControls('StartTime', 'EndDate', 'EndTime');
-    }
-    this.onDateTimeChanged();
-  }
-
-  /** End Date changed. Emptying it deactivates End Time, so its value is cleared for the same
-   * reason as in onStartDateChanged(). */
-  onEndDateChanged(): void {
-    if (!this.theForm.get('EndDate')?.value) {
-      this.clearControls('EndTime');
-    }
-    this.onDateTimeChanged();
-  }
-
   /** Emits the dateTimeChanged event so the parent recomputes Elapsed Time. */
   onDateTimeChanged(): void {
     this.dateTimeChanged.emit();
-  }
-
-  /** Blanks the named controls. No-op in inquiry mode, where nothing is editable to begin with. */
-  private clearControls(...names: string[]): void {
-    if (this.isInquiry) {
-      return;
-    }
-    names.forEach((name) => this.theForm.get(name)?.setValue(null));
   }
 }

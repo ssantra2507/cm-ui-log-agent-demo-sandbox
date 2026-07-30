@@ -178,6 +178,28 @@ export class DictionaryMultRComponent
     };
   }
 
+  /** composeDisplayValue builds the text shown in the input by joining the displayFields of a
+   * dictionary term.  Some dictionaries (eq. ICD9Diagnoses) already prefix the Code onto the Name,
+   * so joining ['Code', 'Name'] would repeat it - the duplicated leading word is dropped.  This is
+   * the same rule the single cm-dictionary control applies in its composeValue().
+   * @param source is the dictionary term the display value is composed from
+   * @return the composed display string
+   */
+  private composeDisplayValue(source): string {
+    let composed = this.displayFields.map((eachField) => source?.[eachField] as string).join(' ');
+    if (composed === ' ') {
+      composed = '';
+    }
+    const words = composed.split(' ');
+    if (words[0] && words[1] && words[0] === words[1]) {
+      composed = words.slice(1).join(' ');
+      if (composed === ' ') {
+        composed = '';
+      }
+    }
+    return composed;
+  }
+
   /** ngOnChanges method handles change events.
    * @param changes is an object which represents an array of property strings eq. {[property:'someproperty']}
    */
@@ -277,12 +299,7 @@ export class DictionaryMultRComponent
           }
         }
         // Concat displayFields into a single string to display in form field.
-        let concatValue = this.displayFields
-          .map((eachField) => this.fa.value[i][this.dictKeyValue][eachField] as string)
-          .join(' ');
-        if (concatValue === ' ') {
-          concatValue = '';
-        }
+        const concatValue = this.composeDisplayValue(this.fa.value[i][this.dictKeyValue]);
         if (this.displayBoth) {
           this.fa.controls[i].get(this.dictDisplayValue).setValue(concatValue);
         } else {
@@ -344,10 +361,7 @@ export class DictionaryMultRComponent
     if (control) {
       control.get(this.dictKeyValue).setValue(event.item);
       // Concatenate displayFields values into a single string.
-      let composedValue = this.displayFields.map((field) => event.item[field] as string).join(' ');
-      if (composedValue === ' ') {
-        composedValue = '';
-      }
+      const composedValue = this.composeDisplayValue(event.item);
       if (this.displayBoth) {
         control.get(this.dictDisplayValue).setValue(composedValue);
       } else {
@@ -366,12 +380,7 @@ export class DictionaryMultRComponent
    */
   public onBlur(item): void {
     // Concat displayFields into a single string to display in form field.
-    let concatValue = this.displayFields
-      .map((eachField) => item.value[this.dictKeyValue][eachField] as string)
-      .join(' ');
-    if (concatValue === ' ') {
-      concatValue = '';
-    }
+    const concatValue = this.composeDisplayValue(item.value[this.dictKeyValue]);
     if (item.value[this.dictKeyValue] === '') {
       // There are no matches
       if (this.searching) {
@@ -652,12 +661,7 @@ export class DictionaryMultRComponent
 
       if (this.bsModalRef.content.selectedData.length === 1) {
         if (item) {
-          let composedValue = this.displayFields
-            .map((field) => this.bsModalRef.content.selectedData[0][field] as string)
-            .join(' ');
-          if (composedValue === ' ') {
-            composedValue = '';
-          }
+          const composedValue = this.composeDisplayValue(this.bsModalRef.content.selectedData[0]);
           item.get(this.dictKeyValue).setValue(this.bsModalRef.content.selectedData[0]);
           item.value[this.dictDisplayValue] = this.displayBoth
             ? composedValue
@@ -669,12 +673,7 @@ export class DictionaryMultRComponent
       } else if (this.bsModalRef.content.selectedData.length > 1) {
         for (let i = 0; i < this.bsModalRef.content.selectedData.length; i++) {
           // Using spread operator to make sure we create a copy of the template
-          let composedValue = this.displayFields
-            .map((field) => this.bsModalRef.content.selectedData[i][field] as string)
-            .join(' ');
-          if (composedValue === ' ') {
-            composedValue = '';
-          }
+          const composedValue = this.composeDisplayValue(this.bsModalRef.content.selectedData[i]);
           this.fa.insert(index + i, this.fb.group({ ...this.templateItem }));
           this.fa.controls[index + i].get(this.dictKeyValue).setValue(this.bsModalRef.content.selectedData[i]);
           this.fa.controls[index + i].value[this.dictDisplayValue] = this.displayBoth

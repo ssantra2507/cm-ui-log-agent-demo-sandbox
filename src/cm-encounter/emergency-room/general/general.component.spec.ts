@@ -112,118 +112,47 @@ describe('EmergencyRoomGeneralComponent', () => {
     });
   });
 
-  /** Date/time activation cascade: Start Time and End Date stay inactive until Start Date has a
-   * value, and End Time stays inactive until End Date is itself active AND has a value. */
-  describe('DATE/TIME ACTIVATION CASCADE', () => {
-    describe('with no Start Date', () => {
-      // Nothing downstream of Start Date is reachable while Start Date is empty.
-      it('should make Start Time, End Date and End Time readonly', () => {
-        expect(component.isStartTimeReadonly).toBeTrue();
-        expect(component.isEndDateReadonly).toBeTrue();
-        expect(component.isEndTimeReadonly).toBeTrue();
+  /** The date/time fields carry no activation rules: each one is independently editable and a
+   * value entered in one is never cleared by an edit to another. Only inquiry mode makes them
+   * read-only, exactly as it does for every other field on the tab. */
+  describe('DATE/TIME FIELD INDEPENDENCE', () => {
+    beforeEach(() => {
+      component.theForm.patchValue({
+        StartDate: '01/15/2026',
+        StartTime: '08:00 AM',
+        EndDate: '01/16/2026',
+        EndTime: '10:30 AM',
       });
     });
 
-    describe('with a Start Date', () => {
-      beforeEach(() => {
-        component.theForm.get('StartDate').setValue('01/15/2026');
-      });
+    // Emptying Start Date must not disturb any other date/time value.
+    it('should keep the other date/time values when Start Date is emptied', () => {
+      component.theForm.get('StartDate').setValue('');
+      component.onDateTimeChanged();
 
-      // Start Date unlocks exactly its two direct dependants.
-      it('should activate Start Time and End Date', () => {
-        expect(component.isStartTimeReadonly).toBeFalse();
-        expect(component.isEndDateReadonly).toBeFalse();
-      });
-
-      // End Time needs End Date to hold a value, not merely to be active.
-      it('should keep End Time readonly while End Date is empty', () => {
-        expect(component.isEndTimeReadonly).toBeTrue();
-      });
-
-      // Both conditions met: End Date is active and populated.
-      it('should activate End Time once End Date has a value', () => {
-        component.theForm.get('EndDate').setValue('01/16/2026');
-        expect(component.isEndTimeReadonly).toBeFalse();
-      });
+      expect(component.theForm.get('StartTime').value).toBe('08:00 AM');
+      expect(component.theForm.get('EndDate').value).toBe('01/16/2026');
+      expect(component.theForm.get('EndTime').value).toBe('10:30 AM');
     });
 
-    describe('in inquiry mode', () => {
-      // Inquiry mode overrides the cascade: everything is readonly even when fully populated.
-      it('should keep every date/time control readonly', () => {
-        component.isInquiry = true;
-        component.theForm.get('StartDate').setValue('01/15/2026');
-        component.theForm.get('EndDate').setValue('01/16/2026');
+    // Emptying End Date must not disturb any other date/time value either.
+    it('should keep the other date/time values when End Date is emptied', () => {
+      component.theForm.get('EndDate').setValue('');
+      component.onDateTimeChanged();
 
-        expect(component.isStartTimeReadonly).toBeTrue();
-        expect(component.isEndDateReadonly).toBeTrue();
-        expect(component.isEndTimeReadonly).toBeTrue();
-      });
+      expect(component.theForm.get('StartDate').value).toBe('01/15/2026');
+      expect(component.theForm.get('StartTime').value).toBe('08:00 AM');
+      expect(component.theForm.get('EndTime').value).toBe('10:30 AM');
     });
 
-    /** A control that becomes readonly hides its clear ("x") button, so a value left behind in a
-     * deactivated field could not be edited or removed by the user yet would still be saved.
-     * Clearing Start Date must therefore cascade downstream. */
-    describe('clearing a date clears the fields it deactivates', () => {
-      beforeEach(() => {
-        component.theForm.patchValue({
-          StartDate: '01/15/2026',
-          StartTime: '08:00 AM',
-          EndDate: '01/16/2026',
-          EndTime: '10:30 AM',
-        });
-      });
+    // A time can stand on its own — entering one with no date at all is allowed.
+    it('should allow a time to be entered with no dates present', () => {
+      component.theForm.patchValue({ StartDate: '', EndDate: '' });
+      component.theForm.get('StartTime').setValue('09:15 AM');
+      component.theForm.get('EndTime').setValue('11:45 AM');
 
-      // Emptying Start Date deactivates all three downstream fields, so all three are blanked.
-      it('should clear Start Time, End Date and End Time when Start Date is emptied', () => {
-        component.theForm.get('StartDate').setValue('');
-        component.onStartDateChanged();
-
-        expect(component.theForm.get('StartTime').value).toBe('');
-        expect(component.theForm.get('EndDate').value).toBe('');
-        expect(component.theForm.get('EndTime').value).toBe('');
-      });
-
-      // Emptying End Date deactivates only End Time; the start fields are untouched.
-      it('should clear only End Time when End Date is emptied', () => {
-        component.theForm.get('EndDate').setValue('');
-        component.onEndDateChanged();
-
-        expect(component.theForm.get('EndTime').value).toBe('');
-        expect(component.theForm.get('StartDate').value).toBe('01/15/2026');
-        expect(component.theForm.get('StartTime').value).toBe('08:00 AM');
-      });
-
-      // A date that still has a value deactivates nothing, so no downstream value is lost.
-      it('should not clear any field when Start Date still has a value', () => {
-        component.theForm.get('StartDate').setValue('01/14/2026');
-        component.onStartDateChanged();
-
-        expect(component.theForm.get('StartTime').value).toBe('08:00 AM');
-        expect(component.theForm.get('EndDate').value).toBe('01/16/2026');
-        expect(component.theForm.get('EndTime').value).toBe('10:30 AM');
-      });
-
-      // Inquiry mode is read-only: it must never mutate loaded data.
-      it('should not clear any field in inquiry mode', () => {
-        component.isInquiry = true;
-        component.theForm.get('StartDate').setValue('');
-        component.onStartDateChanged();
-
-        expect(component.theForm.get('StartTime').value).toBe('08:00 AM');
-        expect(component.theForm.get('EndDate').value).toBe('01/16/2026');
-        expect(component.theForm.get('EndTime').value).toBe('10:30 AM');
-      });
-
-      // The parent must still be told to recompute Elapsed Time after a cascade clear.
-      it('should emit dateTimeChanged after cascading', () => {
-        const emitSpy = spyOn(component.dateTimeChanged, 'emit');
-
-        component.theForm.get('StartDate').setValue('');
-        component.onStartDateChanged();
-        component.onEndDateChanged();
-
-        expect(emitSpy).toHaveBeenCalledTimes(2);
-      });
+      expect(component.theForm.get('StartTime').value).toBe('09:15 AM');
+      expect(component.theForm.get('EndTime').value).toBe('11:45 AM');
     });
   });
 
@@ -444,36 +373,39 @@ describe('EmergencyRoomGeneralComponent', () => {
       });
     });
 
-    /** The cascade getters must actually be bound in the template, not just correct in the class.
-     * cm-* controls mirror [readonly] onto the host as an attribute. */
-    describe('date/time activation cascade bindings', () => {
+    /** Start Time, End Date and End Time are always editable — no field's state depends on
+     * another's value. cm-* controls mirror [readonly] onto the host as an attribute. */
+    describe('date/time fields are always editable', () => {
+      const DATE_TIME_CONTROLS = ['StartDate', 'StartTime', 'EndDate', 'EndTime'];
+
       /** Reads the readonly state the template pushed onto a control's host element. */
       const isHostReadonly = (name: string): boolean =>
         vFixture.nativeElement.querySelector(`[formcontrolname="${name}"]`).getAttribute('readonly') === 'true';
 
-      // Empty Start Date: the whole downstream chain renders readonly.
-      it('should render Start Time, End Date and End Time readonly with no Start Date', () => {
-        expect(isHostReadonly('StartTime')).toBeTrue();
-        expect(isHostReadonly('EndDate')).toBeTrue();
-        expect(isHostReadonly('EndTime')).toBeTrue();
+      // Nothing is populated, yet every field still renders editable.
+      it('should render every date/time control editable on an empty form', () => {
+        DATE_TIME_CONTROLS.forEach((name) => expect(isHostReadonly(name)).toBeFalse());
       });
 
-      // Populating Start Date activates Start Time and End Date but not yet End Time.
-      it('should render Start Time and End Date active once Start Date has a value', () => {
+      // Populating Start Date changes nothing: the others were already editable.
+      it('should keep every date/time control editable once Start Date has a value', () => {
         vComponent.theForm.get('StartDate').setValue('01/15/2026');
         vFixture.detectChanges();
 
-        expect(isHostReadonly('StartTime')).toBeFalse();
-        expect(isHostReadonly('EndDate')).toBeFalse();
-        expect(isHostReadonly('EndTime')).toBeTrue();
+        DATE_TIME_CONTROLS.forEach((name) => expect(isHostReadonly(name)).toBeFalse());
       });
 
-      // End Time activates only when both dates are populated.
-      it('should render End Time active once End Date has a value', () => {
-        vComponent.theForm.patchValue({ StartDate: '01/15/2026', EndDate: '01/16/2026' });
+      // End Time does not wait on End Date.
+      it('should render End Time editable with no End Date', () => {
+        expect(isHostReadonly('EndTime')).toBeFalse();
+      });
+
+      // Inquiry mode is the only thing that makes them read-only.
+      it('should render every date/time control readonly in inquiry mode', () => {
+        vComponent.isInquiry = true;
         vFixture.detectChanges();
 
-        expect(isHostReadonly('EndTime')).toBeFalse();
+        DATE_TIME_CONTROLS.forEach((name) => expect(isHostReadonly(name)).toBeTrue());
       });
     });
 

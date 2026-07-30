@@ -1,5 +1,11 @@
 @import 'src/cm-app/commonmixins.scss';
 
+// The tab body owns its own gutters (the parent no longer wraps the tab content in a
+// padded, fixed-height div), matching the Observation tab components.
+.tabform {
+  padding: 0.5rem 1rem;
+}
+
 // Required-fields legend at the top of the tab body.
 .form-legend {
   display: flex;

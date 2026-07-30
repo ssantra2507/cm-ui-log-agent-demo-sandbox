@@ -1,7 +1,15 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 
-<!-- Outer wrapper with position-relative establishes positioning context for the absolutely-positioned footer -->
-<div class="position-relative">
+<!-- Outer form owns the module FormGroup. position-relative establishes the positioning context for the
+     absolutely-positioned footer; ipad-form-mb adds the bottom clearance the fixed iPad button bar needs. -->
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb position-relative"
+>
   <!-- Inner wrapper fills the available viewport height so the form reaches the fixed bottom button bar
        (the button bar is position:absolute at the bottom; without this the body sizes to content
        and leaves a gap). Padding wrapper carries the side/top padding. -->
@@ -28,20 +36,15 @@
               (selectTab)="onTabSelect($event)"
               [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
             >
-              <div
-                class="container-fluid over-flow-x-auto pt-3"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
-                @if (theData) {
-                <cm-emergency-room-general
-                  [theForm]="theForm.get('GeneralTab')"
-                  [isInquiry]="isInquiryMode"
-                  [submittedInvalid]="submittedInvalid"
-                  [functionCode]="functionCode"
-                  (dateTimeChanged)="recomputeElapsedTime()"
-                ></cm-emergency-room-general>
-                }
-              </div>
+              @if (theData) {
+              <cm-emergency-room-general
+                [theForm]="theForm.get('GeneralTab')"
+                [isInquiry]="isInquiryMode"
+                [submittedInvalid]="submittedInvalid"
+                [functionCode]="functionCode"
+                (dateTimeChanged)="recomputeElapsedTime()"
+              ></cm-emergency-room-general>
+              }
             </tab>
 
             <tab
@@ -50,19 +53,14 @@
               (selectTab)="onTabSelect($event)"
               [customClass]="isTabValid('DischargeDiagnoses') ? 'midastab' : 'midastab-invalid'"
             >
-              <div
-                class="container-fluid over-flow-x-auto pt-3"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
-                @if (theData) {
-                <cm-emergency-room-diagnosis
-                  [theForm]="theForm.get('DischargeDiagnosesTab')"
-                  [multiSelect]="multiSelectData.DischargeDiagnosis"
-                  [isInquiry]="isInquiryMode"
-                  [submittedInvalid]="submittedInvalid"
-                ></cm-emergency-room-diagnosis>
-                }
-              </div>
+              @if (theData) {
+              <cm-emergency-room-diagnosis
+                [theForm]="theForm.get('DischargeDiagnosesTab')"
+                [multiSelect]="multiSelectData.DischargeDiagnosis"
+                [isInquiry]="isInquiryMode"
+                [submittedInvalid]="submittedInvalid"
+              ></cm-emergency-room-diagnosis>
+              }
             </tab>
 
             <tab
@@ -71,29 +69,24 @@
               (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
               [customClass]="!isTabValid('UserFields') || isInvalidUF ? 'midastab-invalid' : 'midastab'"
             >
-              <div
-                class="container-fluid userfields-tab-overflow over-flow-x-auto pt-3"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
-                @if (loadedUserFields && extScreenData && extScreenData.RootField) {
-                <cm-tab-user-fields
-                  [formRawData]="extScreenData"
-                  [isInquiry]="isInquiryMode"
-                  [deferRenderUntilSelected]="true"
-                  [tabIsSelected]="activeTabHeading === 'User Fields'"
-                ></cm-tab-user-fields>
-                }
-              </div>
+              @if (loadedUserFields && extScreenData && extScreenData.RootField) {
+              <cm-tab-user-fields
+                [formRawData]="extScreenData"
+                [isInquiry]="isInquiryMode"
+                [deferRenderUntilSelected]="true"
+                [tabIsSelected]="activeTabHeading === 'User Fields'"
+              ></cm-tab-user-fields>
+              }
             </tab>
           </tabset>
         </div>
       </div>
     </div>
-
-    <cm-app-footer
-      (saveCallback)="saveForm($event)"
-      (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
-      [isInquiry]="isInquiryMode"
-    ></cm-app-footer>
   </div>
-</div>
+
+  <cm-app-footer
+    (saveCallback)="saveForm($event)"
+    (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
+    [isInquiry]="isInquiryMode"
+  ></cm-app-footer>
+</form>

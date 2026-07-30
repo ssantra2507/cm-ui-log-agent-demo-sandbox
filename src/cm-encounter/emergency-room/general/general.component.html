@@ -19,7 +19,7 @@
               [readonly]="isInquiry"
               [cmclass]="hasError(theForm.get('StartDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
               [currentDateError]="validationError(theForm.get('StartDate'), 'Start Date')"
-              (changed)="onStartDateChanged()"
+              (changed)="onDateTimeChanged()"
             ></cm-date>
           </div>
           @if (isInvalid('StartDate')) {
@@ -31,7 +31,7 @@
           <div class="form-icon-wrapper">
             <cm-time
               formControlName="StartTime"
-              [readonly]="isStartTimeReadonly"
+              [readonly]="isInquiry"
               [cmclass]="hasError(theForm.get('StartTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
               (changed)="onDateTimeChanged()"
             ></cm-time>
@@ -45,10 +45,10 @@
           <div class="form-icon-wrapper">
             <cm-date
               formControlName="EndDate"
-              [readonly]="isEndDateReadonly"
+              [readonly]="isInquiry"
               [cmclass]="hasError(theForm.get('EndDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
               [currentDateError]="validationError(theForm.get('EndDate'), 'End Date')"
-              (changed)="onEndDateChanged()"
+              (changed)="onDateTimeChanged()"
             ></cm-date>
           </div>
           @if (isInvalid('EndDate')) {
@@ -60,7 +60,7 @@
           <div class="form-icon-wrapper">
             <cm-time
               formControlName="EndTime"
-              [readonly]="isEndTimeReadonly"
+              [readonly]="isInquiry"
               [cmclass]="hasError(theForm.get('EndTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
               (changed)="onDateTimeChanged()"
             ></cm-time>

@@ -681,6 +681,34 @@ describe('DictionaryMultRComponent', () => {
     });
   });
 
+  describe('composeDisplayValue - repeated code dedup', () => {
+    // Dictionaries such as ICD9Diagnoses already prefix the Code onto the Name, so joining
+    // ['Code', 'Name'] would show the code twice (eq. '495.7 495.7 "VENTILATION" PNEUMONIT').
+    it('should drop the duplicated leading word on load', () => {
+      component.displayBoth = true;
+      component.displayFields = ['Code', 'Name'];
+      component.parentArray = [{ Parameter: { OID: 65, Code: '495.7', Name: '495.7 "VENTILATION" PNEUMONIT' } }];
+      component.buildControl();
+      expect(component.fa.controls[0].get('ParameterName').value).toEqual('495.7 "VENTILATION" PNEUMONIT');
+    });
+
+    it('should keep both fields when the code is not repeated in the name', () => {
+      component.displayBoth = true;
+      component.displayFields = ['Code', 'Name'];
+      component.parentArray = [{ Parameter: { OID: 65, Code: '60', Name: 'Floor Wet' } }];
+      component.buildControl();
+      expect(component.fa.controls[0].get('ParameterName').value).toEqual('60 Floor Wet');
+    });
+
+    it('should drop the duplicated leading word on typeahead select', () => {
+      component.displayBoth = true;
+      component.displayFields = ['Code', 'Name'];
+      const item = component.fa.controls[0];
+      component.onSelect({ item: { OID: 40, Code: 'G91.2', Name: 'G91.2 normal pressure hydrocephalus' } as any }, item);
+      expect(item.get('ParameterName').value).toEqual('G91.2 normal pressure hydrocephalus');
+    });
+  });
+
   describe('buildControl - empty concatValue', () => {
     it('should set empty string when concat value is a single space', () => {
       component.displayFields = ['Name'];
