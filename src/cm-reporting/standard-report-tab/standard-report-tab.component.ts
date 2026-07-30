@@ -539,11 +539,11 @@ export class StandardReportTabComponent implements OnInit {
       const firstCheckboxInRun = isCheckboxRow && !prevRowIsCheckbox;
       const firstAfterCheckboxRun = !isCheckboxRow && !isLiteralRow && prevRowIsCheckbox;
       const prevRowIsSectionHeader = !!prevRow && prevRow.every((f) => f.fieldType === 'Literal') && !prevRow[0]?.isBeginEndTitle;
-      const DATE_RANGE_TYPES = new Set(['DateField', 'MonthField', 'TimeField', 'TextSingle']);
-      const nextRowIsDateRange = !!nextRow && nextRow.some((f) => DATE_RANGE_TYPES.has(f.fieldType));
+      const RANGE_TYPES = new Set(['DateField', 'MonthField', 'TimeField', 'TextSingle']);
+      const nextRowIsRange = !!nextRow && nextRow.some((f) => RANGE_TYPES.has(f.fieldType));
       const spacing = isBeginEndTitle ? 'mt-2'
         : (literalAfterControls || rowHasSpacerAbove) ? 'mb-2'
-        : sectionHeaderAfterControls ? 'mt-1 mb-0'
+        : sectionHeaderAfterControls ? (nextRowIsRange ? 'mb-0' : 'mt-2 mb-0')
         : firstCheckboxInRun ? (prevRowIsSectionHeader ? 'mb-2' : 'mt-2 mb-2')
         : firstAfterCheckboxRun ? 'mb-2'
         : isSectionHeader ? 'mb-0'
