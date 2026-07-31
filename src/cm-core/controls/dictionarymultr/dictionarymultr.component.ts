@@ -627,6 +627,8 @@ export class DictionaryMultRComponent
     const filter = this.filter && this.filterParameter ? this.filter : null;
     const filterParameter = this.filter && this.filterParameter ? this.filterParameter : null;
 
+    const CODE_FIRST_INDICES = new Set(['Code', 'CodeName', 'CodeOtherNosName']);
+    const initialSearchBy = CODE_FIRST_INDICES.has(this.searchIndices as string) ? 'Code' : 'Description';
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
       {
         dictionary: this.dictionaryList[this.dictionary],
@@ -635,6 +637,7 @@ export class DictionaryMultRComponent
         selectionMode: index === this.fa.length - 1 ? 'multiple' : 'single',
         ignoreList: this.generateIgnoreList(this.fa, index),
         searchSelectors: ['Code', 'Description'],
+        dictSearchBy: initialSearchBy,
         addlParams: this.addPayerAndContext({}),
         fieldLabelText: this.fieldLabelText,
         filter,

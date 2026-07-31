@@ -21,7 +21,7 @@
         >
         </sympl-dropdown>
         @if (compileAttempted() && !selectedReport()) {
-          <div class="invalid-feedback d-block">Choose a report is required</div>
+          <div class="invalid-feedback d-block">Required</div>
         }
       }
     </div>
@@ -48,7 +48,7 @@
         >
         </sympl-dropdown>
         @if (compileAttempted() && !selectedSubReport()) {
-          <div class="invalid-feedback d-block">Select a sub report is required</div>
+          <div class="invalid-feedback d-block">Required</div>
         }
       </div>
     </div>
@@ -61,6 +61,7 @@
     </div>
     <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
     <formly-form
+      class="selection-criteria-form"
       [form]="criteriaForm"
       [fields]="selectionCriteriaFields()"
       [model]="criteriaModel">
@@ -86,7 +87,7 @@
         >
         </sympl-dropdown>
         @if (compileAttempted() && !criteriaForm.get('output')?.value) {
-          <div class="invalid-feedback d-block">Output is required</div>
+          <div class="invalid-feedback d-block">Required</div>
         }
       </div>
     </div>

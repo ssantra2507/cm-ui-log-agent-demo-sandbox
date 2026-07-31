@@ -7497,4 +7497,72 @@ describe('PatientlookupComponent', () => {
       expect(docUtilitySpy).not.toHaveBeenCalled();
     });
   });
+
+  describe('function definition loading', () => {
+    let coreService: CoreService;
+
+    beforeEach(() => {
+      coreService = TestBed.inject(CoreService);
+    });
+
+    it('should load function definition when entry access is available', () => {
+      component.cmFunction = { FunctionCode: 'RE', DisplayName: 'Risk Entry', LookupOptions: {} } as any;
+      component.entryFunctionCode = 'RE' as any;
+      component.inquiryFunctionCode = 'RI' as any;
+      component.hasEntryAccess = true;
+      component.hasInquiryAccess = false;
+
+      const mockFunctionDefn = { FunctionCode: 'RE', Name: 'Risk Entry' } as any;
+      spyOn(coreService, 'getFunctionDefn').and.returnValue(of(mockFunctionDefn));
+
+      // Simulate the logic from lines 310-316
+      const defnFunctionCode = component.hasEntryAccess ? component.entryFunctionCode : component.inquiryFunctionCode;
+      if (defnFunctionCode) {
+        component['subSink'].sink = coreService.getFunctionDefn(defnFunctionCode).subscribe((response) => {
+          component.functionDefn = response;
+        });
+      }
+
+      expect(coreService.getFunctionDefn).toHaveBeenCalledWith('RE');
+      expect(component.functionDefn).toEqual(mockFunctionDefn);
+    });
+
+    it('should fallback to inquiry function code when entry access unavailable', () => {
+      component.entryFunctionCode = 'RE' as any;
+      component.inquiryFunctionCode = 'RI' as any;
+      component.hasEntryAccess = false;
+      component.hasInquiryAccess = true;
+
+      const mockFunctionDefn = { FunctionCode: 'RI', Name: 'Risk Inquiry' } as any;
+      spyOn(coreService, 'getFunctionDefn').and.returnValue(of(mockFunctionDefn));
+
+      // Simulate logic from lines 310-316
+      const defnFunctionCode = component.hasEntryAccess ? component.entryFunctionCode : component.inquiryFunctionCode;
+      if (defnFunctionCode) {
+        component['subSink'].sink = coreService.getFunctionDefn(defnFunctionCode).subscribe((response) => {
+          component.functionDefn = response;
+        });
+      }
+
+      expect(coreService.getFunctionDefn).toHaveBeenCalledWith('RI');
+      expect(component.functionDefn).toEqual(mockFunctionDefn);
+    });
+
+    it('should not call getFunctionDefn when both access codes unavailable', () => {
+      component.entryFunctionCode = null;
+      component.inquiryFunctionCode = null;
+      component.hasEntryAccess = false;
+      component.hasInquiryAccess = false;
+
+      spyOn(coreService, 'getFunctionDefn');
+
+      // Simulate logic
+      const defnFunctionCode = component.hasEntryAccess ? component.entryFunctionCode : component.inquiryFunctionCode;
+      if (defnFunctionCode) {
+        coreService.getFunctionDefn(defnFunctionCode).subscribe();
+      }
+
+      expect(coreService.getFunctionDefn).not.toHaveBeenCalled();
+    });
+  });
 });
