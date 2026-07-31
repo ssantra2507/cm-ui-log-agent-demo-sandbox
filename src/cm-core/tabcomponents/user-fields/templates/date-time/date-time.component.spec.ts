@@ -269,6 +269,27 @@ describe('DateTimeComponent', () => {
       component.setParentFC();
       expect(component.field.formControl.value).toBeNull();
     });
+
+    it('should NOT overwrite parent date/time slots with a string (keeps real controls)', () => {
+      component.ngOnInit();
+      (component as any).dateFC.setValue('01/01/2024');
+      (component as any).timeFC.setValue('10:30');
+      const parentGroup = new FormGroup({}) as UntypedFormGroup;
+      (component as any).formParent = parentGroup;
+      const timeCtrl = new FormControl();
+      const dateCtrl = new FormControl();
+      parentGroup.addControl('dt-testDateTime-time', timeCtrl);
+      parentGroup.addControl('dt-testDateTime-date', dateCtrl);
+
+      component.setParentFC();
+
+      // The slots must still hold real AbstractControls, not the combined string.
+      // Overwriting them with a string previously crashed Formly's changeHideState
+      // when a TAB/GROUP with a CombinedDateTime was hidden by InvisibleAndDelete.
+      expect(parentGroup.controls['dt-testDateTime-time']).toBe(timeCtrl);
+      expect(parentGroup.controls['dt-testDateTime-date']).toBe(dateCtrl);
+      expect(typeof parentGroup.controls['dt-testDateTime-time']).not.toBe('string');
+    });
   });
 
   describe('checkDateValidation', () => {

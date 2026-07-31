@@ -5,6 +5,9 @@ import { animationFrameScheduler } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReportItem, SidebarReportDetail, DateRange, CalendarStateSnapshot } from 'src/cm-model/scheduled-reports';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
+import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
+import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
 
 export interface CalendarAppointment {
@@ -30,6 +33,9 @@ export interface FilterOption {
   templateUrl: './report-calendar.component.html',
   styleUrls: ['./report-calendar.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '[class.schedule-report-maintenance]': 'isMaintenanceMode()'
+  }
 })
 export class ReportCalendarComponent implements OnDestroy {
   @ViewChild('sidebarRef') sidebar!: ScheduledReportsSidebarComponent;
@@ -38,7 +44,10 @@ export class ReportCalendarComponent implements OnDestroy {
   readonly isMaintenanceMode = input<boolean>(false);
   readonly reportData = input<ReportItem[]>([]);
   readonly dateRange = input<DateRange | null>(null);
+  readonly externalSidebarOpen = input<boolean>(false);
   readonly reportDeleted = output<SidebarReportDetail>();
+  readonly editReportClicked = output<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[]; selectedOids: string[] }>();
+  readonly closeEditRequest = output<void>();
   @Output() stateChanged = new EventEmitter<CalendarStateSnapshot>();
 
   private el = inject(ElementRef);
@@ -110,6 +119,11 @@ export class ReportCalendarComponent implements OnDestroy {
     this.currentDate();
     this.reportData();
     untracked(() => this.buildFilterOptions());
+  });
+
+  private externalSidebarEffect = effect(() => {
+    const isOpen = this.externalSidebarOpen();
+    untracked(() => this.onExternalSidebarChanged(isOpen));
   });
 
   get isSidebarVisible(): boolean {
@@ -405,6 +419,15 @@ export class ReportCalendarComponent implements OnDestroy {
       e.cancel = true;
       return;
     }
+    // In maintenance mode, block clicks on dates outside the current real-world month
+    if (this.isMaintenanceMode()) {
+      const todayMonth = this.today.getMonth();
+      const todayYear = this.today.getFullYear();
+      if (cellDate.getMonth() !== todayMonth || cellDate.getFullYear() !== todayYear) {
+        e.cancel = true;
+        return;
+      }
+    }
     this.selectedDate = cellDate as Date;
     this.openSidebarForDate(cellDate as Date);
     this.emitStateChanged();
@@ -501,11 +524,50 @@ export class ReportCalendarComponent implements OnDestroy {
     this.layoutResizeObserver.observe(this.schedulerElement);
   }
 
+  private externalSidebarOpen_ = false;
+
+  private onExternalSidebarChanged(isOpen: boolean): void {
+    const gen = ++this.sidebarChangeGen;
+    this.externalSidebarOpen_ = isOpen;
+    if (isOpen) {
+      if (this.calendarMinWidth) {
+        this.scheduler?.instance?.repaint();
+        requestAnimationFrame(() => { this.applyCellStyling(); this.repositionCollectors(); });
+        return;
+      }
+      const lockWidth = this.lastContainerWidth ?? this.resolveFullContainerWidth();
+      if (lockWidth > 0) {
+        this.calendarMinWidth = `${lockWidth}px`;
+        this.cdRef.detectChanges();
+        requestAnimationFrame(() => {
+          if (gen !== this.sidebarChangeGen) return;
+          this.scheduler?.instance?.repaint();
+          requestAnimationFrame(() => { this.applyCellStyling(); this.repositionCollectors(); });
+        });
+      }
+    } else {
+      // Wait for the flex transition (300ms) to complete before releasing the width lock.
+      // Clearing calendarMinWidth immediately causes the scheduler to repaint at an
+      // intermediate width during the transition, producing a visible shrink artefact.
+      window.setTimeout(() => {
+        if (gen !== this.sidebarChangeGen) return;
+        if (!this.appSidebarOpen && !this.sidebarVisible()) {
+          this.calendarMinWidth = null;
+          this.cdRef.detectChanges();
+          requestAnimationFrame(() => {
+            if (gen !== this.sidebarChangeGen) return;
+            this.scheduler?.instance?.repaint();
+            requestAnimationFrame(() => { this.applyCellStyling(); this.repositionCollectors(); });
+          });
+        }
+      }, 320);
+    }
+  }
+
   closeSidebar(): void {
     this.sidebar?.closeSidebar();
     this.sidebarVisible.set(false);
-    // Only release the locked width if the app sidebar is also closed.
-    if (!this.appSidebarOpen) {
+    if (!this.appSidebarOpen && !this.externalSidebarOpen_) {
       this.calendarMinWidth = null;
     }
     this.cdRef.detectChanges();
@@ -768,6 +830,7 @@ export class ReportCalendarComponent implements OnDestroy {
     const currentMonth = this.currentDate();
     const firstOfMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth(), 1);
     const startDay = firstOfMonth.getDay();
+    const isMaintenanceMode = this.isMaintenanceMode();
 
     cells.forEach((cell: HTMLElement, index: number) => {
       cell.classList.remove('future-date-disabled', 'selected-date');
@@ -777,8 +840,21 @@ export class ReportCalendarComponent implements OnDestroy {
       const dayOffset = (row * 7 + col) - startDay;
       const cellDate = new Date(firstOfMonth.getFullYear(), firstOfMonth.getMonth(), 1 + dayOffset);
 
-      if (cellDate > todayStart) {
-        cell.classList.add('future-date-disabled');
+      // Apply future-date-disabled logic based on mode
+      if (isMaintenanceMode) {
+        // In maintenance mode: Only today's real-world month dates are interactive.
+        // All other months (previous or future) must be greyed out regardless of
+        // the viewed month or selected range.
+        const cellMonth = cellDate.getMonth();
+        const cellYear = cellDate.getFullYear();
+        if (cellMonth !== todayStart.getMonth() || cellYear !== todayStart.getFullYear()) {
+          cell.classList.add('future-date-disabled');
+        }
+      } else {
+        // Default mode: disable all dates after today
+        if (cellDate > todayStart) {
+          cell.classList.add('future-date-disabled');
+        }
       }
 
       if (this.selectedDate && cellDate.getTime() === this.selectedDate.getTime()) {

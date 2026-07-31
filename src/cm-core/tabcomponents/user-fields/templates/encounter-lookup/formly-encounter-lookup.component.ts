@@ -57,11 +57,25 @@ export class FormlyEncounterLookupComponent extends FormlyBaseComponent implemen
         skip(1),
         filter((d) => !!(d?.OID || d?.Name)),
         takeUntil(this.modalService.onHidden),
-        take(1),
+        take(1)
       )
       .subscribe((details) => {
         this.displayName = details.Name || '';
-        this.formControl.setValue({ OID: details.OID, Name: details.Name, Code: '' });
+        // Standard-report M engine requires the full patient context (PatientOID, EncounterOID, and EpisodeOID)
+        //  in Report_ChosenPatient; without it, MUMPS reports such as ACCESS LOG never terminate._
+        this.formControl.setValue({
+          OID: details.OID,
+          Name: details.Name,
+          Code: '',
+          _chosenPatient: {
+            PatientOID: details.OID ?? 0,
+            EncounterOID: details.SelectedEncounter?.OID ?? 0,
+            EpisodeOID: details.SelectedEpisodeOID ?? 0,
+            IsNonPatient: false,
+            NonPatientName: '',
+            SubOIDs: [],
+          },
+        });
         this.formControl.markAsDirty();
       });
   }

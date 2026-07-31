@@ -396,6 +396,32 @@ describe('ConcurrentReviewEntryComponent', () => {
     });
   });
 
+  describe('afterSave', () => {
+    it('should pristine the parent form and both user-field child forms after a successful save', fakeAsync(() => {
+      spyOn(component['openItemsService'], 'setItemIsDirty').and.stub();
+      spyOn<any>(component, 'rewriteURL').and.stub();
+      spyOn<any>(component, 'resetStatusControls').and.stub();
+      component['toastService'] = { successToast: () => {} } as any;
+      component.closeEvent = 'Save';
+      component.isReviewHistroyEpisode = false;
+
+      component.theForm.markAsDirty();
+      const childForm = new FormBuilder().group({ f: [''] });
+      const seriesForm = new FormBuilder().group({ f: [''] });
+      childForm.markAsDirty();
+      seriesForm.markAsDirty();
+      (component as any).child = { theForm: childForm };
+      component.seriesUserFields = { theForm: seriesForm } as any;
+
+      component['afterSave']({ OID: 1, SubOID: 1 }, null);
+      tick(10);
+
+      expect(component.theForm.pristine).toBeTrue();
+      expect(childForm.pristine).toBeTrue();
+      expect(seriesForm.pristine).toBeTrue();
+    }));
+  });
+
   // ---------------------------
   // isValueExist (private)
   // ---------------------------

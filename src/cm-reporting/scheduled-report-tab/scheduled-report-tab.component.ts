@@ -23,6 +23,9 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { ScheduledReportService, ScheduledReport } from 'src/cm-services/reporting/scheduled-report.service';
+import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
+import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
+import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 import {
   ReportItem,
   DateRange,
@@ -30,6 +33,7 @@ import {
   TimelineStateSnapshot,
   CalendarStateSnapshot,
   TableStateSnapshot,
+  SidebarReportDetail,
 } from 'src/cm-model/scheduled-reports';
 import { SubSink } from 'subsink';
 import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
@@ -52,15 +56,24 @@ import { ReportTableComponent } from './report-table/report-table.component';
   templateUrl: './scheduled-report-tab.component.html',
   styleUrl: './scheduled-report-tab.component.scss',
 })
-export class ScheduledReportTabComponent implements OnInit,OnDestroy {
+export class ScheduledReportTabComponent implements OnInit, OnDestroy {
   @ViewChild('reportTimeline') reportTimeline!: ReportTimelineComponent;
   @ViewChild('reportCalendar') reportCalendar!: ReportCalendarComponent;
   @ViewChild('reportTable') reportTable!: ReportTableComponent;
   public subSink = new SubSink();
   @Input() mode: 'user' | 'maintenance' = 'user';
   @Input() isMaintenanceMode: boolean = false;
+  @Input() externalSidebarOpen: boolean = false;
 
   @Output() stateChanged = new EventEmitter<ScheduledReportsState>();
+  @Output() editReportClicked = new EventEmitter<{
+    report: SidebarReportDetail;
+    editMode: RecurrenceScopeMode;
+    recurrenceData: RecurrencePatternDefn | null;
+    recipientList: RecipientDetail[];
+    selectedOids: string[];
+  }>();
+  @Output() closeEditRequest = new EventEmitter<void>();
 
   private cachedTimelineState: TimelineStateSnapshot | null = null;
   private cachedCalendarState: CalendarStateSnapshot | null = null;
@@ -100,7 +113,7 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
   tableTotalCount = signal<number>(0);
   tablePageCount = signal<number>(0);
   tableCurrentPage = signal<number>(1);
-  readonly tablePageSize = 4;
+  tablePageSize = 4;
 
   scheduledForm: FormGroup = this.fb.group({
     dateRange: [''],
@@ -187,6 +200,7 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
   }
 
   onViewModeChange(mode: 'table' | 'calendar' | 'timeline'): void {
+    this.closeEditRequest.emit();
     const liveCalendar = this.reportCalendar?.getStateForStorage() ?? null;
     if (liveCalendar) this.cachedCalendarState = liveCalendar;
     const liveTimeline = this.reportTimeline?.getStateForStorage() ?? null;
@@ -231,6 +245,25 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
   }
 
   validationOfDate(): void {
+    const fromCtrl = this.scheduledForm.get('fromDate');
+    const fromVal: string = fromCtrl?.value ?? '';
+    if (fromVal) {
+      const entered = new Date(fromVal);
+      entered.setHours(0, 0, 0, 0);
+      const minDate = new Date();
+      if (this.mode === 'maintenance') {
+        minDate.setHours(0, 0, 0, 0);
+      } else {
+        minDate.setDate(minDate.getDate() - 30);
+        minDate.setHours(0, 0, 0, 0);
+      }
+      if (entered < minDate) {
+        const m = String(minDate.getMonth() + 1).padStart(2, '0');
+        const d = String(minDate.getDate()).padStart(2, '0');
+        const y = minDate.getFullYear();
+        fromCtrl?.setValue(`${m}/${d}/${y}`);
+      }
+    }
     this.scheduledForm.get('fromDate')?.updateValueAndValidity();
     this.scheduledForm.get('toDate')?.updateValueAndValidity();
   }
@@ -269,7 +302,20 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
     return false;
   }
 
+  onEditReport(event: {
+    report: SidebarReportDetail;
+    editMode: RecurrenceScopeMode;
+    recurrenceData: RecurrencePatternDefn | null;
+    recipientList: RecipientDetail[];
+    selectedOids: string[];
+  }): void {
+    this.reportTimeline?.closeSidebar();
+    this.reportCalendar?.closeSidebar();
+    this.editReportClicked.emit(event);
+  }
+
   onLoadReport(): void {
+    this.closeEditRequest.emit();
     this.reportTimeline?.closeSidebar();
     this.reportCalendar?.closeSidebar();
     this.includeAllReports.set(!!this.scheduledForm.get('includeAllReports')?.value);
@@ -387,6 +433,7 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
       scheduledDateRange: this.scheduledDateRange(),
       includeAllReports: this.includeAllReports(),
       customRange: this.customRange(),
+      loadedDateRange: this.loadedDateRange(),
       reportsLoaded: this.reportsLoaded(),
       dateRangeLabel: this.dateRangeLabel(),
       viewMode: this.viewMode,
@@ -404,14 +451,19 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
     this.fromStorage = true;
 
     // Re-check access on restore to prevent security bypass
-    // Only restore includeAllReports=true if user has RSMGR access
+    // Only restore includeAllReports=true if user has RSMGR access.
+    // The checkbox reflects the LIVE user choice (formValues.includeAllReports);
+    // the committed signal reflects only what was applied on the last "Load reports".
+    // Restoring these independently keeps the checkbox state on tab switch even when
+    // the box was toggled without clicking Load.
     const canIncludeAll = this.canIncludeAllReports();
-    const includeAllReportsValue = canIncludeAll ? state.includeAllReports : false;
+    const checkboxValue = canIncludeAll ? state.formValues.includeAllReports : false;
+    const committedIncludeAll = canIncludeAll ? state.includeAllReports : false;
 
     this.scheduledForm.patchValue(
       {
         dateRange: state.formValues.dateRange,
-        includeAllReports: includeAllReportsValue,
+        includeAllReports: checkboxValue,
         fromDate: state.formValues.fromDate,
         toDate: state.formValues.toDate,
       },
@@ -430,14 +482,21 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
     }
 
     this.scheduledDateRange.set(state.scheduledDateRange);
-    this.includeAllReports.set(includeAllReportsValue);
+    this.includeAllReports.set(committedIncludeAll);
     this.customRange.set(
       state.customRange ? { start: new Date(state.customRange.start), end: new Date(state.customRange.end) } : null
     );
     this.reportsLoaded.set(state.reportsLoaded);
     this.dateRangeLabel.set(state.dateRangeLabel);
     this.viewMode = state.viewMode;
-    this.loadedDateRange.set(this.dateRangeDates());
+    // Restore the COMMITTED range from state, not this.dateRangeDates() (which reads the live
+    // dropdown). Recomputing from the live dropdown would refetch under a changed-but-not-loaded
+    // selection and refresh the displayed data on tab return.
+    this.loadedDateRange.set(
+      state.loadedDateRange
+        ? { start: new Date(state.loadedDateRange.start), end: new Date(state.loadedDateRange.end) }
+        : this.dateRangeDates() // fallback for older cached state without a committed range
+    );
     this.reportCount.set(state.reportCount);
 
     const restoredReports = (state.reports || []).map((r) => ({
@@ -508,9 +567,16 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
   }
 
   /** Fetches a single page of reports for the table view. */
+  public reloadCurrentPage(): void {
+    this.loadPagedReports(this.tableCurrentPage());
+  }
+
   private loadPagedReports(page = 1): void {
-    const range = this.getDateRange();
+    // Use the committed range (frozen on "Load reports"), NOT the live dropdown — so a
+    // dropdown change without clicking Load doesn't alter the data fetched on tab return.
+    const range = this.loadedDateRange();
     const comp = this.mode === 'maintenance' ? 'No' : 'Yes';
+    this.tablePageSize = this.mode === 'maintenance' ? 5 : this.tablePageSize ;
     // Resolve the server UTC offset first (cached after the initial fetch) so the
     // compiled-datetime conversion in mapReports always uses a settled offset.
     this.subSink.sink = this.scheduledReportService
@@ -547,7 +613,8 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
 
   /** Fetches all reports (no pagination) for calendar and timeline views. */
   private loadAllReports(): void {
-    const range = this.getDateRange();
+    // Committed range only (see loadPagedReports) — keeps calendar/timeline data stable across tab switches.
+    const range = this.loadedDateRange();
     const comp = this.mode === 'maintenance' ? 'No' : 'Yes';
     // Resolve the server UTC offset first (cached after the initial fetch) so the
     // compiled-datetime conversion in mapReports always uses a settled offset.
@@ -558,12 +625,7 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
           this.serverUtcOffset = offset;
         }),
         switchMap(() =>
-          this.scheduledReportService.getScheduledReports(
-            this.includeAllReports(),
-            range?.start,
-            range?.end,
-            comp
-          )
+          this.scheduledReportService.getScheduledReports(this.includeAllReports(), range?.start, range?.end, comp)
         )
       )
       .subscribe({
@@ -576,7 +638,7 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
       });
   }
 
-    ngOnDestroy(): void {
+  ngOnDestroy(): void {
     this.subSink.unsubscribe();
   }
 
@@ -587,8 +649,7 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
       if (!recipientIdMap.has(r.recipientOID)) recipientIdMap.set(r.recipientOID, nextId++);
       // Compiled datetime source is server time: processingStarted for user reports,
       // scheduledStart for maintenance (future) reports. Convert to local for display/grouping.
-      const compiledServerDate =
-        this.mode === 'maintenance' ? r.scheduledStart : r.processingStarted;
+      const compiledServerDate = this.mode === 'maintenance' ? r.scheduledStart : r.processingStarted;
       const compiledLocalDate = this.scheduledReportService.convertServerTimeToLocal(
         compiledServerDate,
         this.serverUtcOffset
@@ -616,6 +677,7 @@ export class ScheduledReportTabComponent implements OnInit,OnDestroy {
         isSchedReportInFuture: r.isSchedReportInFuture,
         resultDataFile: r.resultDataFile,
         recipientList: r.recipientList,
+        message: r.message,
       };
     });
   }

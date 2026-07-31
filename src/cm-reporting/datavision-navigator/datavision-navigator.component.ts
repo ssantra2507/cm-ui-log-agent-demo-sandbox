@@ -1,9 +1,9 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ChangeDetectionStrategy, inject, ViewChild, ElementRef, ChangeDetectorRef } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, AfterViewInit, ChangeDetectionStrategy, inject, ViewChild, ElementRef, ChangeDetectorRef } from '@angular/core';
 import { CommonModule, formatDate } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { signal, computed } from '@angular/core';
 import { SubSink } from 'subsink';
-import { switchMap, of, Observable, EMPTY, forkJoin, map } from 'rxjs';
+import { switchMap, of, Observable, EMPTY, forkJoin, map, catchError } from 'rxjs';
 import { AuthenticationService, CoreService, HomeService } from 'src/cm-services/public-api';
 
 import { LoaderComponent } from 'src/cm-app/app/ui/spinner/loader.component';
@@ -30,7 +30,7 @@ import { DatavisionActionsComponent } from './datavision-actions/datavision-acti
   templateUrl: './datavision-navigator.component.html',
   styleUrl: './datavision-navigator.component.scss'
 })
-export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNavigatorState> implements OnInit, OnDestroy {
+export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNavigatorState> implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('scrollContainer', { read: ElementRef }) scrollContainer!: ElementRef<HTMLElement>;
 
   private route = inject(ActivatedRoute);
@@ -59,9 +59,13 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
   searchResults: Array<{ sKey: string; displayText: string }> = [];
   private lastFoundNode: DatavisionNode | null = null;
   hasLoadingError = signal(false);
+  // Signal to trigger re-render of highlights in tree component
+  clearHighlightsTrigger = signal(0);
 
   hasError = computed(() => !this.isLoading() && this.sections().length === 0 && this.hasLoadingError());
   showNoData = computed(() => !this.isLoading() && this.sections().length === 0 && !this.hasLoadingError());
+
+  private pendingScrollPosition: number | null = null;
 
   onSearchChange(event: string | CustomEvent | Event): void {
     let value = '';
@@ -73,6 +77,17 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
       value = ((event as Event).target as HTMLInputElement).value;
     }
     this.searchTerm.set(value);
+
+    // Clear highlights and search state when search text is cleared
+    if (!value.trim()) {
+      this.clearAllHighlights();
+      this.selectedNode.set(null);
+      this.lastSearchedTerm.set('');
+      this.searchResults = [];
+      this.endSearch();
+      // Increment trigger signal to force tree component re-render with OnPush detection
+      this.clearHighlightsTrigger.update(v => v + 1);
+    }
   }
 
   onSearchKeyDown(event: KeyboardEvent): void {
@@ -94,11 +109,16 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     }
 
     this.clearAllHighlights();
-    this.selectedNode.set(null);
     this.lastSearchedTerm.set(searchValue);
     this.resetSearchState();
+    // Increment trigger so tree component re-evaluates highlights
+    this.clearHighlightsTrigger.update(v => v + 1);
 
-    this.subSink.sink = this.datavisionService.findNodeByIndicatorCode('N', searchValue).subscribe({
+    // Use selected node's key as starting point, or 'N' (root) if no node selected
+    const currentNode = this.selectedNode();
+    const startingNodeKey = currentNode?.NodeKey || 'N';
+
+    this.subSink.sink = this.datavisionService.findNodeByIndicatorCode(startingNodeKey, searchValue).subscribe({
       next: (result) => {
         const matches = this.parseSearchResult(result);
 
@@ -139,11 +159,15 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
   }
 
   private clearAllHighlights(): void {
-    // Clear highlights from all nodes recursively
+    // Clear highlights from all nodes in sections
     this.sections().forEach(section => {
       this.clearHighlightsRecursive(section.Nodes);
     });
-    this.cdr.detectChanges();
+    // Also clear highlights from all nodes in nodeChildrenMap
+    this.nodeChildrenMap().forEach(children => {
+      this.clearHighlightsRecursive(children);
+    });
+    this.cdr.markForCheck();
   }
 
   private clearHighlightsRecursive(nodes: DatavisionNode[]): void {
@@ -195,6 +219,8 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     const onComplete = () => {
       if (lastNode) this.lastFoundNode = lastNode;
       this.endSearch();
+      // Increment trigger so tree component shows new highlights
+      this.clearHighlightsTrigger.update(v => v + 1);
       setTimeout(() => this.scrollToHighlightedNode(), 300);
     };
 
@@ -244,6 +270,8 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         if (node) {
           node.isHighlighted = true;
           this.lastFoundNode = node;
+          // Increment trigger so tree component shows new highlight
+          this.clearHighlightsTrigger.update(v => v + 1);
           this.cdr.detectChanges();
           setTimeout(() => this.scrollToHighlightedNode(), 300);
         } else {
@@ -356,6 +384,141 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
   }
 
+  /**
+   * Navigate to Profile tab, fetching Rate-level indicators if needed.
+   * For container nodes (Profile, ExtendedTopic) with no direct indicator,
+   * load children and pass every Rate child's indicator so the profile lists them all.
+   */
+  private navigateToProfile(node: DatavisionNode): void {
+    // If node has a direct indicator (Rate or Indicator level), navigate immediately
+    if (node.Indicator?.OID) {
+      this.navigateWithIndicators(node, [this.toIndicatorEntry(node)]);
+      return;
+    }
+
+    // Container node with no direct indicator - load children to gather their Rate indicators
+    const childrenMap = this.nodeChildrenMap();
+    const cachedChildren = childrenMap.get(node.NodeKey);
+
+    if (cachedChildren?.length) {
+      // Children already loaded, use them
+      this.navigateWithIndicators(node, this.collectRateIndicators(cachedChildren));
+      return;
+    }
+
+    // Load children from API
+    this.subSink.sink = this.datavisionService.getChildNodes(node.NodeKey).subscribe({
+      next: (children) => {
+        const indicators = this.collectRateIndicators(children || []);
+        this.navigateWithIndicators(node, indicators);
+      },
+      error: (error) => {
+        console.warn(`Failed to load profile children for node ${node.Description}:`, error);
+        // No children available - navigate with container node only
+        this.navigateWithIndicators(node, []);
+      }
+    });
+  }
+
+  /**
+   * Navigate to the Detail Profile view. Unlike the plain Indicator Profile (rates only), the detail
+   * view lists each rate followed by its numerator/denominator detail indicators. Mirrors the legacy
+   * ToRIND(bDetail=True) branch: for each rate child emit the rate itself (when it has an Indicator),
+   * then drill one level into that rate and emit each detail grandchild's Indicator, in tree order.
+   */
+  private navigateToDetailProfile(node: DatavisionNode): void {
+    const childrenMap = this.nodeChildrenMap();
+    const cachedChildren = childrenMap.get(node.NodeKey);
+
+    const rateChildren$ = cachedChildren?.length
+      ? of(cachedChildren)
+      : this.datavisionService.getChildNodes(node.NodeKey).pipe(
+          catchError((error) => {
+            console.warn('Failed to load detail profile children:', error);
+            return of([]);
+          })
+        );
+
+    this.subSink.sink = rateChildren$
+      .pipe(
+        switchMap((rates) => {
+          const rateNodes = (rates || []).filter((r) => r.HasChildren || r.Indicator?.OID);
+          if (!rateNodes.length) {
+            return of([] as Array<NonNullable<DatavisionNode['Indicator']>>);
+          }
+          // Drill one level into each rate to gather its detail (N/D) grandchildren in parallel.
+          // Each rate's lookup is caught individually so one rate's failure can't poison the
+          // forkJoin and blank out every other rate's already-successful details.
+          return forkJoin(
+            rateNodes.map((rate) =>
+              (this.nodeChildrenMap().get(rate.NodeKey)?.length
+                ? of(this.nodeChildrenMap().get(rate.NodeKey) as DatavisionNode[])
+                : this.datavisionService.getChildNodes(rate.NodeKey)
+              ).pipe(
+                map((details) => ({ rate, details: details || [] })),
+                catchError((error) => {
+                  console.warn(`Failed to load details for rate ${rate.Description}:`, error);
+                  return of({ rate, details: [] as DatavisionNode[] });
+                })
+              )
+            )
+          ).pipe(
+            map((groups) =>
+              groups.flatMap(({ rate, details }) => [
+                // The rate itself leads its group (when it carries an Indicator)
+                ...(rate.Indicator?.OID ? [this.toIndicatorEntry(rate)] : []),
+                // Followed by each detail grandchild's Indicator (numerator/denominator rows)
+                ...this.collectRateIndicators(details),
+              ])
+            )
+          );
+        })
+      )
+      .subscribe({
+        next: (indicators) => this.navigateWithIndicators(node, indicators),
+        error: (error) => {
+          console.error('Unexpected error in navigateToDetailProfile:', error);
+          this.navigateWithIndicators(node, []);
+        },
+      });
+  }
+
+  /** Collect every immediate child's Indicator (in tree order) - the profile's flat indicator list. */
+  private collectRateIndicators(nodes: DatavisionNode[]): Array<NonNullable<DatavisionNode['Indicator']>> {
+    return nodes.filter((n) => n.Indicator?.OID).map((n) => this.toIndicatorEntry(n));
+  }
+
+  /**
+   * Build an indicator entry from a node. The display name comes from the node's Description (the
+   * clean profile label, trailing "*" format marker stripped) - NOT Indicator.Name, which is
+   * code-prefixed (e.g. "CDB1264 - ..."). Mirrors legacy ToRIND: dic.Name = navNode.Description.
+   */
+  private toIndicatorEntry(node: DatavisionNode): NonNullable<DatavisionNode['Indicator']> {
+    let name = node.Description || node.Indicator?.Name || '';
+    if (name.endsWith('*')) {
+      name = name.slice(0, -1);
+    }
+    // Callers only invoke this once node.Indicator?.OID has been confirmed truthy.
+    return { OID: node.Indicator?.OID ?? 0, Code: node.Indicator?.Code || '', Name: name };
+  }
+
+  private navigateWithIndicators(node: DatavisionNode, indicators: Array<NonNullable<DatavisionNode['Indicator']>>): void {
+    const [firstIndicator] = indicators;
+    this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
+      state: {
+        selectedNode: node,
+        activeTab: 'ProfileTab',
+        profileName: this.deriveProfileName(node),
+        // Full flat list of Rate indicators for this profile (empty for a hint-only container)
+        indicators: indicators.map((ind) => ({ OID: ind.OID, Code: ind.Code, Name: ind.Name })),
+        // Kept for backward-compatible consumers that still read the singular fields
+        indicatorOID: firstIndicator?.OID,
+        indicatorCode: firstIndicator?.Code,
+        indicatorName: firstIndicator?.Name,
+      }
+    });
+  }
+
   // Override to return the previous pill route when DataVision Navigator is closed.
   public getReturnRoute(): string {
     return super.getReturnRoute();
@@ -457,7 +620,7 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         } else {
           this.toastService.genericToast(
             'No Data',
-            'No data available for this item. Please try again later.',
+            'No data available for this record. Please try again later.',
             'warning'
           );
         }
@@ -466,7 +629,7 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         this.setNodeLoading(node.NodeKey, false);
         this.toastService.genericToast(
           'No Data',
-          'No data available for this item. Please try again later.',
+          'No data available for this record. Please try again later.',
           'warning'
         );
       }
@@ -508,12 +671,10 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         });
         break;
       case 'indicator-profile':
-        this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
-          state: { selectedNode: node, activeTab: 'ProfileTab' }
-        });
+        this.navigateToProfile(node);
         break;
       case 'detail-profile':
-        this.toastService.genericToast('Notice', 'Detail Profile navigation not yet implemented', 'warning');
+        this.navigateToDetailProfile(node);
         break;
       case 'report-toolpack':
         this.navRouter.navigate(['/reporting/report-data-transfer', this.functionCode], {
@@ -556,12 +717,25 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     this.navRouter.navigate(['/reporting/datavision-dashboard']);
   }
 
+  ngAfterViewInit(): void {
+    if (this.pendingScrollPosition !== null && this.scrollContainer?.nativeElement) {
+      const pos = this.pendingScrollPosition;
+      this.pendingScrollPosition = null;
+      setTimeout(() => {
+        this.scrollContainer.nativeElement.scrollTop = pos;
+      }, 50);
+    }
+  }
+
   protected getDataToStore(): DatavisionNavigatorState {
     return {
       selectedNodeKey: this.selectedNode()?.NodeKey,
       expandedNodeKeys: Array.from(this.expandedNodeKeys()),
+      scrollPosition: this.scrollContainer?.nativeElement?.scrollTop ?? 0,
       sections: this.sections(),
-      nodeChildrenMap: Array.from(this.nodeChildrenMap().entries()).map(([key, children]) => ({ key, children }))
+      nodeChildrenMap: Array.from(this.nodeChildrenMap().entries()).map(([key, children]) => ({ key, children })),
+      searchTerm: this.searchTerm(),
+      lastSearchedTerm: this.lastSearchedTerm()
     };
   }
 
@@ -597,6 +771,19 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         this.selectedNode.set(selected);
       }
     }
+
+    // Restore search state (search term and last searched term for pagination)
+    if (state.searchTerm !== undefined) {
+      this.searchTerm.set(state.searchTerm);
+    }
+    if (state.lastSearchedTerm !== undefined) {
+      this.lastSearchedTerm.set(state.lastSearchedTerm);
+    }
+
+    // Restore scroll position — deferred to ngAfterViewInit when scrollContainer is ready
+    if (state.scrollPosition) {
+      this.pendingScrollPosition = state.scrollPosition;
+    }
   }
 
   private findNodeByKey(key: string, nodes: DatavisionNode[]): DatavisionNode | null {
@@ -607,6 +794,33 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
       if (found) return found;
     }
     return null;
+  }
+
+  /**
+   * Derive the profile title the same way the legacy Navigator does in DVNav.vb's ToRIND():
+   * strip the trailing "*" format marker, then for Profile ("P") or CME profile ("E") level
+   * nodes below the top level, prefix with the parent node's description ("Parent - Title").
+   */
+  private deriveProfileName(node: DatavisionNode): string {
+    let title = node.Description || '';
+    if (title.endsWith('*')) {
+      title = title.slice(0, -1);
+    }
+
+    const profileType = node.Level?.charAt(0)?.toUpperCase();
+    const isProfileOrCme = profileType === 'P' || profileType === 'E';
+    const isNotTopLevel = (node.NodeKey?.length ?? 0) > 3;
+
+    if (isProfileOrCme && isNotTopLevel) {
+      const parentKey = node.NodeKey.slice(0, -2);
+      const allNodes = this.sections().flatMap((s) => s.Nodes);
+      const parent = this.findNodeByKey(parentKey, allNodes);
+      if (parent?.Description) {
+        title = `${parent.Description} - ${title}`;
+      }
+    }
+
+    return title;
   }
     private triggerTreeUpdate(): void {
     this.sections.set([...this.sections()]);

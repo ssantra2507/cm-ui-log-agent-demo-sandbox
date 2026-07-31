@@ -65,6 +65,7 @@
                     [disableAllFacilityCheck]="disableAllFacilityCheck"
                     [restrictionData]="restrictionData"
                     [submittedIPForm]="submittedIPForm"
+                    [isProfileReadOnly]="isProfileReadOnly"
                   >
                   </cm-app-profile-tab>
                 </sympl-tab>
@@ -77,13 +78,15 @@
                   <cm-app-manual-entry-tab
                     [theForm]="theForm.get('ManualEntryTab')"
                     [submitted]="submittedMEForm"
-                    [functionCode]="functionCode"
+                    functionCode="MIND"
                     [userOID]="userOID"
                     [lookupID]="lookupID"
                     [filterParameter]="filterParameter"
                     [_functionCode]="_functionCode"
                     [_filter]="_filter"
-                    [disableAllFacilityCheck]="disableAllFacilityCheck"
+                    [disableAllFacilityCheck]="disableAllFacilityCheckManualEntry"
+                    [disableFacilityLookup]="restrictionDataManualEntry.mbSingleFacility"
+                    [restrictionData]="restrictionDataManualEntry"
                     (enterValues)="onManualEntryEnterValues()"
                     (dirty)="onManualEntryDirty()"
                   ></cm-app-manual-entry-tab>
@@ -139,12 +142,14 @@
                   class="text-nowrap button-pad float-end"
                   (click)="onViewGraph()"
                 ></sympl-primary-button>
+                @if(tabAccess.isScheduleButtonHidden === true) {
                 <sympl-secondary-button
                   type="button"
                   text="Schedule"
                   class="text-nowrap button-pad float-end"
                   (click)="openScheduleSidebar()"
                 ></sympl-secondary-button>
+                }
                 <sympl-tertiary-button
                   type="button"
                   text="Clear"
@@ -158,12 +163,14 @@
                   class="text-nowrap button-pad float-end"
                   (click)="viewProfile()"
                 ></sympl-primary-button>
+                @if(tabAccess.isScheduleButtonHidden === true) {
                 <sympl-secondary-button
                   type="button"
                   text="Schedule"
                   class="text-nowrap button-pad float-end"
                   (click)="openScheduleSidebar()"
                 ></sympl-secondary-button>
+                }
                 <sympl-tertiary-button
                   type="button"
                   text="Clear"
@@ -200,10 +207,10 @@
                 ></sympl-primary-button>
                 <sympl-tertiary-button
                   type="button"
-                  text="Cancel"
+                  text="Clear"
                   class="text-nowrap button-pad float-end"
                   [disabled]="reportDataTransferComponent?.isCompiling()"
-                  (click)="reportDataTransferComponent?.onCancel()"
+                  (click)="reportDataTransferComponent?.onClear()"
                 ></sympl-tertiary-button>
 
                 }

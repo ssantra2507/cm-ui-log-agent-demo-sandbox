@@ -19,9 +19,17 @@ import { FormlyBaseComponent } from '../formly-base.component';
       #multr
       [fgName]="fieldID"
       [dictionary]="props.dictionary || to.dictionary"
+      [fieldLabelText]="props.label ?? to.label ?? ''"
       [templateItem]="templateItem"
       [parentArray]="[]"
       displayField="Name"
+      [filter]="props.filter || to.filter"
+      [filterParameter]="props.filterParameter || to.filterParameter"
+      [dictUserOID]="props.dictUserOID || to.dictUserOID"
+      [dictLookupID]="props.dictLookupID || to.dictLookupID"
+      [functionCode]="props.functionCode || to.functionCode"
+      [searchIndices]="props.searchIndices || to.searchIndices"
+      [sortColumnDirection]="props.sortColumnDirection || to.sortColumnDirection"
     ></cm-dictionarymultr>
   `,
 })

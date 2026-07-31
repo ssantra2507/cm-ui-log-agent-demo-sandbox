@@ -1,5 +1,64 @@
 // Standard Reports tab styles
 
+::ng-deep .invalid-feedback {
+    color: var(--alloy-alias-color-status-critical-strong) !important;
+}
+
+.selection-criteria-form {
+    ::ng-deep .ng-select.ng-select-single .ng-select-container {
+        height: 38px;
+    }
+
+    ::ng-deep .check-inline {
+        margin-top: 0.5rem;
+        margin-right: 0;
+    }
+
+    ::ng-deep .form-check {
+        padding-left: 0;
+    }
+
+    ::ng-deep formly-field:has(> formly-group.pb-2) {
+        margin-top: 0.6rem;
+    }
+
+    ::ng-deep cm-formly-field-custom-multitext > .col {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    ::ng-deep cm-formly-field-custom-multitext .row.flex-nowrap {
+        margin-left: 0;
+        margin-right: 0;
+    }
+
+    ::ng-deep cm-formly-field-custom-multitext .col.form-icon-wrapper {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    // Text field red border on validation error
+    ::ng-deep .is-invalid .form-control {
+        border-color: var(--alloy-alias-color-status-critical-strong) !important;
+    }
+
+    // Date field red border on validation error
+    ::ng-deep .date-error input.date-input {
+        border-color: var(--alloy-alias-color-status-critical-strong) !important;
+    }
+
+    // Dictionary field red border on validation error
+    ::ng-deep .dict-error cm-dictionary .form-control,
+    ::ng-deep .dict-error cm-dictionarymultr .form-control {
+        border-color: var(--alloy-alias-color-status-critical-strong) !important;
+    }
+
+    // ng-select (SelectSingleFromList) red border on validation error
+    ::ng-deep .is-invalid .ng-select-container {
+        border-color: var(--alloy-alias-color-status-critical-strong) !important;
+    }
+}
+
 .standard-schedule-sidebar {
     position: fixed;
     top: 48px;
@@ -17,7 +76,7 @@
         display: block;
         width: 30%;
         opacity: 1;
-        overflow: hidden;
+        overflow: visible;
         animation: sidebarFadeIn 0.3s ease;
 
         schedule-report {
@@ -26,6 +85,10 @@
             left: 0;
             right: 0;
             bottom: 0;
+
+            ::ng-deep .sidebar-footer .footer-actions {
+                padding-bottom: 1rem;
+            }
         }
     }
 

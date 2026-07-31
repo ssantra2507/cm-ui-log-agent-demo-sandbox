@@ -14,11 +14,12 @@
             container="body"
             fieldLabelText="Indicator"
             formControlName="indicator"
-            filter="IndicatorProfileDefnRuleType"
+            filter="IndicatorCountSumDaysManual"
+            filterParameter="IndicatorCountSumDaysManual"
             [functionCode]="functionCode"
-            filterParameter="IndicatorProfileDefnRuleType"
             (changed)="onIndicatorChange()"
             (cleared)="onIndicatorChange()"
+            maxToReturn="1000000"
             [cmclass]="theForm.get('indicator')?.invalid && submitted ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-dictionary>
           <div>
@@ -51,11 +52,14 @@
     </div>
 
     <!-- Row 2: Facility (with All Facilities checkbox) + Enter Values button -->
+    <!-- Hidden for Employee Health/Workers Comp indicators -->
     <div class="row g-3 pt-2">
       <div class="col-lg-6 col-md-6 col-sm-12">
         <div class="form-icon-wrapper">
           <div class="d-flex align-items-center justify-content-between mb-1">
+            @if (showFacilityControls) {
             <label class="pb-1" [class.required]="!theForm.get('selectAllFacilitiesCheckBox')?.value">Facility</label>
+            } @if (showAllFacilitiesCheckbox) {
             <div class="form-check d-flex align-items-center gap-1">
               <input
                 id="manualEntrySelectAllFacilities"
@@ -68,7 +72,9 @@
                 All facilities
               </label>
             </div>
+            }
           </div>
+          @if (showFacilityControls) {
           <cm-dictionary
             dictionary="Facility"
             container="body"
@@ -76,9 +82,8 @@
             formControlName="facility"
             [dictUserOID]="userOID"
             [dictLookupID]="lookupID"
-            [filterParameter]="filterParameter"
             [filter]="_filter"
-            [functionCode]="_functionCode"
+            [functionCode]="functionCode"
             (changed)="onFacilityChange($event)"
             (cleared)="onFacilityChange($event)"
             [cmclass]="
@@ -86,6 +91,7 @@
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
+            maxToReturn="100000"
           ></cm-dictionary>
           <div>
             @if (!theForm.get('selectAllFacilitiesCheckBox')?.value && theForm.get('facility')?.hasError('required') &&
@@ -93,6 +99,7 @@
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
             }
           </div>
+          }
         </div>
       </div>
 
@@ -149,15 +156,17 @@
                 <tr>
                   <td class="month-cell">{{ row.Month }}</td>
                   <td>
-                    <input
-                      type="text"
-                      inputmode="decimal"
-                      class="form-control form-control-sm value-input"
-                      [ngModel]="row.Value"
-                      [ngModelOptions]="{ standalone: true }"
-                      (keydown)="onValueKeydown($event)"
-                      (ngModelChange)="onValueInput(row, $event)"
-                    />
+                    <div class="form-icon-wrapper">
+                      <cm-text
+                        [ngModel]="row.Value"
+                        [ngModelOptions]="{ standalone: true }"
+                        (keyPressed)="onValueKeydown($event)"
+                        (pasted)="onValuePaste($event)"
+                        (changed)="onValueInput(row, $event)"
+                        [setTooltip]="true"
+                        cmclass="form-control-sm"
+                      ></cm-text>
+                    </div>
                   </td>
                 </tr>
                 }
@@ -175,7 +184,7 @@
             <div class="col-lg-5 col-md-5 col-sm-12">
               <div class="category-list-container">
                 <div class="category-list-header">
-                  <strong>Services</strong>
+                  <strong>Service</strong>
                 </div>
                 <div class="category-multr-body" [formArrayName]="serviceArrayName">
                   <cm-dictionarymultr
@@ -185,11 +194,17 @@
                     [fgName]="serviceArrayName"
                     [templateItem]="serviceTemplate"
                     [parentArray]="serviceParentArray"
+                    [loadfromform]="true"
                     (changed)="onCategoryChanged('Service', $event)"
                     (focusin)="onCategoryRowSelect('Service', $event)"
                     (click)="onCategoryRowSelect('Service', $event)"
                   ></cm-dictionarymultr>
                 </div>
+                @if (categoryControl(serviceArrayName)?.invalid) {
+                <span class="text-invalid prompt-required-error position-relative cm_me_error-message">
+                  {{ validationError(categoryControl(serviceArrayName)) }}
+                </span>
+                }
               </div>
             </div>
             <!-- Month/Value grid for selected service -->
@@ -197,9 +212,17 @@
               <div class="month-grid-container">
                 <table class="table table-bordered table-sm month-value-table">
                   <thead>
-                    <tr>
-                      <th colspan="2" class="me_border-style category-values-caption">
-                        {{ selectedServiceName || 'Values' }}
+                    <tr class="cm_me_value_th">
+                      <th
+                        colspan="2"
+                        class="me_border-style category-values-caption"
+                        [tooltip]="selectedServiceName"
+                        appLongPress
+                        [adaptivePosition]="false"
+                        placement="top"
+                        container="body"
+                      >
+                        {{ selectedServiceName }}
                       </th>
                     </tr>
                     <tr>
@@ -213,15 +236,17 @@
                     <tr>
                       <td class="month-cell">{{ row.Month }}</td>
                       <td>
-                        <input
-                          type="text"
-                          inputmode="decimal"
-                          class="form-control form-control-sm value-input"
-                          [ngModel]="row.Value"
-                          [ngModelOptions]="{ standalone: true }"
-                          (keydown)="onValueKeydown($event)"
-                          (ngModelChange)="onValueInput(row, $event, 'Service')"
-                        />
+                        <div class="form-icon-wrapper">
+                          <cm-text
+                            [ngModel]="row.Value"
+                            [ngModelOptions]="{ standalone: true }"
+                            (keyPressed)="onValueKeydown($event)"
+                            (pasted)="onValuePaste($event)"
+                            (changed)="onValueInput(row, $event, 'Service')"
+                            [setTooltip]="true"
+                            cmclass="form-control-sm"
+                          ></cm-text>
+                        </div>
                       </td>
                     </tr>
                     } } @else {
@@ -246,7 +271,7 @@
             <div class="col-lg-5 col-md-5 col-sm-12">
               <div class="category-list-container">
                 <div class="category-list-header">
-                  <strong>Specialties</strong>
+                  <strong>Specialty</strong>
                 </div>
                 <div class="category-multr-body" [formArrayName]="specialtyArrayName">
                   <cm-dictionarymultr
@@ -256,11 +281,17 @@
                     [fgName]="specialtyArrayName"
                     [templateItem]="specialtyTemplate"
                     [parentArray]="specialtyParentArray"
+                    [loadfromform]="true"
                     (changed)="onCategoryChanged('Specialty', $event)"
                     (focusin)="onCategoryRowSelect('Specialty', $event)"
                     (click)="onCategoryRowSelect('Specialty', $event)"
                   ></cm-dictionarymultr>
                 </div>
+                @if (categoryControl(specialtyArrayName)?.invalid) {
+                <span class="text-invalid prompt-required-error position-relative cm_me_error-message">
+                  {{ validationError(categoryControl(specialtyArrayName)) }}
+                </span>
+                }
               </div>
             </div>
             <!-- Month/Value grid for selected specialty -->
@@ -268,9 +299,17 @@
               <div class="month-grid-container">
                 <table class="table table-bordered table-sm month-value-table">
                   <thead>
-                    <tr>
-                      <th colspan="2" class="me_border-style category-values-caption">
-                        {{ selectedSpecialtyName || 'Values' }}
+                    <tr class="cm_me_value_th">
+                      <th
+                        colspan="2"
+                        class="me_border-style category-values-caption"
+                        [tooltip]="selectedSpecialtyName"
+                        appLongPress
+                        [adaptivePosition]="false"
+                        placement="top"
+                        container="body"
+                      >
+                        {{ selectedSpecialtyName }}
                       </th>
                     </tr>
                     <tr>
@@ -284,15 +323,17 @@
                     <tr>
                       <td class="month-cell">{{ row.Month }}</td>
                       <td>
-                        <input
-                          type="text"
-                          inputmode="decimal"
-                          class="form-control form-control-sm value-input"
-                          [ngModel]="row.Value"
-                          [ngModelOptions]="{ standalone: true }"
-                          (keydown)="onValueKeydown($event)"
-                          (ngModelChange)="onValueInput(row, $event, 'Specialty')"
-                        />
+                        <div class="form-icon-wrapper">
+                          <cm-text
+                            [ngModel]="row.Value"
+                            [ngModelOptions]="{ standalone: true }"
+                            (keyPressed)="onValueKeydown($event)"
+                            (pasted)="onValuePaste($event)"
+                            (changed)="onValueInput(row, $event, 'Specialty')"
+                            [setTooltip]="true"
+                            cmclass="form-control-sm"
+                          ></cm-text>
+                        </div>
                       </td>
                     </tr>
                     } } @else {
@@ -317,7 +358,7 @@
             <div class="col-lg-5 col-md-5 col-sm-12">
               <div class="category-list-container">
                 <div class="category-list-header">
-                  <strong>Providers</strong>
+                  <strong>Provider</strong>
                 </div>
                 <div class="category-multr-body" [formArrayName]="providerArrayName">
                   <cm-dictionarymultr
@@ -327,11 +368,17 @@
                     [fgName]="providerArrayName"
                     [templateItem]="providerTemplate"
                     [parentArray]="providerParentArray"
+                    [loadfromform]="true"
                     (changed)="onCategoryChanged('Provider', $event)"
                     (focusin)="onCategoryRowSelect('Provider', $event)"
                     (click)="onCategoryRowSelect('Provider', $event)"
                   ></cm-dictionarymultr>
                 </div>
+                @if (categoryControl(providerArrayName)?.invalid) {
+                <span class="text-invalid prompt-required-error position-relative cm_me_error-message">
+                  {{ validationError(categoryControl(providerArrayName)) }}
+                </span>
+                }
               </div>
             </div>
             <!-- Month/Value grid for selected provider -->
@@ -339,9 +386,17 @@
               <div class="month-grid-container">
                 <table class="table table-bordered table-sm month-value-table">
                   <thead>
-                    <tr>
-                      <th colspan="2" class="me_border-style category-values-caption">
-                        {{ selectedProviderName || 'Values' }}
+                    <tr class="cm_me_value_th">
+                      <th
+                        colspan="2"
+                        class="me_border-style category-values-caption"
+                        [tooltip]="selectedProviderName"
+                        appLongPress
+                        [adaptivePosition]="false"
+                        placement="top"
+                        container="body"
+                      >
+                        {{ selectedProviderName }}
                       </th>
                     </tr>
                     <tr>
@@ -355,15 +410,17 @@
                     <tr>
                       <td class="month-cell">{{ row.Month }}</td>
                       <td>
-                        <input
-                          type="text"
-                          inputmode="decimal"
-                          class="form-control form-control-sm value-input"
-                          [ngModel]="row.Value"
-                          [ngModelOptions]="{ standalone: true }"
-                          (keydown)="onValueKeydown($event)"
-                          (ngModelChange)="onValueInput(row, $event, 'Provider')"
-                        />
+                        <div class="form-icon-wrapper">
+                          <cm-text
+                            [ngModel]="row.Value"
+                            [ngModelOptions]="{ standalone: true }"
+                            (keyPressed)="onValueKeydown($event)"
+                            (pasted)="onValuePaste($event)"
+                            (changed)="onValueInput(row, $event, 'Provider')"
+                            [setTooltip]="true"
+                            cmclass="form-control-sm"
+                          ></cm-text>
+                        </div>
                       </td>
                     </tr>
                     } } @else {

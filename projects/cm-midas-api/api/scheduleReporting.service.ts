@@ -19,18 +19,22 @@ import { Observable }                                        from 'rxjs';
 
 import { FileFolders } from '../model/fileFolders';
 import { FileItem } from '../model/fileItem';
+import { RecurrencePatternDefn } from '../model/recurrencePatternDefn';
 import { ReporTrackDataSource } from '../model/reporTrackDataSource';
 import { ReporTrackFormula } from '../model/reporTrackFormula';
 import { ReporTrackLinks } from '../model/reporTrackLinks';
 import { ReporTrackReport } from '../model/reporTrackReport';
 import { ReportRecurrenceSet } from '../model/reportRecurrenceSet';
 import { ReportReturnValue } from '../model/reportReturnValue';
+import { SchedReport } from '../model/schedReport';
 import { SchedReportGroupInfoResponse } from '../model/schedReportGroupInfoResponse';
 import { SchedReportMaintRequest } from '../model/schedReportMaintRequest';
 import { SchedReportMaintResponse } from '../model/schedReportMaintResponse';
+import { SchedReportParams } from '../model/schedReportParams';
 import { SchedReportPreviewRequest } from '../model/schedReportPreviewRequest';
 import { SchedReportPreviewResponse } from '../model/schedReportPreviewResponse';
 import { SchedReportResults } from '../model/schedReportResults';
+import { SchedReportes } from '../model/schedReportes';
 import { SchedReports } from '../model/schedReports';
 import { SchedReportsRequest } from '../model/schedReportsRequest';
 import { SmarTrackCompileGINDInput } from '../model/smarTrackCompileGINDInput';
@@ -651,6 +655,54 @@ export class ScheduleReportingService {
     /**
      * 
      * 
+     * @param RecOID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public reportRecurrenceGet(RecOID: number, observe?: 'body', reportProgress?: boolean): Observable<RecurrencePatternDefn>;
+    public reportRecurrenceGet(RecOID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<RecurrencePatternDefn>>;
+    public reportRecurrenceGet(RecOID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<RecurrencePatternDefn>>;
+    public reportRecurrenceGet(RecOID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (RecOID === null || RecOID === undefined) {
+            throw new Error('Required parameter RecOID was null or undefined when calling reportRecurrenceGet.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<RecurrencePatternDefn>('get',`${this.basePath}/api/ScheduleReporting/ReportRecurrenceGet/${encodeURIComponent(String(RecOID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
      * @param body 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
@@ -819,7 +871,8 @@ export class ScheduleReportingService {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
-                reportProgress: reportProgress
+                reportProgress: reportProgress,
+                responseType: 'blob' as 'json',
             }
         );
     }
@@ -867,8 +920,8 @@ export class ScheduleReportingService {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
-                responseType: 'blob' as 'json',
-                reportProgress: reportProgress
+                reportProgress: reportProgress,
+                responseType: 'blob' as 'json'
             }
         );
     }
@@ -921,7 +974,63 @@ export class ScheduleReportingService {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
-                responseType: 'blob' as 'json',
+                reportProgress: reportProgress,
+                responseType: 'blob' as 'json'
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param SchedRepOID 
+     * @param Lock 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public schedReportGet(SchedRepOID?: string, Lock?: boolean, observe?: 'body', reportProgress?: boolean): Observable<SchedReport>;
+    public schedReportGet(SchedRepOID?: string, Lock?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SchedReport>>;
+    public schedReportGet(SchedRepOID?: string, Lock?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SchedReport>>;
+    public schedReportGet(SchedRepOID?: string, Lock?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (SchedRepOID !== undefined && SchedRepOID !== null) {
+            queryParameters = queryParameters.set('SchedRepOID', <any>SchedRepOID);
+        }
+        if (Lock !== undefined && Lock !== null) {
+            queryParameters = queryParameters.set('Lock', <any>Lock);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<SchedReport>('post',`${this.basePath}/api/ScheduleReporting/SchedReportGet`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
                 reportProgress: reportProgress
             }
         );
@@ -973,7 +1082,8 @@ export class ScheduleReportingService {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
-                reportProgress: reportProgress
+                reportProgress: reportProgress,
+                responseType: 'blob' as 'json'
             }
         );
     }
@@ -1075,8 +1185,8 @@ export class ScheduleReportingService {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
-                responseType: 'blob' as 'json',
-                reportProgress: reportProgress
+                reportProgress: reportProgress,
+                responseType: 'blob' as 'json'
             }
         );
     }
@@ -1180,7 +1290,57 @@ export class ScheduleReportingService {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
-                responseType: 'blob' as 'json',
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param SchedReportOID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public schedReportParamGet(SchedReportOID?: string, observe?: 'body', reportProgress?: boolean): Observable<Array<SchedReportParams>>;
+    public schedReportParamGet(SchedReportOID?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<Array<SchedReportParams>>>;
+    public schedReportParamGet(SchedReportOID?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<Array<SchedReportParams>>>;
+    public schedReportParamGet(SchedReportOID?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (SchedReportOID !== undefined && SchedReportOID !== null) {
+            queryParameters = queryParameters.set('SchedReportOID', <any>SchedReportOID);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<Array<SchedReportParams>>('get',`${this.basePath}/api/ScheduleReporting/SchedReportParamGet`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
                 reportProgress: reportProgress
             }
         );
@@ -1281,6 +1441,60 @@ export class ScheduleReportingService {
         }
 
         return this.httpClient.request<SchedReportPreviewResponse>('post',`${this.basePath}/api/ScheduleReporting/SchedReportPreviewAsyncDocuments`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public schedReportsInFuture(body?: SchedReportes, observe?: 'body', reportProgress?: boolean): Observable<SchedReportes>;
+    public schedReportsInFuture(body?: SchedReportes, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<SchedReportes>>;
+    public schedReportsInFuture(body?: SchedReportes, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<SchedReportes>>;
+    public schedReportsInFuture(body?: SchedReportes, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<SchedReportes>('post',`${this.basePath}/api/ScheduleReporting/SchedReportsInFuture`,
             {
                 body: body,
                 withCredentials: this.configuration.withCredentials,
