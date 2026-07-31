@@ -7,6 +7,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { OpenitemsService } from 'src/cm-services/public-api';
 import { PillEntity } from 'src/cm-model/core';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
@@ -45,6 +46,15 @@ export class ConcurrentReviewStaffAssignmentComponent
   title: string = 'Concurrent Review Staff Assignment';
   functionCode: MidasFunctions;
 
+  /** Per-tab security access. A tab is only rendered/selectable when its code is granted. */
+  protected tabAccess = {
+    pendingReviews: false,
+    rescheduleReviews: false,
+    workAssignment: false,
+    reassignmentProcessing: false,
+    assignmentDefinition: false,
+  };
+
   constructor(
     openItemsService: OpenitemsService,
     modalService: BsModalService,
@@ -53,14 +63,41 @@ export class ConcurrentReviewStaffAssignmentComponent
     sessionStorage: SessionStorageService,
     private route: ActivatedRoute,
     private patientService: PatientService,
-    private sidebarCommentsService: SidebarCommentsService
+    private sidebarCommentsService: SidebarCommentsService,
+    private authenticationService: AuthenticationService
   ) {
     super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
+  }
+
+  private hasAccess(code: MidasFunctions): boolean {
+    return this.authenticationService.hasFunctionOrWorklistFunctionSecurity(code, true, false, false, false);
+  }
+
+  private setTabAccess(): void {
+    this.tabAccess.pendingReviews = this.hasAccess('URP' as MidasFunctions);
+    this.tabAccess.rescheduleReviews = this.hasAccess('URPR' as MidasFunctions);
+    this.tabAccess.workAssignment = this.hasAccess('URS' as MidasFunctions);
+    this.tabAccess.reassignmentProcessing = this.hasAccess('URSR' as MidasFunctions);
+    this.tabAccess.assignmentDefinition = this.hasAccess('URSD' as MidasFunctions);
+
+    // Pick the first accessible tab as the default active tab
+    if (this.tabAccess.pendingReviews) {
+      this.activeTab = 'Pending Reviews';
+    } else if (this.tabAccess.rescheduleReviews) {
+      this.activeTab = 'Reschedule Reviews';
+    } else if (this.tabAccess.workAssignment) {
+      this.activeTab = 'Work Assignment';
+    } else if (this.tabAccess.reassignmentProcessing) {
+      this.activeTab = 'Reassignment Processing';
+    } else if (this.tabAccess.assignmentDefinition) {
+      this.activeTab = 'Assignment Definition';
+    }
   }
 
   ngOnInit(): void {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
 
+    this.setTabAccess();
 
     const moduleFunction = CMFunctionsTree.ConcurrentReviewStaffAssignment;
     const pillKey = moduleFunction.GetPillKey(this.functionCode, 0);
