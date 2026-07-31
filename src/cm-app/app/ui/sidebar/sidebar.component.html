@@ -435,9 +435,9 @@
             <div class="row form-row mx-0 p-0 px-0">
               <div class="col multiline-table-header pt-0 px-0">
                 <div class="form-row row border-gray p-0 pe-2 m-0">
-                  <div class="col-5 referral-header py-1"><label class="py-0 my-0 ps-2">Function</label></div>
-                  <div class="col-5 referral-header py-1"><label class="py-0 my-0 ps-2">Focus or Report Name</label></div>
-                  <div class="col-auto referral-header py-1 srf-actions-col"><label class="py-0 my-0 ps-0">Actions</label></div>
+                  <div class="col-6 referral-header py-1"><label class="py-0 my-0 ps-2">Function</label></div>
+                  <div class="col-4 referral-header py-1"><label class="py-0 my-0 ps-2">Focus or Report Name</label></div>
+                  <div class="col-2 referral-header py-1  d-flex align-items-center justify-content-center"><label class="py-0 my-0 ps-2">Actions</label></div>
                 </div>
               </div>
             </div>
@@ -449,7 +449,7 @@
               }
               @for (row of sysRuleFunctionsPagedRows; track row; let i = $index) {
                 <div class="form-row row p-0 pe-2 m-0 grid-row-border">
-                  <div class="col-5 py-1 my-1 px-2">
+                  <div class="col-6 py-1 my-1 px-2">
                     <cm-dictionary
                     [id]="'sysRuleFunction' + i"
                     container="body"
@@ -478,7 +478,7 @@
                   </div>
                
 
-                    <div class="col-5 py-1 my-1 px-2">
+                    <div class="col-4 py-1 my-1 px-2">
 
                       @if (row.showReportLookup) {
                         <div style="position:relative">
@@ -509,10 +509,10 @@
                     </div>
 
                 
-                  <div class="col-auto px-0 my-0">
+                  <div class="col-2 px-0 my-0 d-flex align-items-center justify-content-center">
                     <button
                       type="button"
-                      class="d-inline-flex align-items-center gap-2 ps-0 pe-3 py-2 text-[13px] text-[var(--alloy-alias-color-feedback-danger-default)] hover:bg-[var(--alloy-comp-color-table-background-light)] transition-colors border-0 bg-transparent"
+                      class="srf-remove-btn"
                       (click)="deleteSysRuleFunction(i); $event.stopPropagation()"
                     >
                       <sympl-icon name="si-x" size="sm"></sympl-icon>

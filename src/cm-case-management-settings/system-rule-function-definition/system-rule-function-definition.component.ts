@@ -67,13 +67,11 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy 
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
 
     this.theForm = this.fb.group({
-      SystemRule: ['URE'],
+      SystemRule: [null],
       Facilities: this.fb.array([]),
     });
 
     this.userOID = this.authService.getUser()?.OID;
-
-    this.loadRuleFavoritesAndReports();
   }
 
   onSystemRuleChanged(event: CustomEvent<string | number> | string | number): void {
@@ -247,7 +245,7 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy 
   }
 
   onCancel(): void {
-    this.theForm.reset({ SystemRule: 'URE' });
+    this.theForm.reset({ SystemRule: null });
     this.facilitiesArray.clear();
     this.selectedFacilityIndex = null;
     this.sidebarCommentsService.setSysRuleFunctionsSidebarStatus(false);
