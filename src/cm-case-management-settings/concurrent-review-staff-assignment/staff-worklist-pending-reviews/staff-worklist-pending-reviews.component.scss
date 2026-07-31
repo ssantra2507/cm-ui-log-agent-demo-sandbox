@@ -13,41 +13,50 @@
 }
 
 ::ng-deep .pending-reviews-table {
-  .p-datatable-thead > tr > th {
-    background-color: $table-header-bg-color;
-    border: 1px solid var(--alloy-comp-color-table-border-light, #c9c9c9);
-    padding: 0.25rem 0.5rem;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: var(--alloy-alias-color-text-strong, #1a1a1a);
-    text-align: left;
-  }
-
-  .p-datatable-tbody > tr > td {
-    padding: 0.25rem 0.5rem;
-    font-size: 0.8125rem;
-    border: 1px solid var(--alloy-comp-color-table-border-light, #e0e0e0);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 250px;
-  }
-
-  .p-datatable-tbody > tr > td:last-child{
-    overflow: visible;
-  }
-
-  .p-datatable-tbody > tr:hover {
-    background-color: #eef4ff;
-  }
-
-  .row-selected {
-    background-color: #4a90e2 !important;
-    color: #fff !important;
-
-    td {
-      color: #fff !important;
+  // p-datatable-table look
+  .p-datatable-table {
+    .p-datatable-thead > tr > th {
+      background-color: var(--alloy-comp-color-table-background-subtle, #{$table-header-bg-color});
+      border: 1px solid var(--alloy-comp-color-table-border-light, #c9c9c9);
+      border-right: 0.125rem solid var(--alloy-comp-color-table-border-light, #c9c9c9);
+      padding: 0.25rem 0.5rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--alloy-alias-color-text-strong, #1a1a1a);
+      text-align: left;
     }
+
+    .p-datatable-tbody > tr {
+      border: 0.063rem solid var(--alloy-comp-color-table-border-default, #e0e0e0);
+
+      > td {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.8125rem;
+        border: 1px solid var(--alloy-comp-color-table-border-light, #e0e0e0);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 250px;
+        background-color: transparent;
+
+        &:last-child {
+          overflow: visible;
+        }
+      }
+
+      // hover + selected bg must sit on td — PrimeNG theme paints td bg over tr
+      &:hover > td,
+      &.p-highlight > td {
+        background-color: var(--alloy-comp-color-table-background-light, #eef4ff) !important;
+        color: var(--alloy-alias-color-text-default, #1a1a1a) !important;
+      }
+    }
+  }
+
+  // p-datatable-scrollable-table sticky header
+  .p-datatable-scrollable-table > .p-datatable-thead {
+    position: sticky !important;
+    top: -0.063rem !important;
   }
 
   .col-remove {

@@ -36,34 +36,4 @@
       </div>
     </div>
   </div>
-
-  <div class="container-fluid bottom-buttons global-actions py-2 px-0">
-    <div class="col-md-12 lower-btn-row row form-lower-button-row">
-      <div class="float-end lower-btn-section padding-right">
-        @if (activeTab === 'Reassignment Processing') {
-          <sympl-tertiary-button
-            text="Close"
-            class="text-nowrap button-pad float-end"
-            (click)="cancelForm()"
-          ></sympl-tertiary-button>
-        } @else {
-          <sympl-primary-button
-            text="Save & close"
-            class="text-nowrap button-pad float-end"
-            (click)="saveAndClose()"
-          ></sympl-primary-button>
-          <sympl-secondary-button
-            text="Save"
-            class="text-nowrap button-pad float-end"
-            (click)="saveForm()"
-          ></sympl-secondary-button>
-          <sympl-tertiary-button
-            text="Cancel"
-            class="text-nowrap button-pad float-end"
-            (click)="cancelForm()"
-          ></sympl-tertiary-button>
-        }
-      </div>
-    </div>
-  </div>
 </div>

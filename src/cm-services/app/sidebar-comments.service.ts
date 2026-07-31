@@ -35,6 +35,11 @@ export interface RescheduleReviewSidebarDetails {
   PatientName: string;
   EncounterNo: string;
   AssignedTo: string;
+  ReviewDate?: string;
+  ReviewOID?: number;
+  ReviewSubOID?: number;
+  EncounterOID?: number;
+  Option?: string;
 }
 
 /** Selected item from sidebar (crosstab or provider) */

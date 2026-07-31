@@ -16,7 +16,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { DictTerm, DictLookupResults, FunctionListItem, HomePageUpdate, HCMService, ReminderNoteUserNotes } from 'projects/cm-midas-api';
+import { DictTerm, DictLookupResults, FunctionListItem, HomePageUpdate, HCMService, HCMReschReview, HCMReschReviewCase, ReminderNoteUserNotes } from 'projects/cm-midas-api';
 import { ReporTrackService } from 'projects/cm-midas-api';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { BehaviorSubject, EMPTY, Subscription, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs';
@@ -44,7 +44,7 @@ import {
   SysRuleFunctionRow,
   SysRuleFunctionsSidebarDetails,
 } from 'src/cm-services/app/sidebar-comments.service';
-import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ValidationErrors } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SubSink } from 'subsink';
 import { CommentsObj, DocumentObj } from 'src/cm-model/sidebarComments';
@@ -768,10 +768,24 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public registerSidebarRescheduleReview() {
     this.rescheduleReviewForm = this.fb.group({
-      ReviewDate: [null],
-      RescheduledDate: [null],
-      RescheduledReason: [null],
-      Comments: [null],
+      ReviewDate: [{ value: null, disabled: true }],
+      RescheduledDate: [null, [Validators.required, this.customValidators?.noPastDateValidator()]],
+      RescheduledReason: [{ value: null, disabled: true }],
+      Comments: [{ value: null, disabled: true }],
+    });
+
+    // Enable Reason + Comments only once Rescheduled Date has a valid (non-past) value
+    const rescheduledDate = this.rescheduleReviewForm.get('RescheduledDate');
+    this.subSink.sink = rescheduledDate?.valueChanges.subscribe((value) => {
+      const reason = this.rescheduleReviewForm.get('RescheduledReason');
+      const comments = this.rescheduleReviewForm.get('Comments');
+      if (value && rescheduledDate?.valid) {
+        reason?.enable({ emitEvent: false });
+        comments?.enable({ emitEvent: false });
+      } else {
+        reason?.disable({ emitEvent: false });
+        comments?.disable({ emitEvent: false });
+      }
     });
 
     this.subSink.sink = this.sidebarCommentStatus
@@ -784,13 +798,58 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         switchMap((status: boolean) => (status ? this.sidebarCommentStatus.getRescheduleReviewDetails() : EMPTY)),
         tap((details) => {
           this.rescheduleReviewDetails = details;
+          this.rescheduleReviewForm.get('ReviewDate')?.setValue(details?.ReviewDate ?? null);
         })
       )
       .subscribe();
   }
 
   closeRescheduleReview() {
+    // When popped out, closing should collapse the popout and retain the docked sidebar.
+    const popOutElem = this.document.body?.querySelector('.side-bar-popout');
+    if (popOutElem) {
+      this.renderer?.removeClass(popOutElem, 'side-bar-popout');
+      this.sidebarState = false;
+      setTimeout(() => {
+        this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
+        this.adjustCommentHeight();
+      }, 100);
+      return;
+    }
     this.sidebarCommentStatus.setRescheduleReviewSidebarStatus(false);
+  }
+
+  saveRescheduleReview() {
+    if (this.rescheduleReviewForm.invalid) {
+      this.rescheduleReviewForm.markAllAsTouched();
+      return;
+    }
+
+    const form = this.rescheduleReviewForm.getRawValue();
+    const details = this.rescheduleReviewDetails;
+
+    const reschCase: HCMReschReviewCase = {
+      PatientName: details?.PatientName ?? '',
+      EncounterNumber: details?.EncounterNo ?? '',
+      ReviewOID: details?.ReviewOID ?? 0,
+      ReviewSubOID: details?.ReviewSubOID ?? 0,
+      EncounterOID: details?.EncounterOID ?? 0,
+      PreviousReviewDate: details?.ReviewDate ?? '',
+      ReviewDate: form.RescheduledDate ?? '',
+      ReschReason: form.RescheduledReason ?? null,
+      Comments: form.Comments ?? '',
+    };
+
+    const body: HCMReschReview = {
+      Option: 'Add',
+      Cases: [reschCase],
+    };
+
+    this.subSink.sink = this.hcmService.hCMReschReviewSet(body).subscribe({
+      next: () => {
+        this.closeRescheduleReview();
+      },
+    });
   }
 
   public registerSidebarAssignmentRules() {

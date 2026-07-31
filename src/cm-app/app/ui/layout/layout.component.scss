@@ -173,7 +173,8 @@ body.no-fixed-header-padding {
 }
 .sidebar-is-open {
   .sidebar-section-visible:has(.reassigned-reviews-template-section),
-  .sidebar-section-visible:has(.assignment-rules-template-section) {
+  .sidebar-section-visible:has(.assignment-rules-template-section),
+  .sidebar-section-visible:has(.reschedule-review-template-section) {
     .left-container:has(cm-concurrent-review-staff-assignment) {
       width: 65%;
     }
@@ -182,9 +183,16 @@ body.no-fixed-header-padding {
     }
   }
 }
-.sidebar-section-visible:has(.reassigned-reviews-template-section) {
+.sidebar-section-visible:has(.reassigned-reviews-template-section),
+.sidebar-section-visible:has(.reschedule-review-template-section) {
   .left-container:has(cm-concurrent-review-staff-assignment) + .side-bar {
     height: calc(100dvh - 5.4rem) !important;
+  }
+}
+.sidebar-section-visible:has(.reassigned-reviews-template-section),
+.sidebar-section-visible:has(.reschedule-review-template-section) {
+  .left-container:has(cm-staff-worklist-reschedule-reviews) + .side-bar {
+    height: calc(100dvh - 2.4rem) !important;
   }
 }
 .sidebar-section-visible:has(.assignment-rules-template-section) {

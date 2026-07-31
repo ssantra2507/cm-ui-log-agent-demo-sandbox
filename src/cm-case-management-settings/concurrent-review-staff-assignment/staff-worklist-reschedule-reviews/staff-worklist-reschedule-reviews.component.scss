@@ -25,7 +25,9 @@
         text-overflow: ellipsis;
         max-width: 250px;
     }
-
+    td {
+        padding: 1.15rem 0.5rem;
+    }
     .reschedule-table-header th {
         background-color: $table-header-bg-color;
         border-color: var(--alloy-comp-color-table-border-light, #c9c9c9);
@@ -35,14 +37,13 @@
 
     tbody tr {
         cursor: pointer;
-
+        padding: 10px;
         &:hover {
-            background-color: #eef4ff;
+            background-color: $table-hover-color;
         }
 
         &.is-selected {
-            background-color: #4a90e2;
-            color: #fff;
+            background-color: var(--alloy-comp-color-table-border-light);
         }
     }
 }

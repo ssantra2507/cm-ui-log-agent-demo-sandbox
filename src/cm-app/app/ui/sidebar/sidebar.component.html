@@ -839,17 +839,22 @@
         </div>
       </div>
       <form [formGroup]="rescheduleReviewForm" autocomplete="off" class="row me-1 ms-1 mt-3 reschedule-review-form">
-        <div class="col-6 px-2 mb-3 form-icon-wrapper">
+        <div class="col-12 px-2 mb-3 form-icon-wrapper">
           <label for="inpReviewDate">Review Date</label>
-          <cm-date id="inpReviewDate" formControlName="ReviewDate" cmclass="form-icon-field"></cm-date>
+          <div id="inpReviewDate" class="review-date-readonly">
+            {{ rescheduleReviewForm.get('ReviewDate')?.value || '—' }}
+          </div>
         </div>
-        <div class="col-6 px-2 mb-3 form-icon-wrapper">
-          <label for="inpRescheduledDate">Rescheduled Date</label>
+        <div class="col-12 px-2 mb-3 form-icon-wrapper">
+          <label for="inpRescheduledDate">Rescheduled Date <span class="required-asterisk">*</span></label>
           <cm-date id="inpRescheduledDate" formControlName="RescheduledDate" cmclass="form-icon-field"></cm-date>
+          @if (rescheduleReviewForm.get('RescheduledDate')?.touched && rescheduleReviewForm.get('RescheduledDate')?.hasError('pastDate')) {
+            <div class="reschedule-date-error">Must not be a date in the past</div>
+          }
         </div>
         <div class="col-12 px-2 mb-3">
           <label for="inpRescheduledReason">Rescheduled Reason</label>
-          <cm-text id="inpRescheduledReason" formControlName="RescheduledReason" cmclass="form-control"></cm-text>
+          <cm-dictionary id="inpRescheduledReason" formControlName="RescheduledReason" dictionary="HCMReason" cmclass="form-control"></cm-dictionary>
         </div>
         <div class="col-12 px-2 mb-3">
           <label for="inpComments">Comments</label>
@@ -858,9 +863,25 @@
             formControlName="Comments"
             class="form-control reschedule-comments-box"
             rows="4"
+            placeholder="Add any notes about this reschedule..."
           ></textarea>
         </div>
       </form>
+      <div class="row me-1 ms-1 mt-2 mb-3 reschedule-review-footer d-flex justify-content-end align-items-center">
+        <sympl-tertiary-button
+          type="button"
+          text="Cancel"
+          class="col-auto"
+          (click)="closeRescheduleReview()"
+        ></sympl-tertiary-button>
+        <sympl-primary-button
+          type="button"
+          text="Save"
+          class="col-auto"
+          [disabled]="rescheduleReviewForm.invalid"
+          (click)="saveRescheduleReview()"
+        ></sympl-primary-button>
+      </div>
     </div>
   </div>
   }
