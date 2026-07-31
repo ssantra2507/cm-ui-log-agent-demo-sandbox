@@ -898,6 +898,69 @@ describe('ScheduledReportService', () => {
       expect(message).not.toContain('2026,');
     });
 
+    it('should dedupe occurrences that resolve to the same OID into a single payload entry', () => {
+      // Per-recipient future lookups can resolve to the SAME future-occurrence OID; sending it
+      // twice would target an already-deleted record on the duplicate. Expect one entry per OID.
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(
+        of({ SchedReport: [{ OID: 'sr-dup' }, { OID: 'sr-dup' }] }) as any
+      );
+      const continueClicked = new Subject<'this-occurrence' | 'all-future'>();
+      mockModalService.show.and.returnValue({ content: { continueClicked } } as unknown as BsModalRef);
+      mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(1));
+
+      let emitted: string[] | undefined;
+      service.startMaintenanceDelete(makeReport(), ['sr-1']).subscribe((oids) => (emitted = oids));
+      continueClicked.next('all-future');
+
+      const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0] as any;
+      expect(payload.SchobjList.length).toBe(1);
+      expect(payload.SchobjList[0].SchedReport[0].OID).toBe('sr-dup');
+      expect(emitted).toEqual(['sr-dup']);
+    });
+
+    it('should normalize each occurrence to the non-maintenance SchedReport shape', () => {
+      // The raw objects from schedReportsInFuture carry extra fields (Recipient, ReportType,
+      // ReportGroupIdentifier …). The payload must strip those and carry report-row fields instead.
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(
+        of({ SchedReport: [{ OID: 'sr-1', Recipient: { OID: 9, Name: 'X' }, ReportType: 'ReportTrack' }] }) as any
+      );
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ content: { value: 'Delete' }, onHidden } as unknown as BsModalRef);
+      mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(1));
+
+      service.startMaintenanceDelete(makeReport(), ['sr-1']).subscribe();
+      onHidden.next();
+
+      const entry = (mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0] as any)
+        .SchobjList[0].SchedReport[0];
+      expect(entry.UserReportName).toBe('Avoidable Days - HD');
+      expect(entry.ReportName).toBe('ptr-ar-2026');
+      expect(entry.RecurrencePatternOID).toBe(10);
+      expect(entry.Recipient).toBeUndefined();
+      expect(entry.ReportType).toBeUndefined();
+      expect(entry.ReportGroupIdentifier).toBeUndefined();
+    });
+
+    it('should send ProcessingStarted null (never "NaN/NaN/NaN…") when the report has an Invalid Date', () => {
+      // parseApiDate can produce an Invalid Date from placeholder ProcessingStarted strings on
+      // future reports; formatting it must not emit a NaN-laden string into the payload.
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(
+        of({ SchedReport: [{ OID: 'sr-1' }] }) as any
+      );
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ content: { value: 'Delete' }, onHidden } as unknown as BsModalRef);
+      mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(1));
+
+      service
+        .startMaintenanceDelete(makeReport({ processingStarted: new Date('not-a-date') }), ['sr-1'])
+        .subscribe();
+      onHidden.next();
+
+      const entry = (mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0] as any)
+        .SchobjList[0].SchedReport[0];
+      expect(entry.ProcessingStarted).toBeNull();
+    });
+
     it('should send MOption 2 and one SchobjList entry per occurrence to schedReportMaint', () => {
       mockScheduleReportingService.schedReportsInFuture.and.returnValue(
         of({ SchedReport: [{ OID: 'sr-1' }] }) as any

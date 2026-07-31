@@ -666,12 +666,44 @@ export class ScheduledReportService {
     occurrences: SchedReport[],
     observer: Subscriber<string[]>
   ): void {
-    // Keep index-aligned with `occurrences` (and therefore `response.Items`) — do NOT
+    // Dedupe by OID first. Per-recipient schedReportsInFuture lookups can resolve different
+    // selected recipients to the SAME future-occurrence OID (they share a RecurrencePatternOID),
+    // which would otherwise send the identical OID twice — the backend deletes it on the first
+    // entry, so the duplicate then targets an already-deleted record. One entry per OID matches
+    // the distinct-OID shape the non-maintenance delete produces.
+    const uniqueOccurrences = Array.from(
+      new Map(occurrences.map((o) => [o.OID ?? '', o])).values()
+    );
+    // Keep index-aligned with `uniqueOccurrences` (and therefore `response.Items`) — do NOT
     // filter, or a missing OID would shift subsequent indices and misattribute results.
-    const oidsToDelete = occurrences.map((o) => o.OID ?? '');
+    const oidsToDelete = uniqueOccurrences.map((o) => o.OID ?? '');
+    // Normalize each occurrence to the SAME SchedReport shape the non-maintenance delete
+    // sends (report-table.deleteReportInstances). The raw objects from schedReportsInFuture
+    // carry extra fields (Recipient, RecipientList, Message, ReportType, ReportGroupIdentifier,
+    // etc.) that make the payload structurally different from the working non-maintenance one.
+    // Only OID and ScheduledStart are taken per-occurrence (they identify which future
+    // occurrence to delete); everything else comes from the report row, exactly as non-maintenance.
     const payload: SchedReportMaintRequest = {
       MOption: 2,
-      SchobjList: occurrences.map((occurrence) => ({ SchedReport: [occurrence] })),
+      SchobjList: uniqueOccurrences.map((occurrence) => ({
+        SchedReport: [
+          {
+            Compress: report.compress,
+            LockID: report.lockID,
+            OID: occurrence.OID ?? '',
+            ProcessingStarted: this.isValidDate(report.processingStarted)
+              ? this.formatApiDate(report.processingStarted)
+              : null,
+            RecurrencePatternOID: Number(report.recurrencePatternOID) || 0,
+            ReportName: report.reportName,
+            ReportStyle: report.reportStyle,
+            ScheduledStart: occurrence.ScheduledStart ?? this.formatApiDate(report.scheduledStart),
+            UserReportName: report.userReportName || report.reportName,
+            ReportGroupComplete: report.reportGroupComplete,
+            IsSchedReportInFuture: report.isSchedReportInFuture,
+          },
+        ],
+      })),
     };
 
     this.scheduleReportingService.schedReportMaint(payload).subscribe({
@@ -713,7 +745,9 @@ export class ScheduledReportService {
       Compress: report.compress,
       LockID: report.lockID,
       OID: oid,
-      ProcessingStarted: report.processingStarted ? this.formatApiDate(report.processingStarted) : undefined,
+      ProcessingStarted: this.isValidDate(report.processingStarted)
+        ? this.formatApiDate(report.processingStarted)
+        : undefined,
       RecurrencePatternOID: Number(report.recurrencePatternOID) || 0,
       ReportName: report.reportName,
       ReportType: report.reportType,
@@ -726,8 +760,16 @@ export class ScheduledReportService {
     };
   }
 
+  /** True only for a real, parseable Date (guards against the Invalid Date objects
+   * parseApiDate produces from placeholder ProcessingStarted strings on future reports). */
+  private isValidDate(d: Date | null | undefined): d is Date {
+    return d instanceof Date && !Number.isNaN(d.getTime());
+  }
+
   private formatApiDate(d: Date | null): string {
-    if (!d) return '';
+    // Return '' for null AND Invalid Dates — otherwise getMonth()/getDate()/etc. on an
+    // Invalid Date emit "NaN/NaN/NaN,12:NaN AM" into the schedReportMaint payload.
+    if (!this.isValidDate(d)) return '';
     const month = d.getMonth() + 1;
     const day = d.getDate();
     const year = d.getFullYear();

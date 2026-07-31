@@ -1217,7 +1217,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       expect(component.deleted.emit).toHaveBeenCalledWith(report);
     });
 
-    it('should use correct singular/plural in toast message', async () => {
+    it('should show a name-only success message for a direct single-recipient deletion', async () => {
       const report = makeDetail();
       component.sidebarReports = [report];
       mockScheduledReportService.schedReportMaint.and.returnValue(successResponse(1));
@@ -1225,14 +1225,15 @@ describe('ScheduledReportsSidebarComponent', () => {
       callDeleteMultiple(report, ['1001']);
 
       await new Promise((resolve) => setTimeout(resolve, 50));
+      // Single recipient + single OID = direct deletion: report name, no recipient list.
       expect(mockToastService.genericToast).toHaveBeenCalledWith(
         'Delete Success',
-        'Report instance deleted successfully',
+        `Report "${report.userReportName}" deleted successfully.`,
         'success'
       );
     });
 
-    it('should use plural text when deleting multiple instances', async () => {
+    it('should list recipient names (comma-separated) when multiple instances are deleted', async () => {
       const report = makeDetail({
         items: [
           { oid: '1001', recipientName: 'Alice' },
@@ -1247,7 +1248,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(mockToastService.genericToast).toHaveBeenCalledWith(
         'Delete Success',
-        jasmine.stringContaining('Report instances deleted successfully'),
+        `Report "${report.userReportName}" deleted successfully for Alice, Bob.`,
         'success'
       );
     });
