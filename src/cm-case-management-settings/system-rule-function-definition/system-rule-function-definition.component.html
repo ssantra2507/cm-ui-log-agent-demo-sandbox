@@ -1,13 +1,13 @@
 <div class="container-fluid">
   <form [formGroup]="theForm" autocomplete="off">
-    <div class="row mb-1">
+    <div class="row mb-2">
       <div class="col-lg-3 col-md-12">
-        <label for="systemRule" class="required">System Rule</label>
+        <label for="systemRule" class="srfd-system-rule-label mb-0 required">System Rule</label>
       </div>
     </div>
 
     <div class="row mb-3">
-      <div class="col-lg-3 col-md-12">
+      <div class="col-auto srfd-dropdown-col">
         <cm-staticdropdown
           Id="systemRule"
           [optionList]="systemRuleOptions"
@@ -19,11 +19,12 @@
       </div>
     </div>
 
+    @if (theForm.get('SystemRule')?.value) {
     <div class="row align-items-center mb-2">
       <div class="col-auto">
-        <label class="mb-0 srfd-facility-label">Facility</label>
+        <label class="srfd-section-title mb-0">Facility</label>
       </div>
-      <div class="col-auto">
+      <div class="col-auto ms-auto pe-0">
         <sympl-secondary-button
           type="button"
           text="Add Facility"
@@ -35,92 +36,50 @@
 
     <div class="row mb-2">
       <div class="col-12 ps-0 pe-0 grid-table">
-        <div class="row form-row row mx-0 p-0">
-          <div class="col multiline-table-header pt-0">
-            <div class="form-row row border-gray p-0">
-              <div class="col referral-header py-1"><label class="py-0 my-0 ps-3">Facilities</label></div>
-              <div class="col-auto referral-header py-1 custom-w-21-px"><label class="py-0 my-0">Actions</label></div>
-            </div>
-          </div>
-        </div>
-        <div class="table-overflow border-view multi-height multi-margin" formArrayName="Facilities">
-          @if (getFacilitiesControls().length === 0) {
-            <div class="form-row row p-0 pe-2 m-0 grid-row-border">
-              <div class="col py-3 my-1 px-3 text-center text-muted">No facilities have been added.</div>
-            </div>
-          }
-          @for (item of getFacilitiesControls(); track item; let i = $index) {
-            <div
-              class="form-row row p-0 pe-2 m-0 grid-row-border align-items-center"
-              [class.grid-row-selected]="selectedFacilityIndex === i"
-              formGroupName="{{ i }}"
-              id="FacilityGrid{{ i }}"
-            >
-              <div class="col py-2 my-1 px-3" role="button" (click)="selectFacility(i)">
-                {{ item.get('Facility')?.value?.Name }}
-              </div>
-              <div class="col-auto px-0 my-0 menu-button">
-                <sympl-icon
-                  [attr.id]="'facilityMenuFn' + i"
-                  name="si-more-horizontal"
-                  class="action-button-dropdown"
-                  data-bs-toggle="dropdown"
-                  aria-haspopup="true"
-                  aria-expanded="false"
-                ></sympl-icon>
-                <ul
-                  class="dropdown-menu dropdown-menu-right horizontal-dropdown grid-row-actions-menu"
-                  container="body"
-                  aria-labelledby="dropdownMenuButton"
-                  [attr.aria-labelledby]="'facilityMenuFn' + i"
-                >
-                  <li class="dropdown-header text-body">Row Actions</li>
-                  <div class="horizontal-dropdown-items-wrapper">
-                    <li class="dropdown-item horizontal-dropdown-item dropdown-item-disabled">
-                      <sympl-icon name="si-plus" size="sm">
-                        <sympl-tooltip text="Insert Row"></sympl-tooltip>
-                      </sympl-icon>
-                    </li>
-                    <li
-                      class="dropdown-item horizontal-dropdown-item"
-                      [ngClass]="!hasFacilityValue(item) ? 'dropdown-item-disabled' : ''"
-                      (click)="cutFacility(i)"
-                    >
-                      <sympl-icon name="si-scissors" size="sm">
-                        <sympl-tooltip [text]="!hasFacilityValue(item) ? '' : 'Cut Row'"></sympl-tooltip>
-                      </sympl-icon>
-                    </li>
-                    <li class="dropdown-item horizontal-dropdown-item dropdown-item-disabled">
-                      <sympl-icon name="si-copy" size="sm">
-                        <sympl-tooltip text="Copy Row"></sympl-tooltip>
-                      </sympl-icon>
-                    </li>
-                    <li
-                      class="dropdown-item horizontal-dropdown-item"
-                      [ngClass]="isClipboardEmpty() ? 'dropdown-item-disabled' : ''"
-                      (click)="pasteFacility()"
-                    >
-                      <sympl-icon name="si-clipboard-paste" size="sm">
-                        <sympl-tooltip [text]="isClipboardEmpty() ? '' : 'Paste Row'"></sympl-tooltip>
-                      </sympl-icon>
-                    </li>
-                    <li
-                      class="dropdown-item horizontal-dropdown-item"
-                      [ngClass]="!canDeleteFacility() ? 'dropdown-item-disabled' : ''"
-                      (click)="removeFacility(i)"
-                    >
-                      <sympl-icon name="si-trash-2" size="sm">
-                        <sympl-tooltip [text]="!canDeleteFacility() ? '' : 'Delete Row'"></sympl-tooltip>
-                      </sympl-icon>
-                    </li>
-                  </div>
-                </ul>
-              </div>
-            </div>
-          }
-        </div>
+        <table class="w-100 border-view">
+          <colgroup>
+            <col>
+            <col class="srfd-col-actions">
+          </colgroup>
+          <thead>
+            <tr class="srfd-table-header-row">
+              <th class="srfd-table-header-cell">Facilities</th>
+              <th class="srfd-table-header-cell">Actions</th>
+            </tr>
+          </thead>
+          <tbody formArrayName="Facilities">
+            @if (getFacilitiesControls().length === 0) {
+              <tr class="grid-row-border">
+                <td colspan="2" class="py-3 px-3 text-center text-muted">No facilities have been added.</td>
+              </tr>
+            }
+            @for (item of getFacilitiesControls(); track item; let i = $index) {
+              <tr
+                class="grid-row-border align-middle"
+                [class.grid-row-selected]="selectedFacilityIndex === i"
+                [attr.formGroupName]="i"
+                id="FacilityGrid{{ i }}"
+              >
+                <td class="srfd-table-cell" role="button" (click)="selectFacility(i)">
+                  {{ item.get('Facility')?.value?.Name }}
+                </td>
+                <td class="srfd-td-actions">
+                  <button
+                    type="button"
+                    class="srfd-remove-btn"
+                    (click)="removeFacilityByControl(item); $event.stopPropagation()"
+                  >
+                    <sympl-icon name="si-x" size="sm"></sympl-icon>
+                    Remove
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
     </div>
+    }
 
   </form>
 </div>
