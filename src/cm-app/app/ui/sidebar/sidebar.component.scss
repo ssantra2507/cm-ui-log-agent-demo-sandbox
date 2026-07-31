@@ -13,9 +13,25 @@
 
 // SRF actions column — fixed width so header and data icon are horizontally centered
 .srf-actions-col {
-  width: 60px;
-  min-width: 60px;
+  width: 3.75rem;
+  min-width: 3.75rem;
   text-align: center;
+}
+
+.srf-remove-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-feedback-danger-default);
+  background: transparent;
+  border: none;
+  transition: background-color 0.2s;
+
+  &:hover {
+    background: var(--alloy-comp-color-table-background-light);
+  }
 }
 
 // SRF row actions dropdown — the actions cell is the positioning context for the menu

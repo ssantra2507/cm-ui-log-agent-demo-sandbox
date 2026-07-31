@@ -1,8 +1,8 @@
 <div class="container-fluid py-3">
-  <p class="scan-header mb-3">Scan for all inpatients discharged within the past number of days</p>
+  <p class="text-[13px] text-[var(--alloy-alias-color-text-subtle)] mb-2">Scans for inpatients discharged within a specified number of days and emails any missing data results to the System Manager group.</p>
 
   <form [formGroup]="theForm">
-    <div class="row">
+    <div class="row align-items-end">
       <div class="col-md-3">
         <label class="form-label" for="numberOfDays">Days</label>
         <cm-text
@@ -21,6 +21,14 @@
             }
           </div>
         }
+      </div>
+      <div class="col-auto">
+        <sympl-primary-button
+          type="button"
+          text="Scan"
+          class="text-nowrap"
+          (click)="runScan()"
+        ></sympl-primary-button>
       </div>
     </div>
   </form>
