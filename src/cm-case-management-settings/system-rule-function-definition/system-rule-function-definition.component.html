@@ -27,7 +27,6 @@
         <sympl-secondary-button
           type="button"
           text="Add Facility"
-          icon="si-plus"
           class="text-nowrap button-pad"
           (click)="openAddFacilityLookup()"
         ></sympl-secondary-button>
@@ -77,10 +76,7 @@
                 >
                   <li class="dropdown-header text-body">Row Actions</li>
                   <div class="horizontal-dropdown-items-wrapper">
-                    <li
-                      class="dropdown-item horizontal-dropdown-item"
-                      (click)="insertFacility(i)"
-                    >
+                    <li class="dropdown-item horizontal-dropdown-item dropdown-item-disabled">
                       <sympl-icon name="si-plus" size="sm">
                         <sympl-tooltip text="Insert Row"></sympl-tooltip>
                       </sympl-icon>
@@ -94,13 +90,9 @@
                         <sympl-tooltip [text]="!hasFacilityValue(item) ? '' : 'Cut Row'"></sympl-tooltip>
                       </sympl-icon>
                     </li>
-                    <li
-                      class="dropdown-item horizontal-dropdown-item"
-                      [ngClass]="!hasFacilityValue(item) ? 'dropdown-item-disabled' : ''"
-                      (click)="copyFacility(i)"
-                    >
+                    <li class="dropdown-item horizontal-dropdown-item dropdown-item-disabled">
                       <sympl-icon name="si-copy" size="sm">
-                        <sympl-tooltip [text]="!hasFacilityValue(item) ? '' : 'Copy Row'"></sympl-tooltip>
+                        <sympl-tooltip text="Copy Row"></sympl-tooltip>
                       </sympl-icon>
                     </li>
                     <li
