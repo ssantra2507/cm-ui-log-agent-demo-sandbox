@@ -489,8 +489,12 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
    */
   private continueDeleteForRecipients(report: SidebarReportDetail, oidsToDelete: string[]): void {
     if (this.isMaintenanceMode) {
+      const recipients = (report.items ?? []).map((item) => ({
+        oid: item.oid,
+        recipientName: item.recipientName,
+      }));
       this.scheduledReportService
-        .startMaintenanceDelete(report, oidsToDelete)
+        .startMaintenanceDelete(report, oidsToDelete, recipients)
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe((successfulOids) => {
           if (successfulOids.length > 0) {

@@ -802,7 +802,9 @@ describe('ReportTableComponent', () => {
 
         component.onDeleteReport(report);
 
-        expect(scheduledReportServiceSpy.startMaintenanceDelete).toHaveBeenCalledWith(report, ['sr-1']);
+        expect(scheduledReportServiceSpy.startMaintenanceDelete).toHaveBeenCalledWith(report, ['sr-1'], [
+          { oid: 'sr-1', recipientName: 'Alice' },
+        ]);
         // Standard confirmation modal is NOT used in maintenance mode; the service owns the flow.
         expect(modalServiceSpy.show).not.toHaveBeenCalled();
       });

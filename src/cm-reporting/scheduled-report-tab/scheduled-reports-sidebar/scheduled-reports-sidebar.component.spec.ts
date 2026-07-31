@@ -1029,7 +1029,9 @@ describe('ScheduledReportsSidebarComponent', () => {
 
       component.confirmDelete(report);
 
-      expect(mockScheduledReportWrapperService.startMaintenanceDelete).toHaveBeenCalledWith(report, ['1001']);
+      expect(mockScheduledReportWrapperService.startMaintenanceDelete).toHaveBeenCalledWith(report, ['1001'], [
+        { oid: '1001', recipientName: 'Alice' },
+      ]);
       // The service owns the modal flow; the sidebar does not open its own confirmation.
       expect(mockModalService.show).not.toHaveBeenCalled();
     });

@@ -426,7 +426,7 @@ export class ReportTableComponent implements OnDestroy {
   ): void {
     if (this.isMaintenanceMode()) {
       this.scheduledReportService
-        .startMaintenanceDelete(report, oidsToDelete)
+        .startMaintenanceDelete(report, oidsToDelete, allRecipients)
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe((successfulOids) => {
           if (successfulOids.length > 0) {
