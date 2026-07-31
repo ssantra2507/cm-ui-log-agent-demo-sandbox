@@ -5,9 +5,7 @@ import {
   Component,
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
-  DestroyRef,
   effect,
-  inject,
   OnDestroy,
   OnInit,
   signal,
@@ -15,14 +13,12 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, UntypedFormArray, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TabsModule } from 'ngx-bootstrap/tabs';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { merge } from 'rxjs';
 import moment from 'moment';
 import { AccessLogAction, EmergencyRoomExtendedScreenTuple, UserFormForm } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -85,8 +81,6 @@ export class EmergencyRoomComponent
   extends ModuleComponent<EmergencyRoom, EmergencyRoomStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
-  private destroyRef = inject(DestroyRef);
-
   @ViewChild(HeaderComponent) headerComponent!: HeaderComponent;
 
   /** Context passed to the shared Generate Documents tool. */
@@ -175,7 +169,10 @@ export class EmergencyRoomComponent
     // Keep the readonly ElapsedTime control in sync with the computed value so it round-trips on save.
     effect(() => {
       const value = this.elapsedTime();
-      this.theForm?.get('GeneralTab.ElapsedTime')?.setValue(value, { emitEvent: false });
+      const control = this.theForm?.get('GeneralTab.ElapsedTime');
+      if (control && control.value !== value) {
+        control.setValue(value, { emitEvent: false });
+      }
     });
   }
 
@@ -185,8 +182,6 @@ export class EmergencyRoomComponent
     await this.beforeOnInit();
     this.rulesService?.setValidationDisplayStatus(this.submittedInvalid);
     this.rulesService?.setclikedsaveformStatus(false);
-    this.wireDateTimeChanges();
-    this.dateTimeTick.update((n) => n + 1);
     this.moduleInfo = {
       functionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
       EncounterOID: String(this.encounterOID),
@@ -236,7 +231,7 @@ export class EmergencyRoomComponent
         StartTime: ['', this.customValidators?.validateTime()],
         EndDate: ['', this.customValidators?.dateSyntaxValidator()],
         EndTime: ['', this.customValidators?.validateTime()],
-        ElapsedTime: [{ value: '', disabled: true }],
+        ElapsedTime: [{ value: '0:00', disabled: true }],
         AttendingPhysician: [this.emptyDictEntry],
         TreatingPhysician: [this.emptyDictEntry],
         Disposition: [this.emptyDictEntry],
@@ -253,22 +248,6 @@ export class EmergencyRoomComponent
         ),
       }),
     });
-  }
-
-  /** Subscribes to General date/time changes to recompute elapsed time and re-run cross-validation. */
-  private wireDateTimeChanges(): void {
-    const g = this.theForm?.get('GeneralTab');
-    if (!g) {
-      return;
-    }
-    merge(
-      g.get('StartDate').valueChanges,
-      g.get('StartTime').valueChanges,
-      g.get('EndDate').valueChanges,
-      g.get('EndTime').valueChanges
-    )
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.recomputeElapsedTime());
   }
 
   /** Bumps the tick signal that drives the elapsedTime computed(). */
@@ -310,7 +289,6 @@ export class EmergencyRoomComponent
   protected loadTheData(): void {
     this.subSink.sink = this.encounterService
       .getEmergencyRoom(this.encounterOID, this.functionCode)
-      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((response: EmergencyRoomExtendedScreenTuple) => {
         this.theData = (response?.Data as EmergencyRoom) ?? ({} as EmergencyRoom);
         if (this.theData.EncounterOID === 0 || this.theData.EncounterOID === undefined) {
@@ -332,7 +310,6 @@ export class EmergencyRoomComponent
     this.multiSelectData.DischargeDiagnosis = this.theData?.DischargeDiagnosis ?? [];
     this.theForm.get('GeneralTab')?.patchValue(this.theData);
     this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
-    this.recomputeElapsedTime();
 
     if (!fromStorage && this.theData?.OID !== 0 && this.theData?.OID !== undefined) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
@@ -385,6 +362,8 @@ export class EmergencyRoomComponent
         this.loadedUserFields = true;
       }
     }
+    // Recompute elapsed time from stored date/time values
+    this.recomputeElapsedTime();
     this.spinner?.hide();
   }
 
@@ -462,7 +441,6 @@ export class EmergencyRoomComponent
     };
     this.subSink.sink = this.encounterService
       .setEmergencyRoom(payload)
-      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
           if (response !== -1) {

@@ -279,7 +279,7 @@ describe('EmergencyRoomComponent', () => {
       spyOn(component as any, 'beforeOnInit').and.returnValue(Promise.resolve());
     });
 
-    // Verifies init triggers the generic UF flow, shows spinner, resets rules and bumps the elapsed-time tick.
+    // Verifies init triggers the generic UF flow, shows spinner, and resets rules state.
     it('should show spinner, emit GenericUF, and reset rules state', async () => {
       const genericUFSpy = spyOn(uiControlComponentServiceMock.GenericUF, 'next');
       await component.ngOnInit();
