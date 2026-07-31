@@ -1992,12 +1992,14 @@ export class IndicatorLandingComponent
           AllSpecialties: profile.selectAllSpecialitiesCheckBox === true,
           Specialties: this.extractDictItems(profile.specialty as unknown[], 'specialty').map((s) => ({
             Specialty: toDictTerm(s),
+            SpecialtyCode: s.Code,
           })),
         };
         payload.ServiceParam = {
           AllServices: profile.selectAllServicesCheckBox === true,
           Services: this.extractDictItems(profile.services as unknown[], 'service').map((s) => ({
             Service: toDictTerm(s),
+            ServiceCode: s.Code,
           })),
         };
         break;
