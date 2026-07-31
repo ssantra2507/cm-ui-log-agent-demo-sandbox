@@ -36,8 +36,11 @@
         </ng-select>
         }
         <div class="field-icons-overlay">
+        @if (!to.hideIcons) {
+        <div class="pl-4">
           <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
         </div>
+        }
       </div>
     </div>
   </div>

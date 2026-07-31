@@ -31,6 +31,14 @@ export interface SubReportField {
   selectItems: { key: string; text: string }[];
   filter?: string;
   filterParameter?: string;
+  defaultValue?: string;
+  dictLookupId?: string;
+  lookupFunctionCode?: string;
+  dictSearchIndices?: string;
+  dictSortColumnDirection?: 'Descending' | 'Ascending';
+  displayStar?: boolean;
+  isBeginEndTitle?: boolean;
+  spacerAbove?: boolean;
 }
 
 // Extended interface for mock data that includes Code property
@@ -201,8 +209,9 @@ export class ReportService {
       let filterParameter: string | undefined;
 
       if (dictFilter) {
-        // Check if it's a MUMPS function call (e.g., "$$ALLFOC^M2A22(pswd)")
-        if (dictFilter.startsWith('$$')) {
+        // MUMPS expressions (start with $$ or $P or contain ^ or ( ) → use BaseFieldFilter
+        const isMumpsExpression = dictFilter.startsWith('$$') || dictFilter.startsWith('$') || dictFilter.includes('^') || dictFilter.includes('(');
+        if (isMumpsExpression) {
           filter = 'BaseFieldFilter';
           filterParameter = dictFilter;
         } else {
@@ -221,6 +230,11 @@ export class ReportService {
         selectItems,
         filter,
         filterParameter,
+        defaultValue: f.Values?.[0]?.Name ?? undefined,
+        dictLookupId: f.DictLookupID ?? undefined,
+        lookupFunctionCode: f.LookupFunctionCode ?? undefined,
+        dictSearchIndices: f.DictSearchIndices ?? undefined,
+        dictSortColumnDirection: 'Descending',
       };
     });
   }
