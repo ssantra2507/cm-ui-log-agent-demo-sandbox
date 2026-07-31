@@ -7,7 +7,7 @@
     </div>
 
     <div class="row mb-3">
-      <div class="col-lg-3 col-md-12">
+      <div class="col-auto" style="min-width:280px; max-width:340px;">
         <cm-staticdropdown
           Id="systemRule"
           [optionList]="systemRuleOptions"
@@ -35,90 +35,47 @@
 
     <div class="row mb-2">
       <div class="col-12 ps-0 pe-0 grid-table">
-        <div class="row form-row row mx-0 p-0">
-          <div class="col multiline-table-header pt-0">
-            <div class="form-row row border-gray p-0">
-              <div class="col referral-header py-1"><label class="py-0 my-0 ps-3">Facilities</label></div>
-              <div class="col-auto referral-header py-1 custom-w-21-px"><label class="py-0 my-0">Actions</label></div>
-            </div>
-          </div>
-        </div>
-        <div class="table-overflow border-view multi-height multi-margin" formArrayName="Facilities">
-          @if (getFacilitiesControls().length === 0) {
-            <div class="form-row row p-0 pe-2 m-0 grid-row-border">
-              <div class="col py-3 my-1 px-3 text-center text-muted">No facilities have been added.</div>
-            </div>
-          }
-          @for (item of getFacilitiesControls(); track item; let i = $index) {
-            <div
-              class="form-row row p-0 pe-2 m-0 grid-row-border align-items-center"
-              [class.grid-row-selected]="selectedFacilityIndex === i"
-              formGroupName="{{ i }}"
-              id="FacilityGrid{{ i }}"
-            >
-              <div class="col py-2 my-1 px-3" role="button" (click)="selectFacility(i)">
-                {{ item.get('Facility')?.value?.Name }}
-              </div>
-              <div class="col-auto px-0 my-0 menu-button">
-                <sympl-icon
-                  [attr.id]="'facilityMenuFn' + i"
-                  name="si-more-horizontal"
-                  class="action-button-dropdown"
-                  data-bs-toggle="dropdown"
-                  aria-haspopup="true"
-                  aria-expanded="false"
-                ></sympl-icon>
-                <ul
-                  class="dropdown-menu dropdown-menu-right horizontal-dropdown grid-row-actions-menu"
-                  container="body"
-                  aria-labelledby="dropdownMenuButton"
-                  [attr.aria-labelledby]="'facilityMenuFn' + i"
-                >
-                  <li class="dropdown-header text-body">Row Actions</li>
-                  <div class="horizontal-dropdown-items-wrapper">
-                    <li class="dropdown-item horizontal-dropdown-item dropdown-item-disabled">
-                      <sympl-icon name="si-plus" size="sm">
-                        <sympl-tooltip text="Insert Row"></sympl-tooltip>
-                      </sympl-icon>
-                    </li>
-                    <li
-                      class="dropdown-item horizontal-dropdown-item"
-                      [ngClass]="!hasFacilityValue(item) ? 'dropdown-item-disabled' : ''"
-                      (click)="cutFacility(i)"
-                    >
-                      <sympl-icon name="si-scissors" size="sm">
-                        <sympl-tooltip [text]="!hasFacilityValue(item) ? '' : 'Cut Row'"></sympl-tooltip>
-                      </sympl-icon>
-                    </li>
-                    <li class="dropdown-item horizontal-dropdown-item dropdown-item-disabled">
-                      <sympl-icon name="si-copy" size="sm">
-                        <sympl-tooltip text="Copy Row"></sympl-tooltip>
-                      </sympl-icon>
-                    </li>
-                    <li
-                      class="dropdown-item horizontal-dropdown-item"
-                      [ngClass]="isClipboardEmpty() ? 'dropdown-item-disabled' : ''"
-                      (click)="pasteFacility()"
-                    >
-                      <sympl-icon name="si-clipboard-paste" size="sm">
-                        <sympl-tooltip [text]="isClipboardEmpty() ? '' : 'Paste Row'"></sympl-tooltip>
-                      </sympl-icon>
-                    </li>
-                    <li
-                      class="dropdown-item horizontal-dropdown-item"
-                      [ngClass]="!canDeleteFacility() ? 'dropdown-item-disabled' : ''"
-                      (click)="removeFacility(i)"
-                    >
-                      <sympl-icon name="si-trash-2" size="sm">
-                        <sympl-tooltip [text]="!canDeleteFacility() ? '' : 'Delete Row'"></sympl-tooltip>
-                      </sympl-icon>
-                    </li>
-                  </div>
-                </ul>
-              </div>
-            </div>
-          }
-        </div>
+        <table class="w-100 border-view">
+          <colgroup>
+            <col style="width:auto;">
+            <col style="width:110px;">
+          </colgroup>
+          <thead>
+            <tr class="border-gray" style="background:var(--alloy-comp-color-table-background-subtle);">
+              <th class="referral-header py-2 ps-3 fw-semibold">Facilities</th>
+              <th class="referral-header py-2 ps-3 fw-semibold">Actions</th>
+            </tr>
+          </thead>
+          <tbody formArrayName="Facilities">
+            @if (getFacilitiesControls().length === 0) {
+              <tr class="grid-row-border">
+                <td colspan="2" class="py-3 px-3 text-center text-muted">No facilities have been added.</td>
+              </tr>
+            }
+            @for (item of getFacilitiesControls(); track item; let i = $index) {
+              <tr
+                class="grid-row-border align-middle"
+                [class.grid-row-selected]="selectedFacilityIndex === i"
+                [attr.formGroupName]="i"
+                id="FacilityGrid{{ i }}"
+              >
+                <td class="py-2 px-3" role="button" (click)="selectFacility(i)">
+                  {{ item.get('Facility')?.value?.Name }}
+                </td>
+                <td class="py-0 px-0" style="width:110px; min-width:110px;">
+                  <button
+                    type="button"
+                    class="d-inline-flex align-items-center gap-2 ps-3 pe-3 py-2 text-[13px] text-[var(--alloy-alias-color-feedback-danger-default)] hover:bg-[var(--alloy-comp-color-table-background-light)] transition-colors border-0 bg-transparent"
+                    (click)="removeFacilityByControl(item); $event.stopPropagation()"
+                  >
+                    <sympl-icon name="si-x" size="sm"></sympl-icon>
+                    Remove
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
     </div>
 

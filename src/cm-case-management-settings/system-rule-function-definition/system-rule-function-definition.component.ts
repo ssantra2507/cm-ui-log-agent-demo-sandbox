@@ -233,6 +233,13 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy 
     this.theForm.markAsDirty();
   }
 
+  removeFacilityByControl(control: AbstractControl): void {
+    const index = this.facilitiesArray.controls.indexOf(control);
+    if (index !== -1) {
+      this.removeFacility(index);
+    }
+  }
+
   ngOnDestroy(): void {
     this.sidebarCommentsService.setSysRuleFunctionsSidebarStatus(false);
     this.sidebarCommentsService.setSysRuleFunctionsDetails(null);

@@ -399,49 +399,34 @@
         [ngClass]="popOutStatus ? 'popoutWidth pt-2' : 'container'"
         [style.margin-top]="popOutStatus ? '50px' : '0'"
       >
-        @if (popOutStatus) {
-        <div class="row popup-side-right d-flex justify-content-end my-3 close-btn">
-          <sympl-icon
-            name="si-x"
-            class="col-auto cursorStyle"
-            size="md"
-            aria-label="Close"
-            (click)="closeSideBar()"
-          ></sympl-icon>
-        </div>
-        } @else {
-        <div class="px-2 mx-1 d-flex justify-content-end my-3 close-btn bookMarkBarBtnWrap">
-          <sympl-icon
-            name="si-x"
-            class="col-auto cursorStyle"
-            size="md"
-            aria-label="Close"
-            (click)="closeSideBar()"
-          ></sympl-icon>
-        </div>
-        }
-        <div class="mx-3 d-flex" [ngClass]="popOutStatus ? 'pb-1' : 'review-heading-border align-items-center'">
-          <div class="col px-0 pb-1">
-            <div class="header-text mb-0 review-comments">
+        <div class="px-2 pt-5 pb-4 d-flex align-items-start" [ngClass]="popOutStatus ? 'pb-1' : 'review-heading-border'">
+          <div class="flex-grow-1 pe-3">
+            <div class="header-text mb-0 review-comments" style="font-size:18px; font-weight:700; line-height:1.4;">
               {{ sysRuleFunctionsDetails?.title || 'Rule Functions' }}
             </div>
           </div>
-          <div class="col-auto pe-2 pb-1">
+          <div class="d-flex align-items-center gap-2 flex-shrink-0 mt-1">
             <sympl-secondary-button
               text="Add Function"
               size="sm"
               (click)="addSysRuleFunctionRow()"
-            >
-            </sympl-secondary-button>
-          </div>
-          <div class="col-auto pe-0 pb-1 popout-section">
-            <sympl-tertiary-button
+            ></sympl-secondary-button>
+            <button
               type="button"
-              icon="si-arrow-up-right"
-              aria-label="Popout"
-              text="Pop out"
+              class="d-inline-flex align-items-center gap-1 text-[13px] text-[var(--alloy-alias-color-text-primary-default)] border-0 bg-transparent p-0 hover:text-[var(--alloy-alias-color-text-primary-strong)] transition-colors"
               (click)="popOutCommentSection()"
-            ></sympl-tertiary-button>
+            >
+              <sympl-icon name="si-arrow-up-right" size="sm"></sympl-icon>
+              Pop out
+            </button>
+            <button
+              type="button"
+              class="flex items-center justify-center w-6 h-6 text-[var(--alloy-alias-color-text-subtle)] hover:text-[var(--alloy-alias-color-text-default)] transition-colors border-0 bg-transparent"
+              aria-label="Close"
+              (click)="closeSideBar()"
+            >
+              <sympl-icon name="si-x" size="sm"></sympl-icon>
+            </button>
           </div>
         </div>
 
@@ -452,7 +437,7 @@
                 <div class="form-row row border-gray p-0 pe-2 m-0">
                   <div class="col-5 referral-header py-1"><label class="py-0 my-0 ps-2">Function</label></div>
                   <div class="col-5 referral-header py-1"><label class="py-0 my-0 ps-2">Focus or Report Name</label></div>
-                  <div class="col-auto referral-header py-1 srf-actions-col text-center"><label class="py-0 my-0">Actions</label></div>
+                  <div class="col-auto referral-header py-1 srf-actions-col"><label class="py-0 my-0 ps-0">Actions</label></div>
                 </div>
               </div>
             </div>
@@ -524,70 +509,15 @@
                     </div>
 
                 
-                  <div class="col-auto d-flex align-items-center justify-content-center srf-actions-col menu-button">
+                  <div class="col-auto px-0 my-0">
                     <button
                       type="button"
-                      class="btn btn-link p-0 action-button-dropdown"
-                      [attr.id]="'sysRuleMenuFn' + i"
-                      aria-haspopup="true"
-                      [attr.aria-expanded]="activeSysRuleMenuIndex === i"
-                      (click)="toggleSysRuleMenu(i, $event); $event.stopPropagation()"
+                      class="d-inline-flex align-items-center gap-2 ps-0 pe-3 py-2 text-[13px] text-[var(--alloy-alias-color-feedback-danger-default)] hover:bg-[var(--alloy-comp-color-table-background-light)] transition-colors border-0 bg-transparent"
+                      (click)="deleteSysRuleFunction(i); $event.stopPropagation()"
                     >
-                      <sympl-icon name="si-more-horizontal" size="sm"></sympl-icon>
+                      <sympl-icon name="si-x" size="sm"></sympl-icon>
+                      Remove
                     </button>
-                    <ul
-                      class="dropdown-menu dropdown-menu-right horizontal-dropdown grid-row-actions-menu"
-                      [class.show]="activeSysRuleMenuIndex === i"
-                      [style.position]="'fixed'"
-                      [style.top.px]="sysRuleMenuPosition?.top"
-                      [style.left.px]="sysRuleMenuPosition?.left"
-                      [attr.aria-labelledby]="'sysRuleMenuFn' + i"
-                    >
-                      <li class="dropdown-header text-body">Row Actions</li>
-                      <div class="horizontal-dropdown-items-wrapper">
-                        <li class="dropdown-item horizontal-dropdown-item" (click)="insertSysRuleFunction(i)">
-                          <sympl-icon name="si-plus" size="sm">
-                            <sympl-tooltip text="Insert Row"></sympl-tooltip>
-                          </sympl-icon>
-                        </li>
-                        <li
-                          class="dropdown-item horizontal-dropdown-item"
-                          [ngClass]="!hasSysRuleFunctionValue(row) ? 'dropdown-item-disabled' : ''"
-                          (click)="cutSysRuleFunction(i)"
-                        >
-                          <sympl-icon name="si-scissors" size="sm">
-                            <sympl-tooltip [text]="!hasSysRuleFunctionValue(row) ? '' : 'Cut Row'"></sympl-tooltip>
-                          </sympl-icon>
-                        </li>
-                        <li
-                          class="dropdown-item horizontal-dropdown-item"
-                          [ngClass]="!hasSysRuleFunctionValue(row) ? 'dropdown-item-disabled' : ''"
-                          (click)="copySysRuleFunction(i)"
-                        >
-                          <sympl-icon name="si-copy" size="sm">
-                            <sympl-tooltip [text]="!hasSysRuleFunctionValue(row) ? '' : 'Copy Row'"></sympl-tooltip>
-                          </sympl-icon>
-                        </li>
-                        <li
-                          class="dropdown-item horizontal-dropdown-item"
-                          [ngClass]="isSysRuleFunctionClipboardEmpty() ? 'dropdown-item-disabled' : ''"
-                          (click)="pasteSysRuleFunction()"
-                        >
-                          <sympl-icon name="si-clipboard-paste" size="sm">
-                            <sympl-tooltip [text]="isSysRuleFunctionClipboardEmpty() ? '' : 'Paste Row'"></sympl-tooltip>
-                          </sympl-icon>
-                        </li>
-                        <li
-                          class="dropdown-item horizontal-dropdown-item"
-                          [ngClass]="!canDeleteSysRuleFunction() ? 'dropdown-item-disabled' : ''"
-                          (click)="deleteSysRuleFunction(i)"
-                        >
-                          <sympl-icon name="si-trash-2" size="sm">
-                            <sympl-tooltip [text]="!canDeleteSysRuleFunction() ? '' : 'Delete Row'"></sympl-tooltip>
-                          </sympl-icon>
-                        </li>
-                      </div>
-                    </ul>
                   </div>
                 </div>
               }
