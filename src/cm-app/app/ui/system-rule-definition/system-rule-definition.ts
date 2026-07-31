@@ -54,7 +54,7 @@ export class SystemRuleDefinitionSideBarComponent implements OnInit {
 
   removeSysRuleFunction(row: unknown): void {
     const index = this.sysRuleFunctionsDetails?.functions?.indexOf(row);
-    if (index !== -1) {
+    if (index !== undefined && index !== -1) {
       this.sysRuleFunctionsDetails.functions.splice(index, 1);
       this.sysRuleCdRef.detectChanges();
     }
