@@ -209,7 +209,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
   public encounterTableHeight: number;
   /** recent table height */
   public recentTableHeight: number;
-  public params: PatLUParams;
+  public params :PatLUParams;
   /** Security Modal Options */
   private securityModalOptions = Utilities.getModalOptions<MessageComponent>(
     {
@@ -2307,7 +2307,12 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     } else {
       encounterOID = this.selectedEncounter?.OID ? this.selectedEncounter?.OID : 0;
     }
-    // Use combineLatest to handle facility restriction and encounter security checks
+
+    // Bug #1668651: Check patient security first (similar to recent patient flow)
+    // This determines which function code to use for encounter security check
+    const patientOID = this.selectedPatient?.OID || 0;
+
+    // Use combineLatest to handle facility restriction, patient security, and encounter security checks
     combineLatest([
       this.isFacilityRestricted(this.selectedEncounter?.FacilityName ?? this.selectedRecent?.Facility ?? '').pipe(
         catchError((error) => {
@@ -2315,33 +2320,55 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           return of(false);
         })
       ),
-      this.coreService.userHasSecurityForEncounter(this.cmFunction.FunctionCode, encounterOID, ''),
-    ]).subscribe(([isRestrictedFacility, securityResponse]) => {
-      // Handle facility restriction
-      if ((isRestrictedFacility && this.formLevel !== 'Patient') || (!hasEntryAccess && hasInquiryAccess)) {
+      this.checkPatientSecurity(
+        patientOID,
+        this.entryFunctionCode,
+        this.inquiryFunctionCode,
+        hasEntryAccess,
+        hasInquiryAccess
+      ),
+    ]).subscribe(([isRestrictedFacility, patientSecurityResult]) => {
+      // Check if user has any access at patient level
+      if (!patientSecurityResult.hasEntryAccess && !patientSecurityResult.hasInquiryAccess) {
+        this.hasSecurityForEncounter = false;
+        this.securityModalOptions.initialState.title =
+          patientSecurityResult.entrySecurityMessage || patientSecurityResult.inquirySecurityMessage;
+        this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
+        this.opening = false;
+        return;
+      }
+
+      // Determine which function code to use based on patient security and facility restriction
+      // This matches the pattern in selectRecentPatient (recent patient flow)
+      if (hasEntryAccess && !patientSecurityResult.entrySecurityMessage && !(isRestrictedFacility && this.formLevel !== 'Patient')) {
+        // User has entry access at patient level and no facility restriction
+        this.cmFunction.FunctionCode = this.entryFunctionCode;
+        if (this.cmFunction?.LookupOptions?.ReadOnly) {
+          this.cmFunction.LookupOptions.ReadOnly = false;
+        }
+      } else if (!patientSecurityResult.inquirySecurityMessage && this.inquiryFunctionCode) {
+        // Entry failed or facility restricted - use inquiry fallback
         this.cmFunction.FunctionCode = this.inquiryFunctionCode;
         if (this.cmFunction.LookupOptions) {
           this.cmFunction.LookupOptions.ReadOnly = true;
         }
+      } else {
+        // No access available
+        this.hasSecurityForEncounter = false;
+        this.securityModalOptions.initialState.title =
+          patientSecurityResult.entrySecurityMessage || patientSecurityResult.inquirySecurityMessage;
+        this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
+        this.opening = false;
+        return;
       }
 
-      // Handle encounter security
-      if (
-        securityResponse?.EncounterInquiryOnly ||
-        (securityResponse?.FunctionOriginalInquireMode && securityResponse?.Message) ||
-        securityResponse?.FunctionOriginalAllowAddEpisode
-      ) {
-        // Security Message for Encounters needs to be displayed
-        this.hasSecurityForEncounter = false;
-        this.securityModalOptions.initialState.title = '' + securityResponse?.Message;
-        this.messageRef = this.modalService.show(MessageComponent, this.securityModalOptions);
-      } else {
-        // No security issues - User has permissions for selected Encounter
-        this.entryResponse = undefined;
-        this.inquiryResponse = undefined;
-        this.hasSecurityForEncounter = true;
-        this.coreService.focusFunctionCode.next(this.cmFunction.FunctionCode);
-        this.subSink.sink = this.coreService
+      // Since we've already validated patient security and determined the correct function code,
+      // we can proceed directly to loading episodes
+      this.entryResponse = undefined;
+      this.inquiryResponse = undefined;
+      this.hasSecurityForEncounter = true;
+      this.coreService.focusFunctionCode.next(this.cmFunction.FunctionCode);
+      this.subSink.sink = this.coreService
           .getEpisodes(
             this.cmFunction.FunctionCode,
             encounterOID,
@@ -2494,7 +2521,6 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
               this.opening = false;
             }
           );
-      }
     });
   }
 

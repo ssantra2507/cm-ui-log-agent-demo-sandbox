@@ -719,6 +719,7 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+
   public static IndicatorProfile: CMModuleFunction = {
     IDEdit: MidasFunctions.RIND,
     FeatureLevel: FeatureLevel.System,
