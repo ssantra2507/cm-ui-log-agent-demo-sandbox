@@ -21,6 +21,7 @@ import { ReporTrackService } from 'projects/cm-midas-api';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { BehaviorSubject, EMPTY, Subscription, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs';
 import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { ProcesslookupComponent } from 'src/cm-core/modal/processlookup/processlookup.component';
@@ -114,6 +115,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public activeRuleMenuIndex: number | null = null;
   public ruleMenuPosition: { top: number; right: number } = { top: 0, right: 0 };
   public ruleSaveAttempted = false;
+  public dragRuleIndex: number | null = null;
+  public dragOverRuleIndex: number | null = null;
 
 
   public showSysRuleFunctions: boolean = false;
@@ -787,13 +790,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   private ruleRowValidator(group: AbstractControl): ValidationErrors | null {
     const assignOID = group.get('AssignOID')?.value ?? 0;
     const rule = group.get('Rule')?.value;
-    const priority = group.get('Priority')?.value;
     const hasRule = rule != null && Number(rule.OID) !== 0;
-    const hasPriority = priority !== '' && priority != null;
-    if (assignOID !== 0 && (!hasRule || !hasPriority)) {
+    if (assignOID !== 0 && !hasRule) {
       return { savedRowEmpty: true };
     }
-    if (hasRule !== hasPriority) {
+    if (assignOID === 0 && !hasRule) {
       return { ruleRowIncomplete: true };
     }
     return null;
@@ -826,7 +827,31 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   addAssignmentRule(): void {
-    this.sidebarCommentStatus.requestAssignmentRuleAdd();
+    const ignoreList = this.getRulesControls()
+      .map(ctrl => (ctrl.get('Rule')?.value as import('projects/cm-midas-api').DictTerm)?.OID)
+      .filter((oid): oid is number => oid != null);
+
+    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
+      {
+        dictionary: DictionaryEnum.HCMAssignMethodRules,
+        lookuptitle: null,
+        fieldLabelText: 'Rule',
+        selectionMode: 'multiple',
+        searchSelectors: ['Code', 'Description'],
+        ignoreList,
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+    this.bsModalRef = this.modalService.show(DictLookupComponent, modalOptions);
+
+    const sub = this.modalService.onHide.subscribe(() => {
+      sub.unsubscribe();
+      const selected: import('projects/cm-midas-api').DictTerm[] = (this.bsModalRef as BsModalRef<DictLookupComponent>).content?.selectedData ?? [];
+      if (selected.length) {
+        this.sidebarCommentStatus.requestAssignmentRuleAddFromLookup(selected);
+      }
+    });
   }
 
   deleteAssignmentRule(index: number): void {
@@ -851,6 +876,53 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   closeRuleMenu(): void {
     this.activeRuleMenuIndex = null;
+  }
+
+  onRuleDragStart(index: number): void {
+    this.dragRuleIndex = index;
+  }
+
+  onRuleDragOver(event: DragEvent, index: number): void {
+    event.preventDefault();
+    this.dragOverRuleIndex = index;
+  }
+
+  onRuleDrop(event: DragEvent, targetIndex: number): void {
+    event.preventDefault();
+    const from = this.dragRuleIndex;
+    this.dragRuleIndex = null;
+    this.dragOverRuleIndex = null;
+    if (from === null || from === targetIndex) return;
+    const controls = this.rulesFormArray.controls;
+    const moved = controls.splice(from, 1)[0];
+    controls.splice(targetIndex, 0, moved);
+    this.rulesFormArray.updateValueAndValidity();
+    controls.forEach((ctrl, i) => {
+      const group = ctrl as FormGroup;
+      const raw = group.getRawValue();
+      this.sidebarCommentStatus.requestAssignmentRuleUpdate(i, {
+        AssignOID: raw.AssignOID,
+        Rule: raw.Rule,
+        Priority: String(i + 1),
+        Active: raw.Active,
+      });
+    });
+  }
+
+  onRuleDragEnd(): void {
+    this.dragRuleIndex = null;
+    this.dragOverRuleIndex = null;
+  }
+
+  getRulePriority(index: number): string {
+    let n = 0;
+    for (let i = 0; i < this.rulesFormArray.length; i++) {
+      const group = this.rulesFormArray.at(i) as FormGroup;
+      if (!group.get('Active')?.value) continue;
+      n += 1;
+      if (i === index) return String(n);
+    }
+    return '—';
   }
 
   showRuleInfo(index: number): void {
@@ -906,7 +978,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.sidebarCommentStatus.requestAssignmentRuleUpdate(index, {
       AssignOID: raw.AssignOID,
       Rule: raw.Rule,
-      Priority: raw.Priority,
+      Priority: this.getRulePriority(index),
       Active: raw.Active,
     });
   }
@@ -919,8 +991,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       const group = this.rulesFormArray.at(i) as FormGroup;
       const assignOID = group.get('AssignOID')?.value ?? 0;
       const rule = group.get('Rule')?.value;
-      const priority = group.get('Priority')?.value;
-      const isEmpty = rule == null && (priority === '' || priority == null);
+      const isEmpty = rule == null;
       if (isEmpty && assignOID === 0) {
         this.rulesFormArray.removeAt(i);
         this.sidebarCommentStatus.requestAssignmentRuleDeleteSilent(i);

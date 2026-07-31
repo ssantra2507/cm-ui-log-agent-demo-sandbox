@@ -134,6 +134,21 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
       this.openOrUpdateAssignmentRulesSidebar();
     });
 
+    this.subSink.sink = this.sidebarCommentsService.assignmentRuleAddFromLookup$.subscribe((terms) => {
+      if (this.selectedFacilityIndex == null) return;
+      const rulesArray = this.facilitiesFormArray.at(this.selectedFacilityIndex).get('Rules') as FormArray;
+      const existingOIDs = new Set(
+        rulesArray.controls.map(c => (c.get('Rule')?.value as DictTerm)?.OID).filter(Boolean)
+      );
+      terms
+        .filter(t => !existingOIDs.has(t.OID))
+        .forEach(term => {
+          rulesArray.push(this.buildRuleGroup({ AssignOID: 0, Rule: term, Priority: '', Active: true }));
+        });
+      this.theForm.markAsDirty();
+      this.openOrUpdateAssignmentRulesSidebar();
+    });
+
     this.subSink.sink = this.sidebarCommentsService.assignmentRuleDelete$.subscribe((index: number) => {
       if (this.selectedFacilityIndex == null) return;
       const rulesArray = this.facilitiesFormArray.at(this.selectedFacilityIndex).get('Rules') as FormArray;

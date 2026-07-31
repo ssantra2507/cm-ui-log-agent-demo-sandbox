@@ -98,6 +98,13 @@ export class SidebarCommentsService {
     this.#assignmentRuleAdd.next();
   }
 
+  readonly #assignmentRuleAddFromLookup = new Subject<DictTerm[]>();
+  readonly assignmentRuleAddFromLookup$ = this.#assignmentRuleAddFromLookup.asObservable();
+
+  requestAssignmentRuleAddFromLookup(terms: DictTerm[]): void {
+    this.#assignmentRuleAddFromLookup.next(terms);
+  }
+
   requestAssignmentRuleDelete(index: number): void {
     this.#assignmentRuleDelete.next(index);
   }

@@ -9,7 +9,6 @@
         <sympl-secondary-button
           type="button"
           text="Add Facility"
-          icon="si-plus"
           class="text-nowrap button-pad"
           (click)="openAddFacilityLookup()"
         ></sympl-secondary-button>
@@ -23,7 +22,6 @@
             <div class="form-row row border-gray p-0 pe-2">
               <div class="col referral-header py-1"><label class="py-0 my-0 ps-3">Facility</label></div>
               <div class="col-auto referral-header py-1 col-rules text-center"><label class="py-0 my-0">Rules</label></div>
-              <div class="col-auto referral-header py-1 col-actions text-center"><label class="py-0 my-0">Actions</label></div>
             </div>
           </div>
         </div>
@@ -45,16 +43,6 @@
             </div>
             <div class="col-auto px-2 my-1 col-rules text-center">
               {{ $any(item.get('Rules'))?.controls?.length ?? 0 }} rules
-            </div>
-            <div class="col-auto px-0 my-0 col-actions no-border-btn">
-              @if (item.get('isNew')?.value) {
-                <sympl-icon-button
-                  icon="si-trash-2"
-                  size="sm"
-                  aria-label="Delete facility"
-                  (click)="removeFacility(i)"
-                ></sympl-icon-button>
-              }
             </div>
           </div>
           }
