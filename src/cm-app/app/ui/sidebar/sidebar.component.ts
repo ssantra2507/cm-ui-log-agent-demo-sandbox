@@ -847,6 +847,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
     this.subSink.sink = this.hcmService.hCMReschReviewSet(body).subscribe({
       next: () => {
+        this.toastService.success('Review rescheduled successfully.');
         this.closeRescheduleReview();
       },
     });

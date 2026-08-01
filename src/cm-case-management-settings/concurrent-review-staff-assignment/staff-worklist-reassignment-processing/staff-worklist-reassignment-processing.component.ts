@@ -169,6 +169,7 @@ export class StaffWorklistReassignmentProcessingComponent
         }
         this.reassignedReviews = Array.from(seen.values());
         this.originalReviewersArray.clear();
+        this.theForm.get('StartDate')?.reset();
         this.theForm.markAsPristine();
         if (!this.reassignedReviewsSidebarEnabled) {
           this.toggleReassignedReviewsSidebar();

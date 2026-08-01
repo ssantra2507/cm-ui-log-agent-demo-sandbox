@@ -1,6 +1,64 @@
 @use 'src/cm-app/variables' as *;
 @use 'src/cm-app/commonmixins' as *;
 
+.srfd-dropdown-col {
+  min-width: 17.5rem;
+  max-width: 21.25rem;
+}
+
+.srfd-system-rule-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--alloy-alias-color-text-strong);
+}
+
+.srfd-section-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--alloy-comp-color-table-strong);
+}
+
+.srfd-table-header-cell {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--alloy-comp-color-table-strong);
+  padding: 0.625rem 1rem;
+}
+
+.srfd-table-header-row {
+  background: var(--alloy-comp-color-table-background-subtle);
+  border-bottom: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+}
+
+
+.srfd-td-actions {
+  width: 6.875rem;
+  min-width: 6.875rem;
+  padding: 0;
+}
+
+.srfd-table-cell {
+  font-size: 0.8125rem;
+  color: var(--alloy-comp-color-table-text-default);
+  padding: 0.75rem 1rem;
+}
+
+.srfd-remove-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-feedback-danger-default);
+  background: transparent;
+  border: none;
+  transition: background-color 0.2s;
+
+  &:hover {
+    background: var(--alloy-comp-color-table-background-light);
+  }
+}
+
 // Facility section label — matches Figma body/label sizing
 .srfd-facility-label {
   font-family: var(--alloy-alias-type-headingxssemibold-font);
@@ -45,14 +103,14 @@
 // Override horizontal dropdown to match global styles
 :host ::ng-deep {
   .grid-row-actions-menu.horizontal-dropdown {
-    width: 120px;
+    width: 7.5rem;
     text-align: center;
     padding: 0;
     margin: 0;
 
     .dropdown-header {
       padding: 0 1.6rem;
-      padding-bottom: 5px;
+      padding-bottom: 0.3125rem;
       margin: 0;
     }
 
@@ -68,8 +126,8 @@
     .horizontal-dropdown-item {
       display: inline-block;
       padding: 0;
-      margin: 0 1px;
-      width: 20px;
+      margin: 0 0.0625rem;
+      width: 1.25rem;
       background-color: transparent;
       cursor: pointer;
       border: none;

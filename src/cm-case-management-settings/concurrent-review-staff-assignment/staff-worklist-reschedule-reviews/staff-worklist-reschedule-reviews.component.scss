@@ -43,7 +43,7 @@
         }
 
         &.is-selected {
-            background-color: var(--alloy-comp-color-table-border-light);
+            background-color: $table-hover-color;
         }
     }
 }
