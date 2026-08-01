@@ -23,11 +23,6 @@ const TAB_FUNCTION_CODES: Record<string, MidasFunctions> = {
   'Missing Data': 'URMDS' as MidasFunctions,
 };
 
-const FUNCTION_CODE_TABS: Record<string, string> = {
-  URCES: 'Critical Events',
-  URMDS: 'Missing Data',
-};
-
 @Component({
   selector: 'cm-data-scan',
   templateUrl: './data-scan.component.html',
@@ -63,9 +58,6 @@ export class DataScanComponent
 
   ngOnInit(): void {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
-    if (this.functionCode && FUNCTION_CODE_TABS[this.functionCode]) {
-      this.activeTab = FUNCTION_CODE_TABS[this.functionCode];
-    }
 
     const moduleFunction = CMFunctionsTree.DataScan;
     const pillKey = moduleFunction.GetPillKey(this.functionCode, 0);
