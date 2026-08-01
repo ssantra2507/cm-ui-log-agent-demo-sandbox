@@ -1,4 +1,5 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
@@ -18,6 +19,8 @@ export class CriticalEventScanComponent implements OnInit {
   currentDateTime = new Date();
   theForm: FormGroup;
   scanResultMessage = '';
+
+  private destroyRef = inject(DestroyRef);
 
   constructor(private fb: FormBuilder, private hcmApiService: HCMService) {}
 
@@ -43,7 +46,8 @@ export class CriticalEventScanComponent implements OnInit {
     return this.hcmApiService.hCMCriticalEventScanSet(payload).pipe(
       tap((result) => {
         this.scanResultMessage = result?.ScanMessage ?? '';
-      })
+      }),
+      takeUntilDestroyed(this.destroyRef)
     );
   }
 }
