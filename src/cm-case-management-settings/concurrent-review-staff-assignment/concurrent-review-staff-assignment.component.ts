@@ -107,7 +107,7 @@ export class ConcurrentReviewStaffAssignmentComponent
 
     const foundPill = this.getOrInitializePill({
       Name: this.title,
-      Description: this.title,
+      Description: this.activeTab,
       Route: routeParams.join('/'),
       componentKey: pillKey,
     });
@@ -205,6 +205,7 @@ export class ConcurrentReviewStaffAssignmentComponent
         this.sidebarCommentsService.setRescheduleReviewSidebarStatus(false);
       }
       this.activeTab = tabName;
+      this.updateMyFooter({ description: tabName });
     }
   }
 }

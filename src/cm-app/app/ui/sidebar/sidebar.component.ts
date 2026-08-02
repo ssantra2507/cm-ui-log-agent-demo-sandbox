@@ -794,6 +794,17 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         tap((status: boolean) => {
           this.showRescheduleReview = status;
           this.toggleSidebarVisibility(status);
+          // Always open a fresh form on load; do not retain previous values
+          if (status) {
+            this.rescheduleReviewForm.reset({
+              ReviewDate: null,
+              RescheduledDate: null,
+              RescheduledReason: null,
+              Comments: null,
+            });
+            this.rescheduleReviewForm.get('RescheduledReason')?.disable({ emitEvent: false });
+            this.rescheduleReviewForm.get('Comments')?.disable({ emitEvent: false });
+          }
         }),
         switchMap((status: boolean) => (status ? this.sidebarCommentStatus.getRescheduleReviewDetails() : EMPTY)),
         tap((details) => {
