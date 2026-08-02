@@ -107,7 +107,7 @@ export class CommentsTemplateDefinitionComponent
 
     const foundPill = this.getOrInitializePill({
       Name: this.title,
-      Description: this.title,
+      Description: '',
       Route: routeParams.join('/'),
       componentKey: pillKey,
     });
