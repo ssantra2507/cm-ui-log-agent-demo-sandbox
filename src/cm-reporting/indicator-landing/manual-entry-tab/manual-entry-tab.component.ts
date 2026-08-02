@@ -38,7 +38,7 @@ import {
   IndicatorValue,
 } from 'projects/cm-midas-api/';
 import { IndicatorProfileService } from 'projects/cm-midas-api';
-import { ManualEntryData } from 'src/cm-model/indicator';
+import { ManualEntryData, ManualEntrySavedFormValues } from 'src/cm-model/indicator';
 
 /**
  * Kind of category grid. Mirrors the three dependent grids in the legacy
@@ -105,12 +105,13 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   public showFacilityControls = true;
   public showAllFacilitiesCheckbox = true;
 
-  private savedFormValues: {
-    indicator: unknown;
-    startMonth: unknown;
-    facility: unknown;
-    selectAllFacilitiesCheckBox: boolean;
-  } | null = null;
+  /**
+   * Header criteria as of the moment the data-entry session was opened. Used to
+   * revert the header when the user cancels the "Update Will Remove Existing Data"
+   * prompt. Round-trips through the pill store (see getStateForStorage /
+   * applyStoredState) so the revert still works after returning from another module.
+   */
+  private savedFormValues: ManualEntrySavedFormValues | null = null;
   private isConfirmDialogOpen = false;
   private suppressWarning = false;
   /**
@@ -357,12 +358,34 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   }
 
   private saveCurrentFormValues(): void {
-    this.savedFormValues = {
+    this.savedFormValues = this.cloneSavedFormValues({
       indicator: this.theForm.get('indicator')?.value,
       startMonth: this.theForm.get('startMonth')?.value,
       facility: this.theForm.get('facility')?.value,
       selectAllFacilitiesCheckBox: this.theForm.get('selectAllFacilitiesCheckBox')?.value ?? false,
+    });
+  }
+
+  /**
+   * Copies the header snapshot so neither the live form controls nor the persisted
+   * pill state share object references with it — an in-place edit of a dictionary
+   * value would otherwise corrupt the value the cancel-revert restores.
+   */
+  private cloneSavedFormValues(
+    values: ManualEntrySavedFormValues | null | undefined
+  ): ManualEntrySavedFormValues | null {
+    if (!values) return null;
+    return {
+      indicator: this.cloneDictValue(values.indicator),
+      startMonth: values.startMonth,
+      facility: this.cloneDictValue(values.facility),
+      selectAllFacilitiesCheckBox: values.selectAllFacilitiesCheckBox ?? false,
     };
+  }
+
+  /** Shallow-copies a dictionary control value (DictItem-shaped object); passes through primitives/null. */
+  private cloneDictValue(value: unknown): unknown {
+    return value && typeof value === 'object' ? { ...(value as Record<string, unknown>) } : value;
   }
 
   private restoreFormValues(): void {
@@ -832,6 +855,9 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
       providerValuesChanged: this.providerValuesChanged,
       submittedMEForm: this.submitted,
       cleanGridSnapshot: this.cleanGridSnapshot,
+      // Header snapshot taken at "Enter Values" — persisted so the cancel-revert on
+      // the clear-data prompt still restores the right criteria after navigation.
+      savedFormValues: this.cloneSavedFormValues(this.savedFormValues),
     };
   }
 
@@ -848,7 +874,6 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     // operations overlap with this state restoration.
     this.suppressDirtyCount++;
     this.suppressProviderChangeTrackingCount++;
-
     this.theForm.patchValue(
       {
         indicator: state.indicator ?? '',
@@ -910,12 +935,34 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     // if the session had unsaved edits before leaving, it stays dirty on return.
     this.cleanGridSnapshot = this.showDataEntry ? state.cleanGridSnapshot ?? null : null;
 
+    // Restore the header snapshot the cancel-revert relies on. Only meaningful while
+    // a data-entry session is open (resetDataEntry clears it otherwise). For state
+    // stored before this was persisted, fall back to the restored header values so
+    // cancelling the clear-data prompt still reverts instead of doing nothing.
+    this.savedFormValues = this.showDataEntry
+      ? this.cloneSavedFormValues(state.savedFormValues) ?? this.headerSnapshotFromState(state)
+      : null;
+
     this.cd.markForCheck();
 
     // Decrement after async events settle; only release when count reaches zero
     setTimeout(() => {
       this.suppressDirtyCount--;
       this.suppressProviderChangeTrackingCount--;
+    });
+  }
+
+  /**
+   * Derives a header snapshot from the persisted header criteria. Used only as a
+   * fallback for state saved before savedFormValues was persisted, so an open
+   * session restored from older storage still has something to revert to.
+   */
+  private headerSnapshotFromState(state: ManualEntryData): ManualEntrySavedFormValues | null {
+    return this.cloneSavedFormValues({
+      indicator: state.indicator,
+      startMonth: state.startMonth,
+      facility: state.facility,
+      selectAllFacilitiesCheckBox: state.selectAllFacilitiesCheckBox ?? false,
     });
   }
 
