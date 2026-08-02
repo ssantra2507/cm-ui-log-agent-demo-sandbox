@@ -422,8 +422,6 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
 
     const subscription = this.messageRef.onHidden?.subscribe(() => {
       if (this.messageRef?.content?.value === 'OK') {
-        this.theForm.get('selectAllFacilitiesCheckBox')?.setValue(false, { emitEvent: false });
-
         this.resetDataEntry();
         this.onIndicatorChange();
         this.savedFormValues = null;
