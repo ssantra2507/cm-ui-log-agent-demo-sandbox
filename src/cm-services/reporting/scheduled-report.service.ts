@@ -582,27 +582,58 @@ export class ScheduledReportService {
       // OID, so using that would dedupe multiple recipients down to a single object).
       const occurrences = selectedOids.map((oid) => this.toSchedReportPayload(report, oid));
 
-      // schedReportsInFuture is ONLY a series check: it flags whether the selected
-      // instances belong to a recurring series with future occurrences. It does not
-      // return deletable records — its result decides the scope prompt, nothing else.
+      // schedReportsInFuture (unchanged): its response is the future occurrences that become the
+      // delete payload for the all-future case. Capture the full arrays here — nothing about this
+      // call or its response is altered.
       const lookups = selectedOids.map((oid) =>
         this.getSchedReportsInFuture(this.toSchedReportPayload(report, oid)).pipe(
-          map((results) => results.some((r) => r.IsSchedReportInFuture)),
           catchError((err: unknown) => {
-            console.error('Failed to check future occurrences:', err);
-            return of(false);
+            console.error('Failed to fetch future occurrences:', err);
+            return of([] as SchedReport[]);
           })
         )
       );
 
-      const sub = forkJoin(lookups).subscribe((seriesFlags) => {
-        if (seriesFlags.some(Boolean)) {
-          // Recurring series → let the user choose this-occurrence vs all-future.
-          this.openFutureDeleteOverlay(report, occurrences, recipients, observer);
-        } else {
-          // Non-recurring → plain confirm, delete the selected occurrences as-is.
+      const sub = forkJoin(lookups).subscribe((futureResults) => {
+        // The schedReportsInFuture response (SchedReport array) — the delete payload for all-future.
+        const futureOccurrences = futureResults.flat();
+        // Length of the schedReportsInFuture response array: 1 → nothing further to cascade → one-time.
+        const futureResponseLength = futureOccurrences.length;
+        // reportRecurrenceGet is called AFTER schedReportsInFuture and ONLY decides the popup,
+        // mirroring the EDIT flow (initiateEditFlow): the SAME isOneTime test edit uses gates
+        // whether the this-occurrence vs all-future scope modal appears.
+        //   EndAfterOccurences === 1, or (0 with no EndDate) → one-time → plain confirm.
+        //   otherwise → recurring series → open the scope modal.
+        const recurrencePatternOID = Number(report.recurrencePatternOID) || 0;
+        if (!recurrencePatternOID) {
+          // No recurrence pattern → treat as one-time, same as edit's missing-pattern guard.
           this.confirmMaintenanceDelete(report, occurrences, recipients, observer);
+          return;
         }
+
+        const recurSub = this.scheduleReportingService.reportRecurrenceGet(recurrencePatternOID).subscribe({
+          next: (recurrencePattern: RecurrencePatternDefn) => {
+            const occurrenceCount = recurrencePattern?.EndAfterOccurences ?? 0;
+            const hasEndDate = !!recurrencePattern?.EndDate;
+            // Also require the schedReportsInFuture response to hold a single occurrence: when the
+            // response array length is 1 there is nothing further to cascade, so it is one-time
+            // (plain confirm). More than one → recurring series → all-future scope popup.
+            const isOneTime =
+              (occurrenceCount === 1 || (occurrenceCount === 0 && !hasEndDate));
+
+            if (isOneTime || futureResponseLength === 1) {
+              this.confirmMaintenanceDelete(report, occurrences, recipients, observer);
+            } else {
+              this.openFutureDeleteOverlay(report, occurrences, futureOccurrences, recipients, observer);
+            }
+          },
+          error: (err: unknown) => {
+            // On failure to read the pattern, fall back to the safe non-recurring confirm.
+            console.error('Failed to fetch recurrence pattern:', err);
+            this.confirmMaintenanceDelete(report, occurrences, recipients, observer);
+          },
+        });
+        observer.add(() => recurSub.unsubscribe());
       });
 
       return () => sub.unsubscribe();
@@ -660,15 +691,18 @@ export class ScheduledReportService {
 
   /**
    * Recurring series: open the recurrence-scope modal. The modal's radio selection sets
-   * MOption — 'this-occurrence' → Delete (remove only the selected occurrences), 'all-future'
-   * → DeleteAll (backend cascades every future occurrence in each series). Either way the
-   * payload is the selected occurrences, one SchobjList entry per selected recipient.
+   * MOption and the delete payload:
+   *  - 'this-occurrence' → Delete (MOption 2): delete only the selected occurrences as-is.
+   *  - 'all-future' → DeleteAll (MOption 3): delete the future occurrences returned by
+   *    schedReportsInFuture (falling back to the selected occurrences if none were returned).
    *
-   * @param occurrences one SchedReport per selected recipient OID.
+   * @param occurrences one SchedReport per selected recipient OID (the base occurrence).
+   * @param futureOccurrences the schedReportsInFuture response — the payload for all-future.
    */
   private openFutureDeleteOverlay(
     report: MaintenanceDeleteReport,
     occurrences: SchedReport[],
+    futureOccurrences: SchedReport[],
     recipients: DeleteRecipient[],
     observer: Subscriber<string[]>
   ): void {
@@ -691,12 +725,14 @@ export class ScheduledReportService {
 
     const sub = modalRef.content?.continueClicked.subscribe((mode: RecurrenceScopeMode) => {
       sub?.unsubscribe();
-      // Match the legacy contract: SchedReportMaint decides the scope from MOption, NOT from the
-      // client enumerating future occurrences. We always send the selected occurrences (one entry
-      // per selected recipient) and let the backend cascade when MOption is DeleteAll — deleting
-      // with plain Delete removes only the selected occurrence and leaves future ones behind.
-      const mOption = mode === 'all-future' ? SchedReportMaintOption.DeleteAll : SchedReportMaintOption.Delete;
-      this.deleteSchedReports(report, occurrences, recipients, mOption, observer);
+      if (mode === 'all-future') {
+        // All future → send the schedReportsInFuture occurrences as the payload (DeleteAll).
+        const payloadOccurrences = futureOccurrences.length > 0 ? futureOccurrences : occurrences;
+        this.deleteSchedReports(report, payloadOccurrences, recipients, SchedReportMaintOption.DeleteAll, observer);
+      } else {
+        // This occurrence only → delete the selected occurrences as-is (Delete).
+        this.deleteSchedReports(report, occurrences, recipients, SchedReportMaintOption.Delete, observer);
+      }
     });
   }
 
