@@ -218,8 +218,7 @@
 }
 
 .ctd-field-comment {
-  flex: 1;
-
+  width: 50%;
   label {
     font-size: 0.8125rem;
     margin-bottom: 0.25rem;
@@ -227,7 +226,7 @@
 }
 
 .ctd-field-lines {
-  width: 8rem;
+  width: 50%;
   flex-shrink: 0;
 
   label {
