@@ -2,9 +2,10 @@ import { Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, inject, OnInit } from 
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { filter, Observable, skip, take, takeUntil } from 'rxjs';
+import { filter, Observable, skip, take, takeUntil, tap } from 'rxjs';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
@@ -69,7 +70,6 @@ export class StaffWorklistPendingReviewsComponent implements OnInit {
     const rawDate: string = this.theForm.get('Date')?.value;
     const reviewDate = rawDate ? rawDate.replace(/\//g, '-') : '';
     const reviewer: DictTerm = this.theForm.get('Reviewer')?.value;
-    console.log('pendingCases',this.pendingCases);
 
     const payload: HCMPendingReview = {
       ReviewDate: reviewDate,
@@ -87,10 +87,25 @@ export class StaffWorklistPendingReviewsComponent implements OnInit {
       })),
     };
 
-    return this.hcmApiService.hCMPendingReviewSet(payload);
+    return this.hcmApiService.hCMPendingReviewSet(payload).pipe(
+      tap({
+        next: (response) => {
+          if (response === 1) {
+            this.toastService.successToast();
+          } else {
+            this.toastService.ErrorToast();
+          }
+        },
+        error: () => this.toastService.ErrorToast(),
+      })
+    );
   }
 
-  constructor(private fb: FormBuilder, private hcmApiService: HCMService) {}
+  constructor(
+    private fb: FormBuilder,
+    private hcmApiService: HCMService,
+    private toastService: ToastNotificationService
+  ) {}
 
   ngOnInit(): void {
     this.theForm = this.fb.group({
