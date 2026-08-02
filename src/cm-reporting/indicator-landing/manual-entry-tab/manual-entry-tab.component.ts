@@ -307,11 +307,6 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
             // Legacy VB lines 1553-1558
             this.showFacilityControls = true; // Show facility dictionary
             this.showAllFacilitiesCheckbox = true; // Show "All Facilities" checkbox
-
-            // Uncheck "All Facilities" unless single facility site parameter is set
-            if (!this.restrictionData?.mbSingleFacility) {
-              selectAllControl?.setValue(false, { emitEvent: false });
-            }
           }
 
           this.cd.markForCheck();
@@ -405,9 +400,9 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     const subscription = this.messageRef.onHidden?.subscribe(() => {
       if (this.messageRef?.content?.value === 'OK') {
         this.theForm.get('selectAllFacilitiesCheckBox')?.setValue(false, { emitEvent: false });
-        this.showFacilityControls = true;
-        this.showAllFacilitiesCheckbox = true;
+
         this.resetDataEntry();
+        this.onIndicatorChange();
         this.savedFormValues = null;
       } else {
         this.restoreFormValues();
@@ -954,6 +949,8 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     this.selectedSpecialtyIndex = -1;
     this.selectedProviderIndex = -1;
     this.providerValuesChanged = false;
+    this.showFacilityControls = true;
+    this.showAllFacilitiesCheckbox = true;
     // No session open — nothing to compare against.
     this.cleanGridSnapshot = null;
     if (suppress) {
