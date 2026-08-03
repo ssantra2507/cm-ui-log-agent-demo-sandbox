@@ -22,11 +22,13 @@ export interface PendingReviewRow {
   StartDate: string;
   Reviewer: string;
   ReviewerTerm: DictTerm;
+  OriginalReviewerTerm: DictTerm;
   Remove?: boolean;
   PatientOID: number;
   EncounterOID: number;
   ReviewDate: string;
   ReviewOID: number;
+  ReviewSubOID: number;
 }
 
 @Component({
@@ -82,7 +84,9 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
         Location: c.Location,
         StartDate: c.StartDate,
         Reviewer: c.ReviewerTerm ?? null,
+        OriginalReviewer: c.OriginalReviewerTerm ?? null,
         ReviewOID: c.ReviewOID,
+        ReviewSubOID: c.ReviewSubOID,
         EncounterOID: c.EncounterOID,
         Remove: c.Remove ?? false,
         PatientOID: c.PatientOID,
@@ -141,18 +145,20 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
     this.SubSink.sink = this.hcmApiService.hCMPendingReviewGet(reviewDate, reviewerOID).subscribe({
       next: (response) => {
         if(response){
-          this.pendingCases = (response?.Cases ?? []).map((c: HCMPendingReviewCase) => ({
+          this.pendingCases = (response?.Cases ?? []).filter((c: HCMPendingReviewCase) => !c.Remove).map((c: HCMPendingReviewCase) => ({
           PatientName: c.PatientName ?? '',
           EncounterNo: c.EncounterNumber ?? '',
           Location: c.Location ?? '',
           StartDate: c.StartDate ?? '',
           Reviewer: c.Reviewer?.Name ?? '',
           ReviewerTerm: c.Reviewer ?? null,
+          OriginalReviewerTerm: c.OriginalReviewer ?? null,
           Remove: c.Remove ?? false,
           PatientOID: c.PatientOID ?? 0,
           EncounterOID: c.EncounterOID ?? 0,
           ReviewDate: response?.ReviewDate ?? '',
           ReviewOID: c.ReviewOID ?? 0,
+          ReviewSubOID: c.ReviewSubOID ?? 0,
         }));
         // Preselect the first row on load
         this.selectedCase = this.pendingCases[0] ?? null;
@@ -308,11 +314,13 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
       StartDate: '',
       Reviewer: '',
       ReviewerTerm: null,
+      OriginalReviewerTerm: null,
       Remove: false,
       PatientOID: 0,
       EncounterOID: 0,
       ReviewDate: '',
       ReviewOID: 0,
+      ReviewSubOID: 0,
     };
   }
 
@@ -326,11 +334,13 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
       StartDate: enc?.StartDate ?? '',
       Reviewer: '',
       ReviewerTerm: null,
+      OriginalReviewerTerm: null,
       Remove: false,
       PatientOID: details.OID ?? 0,
       EncounterOID: enc?.OID ?? 0,
       ReviewDate: '',
       ReviewOID: 0,
+      ReviewSubOID: 0,
     };
     this.pendingCases = [newRow, ...this.pendingCases];
     this.selectedCase = newRow;

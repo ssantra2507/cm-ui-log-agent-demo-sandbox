@@ -73,6 +73,10 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     return this.facilitiesFormArray.controls;
   }
 
+  hasNewFacilities(): boolean {
+    return this.facilitiesFormArray.controls.some(c => c.get('isNew')?.value === true);
+  }
+
   get selectedFacility(): DictTerm | null {
     if (this.selectedFacilityIndex == null) return null;
     const item = this.facilitiesFormArray.controls[this.selectedFacilityIndex];
@@ -134,6 +138,21 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
       this.openOrUpdateAssignmentRulesSidebar();
     });
 
+    this.subSink.sink = this.sidebarCommentsService.assignmentRuleAddFromLookup$.subscribe((terms) => {
+      if (this.selectedFacilityIndex == null) return;
+      const rulesArray = this.facilitiesFormArray.at(this.selectedFacilityIndex).get('Rules') as FormArray;
+      const existingOIDs = new Set(
+        rulesArray.controls.map(c => (c.get('Rule')?.value as DictTerm)?.OID).filter(Boolean)
+      );
+      terms
+        .filter(t => !existingOIDs.has(t.OID))
+        .forEach(term => {
+          rulesArray.push(this.buildRuleGroup({ AssignOID: 0, Rule: term, Priority: '', Active: true }));
+        });
+      this.theForm.markAsDirty();
+      this.openOrUpdateAssignmentRulesSidebar();
+    });
+
     this.subSink.sink = this.sidebarCommentsService.assignmentRuleDelete$.subscribe((index: number) => {
       if (this.selectedFacilityIndex == null) return;
       const rulesArray = this.facilitiesFormArray.at(this.selectedFacilityIndex).get('Rules') as FormArray;
@@ -171,10 +190,8 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
       return null;
     }
     const rule = group.get('Rule')?.value;
-    const priority = group.get('Priority')?.value;
     const hasRule = rule != null && Number(rule.OID) !== 0;
-    const hasPriority = priority !== '' && priority != null;
-    if (hasRule !== hasPriority) {
+    if (!hasRule) {
       return { ruleRowIncomplete: true };
     }
     return null;

@@ -617,13 +617,14 @@
         <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeAssignmentRules()"></sympl-icon>
       </div>
       }
-      <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
-        <div class="col px-0 pb-1">
-          <div class="body-lg--bold mb-0 review-comments">
-            Assignment Rule @if (assignmentRulesDetails?.facilityName) { - {{ assignmentRulesDetails.facilityName }} }
-          </div>
+      <div class="srd-sidebar-header review-heading-border">
+        <div class="srd-sidebar-header__text">
+          <div class="srd-sidebar-header__title">Review Criteria Assignment</div>
+          @if (assignmentRulesDetails?.facilityName) {
+            <div class="srd-sidebar-header__subtitle">{{ assignmentRulesDetails.facilityName }}</div>
+          }
         </div>
-        <div class="col-auto pe-0 pb-1 popout-section">
+        <div class="srd-sidebar-header__actions">
           <sympl-tertiary-button
             type="button"
             icon="si-arrow-up-right"
@@ -631,108 +632,104 @@
             text="Pop out"
             (click)="popOutCommentSection()"
           ></sympl-tertiary-button>
-          <sympl-tertiary-button type="button" icon="si-x" aria-label="close" (click)="closeAssignmentRules()"></sympl-tertiary-button>
+          <sympl-icon
+            name="si-x"
+            class="cursorStyle"
+            size="md"
+            aria-label="Close"
+            (click)="closeAssignmentRules()"
+          ></sympl-icon>
         </div>
       </div>
-      <div class="row ms-1 me-2 mb-2 d-flex justify-content-end">
-        <div class="col-auto">
-          <sympl-secondary-button
-            type="button"
-            text="Add rule"
-            class="text-nowrap button-pad"
-            (click)="addAssignmentRule()"
-          ></sympl-secondary-button>
-        </div>
+      <div class="rule-card-actions-row">
+        <sympl-secondary-button
+          type="button"
+          text="Add rule"
+          (click)="addAssignmentRule()"
+        ></sympl-secondary-button>
       </div>
-      <div class="row me-1 ms-n2 mt-1">
-        <div class="col ps-2 pe-0 grid-table">
-          <div class="row form-row mx-0 p-0">
-            <div class="col multiline-table-header pt-0">
-              <div class="form-row row border-gray p-0">
-                <div class="col-6 referral-header py-1"><label class="py-0 my-0 ps-2">Rule</label></div>
-                <div class="col-2 referral-header py-1 text-center"><label class="py-0 my-0">Active</label></div>
-                <div class="col-2 referral-header py-1 text-center"><label class="py-0 my-0">Priority</label></div>
-                <div class="col-2 referral-header py-1 text-end pe-2"><label class="py-0 my-0">Actions</label></div>
+      <div class="rule-card-list" [formGroup]="rulesForm">
+        @if (getRulesControls().length === 0) {
+          <div class="rule-card-empty">No assignment rules found.</div>
+        }
+        <div formArrayName="Rules">
+          @for (ruleCtrl of getRulesControls(); track ruleCtrl; let i = $index) {
+            <div
+              class="rule-card"
+              [class.rule-card--dragging]="dragRuleIndex === i"
+              [class.rule-card--drag-over]="dragOverRuleIndex === i && dragRuleIndex !== i"
+              [class.rule-card--inactive]="!ruleCtrl.get('Active')?.value"
+              [formGroupName]="i"
+              draggable="true"
+              (dragstart)="onRuleDragStart(i)"
+              (dragover)="onRuleDragOver($event, i)"
+              (drop)="onRuleDrop($event, i)"
+              (dragend)="onRuleDragEnd()"
+            >
+              <span class="rule-card__grip" aria-label="Drag to reorder" title="Drag to reorder">
+                <i class="si si-grip-vertical"></i>
+              </span>
+
+              <span class="rule-card__priority"
+                [class.rule-card__priority--active]="ruleCtrl.get('Active')?.value">
+                {{ getRulePriority(i) }}
+              </span>
+
+              <div class="rule-card__body">
+                <span class="rule-card__rule-name"
+                  [class.rule-card__rule-name--inactive]="!ruleCtrl.get('Active')?.value">
+                  {{ ruleCtrl.get('Rule')?.value?.Name }}
+                </span>
               </div>
+
+              <span class="rule-card__toggle">
+                <sympl-toggle
+                  lang="en"
+                  aria-label="Active"
+                  [value]="ruleCtrl.get('Active')?.value"
+                  (symplvalue)="onRuleActiveChanged(i, $event)"
+                ></sympl-toggle>
+              </span>
+
+              <span class="rule-card__menu-wrap">
+                @if ((ruleCtrl.get('AssignOID')?.value ?? 0) !== 0) {
+                  <button
+                    type="button"
+                    class="rule-card__remove"
+                    aria-label="Rule info"
+                    (click)="showRuleInfo(i); $event.stopPropagation()"
+                  >
+                    <sympl-icon name="si-file-search" size="sm"></sympl-icon>
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="rule-card__remove"
+                    aria-label="Rule actions"
+                    (click)="toggleRuleMenu(i, $event)"
+                  >
+                    <sympl-icon name="si-more-horizontal" size="sm"></sympl-icon>
+                  </button>
+                  @if (activeRuleMenuIndex === i) {
+                    <div
+                      class="rule-action-menu"
+                      [style.top.px]="ruleMenuPosition.top"
+                      [style.right.px]="ruleMenuPosition.right"
+                    >
+                      <div class="rule-action-item" (click)="showRuleInfo(i); closeRuleMenu()">
+                        <sympl-icon name="si-file-search" size="sm" class="me-2"></sympl-icon>
+                        Rule info
+                      </div>
+                      <div class="rule-action-item rule-action-item--danger" (click)="deleteAssignmentRule(i)">
+                        <sympl-icon name="si-trash-2" size="sm" class="me-2"></sympl-icon>
+                        Delete
+                      </div>
+                    </div>
+                  }
+                }
+              </span>
             </div>
-          </div>
-          <div class="border-view assignment-rules-table" [formGroup]="rulesForm" (click)="closeRuleMenu()">
-            @if (getRulesControls().length === 0) {
-              <div class="form-row row p-0 pe-2 m-0 grid-row-border">
-                <div class="col py-4 my-1 px-3 text-center text-muted">No assignment rules found.</div>
-              </div>
-            }
-            <div formArrayName="Rules">
-              @for (ruleCtrl of getRulesControls(); track ruleCtrl; let i = $index) {
-                <div class="form-row row p-0 m-0 grid-row-border align-items-center" [formGroupName]="i">
-                  <div class="col-6 py-1 ps-2 pe-1">
-                    <cm-dictionary
-                      dictionary="HCMAssignMethodRules"
-                      formControlName="Rule"
-                      fieldLabelText=""
-                      container="body"
-                      class="w-100"
-                      (changed)="onRuleFieldChange(i)"
-                    ></cm-dictionary>
-                    @if ((ruleCtrl.errors?.['ruleRowIncomplete'] || ruleCtrl.errors?.['savedRowEmpty']) && (ruleSaveAttempted || ruleCtrl.get('Rule')?.touched) && !ruleCtrl.get('Rule')?.value?.OID) {
-                      <div class="text-invalid">Required</div>
-                    }
-                  </div>
-                  <div class="col-2 py-1 d-flex justify-content-center align-items-center rule-active-cell">
-                    <sympl-toggle
-                      lang="en"
-                      aria-label="Active"
-                      [value]="ruleCtrl.get('Active')?.value"
-                      (symplvalue)="onRuleActiveChanged(i, $event)"
-                    ></sympl-toggle>
-                  </div>
-                  <div class="col-2 py-1 px-1 d-flex flex-column justify-content-center align-items-center">
-                    <cm-text
-                      formControlName="Priority"
-                      maxlength="3"
-                      cmclass="form-control form-control-sm text-center"
-                      (change)="onRuleFieldChange(i)"
-                    ></cm-text>
-                    @if ((ruleCtrl.errors?.['ruleRowIncomplete'] || ruleCtrl.errors?.['savedRowEmpty']) && (ruleSaveAttempted || ruleCtrl.get('Priority')?.touched) && !ruleCtrl.get('Priority')?.value) {
-                      <div class="text-invalid">Required</div>
-                    }
-                  </div>
-                  <div class="col-2 py-1 position-relative no-border-btn d-flex justify-content-end align-items-center pe-2">
-                    @if (ruleCtrl.get('AssignOID')?.value !== 0) {
-                      <sympl-icon-button
-                        icon="si-file-search"
-                        size="sm"
-                        text="Rule Info"
-                        type="button"
-                        aria-label="Rule Info"
-                        (click)="showRuleInfo(i)"
-                      ></sympl-icon-button>
-                    } @else {
-                      <sympl-icon-button
-                        icon="si-more-horizontal"
-                        size="sm"
-                        aria-label="More actions"
-                        (click)="toggleRuleMenu(i, $event)"
-                      ></sympl-icon-button>
-                      @if (activeRuleMenuIndex === i) {
-                        <div class="rule-action-menu"
-                          [style.top.px]="ruleMenuPosition.top"
-                          [style.right.px]="ruleMenuPosition.right"
-                          (click)="$event.stopPropagation()">
-                          <div class="rule-action-item" (click)="deleteAssignmentRule(i)">
-                            <i class="si si-trash-2 me-2"></i>Delete
-                          </div>
-                          <div class="rule-action-item" (click)="showRuleInfo(i)">
-                            <i class="si si-file-search me-2"></i>Rule Info
-                          </div>
-                        </div>
-                      }
-                    }
-                  </div>
-                </div>
-              }
-            </div>
-          </div>
+          }
         </div>
       </div>
     </div>
