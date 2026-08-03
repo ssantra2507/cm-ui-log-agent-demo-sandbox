@@ -1,7 +1,134 @@
+// ── Section heading ──
+.section-heading {
+  font-size: 18px;
+  color: var(--alloy-alias-color-text-strong);
+}
+
+// ── Facility table container ──
+.facility-table-container {
+  border: 1px solid var(--alloy-comp-color-table-border-default);
+  border-radius: 4px;
+  overflow: visible; /* No inner scroll - table expands naturally */
+  max-height: none; /* Remove any height constraints */
+}
+
+// Override any parent table overflow styles
+.facility-table-container table {
+  display: table;
+  width: 100%;
+}
+
+.facility-table-container tbody {
+  overflow: visible;
+  max-height: none;
+}
+
+// ── Table headers ──
+.facility-table-header {
+  background: var(--alloy-comp-color-table-background-subtle);
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: bold;
+  color: var(--alloy-comp-color-table-strong);
+  border-right: 1px solid var(--alloy-comp-color-table-border-light);
+
+  &:last-child {
+    border-right: none;
+  }
+}
+
+.facility-rules-col {
+  width: 100px;
+}
+
+.facility-actions-col {
+  width: 100px;
+}
+
+// ── Table rows ──
+.facility-table-row {
+  border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
+  cursor: pointer;
+  background: white;
+  transition: background-color 0.15s;
+
+  &:hover {
+    background: var(--alloy-comp-color-table-background-light);
+  }
+
+  &.facility-row-selected {
+    background: var(--alloy-comp-color-table-background-light);
+  }
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+// ── Table cells ──
+.facility-table-cell {
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--alloy-alias-color-text-default);
+  vertical-align: middle;
+}
+
+.facility-rules-cell {
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+.facility-actions-cell {
+  padding: 6px 12px;
+}
+
+// ── Text utilities ──
+.text-subtle {
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+// ── Empty state ──
+.facility-empty-state {
+  font-size: 13px;
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+// ── Remove button ──
+.btn-remove-facility {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 4px;
+  font-size: 13px;
+  color: var(--alloy-alias-color-text-subtle);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: color 0.15s, background-color 0.15s;
+
+  &:hover {
+    color: var(--alloy-alias-color-status-danger-default);
+    background: var(--alloy-alias-color-background-subtle);
+  }
+}
+
+// ── Legacy styles (disabled - use outer scroll only) ──
 .multi-height {
-  max-height: 20rem;
-  overflow-y: auto;
-  overflow-x: hidden;
+  max-height: none !important; /* Remove inner scroll constraint */
+  overflow-y: visible !important; /* Let outer container handle scroll */
+  overflow-x: visible !important;
+}
+
+// Remove any table-specific scroll wrappers
+.table-overflow {
+  overflow: visible !important;
+  max-height: none !important;
+}
+
+.border-view {
+  overflow: visible !important;
 }
 
 .grid-row-selected {
@@ -18,4 +145,9 @@
   width: 3rem;
   min-width: 3rem;
   max-width: 3rem;
+}
+
+.section-heading {
+  font-size: 18px;
+  color: var(--alloy-alias-color-text-strong);
 }

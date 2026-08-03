@@ -27,11 +27,13 @@ describe('StaffWorklistPendingReviewsComponent', () => {
     StartDate: '01/01/2026',
     Reviewer: 'Nurse A',
     ReviewerTerm: { Name: 'Nurse A' } as never,
+    OriginalReviewerTerm: { Name: 'Nurse A' } as never,
     Remove: false,
     PatientOID: 1,
     EncounterOID: 100,
     ReviewDate: '01/01/2026',
     ReviewOID: 5,
+    ReviewSubOID: 1,
     ...over,
   });
 

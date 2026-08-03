@@ -1,67 +1,78 @@
 <div class="container-fluid py-3">
-  <sympl-card-header>Staff Work Assignment Definition</sympl-card-header>
   <form [formGroup]="theForm" autocomplete="off" class="mt-3">
-    <div class="row align-items-center mb-2 justify-content-between">
-      <div class="col-auto">
-        <label class="mb-0 fw-semibold">Facility</label>
-      </div>
-      <div class="col-auto">
+
+    <!-- Facility Section -->
+    <div class="mb-4">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <h2 class="section-heading fw-bold mb-0">Facility</h2>
         <sympl-secondary-button
           type="button"
-          text="Add Facility"
-          icon="si-plus"
-          class="text-nowrap button-pad"
+          text="Add facility"
           (click)="openAddFacilityLookup()"
         ></sympl-secondary-button>
       </div>
-    </div>
 
-    <div class="row mb-2">
-      <div class="col-lg-12 col-md-12 ps-0 pe-0 grid-table">
-        <div class="row form-row row mx-0 p-0">
-          <div class="col multiline-table-header pt-0">
-            <div class="form-row row border-gray p-0 pe-2">
-              <div class="col referral-header py-1"><label class="py-0 my-0 ps-3">Facility</label></div>
-              <div class="col-auto referral-header py-1 col-rules text-center"><label class="py-0 my-0">Rules</label></div>
-              <div class="col-auto referral-header py-1 col-actions text-center"><label class="py-0 my-0">Actions</label></div>
-            </div>
-          </div>
-        </div>
-        <div class="table-overflow border-view multi-height multi-margin" formArrayName="Facilities">
-          @if (getFacilitiesControls().length === 0) {
-            <div class="form-row row p-0 pe-2 m-0 grid-row-border">
-              <div class="col py-3 my-1 px-3 text-center text-muted">No facilities have been added.</div>
-            </div>
-          }
-          @for (item of getFacilitiesControls(); track item; let i = $index) {
-          <div
-            class="form-row row p-0 pe-2 m-0 grid-row-border"
-            [class.grid-row-selected]="selectedFacilityIndex === i"
-            formGroupName="{{ i }}"
-            id="FacilitiesGrid{{ i }}"
-          >
-            <div class="col py-1 my-1 px-3" role="button" (click)="selectFacility(i)">
-              {{ item.get('Facility')?.value?.Name || item.get('Facility')?.value?.Description }}
-            </div>
-            <div class="col-auto px-2 my-1 col-rules text-center">
-              {{ $any(item.get('Rules'))?.controls?.length ?? 0 }} rules
-            </div>
-            <div class="col-auto px-0 my-0 col-actions no-border-btn">
-              @if (item.get('isNew')?.value) {
-                <sympl-icon-button
-                  icon="si-trash-2"
-                  size="sm"
-                  aria-label="Delete facility"
-                  (click)="removeFacility(i)"
-                ></sympl-icon-button>
+      <!-- Facility Table -->
+      <div class="facility-table-container">
+        <table class="table table-borderless mb-0">
+          <thead>
+            <tr>
+              <th class="facility-table-header">Facility</th>
+              <th class="facility-table-header facility-rules-col">Rules</th>
+              @if (hasNewFacilities()) {
+                <th class="facility-table-header facility-actions-col"></th>
               }
-            </div>
-          </div>
-          }
-        </div>
+            </tr>
+          </thead>
+          <tbody formArrayName="Facilities">
+            @if (getFacilitiesControls().length === 0) {
+              <tr>
+                <td [attr.colspan]="hasNewFacilities() ? 3 : 2" class="text-center py-4 facility-empty-state">
+                  No facilities added. Click "Add facility" to get started.
+                </td>
+              </tr>
+            } @else {
+              @for (item of getFacilitiesControls(); track item; let i = $index) {
+                <tr
+                  class="facility-table-row"
+                  [class.facility-row-selected]="selectedFacilityIndex === i"
+                  [formGroupName]="i"
+                  (click)="selectFacility(i)"
+                  role="button"
+                >
+                  <td class="facility-table-cell">
+                    {{ item.get('Facility')?.value?.Name || item.get('Facility')?.value?.Description }}
+                  </td>
+                  <td class="facility-table-cell facility-rules-cell">
+                    @if ($any(item.get('Rules'))?.controls?.length === 0) {
+                      <span class="text-subtle">No rules</span>
+                    } @else {
+                      <span>{{ $any(item.get('Rules'))?.controls?.length }} {{ $any(item.get('Rules'))?.controls?.length === 1 ? 'rule' : 'rules' }}</span>
+                    }
+                  </td>
+                  @if (hasNewFacilities()) {
+                    <td class="facility-table-cell facility-actions-cell" (click)="$event.stopPropagation()">
+                      @if (item.get('isNew')?.value) {
+                        <button
+                          type="button"
+                          class="btn-remove-facility"
+                          [attr.aria-label]="'Remove ' + (item.get('Facility')?.value?.Name || 'facility')"
+                          title="Remove"
+                          (click)="removeFacility(i)"
+                        >
+                          Remove
+                          <i class="si si-x ms-1"></i>
+                        </button>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
       </div>
     </div>
-
 
   </form>
 </div>
