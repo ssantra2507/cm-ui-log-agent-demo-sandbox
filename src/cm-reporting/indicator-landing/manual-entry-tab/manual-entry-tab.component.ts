@@ -284,8 +284,12 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
       // No indicator selected - reset to default visibility
       this.showFacilityControls = true;
       this.showAllFacilitiesCheckbox = true;
+      if (this.restrictionData?.mbSingleFacility) {
+        this.theForm.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
+      } else {
+        this.theForm.get('selectAllFacilitiesCheckBox')?.setValue(false, { emitEvent: false });
+      }
 
-      this.theForm.get('selectAllFacilitiesCheckBox')?.setValue(false, { emitEvent: false });
       this.cd.markForCheck();
       return;
     }
