@@ -4,17 +4,27 @@
 .w-60 {
   width: 60%;
 }
-
+.new-scan{
+  margin-top: 1.5rem;
+  font-size: 14px;
+}
+.scan-result-message {
+  border: 1px solid $black-color;
+  border-radius: 0.25rem;
+  padding: 12px 16px;
+  font-size: 14px;
+  width: 100%;
+}
 .property-description {
   border: 1px solid #cfd6e4;
-  background: #f7f8fb;
+  background: $table-disabled-bg-color;
   padding: 8px;
   border-radius: 4px;
   font-size: 12px;
-  width: 45%;
+  width: 18%;
 
   .desc-title {
-    font-weight: 600;
+    font-weight: 700;
     margin-bottom: 2px;
   }
 

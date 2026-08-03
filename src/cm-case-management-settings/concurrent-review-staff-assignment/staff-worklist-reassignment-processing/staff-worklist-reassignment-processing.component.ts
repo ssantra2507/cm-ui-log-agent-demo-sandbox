@@ -1,7 +1,7 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalService } from 'ngx-bootstrap/modal';
 import {
   DictTerm,
   HCMService,
@@ -10,10 +10,8 @@ import {
   HCMStaffWorkReassignReview,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { SubSink } from 'subsink';
 import { tap } from 'rxjs/operators';
@@ -43,8 +41,6 @@ export class StaffWorklistReassignmentProcessingComponent
 
   private reassignedReviews: HCMStaffWorkReassignReview[] = [];
 
-  private bsModalRef: BsModalRef<DictLookupComponent>;
-
   private reassignSubSink = new SubSink();
 
   constructor(
@@ -61,6 +57,7 @@ export class StaffWorklistReassignmentProcessingComponent
   override ngOnInit(): void {
     this.theForm = this.fb.group({
       StartDate: [null, Validators.required],
+      ReviewerLookup: [null],
       OriginalReviewers: this.fb.array([]),
     });
     this.registerForSidebarReassignedReviews();
@@ -87,32 +84,14 @@ export class StaffWorklistReassignmentProcessingComponent
     return this.theForm.invalid || this.originalReviewersArray?.length === 0;
   }
 
-  openAddReviewerLookup(): void {
-    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
-      {
-        dictionary: DictionaryEnum.Employees,
-        lookuptitle: null,
-        fieldLabelText: 'Original Reviewer',
-        selectionMode: 'multiple',
-        searchSelectors: ['Code', 'Description'],
-        ignoreList: this.originalReviewersArray.controls
-          .map((c) => (c.get('Reviewer').value as DictTerm)?.OID)
-          .filter((oid): oid is number => oid != null),
-        addlParams: { LookupID: '17203' },
-      },
-      'dictionary-lookup-modal',
-      false
-    );
-    this.bsModalRef = this.modalService.show(DictLookupComponent, modalOptions);
-
-    const finishedSubscriber = this.modalService.onHide.subscribe(() => {
-      finishedSubscriber.unsubscribe();
-      const selected: DictTerm[] = this.bsModalRef.content?.selectedData ?? [];
-      selected.forEach((item) => this.addReviewer(item));
-      if (selected.length) {
-        this.theForm.markAsDirty();
-      }
-    });
+  /** onReviewerSelected adds the picked employee to the reviewers list and resets the lookup */
+  onReviewerSelected(reviewer: DictTerm): void {
+    if (!reviewer?.OID) {
+      return;
+    }
+    this.addReviewer(reviewer);
+    this.theForm.markAsDirty();
+    this.theForm.get('ReviewerLookup')?.reset(null, { emitEvent: false });
   }
 
   selectReviewer(): void {
