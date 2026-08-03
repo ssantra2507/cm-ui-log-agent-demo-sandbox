@@ -1,53 +1,97 @@
 <div class="container-fluid py-3">
-  <p class="required pt-1 pb-3 asterisk-text"> Asterisks indicate required fields. </p>
-  <form [formGroup]="theForm" autocomplete="off">
-  <div class="row mb-3">
-    <div class="col-lg-2 col-md-12">
-      <label class="required">Reviewer</label>
-    </div>
-    <div class="col-lg-3 col-md-12 form-icon-wrapper">
-      <cm-dictionary
-        dictionary="Employees"
-        formControlName="Reviewer"
-        fieldLabelText="Reviewer"
-        container="body"
-        cmclass="form-icon-field"
-      ></cm-dictionary>
-    </div>
-    <div class="col-lg-2 col-md-12">
-      <label>Facility</label>
-    </div>
-    <div class="col-lg-3 col-md-12 form-icon-wrapper">
-      <cm-dictionary
-        dictionary="Facilities"
-        formControlName="Facility"
-        fieldLabelText="Facility"
-        container="body"
-        cmclass="form-icon-field"
-      ></cm-dictionary>
-    </div>
-  </div>
-  <div class="row mb-3">
-    <div class="col-lg-2 col-md-12">
-      <label class="required">Current Review Date</label>
-    </div>
-    <div class="col-lg-2 col-md-12 form-icon-wrapper">
-      <cm-date formControlName="CurrentReviewDate" cmclass="form-icon-field"></cm-date>
-    </div>
-    <div class="col-lg-2 col-md-12">
-      <label class="required">New Review Date</label>
-    </div>
-    <div class="col-lg-2 col-md-12 form-icon-wrapper">
-      <cm-date formControlName="NewReviewDate" cmclass="form-icon-field"></cm-date>
-    </div>
-  </div>
-  <div class="row mb-3">
-    <div class="col-lg-2 col-md-12">
-      <label>Reason</label>
-    </div>
-    <div class="col-lg-6 col-md-12">
-      <textarea class="form-control" rows="3" formControlName="Reason" maxlength="500"></textarea>
+  <!-- Option gate: which review pool to reschedule -->
+  <div class="row align-items-center mb-3">
+    <div class="col-auto">
+      <div class="form-check form-check-inline">
+        <input
+          class="form-check-input"
+          type="radio"
+          name="reschedulePool"
+          id="poolSelectReviews"
+          [checked]="option() === 'ADD'"
+          (change)="selectOption('ADD')"
+        />
+        <label class="form-check-label" for="poolSelectReviews">Select Reviews</label>
+      </div>
+      @if (options()?.MissingDataVisible) {
+        <div class="form-check form-check-inline">
+          <input
+            class="form-check-input"
+            type="radio"
+            name="reschedulePool"
+            id="poolMissingData"
+            [checked]="option() === 'MD'"
+            [disabled]="!options()?.MissingDataEnabled"
+            (change)="selectOption('MD')"
+          />
+          <label class="form-check-label" for="poolMissingData">Missing Data Scan</label>
+        </div>
+      }
+      @if (options()?.CriticalEventVisible) {
+        <div class="form-check form-check-inline">
+          <input
+            class="form-check-input"
+            type="radio"
+            name="reschedulePool"
+            id="poolInterfaceEvents"
+            [checked]="option() === 'CE'"
+            [disabled]="!options()?.CriticalEventEnabled"
+            (change)="selectOption('CE')"
+          />
+          <label class="form-check-label" for="poolInterfaceEvents">Interface Events</label>
+        </div>
+      }
     </div>
   </div>
-  </form>
+
+  <!-- Cases grid header row + Add Review -->
+  <div class="row align-items-center mb-2">
+    <div class="col-auto">
+      <label class="mb-0 fw-semibold">Reschedule Reviews</label>
+    </div>
+    <div class="col-auto">
+      <sympl-secondary-button
+        type="button"
+        text="Add Review"
+        icon="si-plus"
+        class="text-nowrap button-pad"
+        [disabled]="option() !== 'ADD'"
+        (click)="addReview()"
+      ></sympl-secondary-button>
+    </div>
+  </div>
+
+  <div class="row mb-2">
+    <div class="col-12 ps-0 pe-0 grid-table">
+      <div class="row form-row row mx-0 p-0">
+        <div class="col multiline-table-header pt-0">
+          <div class="form-row row border-gray p-0">
+            <div class="col referral-header py-1"><label class="py-0 my-0 ps-3">Patient Name</label></div>
+            <div class="col referral-header py-1"><label class="py-0 my-0">Encounter No.</label></div>
+            <div class="col referral-header py-1"><label class="py-0 my-0">Assigned To</label></div>
+          </div>
+        </div>
+      </div>
+      <div class="reschedule-table-overflow border-view">
+        @if (rows().length === 0) {
+          <div class="form-row row p-0 pe-2 m-0 grid-row-border">
+            <div class="col py-3 my-1 px-3 text-center text-muted">No reviews to reschedule.</div>
+          </div>
+        }
+        @for (row of rows(); track row; let i = $index) {
+          <div
+            class="form-row row p-0 pe-2 m-0 grid-row-border reschedule-row"
+            [class.selected-row]="selectedIndex() === i"
+            id="RescheduleGrid{{ i }}"
+            role="button"
+            (click)="selectRow(i)"
+          >
+            <div class="col py-1 my-1 px-3">{{ row.get('PatientName')?.value }}</div>
+            <div class="col py-1 my-1">{{ row.get('EncounterNumber')?.value }}</div>
+            <div class="col py-1 my-1">{{ assignedToName(row) }}</div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
 </div>
