@@ -893,10 +893,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.dragRuleIndex = null;
     this.dragOverRuleIndex = null;
     if (from === null || from === targetIndex) return;
-    const controls = this.rulesFormArray.controls;
-    const moved = controls.splice(from, 1)[0];
-    controls.splice(targetIndex, 0, moved);
-    this.rulesFormArray.updateValueAndValidity();
+    const moved = this.rulesFormArray.at(from);
+    this.rulesFormArray.removeAt(from);
+    this.rulesFormArray.insert(targetIndex, moved);
     controls.forEach((ctrl, i) => {
       const group = ctrl as FormGroup;
       const raw = group.getRawValue();
