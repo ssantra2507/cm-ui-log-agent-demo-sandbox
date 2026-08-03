@@ -41,6 +41,12 @@
     <div class="col-md-12 lower-btn-row row form-lower-button-row">
       <div class="float-end lower-btn-section padding-right">
         @if (activeTab === 'Reassignment Processing') {
+          <sympl-primary-button
+            text="Reassign"
+            class="text-nowrap button-pad float-end reassign-btn"
+            [disabled]="reassignmentProcessing?.reassignDisabled"
+            (click)="reassignmentProcessing?.reassign()"
+          ></sympl-primary-button>
           <sympl-tertiary-button
             text="Close"
             class="text-nowrap button-pad float-end"
