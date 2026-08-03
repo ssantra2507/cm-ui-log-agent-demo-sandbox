@@ -73,6 +73,8 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   private destroyRef = inject(DestroyRef);
   private indicatorProfileService = inject(IndicatorProfileService);
   private messageRef: BsModalRef<MessageComponent> | null = null;
+  private isDataFromStateRestored = false; // Flag to indicate if data is restored from state
+  private selectedIndicator: DictItem | null = null; // Store the selected indicator for comparison
 
   @Input({ required: true }) theForm!: UntypedFormGroup;
   @Input() submitted: boolean = false;
@@ -201,7 +203,7 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
       ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
         if (this.showDataEntry && !this.isConfirmDialogOpen && !this.suppressWarning) {
-          this.confirmClearDataEntry();
+          this.confirmClearDataEntry('month-change');
         }
       });
 
@@ -264,10 +266,17 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
   onIndicatorChange(): void {
     // Check if data entry is active - prompt to clear if changing indicator
     if (this.showDataEntry && !this.isConfirmDialogOpen && !this.suppressWarning) {
-      this.confirmClearDataEntry();
+      this.confirmClearDataEntry('indicator-change');
       return;
     }
-
+    if (
+      this.isDataFromStateRestored &&
+      this.selectedIndicator?.OID > 0 &&
+      this.selectedIndicator?.OID === (this.theForm.get('indicator')?.value as DictItem)?.OID
+    ) {
+      this.isDataFromStateRestored = false; // Reset the flag after handling restored data
+      return;
+    }
     // Check if this is an Employee Health or Workers Comp indicator
     // Legacy: dicIndicator_Validated in IndicatorManual.vb lines 1542-1568
     const indicator = this.theForm.get('indicator')?.value as DictItem | null;
@@ -308,6 +317,12 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
             // Legacy VB lines 1553-1558
             this.showFacilityControls = true; // Show facility dictionary
             this.showAllFacilitiesCheckbox = true; // Show "All Facilities" checkbox
+            // Uncheck "All Facilities" unless single facility site parameter is set
+            if (!this.isDataFromStateRestored) {
+              if (!this.restrictionData?.mbSingleFacility) {
+                selectAllControl?.setValue(false, { emitEvent: false });
+              }
+            }
           }
 
           this.cd.markForCheck();
@@ -332,7 +347,7 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     }
 
     if (this.showDataEntry && !this.isConfirmDialogOpen && !this.suppressWarning) {
-      this.confirmClearDataEntry();
+      this.confirmClearDataEntry('facility-change');
     }
   }
 
@@ -353,7 +368,7 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     }
 
     if (this.showDataEntry && !this.isConfirmDialogOpen && !this.suppressWarning) {
-      this.confirmClearDataEntry();
+      this.confirmClearDataEntry('selectAllFacilitiesCheckBox-change');
     }
   }
 
@@ -390,6 +405,7 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
 
   private restoreFormValues(): void {
     if (!this.savedFormValues) return;
+    this.isDataFromStateRestored = true; // Set the flag to indicate data is restored from state
     this.isConfirmDialogOpen = true;
     this.theForm.get('indicator')?.setValue(this.savedFormValues.indicator, { emitEvent: false });
     this.theForm.get('startMonth')?.setValue(this.savedFormValues.startMonth, { emitEvent: false });
@@ -401,7 +417,7 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     this.cd.markForCheck();
   }
 
-  private confirmClearDataEntry(): void {
+  private confirmClearDataEntry(path: string): void {
     if (this.isConfirmDialogOpen) return;
     this.isConfirmDialogOpen = true;
 
@@ -423,7 +439,9 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
     const subscription = this.messageRef.onHidden?.subscribe(() => {
       if (this.messageRef?.content?.value === 'OK') {
         this.resetDataEntry();
-        this.onIndicatorChange();
+        if (path === 'indicator-change') {
+          this.onIndicatorChange();
+        }
         this.savedFormValues = null;
       } else {
         this.restoreFormValues();
@@ -865,8 +883,10 @@ export class ManualEntryTabComponent implements OnInit, OnChanges {
    * form and rebuilds the grids and cm-dictionarymultr seed arrays.
    */
   applyStoredState(state: ManualEntryData | null | undefined): void {
+    this.isDataFromStateRestored = true;
     if (!state) return;
 
+    this.selectedIndicator = state.indicator ?? null;
     // Increment ref counters before state restoration to suppress async rebuild events.
     // Using ref-counting prevents race conditions if selectDataTab() or other
     // operations overlap with this state restoration.
