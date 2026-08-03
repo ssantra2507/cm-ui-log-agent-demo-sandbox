@@ -107,6 +107,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public showAssignmentRules: boolean = false;
   public assignmentRulesDetails: import('src/cm-services/app/sidebar-comments.service').AssignmentRulesSidebarDetails | null = null;
   public rulesForm: FormGroup;
+
+  public showRescheduleDetails: boolean = false;
+  public rescheduleDetails: import('src/cm-services/app/sidebar-comments.service').RescheduleDetailsSidebarDetails | null = null;
+  public rescheduleForm: FormGroup;
   public activeRuleMenuIndex: number | null = null;
   public ruleMenuPosition: { top: number; right: number } = { top: 0, right: 0 };
   public ruleSaveAttempted = false;
@@ -186,6 +190,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.registerSidebarDashboards();
     this.registerSidebarReassignedReviews();
     this.registerSidebarAssignmentRules();
+    this.registerSidebarRescheduleDetails();
     this.homeService.holdLatestHomePage.subscribe((response: HomePageUpdate) => this.setHomePageUpdate(response));
     this.renderer.listen(window, 'resize', () => {
       this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
@@ -706,6 +711,57 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   closeReassignedReviews() {
     this.sidebarCommentStatus.setReassignedReviewsSidebarStatus(false);
+  }
+
+  public registerSidebarRescheduleDetails() {
+    this.rescheduleForm = this.fb.group({
+      ReviewDate: [{ value: '', disabled: true }],
+      RescheduleDate: [''],
+      ReschReason: [null],
+      Comments: [''],
+    });
+
+    this.subSink.sink = this.sidebarCommentStatus
+      .getRescheduleDetailsSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.showRescheduleDetails = status;
+          this.toggleSidebarVisibility(status);
+        }),
+        switchMap((status: boolean) => (status ? this.sidebarCommentStatus.getRescheduleDetails() : EMPTY)),
+        tap((details) => {
+          this.rescheduleDetails = details;
+          this.rescheduleForm.reset(
+            {
+              ReviewDate: details?.reviewDate ?? '',
+              RescheduleDate: details?.rescheduleDate ?? '',
+              ReschReason: details?.reschReason ?? null,
+              Comments: details?.comments ?? '',
+            },
+            { emitEvent: false }
+          );
+        })
+      )
+      .subscribe();
+
+    // Push edits (Reschedule Date / Reason / Comments) back to the Reschedule Reviews tab.
+    this.subSink.sink = this.rescheduleForm.valueChanges.subscribe(() => this.onRescheduleFieldChange());
+  }
+
+  onRescheduleFieldChange(): void {
+    if (!this.rescheduleDetails) {
+      return;
+    }
+    this.sidebarCommentStatus.requestRescheduleDetailUpdate({
+      index: this.rescheduleDetails.index,
+      rescheduleDate: this.rescheduleForm.get('RescheduleDate')?.value ?? '',
+      reschReason: this.rescheduleForm.get('ReschReason')?.value ?? null,
+      comments: this.rescheduleForm.get('Comments')?.value ?? '',
+    });
+  }
+
+  closeRescheduleDetails() {
+    this.sidebarCommentStatus.setRescheduleDetailsSidebarStatus(false);
   }
 
   public registerSidebarAssignmentRules() {

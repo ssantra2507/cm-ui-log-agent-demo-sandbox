@@ -1,0 +1,20 @@
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
+
+:host ::ng-deep .reschedule-table-overflow {
+  max-height: 15rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.reschedule-row {
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--alloy-alias-color-background-hover, #f2f6fa);
+  }
+
+  &.selected-row {
+    background-color: var(--alloy-alias-color-background-selected, #e5eefa);
+  }
+}

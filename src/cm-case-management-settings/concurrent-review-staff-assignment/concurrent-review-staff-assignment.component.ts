@@ -92,10 +92,16 @@ export class ConcurrentReviewStaffAssignmentComponent
   @ViewChild(StaffWorklistPendingReviewsComponent)
   pendingReviews: StaffWorklistPendingReviewsComponent;
 
+  @ViewChild(StaffWorklistRescheduleReviewsComponent)
+  rescheduleReviews: StaffWorklistRescheduleReviewsComponent;
+
   /** saveDisabled - disables Save / Save & close until the active tab has unsaved changes */
   get saveDisabled(): boolean {
     if (this.activeTab === 'Staff Worklist Pending Reviews') {
       return !this.pendingReviews?.isDirty;
+    }
+    if (this.activeTab === 'Staff Worklist Reschedule Reviews') {
+      return this.rescheduleReviews?.saveDisabled() ?? true;
     }
     return false;
   }
@@ -107,6 +113,12 @@ export class ConcurrentReviewStaffAssignmentComponent
       this.subSink.sink = this.pendingReviews?.save().subscribe({
         next: () => {
           this.pendingReviews.isDirty = false;
+        },
+      });
+    } else if (this.activeTab === 'Staff Worklist Reschedule Reviews') {
+      this.subSink.sink = this.rescheduleReviews?.save().subscribe({
+        next: () => {
+          this.rescheduleReviews.isDirty = false;
         },
       });
     }
@@ -123,6 +135,12 @@ export class ConcurrentReviewStaffAssignmentComponent
       });
       return;
     }
+    if (this.activeTab === 'Staff Worklist Reschedule Reviews') {
+      this.subSink.sink = this.rescheduleReviews?.save().subscribe({
+        next: () => this.cancelForm(),
+      });
+      return;
+    }
     this.cancelForm();
   }
 
@@ -135,6 +153,7 @@ export class ConcurrentReviewStaffAssignmentComponent
   cancelForm(): void {
     this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
     this.sidebarCommentsService.setReassignedReviewsSidebarStatus(false);
+    this.sidebarCommentsService.setRescheduleDetailsSidebarStatus(false);
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
@@ -164,6 +183,9 @@ export class ConcurrentReviewStaffAssignmentComponent
       }
       if (tabName !== 'Staff Work Assignment Definition') {
         this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
+      }
+      if (tabName !== 'Staff Worklist Reschedule Reviews') {
+        this.sidebarCommentsService.setRescheduleDetailsSidebarStatus(false);
       }
       this.activeTab = tabName;
     }

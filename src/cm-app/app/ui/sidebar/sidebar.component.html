@@ -14,7 +14,8 @@
       showDashboards ||
       showDocument ||
       showReassignedReviews ||
-      showAssignmentRules
+      showAssignmentRules ||
+      showRescheduleDetails
     "
     class="sidebar-item me-0 ms-0"
     id="favoritesHeader"
@@ -47,7 +48,8 @@
       showDashboards ||
       showDocument ||
       showReassignedReviews ||
-      showAssignmentRules
+      showAssignmentRules ||
+      showRescheduleDetails
     "
     id="collapseFavorites"
     class="collapse show"
@@ -93,7 +95,8 @@
       showDashboards ||
       showDocument ||
       showReassignedReviews ||
-      showAssignmentRules
+      showAssignmentRules ||
+      showRescheduleDetails
     "
     class="sidebar-item"
     id="notesHeader"
@@ -171,7 +174,8 @@
       showDashboards ||
       showDocument ||
       showReassignedReviews ||
-      showAssignmentRules
+      showAssignmentRules ||
+      showRescheduleDetails
     "
     id="collapseNotes"
     class="collapse show"
@@ -218,7 +222,7 @@
   </div>
 
   <!-- Notifications section-->
-  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument && !showReassignedReviews && !showAssignmentRules) {
+  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument && !showReassignedReviews && !showAssignmentRules && !showRescheduleDetails) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -576,6 +580,72 @@
               }
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Reschedule Details section-->
+  @if (showRescheduleDetails) {
+  <div class="comments-template-section reschedule-details-template-section">
+    <div class="popout-overlay modal-backdrop" (click)="closeRescheduleDetails()"></div>
+    <div id="side-bar-section" class="side-bar-wrapper container pe-0" [ngClass]="!sidebarState ? 'pt-2' : ''">
+      @if (sidebarState) {
+      <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
+        <sympl-icon
+          name="si-x"
+          class="col-auto"
+          size="md"
+          aria-label="Close"
+          (click)="closeRescheduleDetails()"
+        ></sympl-icon>
+      </div>
+      }
+      <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
+        <div class="col px-0 pb-1">
+          <div class="body-lg--bold mb-0 review-comments">
+            {{ rescheduleDetails?.title || 'Details' }}
+          </div>
+        </div>
+        <div class="col-auto pe-0 pb-1 popout-section">
+          <sympl-tertiary-button
+            type="button"
+            icon="si-arrow-up-right"
+            aria-label="Popout"
+            text="Pop out"
+            (click)="popOutCommentSection()"
+          ></sympl-tertiary-button>
+          <sympl-tertiary-button
+            type="button"
+            icon="si-x"
+            aria-label="close"
+            (click)="closeRescheduleDetails()"
+          ></sympl-tertiary-button>
+        </div>
+      </div>
+      <div class="row me-1 ms-1 mt-2" [formGroup]="rescheduleForm">
+        <div class="col-6 mb-3 form-icon-wrapper">
+          <label class="pb-1">Review Date</label>
+          <cm-date formControlName="ReviewDate" cmclass="form-icon-field"></cm-date>
+        </div>
+        <div class="col-6 mb-3 form-icon-wrapper">
+          <label class="pb-1">Rescheduled Date</label>
+          <cm-date formControlName="RescheduleDate" cmclass="form-icon-field"></cm-date>
+        </div>
+        <div class="col-12 mb-3 form-icon-wrapper">
+          <label class="pb-1">Rescheduled Reason</label>
+          <cm-dictionary
+            dictionary="HCMReason"
+            formControlName="ReschReason"
+            fieldLabelText="Rescheduled Reason"
+            container="body"
+            cmclass="form-icon-field"
+          ></cm-dictionary>
+        </div>
+        <div class="col-12 mb-2">
+          <label class="pb-1">Comments</label>
+          <cm-comment formControlName="Comments" [commentRows]="4"></cm-comment>
         </div>
       </div>
     </div>
