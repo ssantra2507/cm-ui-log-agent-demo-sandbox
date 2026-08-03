@@ -1,6 +1,6 @@
 <div class="container-fluid py-3">
   <form [formGroup]="theForm" autocomplete="off">
-    <div class="row mb-5">
+    <div class="row">
       <div class="col-lg-1 col-md-12">
         <label>Date</label>
       </div>
@@ -23,6 +23,7 @@
         <sympl-secondary-button size="sm" type="button" text="Load cases" [disabled]="!theForm.get('Date')?.value" (click)="loadPendingCases()"></sympl-secondary-button>
       </div>
     </div>
+    <div class="reschedule-bordered-section"></div>
   </form>
 
   <div class="pending-cases-wrapper">

@@ -236,18 +236,24 @@ export class MenuService {
           true
         )
       ) {
-        // If no primary access, check AlternateFunctionCodes (if defined).
+        // If no primary access, check AlternateFunctionCodes and accessFunctionCodes (if defined).
         // This allows a menu item to remain visible when the user has access
-        // to any one of the alternate codes, even without access to the primary FunctionCode.
-        const hasAlternateAccess = jsonArray[i].AlternateFunctionCodes?.some((altCode) =>
-          this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
-            altCode,
-            true,
-            false,
-            false,
-            true
-          )
+        // to any one of those codes, even without access to the primary FunctionCode.
+        // AlternateFunctionCodes also swaps the navigation target (openDefaultRouteFunction),
+        // and is treated as a module-level function (dev/environment support is checked).
+        const hasAlternateFunctionAccess = jsonArray[i].AlternateFunctionCodes?.some((altCode) =>
+          this.authenticationService.hasFunctionOrWorklistFunctionSecurity(altCode, true, false, false, true)
         );
+
+        // accessFunctionCodes is visibility-only (navigation stays on the primary FunctionCode).
+        // Do NOT apply the module-level support check (moduleFunction = false) so visibility
+        // matches how the target page gates each sub-module/tab internally. Otherwise a
+        // dev-gated sub-module code (e.g. URP) would hide the menu even when its tab is usable.
+        const hasAccessCodeAccess = jsonArray[i].accessFunctionCodes?.some((accessCode) =>
+          this.authenticationService.hasFunctionOrWorklistFunctionSecurity(accessCode, true, false, false, false)
+        );
+
+        const hasAlternateAccess = hasAlternateFunctionAccess || hasAccessCodeAccess;
 
         // And sub-menu is empty altogether...
         if (!hasAlternateAccess && !jsonArray[i].SubMenus) {
