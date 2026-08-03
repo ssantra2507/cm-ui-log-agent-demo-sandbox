@@ -364,6 +364,67 @@
   }
 }
 
+
+  .popout-section {
+    display: flex;
+    align-items: center;
+  }
+
+  .reschedule-review-form {
+    label {
+      display: block;
+      margin-bottom: 0.25rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
+    }
+
+    .required-asterisk {
+      color: var(--alloy-alias-color-text-danger, #d0021b);
+    }
+
+    .reschedule-date-error {
+      margin-top: 0.25rem;
+      font-size: 0.75rem;
+      color: var(--alloy-alias-color-text-danger, #d0021b);
+    }
+
+    .review-date-readonly {
+      padding: 0.375rem 0.75rem;
+      background-color: var(--alloy-comp-color-input-disabled-bg, #e9ecef);
+      border: 1px solid var(--alloy-comp-color-input-border, #ced4da);
+      border-radius: 0.25rem;
+      font-size: 0.8125rem;
+      color: var(--alloy-alias-color-text-strong, #1a1a1a);
+      display: inline-block;
+      min-width: 8rem;
+    }
+
+    .reschedule-comments-box {
+      min-height: 5rem;
+      resize: vertical;
+    }
+  }
+
+  .reschedule-review-footer {
+    gap: 0.5rem;
+    border-top: 1px solid var(--alloy-comp-color-table-border-light, #e0e0e0);
+    padding-top: 0.75rem;
+    margin-top: auto;
+    position: relative;
+    top: 11rem;
+  }
+
+.reschedule-review-template-section {
+  height: 100%;
+
+  .side-bar-wrapper {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 5rem);
+    overflow-y: auto;
+  }
+}
+
 .assignment-rules-template-section {
   height: 100%;
   overflow: hidden;
