@@ -101,6 +101,37 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID];
     },
   };
+  public static MemberRelations: CMModuleFunction = {
+    IDEdit: MidasFunctions.MRELE,
+    IDView: MidasFunctions.MRELI,
+    // Patient level, not Episode: the form is reached from a patient lookup and keyed on patient + episode, and the
+    // episode is the MemberRel record itself rather than a pre-existing episode the user picks.
+    FeatureLevel: FeatureLevel.Patient,
+    DefaultRoute: '/registration/member-relations/',
+    // 50 = the numeric suffix on the entity's own dictionary in the legacy ServerClasses.vb (MemberRelations_50).
+    // That correlation holds for every other entry here - Patient_70, Encounter_72, RiskManagement_11,
+    // PatientRelations_36, QualityManagement_47, HCMConcurrentReview_34, EncounterPayer_80, HCMAvoidDeniedDays_58,
+    // HCMDischPlanning_59, HCMSupport_60, WorkersCompensation_26.
+    MidFMNumber: 50,
+    GlobalReference: ['MIDMRE', 'MIDMR'],
+    // TODO(2.4 MemberRel): GlobalReference is still unknown.  No member-relations globref appears anywhere in the
+    // legacy tree (MemberRel.vb defers to the server via HandleLockInfo, and PatDelete.vb's per-module switch has no
+    // case for it), so it has to come from the Cache function definition - GET /api/Core/getFunctionDefn/MRELE
+    // returns it as `SourceFile`.  Until it is supplied, navigation.ts:200-206 rejects every launch path with
+    // "Available in desktop application only", because it requires a non-null globref.
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, _encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      _encounterOID: number,
+      episodeOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, episodeOID];
+    },
+  };
   public static Encounter: CMModuleFunction = {
     IDEdit: MidasFunctions.EE,
     IDView: MidasFunctions.EI,
@@ -881,6 +912,27 @@ export class CareManagementFunctions {
         ReadOnly: true,
       },
     },
+    // Member Relations.  The ' Entry' / ' Inquiry' suffixes are required: applyFunctionProperty() strips them and
+    // MenuService then de-duplicates the pair by label, so the mega menu shows one 'Member Relations' item.
+    // FormLevel: 'Patient' is what makes patientlookup reveal the Event Number field.  LookupTitle is derived - do
+    // not set it, and do not set HideEventNumberField.
+    {
+      DisplayName: 'Member Relations Entry',
+      FunctionCode: MidasFunctions.MRELE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Patient',
+      },
+    },
+    {
+      DisplayName: 'Member Relations Inquiry',
+      FunctionCode: MidasFunctions.MRELI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Patient',
+        ReadOnly: true,
+      },
+    },
     {
       DisplayName: 'Encounter Entry',
       FunctionCode: MidasFunctions.EE,
@@ -1456,6 +1508,17 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.DI,
+          },
+          // Both Member Relations codes, entry first - MenuService keeps the entry item and drops the inquiry one
+          // when the user has both, so this pair renders as a single 'Member Relations' link.
+          // TODO(2.4 MemberRel): still blocked on the globref (see CMFunctionsTree.MemberRelations - MidFMNumber is
+          // set to 50, GlobalReference is not).  Until it is supplied this link shows the "Available in desktop
+          // application only" toast instead of navigating.
+          {
+            FunctionCode: MidasFunctions.MRELE,
+          },
+          {
+            FunctionCode: MidasFunctions.MRELI,
           },
           {
             FunctionCode: MidasFunctions.NAV,

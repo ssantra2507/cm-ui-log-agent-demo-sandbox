@@ -9,6 +9,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrModule } from 'ngx-toastr';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { PatientRelationsEvent } from 'src/cm-model/public-api';
 import { ReferralsComponent } from './referrals.component';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { Utilities } from '../../classes/utilities';
@@ -150,7 +151,9 @@ describe('ReferralsComponent', () => {
   describe('setActionsArray', () => {
     it('should set theModel.Referrals from form value', () => {
       component.setActionsArray();
-      expect(component.theModel.Referrals).toBeDefined();
+      // theModel is a union across all three referral modes; Referrals is the Risk Management / Patient Relations
+      // array name, which is what this component instance is configured with by default.
+      expect((component.theModel as PatientRelationsEvent).Referrals).toBeDefined();
     });
   });
 

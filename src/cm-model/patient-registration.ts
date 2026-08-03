@@ -24,19 +24,9 @@ export interface RegistrationStorageEntity extends PillEntity {
   isInvalidDocSidebar?: boolean;
 }
 
-export interface MemberRelationsStorageEntity extends PillEntity {
-  extScreenData: UserFormForm;
-  patient: Patient;
-}
-export enum MemberRelationsTabs {
-  General,
-  Attribution,
-  DepartmentReferrals,
-  AgencyReferrals,
-  ProviderReferrals,
-  Comments,
-  UserFields,
-}
+// NOTE: MemberRelationsStorageEntity and MemberRelationsTabs used to be stubbed here with a seven-member tab enum
+// (including Comments and UserFields).  They are now owned by cm-model/member-relations.ts, which reflects the built
+// form: five tabs, no Comments tab and no User Fields.  Nothing consumed the stubs.
 
 export interface AuthorizationStorageEntity extends PillEntity {
   extScreenData: UserFormForm;

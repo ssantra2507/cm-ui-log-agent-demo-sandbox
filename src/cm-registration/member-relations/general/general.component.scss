@@ -1,0 +1,30 @@
+// Member Relations General tab.  The tab has no grid of its own (Event Types is the shared multi-select control),
+// so there is no view-more/less height pair here - only the iPad spacing the shell expects.
+
+.validation-msg-truncate {
+  white-space: nowrap;
+  text-overflow: ellipsis !important;
+  width: 90%;
+  display: block;
+  overflow: hidden;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .ipad-form-mb {
+    margin-bottom: 160px;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .ipad-form-mb {
+    margin-bottom: 160px;
+  }
+  ::ng-deep body.sidebar-is-open .ipad-sidebar-open-7 {
+    flex: 0 0 58.3333333333%;
+    max-width: 58.3333333333%;
+  }
+  ::ng-deep body.sidebar-is-open .ipad-sidebar-open-5 {
+    flex: 0 0 41.666667%;
+    max-width: 41.666667%;
+  }
+}

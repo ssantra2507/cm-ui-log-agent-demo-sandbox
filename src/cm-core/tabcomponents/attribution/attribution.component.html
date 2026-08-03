@@ -6,6 +6,80 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
+  <!-- Member Relations: Department / Agency / Provider side by side.  There is no Employee axis - the legacy
+       MemberRel form has no employee attribution.  This mode is kept in its own block rather than folded into the
+       bindings below because the Risk Management and Patient Relations markup names its form controls directly
+       (theForm.get('Departments')), which do not exist on a Member Relations form. -->
+  @if (formMode === 'MemberRelations') {
+  <div class="row top-row mt-md-2">
+    <div class="col-md-4">
+      <div class="form-row row">
+        <div class="col-lg-4 col-md-12 ps-0 pt-lg-2"><label for="inpAttributionDepartments">Department</label></div>
+        <div class="col-lg-8 col-md-12 border-rounded multiline-frame">
+          <cm-dictionarymultr
+            dictionary="MemRelDepartment"
+            [disabled]="isInquiry || disableAttributionForm"
+            fgName="AttributionDepartments"
+            [templateItem]="departmentTemplateMR"
+            [parentArray]="theModel?.AttributionDepartments"
+            (changed)="onUIControlValueChange('AttributionDepartments', $event)"
+          ></cm-dictionarymultr>
+        </div>
+      </div>
+      <div class="row validation-row">
+        <div class="ml-auto col-lg-8 col-md-12 ps-3 ps-lg-2">
+          @if (theForm.get('AttributionDepartments')?.hasError('duplicates')) {
+          <span class="text-invalid"> Duplicate entries found</span>
+          }
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="form-row row">
+        <div class="col-lg-4 col-md-12 ps-0 pt-lg-2"><label for="inpAttributionAgencies">Agency</label></div>
+        <div class="col-lg-8 col-md-12 border-rounded multiline-frame">
+          <cm-dictionarymultr
+            dictionary="Agency"
+            [disabled]="isInquiry || disableAttributionForm"
+            fgName="AttributionAgencies"
+            [templateItem]="agencyTemplateMR"
+            [parentArray]="theModel?.AttributionAgencies"
+            (changed)="onUIControlValueChange('AttributionAgencies', $event)"
+          ></cm-dictionarymultr>
+        </div>
+      </div>
+      <div class="row validation-row">
+        <div class="ml-auto col-lg-8 col-md-12 ps-3 ps-lg-2">
+          @if (theForm.get('AttributionAgencies')?.hasError('duplicates')) {
+          <span class="text-invalid"> Duplicate entries found</span>
+          }
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="form-row row">
+        <div class="col-lg-4 col-md-12 ps-0 pt-lg-2"><label for="inpAttributionProviders">Provider</label></div>
+        <div class="col-lg-8 col-md-12 border-rounded multiline-frame">
+          <cm-dictionarymultr
+            dictionary="Providers"
+            [disabled]="isInquiry || disableAttributionForm"
+            fgName="AttributionProviders"
+            [templateItem]="providerTemplateMR"
+            [parentArray]="theModel?.AttributionProviders"
+            (changed)="onUIControlValueChange('AttributionProviders', $event)"
+          ></cm-dictionarymultr>
+        </div>
+      </div>
+      <div class="row validation-row">
+        <div class="ml-auto col-lg-8 col-md-12 ps-3 ps-lg-2">
+          @if (theForm.get('AttributionProviders')?.hasError('duplicates')) {
+          <span class="text-invalid"> Duplicate entries found</span>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+  } @else {
   <div class="row top-row mt-md-2">
     <div class="col-sm-6">
       <div class="form-row row">
@@ -97,4 +171,5 @@
       </div>
     </div>
   </div>
+  }
 </form>

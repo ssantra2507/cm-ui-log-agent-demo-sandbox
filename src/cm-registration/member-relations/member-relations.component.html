@@ -1,0 +1,192 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+<div
+  class="d-flex flex-column scrollbar fill-available"
+  [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
+>
+  <div class="flex-grow-1 d-flex flex-column">
+    <!-- top button bar: title left, tools right (canonical R2 shell) -->
+    <div class="container-fluid form-top-bar">
+      <div class="row">
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+        <div
+          class="col-lg-11 col-md-11 col-sm-12 col-xs-12 d-flex justify-content-between align-items-center"
+        >
+          <div class="page-title">Member Relations</div>
+          <div class="button-section ipad-button-section d-flex">
+            <cm-app-generate-documents
+              [Inquiry]="isInquiryMode"
+              (isFormValid)="validateForm($event)"
+              [moduleInfo]="moduleInfo"
+            >
+            </cm-app-generate-documents>
+            @if (enableDocumentList) {
+            <sympl-tertiary-button
+              icon="si-folder-open"
+              [text]="'Document list (' + documentLength + ')'"
+              class="mirror-sympl-tools-menu"
+              (click)="documentListToast()"
+            >
+            </sympl-tertiary-button>
+            }
+            <cm-field-rules-icon></cm-field-rules-icon>
+            <!-- No Delete button: the legacy MemberRel form has no delete action and no delete function code. -->
+            <sympl-tertiary-button
+              icon="si-message-square"
+              text="Comments"
+              (click)="toggleCommentSidebar()"
+              class="mirror-sympl-tools-menu -mx-1"
+              aria-label="Open Comments Panel"
+            >
+            </sympl-tertiary-button>
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              class="mirror-sympl-tools-menu"
+              (click)="loadHelpDocument()"
+            >
+            </sympl-tertiary-button>
+          </div>
+        </div>
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+      </div>
+    </div>
+    <!-- main form pane -->
+    <div
+      #mainform
+      class="container-fluid no-padding fill-available alloybody form-background member-relations-form ipad-container-padding"
+    >
+      <div class="row h-100">
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
+          <tabset type="pills" justified="true" #formTabs>
+            <tab
+              [heading]="headers.General"
+              [tabOrder]="0"
+              [active]="true"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+              >
+                <cm-member-relations-general
+                  [theForm]="memberRelationsForm"
+                  [theModel]="memberRelationsModel"
+                  [submittedInvalid]="submittedInvalid"
+                  [functionCode]="functionCode"
+                  [isLoading]="isLoading"
+                  [isPatientDetailLoaded]="isDataLoaded"
+                  [isInquiry]="isInquiryMode || disableGeneralForm"
+                  [disableGeneralForm]="disableGeneralForm"
+                ></cm-member-relations-general>
+              </div>
+            </tab>
+            <tab
+              [heading]="headers.Attribution"
+              [tabOrder]="1"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('Attribution') ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+              >
+                <cm-tab-attribution
+                  [theForm]="memberRelationsForm"
+                  [theModel]="memberRelationsModel"
+                  [submittedInvalid]="submittedInvalid"
+                  [isInquiry]="isInquiryMode || disableAttributionForm"
+                  [disableAttributionForm]="disableAttributionForm"
+                  formMode="MemberRelations"
+                ></cm-tab-attribution>
+              </div>
+            </tab>
+            <!-- The three referral tabs are the same component three times, driven off referralTabs. -->
+            @for (refTab of referralTabs; track refTab.arrayName; let refIndex = $index) {
+            <tab
+              [heading]="refTab.heading"
+              [tabOrder]="refIndex + 2"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid(refTab.arrayName) ? 'midastab' : 'midastab-invalid'"
+            >
+              <div
+                class="container-fluid over-flow-x-auto"
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+              >
+                <cm-tab-referrals
+                  [theForm]="memberRelationsForm"
+                  [theModel]="memberRelationsModel"
+                  [submittedInvalid]="submittedInvalid"
+                  [isInquiry]="isInquiryMode"
+                  [disableReferralsForm]="disableReferralsForm"
+                  formTitle="Member Relations"
+                  referralMode="MemberRelations"
+                  [arrayName]="refTab.arrayName"
+                  [keyFieldName]="refTab.keyFieldName"
+                  [keyDictionary]="refTab.keyDictionary"
+                  [keyColumnHeader]="refTab.keyColumnHeader"
+                  [fieldNames]="refTab.fieldNames"
+                  [secureOverride]="secureOverride"
+                  [secureReason]="secureReasonFor(refTab.arrayName)"
+                  [secureComments]="secureCommentsFor(refTab.arrayName)"
+                  [isReferralsDependentFieldExpanded]="isReferralsExpanded(refTab.arrayName)"
+                  (referralsDependentFieldClicked)="referralsDependentFieldClicked(refTab.arrayName, $event)"
+                ></cm-tab-referrals>
+              </div>
+            </tab>
+            }
+            <!-- No Comments tab (D-15): the Comments field is edited through the tools-bar Comments sidebar.
+                 No User Fields tab (D-14): this form renders no extended screen. -->
+          </tabset>
+        </div>
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- bottom bar (page actions) -->
+<div class="container-fluid bottom-buttons lower-button-bar global-actions">
+  <div class="row mx-0 pb-1">
+    <div class="col d-sm-none d-xs-none d-md-flex"></div>
+    <div
+      class="col-lg-11 col-md-11 col-sm-12 col-xs-12 lower-btn-row form-lower-button-row bottom-buttons padding-right"
+    >
+      <div class="button-section lower-btn-section d-flex float-end">
+        <sympl-tertiary-button
+          type="button"
+          text="Cancel"
+          class="text-nowrap button-pad"
+          [hidden]="functionCode === 'MRELI'"
+          (click)="
+            cancelForm(memberRelationsForm, memberRelationsEvent, accessLog); onClosePillFromCancel(this.storageKey)
+          "
+        ></sympl-tertiary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Save"
+          class="text-nowrap button-pad"
+          [hidden]="functionCode === 'MRELI'"
+          (click)="saveForm(false)"
+        ></sympl-secondary-button>
+        <sympl-primary-button
+          type="button"
+          text="Save &amp; close"
+          class="text-nowrap button-pad"
+          [hidden]="functionCode === 'MRELI'"
+          (click)="saveForm(true); onClosePillFromCancel(this.storageKey)"
+        ></sympl-primary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Close"
+          class="text-nowrap button-pad"
+          [hidden]="functionCode !== 'MRELI' || !isInquiryMode"
+          (click)="
+            cancelForm(memberRelationsForm, memberRelationsEvent, accessLog); onClosePillFromCancel(this.storageKey)
+          "
+        ></sympl-secondary-button>
+      </div>
+    </div>
+    <div class="col d-sm-none d-xs-none d-md-flex"></div>
+  </div>
+</div>

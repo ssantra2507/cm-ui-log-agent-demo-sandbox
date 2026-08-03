@@ -11,6 +11,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { NgxSpinnerModule } from 'ngx-spinner';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { RGOtherNamesComponent } from './patient-registration/other-names/other-names.component';
 import { RGInsuranceComponent } from './patient-registration/insurance/insurance.component';
 import { RGContactsComponent } from './patient-registration/contacts/contacts.component';
@@ -20,6 +21,8 @@ import { RGPhysiciansDirectivesComponent } from './patient-registration/physicia
 import { RGDemographicsComponent } from './patient-registration/demographics/demographics.component';
 import { RegistrationRoutingModule } from './registration-routing.module';
 import { RegistrationComponent } from './patient-registration/registration.component';
+import { MemberRelationsComponent } from './member-relations/member-relations.component';
+import { MemberRelationsGeneralComponent } from './member-relations/general/general.component';
 
 @NgModule({
   declarations: [
@@ -31,6 +34,8 @@ import { RegistrationComponent } from './patient-registration/registration.compo
     RGContactsComponent,
     RGInsuranceComponent,
     RGOtherNamesComponent,
+    MemberRelationsComponent,
+    MemberRelationsGeneralComponent,
   ],
   imports: [
     RegistrationRoutingModule,
@@ -45,9 +50,12 @@ import { RegistrationComponent } from './patient-registration/registration.compo
     NgxSpinnerModule,
     NgSelectModule,
     GenerateDocumentsComponent,
+    // sympl-check-box on the Member Relations General tab binds via formControlName, which needs the Alloy
+    // ControlValueAccessor directives - without this the value silently never round-trips (CF-003).
+    AlloyFormsModule,
   ],
   providers: [CMValidators, Utilities],
-  exports: [RegistrationComponent],
+  exports: [RegistrationComponent, MemberRelationsComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class CmRegistrationModule {}

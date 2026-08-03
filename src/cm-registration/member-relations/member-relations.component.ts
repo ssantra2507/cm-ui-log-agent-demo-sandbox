@@ -1,0 +1,1237 @@
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  DoCheck,
+  effect,
+  EffectRef,
+  inject,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
+import { FormGroup, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Location } from '@angular/common';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { ToastrService } from 'ngx-toastr';
+import {
+  AccessLogAction,
+  MidasFunctions,
+  ReporTrackDocumentListItem,
+  ReporTrackDocumentListQuery,
+} from 'projects/cm-midas-api';
+import { EMPTY } from 'rxjs';
+import { filter, map, mergeMap, take, tap } from 'rxjs/operators';
+import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { updateFormValidity } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { HelpService } from 'src/cm-help/service/help.service';
+import {
+  GetMemberRelationsTabReference,
+  MemberRelationsEvent,
+  MemberRelationsStorageEntity,
+  MemberRelationsTabs,
+  MemberRelTabHeaders,
+} from 'src/cm-model/member-relations';
+import { CoreService } from 'src/cm-services/core/core.service';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import {
+  AccessLogService,
+  AuthenticationService,
+  closePillEventData,
+  LockingService,
+  OpenitemsService,
+  PatientService,
+} from 'src/cm-services/public-api';
+import { MemberRelationsService } from 'src/cm-services/registration/member-relations.service';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { CommentsObj } from 'src/cm-model/sidebarComments';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+
+/** Descriptor for one of the three referral tabs.  Member Relations stores the same eight detail fields three
+ * times over, each with its own prefix, so the tab is described once here and the shared cm-tab-referrals
+ * component is instantiated three times from these descriptors.
+ */
+export interface MemberRelReferralTab {
+  /** The FormArray / MemberRelations member name.  Also the MemberRelationsTabs enum key, so it doubles as the
+   * isTabValid() key - processInvalidSave() records invalid tabs under the enum key, not the display heading.
+   */
+  arrayName: string;
+  /** The tab's display heading */
+  heading: string;
+  /** The single collapsed-grid key control */
+  keyFieldName: string;
+  /** DictionaryEnum key backing the key column */
+  keyDictionary: string;
+  /** The collapsed grid's single column heading */
+  keyColumnHeader: string;
+  /** Logical detail field -> this tab's actual control names */
+  fieldNames: {
+    person: string;
+    dateReferred: string;
+    reason: string;
+    dateResponseExpected: string;
+    dateResponseReceived: string;
+    action: string;
+    comments: string;
+    disposition: string;
+  };
+}
+
+/** component declaration for the Member Relations component */
+@Component({
+  standalone: false,
+  selector: 'cm-registration-member-relations',
+  templateUrl: './member-relations.component.html',
+  styleUrls: ['./member-relations.component.scss'],
+})
+
+/** Export class for Member Relations (function codes MRELE / MRELI) */
+export class MemberRelationsComponent
+  extends ModuleComponent<MemberRelationsEvent, MemberRelationsStorageEntity>
+  implements OnInit, AfterViewInit, DoCheck, OnDestroy
+{
+  /** Generate Document button related */
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+  @ViewChild(DocumentListComponent) documentListComponent!: DocumentListComponent;
+  moduleInfo: ModuleInfo;
+  documentGenerateSelectied: string = null;
+  functionCodeDocumentList: MidasFunctions;
+
+  /** The three referral tabs, described once and rendered three times.
+   * Declared before memberRelationsForm on purpose - getDefaultMemberRelationsForm() reads it, and field
+   * initializers run in declaration order.
+   */
+  readonly referralTabs: MemberRelReferralTab[] = [
+    {
+      arrayName: 'DepartmentReferrals',
+      heading: MemberRelTabHeaders.DepartmentReferrals,
+      keyFieldName: 'RefDepartment',
+      keyDictionary: 'MemRelDepartment',
+      keyColumnHeader: 'Department',
+      fieldNames: {
+        person: 'RefDeptPerson',
+        dateReferred: 'RefDeptDateReferred',
+        reason: 'RefDeptReason',
+        dateResponseExpected: 'RefDeptDateResponseExpected',
+        dateResponseReceived: 'RefDeptDateResponseReceived',
+        action: 'RefDeptAction',
+        comments: 'RefDeptComments',
+        disposition: 'RefDeptDisposition',
+      },
+    },
+    {
+      arrayName: 'AgencyReferrals',
+      heading: MemberRelTabHeaders.AgencyReferrals,
+      keyFieldName: 'RefAgency',
+      keyDictionary: 'Agency',
+      keyColumnHeader: 'Agency',
+      fieldNames: {
+        person: 'RefAgencyPerson',
+        dateReferred: 'RefAgencyDateReferred',
+        reason: 'RefAgencyReason',
+        dateResponseExpected: 'RefAgencyDateResponseExpected',
+        dateResponseReceived: 'RefAgencyDateResponseReceived',
+        action: 'RefAgencyAction',
+        comments: 'RefAgencyComments',
+        disposition: 'RefAgencyDisposition',
+      },
+    },
+    {
+      arrayName: 'ProviderReferrals',
+      heading: MemberRelTabHeaders.ProviderReferrals,
+      keyFieldName: 'RefProvider',
+      keyDictionary: 'Providers',
+      keyColumnHeader: 'Provider',
+      fieldNames: {
+        person: 'RefProvPerson',
+        dateReferred: 'RefProvDateReferred',
+        reason: 'RefProvReason',
+        dateResponseExpected: 'RefProvDateResponseExpected',
+        dateResponseReceived: 'RefProvDateResponseReceived',
+        action: 'RefProvAction',
+        comments: 'RefProvComments',
+        disposition: 'RefProvDisposition',
+      },
+    },
+  ];
+
+  /** Member Relations model handed to the tab components */
+  memberRelationsModel: MemberRelationsEvent;
+  /** Member Relations form */
+  memberRelationsForm = this.getDefaultMemberRelationsForm();
+  /** The loaded event */
+  memberRelationsEvent: MemberRelationsEvent;
+
+  /** Event Number Validation Subscription */
+  eventNoSubscription;
+  /** duplicateEventNo is true if the current EventNo is already assigned to another episode. */
+  duplicateEventNo = false;
+  /** Event Number Cached is set to be able to invalidate false value changes on the Event number. */
+  eventNoCached = '';
+
+  /** Tab count of the Member Relations form.  Five, not six - legacy's Comments tab is not built (D-15) and
+   * there is no User Fields tab on this form (D-14).
+   */
+  TAB_LENGTH = 5;
+
+  /** Secure-comment flags, one per securable field.  Every cm-comment on this form binds both its own flag and
+   * secureOverride.
+   */
+  secureDeptReason = false;
+  secureDeptComments = false;
+  secureAgencyReason = false;
+  secureAgencyComments = false;
+  secureProvReason = false;
+  secureProvComments = false;
+
+  /** Per-tab read-only flags derived from the user's privacy profile */
+  disableGeneralForm = false;
+  disableAttributionForm = false;
+  disableReferralsForm = false;
+  disableCommentsForm = false;
+
+  /** Expand/collapse toggles for the three referral detail panels */
+  public isDeptReferralsDependentFieldExpanded = true;
+  public isAgencyReferralsDependentFieldExpanded = true;
+  public isProvReferralsDependentFieldExpanded = true;
+
+  public sidebarEnabled = false;
+  private hasOldComments = false;
+  public lastCommentStatus = false;
+  public isDocumentSidebarEnabled = false;
+  public lastDocumentStatus = false;
+  public isDataLoaded = false;
+
+  /** Document list */
+  documentLength = 0;
+  public valueData: ReporTrackDocumentListQuery;
+  documentList: FormGroup = this.fb.group({});
+  theDocumentData: ReporTrackDocumentListItem[] = [];
+  storageKey: string;
+  countEffect: EffectRef;
+  public isDoclistOpen = false;
+  public isInvalidDocSidebar = false;
+  public enableDocumentList = true;
+  private commonProperties = inject(CommonPropertiesService);
+
+  /** Tab enum + header strings for the template */
+  tabs = MemberRelationsTabs;
+  headers = MemberRelTabHeaders;
+
+  /** Construct current instance.  The parameter list mirrors the reference container
+   * (patient-relations.component.ts) so the base-class wiring behaves identically; the members this form does not
+   * have (Letter, Print/Worksheet, User Fields, Delete) simply have no counterpart here.
+   */
+  constructor(
+    protected authenticationService: AuthenticationService,
+    public patientService: PatientService,
+    protected fb: UntypedFormBuilder,
+    private memberRelationsService: MemberRelationsService,
+    protected router: Router,
+    protected route: ActivatedRoute,
+    protected toastr: ToastrService,
+    protected modalService: BsModalService,
+    protected openItemsService: OpenitemsService,
+    protected customValidators: CMValidators,
+    protected lockingService: LockingService,
+    protected cd: ChangeDetectorRef,
+    protected coreService: CoreService,
+    protected accessLogSerice: AccessLogService,
+    protected spinner: NgxSpinnerService,
+    protected helpService: HelpService,
+    private location: Location,
+    protected fieldRulesService: FieldRulesService,
+    protected loaderService: LoaderService,
+    protected rulesService: RulesService,
+    protected uiControlComponentService: UIControlComponentService,
+    protected toastService: ToastNotificationService,
+    public modalRef: BsModalRef
+  ) {
+    super(
+      authenticationService,
+      patientService,
+      fb,
+      router,
+      route,
+      toastr,
+      modalService,
+      openItemsService,
+      customValidators,
+      lockingService,
+      cd,
+      coreService,
+      accessLogSerice,
+      fieldRulesService,
+      loaderService,
+      rulesService,
+      spinner,
+      null,
+      helpService,
+      toastService,
+      null,
+      uiControlComponentService
+    );
+    this.navStartEventSubscribe();
+    this.countEffect = effect(() => {
+      const triggerCount = this.coreService.countOfDocument();
+      if (triggerCount) {
+        this.countOfList(this.valueData);
+      }
+    });
+  }
+
+  /** Initialize current instance */
+  ngOnInit() {
+    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+    this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
+    this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
+    this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
+    // NOTE: uiControlComponentService.GenericUF.next(true) is deliberately NOT called - this form has no User
+    // Fields / extended screen (D-14), so there is no generic user-field surface to announce.
+    this.router.routeReuseStrategy.shouldReuseRoute = () => false;
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.saveClicked = false;
+    this.rulesService.setValidationDisplayStatus(false);
+    this.rulesService.setclikedsaveformStatus(this.saveClicked);
+    this.memberRelationsForm = this.getDefaultMemberRelationsForm();
+    this.memberRelationsModel = {};
+    this.initializePageTracking({
+      FunctionCode: this.route.snapshot.paramMap.get('FunctionCode'),
+      PatientOID: this.route.snapshot.paramMap.get('PatientOID'),
+      EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
+    });
+    this.storageKey = `docList_${this.patientOID}_${this.episodeOID}`;
+    if (!this.memberRelationsForm.get('documentList')) {
+      this.memberRelationsForm.addControl('documentList', this.fb.array([]));
+    }
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
+    if (this.patientOID !== undefined) {
+      this.valueData = {
+        ProviderOID: 0,
+        OrgOID: 0,
+        CommitteeOID: 0,
+        PatientOID: this.patientOID,
+        FunctionCode: this.functionCodeDocumentList,
+        EncounterOID: this.encounterOID,
+        NonPatientName: null,
+        FocusOID: null,
+      };
+      this.countOfList(this.valueData);
+    }
+    window.addEventListener('storage', this.storageListener);
+
+    if (!this.patient && this.patientOID !== 0) {
+      this.patientService.clearPatient();
+      this.getPatientFromDB();
+    }
+
+    if (!this.memberRelationsEvent) {
+      this.getMemberRelationsFromDB();
+    }
+
+    this.getSecureComments();
+    this.tabHeader = MemberRelTabHeaders;
+    this.moduleInfo = {
+      functionCode: this.route.snapshot.paramMap.get('FunctionCode'),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
+      UserOID: Number(this.route.snapshot.paramMap.get('UserOID')),
+      PermissionCode: this.functionCode === 'MRELI' ? 'MRELIDOC' : 'MRELEDOC',
+      PageSize: 5,
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
+    };
+    // enable document list based on permission
+    if (this.moduleInfo?.PermissionCode) {
+      const midasUser = this.commonProperties.getMidasUser();
+      this.enableDocumentList = midasUser?.AuthFunctions?.some(
+        (authFunctions) => authFunctions.FuncCode === this.moduleInfo.PermissionCode
+      );
+    }
+  }
+
+  /** AfterViewInit - register the two sidebars */
+  ngAfterViewInit() {
+    super.ngAfterViewInit(this.memberRelationsForm, this.memberRelationsEvent);
+    setTimeout(() => {
+      this.registerForSidebarComments();
+      this.registerForSidebarDocument();
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+    });
+
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService?.setCommentSidebarStatus(false);
+      setTimeout(() => {
+        this.sidebarCommentService?.setCommentSidebarStatus(true);
+        this.memberRelationsForm?.get('Comments')?.setValue(this.memberRelationsEvent?.Comments);
+        this.registerForSidebarComments();
+      }, 100);
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.lastCommentStatus = this.sidebarEnabled;
+    this.lastDocumentStatus = this.isDocumentSidebarEnabled;
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.isDoclistOpen = false;
+    this.coreService.countOfDocument?.set(false);
+    this.countEffect.destroy();
+    super.ngOnDestroy();
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
+    window.removeEventListener('storage', this.storageListener);
+    // formValueChangeSubscription is cleared by the base class's unsubscribeHandler(), which super.ngOnDestroy()
+    // already ran - no need to walk it again here.
+  }
+
+  /** Check for dirty form */
+  ngDoCheck(): void {
+    if (this.memberRelationsForm.dirty) {
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, this.memberRelationsForm.dirty);
+    }
+    this.openItemsService.handleDirtyStatus(this.child, this.footerItemIndex);
+  }
+
+  /** Get patient from database */
+  getPatientFromDB() {
+    return this.patientService.getPatDemo(Number(this.patientOID), Number(this.encounterOID)).subscribe(
+      (response) => {
+        this.patient = response;
+        this.patient.Info.EpisodeOID = Number(this.episodeOID);
+        this.patientService.setPatient(this.patient);
+        let desc = '';
+        let encStartDate = '';
+        let encType = '';
+        if (this.patient.Info) {
+          if (this.patient.Info.Name) {
+            desc += this.patient.Info.Name.replace(',', ', ');
+          }
+          encStartDate = this.patient.Info.EncStartDate ? this.patient.Info.EncStartDate : '';
+          encType = this.patient.Info.EncType ? this.patient.Info.EncType : '';
+        }
+        this.updateMyFooter({ description: desc, descriptionMod: encStartDate, descriptionType: encType });
+      },
+      (err) => this.handleCriticalError('load', err)
+    );
+  }
+
+  /** gets the secure-comment settings for all seven securable fields on this form. */
+  getSecureComments() {
+    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
+
+    const flags: { id: string; assign: (secured: boolean) => void }[] = [
+      { id: 'MEMBERRELATIONS.COMMENTS', assign: (s) => (this.secureComments = s) },
+      { id: 'MEMBERRELATIONS_DEPARTMENTREFERRALS.REFDEPTREASON', assign: (s) => (this.secureDeptReason = s) },
+      { id: 'MEMBERRELATIONS_DEPARTMENTREFERRALS.REFDEPTCOMMENTS', assign: (s) => (this.secureDeptComments = s) },
+      { id: 'MEMBERRELATIONS_AGENCYREFERRALS.REFAGENCYREASON', assign: (s) => (this.secureAgencyReason = s) },
+      { id: 'MEMBERRELATIONS_AGENCYREFERRALS.REFAGENCYCOMMENTS', assign: (s) => (this.secureAgencyComments = s) },
+      { id: 'MEMBERRELATIONS_PROVIDERREFERRALS.REFPROVREASON', assign: (s) => (this.secureProvReason = s) },
+      { id: 'MEMBERRELATIONS_PROVIDERREFERRALS.REFPROVCOMMENTS', assign: (s) => (this.secureProvComments = s) },
+    ];
+
+    for (const flag of flags) {
+      this.subSink.sink = this.coreService.getSecureComment(flag.id).subscribe(
+        (response) => flag.assign(response.Secured),
+        (err) => console.log(err)
+      );
+    }
+  }
+
+  /** Get the Member Relations event from the database.
+   * The GET returns ExtendedScreenTuple<MemberRelations> for wire compatibility; ExtScreenData is deliberately
+   * ignored - this form has no extended screen (D-14).  ExtScreenID stays on the event object so it round-trips.
+   */
+  getMemberRelationsFromDB() {
+    this.subSink.sink = this.memberRelationsService
+      .getMemberRelations(this.patientOID, this.episodeOID, this.functionCode)
+      .subscribe(
+        (response) => {
+          this.memberRelationsEvent = response.Data;
+          this.theData = this.memberRelationsEvent;
+          if (this.theData?.Comments) this.hasOldComments = true;
+          this.assignFields();
+        },
+        (err) => this.handleCriticalError('load', err)
+      );
+  }
+
+  /** rewriteURL - after a first save the new episode OID has to replace the 0 in the route and the pill key. */
+  private rewriteURL(episodeOID: number) {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+    this.episodeOID = episodeOID;
+
+    segments[segments.length - 1].path = episodeOID?.toString();
+    const componentKey = this.functionCode + '|' + this.patientOID + '|' + episodeOID;
+    this.updateMyFooter({ componentKey });
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].componentKey = componentKey;
+    this.location.go(newUrl);
+  }
+
+  /** The Comments sidebar is the only editing surface for the episode-level Comments field (D-15). */
+  toggleCommentSidebar() {
+    const docCtrl = this.memberRelationsForm?.get('documentList');
+    const commentsCtrl = this.memberRelationsForm?.get('Comments');
+
+    if (
+      (this.isDocumentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) ||
+      (this.sidebarEnabled && commentsCtrl?.enabled && commentsCtrl?.invalid)
+    ) {
+      return;
+    }
+    if (!this.sidebarEnabled || commentsCtrl?.valid || this.isInquiryMode) {
+      if (this.isDocumentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(false);
+        this.isDocumentSidebarEnabled = false;
+      }
+      this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+    }
+  }
+
+  /** Both directions of the Comments sidebar: supply the current value in, patch the edited value back out.
+   * Since the Comments tab is not built, a gap in either direction silently loses the field.
+   */
+  public registerForSidebarComments() {
+    if (this.memberRelationsForm?.get('Comments')?.value) this.hasOldComments = true;
+    this.subSink.sink = this.sidebarCommentService
+      .getCommentSidebarStatus()
+      .pipe(
+        map((status: boolean) => {
+          this.sidebarEnabled = status;
+          if (this.sidebarEnabled) {
+            this.sidebarCommentService.setCommentDetails({
+              isSecure: this.secureComments,
+              commentsData: this.memberRelationsForm?.get('Comments').value,
+              overrideSecure: this.secureOverride,
+              id: 'sidebarComment',
+              inSidebar: true,
+              showNewCommentLabel: true,
+              showTemplateSelection: false,
+              isInquiryMode: this.isInquiryMode || this.disableCommentsForm,
+              hasOldComments: this.hasOldComments,
+              label: 'Comments',
+            });
+          }
+        })
+      )
+      .subscribe();
+    this.subSink.sink = this.sidebarCommentService
+      ?.getCommentDetails()
+      ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
+      .subscribe((commentsData: string) => {
+        this.memberRelationsForm?.get('Comments')?.patchValue(commentsData);
+        this.memberRelationsForm?.updateValueAndValidity();
+        this.memberRelationsForm?.get('Comments')?.markAsDirty();
+      });
+  }
+
+  /** Default the collections the API may omit, and normalise undefined members to null so patchValue clears
+   * rather than skips them.
+   */
+  private setMemberRelations(): void {
+    this.memberRelationsModel = this.memberRelationsEvent;
+    this.memberRelationsModel.EventTypes = this.memberRelationsModel.EventTypes ?? [];
+    this.memberRelationsModel.AttributionDepartments = this.memberRelationsModel.AttributionDepartments ?? [];
+    this.memberRelationsModel.AttributionAgencies = this.memberRelationsModel.AttributionAgencies ?? [];
+    this.memberRelationsModel.AttributionProviders = this.memberRelationsModel.AttributionProviders ?? [];
+    this.memberRelationsModel.DepartmentReferrals = this.memberRelationsModel.DepartmentReferrals ?? [];
+    this.memberRelationsModel.AgencyReferrals = this.memberRelationsModel.AgencyReferrals ?? [];
+    this.memberRelationsModel.ProviderReferrals = this.memberRelationsModel.ProviderReferrals ?? [];
+
+    for (const tab of this.referralTabs) {
+      const rows = this.memberRelationsModel[tab.arrayName] as Record<string, unknown>[];
+      for (const row of rows) {
+        if (row[tab.keyFieldName] === undefined) {
+          row[tab.keyFieldName] = { ...this.emptyDictEntry };
+        }
+        if (row[tab.fieldNames.disposition] === undefined) {
+          row[tab.fieldNames.disposition] = { ...this.emptyDictEntry };
+        }
+        for (const name of [
+          tab.fieldNames.person,
+          tab.fieldNames.dateReferred,
+          tab.fieldNames.reason,
+          tab.fieldNames.dateResponseExpected,
+          tab.fieldNames.dateResponseReceived,
+          tab.fieldNames.action,
+          tab.fieldNames.comments,
+        ]) {
+          if (row[name] === undefined) {
+            row[name] = null;
+          }
+        }
+      }
+    }
+  }
+
+  /** onAssignedField sets the form field values from the data. */
+  protected onAssignedField() {
+    this.setUserTabProfile();
+    this.setInquiryMode(
+      this.memberRelationsEvent,
+      'MRELI',
+      'MRELE',
+      this.memberRelationsForm,
+      'Member Relations - Read-Only'
+      // No dependant-grid re-enable list: every collection on this form is either a cm-dictionarymultr (which
+      // takes its own [disabled] input, like patient-relations' Parameters axis) or a referral grid that is
+      // read-only in inquiry mode.
+    );
+  }
+
+  /** afterUserFieldsLoaded is the base class's post-load hook.  This form has no User Fields (D-14); the hook is
+   * still where the loaded data is pushed into the form, because that is when the base class has finished its own
+   * setup.
+   */
+  protected afterUserFieldsLoaded(fromStorage?: boolean): void {
+    this.setMemberRelations();
+    this.isDataLoaded = true;
+
+    // EventTypes needs no grow-loop: cm-dictionarymultr builds its own rows from [parentArray] and re-registers the
+    // FormArray under fgName, exactly as patient-relations does for PatientRelationsParameters.
+
+    // Grow each referral array to match the loaded rows.
+    for (const tab of this.referralTabs) {
+      const fa = this.memberRelationsForm.get(tab.arrayName) as UntypedFormArray;
+      const rows = this.memberRelationsEvent[tab.arrayName] as unknown[];
+      if (rows?.length) {
+        this.clearEmptyRows(fa);
+        rows.forEach(() => fa.push(this.buildReferralGroup(tab)));
+      }
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { documentList, ...eventCopy } = this.memberRelationsEvent as MemberRelationsEvent & {
+      documentList?: unknown;
+    };
+    this.memberRelationsForm.patchValue(eventCopy);
+
+    // The Event Number is server-allocated and read-only once the episode exists, but it must still reach the
+    // save payload - buildMemberRelations() uses getRawValue() for exactly this reason (CF-018).
+    if (this.memberRelationsEvent.OID) {
+      this.memberRelationsForm.get('EventNo').disable();
+    }
+
+    this.setFormStatus();
+
+    // when the Event Number changes, call the async validation routine.
+    this.eventNoSubscription = this.memberRelationsForm.get('EventNo').valueChanges.subscribe((val: string) => {
+      if (this.eventNoCached !== val) {
+        if (val === '') {
+          this.duplicateEventNo = false;
+          this.memberRelationsForm.get('EventNo').setErrors(null);
+          this.eventNoCached = val;
+        } else {
+          this.eventNoCached = val;
+          this.isEventNumberDuplicated();
+        }
+      }
+    });
+
+    if (!fromStorage && this.memberRelationsEvent?.OID !== 0) {
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.memberRelationsEvent);
+    }
+  }
+
+  /** setUserTabProfile determines which tabs are read-only from the user's privacy profile settings.
+   * MemberRel has no per-tab function codes of its own in legacy, so access is decided by the form's own entry /
+   * inquiry codes; a user with neither has already been stopped by FeatureAccessGuard.
+   */
+  setUserTabProfile() {
+    if (!this.formTabs) {
+      return;
+    }
+    const mUser = this.authenticationService.getUser();
+    if (mUser?.AuthFunctionsObj) {
+      const readOnly = this.isTabReadOnly(mUser, '', 'MRELE', 'MRELI');
+      this.disableGeneralForm = readOnly;
+      this.disableAttributionForm = readOnly;
+      this.disableReferralsForm = readOnly;
+      this.disableCommentsForm = readOnly;
+    }
+  }
+
+  /** setFormStatus - Used to set form clean or dirty programmatically */
+  setFormStatus() {
+    if (this.isDirty) {
+      this.memberRelationsForm.markAsTouched();
+      this.memberRelationsForm.markAsDirty();
+    } else {
+      this.memberRelationsForm.markAsUntouched();
+      this.memberRelationsForm.markAsPristine();
+    }
+  }
+
+  /** Save Member Relations.  There is no SaveOnly flag (D-10) and no extended-screen save (D-14). */
+  public saveForm(saveAndClose: boolean = false) {
+    this.closeEvent = 'Save';
+    this.saveClicked = true;
+    this.rulesService.setValidationDisplayStatus(true);
+    this.rulesService.setclikedsaveformStatus(this.saveClicked);
+
+    // Clear invalid tabs and fields prior to save attempt
+    this.invalidTabAndFields.clear();
+
+    this.buildMemberRelations();
+
+    // Must recurse through all entries in form to individually update validity before saving, otherwise a control
+    // that has never been touched still reports valid.
+    updateFormValidity(this.memberRelationsForm);
+
+    const documentValidation = this.documentListComponent?.validateDocumentComments() || {
+      hasError: false,
+      firstErrorIndex: -1,
+    };
+    const hasDocumentCommentError = documentValidation.hasError;
+
+    this.loaderService.isLoading
+      .pipe(
+        filter((loading: boolean) => !loading),
+        take(1),
+        mergeMap(() => {
+          if (this.memberRelationsForm.valid && !hasDocumentCommentError) {
+            this.submittedInvalid = false;
+            this.stripSecureCommentMarkers();
+            // Re-check the Event Number immediately before saving - two sessions can allocate concurrently.
+            return this.memberRelationsService.isEventNoUnique(
+              this.episodeOID,
+              this.memberRelationsForm.get('EventNo')?.value as string
+            );
+          }
+          this.processInvalidSave(MemberRelationsTabs);
+          this.documentGenerateSelectied = null;
+          return EMPTY;
+        }),
+        tap((res: boolean) => {
+          this.duplicateEventNo = !res;
+          this.memberRelationsForm.get('EventNo').updateValueAndValidity();
+          if (!this.duplicateEventNo) {
+            this.finishSave(saveAndClose);
+          } else {
+            this.documentGenerateSelectied = null;
+            this.processInvalidSave(MemberRelationsTabs);
+          }
+        })
+      )
+      .subscribe();
+    setTimeout(() => (this.saveClicked = false), 3500);
+  }
+
+  /** after the Event Number is validated, continue the save. */
+  finishSave(saveAndClose: boolean = false) {
+    // The audit-log decision has to be made against the OID as loaded, before the save overwrites it.
+    const wasNew = this.memberRelationsEvent.OID === 0;
+    this.memberRelationsEvent.OID = this.episodeOID;
+    this.memberRelationsEvent.PatientOID = this.patientOID;
+
+    this.processSessionStorageData();
+    this.documentListSave();
+
+    this.subSink.sink = this.memberRelationsService.setMemberRelations(this.memberRelationsEvent).subscribe(
+      (response) => {
+        // MemberRelSet returns the new OID; a negative return is a server-side failure, not a success.
+        if (response > 0) {
+          this.memberRelationsForm.get('OID')?.setValue(response);
+          this.memberRelationsEvent.OID = response;
+
+          if (this.documentGenerateSelectied !== null) {
+            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.memberRelationsEvent);
+            if (this.documentGenerateSelectied === 'singleDocument') {
+              this.generateDocumentsComponent.loadSingleDocument();
+            } else if (this.documentGenerateSelectied === 'groupDocument') {
+              this.generateDocumentsComponent.loadGroupDocument();
+            }
+            this.documentGenerateSelectied = null;
+            this.rewriteURL(response);
+            this.AccessLogSaved = true;
+            this.moduleInfo.EpisodeOID = response.toString();
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            this.memberRelationsForm?.markAsPristine();
+            return;
+          }
+
+          this.toastService.successToast();
+          if (wasNew) {
+            this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.memberRelationsEvent);
+          } else {
+            this.accessLogApi(AccessLogAction.Modify);
+          }
+          this.AccessLogSaved = true;
+
+          if (saveAndClose) {
+            this.onClosePillRemoveDocDetails(this.storageKey);
+            this.cleanupPage(this.memberRelationsEvent.LockID);
+            this.router.navigate([this.getReturnRoute()]);
+          } else {
+            this.rewriteURL(response);
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            this.memberRelationsForm?.markAsPristine();
+          }
+        } else {
+          this.toastService.ErrorToast();
+          this.documentGenerateSelectied = null;
+        }
+      },
+      () => this.toastService.ErrorToast()
+    );
+  }
+
+  private accessLogApi(action, oid = null) {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe();
+  }
+
+  /** Secure comments arrive prefixed with charCode 4; that marker must not be persisted. */
+  private stripSecureCommentMarkers(): void {
+    const strip = (value: string): string => (value?.charCodeAt(0) === 4 ? value.substr(1) : value);
+
+    this.memberRelationsEvent.Comments = strip(this.memberRelationsEvent.Comments);
+    for (const tab of this.referralTabs) {
+      const rows = (this.memberRelationsEvent[tab.arrayName] ?? []) as Record<string, string>[];
+      for (const row of rows) {
+        row[tab.fieldNames.reason] = strip(row[tab.fieldNames.reason]);
+        row[tab.fieldNames.comments] = strip(row[tab.fieldNames.comments]);
+      }
+    }
+  }
+
+  /** Build the event object that gets posted.
+   * getRawValue() rather than value: the Event Number is disabled on an existing episode and would otherwise be
+   * dropped from the payload, blanking it in the legacy client (CF-018).  Spreading the form value over the
+   * loaded event also keeps the passthrough members (ExtScreenID, LockID, LastUpdate) intact (D-14).
+   */
+  private buildMemberRelations(): void {
+    if (!this.isInquiryMode) {
+      const memberRelations = this.memberRelationsForm.getRawValue() as Record<string, unknown>;
+      // documentList is a UI-only control on the same form group.
+      delete memberRelations.documentList;
+      this.memberRelationsEvent = { ...this.memberRelationsEvent, ...memberRelations };
+      this.cleanUpForm();
+    }
+  }
+
+  /** clean up data from the form - drop wholly empty rows the blank placeholder rows leave behind. */
+  protected cleanUpForm(): void {
+    this.clearEmpty(this.memberRelationsEvent.EventTypes);
+    this.clearEmpty(this.memberRelationsEvent.AttributionDepartments);
+    this.clearEmpty(this.memberRelationsEvent.AttributionAgencies);
+    this.clearEmpty(this.memberRelationsEvent.AttributionProviders);
+    for (const tab of this.referralTabs) {
+      this.memberRelationsEvent[tab.arrayName] = ((this.memberRelationsEvent[tab.arrayName] ?? []) as unknown[]).filter(
+        (row) => !this.isEmpty(row)
+      );
+    }
+  }
+
+  /** Remove the single blank placeholder row an array starts with, so loaded data does not sit under an empty row. */
+  private clearEmptyRows(fa: UntypedFormArray): void {
+    while (fa.length > 0) {
+      fa.removeAt(0);
+    }
+  }
+
+  // NOTE: no loadLocalDictionaries() on this form.  Every dictionary it uses is fetched by the control itself from
+  // its `dictionary` input - Event Types by cm-dictionarymultr (MemRelEventType), the three attribution axes the
+  // same way, and the referral tabs' key column and Disposition by cm-dictionary (the MemberRelations branches of
+  // cm-tab-referrals use cm-dictionary, not the cm-dictionarylocal + [dictdata] pair the other modes use).
+
+  protected getTabReferences(): { ByField; ByTab? } {
+    return GetMemberRelationsTabReference();
+  }
+
+  /** initializePageTracking is used to update open items tabs, gather data from session, and set up local variables
+   * @param parameters - JSON object of parameters from the URL.
+   */
+  initializePageTracking(parameters) {
+    const componentKey = parameters.FunctionCode + '|' + parameters.PatientOID + '|' + parameters.EpisodeOID;
+
+    const route = '/registration/member-relations/' + componentKey.split('|').join('/');
+    const pillParams = { Name: 'Member Relations - Entry', Description: '', Route: route, componentKey };
+    const fromStorage = this.getOrInitializePill(pillParams);
+
+    if (fromStorage) {
+      const storedData = this.getStoredData();
+      if (storedData) {
+        this.functionCode = storedData.functionCode;
+        this.isInquiryMode = storedData.isInquiryMode;
+        this.patientOID = storedData.patientOID;
+        this.episodeOID = storedData.episodeOID;
+        this.memberRelationsEvent = storedData.memberRelations;
+        this.theData = storedData.memberRelations;
+        this.secureOverride = storedData.secureOverride;
+        this.secureComments = storedData.secureComments;
+        this.secureDeptReason = storedData.secureDeptReason;
+        this.secureDeptComments = storedData.secureDeptComments;
+        this.secureAgencyReason = storedData.secureAgencyReason;
+        this.secureAgencyComments = storedData.secureAgencyComments;
+        this.secureProvReason = storedData.secureProvReason;
+        this.secureProvComments = storedData.secureProvComments;
+        this.submittedInvalid = storedData.submittedInvalid;
+        this.AccessLogID = storedData.accessLogID;
+        this.isDeptReferralsDependentFieldExpanded = storedData.isDeptReferralsDependentFieldExpanded;
+        this.isAgencyReferralsDependentFieldExpanded = storedData.isAgencyReferralsDependentFieldExpanded;
+        this.isProvReferralsDependentFieldExpanded = storedData.isProvReferralsDependentFieldExpanded;
+        this.invalidTabAndFields = storedData.invalidTabAndFields;
+        this.sidebarEnabled = storedData?.commentSidebarState ?? false;
+        this.isDocumentSidebarEnabled = storedData?.documentSidebarState ?? false;
+        this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
+        if (this.isInvalidDocSidebar || this.isDocumentSidebarEnabled) {
+          this.sidebarCommentService.setDocumentSidebarStatus(true);
+          this.isDoclistOpen = true;
+        }
+        let desc = '';
+        this.patient = storedData.patient;
+        if (this.patient) {
+          this.patientService.setPatient(this.patient);
+          if (this.patient.Info?.Name) {
+            desc += this.patient.Info.Name.replace(',', ', ');
+          }
+        }
+        this.updateMyFooter({ description: desc });
+        this.isDirty = storedData.isDirty;
+        setTimeout(() => {
+          this.assignFields(fromStorage);
+        }, 10); // allow isLoading to propagate down.
+      }
+    } else {
+      this.functionCode = parameters.FunctionCode;
+      this.patientOID = parseInt(parameters.PatientOID);
+      this.episodeOID = parseInt(parameters.EpisodeOID);
+    }
+    this.updateMyFooter({
+      componentKey: this.functionCode + '|' + this.patientOID + '|' + this.episodeOID,
+    });
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
+      if (event?.id === this.footerItemIndex) {
+        this.cancelForm(this.memberRelationsForm, this.memberRelationsEvent, this.accessLog, event.closeDirtyForm);
+      }
+    });
+  }
+
+  protected getDataToStore() {
+    this.buildMemberRelations();
+    this.updateMyFooter({ isDirty: this.memberRelationsForm.dirty });
+    const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
+    return {
+      functionCode: this.functionCode,
+      isInquiryMode: this.isInquiryMode,
+      patientOID: this.patientOID,
+      episodeOID: this.episodeOID,
+      patient: this.patient,
+      memberRelations: this.memberRelationsEvent,
+      secureOverride: this.secureOverride,
+      secureComments: this.secureComments,
+      secureDeptReason: this.secureDeptReason,
+      secureDeptComments: this.secureDeptComments,
+      secureAgencyReason: this.secureAgencyReason,
+      secureAgencyComments: this.secureAgencyComments,
+      secureProvReason: this.secureProvReason,
+      secureProvComments: this.secureProvComments,
+      isDirty: this.memberRelationsForm.dirty,
+      submittedInvalid: this.submittedInvalid,
+      accessLogID: this.AccessLogID,
+      isDeptReferralsDependentFieldExpanded: this.isDeptReferralsDependentFieldExpanded,
+      isAgencyReferralsDependentFieldExpanded: this.isAgencyReferralsDependentFieldExpanded,
+      isProvReferralsDependentFieldExpanded: this.isProvReferralsDependentFieldExpanded,
+      invalidTabAndFields: this.invalidTabAndFields,
+      commentSidebarState: this.lastCommentStatus,
+      documentSidebarState: this.lastDocumentStatus,
+      hasMandatoryField: false,
+      isInvalidDocSidebar: existingData.invalidPage ? true : false,
+    } as MemberRelationsStorageEntity;
+  }
+
+  /** validateTab - Checks the controls on the active tab and makes sure the tab is valid.
+   * @return a JSON object or null with the validation error.
+   */
+  validateTab() {
+    return (): { [key: string]: string } | null => {
+      if (this.submittedInvalid && this.memberRelationsForm && this.activeTabHeading) {
+        const validationFields = this.tabReference?.ByTab[this.activeTabHeading];
+        if (validationFields) {
+          for (const field of validationFields as string[]) {
+            if (
+              !this.memberRelationsForm.controls[field].disabled &&
+              !this.memberRelationsForm.controls[field].valid
+            ) {
+              return { invalidTab: this.activeTabHeading };
+            }
+          }
+          this.invalidTabAndFields.delete(MemberRelationsTabs[this.activeTabHeading]);
+        }
+      }
+      return null;
+    };
+  }
+
+  /** unsubscribeHandler - unsubscribe the page's own subscriptions on destroy / unload. */
+  unsubscribeHandler() {
+    super.unsubscribeHandler();
+    if (this.eventNoSubscription) {
+      this.eventNoSubscription.unsubscribe();
+    }
+  }
+
+  /** isEventNumberDuplicated is a sync call that updates duplicateEventNo asynchronously. */
+  isEventNumberDuplicated() {
+    const eventNo = this.memberRelationsForm.get('EventNo').value as string;
+    if (eventNo?.length > 0) {
+      this.memberRelationsService.isEventNoUnique(this.episodeOID, eventNo).subscribe((res) => {
+        this.duplicateEventNo = !res;
+        this.memberRelationsForm.get('EventNo').updateValueAndValidity();
+      });
+    }
+  }
+
+  /** eventNumberDuplicate is a validator that checks the local flag set by isEventNumberDuplicated(). */
+  eventNumberDuplicate() {
+    return (): { [key: string]: string } | null => {
+      return this.duplicateEventNo ? { duplicateeventno: 'Event number already assigned.' } : null;
+    };
+  }
+
+  /** getDefaultMemberRelationsForm - the form model, matching ServerClasses.MemberRelations.
+   * ExtScreenID is deliberately absent: it is carried on the event object as passthrough (D-14) and never edited.
+   */
+  public getDefaultMemberRelationsForm(): UntypedFormGroup {
+    return this.fb.group(
+      {
+        OID: [''],
+        PatientOID: [''],
+        DateReceived: [
+          '',
+          [
+            Validators.required,
+            this.customValidators.noFutureDateValidator(),
+            this.customValidators.notBeforeOtherDateValidator('DateOfEvent', 'Event Date', 'Date Received'),
+            this.customValidators.dateSyntaxValidator(),
+          ],
+        ],
+        DateOfEvent: [
+          '',
+          [
+            Validators.required,
+            this.customValidators.noFutureDateValidator(),
+            this.customValidators.notAfterOtherDateValidator('DateReceived', 'Date Received', 'Event Date'),
+            this.customValidators.dateSyntaxValidator(),
+          ],
+        ],
+        TimeOfEvent: ['', this.customValidators.validateTime()],
+        EventNo: [
+          '',
+          {
+            validators: [
+              Validators.required,
+              this.customValidators.noInvalidCacheCharacters(),
+              this.eventNumberDuplicate(),
+            ],
+            updateOn: 'blur',
+          },
+        ],
+        Status: null,
+        InfoSource: null,
+        PrimaryCareProvider: null,
+        PCPNotified: null,
+        Liability: null,
+        // EventTypes is rendered by cm-dictionarymultr, which owns its own FormArray and re-registers the control
+        // by fgName - so it is declared the same way as the attribution axes, not as a hand-built row array.
+        EventTypes: [this.fb.array([]), this.customValidators.noDuplicateValidator('EventType')],
+        AttributionDepartments: [this.fb.array([]), this.customValidators.noDuplicateValidator('AttDepartment')],
+        AttributionAgencies: [this.fb.array([]), this.customValidators.noDuplicateValidator('AttAgency')],
+        AttributionProviders: [this.fb.array([]), this.customValidators.noDuplicateValidator('AttProvider')],
+        DepartmentReferrals: this.fb.array([this.buildReferralGroup(this.referralTabs[0])]),
+        AgencyReferrals: this.fb.array([this.buildReferralGroup(this.referralTabs[1])]),
+        ProviderReferrals: this.fb.array([this.buildReferralGroup(this.referralTabs[2])]),
+        Comments: [''],
+        LastUpdate: '',
+        UpdateBy: this.emptyDictEntry,
+        Extended: this.emptyDictEntry,
+      },
+      { validator: this.validateTab() }
+    );
+  }
+
+  /** One referral row for the given tab.  Nine members, matching ServerClasses.MemberRelations_*Referrals.
+   * Only dateSyntaxValidator is applied - see the matching note in referrals.component.ts buildReferralTemplate().
+   */
+  private buildReferralGroup(tab: MemberRelReferralTab): UntypedFormGroup {
+    const f = tab.fieldNames;
+    const group: Record<string, unknown> = {};
+    group[tab.keyFieldName] = [this.emptyDictEntry];
+    group[f.person] = [''];
+    group[f.dateReferred] = ['', [this.customValidators.dateSyntaxValidator()]];
+    group[f.reason] = [''];
+    group[f.dateResponseExpected] = ['', [this.customValidators.dateSyntaxValidator()]];
+    group[f.dateResponseReceived] = ['', [this.customValidators.dateSyntaxValidator()]];
+    group[f.action] = [''];
+    group[f.comments] = [''];
+    group[f.disposition] = [this.emptyDictEntry];
+    return this.fb.group(group);
+  }
+
+  /** resetFormArrays - Resets all arrays inside the form when the page is refreshed. */
+  protected resetFormArrays() {
+    this.memberRelationsForm.setControl('EventTypes', this.fb.array([]));
+    this.memberRelationsForm.setControl('AttributionDepartments', this.fb.array([]));
+    this.memberRelationsForm.setControl('AttributionAgencies', this.fb.array([]));
+    this.memberRelationsForm.setControl('AttributionProviders', this.fb.array([]));
+    for (const tab of this.referralTabs) {
+      this.memberRelationsForm.setControl(tab.arrayName, this.fb.array([this.buildReferralGroup(tab)]));
+    }
+  }
+
+  /** take the twisty icon status from a referral tab's expand/collapse control */
+  public referralsDependentFieldClicked(arrayName: string, twistyIconClicked: boolean): void {
+    if (arrayName === 'DepartmentReferrals') {
+      this.isDeptReferralsDependentFieldExpanded = twistyIconClicked;
+    } else if (arrayName === 'AgencyReferrals') {
+      this.isAgencyReferralsDependentFieldExpanded = twistyIconClicked;
+    } else {
+      this.isProvReferralsDependentFieldExpanded = twistyIconClicked;
+    }
+  }
+
+  /** Whether a referral tab's detail panel is expanded. */
+  public isReferralsExpanded(arrayName: string): boolean {
+    if (arrayName === 'DepartmentReferrals') {
+      return this.isDeptReferralsDependentFieldExpanded;
+    }
+    if (arrayName === 'AgencyReferrals') {
+      return this.isAgencyReferralsDependentFieldExpanded;
+    }
+    return this.isProvReferralsDependentFieldExpanded;
+  }
+
+  /** The Reason secure flag for a referral tab. */
+  public secureReasonFor(arrayName: string): boolean {
+    if (arrayName === 'DepartmentReferrals') return this.secureDeptReason;
+    if (arrayName === 'AgencyReferrals') return this.secureAgencyReason;
+    return this.secureProvReason;
+  }
+
+  /** The Comment secure flag for a referral tab. */
+  public secureCommentsFor(arrayName: string): boolean {
+    if (arrayName === 'DepartmentReferrals') return this.secureDeptComments;
+    if (arrayName === 'AgencyReferrals') return this.secureAgencyComments;
+    return this.secureProvComments;
+  }
+
+  /** Loads Help Documentation */
+  loadHelpDocument() {
+    this.helpService.loadHelpDocument('Registration_MemberRelations');
+  }
+
+  /** Document list integration */
+  documentListToast() {
+    if (this.documentLength === 0) {
+      this.toastService.genericToast(
+        'No documents to display',
+        'No documents have been added to the document list.',
+        'warning'
+      );
+    } else {
+      this.toggleDocumentSidebar();
+    }
+  }
+
+  toggleDocumentSidebar() {
+    const commentsCtrl = this.memberRelationsForm?.get('Comments');
+    const docCtrl = this.memberRelationsForm?.get('documentList');
+
+    if (
+      (this.sidebarEnabled && commentsCtrl?.enabled && commentsCtrl?.invalid) ||
+      (this.isDocumentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid)
+    ) {
+      return;
+    }
+
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarEnabled = false;
+    this.sidebarCommentService.setDocumentSidebarStatus(!this.isDocumentSidebarEnabled);
+  }
+
+  /** The base class's registerForSidebarDocument() omits episodeOID, documentLength, functionCode and the
+   * inquiry flag, all of which this form's document panel needs.
+   */
+  public registerForSidebarDocument() {
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.isDocumentSidebarEnabled = status;
+          if (status) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.memberRelationsForm.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              formOID: null,
+              episodeOID: this.episodeOID,
+              documentLength: this.documentLength,
+              functionCode: this.functionCodeDocumentList,
+              isInquiryMode: this.isInquiryMode,
+              nonPatientName: null,
+              id: 'sidebarDocument',
+            });
+          }
+        })
+      )
+      .subscribe();
+  }
+
+  public countOfList(valueOfData?) {
+    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+      setTimeout(() => {
+        if (this.isDoclistOpen) {
+          this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        }
+      });
+    });
+  }
+
+  public storageListener = (event: StorageEvent) => {
+    if (event.key === 'doc-updated') {
+      this.countOfList();
+      this.coreService.listOfDocument.set(true);
+    }
+  };
+
+  private documentListSave() {
+    this.sharedDocumentListSave();
+  }
+
+  private processSessionStorageData() {
+    this.sharedProcessSessionStorageData();
+  }
+
+  /** Validates the form and emits the status to the generate-documents child. */
+  validateForm(event: string) {
+    this.documentGenerateSelectied = event;
+    this.saveForm();
+  }
+}

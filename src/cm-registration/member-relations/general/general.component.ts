@@ -1,0 +1,113 @@
+import { Component, HostListener, Input, OnDestroy, OnInit } from '@angular/core';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
+import { MemberRelationsEvent } from 'src/cm-model/member-relations';
+import { MemberRelationsService } from 'src/cm-services/registration/member-relations.service';
+import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+
+/** Component declaration for the Member Relations General tab */
+@Component({
+  standalone: false,
+  selector: 'cm-member-relations-general',
+  templateUrl: './general.component.html',
+  styleUrls: ['./general.component.scss'],
+})
+
+/** General tab of the Member Relations form (function codes MRELE / MRELI).
+ * Nine scalar fields plus the Event Types multi-select.  There is deliberately no User-Fields date/time AppVar
+ * composition and no DateTimeEvent field - this form renders no extended screen (D-14).
+ */
+export class MemberRelationsGeneralComponent extends MidasTabComponent<MemberRelationsEvent>
+  implements OnInit, OnDestroy
+{
+  @HostListener('wheel')
+  onWheel() {
+    this.typeAh.updateTypeAheadPosition(0);
+  }
+
+  @HostListener('touchend')
+  onTouchEnd() {
+    this.typeAh.updateTypeAheadPosition(0);
+  }
+
+  @HostListener('window:orientationchange')
+  onOrientationChange() {
+    this.typeAh.updateTypeAheadPosition(0);
+  }
+
+  /** Used to disable the tab by user permissions. */
+  @Input() disableGeneralForm: boolean;
+  /** True once the patient record has been loaded - the event-number allocation must not fire before then. */
+  @Input() isPatientDetailLoaded: boolean;
+
+  /** eventTypesTemplate is the empty row for the Event Types multi-select.  The first key is the dictionary key,
+   * which is how cm-dictionarymultr derives dictKeyValue / dictDisplayValue.
+   */
+  eventTypesTemplate = { EventType: [''], EventTypeName: '' };
+
+  /** Construct current instance.
+   * @param modalService is the service that manages modal pop-ups
+   * @param memberRelationsService supplies the event-number allocation endpoint
+   * @param uiControlComponentService coordinates the multi-select controls
+   * @param typeAh keeps typeahead popups positioned while the tab scrolls
+   */
+  constructor(
+    protected modalService: BsModalService,
+    private memberRelationsService: MemberRelationsService,
+    protected uiControlComponentService: UIControlComponentService,
+    private typeAh: TypeaheadService
+  ) {
+    super(modalService, uiControlComponentService);
+  }
+
+  /** Initialization routine for the General tab class */
+  ngOnInit() {
+    const dateOfEvent = this.theForm.get('DateOfEvent');
+
+    // The two dates carry each other's cross-field validator, so a change to one has to revalidate the other -
+    // otherwise the sibling's error stays stale until it is touched.
+    this.subSink.sink = dateOfEvent.valueChanges.subscribe(() => {
+      this.onDateChange(this.theForm.get('DateReceived'));
+    });
+    this.subSink.sink = this.theForm.get('DateReceived').valueChanges.subscribe(() => {
+      this.onDateChange(dateOfEvent);
+    });
+
+    this.subSink.sink = this.typeAh.typeAheadPosition().subscribe();
+  }
+
+  /** cleanup on destroying the component */
+  ngOnDestroy() {
+    super.ngOnDestroy();
+  }
+
+  /** updateEventNumber allocates an Event Number when the Event Date becomes valid and EventNo is still blank.
+   * Mirrors the legacy behaviour of calling the allocator once, on the first valid event date.
+   */
+  updateEventNumber() {
+    const dateOfEvent = this.theForm.get('DateOfEvent');
+    const eventNo = this.theForm.get('EventNo');
+
+    if (!this.isLoading && this.isPatientDetailLoaded && dateOfEvent.value && dateOfEvent.valid && !eventNo.value) {
+      this.subSink.sink = this.memberRelationsService.createEvent(dateOfEvent.value as string).subscribe(
+        (response) => {
+          eventNo.setValue(response);
+        },
+        (err) => console.log(err)
+      );
+    }
+
+    // Event Date also drives the Date Received cross-field rule.
+    this.onDateChange(this.theForm.get('DateReceived'));
+  }
+
+  /** uppercaseEventNumber upper-cases the Event Number on blur, matching legacy. */
+  uppercaseEventNumber() {
+    const eventNo = this.theForm.get('EventNo');
+    const value = eventNo?.value as string;
+    if (value) {
+      eventNo.setValue(value.toUpperCase());
+    }
+  }
+}
