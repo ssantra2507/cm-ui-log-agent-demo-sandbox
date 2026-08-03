@@ -186,10 +186,8 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
       return null;
     }
     const rule = group.get('Rule')?.value;
-    const priority = group.get('Priority')?.value;
     const hasRule = rule != null && Number(rule.OID) !== 0;
-    const hasPriority = priority !== '' && priority != null;
-    if (hasRule !== hasPriority) {
+    if (!hasRule) {
       return { ruleRowIncomplete: true };
     }
     return null;

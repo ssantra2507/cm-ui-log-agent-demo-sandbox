@@ -683,14 +683,43 @@
                 ></sympl-toggle>
               </span>
 
-              <button
-                type="button"
-                class="rule-card__remove"
-                aria-label="Remove rule"
-                (click)="deleteAssignmentRule(i); $event.stopPropagation()"
-              >
-                <sympl-icon name="si-x" size="sm"></sympl-icon>
-              </button>
+              <span class="rule-card__menu-wrap">
+                @if ((ruleCtrl.get('AssignOID')?.value ?? 0) !== 0) {
+                  <button
+                    type="button"
+                    class="rule-card__remove"
+                    aria-label="Rule info"
+                    (click)="showRuleInfo(i); $event.stopPropagation()"
+                  >
+                    <sympl-icon name="si-file-search" size="sm"></sympl-icon>
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="rule-card__remove"
+                    aria-label="Rule actions"
+                    (click)="toggleRuleMenu(i, $event)"
+                  >
+                    <sympl-icon name="si-more-horizontal" size="sm"></sympl-icon>
+                  </button>
+                  @if (activeRuleMenuIndex === i) {
+                    <div
+                      class="rule-action-menu"
+                      [style.top.px]="ruleMenuPosition.top"
+                      [style.right.px]="ruleMenuPosition.right"
+                    >
+                      <div class="rule-action-item" (click)="showRuleInfo(i); closeRuleMenu()">
+                        <sympl-icon name="si-file-search" size="sm" class="me-2"></sympl-icon>
+                        Rule info
+                      </div>
+                      <div class="rule-action-item rule-action-item--danger" (click)="deleteAssignmentRule(i)">
+                        <sympl-icon name="si-trash-2" size="sm" class="me-2"></sympl-icon>
+                        Delete
+                      </div>
+                    </div>
+                  }
+                }
+              </span>
             </div>
           }
         </div>
