@@ -2,7 +2,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule } from '@angular/forms';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { HCMCriticalEventScan, HCMService } from 'projects/cm-midas-api';
 import { CriticalEventScanComponent } from './critical-event-scan.component';
 
@@ -94,6 +94,53 @@ describe('CriticalEventScanComponent', () => {
         expect(result).toBe(response);
         done();
       });
+    });
+
+    it('should set scanResultMessage from the response ScanMessage', (done) => {
+      const response = {
+        ScanMessage: 'Critical events found. Results have been sent to the configured System Manager email group.',
+      } as HCMCriticalEventScan;
+      hcmService.hCMCriticalEventScanSet.and.returnValue(of(response) as never);
+
+      component.save().subscribe(() => {
+        expect(component.scanResultMessage).toBe(response.ScanMessage);
+        done();
+      });
+    });
+
+    it('should default scanResultMessage to empty string when ScanMessage is missing', (done) => {
+      hcmService.hCMCriticalEventScanSet.and.returnValue(of({} as HCMCriticalEventScan) as never);
+
+      component.save().subscribe(() => {
+        expect(component.scanResultMessage).toBe('');
+        done();
+      });
+    });
+
+    it('should not set scanResultMessage before save completes', () => {
+      expect(component.scanResultMessage).toBe('');
+    });
+
+    it('should complete the returned observable when the component is destroyed', () => {
+      const subject = new Subject<HCMCriticalEventScan>();
+      hcmService.hCMCriticalEventScanSet.and.returnValue(subject.asObservable() as never);
+      let completed = false;
+
+      component.save().subscribe({ complete: () => (completed = true) });
+      fixture.destroy();
+
+      expect(completed).toBeTrue();
+    });
+
+    it('should not set scanResultMessage after the component is destroyed', () => {
+      const subject = new Subject<HCMCriticalEventScan>();
+      hcmService.hCMCriticalEventScanSet.and.returnValue(subject.asObservable() as never);
+
+      component.save().subscribe();
+      fixture.destroy();
+      subject.next({ ScanMessage: 'late' } as HCMCriticalEventScan);
+
+      expect(component.scanResultMessage).toBe('');
     });
   });
 });

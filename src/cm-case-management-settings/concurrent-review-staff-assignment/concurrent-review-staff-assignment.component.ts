@@ -47,7 +47,7 @@ export class ConcurrentReviewStaffAssignmentComponent
   functionCode: MidasFunctions;
 
   /** Per-tab security access. A tab is only rendered/selectable when its code is granted. */
-  protected tabAccess = {
+  public tabAccess = {
     pendingReviews: false,
     rescheduleReviews: false,
     workAssignment: false,

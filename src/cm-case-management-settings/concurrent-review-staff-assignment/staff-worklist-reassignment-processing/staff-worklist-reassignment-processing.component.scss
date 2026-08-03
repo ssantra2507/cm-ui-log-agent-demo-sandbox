@@ -2,9 +2,17 @@
 @use 'src/cm-app/commonmixins' as *;
 
 .reassignment-header {
-  @include typography-content(headingsm, --alloy-alias-color-text-strong);
+  //@include typography-content(headingsm, --alloy-alias-color-text-strong);
+  font-size: 13px;
+  color: var(--alloy-alias-color-text-subtle)
 }
-
+.reviewer-text{
+  font-size: 14px;
+  font-weight: 700;
+}
+.table-row{
+  padding: 10px 0;
+}
 :host ::ng-deep .reviewer-table-overflow {
   max-height: 12.5rem;
   overflow-y: auto;

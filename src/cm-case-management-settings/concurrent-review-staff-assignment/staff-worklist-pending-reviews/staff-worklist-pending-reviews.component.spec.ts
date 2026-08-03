@@ -6,6 +6,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, throwError, BehaviorSubject } from 'rxjs';
 import { HCMPendingReview, HCMService } from 'projects/cm-midas-api';
 import { PatientService } from 'src/cm-services/core/patient.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import {
   PendingReviewRow,
   StaffWorklistPendingReviewsComponent,
@@ -17,6 +18,7 @@ describe('StaffWorklistPendingReviewsComponent', () => {
   let hcmService: jasmine.SpyObj<HCMService>;
   let modalService: jasmine.SpyObj<BsModalService>;
   let patientService: jasmine.SpyObj<PatientService>;
+  let toastService: jasmine.SpyObj<ToastNotificationService>;
 
   const buildRow = (over: Partial<PendingReviewRow> = {}): PendingReviewRow => ({
     PatientName: 'Doe, John',
@@ -45,6 +47,10 @@ describe('StaffWorklistPendingReviewsComponent', () => {
     patientService = jasmine.createSpyObj<PatientService>('PatientService', [], {
       patientLookupDetails: new BehaviorSubject(null),
     });
+    toastService = jasmine.createSpyObj<ToastNotificationService>('ToastNotificationService', [
+      'successToast',
+      'ErrorToast',
+    ]);
 
     await TestBed.configureTestingModule({
       imports: [StaffWorklistPendingReviewsComponent, ReactiveFormsModule, FormsModule],
@@ -52,6 +58,7 @@ describe('StaffWorklistPendingReviewsComponent', () => {
         { provide: HCMService, useValue: hcmService },
         { provide: BsModalService, useValue: modalService },
         { provide: PatientService, useValue: patientService },
+        { provide: ToastNotificationService, useValue: toastService },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     })
@@ -256,6 +263,116 @@ describe('StaffWorklistPendingReviewsComponent', () => {
         expect(result).toBe(42);
         done();
       });
+    });
+
+    it('should show success toast when response is 1', () => {
+      hcmService.hCMPendingReviewSet.and.returnValue(of(1) as never);
+      component.save().subscribe();
+      expect(toastService.successToast).toHaveBeenCalled();
+      expect(toastService.ErrorToast).not.toHaveBeenCalled();
+    });
+
+    it('should show error toast when response is not 1', () => {
+      hcmService.hCMPendingReviewSet.and.returnValue(of(0) as never);
+      component.save().subscribe();
+      expect(toastService.ErrorToast).toHaveBeenCalled();
+      expect(toastService.successToast).not.toHaveBeenCalled();
+    });
+
+    it('should show error toast when the API errors', () => {
+      hcmService.hCMPendingReviewSet.and.returnValue(throwError(() => new Error('fail')));
+      component.save().subscribe({ error: () => undefined });
+      expect(toastService.ErrorToast).toHaveBeenCalled();
+    });
+
+    it('should send an empty ReviewDate when no date is set', () => {
+      hcmService.hCMPendingReviewSet.and.returnValue(of(1) as never);
+      component.pendingCases = [buildRow()];
+      component.save();
+      const payload: HCMPendingReview = hcmService.hCMPendingReviewSet.calls.mostRecent().args[0];
+      expect(payload.ReviewDate).toBe('');
+    });
+  });
+
+  describe('loadPendingCases falsy response', () => {
+    it('should leave state untouched when the response is falsy', () => {
+      component.theForm.get('Date')?.setValue('01/01/2026');
+      component.pendingCases = [buildRow()];
+      component.casesLoaded = false;
+      hcmService.hCMPendingReviewGet.and.returnValue(of(null) as never);
+
+      component.loadPendingCases();
+
+      expect(component.pendingCases.length).toBe(1);
+      expect(component.casesLoaded).toBeFalse();
+    });
+  });
+
+  describe('addCases', () => {
+    it('should open the patient lookup modal', () => {
+      component.addCases();
+      expect(modalService.show).toHaveBeenCalled();
+    });
+
+    it('should add a case row when an encounter is selected', () => {
+      component.addCases();
+      const before = component.pendingCases.length;
+      (patientService.patientLookupDetails as BehaviorSubject<unknown>).next({
+        Name: 'Smith, Ann',
+        OID: 7,
+        SelectedEncounter: { OID: 55, FacilityName: 'ER', StartDate: '02/02/2026' },
+      });
+      expect(component.pendingCases.length).toBe(before + 1);
+      expect(component.pendingCases[0].PatientName).toBe('Smith, Ann');
+      expect(component.pendingCases[0].EncounterOID).toBe(55);
+      expect(component.selectedCase).toBe(component.pendingCases[0]);
+      expect(component.isDirty).toBeTrue();
+    });
+
+    it('should ignore a selection without an encounter OID', () => {
+      component.addCases();
+      const before = component.pendingCases.length;
+      (patientService.patientLookupDetails as BehaviorSubject<unknown>).next({
+        Name: 'No Enc',
+        SelectedEncounter: null,
+      });
+      expect(component.pendingCases.length).toBe(before);
+    });
+  });
+
+  describe('openReviewerLookup', () => {
+    it('should open the dictionary modal and set the selected case', () => {
+      const dictRef = { content: { selectedData: [{ Name: 'Nurse Z' }] } };
+      modalService.show.and.returnValue(dictRef as never);
+      const row = buildRow({ Reviewer: 'Nurse A' });
+      const evt = new Event('click');
+
+      component.openReviewerLookup(row, evt);
+      expect(component.selectedCase).toBe(row);
+      expect(modalService.show).toHaveBeenCalled();
+
+      modalService.onHide.emit();
+      expect(row.Reviewer).toBe('Nurse Z');
+      expect(component.isDirty).toBeTrue();
+    });
+
+    it('should not change the reviewer when nothing is selected', () => {
+      const dictRef = { content: { selectedData: [] } };
+      modalService.show.and.returnValue(dictRef as never);
+      const row = buildRow({ Reviewer: 'Nurse A' });
+      component.isDirty = false;
+
+      component.openReviewerLookup(row, new Event('click'));
+      modalService.onHide.emit();
+
+      expect(row.Reviewer).toBe('Nurse A');
+      expect(component.isDirty).toBeFalse();
+    });
+  });
+
+  describe('ngOnDestroy', () => {
+    it('should not throw when destroyed', () => {
+      expect(() => component.ngOnDestroy()).not.toThrow();
     });
   });
 });
