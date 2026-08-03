@@ -24,11 +24,12 @@
 }
 
 .ind-scrollbar {
-  overflow-y: hidden;
+  overflow-y: auto;
   overflow-x: hidden;
   scrollbar-gutter: stable;
   min-height: auto;
   max-height: calc(100dvh - 7rem);
+  padding-bottom: 5rem; /* Space for fixed footer buttons */
 }
 
 .concurrent-review-staff-assignment {
