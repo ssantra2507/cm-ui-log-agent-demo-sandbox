@@ -1,11 +1,11 @@
 <div class="container-fluid py-3">
   <p class="reassignment-header mb-3">
-    Prior to using this function, use function HCH Staff Work Assignment to change staff assignments.
+    Prior to using this function, use function HCM Staff Work Assignment to change staff assignments.
   </p>
 
   <form [formGroup]="theForm" autocomplete="off">
-    <div class="row mb-3">
-      <div class="col-lg-3 col-md-6">
+    <div class="row mb-4">
+      <div class="col-lg-2 col-md-4">
         <div class="form-icon-wrapper">
           <label class="pb-1 required" for="inpStartDate">Start Date</label>
           <cm-date id="inpStartDate" formControlName="StartDate" cmclass="form-icon-field"></cm-date>
@@ -15,16 +15,17 @@
 
     <div class="row align-items-center mb-2">
       <div class="col-auto">
-        <label class="mb-0 fw-semibold">Original Reviewer</label>
+        <label class="mb-0 reviewer-text">Original Reviewer</label>
       </div>
       <div class="col-auto">
-        <sympl-secondary-button
-          type="button"
-          text="Add Reviewer"
-          icon="si-plus"
-          class="text-nowrap button-pad"
-          (click)="openAddReviewerLookup()"
-        ></sympl-secondary-button>
+        <cm-dictionary
+          dictionary="Employees"
+          formControlName="ReviewerLookup"
+          fieldLabelText="Original Reviewer"
+          container="body"
+          cmclass="form-icon-field"
+          (changed)="onReviewerSelected($event)"
+        ></cm-dictionary>
       </div>
     </div>
 
@@ -33,8 +34,8 @@
         <div class="row form-row row mx-0 p-0">
           <div class="col multiline-table-header pt-0">
             <div class="form-row row border-gray p-0">
-              <div class="col referral-header py-1"><label class="py-0 my-0 ps-3">Reviewer</label></div>
-              <div class="col-auto referral-header py-1 custom-w-21-px"><label class="py-0 my-0">Actions</label></div>
+              <div class="col-lg-10 referral-header py-1"><label class="py-0 my-0 ps-3">Reviewer</label></div>
+              <div class="col-lg-2 referral-header py-1 custom-w-21-px text-center"><label class="py-0 my-0">Actions</label></div>
             </div>
           </div>
         </div>
@@ -46,36 +47,27 @@
           }
           @for (item of getOriginalReviewerControls(); track item; let i = $index) {
             <div
-              class="form-row row p-0 pe-2 m-0 grid-row-border"
+              class="form-row row p-0 pe-2 m-0 grid-row-border table-row"
               formGroupName="{{ i }}"
               id="ReviewerGrid{{ i }}"
             >
-              <div class="col py-1 my-1 px-3" role="button" (click)="selectReviewer()">
+              <div class="col-lg-10 py-1 my-1 px-3" role="button" (click)="selectReviewer()">
                 {{ item.get('Reviewer')?.value?.Name || item.get('Reviewer')?.value?.Description }}
               </div>
-              <div class="col-auto px-0 my-0">
-                @if (originalReviewersArray.length > 1) {
-                  <sympl-icon-button
-                    icon="si-trash-2"
-                    size="sm"
-                    aria-label="Delete reviewer"
-                    class="no-border-btn"
-                    (click)="removeReviewer(i, item)"
-                  ></sympl-icon-button>
-                }
+              <div class="col-lg-2 px-0 my-0 text-center">
+                <button
+                  type="button"
+                  class="d-inline-flex align-items-center gap-2 ps-0 pe-3 py-2 text-[13px] text-[var(--alloy-alias-color-feedback-danger-default)] hover:bg-[var(--alloy-comp-color-table-background-light)] transition-colors border-0 bg-transparent"
+                  (click)="removeReviewer(i, item); $event.stopPropagation()"
+                >
+                  <sympl-icon name="si-x" size="sm"></sympl-icon>
+                  Remove
+                </button>
               </div>
             </div>
           }
         </div>
-        <div class="mt-2 d-flex justify-content-end">
-          <sympl-primary-button
-            type="button"
-            text="Reassign"
-            class="text-nowrap"
-            [disabled]="reassignDisabled"
-            (click)="reassign()"
-          ></sympl-primary-button>
-        </div>
+       
       </div>
     </div>
 

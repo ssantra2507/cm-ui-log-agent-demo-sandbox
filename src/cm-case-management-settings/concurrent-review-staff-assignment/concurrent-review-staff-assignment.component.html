@@ -15,21 +15,31 @@
               class="hydrated"
               (selectedTabWithInfo)="onTabSelect($event.detail?.name)"
             >
-              <sympl-tab name="Staff Work Assignment Definition" icon="si-file-text" [selected]="true">
-                <cm-staff-work-assignment-definition (saveComplete)="onDefinitionSaveComplete($event)"></cm-staff-work-assignment-definition>
-              </sympl-tab>
-              <sympl-tab name="Staff Work Assignment" icon="si-user">
-                <cm-staff-work-assignment></cm-staff-work-assignment>
-              </sympl-tab>
-              <sympl-tab name="Staff Worklist Pending Reviews" icon="si-clock">
-                <cm-staff-worklist-pending-reviews></cm-staff-worklist-pending-reviews>
-              </sympl-tab>
-              <sympl-tab name="Staff Worklist Reassignment Processing" icon="si-refresh-cw">
-                <cm-staff-worklist-reassignment-processing (closeRequested)="cancelForm()"></cm-staff-worklist-reassignment-processing>
-              </sympl-tab>
-              <sympl-tab name="Staff Worklist Reschedule Reviews" icon="si-calendar">
-                <cm-staff-worklist-reschedule-reviews></cm-staff-worklist-reschedule-reviews>
-              </sympl-tab>
+              @if (tabAccess.pendingReviews) {
+                <sympl-tab name="Pending Reviews" [selected]="activeTab === 'Pending Reviews'">
+                  <cm-staff-worklist-pending-reviews></cm-staff-worklist-pending-reviews>
+                </sympl-tab>
+              }
+              @if (tabAccess.rescheduleReviews) {
+                <sympl-tab name="Reschedule Reviews" [selected]="activeTab === 'Reschedule Reviews'">
+                  <cm-staff-worklist-reschedule-reviews></cm-staff-worklist-reschedule-reviews>
+                </sympl-tab>
+              }
+              @if (tabAccess.workAssignment) {
+                <sympl-tab name="Work Assignment" [selected]="activeTab === 'Work Assignment'">
+                  <cm-staff-work-assignment></cm-staff-work-assignment>
+                </sympl-tab>
+              }
+              @if (tabAccess.reassignmentProcessing) {
+                <sympl-tab name="Reassignment Processing" [selected]="activeTab === 'Reassignment Processing'">
+                  <cm-staff-worklist-reassignment-processing (closeRequested)="cancelForm()"></cm-staff-worklist-reassignment-processing>
+                </sympl-tab>
+              }
+              @if (tabAccess.assignmentDefinition) {
+                <sympl-tab name="Assignment Definition" [selected]="activeTab === 'Assignment Definition'">
+                  <cm-staff-work-assignment-definition (saveComplete)="onDefinitionSaveComplete($event)"></cm-staff-work-assignment-definition>
+                </sympl-tab>
+              }
             </sympl-tabs>
           </div>
         </div>
@@ -40,9 +50,15 @@
   <div class="container-fluid bottom-buttons global-actions py-2 px-0">
     <div class="col-md-12 lower-btn-row row form-lower-button-row">
       <div class="float-end lower-btn-section padding-right">
-        @if (activeTab === 'Staff Worklist Reassignment Processing') {
+        @if (activeTab === 'Reassignment Processing') {
+          <sympl-primary-button
+            text="Reassign"
+            class="text-nowrap button-pad float-end reassign-btn"
+            [disabled]="reassignmentProcessing?.reassignDisabled"
+            (click)="reassignmentProcessing?.reassign()"
+          ></sympl-primary-button>
           <sympl-tertiary-button
-            text="Cancel"
+            text="Close"
             class="text-nowrap button-pad float-end"
             (click)="cancelForm()"
           ></sympl-tertiary-button>

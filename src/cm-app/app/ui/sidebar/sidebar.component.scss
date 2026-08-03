@@ -3,7 +3,110 @@
 @use 'src/cm-app/commonmixins' as *;
 @use 'src/cm-app/app/home/home.component' as home;
 
+// When SRF sidebar is open, stretch the wrapper to fill viewport top-to-bottom
+:host-context(body.srf-sidebar-open) {
+  #side-bar-section.side-bar-wrapper {
+    height: calc(100dvh - 9rem) !important;
+    overflow-y: auto;
+  }
+}
+
+// SRF actions column — fixed width so header and data icon are horizontally centered
+.srf-actions-col {
+  width: 3.75rem;
+  min-width: 3.75rem;
+  text-align: center;
+}
+
+.srf-remove-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-feedback-danger-default);
+  background: transparent;
+  border: none;
+  transition: background-color 0.2s;
+
+  &:hover {
+    background: var(--alloy-comp-color-table-background-light);
+  }
+}
+
+// SRF row actions dropdown — the actions cell is the positioning context for the menu
+.srf-actions-col.menu-button {
+  position: relative;
+
+  .action-button-dropdown {
+    cursor: pointer;
+    padding: 0.25rem;
+    border-radius: 0.25rem;
+    transition: background-color 0.2s ease;
+  }
+}
+
+// Match the left-side facilities dropdown exactly: let Bootstrap's global
+// `.dropdown-menu` draw the box (border, shadow, padding, background) and only
+// tweak `.horizontal-dropdown`. The right side toggles `.show` manually (no
+// popper), so absolute positioning is added here instead of via data-bs-toggle.
 :host ::ng-deep {
+  .grid-row-actions-menu.horizontal-dropdown {
+    width: 120px;
+    text-align: center;
+    padding: 0;
+    margin: 0;
+    position: fixed;
+    z-index: 1200;
+
+    .dropdown-header {
+      padding: 0 1.6rem;
+      padding-bottom: 5px;
+      margin: 0;
+    }
+
+    li,
+    a,
+    p,
+    .horizontal-dropdown-items-wrapper {
+      display: inline-block;
+      float: none;
+      list-style: none;
+    }
+
+    .horizontal-dropdown-item {
+      display: inline-block;
+      padding: 0;
+      margin: 0 1px;
+      width: 20px;
+      background-color: transparent;
+      cursor: pointer;
+      border: none;
+      float: none;
+
+      &:hover {
+        background-color: transparent;
+      }
+
+      sympl-icon {
+        padding: 0.25rem;
+      }
+
+      &.dropdown-item-disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        pointer-events: none;
+      }
+    }
+  }
+}
+
+:host ::ng-deep {
+  // Remove double bottom border on last row — border-view already provides the container border
+  .table-overflow.border-view .grid-row-border:last-child {
+    border-bottom: none;
+  }
+
   .sympl-list-item__content {
     padding: 1rem 1rem;
   }
@@ -255,6 +358,73 @@
   }
 }
 
+.rule-active-cell {
+  ::ng-deep sympl-toggle .sympl-toggle-text {
+    display: none;
+  }
+}
+
+
+  .popout-section {
+    display: flex;
+    align-items: center;
+  }
+
+  .reschedule-review-form {
+    label {
+      display: block;
+      margin-bottom: 0.25rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
+    }
+
+    .required-asterisk {
+      color: var(--alloy-alias-color-text-danger, #d0021b);
+    }
+
+    .reschedule-date-error {
+      margin-top: 0.25rem;
+      font-size: 0.75rem;
+      color: var(--alloy-alias-color-text-danger, #d0021b);
+    }
+
+    .review-date-readonly {
+      padding: 0.375rem 0.75rem;
+      background-color: var(--alloy-comp-color-input-disabled-bg, #e9ecef);
+      border: 1px solid var(--alloy-comp-color-input-border, #ced4da);
+      border-radius: 0.25rem;
+      font-size: 0.8125rem;
+      color: var(--alloy-alias-color-text-strong, #1a1a1a);
+      display: inline-block;
+      min-width: 8rem;
+    }
+
+    .reschedule-comments-box {
+      min-height: 5rem;
+      resize: vertical;
+    }
+  }
+
+  .reschedule-review-footer {
+    gap: 0.5rem;
+    border-top: 1px solid var(--alloy-comp-color-table-border-light, #e0e0e0);
+    padding-top: 0.75rem;
+    margin-top: auto;
+    position: relative;
+    top: 11rem;
+  }
+
+.reschedule-review-template-section {
+  height: 100%;
+
+  .side-bar-wrapper {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 5rem);
+    overflow-y: auto;
+  }
+}
+
 .assignment-rules-template-section {
   height: 100%;
   overflow: hidden;
@@ -266,6 +436,13 @@
 
   .assignment-rules-table {
     max-height: calc(100dvh - 19rem);
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .table-overflow.multi-height {
+    height: auto;
+    max-height: calc(100dvh - 22rem);
     overflow-y: auto;
     overflow-x: hidden;
   }

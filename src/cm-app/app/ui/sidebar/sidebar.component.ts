@@ -1,20 +1,25 @@
 /* eslint-disable no-debugger */
 import {
   AfterContentInit,
+  ChangeDetectorRef,
   Component,
   ElementRef,
   EventEmitter,
+  HostListener,
   Inject,
   OnDestroy,
   OnInit,
   Output,
   Renderer2,
   ViewChild,
+  inject,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { DictTerm, FunctionListItem, HomePageUpdate, HCMService, ReminderNoteUserNotes } from 'projects/cm-midas-api';
-import { BehaviorSubject, EMPTY, Subscription, distinctUntilChanged, filter, switchMap, tap } from 'rxjs';
+import { DictTerm, DictLookupResults, FunctionListItem, HomePageUpdate, HCMService, HCMReschReview, HCMReschReviewCase, ReminderNoteUserNotes } from 'projects/cm-midas-api';
+import { ReporTrackService } from 'projects/cm-midas-api';
+import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
+import { BehaviorSubject, EMPTY, Subscription, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs';
 import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
@@ -34,8 +39,12 @@ import {
   HomeService,
 } from 'src/cm-services/public-api';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
-import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ValidationErrors } from '@angular/forms';
+import {
+  SidebarCommentsService,
+  SysRuleFunctionRow,
+  SysRuleFunctionsSidebarDetails,
+} from 'src/cm-services/app/sidebar-comments.service';
+import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SubSink } from 'subsink';
 import { CommentsObj, DocumentObj } from 'src/cm-model/sidebarComments';
@@ -49,11 +58,6 @@ import { FavoritelookupComponent } from './favoritelookup/favoritelookup.compone
 
 type UICMFunction = FunctionListItem & CMFunction;
 
-/** Shape actually returned by hCMAssignMethByRulesGetRuleInfo (the generated client types it loosely) —
- *  a list of prompt/value pairs rendered as the Rule Info message body. */
-interface RuleInfoResponse {
-  Field?: { Prompt: string; Value: string }[];
-}
 
 /** Component declarator for the Sidebar Component */
 @Component({
@@ -106,6 +110,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   public showAssignmentRules: boolean = false;
   public assignmentRulesDetails: import('src/cm-services/app/sidebar-comments.service').AssignmentRulesSidebarDetails | null = null;
+
+  public showRescheduleReview: boolean = false;
+  public rescheduleReviewDetails: import('src/cm-services/app/sidebar-comments.service').RescheduleReviewSidebarDetails | null = null;
+  public rescheduleReviewForm: FormGroup;
   public rulesForm: FormGroup;
 
   public showRescheduleDetails: boolean = false;
@@ -115,6 +123,16 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public ruleMenuPosition: { top: number; right: number } = { top: 0, right: 0 };
   public ruleSaveAttempted = false;
 
+
+  public showSysRuleFunctions: boolean = false;
+  public sysRuleFunctionsDetails: SysRuleFunctionsSidebarDetails | null = null;
+  lookupID: number;
+
+  get sysRuleFunctionsPagedRows(): import('src/cm-services/app/sidebar-comments.service').SysRuleFunctionRow[] {
+    return this.sysRuleFunctionsDetails?.functions ?? [];
+  }
+
+  private sysRuleCdRef = inject(ChangeDetectorRef);
   public commentsForm = new FormControl('', [this.customValidators?.noInvalidCacheCharacters()]);
 
   public commentsDetails: CommentsObj;
@@ -173,6 +191,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     private fb: FormBuilder,
     @Inject(DOCUMENT) private document: Document,
     private hcmService: HCMService,
+    private reporTrackService: ReporTrackService,
     private toastService: ToastrService
   ) {}
 
@@ -191,6 +210,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.registerSidebarReassignedReviews();
     this.registerSidebarAssignmentRules();
     this.registerSidebarRescheduleDetails();
+    this.registerSidebarSysRuleFunctions();
+    this.registerSidebarRescheduleReview();
     this.homeService.holdLatestHomePage.subscribe((response: HomePageUpdate) => this.setHomePageUpdate(response));
     this.renderer.listen(window, 'resize', () => {
       this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
@@ -623,6 +644,12 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       if (this.showDocument && !this.docCommentValid) {
         this.sidebarCommentStatus?.setDocumentSidebarStatus(false);
       }
+      if (this.showSysRuleFunctions) {
+        this.sidebarCommentStatus?.setSysRuleFunctionsSidebarStatus(false);
+        // SRF force-opened the sidebar container when a facility row was clicked.
+        // Collapse it on close so the Favorites section doesn't appear underneath.
+        this.authenticationService?.setSideBarState(false, false);
+      }
     }
   }
 
@@ -677,6 +704,32 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       )
       .subscribe();
   }
+  public registerSidebarSysRuleFunctions(): void {
+    this.subSink.sink = this.sidebarCommentStatus
+      .getSysRuleFunctionsSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.showSysRuleFunctions = status;
+          this.toggleSidebarVisibility(status);
+          if (status) {
+            this.document.body.classList.add('srf-sidebar-open');
+          } else {
+            this.document.body.classList.remove('srf-sidebar-open');
+          }
+        }),
+        switchMap((status: boolean) => (status ? this.sidebarCommentStatus.getSysRuleFunctionsDetails() : EMPTY)),
+        tap((details) => {
+          this.sysRuleFunctionsDetails = details;
+          this.syncSysRuleFunctionLookupState(this.sysRuleFunctionsDetails?.functions);
+        })
+      )
+      .subscribe();
+  }
+
+  // closeSysRuleFunctionsSidebar() {
+  //   this.sidebarCommentStatus.setSysRuleFunctionsSidebarStatus(false);
+  // }
+
   private toggleSidebarVisibility(show: boolean): void {
     const elem = this.document.body?.querySelector(show ? '.layout-container-div' : '.sidebar-section-visible');
     if (elem) {
@@ -710,6 +763,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   closeReassignedReviews() {
+    const popOutElem = this.document.body?.querySelector('.side-bar-popout');
+    if (popOutElem) {
+      this.renderer?.removeClass(popOutElem, 'side-bar-popout');
+      this.sidebarState = false;
+    }
     this.sidebarCommentStatus.setReassignedReviewsSidebarStatus(false);
   }
 
@@ -764,6 +822,104 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.sidebarCommentStatus.setRescheduleDetailsSidebarStatus(false);
   }
 
+  public registerSidebarRescheduleReview() {
+    this.rescheduleReviewForm = this.fb.group({
+      ReviewDate: [{ value: null, disabled: true }],
+      RescheduledDate: [null, [Validators.required, this.customValidators?.noPastDateValidator()]],
+      RescheduledReason: [{ value: null, disabled: true }],
+      Comments: [{ value: null, disabled: true }],
+    });
+
+    // Enable Reason + Comments only once Rescheduled Date has a valid (non-past) value
+    const rescheduledDate = this.rescheduleReviewForm.get('RescheduledDate');
+    this.subSink.sink = rescheduledDate?.valueChanges.subscribe((value) => {
+      const reason = this.rescheduleReviewForm.get('RescheduledReason');
+      const comments = this.rescheduleReviewForm.get('Comments');
+      if (value && rescheduledDate?.valid) {
+        reason?.enable({ emitEvent: false });
+        comments?.enable({ emitEvent: false });
+      } else {
+        reason?.disable({ emitEvent: false });
+        comments?.disable({ emitEvent: false });
+      }
+    });
+
+    this.subSink.sink = this.sidebarCommentStatus
+      .getRescheduleReviewSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.showRescheduleReview = status;
+          this.toggleSidebarVisibility(status);
+          // Always open a fresh form on load; do not retain previous values
+          if (status) {
+            this.rescheduleReviewForm.reset({
+              ReviewDate: null,
+              RescheduledDate: null,
+              RescheduledReason: null,
+              Comments: null,
+            });
+            this.rescheduleReviewForm.get('RescheduledReason')?.disable({ emitEvent: false });
+            this.rescheduleReviewForm.get('Comments')?.disable({ emitEvent: false });
+          }
+        }),
+        switchMap((status: boolean) => (status ? this.sidebarCommentStatus.getRescheduleReviewDetails() : EMPTY)),
+        tap((details) => {
+          this.rescheduleReviewDetails = details;
+          this.rescheduleReviewForm.get('ReviewDate')?.setValue(details?.ReviewDate ?? null);
+        })
+      )
+      .subscribe();
+  }
+
+  closeRescheduleReview() {
+    // When popped out, closing should collapse the popout and retain the docked sidebar.
+    const popOutElem = this.document.body?.querySelector('.side-bar-popout');
+    if (popOutElem) {
+      this.renderer?.removeClass(popOutElem, 'side-bar-popout');
+      this.sidebarState = false;
+      setTimeout(() => {
+        this.elemDetails = this.sidebarCommentStatus.adjustCommentSectionHeight(this.elementRef?.nativeElement);
+        this.adjustCommentHeight();
+      }, 100);
+      return;
+    }
+    this.sidebarCommentStatus.setRescheduleReviewSidebarStatus(false);
+  }
+
+  saveRescheduleReview() {
+    if (this.rescheduleReviewForm.invalid) {
+      this.rescheduleReviewForm.markAllAsTouched();
+      return;
+    }
+
+    const form = this.rescheduleReviewForm.getRawValue();
+    const details = this.rescheduleReviewDetails;
+
+    const reschCase: HCMReschReviewCase = {
+      PatientName: details?.PatientName ?? '',
+      EncounterNumber: details?.EncounterNo ?? '',
+      ReviewOID: details?.ReviewOID ?? 0,
+      ReviewSubOID: details?.ReviewSubOID ?? 0,
+      EncounterOID: details?.EncounterOID ?? 0,
+      PreviousReviewDate: details?.ReviewDate ?? '',
+      ReviewDate: form.RescheduledDate ?? '',
+      ReschReason: form.RescheduledReason ?? null,
+      Comments: form.Comments ?? '',
+    };
+
+    const body: HCMReschReview = {
+      Option: 'Add',
+      Cases: [reschCase],
+    };
+
+    this.subSink.sink = this.hcmService.hCMReschReviewSet(body).subscribe({
+      next: () => {
+        this.toastService.success('Review rescheduled successfully.');
+        this.closeRescheduleReview();
+      },
+    });
+  }
+
   public registerSidebarAssignmentRules() {
     this.rulesForm = this.fb.group({ Rules: this.fb.array([]) });
 
@@ -788,10 +944,14 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   private ruleRowValidator(group: AbstractControl): ValidationErrors | null {
+    const assignOID = group.get('AssignOID')?.value ?? 0;
     const rule = group.get('Rule')?.value;
     const priority = group.get('Priority')?.value;
-    const hasRule = rule != null;
+    const hasRule = rule != null && Number(rule.OID) !== 0;
     const hasPriority = priority !== '' && priority != null;
+    if (assignOID !== 0 && (!hasRule || !hasPriority)) {
+      return { savedRowEmpty: true };
+    }
     if (hasRule !== hasPriority) {
       return { ruleRowIncomplete: true };
     }
@@ -803,12 +963,16 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     const fa = this.rulesForm.get('Rules') as FormArray;
     fa.clear();
     rules.forEach((rule) => {
-      fa.push(this.fb.group({
+      const group = this.fb.group({
         AssignOID: [rule.AssignOID ?? 0],
         Rule: [rule.Rule ?? null],
         Priority: [rule.Priority ?? ''],
         Active: [rule.Active ?? false],
-      }, { validators: this.ruleRowValidator }));
+      }, { validators: this.ruleRowValidator });
+      if ((rule.AssignOID ?? 0) !== 0) {
+        group.get('Rule').disable({ emitEvent: false });
+      }
+      fa.push(group);
     });
   }
 
@@ -857,9 +1021,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     if (!ruleOID) return;
 
     this.hcmService.hCMAssignMethByRulesGetRuleInfo(ruleOID).subscribe({
-      next: (response) => {
-        // The generated client declares this endpoint as string[]; it actually returns a Field list.
-        const fields = (response as unknown as RuleInfoResponse)?.Field ?? [];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+       next: (response:any) => {
+        const fields: { Prompt: string; Value: string }[] = response?.Field ?? [];
         const lines = fields.map((f) => `${f.Prompt} ${f.Value}`).join('<br>');
         const message = `<div style="text-align:left">${lines || 'No information available.'}</div>`;
         const modalOptions = Utilities.getModalOptions<MessageComponent>(
@@ -881,13 +1045,28 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     });
   }
 
+  onRuleActiveChanged(index: number, value: unknown): void {
+    const group = this.rulesFormArray.at(index) as FormGroup;
+    let parsed: boolean;
+    if (typeof value === 'boolean') {
+      parsed = value;
+    } else if (value != null && typeof value === 'object' && 'detail' in value) {
+      parsed = !!(value as { detail: unknown }).detail;
+    } else {
+      parsed = !!value;
+    }
+    group.get('Active')?.setValue(parsed);
+    this.onRuleFieldChange(index);
+  }
+
   onRuleFieldChange(index: number): void {
     const group = this.rulesFormArray.at(index) as FormGroup;
+    const raw = group.getRawValue();
     this.sidebarCommentStatus.requestAssignmentRuleUpdate(index, {
-      AssignOID: group.get('AssignOID').value,
-      Rule: group.get('Rule').value,
-      Priority: group.get('Priority').value,
-      Active: group.get('Active').value,
+      AssignOID: raw.AssignOID,
+      Rule: raw.Rule,
+      Priority: raw.Priority,
+      Active: raw.Active,
     });
   }
 
@@ -897,10 +1076,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
     for (let i = this.rulesFormArray.length - 1; i >= 0; i--) {
       const group = this.rulesFormArray.at(i) as FormGroup;
+      const assignOID = group.get('AssignOID')?.value ?? 0;
       const rule = group.get('Rule')?.value;
       const priority = group.get('Priority')?.value;
       const isEmpty = rule == null && (priority === '' || priority == null);
-      if (isEmpty) {
+      if (isEmpty && assignOID === 0) {
         this.rulesFormArray.removeAt(i);
         this.sidebarCommentStatus.requestAssignmentRuleDeleteSilent(i);
       }
@@ -908,16 +1088,22 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
     this.rulesFormArray.controls.forEach((ctrl, i) => {
       const group = ctrl as FormGroup;
+      const raw = group.getRawValue();
       this.sidebarCommentStatus.requestAssignmentRuleUpdate(i, {
-        AssignOID: group.get('AssignOID').value,
-        Rule: group.get('Rule').value,
-        Priority: group.get('Priority').value,
-        Active: group.get('Active').value,
+        AssignOID: raw.AssignOID,
+        Rule: raw.Rule,
+        Priority: raw.Priority,
+        Active: raw.Active,
       });
     });
   }
 
   closeAssignmentRules() {
+    const popOutElem = this.document.body?.querySelector('.side-bar-popout');
+    if (popOutElem) {
+      this.renderer?.removeClass(popOutElem, 'side-bar-popout');
+      this.sidebarState = false;
+    }
     this.sidebarCommentStatus.setAssignmentRulesSidebarStatus(false);
   }
 
@@ -956,5 +1142,227 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   /** Determine whether the RSS section in the side panel should be shown or not */
   checkRSSFeedEnabled() {
     return this.homeService.sidebarRSSFeedOn;
+  }
+
+  addSysRuleFunctionRow(): void {
+    this.sysRuleFunctionsDetails ??= {
+      title: 'Rule Functions',
+      functions: [],
+    };
+
+    this.sysRuleFunctionsDetails.functions.push({
+      Function: '',
+      FunctionDictTerm: {} as DictTerm,
+      FocusOrReportName: '',
+      showReportLookup: false,
+    });
+
+    this.sysRuleCdRef.detectChanges();
+  }
+
+  private syncSysRuleFunctionLookupState(rows: SysRuleFunctionRow[] | null | undefined): void {
+    rows?.forEach((row) => {
+      const termFromDict = row.FunctionDictTerm;
+      const termFromName = { Code: row.Function, Name: row.Function } as DictTerm;
+      row.showReportLookup =
+        this.requiresReportLookup(termFromDict) || this.requiresReportLookup(termFromName);
+    });
+  }
+
+  private isStandardReportFunction(term: DictTerm | null | undefined): boolean {
+    const code = term?.Code?.toUpperCase();
+    const name = term?.Name?.trim().toLowerCase();
+    return code === 'SR' || code === 'STANDARDREPORTS' || name === 'standard reports';
+  }
+
+  private isUserReportProcessingFunction(term: DictTerm | null | undefined): boolean {
+    const code = term?.Code?.toUpperCase();
+    const name = term?.Name?.trim().toLowerCase();
+    return code === 'URP' || name === 'user report processing';
+  }
+
+  private requiresReportLookup(term: DictTerm | null | undefined): boolean {
+    return this.isStandardReportFunction(term) || this.isUserReportProcessingFunction(term);
+  }
+
+  isStandardReport(row: SysRuleFunctionRow): boolean {
+    return this.isStandardReportFunction(row?.FunctionDictTerm);
+  }
+
+  onFunctionChanged(term: DictTerm, row): void {
+    row.FunctionDictTerm = term;
+    row.showReportLookup = this.requiresReportLookup(term);
+    if (!row.showReportLookup) {
+      row.ReportDictTerm = null;
+    }
+    this.sysRuleCdRef.detectChanges();
+  }
+
+  clearReportSelection(pagedIndex: number): void {
+    const absoluteIndex = this.toSysRuleFunctionAbsoluteIndex(pagedIndex);
+    const row = this.sysRuleFunctionsDetails?.functions?.[absoluteIndex];
+    if (!row) return;
+    row.ReportDictTerm = null;
+    this.sysRuleCdRef.detectChanges();
+  }
+
+  openReportLookup(pagedIndex: number): void {
+    const absoluteIndex = this.toSysRuleFunctionAbsoluteIndex(pagedIndex);
+    const row = this.sysRuleFunctionsDetails?.functions?.[absoluteIndex];
+    if (!row) return;
+
+    const isURP = this.isUserReportProcessingFunction(row.FunctionDictTerm) ||
+                  this.isUserReportProcessingFunction({ Code: row.Function, Name: row.Function } as DictTerm);
+
+    const apiCall$ = isURP
+      ? this.reporTrackService.getUserProccessingReports().pipe(
+          map((res) => ({
+            title: 'User Report Processing',
+            items: (res?.Reports ?? []).map((r) => ({
+              OID: String(r.Report?.OID ?? 0),
+              Description: r.Report?.Name ?? '',
+            })),
+          }))
+        )
+      : this.hcmService.reportListGet('SRF').pipe(
+          map((res) => ({
+            title: 'Standard Reports',
+            items: (res?.Reports ?? []).map((r) => ({
+              OID: String(r.OID ?? 0),
+              Description: r.Name ?? '',
+            })),
+          }))
+        );
+
+    apiCall$.subscribe({
+      next: ({ title, items }) => {
+        const localData: DictLookupResults = {
+          Title: title,
+          ColumnHeaders: ['Description'],
+          ColumnWidths: [9999],
+          NumResults: items.length,
+          Results: { Dict: items },
+        };
+
+        const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
+          {
+            title,
+            fieldLabelText: 'Report Name',
+            selectionMode: 'multiple',
+            localDataSearch: true,
+            data: localData,
+            seedValue: row.ReportDictTerm?.Name ?? '',
+          },
+          'dictionary-lookup-modal',
+          false
+        );
+
+        const ref = this.modalService.show(DictLookupComponent, modalOptions);
+        const sub = this.modalService.onHide.subscribe(() => {
+          sub.unsubscribe();
+          const selected = ref.content?.selectedData?.[0];
+          if (selected) {
+            row.ReportDictTerm = { OID: Number(selected.OID), Name: selected.Name, Code: selected.Code ?? '' };
+            this.sysRuleCdRef.detectChanges();
+          }
+        });
+      },
+      error: () => {
+        this.toastService.error('Failed to load report list. Please try again.');
+      },
+    });
+  }
+
+  // ----- Sys Rule Functions row actions -----
+
+  activeSysRuleMenuIndex: number = -1;
+  sysRuleMenuPosition: { top: number; left: number } | null = null;
+  private sysRuleFunctionsClipboard: SysRuleFunctionRow | null = null;
+
+  private toSysRuleFunctionAbsoluteIndex(pagedIndex: number): number {
+    return pagedIndex;
+  }
+
+  toggleSysRuleMenu(pagedIndex: number, event: MouseEvent): void {
+    if (this.activeSysRuleMenuIndex === pagedIndex) {
+      this.activeSysRuleMenuIndex = -1;
+      this.sysRuleMenuPosition = null;
+    } else {
+      this.activeSysRuleMenuIndex = pagedIndex;
+      const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+      this.sysRuleMenuPosition = { top: rect.bottom, left: rect.right - 120 };
+    }
+    this.sysRuleCdRef.detectChanges();
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClickForSysRuleMenu(event: MouseEvent): void {
+    if (this.activeSysRuleMenuIndex === -1) {
+      return;
+    }
+    const target = event.target as HTMLElement;
+    if (!target.closest('.srf-actions-col')) {
+      this.activeSysRuleMenuIndex = -1;
+      this.sysRuleCdRef.detectChanges();
+    }
+  }
+
+  hasSysRuleFunctionValue(row: SysRuleFunctionRow): boolean {
+    return !!row?.FunctionDictTerm?.OID;
+  }
+
+  isSysRuleFunctionClipboardEmpty(): boolean {
+    return !this.sysRuleFunctionsClipboard;
+  }
+
+  canDeleteSysRuleFunction(): boolean {
+    return (this.sysRuleFunctionsDetails?.functions?.length ?? 0) > 1;
+  }
+
+  insertSysRuleFunction(pagedIndex: number): void {
+    const absoluteIndex = this.toSysRuleFunctionAbsoluteIndex(pagedIndex);
+    const newRow: SysRuleFunctionRow = {
+      Function: '',
+      FunctionDictTerm: {} as DictTerm,
+      FocusOrReportName: '',
+      showReportLookup: false,
+    };
+    this.sysRuleFunctionsDetails.functions.splice(absoluteIndex + 1, 0, newRow);
+    this.activeSysRuleMenuIndex = -1;
+    this.sysRuleCdRef.detectChanges();
+  }
+
+  cutSysRuleFunction(pagedIndex: number): void {
+    const absoluteIndex = this.toSysRuleFunctionAbsoluteIndex(pagedIndex);
+    const row = this.sysRuleFunctionsDetails.functions[absoluteIndex];
+    if (this.hasSysRuleFunctionValue(row)) {
+      this.sysRuleFunctionsClipboard = JSON.parse(JSON.stringify(row));
+      this.deleteSysRuleFunction(pagedIndex);
+    }
+  }
+
+  copySysRuleFunction(pagedIndex: number): void {
+    const absoluteIndex = this.toSysRuleFunctionAbsoluteIndex(pagedIndex);
+    const row = this.sysRuleFunctionsDetails.functions[absoluteIndex];
+    if (this.hasSysRuleFunctionValue(row)) {
+      this.sysRuleFunctionsClipboard = JSON.parse(JSON.stringify(row));
+      this.activeSysRuleMenuIndex = -1;
+      this.sysRuleCdRef.detectChanges();
+    }
+  }
+
+  pasteSysRuleFunction(): void {
+    if (this.sysRuleFunctionsClipboard) {
+      this.sysRuleFunctionsDetails.functions.push(JSON.parse(JSON.stringify(this.sysRuleFunctionsClipboard)));
+      this.activeSysRuleMenuIndex = -1;
+      this.sysRuleCdRef.detectChanges();
+    }
+  }
+
+  deleteSysRuleFunction(pagedIndex: number): void {
+    const absoluteIndex = this.toSysRuleFunctionAbsoluteIndex(pagedIndex);
+    this.sysRuleFunctionsDetails.functions.splice(absoluteIndex, 1);
+    this.activeSysRuleMenuIndex = -1;
+    this.sysRuleCdRef.detectChanges();
   }
 }

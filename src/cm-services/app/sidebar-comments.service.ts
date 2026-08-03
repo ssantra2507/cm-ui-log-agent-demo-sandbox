@@ -4,6 +4,22 @@ import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { CommentsObj, CrossTabObj, DocumentObj } from 'src/cm-model/sidebarComments';
 import { DictTerm, HCMAssignMethByRulesRule, HCMStaffWorkReassignReview } from 'projects/cm-midas-api';
 
+export interface SysRuleFunctionRow {
+  Function: string;
+  FunctionDictTerm: DictTerm;
+  FocusOrReportName: string;
+
+  showReportLookup?: boolean;
+  showReportDictionary?: boolean;
+  ReportDictTerm?: DictTerm;
+}
+
+export interface SysRuleFunctionsSidebarDetails {
+  title: string;
+  functions: SysRuleFunctionRow[];
+  reports?: DictTerm[];
+}
+
 export interface ReassignedReviewsSidebarDetails {
   title: string;
   reviews: HCMStaffWorkReassignReview[];
@@ -14,6 +30,7 @@ export interface AssignmentRulesSidebarDetails {
   rules: HCMAssignMethByRulesRule[];
 }
 
+<<<<<<< HEAD
 /** Details pushed into the right-side "Details for [patient]" drawer for the Reschedule Reviews tab. */
 export interface RescheduleDetailsSidebarDetails {
   title: string;
@@ -34,6 +51,18 @@ export interface RescheduleDetailUpdate {
   rescheduleDate: string;
   reschReason: DictTerm | null;
   comments: string;
+=======
+export interface RescheduleReviewSidebarDetails {
+  title: string;
+  PatientName: string;
+  EncounterNo: string;
+  AssignedTo: string;
+  ReviewDate?: string;
+  ReviewOID?: number;
+  ReviewSubOID?: number;
+  EncounterOID?: number;
+  Option?: string;
+>>>>>>> 799887226cd6549e59e8a0bb92bf125874c300df
 }
 
 /** Selected item from sidebar (crosstab or provider) */
@@ -84,12 +113,18 @@ export class SidebarCommentsService {
 
   assignmentRulesDetails = new BehaviorSubject<AssignmentRulesSidebarDetails | null>(null);
 
+<<<<<<< HEAD
   showRescheduleDetailsSidebar = new BehaviorSubject<boolean>(false);
 
   rescheduleDetails = new BehaviorSubject<RescheduleDetailsSidebarDetails | null>(null);
 
   readonly #rescheduleDetailUpdate = new Subject<RescheduleDetailUpdate>();
   readonly rescheduleDetailUpdate$ = this.#rescheduleDetailUpdate.asObservable();
+=======
+  showRescheduleReviewSidebar = new BehaviorSubject<boolean>(false);
+
+  rescheduleReviewDetails = new BehaviorSubject<RescheduleReviewSidebarDetails | null>(null);
+>>>>>>> 799887226cd6549e59e8a0bb92bf125874c300df
 
   readonly #assignmentRuleAdd = new Subject<void>();
   readonly assignmentRuleAdd$ = this.#assignmentRuleAdd.asObservable();
@@ -125,6 +160,10 @@ export class SidebarCommentsService {
   requestAssignmentRuleUpdate(index: number, rule: HCMAssignMethByRulesRule): void {
     this.#assignmentRuleUpdate.next({ index, rule });
   }
+
+  showSysRuleFunctionsSidebar = new BehaviorSubject<boolean>(false);
+
+  sysRuleFunctionsDetails = new BehaviorSubject<SysRuleFunctionsSidebarDetails | null>(null);
 
   showCrossTabSidebar = new BehaviorSubject<boolean>(false);
 
@@ -217,6 +256,7 @@ export class SidebarCommentsService {
     this.assignmentRulesDetails.next(details);
   }
 
+<<<<<<< HEAD
   getRescheduleDetailsSidebarStatus(): Observable<boolean> {
     return this.showRescheduleDetailsSidebar.asObservable();
   }
@@ -236,6 +276,38 @@ export class SidebarCommentsService {
   /** Push edited reschedule-detail values from the drawer back to the Reschedule Reviews tab. */
   requestRescheduleDetailUpdate(update: RescheduleDetailUpdate): void {
     this.#rescheduleDetailUpdate.next(update);
+=======
+  getSysRuleFunctionsSidebarStatus(): Observable<boolean> {
+    return this.showSysRuleFunctionsSidebar.asObservable();
+  }
+
+  setSysRuleFunctionsSidebarStatus(state: boolean): void {
+    this.showSysRuleFunctionsSidebar.next(state);
+  }
+
+  getSysRuleFunctionsDetails(): Observable<SysRuleFunctionsSidebarDetails | null> {
+    return this.sysRuleFunctionsDetails.asObservable();
+  }
+
+  setSysRuleFunctionsDetails(details: SysRuleFunctionsSidebarDetails | null): void {
+    this.sysRuleFunctionsDetails.next(details);
+  }
+
+  getRescheduleReviewSidebarStatus(): Observable<boolean> {
+    return this.showRescheduleReviewSidebar.asObservable();
+  }
+
+  setRescheduleReviewSidebarStatus(state: boolean): void {
+    this.showRescheduleReviewSidebar.next(state);
+  }
+
+  getRescheduleReviewDetails(): Observable<RescheduleReviewSidebarDetails | null> {
+    return this.rescheduleReviewDetails.asObservable();
+  }
+
+  setRescheduleReviewDetails(details: RescheduleReviewSidebarDetails | null): void {
+    this.rescheduleReviewDetails.next(details);
+>>>>>>> 799887226cd6549e59e8a0bb92bf125874c300df
   }
 
   getCrossTabSidebarStatus(): Observable<boolean> {

@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
-// import { HcmMaintenanceComponent } from './hcm-maintenance/hcm-maintenance.component';
 
 export const hcmCaseManagementSettingsRoutes: Routes = [
   {
@@ -14,8 +13,8 @@ export const hcmCaseManagementSettingsRoutes: Routes = [
   {
     path: 'systemRuleFunctionDefinition/:FunctionCode',
     loadComponent: () =>
-      import('./system-rule-function-definition/system-rule-function-definition.component').then(
-        (m) => m.SystemRuleFunctionDefinitionComponent
+      import('./system-rule-function-definition/system-rule-function-definition-page.component').then(
+        (m) => m.SystemRuleFunctionDefinitionPageComponent
       ),
     canDeactivate: [CanDeactivateGuard],
   },
@@ -41,11 +40,6 @@ export const hcmCaseManagementSettingsRoutes: Routes = [
       import('./data-scan/data-scan.component').then(
         (m) => m.DataScanComponent
       ),
-    canDeactivate: [CanDeactivateGuard],
-  },
-  {
-    path: ':FunctionCode',
-    loadComponent: () => import('./hcm-maintenance/hcm-maintenance.component').then((m) => m.HcmMaintenanceComponent),
     canDeactivate: [CanDeactivateGuard],
   },
   { path: '**', redirectTo: '/home', pathMatch: 'full' },
