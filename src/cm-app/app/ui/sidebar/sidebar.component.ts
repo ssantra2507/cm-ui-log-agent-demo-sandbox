@@ -19,7 +19,7 @@ import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm, DictLookupResults, FunctionListItem, HomePageUpdate, HCMService, HCMReschReview, HCMReschReviewCase, ReminderNoteUserNotes } from 'projects/cm-midas-api';
 import { ReporTrackService } from 'projects/cm-midas-api';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
-import { BehaviorSubject, EMPTY, Subscription, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs';
+import { BehaviorSubject, EMPTY, Observable, Subscription, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs';
 import { MAX_WINDOW_WIDTH_IPAD, Utilities } from 'src/cm-core/classes/utilities';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { RemoteDataentryLookupComponent } from 'src/cm-core/modal/openremotedataentry/openremotedataentry.component';
@@ -44,6 +44,7 @@ import {
   SidebarCommentsService,
   SysRuleFunctionRow,
   SysRuleFunctionsSidebarDetails,
+  RescheduleReviewSidebarDetails,
 } from 'src/cm-services/app/sidebar-comments.service';
 import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -720,7 +721,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
             this.document.body.classList.remove('srf-sidebar-open');
           }
         }),
-        switchMap((status: boolean) => (status ? this.sidebarCommentStatus.getSysRuleFunctionsDetails() : EMPTY)),
+        switchMap((status: boolean) => (status ? this.sidebarCommentStatus.getSysRuleFunctionsDetails() : EMPTY as Observable<SysRuleFunctionsSidebarDetails | null>)),
         tap((details) => {
           this.sysRuleFunctionsDetails = details;
           this.syncSysRuleFunctionLookupState(this.sysRuleFunctionsDetails?.functions);
@@ -865,7 +866,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
             this.rescheduleReviewForm.get('Comments')?.disable({ emitEvent: false });
           }
         }),
-        switchMap((status: boolean) => (status ? this.sidebarCommentStatus.getRescheduleReviewDetails() : EMPTY)),
+        switchMap((status: boolean) => (status ? this.sidebarCommentStatus.getRescheduleReviewDetails() : EMPTY as Observable<RescheduleReviewSidebarDetails | null>)),
         tap((details) => {
           this.rescheduleReviewDetails = details;
           this.rescheduleReviewForm.get('ReviewDate')?.setValue(details?.ReviewDate ?? null);
@@ -1055,7 +1056,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     const moved = this.rulesFormArray.at(from);
     this.rulesFormArray.removeAt(from);
     this.rulesFormArray.insert(targetIndex, moved);
-    controls.forEach((ctrl, i) => {
+    this.rulesFormArray.controls.forEach((ctrl, i) => {
       const group = ctrl as FormGroup;
       const raw = group.getRawValue();
       this.sidebarCommentStatus.requestAssignmentRuleUpdate(i, {
