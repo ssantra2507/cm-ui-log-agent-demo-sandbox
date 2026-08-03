@@ -32,6 +32,11 @@
   padding-bottom: 5rem; /* Space for fixed footer buttons */
 }
 
+// Remove main scrollbar for Assignment Definition tab (table has its own scrollbar)
+:host-context(.assignment-definition-active) .ind-scrollbar {
+  overflow-y: hidden;
+}
+
 .concurrent-review-staff-assignment {
   ::ng-deep .sympl-tabs__header {
     border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);

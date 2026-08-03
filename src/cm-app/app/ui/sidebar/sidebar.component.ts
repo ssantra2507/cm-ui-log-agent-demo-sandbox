@@ -775,6 +775,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.sidebarCommentStatus.setReassignedReviewsSidebarStatus(false);
   }
 
+  triggerReassignFromSidebar(): void {
+    this.sidebarCommentStatus.requestReassignmentProcessingReassign();
+  }
+
   public registerSidebarRescheduleDetails() {
     this.rescheduleForm = this.fb.group({
       ReviewDate: [{ value: '', disabled: true }],

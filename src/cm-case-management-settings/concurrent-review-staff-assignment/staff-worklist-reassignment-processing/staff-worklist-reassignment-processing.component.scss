@@ -9,9 +9,24 @@
 .reviewer-text{
   font-size: 14px;
   font-weight: 700;
+  line-height: normal;
+  margin: 0 !important;
+  padding: 0;
+  vertical-align: middle;
 }
 .table-row{
   padding: 10px 0;
+  background: white;
+  transition: background-color 0.15s;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--alloy-comp-color-table-background-light);
+  }
+
+  &.row-selected {
+    background: var(--alloy-comp-color-table-background-light) !important;
+  }
 }
 :host ::ng-deep .reviewer-table-overflow {
   max-height: 12.5rem;

@@ -41,6 +41,14 @@ export class StaffWorklistReassignmentProcessingComponent
 
   private reassignedReviews: HCMStaffWorkReassignReview[] = [];
 
+  private reassignedReviewerNames = new Set<string>();
+
+  public activeReviewerName: string = '';
+
+  isReviewerReassigned(name: string): boolean {
+    return this.reassignedReviewerNames.has(name);
+  }
+
   private reassignSubSink = new SubSink();
 
   constructor(
@@ -94,8 +102,22 @@ export class StaffWorklistReassignmentProcessingComponent
     this.theForm.get('ReviewerLookup')?.reset(null, { emitEvent: false });
   }
 
-  selectReviewer(): void {
-    this.openReassignedReviewsSidebar();
+  selectReviewer(reviewerName?: string): void {
+    this.activeReviewerName = reviewerName ?? '';
+    const alreadyReassigned = this.reassignedReviewerNames.has(this.activeReviewerName);
+    const review = this.reassignedReviews.find(r => r.Reviewer === this.activeReviewerName);
+    const details = {
+      title: 'Reassignment Processing',
+      reviewerName: this.activeReviewerName,
+      reviews: review ? [review] : [],
+      hasResults: alreadyReassigned,
+    };
+    if (this.reassignedReviewsSidebarEnabled) {
+      this.sidebarCommentsService.setReassignedReviewsDetails(details);
+    } else {
+      this.sidebarCommentsService.setReassignedReviewsDetails(details);
+      this.toggleReassignedReviewsSidebar();
+    }
   }
 
   removeReviewer(index: number): void {
@@ -116,48 +138,70 @@ export class StaffWorklistReassignmentProcessingComponent
     const sub = this.modalService.onHide.subscribe(() => {
       sub.unsubscribe();
       if (modalRef?.content?.value === 'OK') {
+        const reviewerName = this.originalReviewersArray.at(index)?.get('Reviewer')?.value?.Name ||
+                             this.originalReviewersArray.at(index)?.get('Reviewer')?.value?.Description;
+
         this.originalReviewersArray.removeAt(index);
         this.theForm.markAsDirty();
+
+        // Close sidebar if the deleted reviewer is currently selected
+        if (this.activeReviewerName === reviewerName && this.reassignedReviewsSidebarEnabled) {
+          this.sidebarCommentsService.setReassignedReviewsSidebarStatus(false);
+        }
       }
     });
   }
 
   reassign(): void {
     this.theForm.markAllAsTouched();
-    if (this.reassignDisabled || this.theForm.invalid) {
+    if (!this.theForm.get('StartDate')?.value || this.theForm.get('StartDate')?.invalid) {
+      this.toastService.ErrorToast('Invalid Date', 'Please select a valid start date before reassigning.');
+      return;
+    }
+    if (!this.activeReviewerName) {
       return;
     }
 
     const startDate = this.theForm.get('StartDate').value as string;
+    const reviewerCtrl = this.originalReviewersArray.controls.find(c => {
+      const v = c.get('Reviewer')?.value as DictTerm;
+      return (v?.Name || v?.Code) === this.activeReviewerName;
+    });
+    if (!reviewerCtrl) return;
+
+    const reviewer = reviewerCtrl.get('Reviewer')?.value as DictTerm;
     const request: HCMStaffWorkReassign = {
       StartDate: startDate,
-      Reviewers: this.originalReviewersArray.controls
-        .map((c) => c.get('Reviewer').value as DictTerm)
-        .filter((r): r is DictTerm => !!r)
-        .map((Reviewer) => ({ Reviewer })),
+      Reviewers: [{ Reviewer: reviewer }],
     };
 
     this.hcmApiService.hCMStaffWorkReassignSet(request).subscribe({
       next: (response: HCMStaffWorkReassignResults) => {
-        const merged = [...this.reassignedReviews, ...(response?.Reviews ?? [])];
-        const seen = new Map<string, HCMStaffWorkReassignReview>();
-        for (const review of merged) {
-          if (review.Reviewer != null) {
-                    seen.set(review.Reviewer, review);
-                  }
-        }
-        this.reassignedReviews = Array.from(seen.values());
-        this.originalReviewersArray.clear();
-        this.theForm.get('StartDate')?.reset();
+        const newReviews = response?.Reviews ?? [];
+        newReviews.forEach(r => {
+          if (r.Reviewer != null) {
+            this.reassignedReviewerNames.add(r.Reviewer);
+            const idx = this.reassignedReviews.findIndex(x => x.Reviewer === r.Reviewer);
+            if (idx >= 0) {
+              this.reassignedReviews[idx] = r;
+            } else {
+              this.reassignedReviews.push(r);
+            }
+          }
+        });
+        this.reassignedReviewerNames.add(this.activeReviewerName);
+        const review = this.reassignedReviews.find(r => r.Reviewer === this.activeReviewerName);
+
+        // Keep reviewer in list (don't remove)
         this.theForm.markAsPristine();
-        if (!this.reassignedReviewsSidebarEnabled) {
-          this.toggleReassignedReviewsSidebar();
-        } else {
-          this.sidebarCommentsService.setReassignedReviewsDetails({
-            title: 'Reassigned Reviews',
-            reviews: this.reassignedReviews,
-          });
-        }
+
+        // Update sidebar to show results
+        this.sidebarCommentsService.setReassignedReviewsDetails({
+          title: 'Reassignment Processing',
+          reviewerName: this.activeReviewerName,
+          reviews: review ? [review] : [],
+          hasResults: true,
+        });
       },
       error: (err) => this.toastService.ErrorToast('Unable to reassign', err?.message ?? 'An error occurred'),
     });
@@ -199,24 +243,20 @@ export class StaffWorklistReassignmentProcessingComponent
           this.reassignedReviewsSidebarEnabled = status;
           if (status) {
             this.sidebarCommentsService.setReassignedReviewsDetails({
-              title: 'Reassigned Reviews',
+              title: 'Reassignment Processing',
+              reviewerName: this.activeReviewerName,
               reviews: this.reassignedReviews,
+              hasResults: this.reassignedReviewerNames.has(this.activeReviewerName),
             });
           }
         })
       )
       .subscribe();
-  }
 
-  private openReassignedReviewsSidebar(): void {
-    if (this.reassignedReviewsSidebarEnabled) {
-      this.sidebarCommentsService.setReassignedReviewsDetails({
-        title: 'Reassigned Reviews',
-        reviews: this.reassignedReviews,
-      });
-      return;
-    }
-    this.toggleReassignedReviewsSidebar();
+    // Subscribe to reassign requests from sidebar
+    this.reassignSubSink.sink = this.sidebarCommentsService.reassignmentProcessingReassign$.subscribe(() => {
+      this.reassign();
+    });
   }
 
   private addReviewer(item: DictTerm): void {
@@ -227,5 +267,10 @@ export class StaffWorklistReassignmentProcessingComponent
       return;
     }
     this.originalReviewersArray.push(this.fb.group({ Reviewer: [item] }));
+
+    // Close sidebar if it's open
+    if (this.reassignedReviewsSidebarEnabled) {
+      this.sidebarCommentsService.setReassignedReviewsSidebarStatus(false);
+    }
   }
 }

@@ -8,19 +8,28 @@
 .facility-table-container {
   border: 1px solid var(--alloy-comp-color-table-border-default);
   border-radius: 4px;
-  overflow: visible; /* No inner scroll - table expands naturally */
-  max-height: none; /* Remove any height constraints */
+  max-height: calc(10 * 45px + 45px); // 10 rows (~45px each) + header height
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: block;
 }
 
 // Override any parent table overflow styles
 .facility-table-container table {
   display: table;
   width: 100%;
+  table-layout: fixed;
+}
+
+.facility-table-container thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--alloy-comp-color-table-background-subtle);
 }
 
 .facility-table-container tbody {
-  overflow: visible;
-  max-height: none;
+  display: table-row-group;
 }
 
 // ── Table headers ──
