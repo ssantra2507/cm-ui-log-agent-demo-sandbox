@@ -1279,6 +1279,14 @@ export class CareManagementFunctions {
       DisplayName: 'Concurrent Review Staff Assignment',
       FunctionCode: MidasFunctions.URSD,
       ClickAction: 'openDefaultRouteFunction',
+      // Keep menu item visible if user has access to ANY of the 5 sub-modules (tabs).
+      // Only hidden when access to all five is absent.
+      accessFunctionCodes: [
+        MidasFunctions.URS,
+        MidasFunctions.URP,
+        MidasFunctions.URSR,
+        MidasFunctions.URPR,
+      ],
     },
     {
       DisplayName: 'Comments Template Definition',

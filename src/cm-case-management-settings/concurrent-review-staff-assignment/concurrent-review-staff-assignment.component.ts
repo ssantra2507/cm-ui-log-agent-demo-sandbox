@@ -7,6 +7,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { OpenitemsService } from 'src/cm-services/public-api';
 import { PillEntity } from 'src/cm-model/core';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
@@ -45,6 +46,15 @@ export class ConcurrentReviewStaffAssignmentComponent
   title: string = 'Concurrent Review Staff Assignment';
   functionCode: MidasFunctions;
 
+  /** Per-tab security access. A tab is only rendered/selectable when its code is granted. */
+  public tabAccess = {
+    pendingReviews: false,
+    rescheduleReviews: false,
+    workAssignment: false,
+    reassignmentProcessing: false,
+    assignmentDefinition: false,
+  };
+
   constructor(
     openItemsService: OpenitemsService,
     modalService: BsModalService,
@@ -53,14 +63,41 @@ export class ConcurrentReviewStaffAssignmentComponent
     sessionStorage: SessionStorageService,
     private route: ActivatedRoute,
     private patientService: PatientService,
-    private sidebarCommentsService: SidebarCommentsService
+    private sidebarCommentsService: SidebarCommentsService,
+    private authenticationService: AuthenticationService
   ) {
     super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
+  }
+
+  private hasAccess(code: MidasFunctions): boolean {
+    return this.authenticationService.hasFunctionOrWorklistFunctionSecurity(code, true, false, false, false);
+  }
+
+  private setTabAccess(): void {
+    this.tabAccess.pendingReviews = this.hasAccess('URP' as MidasFunctions);
+    this.tabAccess.rescheduleReviews = this.hasAccess('URPR' as MidasFunctions);
+    this.tabAccess.workAssignment = this.hasAccess('URS' as MidasFunctions);
+    this.tabAccess.reassignmentProcessing = this.hasAccess('URSR' as MidasFunctions);
+    this.tabAccess.assignmentDefinition = this.hasAccess('URSD' as MidasFunctions);
+
+    // Pick the first accessible tab as the default active tab
+    if (this.tabAccess.pendingReviews) {
+      this.activeTab = 'Pending Reviews';
+    } else if (this.tabAccess.rescheduleReviews) {
+      this.activeTab = 'Reschedule Reviews';
+    } else if (this.tabAccess.workAssignment) {
+      this.activeTab = 'Work Assignment';
+    } else if (this.tabAccess.reassignmentProcessing) {
+      this.activeTab = 'Reassignment Processing';
+    } else if (this.tabAccess.assignmentDefinition) {
+      this.activeTab = 'Assignment Definition';
+    }
   }
 
   ngOnInit(): void {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
 
+    this.setTabAccess();
 
     const moduleFunction = CMFunctionsTree.ConcurrentReviewStaffAssignment;
     const pillKey = moduleFunction.GetPillKey(this.functionCode, 0);
@@ -70,7 +107,7 @@ export class ConcurrentReviewStaffAssignmentComponent
 
     const foundPill = this.getOrInitializePill({
       Name: this.title,
-      Description: this.title,
+      Description: this.activeTab,
       Route: routeParams.join('/'),
       componentKey: pillKey,
     });
@@ -92,10 +129,16 @@ export class ConcurrentReviewStaffAssignmentComponent
   @ViewChild(StaffWorklistPendingReviewsComponent)
   pendingReviews: StaffWorklistPendingReviewsComponent;
 
+  @ViewChild(StaffWorklistRescheduleReviewsComponent)
+  rescheduleReviews: StaffWorklistRescheduleReviewsComponent;
+
   /** saveDisabled - disables Save / Save & close until the active tab has unsaved changes */
   get saveDisabled(): boolean {
     if (this.activeTab === 'Pending Reviews') {
       return !this.pendingReviews?.isDirty;
+    }
+    if (this.activeTab === 'Staff Worklist Reschedule Reviews') {
+      return this.rescheduleReviews?.saveDisabled() ?? true;
     }
     return false;
   }
@@ -107,6 +150,12 @@ export class ConcurrentReviewStaffAssignmentComponent
       this.subSink.sink = this.pendingReviews?.save().subscribe({
         next: () => {
           this.pendingReviews.isDirty = false;
+        },
+      });
+    } else if (this.activeTab === 'Staff Worklist Reschedule Reviews') {
+      this.subSink.sink = this.rescheduleReviews?.save().subscribe({
+        next: () => {
+          this.rescheduleReviews.isDirty = false;
         },
       });
     }
@@ -123,6 +172,12 @@ export class ConcurrentReviewStaffAssignmentComponent
       });
       return;
     }
+    if (this.activeTab === 'Staff Worklist Reschedule Reviews') {
+      this.subSink.sink = this.rescheduleReviews?.save().subscribe({
+        next: () => this.cancelForm(),
+      });
+      return;
+    }
     this.cancelForm();
   }
 
@@ -135,6 +190,7 @@ export class ConcurrentReviewStaffAssignmentComponent
   cancelForm(): void {
     this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
     this.sidebarCommentsService.setReassignedReviewsSidebarStatus(false);
+    this.sidebarCommentsService.setRescheduleDetailsSidebarStatus(false);
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
@@ -163,7 +219,11 @@ export class ConcurrentReviewStaffAssignmentComponent
       if (tabName !== 'Assignment Definition') {
         this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
       }
+      if (tabName !== 'Staff Worklist Reschedule Reviews') {
+        this.sidebarCommentsService.setRescheduleDetailsSidebarStatus(false);
+      }
       this.activeTab = tabName;
+      this.updateMyFooter({ description: tabName });
     }
   }
 }
