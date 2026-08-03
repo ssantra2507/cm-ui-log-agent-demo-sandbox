@@ -73,6 +73,10 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     return this.facilitiesFormArray.controls;
   }
 
+  hasNewFacilities(): boolean {
+    return this.facilitiesFormArray.controls.some(c => c.get('isNew')?.value === true);
+  }
+
   get selectedFacility(): DictTerm | null {
     if (this.selectedFacilityIndex == null) return null;
     const item = this.facilitiesFormArray.controls[this.selectedFacilityIndex];
