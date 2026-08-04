@@ -24,7 +24,13 @@ import { AccessLogAction, EmergencyRoomExtendedScreenTuple, UserFormForm } from 
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import {
+  MessageComponent,
+  MessageIcon,
+  MessageButtonType,
+  MessageAction,
+} from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
@@ -400,6 +406,14 @@ export class EmergencyRoomComponent
       return;
     }
 
+    // Check if START TIME is missing and prompt user
+    const startTime = this.theForm.get('GeneralTab.StartTime')?.value;
+    if (!startTime || startTime.trim() === '') {
+      this.saveClicked = false;
+      this.showStartTimeMissingModal(saveAndClose);
+      return;
+    }
+
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
 
     if (this.theForm.valid && (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) && !this.isLoading) {
@@ -427,6 +441,40 @@ export class EmergencyRoomComponent
     const start = moment(startTime, ['h:mm A', 'HH:mm']);
     const end = moment(endTime, ['h:mm A', 'HH:mm']);
     return start.isValid() && end.isValid() && start.isAfter(end);
+  }
+
+  /** Shows modal when START TIME is missing, asking user to confirm save. */
+  private showStartTimeMissingModal(saveAndClose: boolean): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: '',
+        message: 'Start Time is missing. Would you like to save as entered?',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+    const modalRef = this.modalService.show(MessageComponent, modalOptions);
+    const modalSub = modalRef.onHide.subscribe(async () => {
+      modalSub.unsubscribe();
+      if (modalRef?.content?.value === 'Yes') {
+        this.saveClicked = true;
+        const userFieldRulesPassed = await this.child?.processOnSaveRules();
+        if (this.theForm.valid && (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) && !this.isLoading) {
+          this.buildDataFromForm();
+          if (this.child) {
+            this.extScreenData = this.child.userFieldsData();
+          }
+          this.saveData(saveAndClose);
+        } else {
+          this.processInvalidSave(EmergencyRoomTabs);
+          this.saveClicked = false;
+        }
+      }
+    });
   }
 
   private saveData(saveAndClose: boolean): void {

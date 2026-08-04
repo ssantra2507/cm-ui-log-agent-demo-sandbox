@@ -32,7 +32,13 @@ import {
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
+import {
+  MessageComponent,
+  MessageIcon,
+  MessageButtonType,
+  MessageAction,
+} from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { ObservationStorageEntity, ObservationTabs, GetObservationTabReference } from 'src/cm-model/observation';
@@ -382,6 +388,15 @@ export class ObservationComponent
     this.beforeSave();
     this.updateModelFromForm();
     this.theForm.markAllAsTouched();
+
+    // Check if START TIME is missing and prompt user
+    const startTime = this.theForm.get('StartTime')?.value;
+    if (!startTime || startTime.trim() === '') {
+      this.isSaving = false;
+      this.showStartTimeMissingModal(saveAndClose);
+      return;
+    }
+
     const userFieldRulesPassed = await this.isUserFieldsValid();
 
     if (this.theForm.valid && userFieldRulesPassed && !this.isLoading) {
@@ -599,5 +614,48 @@ export class ObservationComponent
   /** Loads Help Documentation */
   public loadHelpDocument() {
     this.helpService.loadHelpDocument('Encounter_Encounter');
+  }
+
+  /** Shows modal when START TIME is missing, asking user to confirm save. */
+  private showStartTimeMissingModal(saveAndClose: boolean): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: '',
+        message: 'Start Time is missing. Would you like to save as entered?',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+    const modalRef = this.modalService.show(MessageComponent, modalOptions);
+    const modalSub = modalRef.onHide.subscribe(async () => {
+      modalSub.unsubscribe();
+      if (modalRef?.content?.value === 'Yes') {
+        this.isSaving = true;
+        const userFieldRulesPassed = await this.isUserFieldsValid();
+        if (this.theForm.valid && userFieldRulesPassed && !this.isLoading) {
+          if (!this.theData?.PatientOID && this.patientOID) {
+            this.theData.PatientOID = this.patientOID;
+          }
+          if (!this.theData?.EncounterOID && this.encounterOID) {
+            this.theData.EncounterOID = this.encounterOID;
+          }
+          this.theData.Comments = this.prepCommentForSave(this.theData.Comments || '');
+          if (this.theData.OID === 0 || this.theData?.OID === undefined) {
+            this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+          } else {
+            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+          }
+          this.saveData();
+        } else {
+          this.processInvalidSave(ObservationTabs);
+          this.documentGenerateSelected = null;
+          this.isSaving = false;
+        }
+      }
+    });
   }
 }

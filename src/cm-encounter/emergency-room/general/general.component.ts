@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   EventEmitter,
@@ -21,8 +20,6 @@ import { EmergencyRoom } from 'src/cm-model/emergency-room';
 @Component({
   selector: 'cm-emergency-room-general',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  // No `encapsulation` key => ViewEncapsulation.Emulated (default).
   encapsulation: ViewEncapsulation.Emulated,
   templateUrl: './general.component.html',
   styleUrls: ['./general.component.scss'],

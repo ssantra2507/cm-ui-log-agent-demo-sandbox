@@ -37,13 +37,16 @@
             formControlName="EndDate"
             (changed)="onEndDateChange()"
             [readonly]="isInquiry"
-            [cmclass]="isInvalid('EndDate') ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="isInvalid('EndDate') || theForm.errors?.['endBeforeStart'] ? 'form-icon-field-invalid' : 'form-icon-field'"
             [currentDateError]="validationError(theForm.get('EndDate'), 'End Date')"
           ></cm-date>
         </div>
         <div class="validation-row cm-validation-date">
           @if (isInvalid('EndDate')) {
           <span class="text-invalid">{{ validationError(theForm.get('EndDate'), 'End Date') }}</span>
+          }
+          @if (theForm.errors?.['endBeforeStart'] && theForm.touched) {
+          <span class="text-invalid">End date/time cannot be before start date/time.</span>
           }
         </div>
       </div>
