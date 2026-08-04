@@ -347,4 +347,17 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
     this.casesLoaded = true;
     this.markDirty();
   }
+
+  /** hasPendingCases - returns true if there are active (non-removed) pending cases */
+  hasPendingCases(): boolean {
+    return this.pendingCount > 0;
+  }
+
+  /** allReviewersAssigned - returns true if all visible cases have a reviewer assigned */
+  allReviewersAssigned(): boolean {
+    if (this.visibleCases.length === 0) {
+      return false;
+    }
+    return this.visibleCases.every(c => c.Reviewer && c.Reviewer.trim() !== '');
+  }
 }
