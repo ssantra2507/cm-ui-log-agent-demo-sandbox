@@ -98,6 +98,11 @@ export const routes: Routes = [
     loadChildren: () => import('src/cm-risk-mgmt/cm-risk-mgmt.module').then((m) => m.CmRiskMgmtModule),
     canActivate: [AuthenticationGuard],
   },
+  {
+    path: 'infection-control',
+    loadChildren: () => import('src/cm-infection-control/cm-infection-control.module').then((m) => m.CmInfectionControlModule),
+    canActivate: [AuthenticationGuard],
+  },
 
   {
     path: 'registration',

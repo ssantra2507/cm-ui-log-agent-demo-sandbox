@@ -1,0 +1,200 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+<div class="position-relative">
+  <div class="d-flex flex-column fill-available">
+    <div class="flex-grow-1 d-flex flex-column">
+      <!-- top button bar -->
+      <div class="container-fluid height-auto">
+        <div class="row">
+          <div class="col-md-12">
+            <div class="button-section float-end ipad-button-section d-flex flex-wrap ms-5 me-5">
+              @if (showDetailView && canCreateInfection && !isInquiryMode) {
+                <sympl-tertiary-button
+                  icon="si-plus"
+                  text="Create infection episode"
+                  class="mirror-sympl-tools-menu"
+                  (click)="createInfectionEpisode()">
+                </sympl-tertiary-button>
+              }
+              @if (showDetailView && !isInquiryMode) {
+                <cm-app-generate-documents
+                  [Inquiry]="isInquiryMode"
+                  (isFormValid)="validateForm($event)"
+                  [moduleInfo]="moduleInfo"
+                  [GenerateDocument]="!isInquiryMode">
+                </cm-app-generate-documents>
+              }
+              @if (showDetailView) {
+                <sympl-tertiary-button
+                  icon="si-folder-open"
+                  [text]="'Document list (' + documentLength + ')'"
+                  class="mirror-sympl-tools-menu"
+                  (click)="documentListToast()">
+                </sympl-tertiary-button>
+                <sympl-tertiary-button
+                  icon="si-message-square"
+                  text="Comments"
+                  class="mirror-sympl-tools-menu"
+                  (click)="toggleCommentSidebar()">
+                </sympl-tertiary-button>
+                <sympl-tertiary-button
+                  icon="si-help-circle"
+                  text="Help"
+                  class="mirror-sympl-tools-menu"
+                  (click)="loadHelpDocument()">
+                </sympl-tertiary-button>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- main form area -->
+      <div class="container-fluid no-padding fill-available alloybody ipad-container-padding">
+        <div class="row h-100">
+          <div class="col d-sm-none d-xs-none d-md-flex"></div>
+          <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
+            @if (showDetailView) {
+              <div class="header-info">
+                <div class="page-title form-header">Microbiology</div>
+              </div>
+            }
+
+            <!-- Detail View -->
+            @if (showDetailView) {
+              <tabset type="pills" justified="true" #formTabs>
+                <tab
+                  heading="General"
+                  (selectTab)="onTabSelect($event)"
+                  [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'">
+                  <div class="container-fluid over-flow-x-auto"
+                    [ngClass]="{
+                      'form-section-nonmodal': !patientService.expanded,
+                      'form-section-nonmodal-expanded': patientService.expanded
+                    }">
+                    <cm-micro-general-tab
+                      [theForm]="microResultForm.get('GeneralTab')"
+                      [theModel]="selectedResult"
+                      [isInquiry]="isInquiryMode"
+                      [isInterfaced]="isInterfaced"
+                      [submittedInvalid]="submittedInvalid">
+                    </cm-micro-general-tab>
+                  </div>
+                </tab>
+
+                <tab
+                  heading="Organisms / Antibiotics"
+                  (selectTab)="onTabSelect($event)"
+                  [customClass]="isTabValid('Organisms / Antibiotics') ? 'midastab' : 'midastab-invalid'">
+                  <div class="container-fluid over-flow-x-auto"
+                    [ngClass]="{
+                      'form-section-nonmodal': !patientService.expanded,
+                      'form-section-nonmodal-expanded': patientService.expanded
+                    }">
+                    <cm-micro-organisms-tab
+                      [theForm]="microResultForm.get('OrganismsTab')"
+                      [theModel]="selectedResult"
+                      [isInquiry]="isInquiryMode"
+                      [isInterfaced]="isInterfaced"
+                      (dataChanged)="isDirty = true">
+                    </cm-micro-organisms-tab>
+                  </div>
+                </tab>
+
+                @if (showInterfaceTab) {
+                  <tab
+                    heading="Interface Transaction"
+                    (selectTab)="onTabSelect($event)"
+                    [customClass]="'midastab'">
+                    <div class="container-fluid over-flow-x-auto"
+                      [ngClass]="{
+                        'form-section-nonmodal': !patientService.expanded,
+                        'form-section-nonmodal-expanded': patientService.expanded
+                      }">
+                      <cm-micro-interface-tab
+                        [theModel]="selectedResult">
+                      </cm-micro-interface-tab>
+                    </div>
+                  </tab>
+                }
+
+                @if (showResponsesTab) {
+                  <tab
+                    heading="Responses"
+                    (selectTab)="onTabSelect($event)"
+                    [customClass]="'midastab'">
+                    <div class="container-fluid over-flow-x-auto"
+                      [ngClass]="{
+                        'form-section-nonmodal': !patientService.expanded,
+                        'form-section-nonmodal-expanded': patientService.expanded
+                      }">
+                      <cm-micro-responses-tab
+                        [theModel]="selectedResult">
+                      </cm-micro-responses-tab>
+                    </div>
+                  </tab>
+                }
+
+
+                <tab
+                  heading="User Fields"
+                  (selectTab)="onTabSelect($event)"
+                  [customClass]="'midastab'">
+                  <div class="container-fluid over-flow-x-auto"
+                    [ngClass]="{
+                      'form-section-nonmodal': !patientService.expanded,
+                      'form-section-nonmodal-expanded': patientService.expanded
+                    }">
+                    @if (loadedUserFields) {
+                      <cm-tab-user-fields
+                        [deferRenderUntilSelected]="true">
+                      </cm-tab-user-fields>
+                    }
+                  </div>
+                </tab>
+              </tabset>
+            }
+          </div>
+          <div class="col d-sm-none d-xs-none d-md-flex"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- bottom bar (save) -->
+@if (showDetailView) {
+  <div class="container-fluid bottom-buttons lower-button-bar global-actions">
+    <div class="col-md-12 lower-btn-row row form-lower-button-row">
+      <div class="button-section float-end lower-btn-section padding-right">
+        <sympl-primary-button
+          type="button"
+          text="Save & close"
+          class="text-nowrap button-pad float-end"
+          (click)="saveAndClose()"
+          [hidden]="isInquiryMode">
+        </sympl-primary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Save"
+          class="text-nowrap button-pad float-end"
+          (click)="saveResult()"
+          [hidden]="isInquiryMode">
+        </sympl-secondary-button>
+        <sympl-tertiary-button
+          type="button"
+          text="Cancel"
+          (click)="cancelResult()"
+          class="text-nowrap button-pad float-end"
+          [hidden]="isInquiryMode">
+        </sympl-tertiary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Close"
+          (click)="cancelResult()"
+          class="text-nowrap button-pad float-end"
+          [hidden]="!isInquiryMode">
+        </sympl-secondary-button>
+      </div>
+    </div>
+  </div>
+}

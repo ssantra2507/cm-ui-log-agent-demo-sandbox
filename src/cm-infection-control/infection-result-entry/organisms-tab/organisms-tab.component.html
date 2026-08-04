@@ -1,0 +1,102 @@
+<div class="tab-content-area">
+  <!-- Organisms grid (master) -->
+  <div class="organisms-section mb-3">
+    <div class="section-header">
+      <h6 class="section-heading">Organism</h6>
+      @if (isEditable) {
+        <button type="button" class="btn btn-outline-primary btn-sm add-btn" (click)="addOrganism()">
+          <i class="fa fa-plus"></i> Add Organism
+        </button>
+      }
+    </div>
+    <p-table
+      [value]="organisms"
+      selectionMode="single"
+      [(selection)]="selectedOrganism"
+      (onRowSelect)="selectOrganism($event.data)"
+      [scrollable]="true"
+      scrollHeight="180px"
+      styleClass="p-datatable-sm p-datatable-striped">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>Organism</th>
+          <th>Method</th>
+          @if (isEditable) {
+            <th class="actions-col">Actions</th>
+          }
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+        <tr [pSelectableRow]="row">
+          <td>{{ row.Organism?.Name }}</td>
+          <td>{{ row.Method?.Name }}</td>
+          @if (isEditable) {
+            <td class="actions-col">
+              <button type="button" class="btn btn-link btn-sm p-0" title="Delete" (click)="deleteOrganism(rowIndex, $event)">
+                <i class="fa fa-trash text-danger"></i>
+              </button>
+            </td>
+          }
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td [attr.colspan]="isEditable ? 3 : 2" class="text-center text-muted">No organisms have been added.</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <!-- Susceptibilities / Lab Antimicrobial grid (detail) -->
+  <div class="susceptibilities-section">
+    <div class="section-header">
+      <h6 class="section-heading">Lab Antimicrobial</h6>
+      @if (isEditable && selectedOrganism) {
+        <button type="button" class="btn btn-outline-primary btn-sm add-btn" (click)="addAntimicrobial()">
+          <i class="fa fa-plus"></i> Add Antimicrobial
+        </button>
+      }
+    </div>
+    <p-table
+      [value]="susceptibilities"
+      [scrollable]="true"
+      scrollHeight="180px"
+      styleClass="p-datatable-sm p-datatable-striped">
+      <ng-template pTemplate="header">
+        <tr>
+          <th>Lab Antimicrobial</th>
+          <th>Result</th>
+          <th>Sensitivity</th>
+          @if (isEditable) {
+            <th class="actions-col">Actions</th>
+          }
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+        <tr>
+          <td>{{ row.LabAntimicrobial?.Name }}</td>
+          <td>{{ row.ResultValue }}</td>
+          <td>{{ row.Resistance?.Name }}</td>
+          @if (isEditable) {
+            <td class="actions-col">
+              <button type="button" class="btn btn-link btn-sm p-0" title="Delete" (click)="deleteAntimicrobial(rowIndex)">
+                <i class="fa fa-trash text-danger"></i>
+              </button>
+            </td>
+          }
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td [attr.colspan]="isEditable ? 4 : 3" class="text-center text-muted">
+            @if (selectedOrganism) {
+              No antimicrobials have been added.
+            } @else {
+              Select an organism to view antimicrobials.
+            }
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</div>

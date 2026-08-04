@@ -1,0 +1,27 @@
+.form-area {
+  padding: 1rem;
+}
+
+.header-info {
+  margin-bottom: 1rem;
+}
+
+.form-header {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.footer-actions {
+  border-top: 1px solid var(--alloy-border-subtle, #e0e0e0);
+  margin-top: 1rem;
+}
+
+.form-section-nonmodal {
+  min-height: calc(100vh - 320px);
+  overflow-y: auto;
+}
+
+.form-section-nonmodal-expanded {
+  min-height: calc(100vh - 400px);
+  overflow-y: auto;
+}

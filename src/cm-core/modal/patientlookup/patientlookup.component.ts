@@ -2368,6 +2368,14 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.inquiryResponse = undefined;
       this.hasSecurityForEncounter = true;
       this.coreService.focusFunctionCode.next(this.cmFunction.FunctionCode);
+
+      // Infection Control (MICE/MICI) - skip episode lookup, navigate directly to module
+      // The module handles its own selection grid internally
+      if ([MidasFunctions.MICE, MidasFunctions.MICI].includes(this.cmFunction.FunctionCode as MidasFunctions)) {
+        this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
+        return;
+      }
+
       this.subSink.sink = this.coreService
           .getEpisodes(
             this.cmFunction.FunctionCode,

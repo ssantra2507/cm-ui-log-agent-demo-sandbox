@@ -1,0 +1,40 @@
+<div class="modal-header">
+  <h5 class="modal-title">Select Attached Infection Episode - {{ patientInfo }}</h5>
+</div>
+<div class="modal-body">
+  <p-table
+    [value]="rows()"
+    selectionMode="single"
+    [(selection)]="selectedRow"
+    (onRowDblClick)="onRowDblClick($event.data)"
+    [scrollable]="true"
+    scrollHeight="250px"
+    styleClass="p-datatable-sm"
+  >
+    <ng-template pTemplate="header">
+      <tr>
+        <th>Date</th>
+        <th>Infection</th>
+        <th>Infection Type</th>
+        <th>Flag</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-row>
+      <tr [pSelectableRow]="row">
+        <td>{{ row.Date }}</td>
+        <td>{{ row.Infection }}</td>
+        <td>{{ row.InfectionType }}</td>
+        <td>{{ row.Flag }}</td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="4">No attached episodes found.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+<div class="modal-footer">
+  <button class="btn btn-primary" (click)="ok()" [disabled]="!selectedRow()">OK</button>
+  <button class="btn btn-default" (click)="cancel()">Cancel</button>
+</div>

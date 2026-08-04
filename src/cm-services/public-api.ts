@@ -18,3 +18,4 @@ export * from './encounter/encounter.service';
 export * from './worklist/worklist.service';
 export * from './registration/registration.service';
 export * from './qm/qm.service';
+export * from './infection-control/infection-control.service';

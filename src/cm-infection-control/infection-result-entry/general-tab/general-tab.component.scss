@@ -1,0 +1,17 @@
+.tab-content-area {
+  padding: 1rem;
+}
+
+.form-section {
+  padding: 0.5rem 0;
+}
+
+label {
+  font-weight: 500;
+  line-height: 2.25rem;
+}
+
+label.required::after {
+  content: ' *';
+  color: var(--alloy-danger, #dc3545);
+}
