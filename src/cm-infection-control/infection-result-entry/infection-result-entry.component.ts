@@ -17,6 +17,7 @@ import {
   MicrobiologyResults,
   MicrobiologyResultsExtendedScreenTuple,
   MicroResultsList,
+  UserFormForm,
 } from 'projects/cm-midas-api';
 import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -67,6 +68,7 @@ export class InfectionResultEntryComponent
   canViewAttached = false;
   MicrobiologyTabs = MicrobiologyTabs;
   loadedUserFields = false;
+  extScreenData: UserFormForm = null;
   microResultForm: UntypedFormGroup;
   moduleInfo: ModuleInfo;
 
@@ -162,7 +164,7 @@ export class InfectionResultEntryComponent
   protected getDataToStore(): MicrobiologyStorageEntity | string {
     return {
       theData: this.selectedResult,
-      extScreenData: null,
+      extScreenData: this.extScreenData,
       patient: this.patient,
     } as MicrobiologyStorageEntity;
   }
@@ -175,6 +177,11 @@ export class InfectionResultEntryComponent
     this.patientService?.setPatient(this.patient);
     this.selectedResult = storedData.theData;
     this.theData = this.selectedResult;
+
+    if (storedData.extScreenData) {
+      this.extScreenData = storedData.extScreenData;
+      this.loadedUserFields = true;
+    }
 
     if (this.selectedResult) {
       this.isInterfaced = !!this.selectedResult.InterfaceTransaction;
@@ -421,6 +428,7 @@ export class InfectionResultEntryComponent
     this.registerForSidebarComments();
 
     if (response?.ExtScreenData) {
+      this.extScreenData = response.ExtScreenData;
       this.loadedUserFields = true;
     }
   }
@@ -517,6 +525,12 @@ export class InfectionResultEntryComponent
       return;
     }
 
+    // Validate user fields form
+    if (this.child && (!this.child.canSave || this.child.theForm?.invalid)) {
+      this.submittedInvalid = true;
+      return;
+    }
+
     this.isLoading = true;
     const formData = this.buildSavePayload();
 
@@ -537,6 +551,12 @@ export class InfectionResultEntryComponent
 
   saveAndClose(): void {
     if (this.microResultForm.invalid) {
+      this.submittedInvalid = true;
+      return;
+    }
+
+    // Validate user fields form
+    if (this.child && (!this.child.canSave || this.child.theForm?.invalid)) {
       this.submittedInvalid = true;
       return;
     }
@@ -585,7 +605,13 @@ export class InfectionResultEntryComponent
       Comments: comments.Comments,
     };
 
-    return { Data: data };
+    // Collect user fields data from the child component
+    let extScreen: UserFormForm = null;
+    if (this.child) {
+      extScreen = this.child.userFieldsData();
+    }
+
+    return { Data: data, ExtScreenData: extScreen };
   }
 
   viewAttachedEpisodes(): void {
@@ -628,8 +654,9 @@ export class InfectionResultEntryComponent
 
   onTabSelect(event: any): void {
     super.onTabSelect(event);
-    if (event?.heading === 'User Fields' && !this.loadedUserFields) {
+    if (event?.heading === 'User Fields' && !this.loadedUserFields && this.extScreenData) {
       this.loadedUserFields = true;
+      this.cd.detectChanges();
     }
   }
 

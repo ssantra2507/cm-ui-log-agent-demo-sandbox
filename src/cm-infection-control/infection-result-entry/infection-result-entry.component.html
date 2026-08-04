@@ -147,7 +147,10 @@
                     }">
                     @if (loadedUserFields) {
                       <cm-tab-user-fields
-                        [deferRenderUntilSelected]="true">
+                        [formRawData]="extScreenData"
+                        [isInquiry]="isInquiryMode"
+                        [deferRenderUntilSelected]="true"
+                        [tabIsSelected]="activeTabHeading === 'User Fields'">
                       </cm-tab-user-fields>
                     }
                   </div>
