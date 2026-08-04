@@ -8,7 +8,7 @@ import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-repo
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { SmarTrackCompileProfileType } from 'projects/cm-midas-api';
+import { IndicatorProfileService, SmarTrackCompileProfileType } from 'projects/cm-midas-api';
 
 const mockReport = (overrides: Partial<ReportItem> = {}): ReportItem => ({
   oid: 'report-oid-1',
@@ -40,6 +40,7 @@ describe('ReportQuickMenuComponent', () => {
   let component: ReportQuickMenuComponent;
   let fixture: ComponentFixture<ReportQuickMenuComponent>;
   let mockScheduledReportService: jasmine.SpyObj<ScheduledReportService>;
+  let mockIndicatorProfileService: jasmine.SpyObj<IndicatorProfileService>;
   let mockRouter: jasmine.SpyObj<Router>;
   let mockOpenItemsService: jasmine.SpyObj<OpenitemsService>;
   let mockDashboardService: jasmine.SpyObj<DashboardService>;
@@ -50,6 +51,10 @@ describe('ReportQuickMenuComponent', () => {
       'getSchedIndicatorGraph',
       'getSchedIndicatorProfile',
     ]);
+    mockIndicatorProfileService = jasmine.createSpyObj('IndicatorProfileService', [
+      'smarTrackCompileProfileXTabsGet',
+    ]);
+    mockIndicatorProfileService.smarTrackCompileProfileXTabsGet.and.returnValue(of({ CrossTabs: [] } as any));
     mockRouter = jasmine.createSpyObj('Router', ['navigate']);
     mockOpenItemsService = jasmine.createSpyObj('OpenitemsService', ['getItemByProp', 'removeItem', 'registerItem']);
     mockDashboardService = jasmine.createSpyObj('DashboardService', [], {
@@ -61,6 +66,7 @@ describe('ReportQuickMenuComponent', () => {
       imports: [ReportQuickMenuComponent],
       providers: [
         { provide: ScheduledReportService, useValue: mockScheduledReportService },
+        { provide: IndicatorProfileService, useValue: mockIndicatorProfileService },
         { provide: Router, useValue: mockRouter },
         { provide: OpenitemsService, useValue: mockOpenItemsService },
         { provide: DashboardService, useValue: mockDashboardService },

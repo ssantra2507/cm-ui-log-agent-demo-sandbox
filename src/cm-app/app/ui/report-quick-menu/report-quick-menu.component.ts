@@ -14,7 +14,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
-import { MidasFunctions, SmarTrackCompileInput, SmarTrackCompileProfileType } from 'projects/cm-midas-api';
+import { IndicatorProfileService, MidasFunctions, SmarTrackCompileInput, SmarTrackCompileProfileType } from 'projects/cm-midas-api';
 import { ReportItem } from 'src/cm-model/scheduled-reports';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { ProfileViewContext } from 'src/cm-model/indicatorStorageEntity';
@@ -23,6 +23,7 @@ import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-repo
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { of, switchMap } from 'rxjs';
 
 type DelimiterKey = 'comma' | 'tab' | 'space' | 'other';
 
@@ -61,6 +62,7 @@ export class ReportQuickMenuComponent implements OnChanges {
   @Output() textDownload = new EventEmitter<string>();
 
   private scheduledReportService = inject(ScheduledReportService);
+  private indicatorProfileService = inject(IndicatorProfileService);
   private router = inject(Router);
   private openItemsService = inject(OpenitemsService);
   private dashboardService = inject(DashboardService);
@@ -209,20 +211,43 @@ export class ReportQuickMenuComponent implements OnChanges {
   private openIndicatorProfile(report: ReportItem): void {
     this.scheduledReportService
       .getSchedIndicatorProfile(report.oid, report.reportName || '', report.reportType || 'IndProfile')
-      .subscribe({
-        next: (result) => {
+      .pipe(
+        switchMap((result) => {
           if (result?.ErrMessage) {
             this.toastService.genericToast('Open Failed', result.ErrMessage, 'error');
-            return;
+            return of(null);
           }
           const payload = result?.IndicatorProfileResult?.[0];
           if (!payload) {
             this.toastService.genericToast('No Data', 'There is no profile data to display.', 'warning');
+            return of(null);
+          }
+          const profileOID = payload.Profile?.OID || 0;
+          // The scheduled report API may not return CrossTabs data.
+          // Re-fetch them from the profile definition to ensure crosstab children display.
+          if (!payload.CrossTabs?.CrossTabs?.length && profileOID) {
+            return this.indicatorProfileService.smarTrackCompileProfileXTabsGet(profileOID).pipe(
+              switchMap((crossTabs) => of({ ...payload, CrossTabs: crossTabs }))
+            );
+          }
+          return of(payload);
+        })
+      )
+      .subscribe({
+        next: (payload) => {
+          if (!payload) {
             return;
           }
 
           const { viewContext, currentTypeOID } = this.buildProfileViewContext(payload);
-          const navPayload: SmarTrackCompileInput = { ...payload, CurrentTypeOID: currentTypeOID };
+          const {
+            IndicatorDatesRelative,
+            SchedRecurrenceOID,
+            IndicatorReportName,
+            IndicatorReportType,
+            ...compilePayload
+          } = payload;
+          const navPayload: SmarTrackCompileInput = { ...compilePayload, CurrentTypeOID: currentTypeOID };
           const profileOID = payload.Profile?.OID || 0;
           const ts = report.oid.replace(/\|\|/g, '_');
 
