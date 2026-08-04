@@ -1,0 +1,276 @@
+<form
+  [formGroup]="theForm"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+  class="ipad-form-mb"
+>
+  <div class="container-fluid form-section text-wrap mt-2 ms-auto over-flow-x-hidden w-100">
+    <!-- ============================= Drug Details ============================= -->
+    <div class="card mb-3">
+      <div class="card-header"><label class="heading-small">Drug Details</label></div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+            <div class="form-row row">
+              <div class="col-lg-3 col-md-12"><label class="required" for="Drug">Drug</label></div>
+              <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                <cm-dictionary
+                  dictionary="Formulary"
+                  fieldLabelText="Drug"
+                  formControlName="Drug"
+                  container="body"
+                  [functionCode]="functionCode"
+                  [dictEncounterOID]="encounterOID"
+                  [filter]="DictFilter.FormularySNOMEDHierarchy"
+                  [filterParameter]="drugSnomedParameter"
+                  [readonly]="isInquiry"
+                  (changed)="onDrugSelected()"
+                  [cmclass]="hasError(theForm.get('Drug')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                ></cm-dictionary>
+                <div class="ps-1 text-invalid">
+                  {{ validationErrors(theForm.get('Drug'), 'Drug', submittedInvalid) }}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+            <div class="form-row row end-padding">
+              <div class="col-lg-3 col-md-12"><label class="required" for="DateAdministered">Date</label></div>
+              <div class="col-lg-9 col-md-12 ps-0 form-icon-wrapper">
+                <cm-date
+                  formControlName="DateAdministered"
+                  ngDefaultControl
+                  fieldLabelText="Date"
+                  [readonly]="isInquiry"
+                  [cmclass]="hasError(theForm.get('DateAdministered')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                ></cm-date>
+                <div class="ps-1 text-invalid">
+                  {{ validationErrors(theForm.get('DateAdministered'), 'Date', submittedInvalid) }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+            <div class="form-row row">
+              <div class="col-lg-3 col-md-12"><label for="Dose">Dosage</label></div>
+              <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                <cm-text
+                  maxlength="10"
+                  formControlName="Dose"
+                  fieldLabelText="Dosage"
+                  [readonly]="isInquiry"
+                  [cmclass]="hasError(theForm.get('Dose')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                ></cm-text>
+                <div class="ps-1 text-invalid">
+                  {{ validationErrors(theForm.get('Dose'), 'Dosage', submittedInvalid) }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== Drug Details & Reactions ===================== -->
+    <div class="card mb-3">
+      <div class="card-header"><label class="heading-small">Drug Details &amp; Reactions</label></div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+            <div class="form-row row">
+              <div class="col-lg-3 col-md-12"><label for="Route">Route</label></div>
+              <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                <cm-dictionary
+                  dictionary="DrugRouteOfAdmin"
+                  fieldLabelText="Route"
+                  formControlName="Route"
+                  container="body"
+                  [functionCode]="functionCode"
+                  [dictEncounterOID]="encounterOID"
+                  [readonly]="isInquiry"
+                ></cm-dictionary>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+            <div class="form-row row end-padding">
+              <div class="col-lg-3 col-md-12"><label for="Frequency">Frequency</label></div>
+              <div class="col-lg-9 col-md-12 ps-0 form-icon-wrapper">
+                <cm-dictionary
+                  dictionary="MedicationFrequency"
+                  fieldLabelText="Frequency"
+                  formControlName="Frequency"
+                  container="body"
+                  [functionCode]="functionCode"
+                  [dictEncounterOID]="encounterOID"
+                  [readonly]="isInquiry"
+                ></cm-dictionary>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+            <div class="form-row row">
+              <div class="col-lg-3 col-md-12"><label for="Duration">Duration</label></div>
+              <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                <cm-text
+                  maxlength="10"
+                  formControlName="Duration"
+                  fieldLabelText="Duration"
+                  [readonly]="isInquiry"
+                  [cmclass]="hasError(theForm.get('Duration')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                ></cm-text>
+                <div class="ps-1 text-invalid">
+                  {{ validationErrors(theForm.get('Duration'), 'Duration', submittedInvalid) }}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0" formArrayName="AdverseReactions">
+            <div class="form-row row end-padding" [formGroupName]="0">
+              <div class="col-lg-3 col-md-12"><label for="Reaction">Adverse Reaction</label></div>
+              <div class="col-lg-9 col-md-12 ps-0 form-icon-wrapper">
+                <cm-dictionary
+                  dictionary="MedicationReaction"
+                  fieldLabelText="Adverse Reaction"
+                  formControlName="Reaction"
+                  container="body"
+                  [functionCode]="functionCode"
+                  [dictEncounterOID]="encounterOID"
+                  [readonly]="isInquiry"
+                ></cm-dictionary>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================= Order Information ========================= -->
+    <div class="card mb-3">
+      <div class="card-header"><label class="heading-small">Order Information</label></div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+            <div class="form-row row">
+              <div class="col-lg-3 col-md-12"><label for="Physician">Ordering Physician</label></div>
+              <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                <cm-dictionary
+                  dictionary="Physicians"
+                  fieldLabelText="Ordering Physician"
+                  formControlName="Physician"
+                  container="body"
+                  [functionCode]="functionCode"
+                  [dictEncounterOID]="encounterOID"
+                  [readonly]="isInquiry"
+                ></cm-dictionary>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+            <div class="form-row row end-padding">
+              <div class="col-lg-3 col-md-12"><label for="Indication">Indication</label></div>
+              <div class="col-lg-9 col-md-12 ps-0 form-icon-wrapper">
+                <cm-dictionary
+                  dictionary="DrugIndications"
+                  fieldLabelText="Indication"
+                  formControlName="Indication"
+                  container="body"
+                  [functionCode]="functionCode"
+                  [dictEncounterOID]="encounterOID"
+                  [readonly]="isInquiry"
+                ></cm-dictionary>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+            <div class="form-row row">
+              <div class="col-lg-3 col-md-12"><label for="Use">Use</label></div>
+              <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                <cm-dictionary
+                  dictionary="DrugUse"
+                  fieldLabelText="Use"
+                  formControlName="Use"
+                  container="body"
+                  [functionCode]="functionCode"
+                  [dictEncounterOID]="encounterOID"
+                  [readonly]="isInquiry"
+                ></cm-dictionary>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================== Clinical Criteria & Justification ================== -->
+    <div class="card mb-3">
+      <div class="card-header"><label class="heading-small">Clinical Criteria &amp; Justification</label></div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+            <div class="form-row row">
+              <div class="col-lg-3 col-md-12"><label for="BloodLevel">Blood Level</label></div>
+              <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                <cm-text
+                  maxlength="10"
+                  formControlName="BloodLevel"
+                  fieldLabelText="Blood Level"
+                  [readonly]="isInquiry"
+                  [cmclass]="hasError(theForm.get('BloodLevel')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                ></cm-text>
+                <div class="ps-1 text-invalid">
+                  {{ validationErrors(theForm.get('BloodLevel'), 'Blood Level', submittedInvalid) }}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-lg-6 py-0 ps-0 pe-0">
+            <div class="form-row row end-padding">
+              <div class="col-lg-3 col-md-12"><label for="Justified">Justified</label></div>
+              <div class="col-lg-9 col-md-12 ps-0 form-icon-wrapper">
+                <!-- Justified persists as the STRING 'Yes'/'No'/'' — NOT a boolean (legacy round-trip). -->
+                <ng-select
+                  formControlName="Justified"
+                  [clearable]="true"
+                  [readonly]="isInquiry"
+                  labelForId="Justified"
+                  placeholder=""
+                >
+                  <ng-option value="Yes">Yes</ng-option>
+                  <ng-option value="No">No</ng-option>
+                </ng-select>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-sm-12 col-lg-12 py-0 ps-0 pe-0">
+            <div class="form-row row">
+              <div class="col-lg-3 col-md-12"><label for="Tracer">Tracer</label></div>
+              <div class="col-lg-9 col-md-12 form-icon-wrapper">
+                <cm-text
+                  maxlength="100"
+                  formControlName="Tracer"
+                  fieldLabelText="Tracer"
+                  [readonly]="isInquiry"
+                  [cmclass]="hasError(theForm.get('Tracer')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                ></cm-text>
+                <div class="ps-1 text-invalid">
+                  {{ validationErrors(theForm.get('Tracer'), 'Tracer', submittedInvalid) }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

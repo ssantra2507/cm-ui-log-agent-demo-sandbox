@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import {
   Dictionary,
   DictItem,
+  DrugTherapyExtendedScreenTuple,
   QMService as ApiQMService,
   QualityManagementExtendedScreenTuple,
   QualityManagementSiteParameter,
@@ -51,6 +52,22 @@ export class QMService {
    */
   public setQualityManagement(event: QualityManagementExtendedScreenTuple): Observable<number> {
     return this.apiQMService.setQualityManagement(event);
+  }
+
+  /** getDrugTherapy retrieves the Drug Therapy record (one per episode) for the encounter/episode.
+   * @param encounterID is the database OID for the encounter
+   * @param episodeID is the database OID for the episode
+   * @param inquiryMode when true, no lock is taken (read-only)
+   */
+  public getDrugTherapy(encounterID: number, episodeID: number, inquiryMode?: boolean) {
+    return this.apiQMService.getDrugTherapy(encounterID, episodeID, inquiryMode);
+  }
+
+  /** setDrugTherapy saves the Drug Therapy record. Returns the saved OID (= EpisodeOID).
+   * @param obj the DrugTherapy + extended-screen tuple to persist
+   */
+  public setDrugTherapy(obj: DrugTherapyExtendedScreenTuple): Observable<number> {
+    return this.apiQMService.setDrugTherapy(obj);
   }
 
   /** Get Quality Management Review  */
