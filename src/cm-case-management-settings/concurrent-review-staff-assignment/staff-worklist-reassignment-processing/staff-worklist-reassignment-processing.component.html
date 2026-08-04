@@ -1,6 +1,6 @@
 <div class="container-fluid py-3">
   <p class="reassignment-header mb-3">
-    Prior to using this function, use function HCM Staff Work Assignment to change staff assignments.
+    Prior to using this function, use the Work Assignment tab to change staff assignments.
   </p>
 
   <form [formGroup]="theForm" autocomplete="off">
@@ -42,16 +42,17 @@
         <div class="reviewer-table-overflow border-view" formArrayName="OriginalReviewers">
           @if (getOriginalReviewerControls().length === 0) {
             <div class="form-row row p-0 pe-2 m-0 grid-row-border">
-              <div class="col py-3 my-1 px-3 text-center text-muted">No reviewers have been added.</div>
+              <div class="col py-3 my-1 px-3 text-center text-muted">Search for a reviewer to add them to the reassignment list.</div>
             </div>
           }
           @for (item of getOriginalReviewerControls(); track item; let i = $index) {
             <div
               class="form-row row p-0 pe-2 m-0 grid-row-border table-row"
+              [class.row-selected]="activeReviewerName === (item.get('Reviewer')?.value?.Name || item.get('Reviewer')?.value?.Description)"
               formGroupName="{{ i }}"
               id="ReviewerGrid{{ i }}"
             >
-              <div class="col-lg-10 py-1 my-1 px-3" role="button" (click)="selectReviewer()">
+              <div class="col-lg-10 py-1 my-1 px-3" role="button" (click)="selectReviewer(item.get('Reviewer')?.value?.Name || item.get('Reviewer')?.value?.Description)">
                 {{ item.get('Reviewer')?.value?.Name || item.get('Reviewer')?.value?.Description }}
               </div>
               <div class="col-lg-2 px-0 my-0 text-center">

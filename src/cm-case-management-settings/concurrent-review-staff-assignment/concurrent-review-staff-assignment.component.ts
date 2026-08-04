@@ -132,10 +132,10 @@ export class ConcurrentReviewStaffAssignmentComponent
   @ViewChild(StaffWorklistRescheduleReviewsComponent)
   rescheduleReviews: StaffWorklistRescheduleReviewsComponent;
 
-  /** saveDisabled - disables Save / Save & close until the active tab has unsaved changes */
+  /** saveDisabled - disables Save / Save & close until the active tab has unsaved changes, has pending cases, and all reviewers are assigned */
   get saveDisabled(): boolean {
     if (this.activeTab === 'Pending Reviews') {
-      return !this.pendingReviews?.isDirty;
+      return !this.pendingReviews?.isDirty || !this.pendingReviews?.hasPendingCases() || !this.pendingReviews?.allReviewersAssigned();
     }
     if (this.activeTab === 'Staff Worklist Reschedule Reviews') {
       return this.rescheduleReviews?.saveDisabled() ?? true;

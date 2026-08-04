@@ -22,7 +22,9 @@ export interface SysRuleFunctionsSidebarDetails {
 
 export interface ReassignedReviewsSidebarDetails {
   title: string;
+  reviewerName?: string;
   reviews: HCMStaffWorkReassignReview[];
+  hasResults?: boolean;
 }
 
 export interface AssignmentRulesSidebarDetails {
@@ -107,6 +109,13 @@ export class SidebarCommentsService {
   showReassignedReviewsSidebar = new BehaviorSubject<boolean>(false);
 
   reassignedReviewsDetails = new BehaviorSubject<ReassignedReviewsSidebarDetails | null>(null);
+
+  readonly #reassignmentProcessingReassign = new Subject<void>();
+  readonly reassignmentProcessingReassign$ = this.#reassignmentProcessingReassign.asObservable();
+
+  requestReassignmentProcessingReassign(): void {
+    this.#reassignmentProcessingReassign.next();
+  }
 
   showAssignmentRulesSidebar = new BehaviorSubject<boolean>(false);
 

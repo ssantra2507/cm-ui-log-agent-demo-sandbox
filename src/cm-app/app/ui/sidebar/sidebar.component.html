@@ -552,13 +552,16 @@
         ></sympl-icon>
       </div>
       }
-      <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
-        <div class="col px-0 pb-1">
-          <div class="body-lg--bold mb-0 review-comments">
-            {{ reassignedReviewsDetails?.title || 'Reassigned Reviews' }}
-          </div>
+
+      <!-- Header -->
+      <div class="srd-sidebar-header review-heading-border">
+        <div class="srd-sidebar-header__text">
+          <div class="srd-sidebar-header__title">{{ reassignedReviewsDetails?.title || 'Reassignment Processing' }}</div>
+          @if (reassignedReviewsDetails?.reviewerName) {
+            <div class="srd-sidebar-header__subtitle">{{ reassignedReviewsDetails.reviewerName }}</div>
+          }
         </div>
-        <div class="col-auto pe-0 pb-1 popout-section">
+        <div class="srd-sidebar-header__actions">
           <sympl-tertiary-button
             type="button"
             icon="si-arrow-up-right"
@@ -566,42 +569,60 @@
             text="Pop out"
             (click)="popOutCommentSection()"
           ></sympl-tertiary-button>
-          <sympl-tertiary-button
-            type="button"
-            icon="si-x"
-            aria-label="close"
-            (click)="closeReassignedReviews()"
-          ></sympl-tertiary-button>
+          <sympl-icon name="si-x" class="cursorStyle" size="md" aria-label="Close" (click)="closeReassignedReviews()"></sympl-icon>
         </div>
       </div>
-      <div class="row me-1 ms-n2 mt-2">
-        <div class="col ps-2 pe-0 grid-table">
-          <div class="row form-row row mx-0 p-0">
-            <div class="col multiline-table-header pt-0">
-              <div class="form-row row border-gray p-0">
-                <div class="col referral-header py-1"><label class="py-0 my-0 ps-3">Reviewer</label></div>
-                <div class="col-2 referral-header py-1"><label class="py-0 my-0">Evaluated</label></div>
-                <div class="col-2 referral-header py-1"><label class="py-0 my-0">Reassigned</label></div>
-                <div class="col-3 referral-header py-1"><label class="py-0 my-0">Not Reassigned</label></div>
-              </div>
-            </div>
+
+      <!-- Body -->
+      <div class="rr-sidebar-body">
+        @if (reassignedReviewsDetails?.hasResults) {
+          <!-- Post-reassign: summary + results table -->
+          <p class="rr-summary-text">Cases have been reassigned. The following summarizes the results.</p>
+          <div class="rr-results-table">
+            <table class="rr-table">
+              <thead>
+                <tr class="rr-table-header-row">
+                  <th class="rr-table-header-cell">Assigned To</th>
+                  <th class="rr-table-header-cell rr-table-header-cell--num">Evaluated</th>
+                  <th class="rr-table-header-cell rr-table-header-cell--num">Reassigned</th>
+                  <th class="rr-table-header-cell rr-table-header-cell--num">Not Reassigned</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (review of reassignedReviewsDetails.reviews; track review) {
+                  <tr class="rr-table-row">
+                    <td class="rr-table-cell">{{ review.Reviewer }}</td>
+                    <td class="rr-table-cell rr-table-cell--num">{{ review.Evaluated }}</td>
+                    <td class="rr-table-cell rr-table-cell--num">{{ review.Reassigned }}</td>
+                    <td class="rr-table-cell rr-table-cell--num">{{ review.NotReassigned }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
           </div>
-          <div class="table-overflow border-view multi-height multi-margin reassigned-reviews-table">
-            @if (!reassignedReviewsDetails?.reviews?.length) {
-              <div class="form-row row p-0 pe-2 m-0 grid-row-border">
-                <div class="col py-4 my-1 px-3 text-center text-muted">No Reviews have been added.</div>
-              </div>
-            }
-            @for (review of reassignedReviewsDetails?.reviews; track review) {
-              <div class="form-row row p-0 pe-2 m-0 grid-row-border">
-                <div class="col py-1 my-1 px-3">{{ review.Reviewer }}</div>
-                <div class="col-2 py-1 my-1">{{ review.Evaluated }}</div>
-                <div class="col-2 py-1 my-1">{{ review.Reassigned }}</div>
-                <div class="col-3 py-1 my-1">{{ review.NotReassigned }}</div>
-              </div>
-            }
+        } @else {
+          <!-- Pre-reassign: ready state -->
+          <div class="rr-ready-state">
+            <p class="rr-ready-title">
+              Ready to reassign cases
+              @if (reassignedReviewsDetails?.reviewerName) {
+                for <strong>{{ reassignedReviewsDetails.reviewerName }}</strong>
+              }
+            </p>
+            <p class="rr-ready-desc">
+              All pending cases assigned to this reviewer will be re-routed to the staff now covering their locations.
+            </p>
           </div>
-        </div>
+        }
+      </div>
+
+      <!-- Sticky footer -->
+      <div class="rr-footer">
+        @if (reassignedReviewsDetails?.hasResults) {
+          <sympl-tertiary-button type="button" text="Close" (click)="closeReassignedReviews()"></sympl-tertiary-button>
+        } @else {
+          <sympl-primary-button type="button" text="Reassign" (click)="triggerReassignFromSidebar()"></sympl-primary-button>
+        }
       </div>
     </div>
   </div>
@@ -691,16 +712,23 @@
                 ></sympl-toggle>
               </span>
 
-              <span class="rule-card__menu-wrap">
+              <span class="rule-card__menu-wrap" style="position: relative;">
                 @if ((ruleCtrl.get('AssignOID')?.value ?? 0) !== 0) {
                   <button
                     type="button"
                     class="rule-card__remove"
                     aria-label="Rule info"
-                    (click)="showRuleInfo(i); $event.stopPropagation()"
+                    [id]="'rule-info-anchor-' + i"
+                    (click)="showRuleInfo(i, $event)"
                   >
-                    <sympl-icon name="si-file-search" size="sm"></sympl-icon>
+                    <sympl-icon name="si-info" size="sm"></sympl-icon>
                   </button>
+                  @if (isRuleInfoVisible(i)) {
+                    <div class="rule-info-tooltip">
+                      <div class="rule-info-header">RULE FIELDS</div>
+                      <div class="rule-info-content" style="white-space: pre-line;">{{ getRuleInfoText(i) }}</div>
+                    </div>
+                  }
                 } @else {
                   <button
                     type="button"
@@ -716,9 +744,20 @@
                       [style.top.px]="ruleMenuPosition.top"
                       [style.right.px]="ruleMenuPosition.right"
                     >
-                      <div class="rule-action-item" (click)="showRuleInfo(i); closeRuleMenu()">
+                      <div
+                        class="rule-action-item"
+                        style="position: relative;"
+                        [id]="'rule-info-menu-anchor-' + i"
+                        (click)="showRuleInfo(i); closeRuleMenu()"
+                      >
                         <sympl-icon name="si-file-search" size="sm" class="me-2"></sympl-icon>
                         Rule info
+                        @if (isRuleInfoVisible(i)) {
+                          <div class="rule-info-tooltip rule-info-tooltip--from-menu">
+                            <div class="rule-info-header">RULE FIELDS</div>
+                            <div class="rule-info-content" [innerHTML]="getRuleInfoText(i)" style="white-space: pre-line;"></div>
+                          </div>
+                        }
                       </div>
                       <div class="rule-action-item rule-action-item--danger" (click)="deleteAssignmentRule(i)">
                         <sympl-icon name="si-trash-2" size="sm" class="me-2"></sympl-icon>

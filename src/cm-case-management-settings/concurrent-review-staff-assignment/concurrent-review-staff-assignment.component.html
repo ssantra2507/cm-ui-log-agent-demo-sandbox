@@ -1,4 +1,4 @@
-<div class="position-relative concurrent-review-staff-assignment">
+<div class="position-relative concurrent-review-staff-assignment" [class.assignment-definition-active]="activeTab === 'Assignment Definition'">
   <div class="ind-scrollbar">
     <div class="container-fluid py-3 pb-5 pt-0">
       <div class="container-fluid no-padding alloybody form-background pb-3">
@@ -47,39 +47,29 @@
     </div>
   </div>
 
+  @if (activeTab !== 'Reassignment Processing') {
   <div class="container-fluid bottom-buttons global-actions py-2 px-0">
     <div class="col-md-12 lower-btn-row row form-lower-button-row">
       <div class="float-end lower-btn-section padding-right">
-        @if (activeTab === 'Reassignment Processing') {
-          <sympl-primary-button
-            text="Reassign"
-            class="text-nowrap button-pad float-end reassign-btn"
-            [disabled]="reassignmentProcessing?.reassignDisabled"
-            (click)="reassignmentProcessing?.reassign()"
-          ></sympl-primary-button>
-          <sympl-tertiary-button
-            text="Close"
-            class="text-nowrap button-pad float-end"
-            (click)="cancelForm()"
-          ></sympl-tertiary-button>
-        } @else {
-          <sympl-primary-button
-            text="Save & close"
-            class="text-nowrap button-pad float-end"
-            (click)="saveAndClose()"
-          ></sympl-primary-button>
-          <sympl-secondary-button
-            text="Save"
-            class="text-nowrap button-pad float-end"
-            (click)="saveForm()"
-          ></sympl-secondary-button>
-          <sympl-tertiary-button
-            text="Cancel"
-            class="text-nowrap button-pad float-end"
-            (click)="cancelForm()"
-          ></sympl-tertiary-button>
-        }
+        <sympl-primary-button
+          text="Save & close"
+          class="text-nowrap button-pad float-end"
+          [disabled]="saveDisabled"
+          (click)="saveAndClose()"
+        ></sympl-primary-button>
+        <sympl-secondary-button
+          text="Save"
+          class="text-nowrap button-pad float-end"
+          [disabled]="saveDisabled"
+          (click)="saveForm()"
+        ></sympl-secondary-button>
+        <sympl-tertiary-button
+          text="Cancel"
+          class="text-nowrap button-pad float-end"
+          (click)="cancelForm()"
+        ></sympl-tertiary-button>
       </div>
     </div>
   </div>
+  }
 </div>

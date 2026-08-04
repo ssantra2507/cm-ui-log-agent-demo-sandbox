@@ -54,7 +54,6 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { DOCUMENT } from '@angular/common';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
-import { MessageComponent, MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { ToastrService } from 'ngx-toastr';
 import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
 
@@ -126,6 +125,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public ruleSaveAttempted = false;
   public dragRuleIndex: number | null = null;
   public dragOverRuleIndex: number | null = null;
+  public ruleInfoMap: Map<number, string> = new Map();
+  public activeRuleInfoIndex: number | null = null;
 
 
   public showSysRuleFunctions: boolean = false;
@@ -775,6 +776,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.sidebarCommentStatus.setReassignedReviewsSidebarStatus(false);
   }
 
+  triggerReassignFromSidebar(): void {
+    this.sidebarCommentStatus.requestReassignmentProcessingReassign();
+  }
+
   public registerSidebarRescheduleDetails() {
     this.rescheduleForm = this.fb.group({
       ReviewDate: [{ value: '', disabled: true }],
@@ -1084,37 +1089,53 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     return '—';
   }
 
-  showRuleInfo(index: number): void {
+  showRuleInfo(index: number, event?: MouseEvent): void {
+    if (event) {
+      event.stopPropagation();
+    }
+
+    // Toggle tooltip: if clicking the same index, hide it; otherwise show new one
+    if (this.activeRuleInfoIndex === index) {
+      this.activeRuleInfoIndex = null;
+      return;
+    }
+
     this.activeRuleMenuIndex = null;
+    this.activeRuleInfoIndex = index;
+
     const ruleCtrl = this.rulesFormArray.at(index);
     const rule = ruleCtrl?.get('Rule')?.value;
     const ruleOID: number = rule?.OID ?? 0;
-    const ruleName: string = rule?.Name ?? 'Rule Info';
     if (!ruleOID) return;
 
-    this.hcmService.hCMAssignMethByRulesGetRuleInfo(ruleOID).subscribe({
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-       next: (response:any) => {
-        const fields: { Prompt: string; Value: string }[] = response?.Field ?? [];
-        const lines = fields.map((f) => `${f.Prompt} ${f.Value}`).join('<br>');
-        const message = `<div style="text-align:left">${lines || 'No information available.'}</div>`;
-        const modalOptions = Utilities.getModalOptions<MessageComponent>(
-          {
-            title: `Rule Info for ${ruleName}`,
-            message,
-            icon: MessageIcon.info,
-            iconDisplay: false,
-            responseButtons: [{ text: 'OK', value: 'ok', buttonType: MessageButtonType.secondary, action: MessageAction.close }],
-          },
-          'message-dialog',
-          false
-        );
-        this.bsModalRef = this.modalService.show(MessageComponent, modalOptions);
-      },
-      error: () => {
-        this.toastService.error('Failed to retrieve rule info. Please try again.');
-      },
-    });
+    // Fetch and cache rule info for tooltip display
+    if (!this.ruleInfoMap.has(ruleOID)) {
+      this.hcmService.hCMAssignMethByRulesGetRuleInfo(ruleOID).subscribe({
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+         next: (response:any) => {
+          const fields: { Prompt: string; Value: string }[] = response?.Field ?? [];
+          // Format each field with proper spacing, matching the screenshot format
+          const lines = fields.map((f) => `${f.Prompt}: ${f.Value}`).join('\n');
+          this.ruleInfoMap.set(ruleOID, lines || 'No information available.');
+          this.sysRuleCdRef.detectChanges();
+        },
+        error: () => {
+          this.ruleInfoMap.set(ruleOID, 'Failed to retrieve rule info.');
+          this.sysRuleCdRef.detectChanges();
+        },
+      });
+    }
+  }
+
+  getRuleInfoText(index: number): string {
+    const ruleCtrl = this.rulesFormArray.at(index);
+    const rule = ruleCtrl?.get('Rule')?.value;
+    const ruleOID: number = rule?.OID ?? 0;
+    return this.ruleInfoMap.get(ruleOID) || 'Loading...';
+  }
+
+  isRuleInfoVisible(index: number): boolean {
+    return this.activeRuleInfoIndex === index;
   }
 
   onRuleActiveChanged(index: number, value: unknown): void {
@@ -1368,13 +1389,22 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   @HostListener('document:click', ['$event'])
   onDocumentClickForSysRuleMenu(event: MouseEvent): void {
-    if (this.activeSysRuleMenuIndex === -1) {
-      return;
-    }
     const target = event.target as HTMLElement;
-    if (!target.closest('.srf-actions-col')) {
-      this.activeSysRuleMenuIndex = -1;
-      this.sysRuleCdRef.detectChanges();
+
+    // Close sys rule menu if clicked outside
+    if (this.activeSysRuleMenuIndex !== -1) {
+      if (!target.closest('.srf-actions-col')) {
+        this.activeSysRuleMenuIndex = -1;
+        this.sysRuleCdRef.detectChanges();
+      }
+    }
+
+    // Close rule info tooltip if clicked outside
+    if (this.activeRuleInfoIndex !== null) {
+      if (!target.closest('.rule-card__remove') && !target.closest('sympl-tooltip')) {
+        this.activeRuleInfoIndex = null;
+        this.sysRuleCdRef.detectChanges();
+      }
     }
   }
 
