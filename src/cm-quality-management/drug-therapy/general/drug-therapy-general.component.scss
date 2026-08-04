@@ -8,9 +8,11 @@
   .claims-section {
     padding-top: 0.75rem;
     padding-bottom: 0.25rem;
+    padding-right: 1.75rem;
 
     .claims-section-title {
       @include typography-content(headingsm, --alloy-alias-color-text-strong);
+      font-size: 16px;
       border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #dee2e6);
       padding-bottom: 0.25rem;
       margin-bottom: 0.5rem;
