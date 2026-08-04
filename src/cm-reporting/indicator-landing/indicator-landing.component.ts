@@ -71,7 +71,17 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { BehaviorSubject, Observable, Subscription, catchError, debounceTime, map, of, switchMap } from 'rxjs';
+import {
+  BehaviorSubject,
+  Observable,
+  Subscription,
+  catchError,
+  debounceTime,
+  forkJoin,
+  map,
+  of,
+  switchMap,
+} from 'rxjs';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
@@ -125,8 +135,16 @@ export class IndicatorLandingComponent
   public isSmartMenuCountUpdatedRIND = false;
   public isSmartMenuCountUpdatedMIND = false;
   public iSmartBtnCount = 0;
+  // Graph and Profile tabs share the same facility restriction (Reporting security)
   public disableAllFacilityCheck: boolean = false;
+  // Manual Entry tab has its own facility restriction (Entry security)
+  public disableAllFacilityCheckManualEntry: boolean = false;
   public restrictionData = {
+    mbSingleFacility: false,
+    mbHasSecurityForAllFacilities: false,
+  };
+  // Manual Entry specific restriction data
+  public restrictionDataManualEntry = {
     mbSingleFacility: false,
     mbHasSecurityForAllFacilities: false,
   };
@@ -322,7 +340,8 @@ export class IndicatorLandingComponent
 
   spHasValue: boolean = false;
   private siteParametersLoaded: boolean = false;
-  private facilityRestrictionsLoaded: boolean = false;
+  private facilityRestrictionsLoaded: boolean = false; // Graph & Profile tabs
+  private facilityRestrictionsLoadedManualEntry: boolean = false; // Manual Entry tab
   public cptCopyright$ = this.commonPropertiesService?.getModuleCPTCopyrightNotice();
 
   protected tabAccess = {
@@ -502,7 +521,7 @@ export class IndicatorLandingComponent
     const skipGraphIndicatorRestore =
       hasRouterTabOverride && routerState.activeTab === 'GraphTab' && !!routerState.selectedNode;
     this.restoreFromStorageIfExists(!hasRouterTabOverride, skipGraphIndicatorRestore);
-    this.indicatorsMaintSingleFac();
+    this.checkAllFacilityRestrictions(); // Check facility restrictions for all tabs
     this.getSiteParameters();
     this.userOID = this.authservice.getUser().OID;
 
@@ -551,6 +570,7 @@ export class IndicatorLandingComponent
       FunctionCode: this._functionCode as MidasFunctions,
       FilterParameter: this.filterParameter,
     };
+
   }
 
   protected getIndicatorTabAccess(funCode: string): boolean {
@@ -937,9 +957,7 @@ export class IndicatorLandingComponent
     profileTab?.markAllAsTouched();
     profileTab?.markAsDirty();
 
-    const disabledArrays = this.disableIrrelevantFormArrays(profileTab);
-
-    // Update validation for all FormArrays
+    // Update validation for all FormArrays BEFORE disabling any controls
     ['facilities', 'provider', 'specialty', 'services', 'providerGroups'].forEach((arrayName) => {
       const formArray = profileTab?.get(arrayName);
       formArray?.markAsTouched();
@@ -947,7 +965,21 @@ export class IndicatorLandingComponent
     });
     profileTab?.updateValueAndValidity({ emitEvent: false });
 
-    if (this.showCrossTabSidebar() && this.crosstabSidebarComponent?.hasValidationErrors()) {
+    // Check for duplicate errors in any form array
+    const hasDuplicateErrors = ['facilities', 'provider', 'specialty', 'services', 'providerGroups'].some(
+      (arrayName) => {
+        const formArray = profileTab?.get(arrayName);
+        return formArray?.hasError('duplicates');
+      }
+    );
+
+    if (hasDuplicateErrors) {
+      return;
+    }
+
+    const disabledArrays = this.disableIrrelevantFormArrays(profileTab);
+
+    if (this.showCrossTabSidebar && this.crosstabSidebarComponent?.hasValidationErrors()) {
       this.crosstabSidebarComponent.focusOnFirstError();
       this.reEnableControls(disabledArrays);
       return;
@@ -1164,6 +1196,10 @@ export class IndicatorLandingComponent
           if (dropdownItems.length > 0) {
             payload.CurrentTypeOID = dropdownItems[0].OID;
           }
+
+          // Legacy GetIndicatorProfileData (schedule-only path) also attaches the type-specific
+          // selection so InsertIndicatorProfileData can rebuild the profile on each scheduled run.
+          this.applyTypeParamToPayload(payload, profileType, profile, dropdownItems);
 
           // Assign to component property for schedule sidebar to consume
           this.scheduleProfilePayload = payload;
@@ -1632,7 +1668,15 @@ export class IndicatorLandingComponent
       return;
     }
 
-    if (type !== 'facility') this.resetFormArray(fa, type);
+    if (type !== 'facility') {
+      // Save any duplicate errors before resetting
+      const duplicatesError = fa?.errors?.duplicates;
+      this.resetFormArray(fa, type);
+      // Restore duplicates error if it existed
+      if (duplicatesError) {
+        fa?.setErrors({ duplicates: true });
+      }
+    }
 
     placeholder$.next(`Selecting all ${label}...`);
 
@@ -1756,6 +1800,14 @@ export class IndicatorLandingComponent
       .map((r) => ({ OID: Number(r.facility.OID), Name: String(r.facility.Name), Code: String(r.facility.Code) }));
   }
 
+  /** Extracts populated DictItem entries keyed by `key` from a FormArray's raw value - used for the
+   * Provider profile type's optional specialty/service filter rows (mirrors extractFacilities). */
+  private extractDictItems(arr: unknown[], key: string): DictItem[] {
+    return ((arr ?? []) as Array<Record<string, DictItem>>)
+      .filter((r) => !!r?.[key]?.OID)
+      .map((r) => ({ OID: Number(r[key].OID), Name: String(r[key].Name), Code: String(r[key].Code) }));
+  }
+
   /** "All Facilities" when the select-all checkbox is checked, the single facility's name when exactly
    * one is selected, or "{n} Facilities" for multiple - used in the DVN hand-off pill title. */
   private buildFacilityScopeLabel(allFacilities: boolean, facilities: DictItem[]): string {
@@ -1819,10 +1871,6 @@ export class IndicatorLandingComponent
 
     if (profileType === 'Provider') {
       const includeAll = !!profile.includeAllProvidersCheckBox;
-      const extract = (arr: unknown[], key: string) =>
-        ((arr ?? []) as Array<Record<string, DictItem>>)
-          .filter((r) => !!r?.[key]?.OID)
-          .map((r) => ({ OID: Number(r[key].OID), Name: String(r[key].Name), Code: String(r[key].Code) }));
 
       const mapProviderResponse = (source: Observable<SmarTrackCompileProviders>) =>
         source.pipe(
@@ -1869,15 +1917,20 @@ export class IndicatorLandingComponent
           objFacs: facilitiesPayload,
           objProvs: {
             AllProviders: false,
-            Providers: extract(profile.provider as unknown[], 'provider').map((p) => ({ Provider: p })),
+            Providers: this.extractDictItems(profile.provider as unknown[], 'provider').map((p) => ({ Provider: p })),
           },
           objSpecs: {
             AllSpecialties: false,
-            Specialties: extract(profile.specialty as unknown[], 'specialty').map((s) => ({ Specialty: s })),
+            Specialties: this.extractDictItems(profile.specialty as unknown[], 'specialty').map((s) => ({
+              Specialty: s,
+            })),
           },
           objServs: {
             AllServices: false,
-            Services: extract(profile.services as unknown[], 'service').map((s) => ({ Service: s, ServiceCount: 0 })),
+            Services: this.extractDictItems(profile.services as unknown[], 'service').map((s) => ({
+              Service: s,
+              ServiceCount: 0,
+            })),
           },
         })
       );
@@ -1920,6 +1973,66 @@ export class IndicatorLandingComponent
         Name: String(r[config.itemKey].Name),
         Code: String(r[config.itemKey].Code),
       }));
+  }
+
+  /** Legacy GetIndicatorProfileData (IndicatorProfiles.vb, schedule-only path) always attaches
+   * ServiceParam/SpecialityParam/ProviderParam/ProviderGrpParam alongside ProfileType so
+   * InsertIndicatorProfileData can rebuild the profile selection on each scheduled run. viewProfile's
+   * live payload omits these (the type selection is resolved immediately via typeItems instead). */
+  private applyTypeParamToPayload(
+    payload: SmarTrackCompileInput,
+    profileType: string,
+    profile: Record<string, unknown>,
+    dropdownItems: DictItem[]
+  ): void {
+    const toDictTerm = (d: DictItem) => ({ OID: d.OID, Name: d.Name, Code: d.Code });
+    switch (profileType) {
+      case 'Service':
+        payload.ServiceParam = {
+          AllServices: profile.selectAllServicesCheckBox === true,
+          Services: dropdownItems.map((d) => ({ Service: toDictTerm(d), ServiceCode: d.Code })),
+        };
+        break;
+      case 'Specialty':
+        payload.SpecialityParam = {
+          AllSpecialties: profile.selectAllSpecialitiesCheckBox === true,
+          Specialties: dropdownItems.map((d) => ({ Specialty: toDictTerm(d), SpecialtyCode: d.Code })),
+        };
+        break;
+      case 'Provider':
+        payload.ProviderParam = {
+          AllProviders: profile.includeAllProvidersCheckBox === true,
+          Providers: dropdownItems.map((d) => ({ Provider: toDictTerm(d), ProviderCode: d.Code })),
+        };
+        // Provider also carries its own optional specialty/service filter rows (non-mandatory -
+        // see dictionaryRequiredValidator's Provider exemption), mirroring legacy GetTypeData Case 3.
+        // "Include all providers" cascades to selectAllServices/SpecialitiesCheckBox (see
+        // handleProviderSelection in profile-tab.component.ts), so those flags - not a hardcoded
+        // false - must drive AllSpecialties/AllServices here.
+        payload.SpecialityParam = {
+          AllSpecialties: profile.selectAllSpecialitiesCheckBox === true,
+          Specialties: this.extractDictItems(profile.specialty as unknown[], 'specialty').map((s) => ({
+            Specialty: toDictTerm(s),
+            SpecialtyCode: s.Code,
+          })),
+        };
+        payload.ServiceParam = {
+          AllServices: profile.selectAllServicesCheckBox === true,
+          Services: this.extractDictItems(profile.services as unknown[], 'service').map((s) => ({
+            Service: toDictTerm(s),
+            ServiceCode: s.Code,
+          })),
+        };
+        break;
+      case 'Provider Group':
+        payload.ProviderGrpParam = {
+          AllProviderGroups: profile.selectAllProviderGroupsCheckBox === true,
+          ProviderGroups: dropdownItems.map((d) => ({ ProviderGroup: toDictTerm(d), ProviderGroupCode: d.Code })),
+        };
+        break;
+      default:
+        break;
+    }
   }
 
   // No-op: this form is not saved, so skip dirty state tracking from ModuleComponent
@@ -2198,13 +2311,19 @@ export class IndicatorLandingComponent
     this.submittedIGForm = true;
     graphTab?.markAllAsTouched();
 
-    // When "All Facilities" is checked, temporarily disable facilities validation
-    // to allow form submission even with empty facilities array
     const selectAllChecked = graphTab?.get('selectAllFacilitiesCheckBox')?.value === true;
     const facilitiesCtrl = graphTab?.get('facilities');
-    if (selectAllChecked) {
-      facilitiesCtrl?.disable({ emitEvent: false });
+
+    facilitiesCtrl?.updateValueAndValidity({ emitEvent: false });
+    graphTab?.updateValueAndValidity({ emitEvent: false });
+
+    // Check if facilities has duplicate errors
+    const facilitiesErrors = facilitiesCtrl?.errors;
+    if (facilitiesErrors?.duplicates) {
+      return;
     }
+
+
 
     graphTab?.updateValueAndValidity({ emitEvent: false });
 
@@ -2622,14 +2741,37 @@ export class IndicatorLandingComponent
   }
 
   updateFacilityControlls() {
+    // Update Graph and Profile tabs
     if (this.restrictionData) {
       if (this.restrictionData.mbSingleFacility) {
         this.disableAllFacilityCheck = true;
-        this.setAndDisableSelectAllFacilities();
+        this.setAndDisableSelectAllFacilitiesGraphProfile();
       } else {
         this.disableAllFacilityCheck = !this.restrictionData.mbHasSecurityForAllFacilities;
       }
     }
+
+    // Update Manual Entry tab (separate security check)
+    if (this.restrictionDataManualEntry) {
+      if (this.restrictionDataManualEntry.mbSingleFacility) {
+        this.disableAllFacilityCheckManualEntry = true;
+        this.setAndDisableSelectAllFacilitiesManualEntry();
+      } else {
+        this.disableAllFacilityCheckManualEntry = !this.restrictionDataManualEntry.mbHasSecurityForAllFacilities;
+      }
+    }
+  }
+
+  setAndDisableSelectAllFacilitiesGraphProfile(): void {
+    const profileTab = this.theForm.get('ProfileTab');
+    profileTab?.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
+    profileTab?.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
+  }
+
+  setAndDisableSelectAllFacilitiesManualEntry(): void {
+    const manualEntryTab = this.theForm.get('ManualEntryTab');
+    manualEntryTab?.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
+    manualEntryTab?.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
   }
   /**
    * Resets a FormArray to contain a single empty entry
@@ -2746,6 +2888,10 @@ export class IndicatorLandingComponent
         mbSingleFacility: this.restrictionData.mbSingleFacility,
         mbHasSecurityForAllFacilities: this.restrictionData.mbHasSecurityForAllFacilities,
       },
+      restrictionDataManualEntry: {
+        mbSingleFacility: this.restrictionDataManualEntry.mbSingleFacility,
+        mbHasSecurityForAllFacilities: this.restrictionDataManualEntry.mbHasSecurityForAllFacilities,
+      },
       activeTab: this.activeTab,
       isSmartMenuCountUpdatedRIND: this.isSmartMenuCountUpdatedRIND,
       isSmartMenuCountUpdatedMIND: this.isSmartMenuCountUpdatedMIND,
@@ -2753,6 +2899,7 @@ export class IndicatorLandingComponent
       spHasValue: this.spHasValue,
       siteParametersLoaded: this.siteParametersLoaded,
       facilityRestrictionsLoaded: this.facilityRestrictionsLoaded,
+      facilityRestrictionsLoadedManualEntry: this.facilityRestrictionsLoadedManualEntry,
       disableLookupMap: this.disableLookupMap,
       facilityCheckStatus: this.saveSelectAllFacilityStatusToStore(),
       graphScheduleSidebarOpen: this.graphScheduleIntendedOpen(),
@@ -2826,14 +2973,29 @@ export class IndicatorLandingComponent
       this.facilityRestrictionsLoaded = storedData.facilityRestrictionsLoaded;
     }
 
+    if (storedData.facilityRestrictionsLoadedManualEntry !== undefined) {
+      this.facilityRestrictionsLoadedManualEntry = storedData.facilityRestrictionsLoadedManualEntry;
+    }
+
     // Recalculate disableAllFacilityCheck from stored restriction data
     if (storedData.restrictionData) {
       this.restrictionData = storedData.restrictionData;
       if (this.restrictionData.mbSingleFacility) {
         this.disableAllFacilityCheck = true;
-        this.setAndDisableSelectAllFacilities();
+        this.setAndDisableSelectAllFacilitiesGraphProfile();
       } else {
         this.disableAllFacilityCheck = !this.restrictionData.mbHasSecurityForAllFacilities;
+      }
+    }
+
+    // Also update Manual Entry restrictions from stored state
+    if (storedData.restrictionDataManualEntry) {
+      this.restrictionDataManualEntry = storedData.restrictionDataManualEntry;
+      if (this.restrictionDataManualEntry.mbSingleFacility) {
+        this.disableAllFacilityCheckManualEntry = true;
+        this.setAndDisableSelectAllFacilitiesManualEntry();
+      } else {
+        this.disableAllFacilityCheckManualEntry = !this.restrictionDataManualEntry.mbHasSecurityForAllFacilities;
       }
     }
 
@@ -3044,64 +3206,121 @@ export class IndicatorLandingComponent
     security for all facilities
    */
 
-  private indicatorsMaintSingleFac(): void {
-    if (this.facilityRestrictionsLoaded) {
+  /**
+   * Checks facility restrictions for all tabs with ONE shared API call
+   * Makes a single call to indicatorsMaintainedForSingleFacility(), then applies
+   * tab-specific security checks (Reporting for Graph/Profile, Entry for Manual Entry)
+   */
+  private checkAllFacilityRestrictions(): void {
+    // Skip if already loaded (both Graph/Profile AND Manual Entry)
+    if (this.facilityRestrictionsLoaded && this.facilityRestrictionsLoadedManualEntry) {
       return;
     }
 
+    // Skip if no tabs need checking
+    const needsGraphProfile = !this.facilityRestrictionsLoaded;
+    const needsManualEntry = this.tabAccess.manualEntry && !this.facilityRestrictionsLoadedManualEntry;
+
+    if (!needsGraphProfile && !needsManualEntry) {
+      return;
+    }
+
+    // Make ONE API call to check single facility status
     this.subSink.sink = this.indicatorService
       .indicatorsMaintainedForSingleFacility()
       .pipe(
-        switchMap((res) => {
-          if (res) {
-            this.onSelectAllToggle({
-              checked: true,
-              tab: 'ProfileTab',
-              type: 'facility',
-              enablefacility: true,
-            });
-
+        switchMap((isSingleFacility) => {
+          if (isSingleFacility) {
+            // Single facility site: all tabs get same restrictions
+            if (needsGraphProfile) {
+              this.onSelectAllToggle({
+                checked: true,
+                tab: 'ProfileTab',
+                type: 'facility',
+                enablefacility: true,
+              });
+            }
+            // Both tabs get same single-facility result
             return of({
-              value: res,
-              fromSecurityCheck: false,
+              singleFacility: isSingleFacility,
+              reportingSecurity: null,
+              entrySecurity: null,
             });
           }
 
-          return this.coreService.userHasSecurityForFacility('Reporting', 0).pipe(
-            map((securityResult) => ({
-              value: securityResult,
-              fromSecurityCheck: true,
-            }))
+          // Multi-facility site: check tab-specific security in parallel
+          const checks = [];
+
+          if (needsGraphProfile) {
+            checks.push(
+              this.coreService.userHasSecurityForFacility('Reporting', 0).pipe(
+                map((result) => ({ reportingSecurity: result })),
+                catchError(() => of({ reportingSecurity: false }))
+              )
+            );
+          }
+
+          if (needsManualEntry) {
+            checks.push(
+              this.coreService.userHasSecurityForFacility('Entry', 0).pipe(
+                map((result) => ({ entrySecurity: result })),
+                catchError(() => of({ entrySecurity: false }))
+              )
+            );
+          }
+
+          // Run security checks in parallel, then merge results
+          return forkJoin(checks).pipe(
+            map((results) => {
+              const merged: { singleFacility: boolean; reportingSecurity: boolean | null; entrySecurity: boolean | null } =
+                { singleFacility: false, reportingSecurity: null, entrySecurity: null };
+              results.forEach((r) => Object.assign(merged, r));
+              return merged;
+            })
           );
         }),
         catchError((err) => {
           console.error('Error in facility check:', err);
           return of({
-            value: false,
-            fromSecurityCheck: false,
+            singleFacility: false,
+            reportingSecurity: false,
+            entrySecurity: false,
           });
         })
       )
       .subscribe((result) => {
-        if (result.fromSecurityCheck) {
-          this.disableAllFacilityCheck = !result.value;
-          this.restrictionData.mbHasSecurityForAllFacilities = result.value;
-        } else {
-          this.restrictionData.mbSingleFacility = result.value;
-          this.disableAllFacilityCheck = result.value;
-          this.setAndDisableSelectAllFacilities();
+        // Apply restrictions for Graph/Profile tabs
+        if (needsGraphProfile) {
+          if (result.singleFacility) {
+            this.restrictionData.mbSingleFacility = true;
+            this.disableAllFacilityCheck = true;
+            this.setAndDisableSelectAllFacilitiesGraphProfile();
+          } else {
+            const reportingSecurity = result.reportingSecurity ?? false;
+            this.disableAllFacilityCheck = !reportingSecurity;
+            this.restrictionData.mbHasSecurityForAllFacilities = reportingSecurity;
+          }
+          this.facilityRestrictionsLoaded = true;
         }
-        this.facilityRestrictionsLoaded = true;
+
+        // Apply restrictions for Manual Entry tab
+        if (needsManualEntry) {
+          if (result.singleFacility) {
+            this.restrictionDataManualEntry.mbSingleFacility = true;
+            this.disableAllFacilityCheckManualEntry = true;
+            const manualEntryTab = this.theForm.get('ManualEntryTab');
+            if (manualEntryTab) {
+              manualEntryTab.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
+              manualEntryTab.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
+            }
+          } else {
+            const entrySecurity = result.entrySecurity ?? false;
+            this.disableAllFacilityCheckManualEntry = !entrySecurity;
+            this.restrictionDataManualEntry.mbHasSecurityForAllFacilities = entrySecurity;
+          }
+          this.facilityRestrictionsLoadedManualEntry = true;
+        }
       });
   }
 
-  setAndDisableSelectAllFacilities(): void {
-    const profileTab = this.theForm.get('ProfileTab');
-    profileTab?.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
-    profileTab?.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
-
-    const manualEntryTab = this.theForm.get('ManualEntryTab');
-    manualEntryTab?.get('selectAllFacilitiesCheckBox')?.setValue(true, { emitEvent: false });
-    manualEntryTab?.get('selectAllFacilitiesCheckBox')?.disable({ emitEvent: false });
-  }
 }

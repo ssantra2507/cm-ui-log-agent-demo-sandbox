@@ -27,6 +27,7 @@ import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { map, tap } from 'rxjs/operators';
 import { lastValueFrom } from 'rxjs';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { MONTH_MAP, QUARTER_MAP } from 'src/cm-reporting/indicator-landing/display-graph/graph.constants';
 import { BaseWidgetComponent } from './basewidget.component';
 
 @Component({
@@ -196,12 +197,67 @@ export class IndicatorWidgetComponent extends BaseWidgetComponent<SmarTrackCompi
       this.changeDetector.markForCheck();
     }
 
-    // Sort by label property before returning
+    // Sort chronologically by the period each label represents so bars/lines
+    // render in time order (fixes month-name labels sorting alphabetically).
     return Array.from(data.values()).sort((a, b) => {
       const labelA = (a as Record<string, unknown>).label as string;
       const labelB = (b as Record<string, unknown>).label as string;
-      return (labelA?.toLowerCase() || '').localeCompare(labelB?.toLowerCase() || '');
+      return this.getChronologicalKey(labelA) - this.getChronologicalKey(labelB);
     });
+  }
+
+  /**
+   * getChronologicalKey - derive a numeric sort key from a period label so
+   * labels order chronologically instead of alphabetically.
+   *
+   * Handles every Trend granularity:
+   * - Daily/Weekly/Biweekly: "yyyy/mm/dd" (or "yyyy-mm-dd") - already numeric
+   * - Monthly: "Apr 2025" / "April 2025"
+   * - Quarterly: "Q1 2025", "Q1 2025 (FY)", "Jan-Mar 2025"
+   * - Semiannually: "First Half 2025" / "Second Half 2025"
+   * - Annually: "2025", "Annual", "Jan-Dec"
+   *
+   * Key scale is year*10000 + month*100 + day; word-based trends leave day at 0.
+   * All labels in a single chart share one Trend, so the two shapes never mix.
+   * Unrecognized labels sort last (stable) rather than throwing.
+   * @param label - the period label to derive a sort key from
+   * @returns - numeric chronological sort key
+   */
+  private getChronologicalKey(label: string): number {
+    if (!label) {
+      return Number.MAX_SAFE_INTEGER;
+    }
+
+    const clean = label.replace(/\(FY\)$/i, '').trim();
+
+    // Daily / Weekly / Biweekly - fully numeric "yyyy/mm/dd" or "yyyy-mm-dd"
+    const ymd = clean.match(/^(\d{4})[/\-](\d{1,2})[/\-](\d{1,2})$/);
+    if (ymd) {
+      return +ymd[1] * 10000 + +ymd[2] * 100 + +ymd[3];
+    }
+
+    // Word-based trends: "Apr 2025", "Q1 2025", "First Half 2025", "Jan-Mar 2025", "2025"
+    const year = +(clean.match(/\b(\d{4})\b/)?.[1] ?? 0);
+    const period = clean.replace(/\b\d{4}\b/, '').trim();
+
+    let periodIndex = 0; // annual / bare-year stays 0
+    const monthIdx = MONTH_MAP[period];
+    if (monthIdx != null) {
+      periodIndex = monthIdx;
+    } else {
+      const quarterIdx = QUARTER_MAP[period];
+      if (quarterIdx != null) {
+        periodIndex = quarterIdx;
+      } else if (period === 'First Half') {
+        periodIndex = 1;
+      } else if (period === 'Second Half') {
+        periodIndex = 7;
+      } else if (period.includes('-')) {
+        periodIndex = MONTH_MAP[period.split('-')[0]] ?? 0;
+      }
+    }
+
+    return year * 10000 + periodIndex * 100;
   }
 
   /**

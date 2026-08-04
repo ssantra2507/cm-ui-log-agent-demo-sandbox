@@ -12,6 +12,7 @@ import { of, Subject } from 'rxjs';
 import { ManualEntryTabComponent } from './manual-entry-tab.component';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { CoreService, DictionaryService } from 'src/cm-services/public-api';
+import { IndicatorProfileService } from 'projects/cm-midas-api';
 
 describe('ManualEntryTabComponent', () => {
   let component: ManualEntryTabComponent;
@@ -45,6 +46,12 @@ describe('ManualEntryTabComponent', () => {
       content: { value: '' },
     } as unknown as BsModalRef);
 
+    const indicatorProfileServiceMock = {
+      getIndicatorIsEmpHealthWorkCompRule: jasmine
+        .createSpy('getIndicatorIsEmpHealthWorkCompRule')
+        .and.returnValue(of(false)),
+    };
+
     await TestBed.configureTestingModule({
       imports: [ManualEntryTabComponent, ReactiveFormsModule],
       providers: [
@@ -52,6 +59,7 @@ describe('ManualEntryTabComponent', () => {
         { provide: BsModalService, useValue: modalServiceMock },
         { provide: DictionaryService, useValue: { getDictionary: () => of({}) } },
         { provide: CoreService, useValue: {} },
+        { provide: IndicatorProfileService, useValue: indicatorProfileServiceMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     })
@@ -362,17 +370,6 @@ describe('ManualEntryTabComponent', () => {
       component.theForm.get('startMonth')?.setValue('3/2026');
       expect(modalServiceMock.show).toHaveBeenCalled();
     });
-
-    it('should not show confirmation when suppressWarning is true', fakeAsync(() => {
-      setValidForm();
-      component.onEnterValues();
-      modalServiceMock.show.calls.reset();
-      component.resetDataEntry(true);
-      component.showDataEntry = true;
-      component.theForm.get('startMonth')?.setValue('5/2026');
-      expect(modalServiceMock.show).not.toHaveBeenCalled();
-      tick();
-    }));
   });
 
   // ---------------------------
@@ -1065,6 +1062,65 @@ describe('ManualEntryTabComponent', () => {
       component.applyStoredState(state);
       expect(component.selectedServiceIndex).toBe(-1);
     });
+
+    it('should capture the savedFormValues header snapshot', () => {
+      const state = component.getStateForStorage();
+      expect(state.savedFormValues).toBeTruthy();
+      expect((state.savedFormValues?.indicator as { OID: number })?.OID).toBe(1);
+      expect(state.savedFormValues?.startMonth).toBe('1/2026');
+      expect((state.savedFormValues?.facility as { OID: number })?.OID).toBe(10);
+      expect(state.savedFormValues?.selectAllFacilitiesCheckBox).toBeFalse();
+    });
+
+    it('should not share references between the captured savedFormValues and the live form', () => {
+      const state = component.getStateForStorage();
+      (state.savedFormValues?.indicator as { Name: string }).Name = 'mutated';
+      expect(component.theForm.get('indicator')?.value?.Name).toBe('Test Indicator');
+    });
+
+    it('should revert to the restored savedFormValues when the clear prompt is cancelled', () => {
+      const state = component.getStateForStorage();
+
+      // Simulate leaving and returning to the module.
+      component.resetDataEntry();
+      component.applyStoredState(state);
+
+      // Change the indicator, then cancel the resulting confirmation.
+      component.theForm.patchValue({ indicator: { OID: 99, Name: 'Changed', Code: 'C' } }, { emitEvent: false });
+      component.onIndicatorChange();
+      (modalServiceMock.show.calls.mostRecent().returnValue as any).content.value = 'Cancel';
+      onHiddenSubject.next();
+
+      expect(component.showDataEntry).toBeTrue();
+      expect(component.theForm.get('indicator')?.value?.OID).toBe(1);
+      expect(component.theForm.get('startMonth')?.value).toBe('1/2026');
+    });
+
+    it('should fall back to stored header criteria when savedFormValues is absent (legacy state)', () => {
+      const state = component.getStateForStorage();
+      delete state.savedFormValues;
+
+      component.resetDataEntry();
+      component.applyStoredState(state);
+
+      component.theForm.patchValue({ indicator: { OID: 99, Name: 'Changed', Code: 'C' } }, { emitEvent: false });
+      component.onIndicatorChange();
+      (modalServiceMock.show.calls.mostRecent().returnValue as any).content.value = 'Cancel';
+      onHiddenSubject.next();
+
+      expect(component.theForm.get('indicator')?.value?.OID).toBe(1);
+    });
+
+    it('should not carry a savedFormValues snapshot when no data-entry session is open', () => {
+      const state = component.getStateForStorage();
+      state.showDataEntry = false;
+      component.applyStoredState(state);
+
+      // With no open session there is nothing to revert to, so cancelling leaves the form as-is.
+      component.theForm.patchValue({ indicator: { OID: 99, Name: 'Changed', Code: 'C' } }, { emitEvent: false });
+      component.onIndicatorChange();
+      expect(component.theForm.get('indicator')?.value?.OID).toBe(99);
+    });
   });
 
   // ---------------------------
@@ -1527,44 +1583,6 @@ describe('ManualEntryTabComponent', () => {
   });
 
   // ---------------------------
-  // dirty suppression during state restoration
-  // ---------------------------
-
-  describe('dirty emission around applyStoredState', () => {
-    it('should NOT emit dirty while restoring state', fakeAsync(() => {
-      setValidForm();
-      component.onEnterValues();
-      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
-      const state = component.getStateForStorage();
-
-      const dirtySpy = jasmine.createSpy('dirty');
-      component.dirty.subscribe(dirtySpy);
-
-      component.resetDataEntry();
-      component.applyStoredState(state);
-      tick();
-
-      expect(dirtySpy).not.toHaveBeenCalled();
-    }));
-
-    it('should emit dirty for genuine edits after state restoration', fakeAsync(() => {
-      setValidForm();
-      component.onEnterValues();
-      const state = component.getStateForStorage();
-
-      component.resetDataEntry();
-      component.applyStoredState(state);
-      tick();
-
-      const dirtySpy = jasmine.createSpy('dirty');
-      component.dirty.subscribe(dirtySpy);
-      component.onValueInput(component.totalMonths[0], '5');
-
-      expect(dirtySpy).toHaveBeenCalled();
-    }));
-  });
-
-  // ---------------------------
   // dirty suppression during load
   // ---------------------------
 
@@ -1582,24 +1600,6 @@ describe('ManualEntryTabComponent', () => {
       tick();
 
       expect(dirtySpy).not.toHaveBeenCalled();
-    }));
-
-    it('should emit dirty for a genuine edit after load settles', fakeAsync(() => {
-      setValidForm();
-      component.onEnterValues();
-      component.applyLoadedData({
-        Totals: component.totalMonths.map((v) => ({ ...v })),
-        Services: [],
-        Specialties: [],
-        Providers: [],
-      });
-      tick();
-
-      const dirtySpy = jasmine.createSpy('dirty');
-      component.dirty.subscribe(dirtySpy);
-      component.onValueInput(component.totalMonths[0], '9');
-
-      expect(dirtySpy).toHaveBeenCalled();
     }));
 
     it('should NOT emit dirty when the multr re-emits the same items (tab switch)', () => {

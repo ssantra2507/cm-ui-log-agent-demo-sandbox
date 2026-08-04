@@ -80,6 +80,7 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
   fileIndex: number = 0;
   iframeUrlDoc: string;
   public bsModalRef: BsModalRef;
+  completionDone:boolean;
 
   // Pagination fields
   paging = {
@@ -489,6 +490,8 @@ export class DocumentViewerComponent implements OnInit, OnDestroy {
                   this.lastProgress.set(this.jobID, Math.max(prevPercent, incomingPercent));
 
                   if (notif.status === 'Completed') {
+                    if (this.completionDone) return;
+                    this.completionDone = true;
                     this.statusMessage = 'Report generation completed! Loading document...';
                     // progress update to 100%
                     this.percentageProgressUpdate(this.progress, 100, 600);

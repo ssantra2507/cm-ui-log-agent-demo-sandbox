@@ -27,4 +27,5 @@ export interface EditScheduleData {
 export class EditScheduleSidebarComponent {
   readonly data = input<EditScheduleData | null>(null);
   readonly closed = output<void>();
+  readonly saved = output<void>();
 }

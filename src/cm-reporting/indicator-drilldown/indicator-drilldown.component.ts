@@ -1775,12 +1775,10 @@ export class IndicatorDrilldownComponent
   }
 
   chooseIdTypes(): void {
-    const facilityOid = this.ddi?.EncFacility?.OID;
-
-    if (facilityOid === null || facilityOid === undefined) {
-      console.error('Facility OID not available');
+    if (!this.ddi) {
       return;
     }
+    const facilityOid = this.ddi.EncFacility?.OID ?? 0;
 
     this.isLoadingIdTypes.set(true);
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
@@ -1914,10 +1912,25 @@ export class IndicatorDrilldownComponent
     this.sortField.set(event.field);
     this.sortOrder.set(event.order);
     const colIndex = Number(event.field);
+    const isNonPatient = this.activeTab() === 'nonPatient';
+    const isDateString = (val: string): boolean => /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(val.trim());
+    const fieldKey = isNonPatient ? this.nonPatientFieldKeys[colIndex] : null;
+    const getValue = (row: SmarTrackCompileEncounterItem | SmarTrackCompileNonPatient): string => isNonPatient
+      ? String((row as SmarTrackCompileNonPatient)[fieldKey as keyof SmarTrackCompileNonPatient] || '')
+      : ((row as SmarTrackCompileEncounterItem).DisplayData?.[colIndex]?.DisplayText || '');
+    const isDate = event.data.some(row => isDateString(getValue(row)));
+
     event.data.sort((a, b) => {
-      const valA = (a.DisplayData?.[colIndex]?.DisplayText || '').toLowerCase();
-      const valB = (b.DisplayData?.[colIndex]?.DisplayText || '').toLowerCase();
-      return event.order * valA.localeCompare(valB);
+      const valA = getValue(a);
+      const valB = getValue(b);
+      if (isDate) {
+        const dateA = new Date(valA).getTime();
+        const dateB = new Date(valB).getTime();
+        if (!isNaN(dateA) && !isNaN(dateB)) {
+          return event.order * (dateA - dateB);
+        }
+      }
+      return event.order * valA.toLowerCase().localeCompare(valB.toLowerCase());
     });
   }
 
