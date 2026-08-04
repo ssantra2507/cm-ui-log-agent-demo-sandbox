@@ -1,6 +1,7 @@
 import { Component, Input } from '@angular/core';
-import { UntypedFormGroup } from '@angular/forms';
+import { AbstractControl, UntypedFormGroup } from '@angular/forms';
 import { MicrobiologyResults } from 'projects/cm-midas-api';
+import { Utilities } from 'src/cm-core/classes/utilities';
 
 @Component({
   standalone: false,
@@ -24,5 +25,15 @@ export class GeneralTabComponent {
 
   get isResultIDMandatory(): boolean {
     return !this.isInterfaced && !this.isInquiry;
+  }
+
+  /** hasError determines if the field has an error. */
+  hasError(field: AbstractControl): boolean {
+    return Utilities.hasError(field, this.submittedInvalid);
+  }
+
+  /** validationError returns the error message for the field in error. */
+  validationError(field: AbstractControl, fieldLabel: string = ''): string | boolean {
+    return Utilities.validationError(field, fieldLabel, this.submittedInvalid);
   }
 }

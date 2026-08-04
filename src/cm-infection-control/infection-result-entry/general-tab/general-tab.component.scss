@@ -1,17 +1,25 @@
+@use 'src/cm-app/commonmixins' as *;
+
 .tab-content-area {
   padding: 1rem;
 }
 
-.form-section {
-  padding: 0.5rem 0;
+.basic-info-helper {
+  @include typography-content('bodysm', --alloy-alias-color-text-midtone);
+  padding-bottom: 0.75rem;
 }
 
-label {
-  font-weight: 500;
-  line-height: 2.25rem;
+.required-legend {
+  @include typography-content('bodysm', --alloy-alias-color-status-critical-strong);
 }
 
-label.required::after {
-  content: ' *';
-  color: var(--alloy-danger, #dc3545);
+.microbiology-section {
+  padding-top: 1rem;
+}
+
+.microbiology-section-title {
+  @include typography-content('headingsm', --alloy-alias-color-text-strong);
+  border-bottom: 0.0625rem solid var(--alloy-alias-color-border-subtle);
+  padding-bottom: 0.5rem;
+  margin-bottom: 1rem;
 }

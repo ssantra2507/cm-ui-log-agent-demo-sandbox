@@ -1,192 +1,156 @@
 <div class="tab-content-area" [formGroup]="theForm">
   <div class="row">
-    <!-- Left column -->
-    <div class="col-md-6">
-      <div class="form-section">
-        <div class="row mb-2">
-          <div class="col-md-4">
-            <label [class.required]="isResultIDMandatory">Result ID:</label>
-          </div>
-          <div class="col-md-8">
-            <cm-text
-              formControlName="ResultID"
-              [readonly]="isInquiry || isInterfaced"
-              [submittedInvalid]="submittedInvalid">
-            </cm-text>
-          </div>
-        </div>
+    <div class="col-md-12 basic-info-helper">
+      <span class="text-nowrap required-legend">Asterisks indicate required fields.</span>
+      <span class="ms-3">Edits are not saved until you either "Save" or "Save &amp; close".</span>
+    </div>
+  </div>
 
-        <div class="row mb-2">
-          <div class="col-md-4">
-            <label>Collection Date:</label>
-          </div>
-          <div class="col-md-4">
-            <cm-date
-              formControlName="CollectDate"
-              [readonly]="isInquiry || isInterfaced">
-            </cm-date>
-          </div>
-          <div class="col-md-4">
-            <cm-time
-              formControlName="CollectTime"
-              [readonly]="isInquiry || isInterfaced">
-            </cm-time>
-          </div>
-        </div>
+  <div class="row mb-2">
+    <div class="col-md-6 form-icon-wrapper">
+      <label [class.required]="isResultIDMandatory" class="pb-1">Result ID</label>
+      <cm-text
+        formControlName="ResultID"
+        [readonly]="isInquiry || isInterfaced"
+        [submittedInvalid]="submittedInvalid"
+        [cmclass]="hasError(theForm.get('ResultID')) ? 'form-icon-field-invalid' : 'form-icon-field'">
+      </cm-text>
+      @if (hasError(theForm.get('ResultID'))) {
+        <span class="text-invalid mb-2">{{ validationError(theForm.get('ResultID'), 'Result ID') }}</span>
+      }
+    </div>
+  </div>
 
-        <div class="row mb-2">
-          <div class="col-md-4">
-            <label>Collection Location:</label>
-          </div>
-          <div class="col-md-8">
-            <cm-dictionary
-              formControlName="CollectLocation"
-              [dictionaryID]="DICT_COLLECTION_LOCATION"
-              [readonly]="isInquiry || isInterfaced">
-            </cm-dictionary>
-          </div>
-        </div>
-
-        <div class="row mb-2">
-          <div class="col-md-4">
-            <label>Room:</label>
-          </div>
-          <div class="col-md-8">
-            <cm-text
-              formControlName="CollectRoom"
-              [readonly]="isInquiry || isInterfaced">
-            </cm-text>
-          </div>
-        </div>
-
-        <div class="row mb-2">
-          <div class="col-md-4">
-            <label>Culture Site:</label>
-          </div>
-          <div class="col-md-8">
-            <cm-text
-              formControlName="CultureSite"
-              [readonly]="isInquiry || isInterfaced">
-            </cm-text>
-          </div>
-        </div>
-
-        <div class="row mb-2">
-          <div class="col-md-4">
-            <label>Culture Source:</label>
-          </div>
-          <div class="col-md-8">
-            <cm-dictionary
-              formControlName="CultureSource"
-              [dictionaryID]="DICT_CULTURE_SOURCE"
-              [readonly]="isInquiry || isInterfaced">
-            </cm-dictionary>
-          </div>
-        </div>
-
-        <div class="row mb-2">
-          <div class="col-md-4">
-            <label>Diagnostic Test:</label>
-          </div>
-          <div class="col-md-8">
-            <cm-dictionary
-              formControlName="DiagnosticTest"
-              [dictionaryID]="DICT_DIAGNOSTIC_TEST"
-              [readonly]="isInquiry || isInterfaced">
-            </cm-dictionary>
-          </div>
-        </div>
-
-        <div class="row mb-2">
-          <div class="col-md-4">
-            <label>Ordering Provider:</label>
-          </div>
-          <div class="col-md-8">
-            <cm-dictionary
-              formControlName="OrderingProvider"
-              [dictionaryID]="DICT_PROVIDER"
-              [readonly]="isInquiry || isInterfaced">
-            </cm-dictionary>
-          </div>
-        </div>
+  <div class="microbiology-section">
+    <div class="microbiology-section-title">Specimen Collection</div>
+    <div class="row">
+      <div class="col-md-3 form-icon-wrapper">
+        <label class="pb-1">Culture Source</label>
+        <cm-dictionary
+          formControlName="CultureSource"
+          [dictionaryID]="DICT_CULTURE_SOURCE"
+          [readonly]="isInquiry || isInterfaced">
+        </cm-dictionary>
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label class="pb-1">Culture Site</label>
+        <cm-text
+          formControlName="CultureSite"
+          [readonly]="isInquiry || isInterfaced">
+        </cm-text>
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label class="pb-1">Collection Location</label>
+        <cm-dictionary
+          formControlName="CollectLocation"
+          [dictionaryID]="DICT_COLLECTION_LOCATION"
+          [readonly]="isInquiry || isInterfaced">
+        </cm-dictionary>
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label class="pb-1">Room</label>
+        <cm-text
+          formControlName="CollectRoom"
+          [readonly]="isInquiry || isInterfaced">
+        </cm-text>
       </div>
     </div>
+  </div>
 
-    <!-- Right column -->
-    <div class="col-md-6">
-      <div class="form-section">
-        <div class="row mb-2">
-          <div class="col-md-4">
-            <label>Order Number:</label>
-          </div>
-          <div class="col-md-8">
-            <cm-text
-              formControlName="OrderNumber"
-              [readonly]="isInquiry || isInterfaced">
-            </cm-text>
-          </div>
-        </div>
+  <div class="microbiology-section">
+    <div class="microbiology-section-title">Specimen Timing</div>
+    <div class="row">
+      <div class="col-md-3 form-icon-wrapper">
+        <label class="pb-1">Collection Date</label>
+        <cm-date
+          formControlName="CollectDate"
+          [readonly]="isInquiry || isInterfaced">
+        </cm-date>
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label class="pb-1">Time</label>
+        <cm-time
+          formControlName="CollectTime"
+          [readonly]="isInquiry || isInterfaced">
+        </cm-time>
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label class="pb-1">Received Date</label>
+        <cm-date
+          formControlName="ReceivedDate"
+          [readonly]="isInquiry || isInterfaced">
+        </cm-date>
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label class="pb-1">Time</label>
+        <cm-time
+          formControlName="ReceivedTime"
+          [readonly]="isInquiry || isInterfaced">
+        </cm-time>
+      </div>
+    </div>
+  </div>
 
-        <div class="row mb-2">
-          <div class="col-md-4">
-            <label>Received Date:</label>
-          </div>
-          <div class="col-md-4">
-            <cm-date
-              formControlName="ReceivedDate"
-              [readonly]="isInquiry || isInterfaced">
-            </cm-date>
-          </div>
-          <div class="col-md-4">
-            <cm-time
-              formControlName="ReceivedTime"
-              [readonly]="isInquiry || isInterfaced">
-            </cm-time>
-          </div>
-        </div>
+  <div class="microbiology-section">
+    <div class="microbiology-section-title">Order Details</div>
+    <div class="row">
+      <div class="col-md-4 form-icon-wrapper">
+        <label class="pb-1">Ordering Provider</label>
+        <cm-dictionary
+          formControlName="OrderingProvider"
+          [dictionaryID]="DICT_PROVIDER"
+          [readonly]="isInquiry || isInterfaced">
+        </cm-dictionary>
+      </div>
+      <div class="col-md-4 form-icon-wrapper">
+        <label class="pb-1">Diagnostic Test</label>
+        <cm-dictionary
+          formControlName="DiagnosticTest"
+          [dictionaryID]="DICT_DIAGNOSTIC_TEST"
+          [readonly]="isInquiry || isInterfaced">
+        </cm-dictionary>
+      </div>
+      <div class="col-md-4 form-icon-wrapper">
+        <label class="pb-1">Order Number</label>
+        <cm-text
+          formControlName="OrderNumber"
+          [readonly]="isInquiry || isInterfaced">
+        </cm-text>
+      </div>
+    </div>
+  </div>
 
-        <div class="row mb-2">
-          <div class="col-md-4">
-            <label>Result Review Status:</label>
-          </div>
-          <div class="col-md-8">
-            <cm-dictionary
-              formControlName="ResultReviewStatus"
-              [dictionaryID]="DICT_REVIEW_STATUS"
-              [readonly]="isInquiry">
-            </cm-dictionary>
-          </div>
-        </div>
-
-        <div class="row mb-2">
-          <div class="col-md-4">
-            <label>Result Status:</label>
-          </div>
-          <div class="col-md-8">
-            <cm-text
-              formControlName="ResultStatus"
-              [readonly]="true">
-            </cm-text>
-          </div>
-        </div>
-
-        <div class="row mb-2">
-          <div class="col-md-4">
-            <label>Status Date:</label>
-          </div>
-          <div class="col-md-4">
-            <cm-date
-              formControlName="StatusDate"
-              [readonly]="true">
-            </cm-date>
-          </div>
-          <div class="col-md-4">
-            <cm-time
-              formControlName="StatusTime"
-              [readonly]="true">
-            </cm-time>
-          </div>
-        </div>
+  <div class="microbiology-section">
+    <div class="microbiology-section-title">Result Status &amp; Review</div>
+    <div class="row">
+      <div class="col-md-3 form-icon-wrapper">
+        <label class="pb-1">Results Status</label>
+        <cm-text
+          formControlName="ResultStatus"
+          [readonly]="true">
+        </cm-text>
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label class="pb-1">Time</label>
+        <cm-time
+          formControlName="StatusTime"
+          [readonly]="true">
+        </cm-time>
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label class="pb-1">Status Date</label>
+        <cm-date
+          formControlName="StatusDate"
+          [readonly]="true">
+        </cm-date>
+      </div>
+      <div class="col-md-3 form-icon-wrapper">
+        <label class="pb-1">Result Review Status</label>
+        <cm-dictionary
+          formControlName="ResultReviewStatus"
+          [dictionaryID]="DICT_REVIEW_STATUS"
+          [readonly]="isInquiry">
+        </cm-dictionary>
       </div>
     </div>
   </div>

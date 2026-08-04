@@ -1,3 +1,5 @@
+@use 'src/cm-app/commonmixins' as *;
+
 .form-area {
   padding: 1rem;
 }
@@ -24,4 +26,25 @@
 .form-section-nonmodal-expanded {
   min-height: calc(100vh - 400px);
   overflow-y: auto;
+}
+
+// Match the design's underline tab style while reusing the existing pill tabset/logic.
+::ng-deep .microbiology-tabs {
+  > ul.nav {
+    border-bottom: 0.0625rem solid var(--alloy-alias-color-border-subtle);
+
+    > li.nav-item {
+      > a.nav-link {
+        background-color: transparent !important;
+        border-radius: 0 !important;
+        border-bottom: 0.125rem solid transparent;
+        @include typography-content('bodylg', --alloy-alias-color-text-default);
+
+        &.active {
+          border-bottom-color: var(--alloy-alias-color-text-strong);
+          @include typography-content('bodylgbold', --alloy-alias-color-text-strong);
+        }
+      }
+    }
+  }
 }
