@@ -67,8 +67,7 @@ import {
 })
 export class BloodBankComponent
   extends ModuleComponent<BloodBankEvent, BloodBankStorageEntity>
-  implements OnInit, OnDestroy
-{
+  implements OnInit, OnDestroy {
   /** Container for the episode user fields form */
   public extScreenData: UserFormForm = {};
   /** User Fields lazy-render gate — set true BEFORE assignFields() (see user-fields-pattern.md). */
@@ -266,9 +265,9 @@ export class BloodBankComponent
       Tracer: ['', this.customValidators.noInvalidCacheCharacters()],
       FinalDisposition: [this.emptyDictEntry],
       Extended: [this.emptyDictEntry],
-      // At least one component row is required — legacy Blood.vb's FormDataSave gates the whole save
-      // on the Components grid having an entry.
-      Components: this.fb.array([], this.customValidators.rowRequired()),
+      // Components grid — no rowRequired() on the FormArray so the add button isn't blocked by form validity.
+      // At-save validation checks if the array is empty and rejects the save with the legacy message.
+      Components: this.fb.array([]),
     });
   }
 
@@ -276,7 +275,7 @@ export class BloodBankComponent
     return this.theForm.get('Components') as UntypedFormArray;
   }
 
-  protected getTabReferences(): { ByField; ByTab? } {
+  protected getTabReferences(): { ByField; ByTab?} {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return GetBloodBankTabReference();
   }
@@ -408,13 +407,32 @@ export class BloodBankComponent
     this.theForm.markAllAsTouched();
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
 
-    if (this.theForm.valid && (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) && !this.isLoading) {
+    // CF-021: Components grid must have at least one row. Check this explicitly since rowRequired()
+    // was removed to avoid blocking the add button (grid's [disabled] check includes theForm?.invalid).
+    const componentsEmpty = !this.components?.length;
+
+    if (
+      this.theForm.valid &&
+      !componentsEmpty &&
+      (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
+      !this.isLoading
+    ) {
       if (!this.theData?.PatientOID && this.patientOID) this.theData.PatientOID = this.patientOID;
       if (!this.theData?.EncounterOID && this.encounterOID) this.theData.EncounterOID = this.encounterOID;
       this.stripTransientKeys();
       this.saveData(saveAndClose);
     } else {
       this.documentGenerateSelected = null;
+      if (componentsEmpty) {
+        // Legacy message: "A response is required in the Component field." Focus the Components grid.
+        this.openMessage(
+          'Required Field',
+          'A response is required in the Component field.',
+          MessageIcon.warning,
+          [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+        );
+        this.formTabs.tabs[0].active = true; // Switch to General tab
+      }
       // Two validation scopes: the grids (checkForFormArrays) and the plain tabs.
       // displayMessage:false on the first so only one toast fires.
       this.processInvalidSave(BloodBankTabs, false, this.getCurrentComponentForm, true);
@@ -652,3 +670,4 @@ export class BloodBankComponent
     this.spinner?.hide();
   }
 }
+
