@@ -1,5 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Input, Output, ViewEncapsulation } from '@angular/core';
+import {
+  CUSTOM_ELEMENTS_SCHEMA,
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  ViewEncapsulation,
+} from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { customTable, expandRowDetail, pTableParameters } from 'src/cm-case-management/cm-case-management';
@@ -25,7 +33,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   templateUrl: './patient-illnesses.component.html',
   styleUrl: '../medical-history-grid.scss',
 })
-export class MedicalHistoryPatientIllnessesComponent {
+export class MedicalHistoryPatientIllnessesComponent implements OnChanges {
   /** The `PatientIdentifiedIllnesses` FormArray. */
   @Input() theForm: FormGroup;
 
@@ -86,5 +94,15 @@ export class MedicalHistoryPatientIllnessesComponent {
    */
   public setExpandedRowFromStore(status: expandRowDetail): void {
     this.expandedRowIndexChange.emit(status);
+  }
+
+  /** Certification / Avoidable-Denied convention: toggle the whole FormArray's Angular disabled
+   *  state directly on `isInquiry`. No `enableDependantGrids` re-enable needed. */
+  public ngOnChanges(): void {
+    if (this.isInquiry) {
+      this.theForm?.disable();
+    } else {
+      this.theForm?.enable();
+    }
   }
 }

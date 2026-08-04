@@ -48,7 +48,6 @@ import {
   UNRESOLVED_ERRORS_MESSAGE,
   hasInvalidRow,
   revalidateRow,
-  showUnresolvedErrorsModal,
 } from 'src/cm-core/classes/grid-messages';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
@@ -357,9 +356,10 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
 
   public addNewRow(pTableId: string) {
     // CF-021: guard before mutating - a disabled Alloy button still has a live (click) and a keyboard path.
+    // No modal - focus the invalid row already open, so the user lands on the fix directly.
     if (this.containRowErrors && (this.isInquiry || this.theForm?.invalid)) {
       this.blockedRowErrorsChange.emit(UNRESOLVED_ERRORS_MESSAGE);
-      showUnresolvedErrorsModal(this.modalService);
+      this.focusFirstInvalidField(this.selectedRow);
       return;
     }
     const gridLength = this.enableSearch
@@ -405,6 +405,28 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
         );
         if (focusEle !== null) {
           this.renderer?.selectRootElement(focusEle)?.focus();
+        }
+      });
+  }
+
+  /** CF-021 (contained mode) - focuses the first invalid input in the given row's expanded panel,
+   *  instead of a modal, when an affordance (row swap / Add / Duplicate) is refused. Scrolls it into
+   *  view first since the offending row may not be visible.
+   * @param rowIndex the row whose expanded panel holds the unresolved error
+   */
+  private focusFirstInvalidField(rowIndex: number): void {
+    if (rowIndex === undefined || rowIndex === null || rowIndex < 0) {
+      return;
+    }
+    of({})
+      .pipe(delay(100))
+      .subscribe(() => {
+        const invalidField = this.elementRef?.nativeElement?.querySelector(
+          `#expandedRow_${this.pTableParam?.id}${rowIndex} .expandedContainer .form-icon-field-invalid`
+        );
+        if (invalidField) {
+          invalidField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          this.renderer?.selectRootElement(invalidField)?.focus();
         }
       });
   }
@@ -502,11 +524,13 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
 
   triggerExpandRowValidation(selectedRowGrid): boolean {
     // CF-021: contained mode revalidates without rewriting the children's errors, and explains the block.
+    // No modal - focus the offending field directly, so the user lands on the fix rather than an extra
+    // dialog to dismiss first.
     if (this.containRowErrors) {
       const blocked = revalidateRow(selectedRowGrid);
       this.blockedRowErrorsChange.emit(blocked ? UNRESOLVED_ERRORS_MESSAGE : null);
       if (blocked) {
-        showUnresolvedErrorsModal(this.modalService);
+        this.focusFirstInvalidField(this.selectedRow);
       }
       return blocked;
     }

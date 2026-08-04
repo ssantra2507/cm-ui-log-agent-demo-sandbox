@@ -99,16 +99,6 @@ export class MedicalHistoryComponent
     DiagnosticTests: { ID: -1, Status: false },
   };
 
-  /** Grids that must be re-enabled after `theForm.disable()` so inquiry mode can still expand rows
-   *  and scroll (`modulecomponent.ts:enableDependantGrids`). */
-  public gridData = [
-    { grid: 'Allergies' },
-    { grid: 'Immunizations' },
-    { grid: 'PatientIdentifiedIllnesses' },
-    { grid: 'Medications' },
-    { grid: 'DiagnosticTests' },
-  ];
-
   /** Allergy dictionary (`Allergies_218`). */
   public allergyDict: DictLookupAndLookupResults;
 
@@ -439,9 +429,16 @@ export class MedicalHistoryComponent
   }
 
   /** Toggles read-only and rewrites the pill title. Also re-resolves the Route vocabulary, since it
-   *  depends on the mode this call establishes. */
+   *  depends on the mode this call establishes.
+   *
+   *  No `gridData` argument: unlike `discharge.component.ts`, this screen must NOT re-enable its grids
+   *  after `theForm.disable()` — `enableDependantGrids` cascades Angular's forms-disabled state to every
+   *  child control (`cm-date`/`cm-text` implement `setDisabledState`), making them editable again and
+   *  defeating `[disabled]="isInquiry"` on the template. Matching `certifications-tab.component.ts` /
+   *  `entries.component.ts`, row expand/collapse never needs the form re-enabled - `GridComponent.rowExpand`
+   *  only checks `theForm.status !== 'PENDING'`, which a `DISABLED` form still satisfies. */
   protected onAssignedField(): void {
-    this.setInquiryMode(this.theData, 'PMHI', 'PMHE', this.theForm, 'Medical History - Read-Only', this.gridData);
+    this.setInquiryMode(this.theData, 'PMHI', 'PMHE', this.theForm, 'Medical History - Read-Only');
     this.resolveRouteDictionary();
   }
 

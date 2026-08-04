@@ -18,7 +18,7 @@
     <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
       <div class="row">
         <div class="form-group col-md-5 form-icon-wrapper pr-3">
-          <label class="required">Allergy</label>
+          <label class="required">Allergy </label>
           <cm-dictionarylocal
             formControlName="Allergy"
             container="body"
@@ -27,6 +27,7 @@
             lookuptitle="Allergies"
             [dictdata]="allergyDict"
             [disabled]="isInquiry"
+            [readonly]="isInquiry"
             [id]="'cm_Allergy' + index"
             [cmclass]="grid?.get('Allergy')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-dictionarylocal>
@@ -40,6 +41,7 @@
           <label>Date</label>
           <cm-date
             formControlName="DateOfReaction"
+            [disabled]="isInquiry"
             [id]="'cm_DateOfReaction' + index"
             [cmclass]="grid?.get('DateOfReaction')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-date>

@@ -1,5 +1,13 @@
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Input, Output, ViewEncapsulation } from '@angular/core';
+import {
+  CUSTOM_ELEMENTS_SCHEMA,
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  ViewEncapsulation,
+} from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { customTable, expandRowDetail, pTableParameters } from 'src/cm-case-management/cm-case-management';
@@ -21,7 +29,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   templateUrl: './allergies.component.html',
   styleUrl: '../medical-history-grid.scss',
 })
-export class MedicalHistoryAllergiesComponent {
+export class MedicalHistoryAllergiesComponent implements OnChanges {
   /** The `Allergies` FormArray - `cm-app-grid` declares its `theForm` input as a FormGroup. */
   @Input() theForm: FormGroup;
 
@@ -95,5 +103,17 @@ export class MedicalHistoryAllergiesComponent {
    */
   public setExpandedRowFromStore(status: expandRowDetail): void {
     this.expandedRowIndexChange.emit(status);
+  }
+  /** Certification / Avoidable-Denied convention: toggle the whole FormArray's Angular disabled
+   *  state directly on `isInquiry`. No `enableDependantGrids` re-enable - expand/collapse never needs
+   *  the form enabled (`GridComponent.rowExpand` only checks `theForm.status !== 'PENDING'`), and
+   *  re-enabling here would cascade through `cm-date`/`cm-text`'s `setDisabledState` and defeat the
+   *  template's `[disabled]="isInquiry"` bindings. */
+  public ngOnChanges(): void {
+    if (this.isInquiry) {
+      this.theForm?.disable();
+    } else {
+      this.theForm?.enable();
+    }
   }
 }

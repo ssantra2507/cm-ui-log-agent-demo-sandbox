@@ -23,6 +23,7 @@
             formControlName="PatientIdentifiedIllness"
             [maxlength]="100"
             [showMaxLengthError]="true"
+            [disabled]="isInquiry"
             [id]="'cm_PatientIdentifiedIllness' + index"
             [cmclass]="
               grid?.get('PatientIdentifiedIllness')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'
@@ -38,6 +39,7 @@
           <label>Date</label>
           <cm-date
             formControlName="DateOfIllness"
+            [disabled]="isInquiry"
             [id]="'cm_DateOfIllness' + index"
             [cmclass]="grid?.get('DateOfIllness')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-date>

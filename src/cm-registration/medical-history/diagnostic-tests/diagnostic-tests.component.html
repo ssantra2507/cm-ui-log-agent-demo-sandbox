@@ -40,6 +40,7 @@
           <label>Date</label>
           <cm-date
             formControlName="DateOfTest"
+            [disabled]="isInquiry"
             [id]="'cm_DateOfTest' + index"
             [cmclass]="grid?.get('DateOfTest')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-date>
@@ -55,6 +56,7 @@
             formControlName="TestResult"
             [maxlength]="100"
             [showMaxLengthError]="true"
+            [disabled]="isInquiry"
             [id]="'cm_TestResult' + index"
             [cmclass]="grid?.get('TestResult')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-text>

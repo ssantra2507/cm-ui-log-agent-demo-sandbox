@@ -41,6 +41,7 @@
             formControlName="Dose"
             [maxlength]="20"
             [showMaxLengthError]="true"
+            [disabled]="isInquiry"
             [id]="'cm_Dose' + index"
             [cmclass]="grid?.get('Dose')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-text>
@@ -94,6 +95,7 @@
           <label>Start Date</label>
           <cm-date
             formControlName="DateOfMedStart"
+            [disabled]="isInquiry"
             [id]="'cm_DateOfMedStart' + index"
             (changed)="revalidateDatePair(grid)"
             [cmclass]="grid?.get('DateOfMedStart')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
@@ -108,6 +110,7 @@
           <label>End Date</label>
           <cm-date
             formControlName="DateOfMedStop"
+            [disabled]="isInquiry"
             [id]="'cm_DateOfMedStop' + index"
             (changed)="revalidateDatePair(grid)"
             [cmclass]="grid?.get('DateOfMedStop')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
