@@ -338,6 +338,7 @@ export class DrugTherapyComponent
         this.isInvalidUF = storedData.isInvalidUf;
         this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
         this.storedRenderedUf = storedData.renderedUf;
+        this.loadedUserFields = storedData.loadedUserFields ?? false;
         if (this.hasMandatoryUserFields) {
           this.isInvalidUF = true;
         }
