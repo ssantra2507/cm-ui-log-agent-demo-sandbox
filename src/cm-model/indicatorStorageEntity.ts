@@ -29,6 +29,8 @@ export interface ProfileViewContext {
   IndicatorProfiles?: IndicatorProfiles;
   confidentialityStatement?: string;
   profileComment?: string;
+  /** Display-only Profile name from a DVN hand-off when no confirmed IndicatorProfiles record was resolved */
+  profileNameHint?: string;
 }
 export interface ScheduleReportState {
   reportName?: string;

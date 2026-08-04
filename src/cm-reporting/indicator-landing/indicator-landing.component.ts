@@ -1062,6 +1062,7 @@ export class IndicatorLandingComponent
             providerDefaults,
             defaultService,
             defaultSpecialty,
+            profileNameHint: this.profileNameHint,
           };
 
           if (viewContext.dropdownItems.length > 0) {
