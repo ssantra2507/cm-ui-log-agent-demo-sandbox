@@ -1,0 +1,292 @@
+import { ChangeDetectorRef, Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
+import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { QMService } from 'src/cm-services/public-api';
+import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { BloodBankEvent } from 'src/cm-model/public-api';
+import { buildComponentRow, buildReactionRow, buildReviewRow, buildTestRow } from '../blood-bank-row-builders';
+import { ComponentCriteriaComponent } from '../component-criteria/component-criteria.component';
+
+/**
+ * Blood Bank — General tab (grid-heavy child, MidasTabPushComponent for the extra detectChanges).
+ *
+ * Owns the four grid definitions: the parent `Components` grid plus the three per-component child
+ * grids (Reactions / Reviews / Tests) that live inside the `More Data Entry` accordions. The parent
+ * FormGroup and its FormArrays are owned by BloodBankComponent — this child only renders and wires
+ * them. Row-add flows come through CmCaseManagementService.getNewRow() (the shared cm-app-grid emits
+ * `setNewRow` on `+ Add`); each grid is disambiguated by its pTableParam.id.
+ *
+ * Four grids ⇒ four `attemptCollapse` scopes, each keyed to *its own* current row form.
+ */
+@Component({
+  standalone: false,
+  selector: 'cm-app-blood-bank-general-tab',
+  templateUrl: './general-tab.component.html',
+  styleUrls: ['./general-tab.component.scss'],
+})
+export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> implements OnInit, OnDestroy {
+  /** Index of the currently selected / expanded Components row (owned by the parent). */
+  @Input() selectedRowIndex = 0;
+  /** Secured-comment flags for the two child comment fields + the ESCM override. */
+  @Input() secureComponentComments = false;
+  @Input() secureReviewComments = false;
+  @Input() secureOverride = false;
+
+  /** Emits the newly selected Components row index up to the parent. */
+  @Output() rowSelected = new EventEmitter<number>();
+  /** Emits when a collapse was blocked by an invalid open row (parent shows the modal + focuses). */
+  @Output() collapseAttempted = new EventEmitter<void>();
+
+  /** Grid column defs + table params, one set per grid. */
+  public componentsTableData: Array<customTable> = [];
+  public componentsTableParam: pTableParameters;
+  public reactionsTableData: Array<customTable> = [];
+  public reactionsTableParam: pTableParameters;
+  public testsTableData: Array<customTable> = [];
+  public testsTableParam: pTableParameters;
+  public reviewsTableData: Array<customTable> = [];
+  public reviewsTableParam: pTableParameters;
+
+  /** Accordion open/closed state — the More Data Entry stack. */
+  public isAccordionExpanded = {
+    TransfusionDetails: true,
+    TestResults: false,
+    ReviewDisposition: false,
+  };
+
+  /** Static options for the Justified dropdown (1-char string persisted, not a boolean). */
+  public justifiedOptions = [
+    { name: 'Yes', code: 'Yes' },
+    { name: 'No', code: 'No' },
+  ];
+
+  /** Two-way flag for the appSelectFirstInvalid directive — focuses the first invalid entry field. */
+  public focusInvalidInEntry = false;
+
+  private cv = new CMValidators();
+
+  constructor(
+    modalService: BsModalService,
+    cdRef: ChangeDetectorRef,
+    private fb: UntypedFormBuilder,
+    private caseManagementService: CmCaseManagementService,
+    private qmService: QMService
+  ) {
+    super(modalService, cdRef);
+  }
+
+  ngOnInit(): void {
+    this.initGridConfigs();
+    // Shared cm-app-grid raises setNewRow on '+ Add' — one stream, disambiguated by pTableId.
+    this.subSink.sink = this.caseManagementService.getNewRow().subscribe((value: { length: number; pTableId: string }) => {
+      this.onAddRow(value?.pTableId, value?.length);
+    });
+  }
+
+  /* -------- FormArray accessors -------- */
+  get components(): UntypedFormArray {
+    return this.theForm?.get('Components') as UntypedFormArray;
+  }
+
+  /** The currently selected Components row (the accordions bind to its child arrays). */
+  get currentComponent(): UntypedFormGroup {
+    return this.components?.at(this.selectedRowIndex) as UntypedFormGroup;
+  }
+
+  get reactions(): UntypedFormArray {
+    return this.currentComponent?.get('Reactions') as UntypedFormArray;
+  }
+
+  get reviews(): UntypedFormArray {
+    return this.currentComponent?.get('Reviews') as UntypedFormArray;
+  }
+
+  get tests(): UntypedFormArray {
+    return this.currentComponent?.get('Tests') as UntypedFormArray;
+  }
+
+  /** Caption for the dependent Details Comments field — tracks the selected review's Review Date. */
+  get selectedReviewDate(): string {
+    return (this.reviews?.at(this.selectedReviewIndex) as UntypedFormGroup)?.get('DateOfReview')?.value || '';
+  }
+
+  /** Currently selected Reviews row — the single ReviewComments editor binds to it (CF-017). */
+  public selectedReviewIndex = 0;
+
+  /* -------- Row selection -------- */
+  public onComponentRowSelected(index: number): void {
+    this.selectedRowIndex = index ?? 0;
+    this.rowSelected.emit(this.selectedRowIndex);
+    this.detectChanges();
+  }
+
+  public onReviewRowSelected(index: number): void {
+    this.selectedReviewIndex = index ?? 0;
+    this.detectChanges();
+  }
+
+  /* -------- Accordion toggle -------- */
+  public toggleAccordion(key: 'TransfusionDetails' | 'TestResults' | 'ReviewDisposition'): void {
+    this.isAccordionExpanded[key] = !this.isAccordionExpanded[key];
+  }
+
+  /* -------- Add-row (shared grid → service → here) -------- */
+  private onAddRow(pTableId: string, length: number): void {
+    switch (pTableId) {
+      case 'BloodComponents':
+        this.components?.push(buildComponentRow(this.fb, this.cv, undefined, length));
+        this.selectedRowIndex = this.components.length - 1;
+        this.rowSelected.emit(this.selectedRowIndex);
+        this.detectChanges();
+        break;
+      case 'BloodReactions':
+        this.reactions?.push(buildReactionRow(this.fb, this.cv, undefined, length));
+        break;
+      case 'BloodReviews':
+        this.reviews?.push(buildReviewRow(this.fb, this.cv, undefined, length));
+        break;
+      case 'BloodTests':
+        this.tests?.push(buildTestRow(this.fb, this.cv, undefined, length));
+        break;
+    }
+  }
+
+  /* -------- Collapse-block per grid (each keyed to its own current row) -------- */
+  public onComponentsCollapseAttempted(): void {
+    this.collapseAttempted.emit();
+  }
+
+  /** The three child grids show the same modal, keyed to their own current invalid row. */
+  public onChildCollapseAttempted(row: AbstractControl): void {
+    if (row?.invalid) {
+      this.openMessage(
+        'Unresolved errors',
+        'This entry has invalid data in one or more fields. Please resolve these before duplicating or closing it.',
+        MessageIcon.warning,
+        [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+      );
+    }
+  }
+
+  /* -------- Component Criteria modal (read-only; enabled in inquiry — Blood.vb:602-603) -------- */
+  public openComponentCriteria(row: UntypedFormGroup): void {
+    const componentOID = Number(row?.get('Component')?.value?.OID ?? 0);
+    if (!componentOID) return;
+    this.subSink.sink = this.qmService.getBloodComponentCriteria(componentOID).subscribe({
+      next: (criteria: string) => {
+        const modalOptions = {
+          initialState: {
+            componentName: row?.get('Component')?.value?.Name ?? '',
+            criteriaText: criteria ?? '',
+          },
+          class: 'modal-lg',
+        };
+        this.modalService.show(ComponentCriteriaComponent, modalOptions);
+      },
+      error: (err) => console.log(err),
+    });
+  }
+
+  public validationError(field: AbstractControl, fieldLabel: string = ''): string | boolean {
+    return super.validationError(field, fieldLabel);
+  }
+
+  /* -------- Grid configs -------- */
+  private initGridConfigs(): void {
+    this.componentsTableData = [
+      { tableHeader: { headerName: 'Component', headerCssClass: 'col-2', isMandatory: true }, formControl: 'Component' },
+      { tableHeader: { headerName: 'Order Type', headerCssClass: 'col-2' }, formControl: 'OrderType' },
+      { tableHeader: { headerName: 'No. Transfusion', headerCssClass: 'col-2' }, formControl: 'UnitsTransfused' },
+      { tableHeader: { headerName: 'Date', headerCssClass: 'col-2' }, formControl: 'DateOfTransfusion' },
+      { tableHeader: { headerName: 'Time', headerCssClass: 'col-2' }, formControl: 'TimeOfTransfusion' },
+    ];
+    this.componentsTableParam = {
+      cssClass: 'color-table',
+      id: 'BloodComponents',
+      dataKey: 'value.FieldID',
+      lazy: true,
+      emptyGridMessage: 'No components have been added.',
+      actionsRowFrozen: false,
+      addText: 'Add Component',
+      editText: 'Edit Component',
+      deleteText: 'component',
+      tableHeight: '240px',
+      heightPro: '240px',
+      deleteTitle: 'component?',
+      SelectionRequired: true,
+      isExpandInError: true,
+    };
+
+    this.reactionsTableData = [
+      { tableHeader: { headerName: 'Reaction', headerCssClass: 'col-4', isMandatory: true }, formControl: 'Reaction' },
+      { tableHeader: { headerName: 'Unit ID Number', headerCssClass: 'col-4' }, formControl: 'IDNumber' },
+      { tableHeader: { headerName: 'Confirmed', headerCssClass: 'col-2' }, formControl: 'Confirmed', isCheckbox: true },
+    ];
+    this.reactionsTableParam = {
+      cssClass: 'color-table',
+      id: 'BloodReactions',
+      dataKey: 'value.FieldID',
+      lazy: true,
+      emptyGridMessage: 'No data has been added.',
+      actionsRowFrozen: false,
+      addText: 'Add entry',
+      editText: 'Edit entry',
+      deleteText: 'reaction',
+      tableHeight: '220px',
+      heightPro: '220px',
+      deleteTitle: 'reaction?',
+      SelectionRequired: true,
+      isExpandInError: true,
+    };
+
+    this.testsTableData = [
+      { tableHeader: { headerName: 'Date', headerCssClass: 'col-3' }, formControl: 'DateOfTest' },
+      { tableHeader: { headerName: 'Test', headerCssClass: 'col-4', isMandatory: true }, formControl: 'Test' },
+      { tableHeader: { headerName: 'Result', headerCssClass: 'col-4' }, formControl: 'Result' },
+    ];
+    this.testsTableParam = {
+      cssClass: 'color-table',
+      id: 'BloodTests',
+      dataKey: 'value.FieldID',
+      lazy: true,
+      emptyGridMessage: 'No data has been added.',
+      actionsRowFrozen: false,
+      addText: 'Add entry',
+      editText: 'Edit entry',
+      deleteText: 'test',
+      tableHeight: '220px',
+      heightPro: '220px',
+      deleteTitle: 'test?',
+      SelectionRequired: true,
+      isExpandInError: true,
+    };
+
+    this.reviewsTableData = [
+      { tableHeader: { headerName: 'Review Date', headerCssClass: 'col-2', isMandatory: true }, formControl: 'DateOfReview' },
+      { tableHeader: { headerName: 'Reviewed By', headerCssClass: 'col-2' }, formControl: 'Reviewer' },
+      { tableHeader: { headerName: 'Provider Review', headerCssClass: 'col-2' }, formControl: 'ProviderReview' },
+      { tableHeader: { headerName: 'Review Disposition', headerCssClass: 'col-2' }, formControl: 'ReviewDisposition' },
+      { tableHeader: { headerName: 'Service/Committee', headerCssClass: 'col-2' }, formControl: 'Committee' },
+    ];
+    this.reviewsTableParam = {
+      cssClass: 'color-table',
+      id: 'BloodReviews',
+      dataKey: 'value.FieldID',
+      lazy: true,
+      emptyGridMessage: 'No data has been added.',
+      actionsRowFrozen: false,
+      addText: 'Add entry',
+      editText: 'Edit entry',
+      deleteText: 'review',
+      tableHeight: '220px',
+      heightPro: '220px',
+      deleteTitle: 'review?',
+      SelectionRequired: true,
+      isExpandInError: true,
+    };
+  }
+}

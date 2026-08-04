@@ -1,0 +1,499 @@
+@if (theForm) {
+<div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2" [formGroup]="theForm">
+  <!-- ============ Components grid ============ -->
+  <div class="pt-4 px-3" [(appSelectFirstInvalid)]="focusInvalidInEntry" [delay]="100">
+    <div class="row">
+      <div class="accordion-header col accordion-title">
+        <span class="pl-1 modal-title">Components</span>
+        @if (components?.invalid) {
+        <span class="px-1 align-middle">
+          <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
+        </span>
+        }
+      </div>
+    </div>
+
+    <div class="grid-padding-bottom">
+      <cm-app-grid
+        [isInquiry]="isInquiry"
+        [theForm]="components"
+        [expandedRowTemplateRef]="componentRowExpand"
+        [tableInfo]="componentsTableData"
+        [pTableParam]="componentsTableParam"
+        [enableAddBtn]="true"
+        [requiredExpandRowValidation]="true"
+        (getExpandedRowIndexFromStore)="onComponentRowSelected($event?.ID)"
+        (selectedRowIndex)="onComponentRowSelected($event)"
+        (collapseAttempted)="onComponentsCollapseAttempted()"
+      ></cm-app-grid>
+    </div>
+  </div>
+
+  <!-- ============ Final Outcome ============ -->
+  <div class="px-3 pt-2 pb-3">
+    <div class="row">
+      <div class="col accordion-title">
+        <span class="pl-1 modal-title">Final Outcome</span>
+      </div>
+    </div>
+    <div class="row pt-2">
+      @if (theForm?.get('FinalDisposition')) {
+      <div class="col-md-4 form-icon-wrapper">
+        <label class="pb-1">Final Disposition</label>
+        <cm-dictionary
+          dictionary="QMDisposition_40"
+          formControlName="FinalDisposition"
+          fieldLabelText="Final Disposition"
+          container="body"
+          [readonly]="isInquiry"
+        ></cm-dictionary>
+      </div>
+      }
+      @if (theForm?.get('Tracer')) {
+      <div class="col-md-4 form-icon-wrapper">
+        <label class="pb-1">Tracer</label>
+        <cm-text
+          id="Tracer"
+          formControlName="Tracer"
+          [readonly]="isInquiry"
+          [maxlength]="100"
+          [cmclass]="theForm?.get('Tracer')?.invalid ? 'form-icon-field-invalid' : ''"
+        ></cm-text>
+        @if (hasError(theForm?.get('Tracer'))) {
+        <span class="d-block hasTexError text-invalid">{{ validationError(theForm?.get('Tracer')) }}</span>
+        }
+      </div>
+      }
+    </div>
+  </div>
+
+  <!-- ============ More Data Entry (visible once a component row is selected) ============ -->
+  @if (currentComponent) {
+  <div class="px-3 pb-3">
+    <div class="row">
+      <div class="col accordion-title">
+        <span class="pl-1 modal-title">More Data Entry</span>
+      </div>
+    </div>
+
+    <!-- ---- Accordion: Transfusion Details ---- -->
+    <div class="col-lg-12 form-area accordion-border mt-2">
+      <div class="pt-3 pb-2 px-3">
+        <div
+          class="accordion-title pt-1"
+          (click)="toggleAccordion('TransfusionDetails')"
+          (keydown.enter)="$event.preventDefault(); toggleAccordion('TransfusionDetails')"
+          (keydown.space)="$event.preventDefault(); toggleAccordion('TransfusionDetails')"
+          tabindex="0"
+        >
+          <span class="cm-twisty-icon accordion-icon">
+            <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.TransfusionDetails"></sympl-icon>
+            <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.TransfusionDetails"></sympl-icon>
+          </span>
+          <span class="accordion-header pl-1 modal-title">Transfusion Details</span>
+        </div>
+
+        <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.TransfusionDetails" [formGroup]="currentComponent">
+          <!-- group: Units -->
+          <div class="row pt-2">
+            <div class="col-12"><label class="heading-xsmall">Units</label></div>
+          </div>
+          <div class="row pt-2">
+            <div class="col-md-3 form-icon-wrapper">
+              <label class="pb-1">Units</label>
+              <cm-text formControlName="UnitsOrdered" [readonly]="isInquiry" [maxlength]="6"></cm-text>
+            </div>
+            <div class="col-md-3 form-icon-wrapper">
+              <label class="pb-1">Wasted</label>
+              <cm-text formControlName="UnitsWasted" [readonly]="isInquiry" [maxlength]="6"></cm-text>
+            </div>
+            <div class="col-md-3 pt-4">
+              <sympl-check-box label="Autologous" formControlName="Autologous" [disabled]="isInquiry"></sympl-check-box>
+            </div>
+            <div class="col-md-3 pt-4">
+              <sympl-check-box label="Cell Saver" formControlName="CellSaver" [disabled]="isInquiry"></sympl-check-box>
+            </div>
+          </div>
+
+          <!-- group: Order Priority & Justification -->
+          <div class="row pt-3">
+            <div class="col-12"><label class="heading-xsmall">Order Priority &amp; Justification</label></div>
+          </div>
+          <div class="row pt-2">
+            <div class="col-md-3 form-icon-wrapper">
+              <label class="pb-1">Justified</label>
+              <cm-staticdropdown
+                [Isdisabled]="isInquiry ? true : null"
+                [optionList]="justifiedOptions"
+                [showClear]="true"
+                [value]="currentComponent?.get('Justified')?.value"
+                (dropdownValueChanged)="currentComponent?.get('Justified')?.setValue($event?.value?.code ?? '')"
+              ></cm-staticdropdown>
+            </div>
+            <div class="col-md-3 pt-4">
+              <sympl-check-box label="STAT Order" formControlName="StatOrder" [disabled]="isInquiry"></sympl-check-box>
+            </div>
+          </div>
+
+          <!-- group: Transfusion Administration -->
+          <div class="row pt-3">
+            <div class="col-12"><label class="heading-xsmall">Transfusion Administration</label></div>
+          </div>
+          <div class="row pt-2">
+            <div class="col-md-4 form-icon-wrapper">
+              <label class="pb-1">Physician</label>
+              <cm-dictionary
+                dictionary="Providers_1"
+                formControlName="Physician"
+                fieldLabelText="Physician"
+                container="body"
+                [readonly]="isInquiry"
+              ></cm-dictionary>
+            </div>
+            <div class="col-md-4 form-icon-wrapper">
+              <label class="pb-1">Transfusion Criteria 1</label>
+              <cm-dictionary
+                dictionary="BloodCriteria1_33"
+                formControlName="TransfusionCriteria1"
+                fieldLabelText="Transfusion Criteria 1"
+                container="body"
+                [readonly]="isInquiry"
+              ></cm-dictionary>
+            </div>
+            <div class="col-md-4 form-icon-wrapper">
+              <label class="pb-1">Transfusion Criteria 2</label>
+              <cm-dictionary
+                dictionary="BloodCriteria2_34"
+                formControlName="TransfusionCriteria2"
+                fieldLabelText="Transfusion Criteria 2"
+                container="body"
+                [readonly]="isInquiry"
+              ></cm-dictionary>
+            </div>
+          </div>
+
+          <!-- group: Transfusion Reaction Details (child grid) -->
+          <div class="row pt-3">
+            <div class="col-12"><label class="heading-xsmall">Transfusion Reaction Details</label></div>
+          </div>
+          <div class="grid-padding-bottom">
+            <cm-app-grid
+              [isInquiry]="isInquiry"
+              [theForm]="reactions"
+              [expandedRowTemplateRef]="reactionRowExpand"
+              [tableInfo]="reactionsTableData"
+              [pTableParam]="reactionsTableParam"
+              [enableAddBtn]="true"
+              [requiredExpandRowValidation]="true"
+              (collapseAttempted)="onChildCollapseAttempted(reactions?.at(reactions?.length - 1))"
+            ></cm-app-grid>
+          </div>
+
+          <!-- Component comments (secure) -->
+          <div class="row pt-2">
+            <div class="col-md-12">
+              <label class="heading-xsmall">Comments</label>
+              <cm-comment
+                formControlName="ComponentComments"
+                [secure]="secureComponentComments ?? true"
+                [override]="secureOverride ?? false"
+                commentsCSS="note-comment-height text-break"
+                [id]="'BloodComponentComments'"
+                [viewonly]="isInquiry"
+                [templateText]="'Comments'"
+              ></cm-comment>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ---- Accordion: Blood Bank Test Results ---- -->
+    <div class="col-lg-12 form-area accordion-border mt-3">
+      <div class="pt-3 pb-2 px-3">
+        <div
+          class="accordion-title pt-1"
+          (click)="toggleAccordion('TestResults')"
+          (keydown.enter)="$event.preventDefault(); toggleAccordion('TestResults')"
+          (keydown.space)="$event.preventDefault(); toggleAccordion('TestResults')"
+          tabindex="0"
+        >
+          <span class="cm-twisty-icon accordion-icon">
+            <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.TestResults"></sympl-icon>
+            <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.TestResults"></sympl-icon>
+          </span>
+          <span class="accordion-header pl-1 modal-title">Blood Bank Test Results</span>
+        </div>
+
+        <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.TestResults">
+          <div class="grid-padding-bottom">
+            <cm-app-grid
+              [isInquiry]="isInquiry"
+              [theForm]="tests"
+              [expandedRowTemplateRef]="testRowExpand"
+              [tableInfo]="testsTableData"
+              [pTableParam]="testsTableParam"
+              [enableAddBtn]="true"
+              [requiredExpandRowValidation]="true"
+              (collapseAttempted)="onChildCollapseAttempted(tests?.at(tests?.length - 1))"
+            ></cm-app-grid>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ---- Accordion: Review & Disposition ---- -->
+    <div class="col-lg-12 form-area accordion-border mt-3">
+      <div class="pt-3 pb-2 px-3">
+        <div
+          class="accordion-title pt-1"
+          (click)="toggleAccordion('ReviewDisposition')"
+          (keydown.enter)="$event.preventDefault(); toggleAccordion('ReviewDisposition')"
+          (keydown.space)="$event.preventDefault(); toggleAccordion('ReviewDisposition')"
+          tabindex="0"
+        >
+          <span class="cm-twisty-icon accordion-icon">
+            <sympl-icon name="si-chevron-up si-md" [hidden]="!isAccordionExpanded?.ReviewDisposition"></sympl-icon>
+            <sympl-icon name="si-chevron-down si-md" [hidden]="isAccordionExpanded?.ReviewDisposition"></sympl-icon>
+          </span>
+          <span class="accordion-header pl-1 modal-title">Review &amp; Disposition</span>
+        </div>
+
+        <div class="px-1 pb-2" [hidden]="!isAccordionExpanded?.ReviewDisposition">
+          <div class="grid-padding-bottom">
+            <cm-app-grid
+              [isInquiry]="isInquiry"
+              [theForm]="reviews"
+              [expandedRowTemplateRef]="reviewRowExpand"
+              [tableInfo]="reviewsTableData"
+              [pTableParam]="reviewsTableParam"
+              [enableAddBtn]="true"
+              [requiredExpandRowValidation]="true"
+              (getExpandedRowIndexFromStore)="onReviewRowSelected($event?.ID)"
+              (selectedRowIndex)="onReviewRowSelected($event)"
+              (collapseAttempted)="onChildCollapseAttempted(reviews?.at(selectedReviewIndex))"
+            ></cm-app-grid>
+          </div>
+
+          <!-- Dependent Details Comments — one editor bound to the selected review row (CF-017) -->
+          @if (reviews?.length && reviews?.at(selectedReviewIndex)) {
+          <div class="row pt-2" [formGroup]="reviews?.at(selectedReviewIndex)">
+            <div class="col-md-12">
+              <label class="heading-xsmall">Details Comments for {{ selectedReviewDate || '—' }}</label>
+              <cm-comment
+                formControlName="ReviewComments"
+                [secure]="secureReviewComments ?? true"
+                [override]="secureOverride ?? false"
+                commentsCSS="note-comment-height text-break"
+                [id]="'BloodReviewComments'"
+                [viewonly]="isInquiry"
+                [templateText]="'Review comments'"
+              ></cm-comment>
+            </div>
+          </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+  }
+</div>
+
+<!-- ============ Expanded-row templates ============ -->
+
+<!-- Components row: the five basic fields + Component Criteria (stays enabled in inquiry — Blood.vb:602) -->
+<ng-template #componentRowExpand let-grid="data" let-index="row">
+  @if (grid) {
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="form-group col-md-3 form-icon-wrapper">
+          <label class="required">Component</label>
+          <cm-dictionary
+            dictionary="BloodComponents_32"
+            formControlName="Component"
+            fieldLabelText="Component"
+            container="body"
+            [id]="'cm_Component' + index"
+            [cmclass]="grid?.get('Component')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-dictionary>
+          @if (grid?.get('Component')?.invalid) {
+          <span class="d-block text-invalid">{{ validationError(grid?.get('Component')) }}</span>
+          }
+        </div>
+        <div class="form-group col-md-3 form-icon-wrapper">
+          <label>Order Type</label>
+          <cm-dictionary
+            dictionary="BloodOrderType_537"
+            formControlName="OrderType"
+            fieldLabelText="Order Type"
+            container="body"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group col-md-2 form-icon-wrapper">
+          <label>No. Transfusion</label>
+          <cm-text formControlName="UnitsTransfused" [maxlength]="6"></cm-text>
+        </div>
+        <div class="form-group col-md-2 form-icon-wrapper">
+          <label>Date</label>
+          <cm-date
+            formControlName="DateOfTransfusion"
+            [cmclass]="grid?.get('DateOfTransfusion')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-date>
+          @if (grid?.get('DateOfTransfusion')?.invalid) {
+          <span class="d-block text-invalid">{{ validationError(grid?.get('DateOfTransfusion')) }}</span>
+          }
+        </div>
+        <div class="form-group col-md-2 form-icon-wrapper">
+          <label>Time</label>
+          <cm-time formControlName="TimeOfTransfusion"></cm-time>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-md-12">
+          <sympl-secondary-button
+            icon="si-file-text"
+            text="Component Criteria"
+            size="sm"
+            type="button"
+            class="float-start"
+            (click)="openComponentCriteria(grid)"
+          ></sympl-secondary-button>
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>
+
+<!-- Reactions row -->
+<ng-template #reactionRowExpand let-grid="data" let-index="row">
+  @if (grid) {
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label class="required">Reaction</label>
+          <cm-dictionary
+            dictionary="BloodReaction_35"
+            formControlName="Reaction"
+            fieldLabelText="Reaction"
+            container="body"
+            [cmclass]="grid?.get('Reaction')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-dictionary>
+          @if (grid?.get('Reaction')?.invalid) {
+          <span class="d-block text-invalid">{{ validationError(grid?.get('Reaction')) }}</span>
+          }
+        </div>
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label>Unit ID Number</label>
+          <cm-text formControlName="IDNumber" [maxlength]="30"></cm-text>
+        </div>
+        <div class="form-group col-md-3 pt-4">
+          <sympl-check-box label="Confirmed" formControlName="Confirmed" [disabled]="isInquiry"></sympl-check-box>
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>
+
+<!-- Tests row -->
+<ng-template #testRowExpand let-grid="data" let-index="row">
+  @if (grid) {
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="form-group col-md-3 form-icon-wrapper">
+          <label>Date</label>
+          <cm-date
+            formControlName="DateOfTest"
+            [cmclass]="grid?.get('DateOfTest')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-date>
+          @if (grid?.get('DateOfTest')?.invalid) {
+          <span class="d-block text-invalid">{{ validationError(grid?.get('DateOfTest')) }}</span>
+          }
+        </div>
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label class="required">Test</label>
+          <cm-dictionary
+            dictionary="DiagnosticTest_511"
+            formControlName="Test"
+            fieldLabelText="Test"
+            container="body"
+            [cmclass]="grid?.get('Test')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-dictionary>
+          @if (grid?.get('Test')?.invalid) {
+          <span class="d-block text-invalid">{{ validationError(grid?.get('Test')) }}</span>
+          }
+        </div>
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label>Result</label>
+          <cm-text formControlName="Result" [maxlength]="60"></cm-text>
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>
+
+<!-- Reviews row -->
+<ng-template #reviewRowExpand let-grid="data" let-index="row">
+  @if (grid) {
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="form-group col-md-3 form-icon-wrapper">
+          <label class="required">Review Date</label>
+          <cm-date
+            formControlName="DateOfReview"
+            [cmclass]="grid?.get('DateOfReview')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-date>
+          @if (grid?.get('DateOfReview')?.invalid) {
+          <span class="d-block text-invalid">{{ validationError(grid?.get('DateOfReview')) }}</span>
+          }
+        </div>
+        <div class="form-group col-md-3 form-icon-wrapper">
+          <label>Reviewed By</label>
+          <cm-dictionary
+            dictionary="Employees_7"
+            formControlName="Reviewer"
+            fieldLabelText="Reviewed By"
+            container="body"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group col-md-3 form-icon-wrapper">
+          <label>Provider Review</label>
+          <cm-dictionary
+            dictionary="Providers_1"
+            formControlName="ProviderReview"
+            fieldLabelText="Provider Review"
+            container="body"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group col-md-3 form-icon-wrapper">
+          <label>Review Disposition</label>
+          <cm-dictionary
+            dictionary="QMDisposition_40"
+            formControlName="ReviewDisposition"
+            fieldLabelText="Review Disposition"
+            container="body"
+          ></cm-dictionary>
+        </div>
+      </div>
+      <div class="row">
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label>Service/Committee</label>
+          <cm-dictionary
+            dictionary="Services_2"
+            formControlName="Committee"
+            fieldLabelText="Service/Committee"
+            container="body"
+          ></cm-dictionary>
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>
+}

@@ -1,0 +1,9 @@
+:host {
+  display: block;
+}
+
+.criteria-text {
+  white-space: pre-wrap;
+  max-height: 60vh;
+  overflow-y: auto;
+}

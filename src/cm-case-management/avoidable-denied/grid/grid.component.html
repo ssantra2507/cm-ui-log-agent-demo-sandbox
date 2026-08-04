@@ -145,7 +145,13 @@
               #rowgridvalue
               (mouseenter)="pTableParam?.tooltipEnable ? disableTooltip(rowgridvalue) : ''"
             >
-              @if(control?.isFile){
+              @if(control?.isCheckbox){
+              <sympl-check-box
+                [checked]="!!grid?.get(control?.formControl)?.value"
+                disabled
+                aria-readonly="true"
+              ></sympl-check-box>
+              } @else if(control?.isFile){
               <sympl-icon-button
                 icon="si-paperclip"
                 text="{{ CountFiles(grid) > 0 ? CountFiles(grid) : '' }}"

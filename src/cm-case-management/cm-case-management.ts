@@ -13,6 +13,9 @@ export interface customTable {
   isFormArray?: boolean;
   formArray?: string;
   isMultyDictionary?: boolean;
+  /** Renders the collapsed-column cell as a sympl-check-box (e.g. Blood Bank's Reactions `Confirmed`
+   * column, legacy grid column type CheckBox). Requires AlloyFormsModule in the consuming module. */
+  isCheckbox?: boolean;
 }
 
 export interface customGridStateManagement {

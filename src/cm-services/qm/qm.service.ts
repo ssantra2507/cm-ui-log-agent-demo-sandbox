@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import {
+  BloodBankExtendedScreenTuple,
   Dictionary,
   DictItem,
   QMService as ApiQMService,
@@ -51,6 +52,30 @@ export class QMService {
    */
   public setQualityManagement(event: QualityManagementExtendedScreenTuple): Observable<number> {
     return this.apiQMService.setQualityManagement(event);
+  }
+
+  /** getBlood retrieves the encounter's blood-bank record + extended screen.
+   * NOTE: BloodGet keys off the encounter alone — no episodeID (Blood's OID is 0 until first save).
+   * @param encounterOID is the database OID for the encounter
+   * @param inquiryMode to avoid setting locks
+   */
+  public getBlood(encounterOID: number, inquiryMode?: boolean): Observable<BloodBankExtendedScreenTuple> {
+    return this.apiQMService.getBlood(encounterOID, inquiryMode);
+  }
+
+  /** setBlood saves the blood-bank record and keeps the form open (D-18). Returns the OID (< 0 = failure). */
+  public setBlood(blood: BloodBankExtendedScreenTuple): Observable<number> {
+    return this.apiQMService.setBlood(blood);
+  }
+
+  /** setBloodAndClose hits a distinct route (D-18) — same payload shape as setBlood, no SaveOnly flag. */
+  public setBloodAndClose(blood: BloodBankExtendedScreenTuple): Observable<number> {
+    return this.apiQMService.setBloodAndClose(blood);
+  }
+
+  /** getBloodComponentCriteria returns the read-only criteria text for a component OID. */
+  public getBloodComponentCriteria(componentOID: number): Observable<string> {
+    return this.apiQMService.getBloodComponentCriteria(componentOID);
   }
 
   /** Get Quality Management Review  */

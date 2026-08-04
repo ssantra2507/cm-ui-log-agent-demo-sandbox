@@ -10,14 +10,20 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { NgxDatatableModule } from '@swimlane/ngx-datatable';
+import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { TableModule } from 'primeng/table';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { QualityManagementRoutingModule } from './cm-quality-management-routing.module';
 import { GeneralComponent } from './quality-management/general/general.component';
 import { QualityManagementComponent } from './quality-management/quality-management.component';
 import { ProcessComentsComponent } from './quality-review/process-comments/process-comments.component';
 import { QualityReviewComponent } from './quality-review/quality-review.component';
 import { SummaryActionsComponent } from './quality-review/summary-actions/summary-actions.component';
+import { BloodBankComponent } from './blood-bank/blood-bank.component';
+import { GeneralTabComponent } from './blood-bank/general-tab/general-tab.component';
+import { AbstractActionsTabComponent } from './blood-bank/abstract-actions-tab/abstract-actions-tab.component';
+import { ComponentCriteriaComponent } from './blood-bank/component-criteria/component-criteria.component';
 
 /** Quality Management Module used for the items in the Encounter menu in the application. */
 @NgModule({
@@ -27,6 +33,10 @@ import { SummaryActionsComponent } from './quality-review/summary-actions/summar
     QualityReviewComponent,
     ProcessComentsComponent,
     SummaryActionsComponent,
+    BloodBankComponent,
+    GeneralTabComponent,
+    AbstractActionsTabComponent,
+    ComponentCriteriaComponent,
   ],
   imports: [
     CommonModule,
@@ -44,6 +54,8 @@ import { SummaryActionsComponent } from './quality-review/summary-actions/summar
     NgxDatatableModule,
     TableModule,
     GenerateDocumentsComponent,
+    AlloyFormsModule,
+    GridComponent,
   ],
   providers: [CMValidators],
   exports: [],

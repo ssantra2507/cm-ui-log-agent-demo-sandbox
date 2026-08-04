@@ -5,6 +5,7 @@ import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 import { QualityManagementComponent } from './quality-management/quality-management.component';
 import { QualityReviewComponent } from './quality-review/quality-review.component';
+import { BloodBankComponent } from './blood-bank/blood-bank.component';
 
 /** Quality Management module routes */
 const routes: Routes = [
@@ -18,6 +19,20 @@ const routes: Routes = [
   {
     path: 'qualitymanagement/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID/:LockID',
     component: QualityManagementComponent,
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
+  {
+    path: 'bloodbank/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID',
+    component: BloodBankComponent,
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
+  {
+    path: 'bloodbank/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID/:LockID',
+    component: BloodBankComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
