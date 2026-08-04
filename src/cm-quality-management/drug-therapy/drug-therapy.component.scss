@@ -1,7 +1,100 @@
+// Spacer columns that used to flank the col-lg-11 content (and center it within the row)
+// were removed from the template — center the same content with CSS instead.
+.form-top-bar .row,
+.form-background > .row,
+.lower-button-bar .row {
+  justify-content: center;
+}
+
 .form-area {
+  margin-top: 16px;
+  border-radius: 4px !important;
+  border: 0.0625rem solid var(--alloy-alias-color-border-subtle);
+  padding: 1rem 0 1rem 1.75rem;
+  height: calc(100dvh - 17rem);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+:host ::ng-deep .qmmidas-main.tabset-wrapper {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+:host ::ng-deep .qmmidas-main .tab-content,
+:host ::ng-deep .qmmidas-main .tab-content > .tab-pane.active {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+:host ::ng-deep .form-section-nonmodal,
+:host ::ng-deep .form-section-nonmodal-expanded {
+  height: auto !important;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  padding-right: 1.75rem;
+}
+
+:host ::ng-deep .qmmidas-main > ul.nav {
+  padding-right: 1.75rem;
+}
+
+:host ::ng-deep .form-area .container-fluid {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+:host ::ng-deep .userfields-tab-overflow {
+  padding-top: 0 !important;
+}
+
+:host ::ng-deep .bhorizontal-wrapper {
+  padding: 0px !important;
+}
+
+:host ::ng-deep {
+  .ng-dropdown-panel.ng-select-multiple {
+    display: none !important;
+  }
+  .dropdown-menu.show {
+    z-index: 1050;
+  }
+}
+
+.lower-button-bar {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
 }
 
 .page-title {
-  font-weight: 600;
+  color: var(--alloy-alias-color-text-strong) !important;
+  font-weight: var(--alloy-alias-type-headingmd-weight);
+}
+
+:host ::ng-deep .qmmidas-main {
+  max-width: 100%;
+
+  li {
+    max-width: 45%;
+    flex-grow: 0 !important;
+    padding: 0 !important;
+  }
+
+  ul li a {
+    padding: 0.5rem 0.75rem !important;
+  }
+
+  .nav-link,
+  .nav-link.active,
+  .nav-link:hover {
+    color: var(--alloy-alias-color-text-strong) !important;
+    font-size: var(--alloy-alias-type-bodylg-size) !important;
+    font-weight: var(--alloy-alias-type-bodylg-weight) !important;
+  }
 }
