@@ -1,0 +1,144 @@
+<cm-app-grid
+  [theForm]="theForm"
+  [tableInfo]="tableData"
+  [pTableParam]="tableParam"
+  [expandedRowTemplateRef]="medicationExpand"
+  [isInquiry]="isInquiry"
+  [expandedRowIndex]="expandedRowIndex"
+  [enableAddBtn]="true"
+  [requiredExpandRowValidation]="true"
+  [containRowErrors]="true"
+  (blockedRowErrorsChange)="blockedRowErrors.emit($event)"
+  (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
+></cm-app-grid>
+
+<ng-template #medicationExpand let-grid="data" let-index="row" let-expanded="expand">
+  @if (grid) {
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="form-group col-md-3 form-icon-wrapper pr-3">
+          <label class="required">Medication</label>
+          <cm-dictionary
+            formControlName="Medications"
+            dictionary="Formulary"
+            container="body"
+            fieldLabelText="Medication"
+            lookuptitle="Medications"
+            [disabled]="isInquiry"
+            [id]="'cm_Medications' + index"
+            [cmclass]="grid?.get('Medications')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-dictionary>
+          @if (grid?.get('Medications')?.invalid) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(grid?.get('Medications'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-2 form-icon-wrapper pr-3">
+          <label>Dose</label>
+          <cm-text
+            formControlName="Dose"
+            [maxlength]="20"
+            [showMaxLengthError]="true"
+            [id]="'cm_Dose' + index"
+            [cmclass]="grid?.get('Dose')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-text>
+          @if (grid?.get('Dose')?.invalid) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(grid?.get('Dose'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-3 form-icon-wrapper pr-3">
+          <label>Frequency</label>
+          <cm-dictionarylocal
+            formControlName="Frequency"
+            container="body"
+            class="w-100"
+            fieldLabelText="Frequency"
+            lookuptitle="Frequency"
+            [dictdata]="frequencyDict"
+            [disabled]="isInquiry"
+            [id]="'cm_Frequency' + index"
+            [cmclass]="grid?.get('Frequency')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-dictionarylocal>
+          @if (grid?.get('Frequency')?.invalid) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(grid?.get('Frequency'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-3 form-icon-wrapper">
+          <label>Route</label>
+          <cm-dictionarylocal
+            formControlName="Route"
+            container="body"
+            class="w-100"
+            fieldLabelText="Route"
+            lookuptitle="Route"
+            [dictdata]="routeDict"
+            [disabled]="isInquiry"
+            [id]="'cm_Route' + index"
+            [cmclass]="grid?.get('Route')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-dictionarylocal>
+          @if (grid?.get('Route')?.invalid) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(grid?.get('Route'))
+          }}</span>
+          }
+        </div>
+      </div>
+      <div class="row mt-3">
+        <div class="form-group col-md-2 form-icon-wrapper pr-3">
+          <label>Start Date</label>
+          <cm-date
+            formControlName="DateOfMedStart"
+            [id]="'cm_DateOfMedStart' + index"
+            (changed)="revalidateDatePair(grid)"
+            [cmclass]="grid?.get('DateOfMedStart')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-date>
+          @if (grid?.get('DateOfMedStart')?.invalid) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(grid?.get('DateOfMedStart'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-2 form-icon-wrapper pr-3">
+          <label>End Date</label>
+          <cm-date
+            formControlName="DateOfMedStop"
+            [id]="'cm_DateOfMedStop' + index"
+            (changed)="revalidateDatePair(grid)"
+            [cmclass]="grid?.get('DateOfMedStop')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-date>
+          @if (grid?.get('DateOfMedStop')?.invalid) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(grid?.get('DateOfMedStop'))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label>Physician</label>
+          <cm-dictionary
+            formControlName="OrderingPhysician"
+            dictionary="Physicians"
+            container="body"
+            fieldLabelText="Physician"
+            lookuptitle="Physicians"
+            [searchIndices]="physicianSearchIndex"
+            [disabled]="isInquiry"
+            [id]="'cm_OrderingPhysician' + index"
+            [cmclass]="grid?.get('OrderingPhysician')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-dictionary>
+          @if (grid?.get('OrderingPhysician')?.invalid) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+            validationError(grid?.get('OrderingPhysician'))
+          }}</span>
+          }
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>

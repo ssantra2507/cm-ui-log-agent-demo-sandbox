@@ -43,6 +43,13 @@ import { SubSink } from 'subsink';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
+import {
+  HIDDEN_INVALID_ROW_MESSAGE,
+  UNRESOLVED_ERRORS_MESSAGE,
+  hasInvalidRow,
+  revalidateRow,
+  showUnresolvedErrorsModal,
+} from 'src/cm-core/classes/grid-messages';
 import { customTable, pTableParameters } from '../../cm-case-management';
 import { CmCaseManagementService } from '../../cm-case-management.service';
 
@@ -70,6 +77,15 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
   @Input() sortFieldDocument: string;
   @Input() sortOrderDocument: number;
   @Input() fromUtility: boolean=false;
+  /** CF-021 containment. Opt-in: when true the grid
+   *  - blocks Add / Duplicate / Close / chevron with the shared "Unresolved errors" modal instead of
+   *    `setErrors({ required: true })` (which masks dateSyntax / invalidCacheCharacters as "Required"),
+   *  - never auto-expands a row on load (that steals focus and fights restore-from-pill),
+   *  - mirrors the blocked-row message to the host through `blockedRowErrorsChange`.
+   *  Left false so `avoidable-denied` and `discharge-planning` keep their current behaviour. */
+  @Input() containRowErrors: boolean = false;
+  /** Emits the blocked-row message when an affordance is refused, and null once the row validates (CF-021). */
+  @Output() blockedRowErrorsChange = new EventEmitter<string>();
   @Output() getExpandedRowIndexFromStore = new EventEmitter<{ ID; Status }>();
   @Output() selectedRowIndex = new EventEmitter<number>();
   @Output() getDeletedRow = new EventEmitter<number>();
@@ -146,8 +162,11 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
     of({})
       .pipe(delay(100))
       .subscribe(() => {
-        this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
-        this.selectedRow = this.expandedRowIndex?.ID;
+        // CF-021: in contained mode never auto-expand on load - it steals focus and fights restore-from-pill.
+        if (!this.containRowErrors) {
+          this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
+          this.selectedRow = this.expandedRowIndex?.ID;
+        }
       });
     this.theForm?.valueChanges?.subscribe((formContols) => {
       if (this.enableSearch && this.totalRows !== formContols.length) {
@@ -169,8 +188,11 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
       .subscribe(() => {
         this.formArray$ = this.formArray;
         this.totalRows = this.formArray?.length;
-        this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
-        this.selectedRow = this.expandedRowIndex?.ID;
+        // CF-021: in contained mode never auto-expand on load.
+        if (!this.containRowErrors) {
+          this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
+          this.selectedRow = this.expandedRowIndex?.ID;
+        }
         if (this.enableSearch && this.pTableParam?.searchData?.searchValue) {
           this.triggerSearch(this.pTableParam?.searchData?.searchValue);
         }
@@ -194,6 +216,16 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
   }
   get formArray() {
     return (this.theForm as unknown as FormArray)?.controls;
+  }
+
+  /** CF-021: explains a disabled Add button by naming that a collapsed row still has errors. */
+  get hasHiddenInvalidRow(): boolean {
+    return this.containRowErrors && hasInvalidRow(this.formArray);
+  }
+
+  /** CF-021: shared hint text for a collapsed invalid row. */
+  get hiddenInvalidRowMessage(): string {
+    return HIDDEN_INVALID_ROW_MESSAGE;
   }
 
   isEmptyRow(formGroup) {
@@ -227,7 +259,10 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
       expandRowIndex = this.customGrid.value[index]?.get('FieldID').value;
     }
     // if requiredExpandRowValidation is enabled, validating the expanded row.
-    if (this.requiredExpandRowValidation && !isRowExpanded) {
+    // CF-021: only a *swap* between two different rows is refused. Expanding when nothing is open, and
+    // re-opening the same row, must always be allowed or the offending row becomes unreachable.
+    const isRowSwap = !this.containRowErrors || (this.selectedRow >= 0 && this.selectedRow !== index);
+    if (this.requiredExpandRowValidation && !isRowExpanded && isRowSwap) {
       let selectedGrid = this.theForm as unknown as UntypedFormArray;
       const originalFormGroup = selectedGrid.at(this.selectedRow) as UntypedFormGroup;
       if (this.triggerExpandRowValidation(originalFormGroup)) return;
@@ -321,6 +356,12 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
   }
 
   public addNewRow(pTableId: string) {
+    // CF-021: guard before mutating - a disabled Alloy button still has a live (click) and a keyboard path.
+    if (this.containRowErrors && (this.isInquiry || this.theForm?.invalid)) {
+      this.blockedRowErrorsChange.emit(UNRESOLVED_ERRORS_MESSAGE);
+      showUnresolvedErrorsModal(this.modalService);
+      return;
+    }
     const gridLength = this.enableSearch
       ? this.customGrid.value.length
       : (this.theForm?.controls?.length as unknown as number);
@@ -460,6 +501,15 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
   }
 
   triggerExpandRowValidation(selectedRowGrid): boolean {
+    // CF-021: contained mode revalidates without rewriting the children's errors, and explains the block.
+    if (this.containRowErrors) {
+      const blocked = revalidateRow(selectedRowGrid);
+      this.blockedRowErrorsChange.emit(blocked ? UNRESOLVED_ERRORS_MESSAGE : null);
+      if (blocked) {
+        showUnresolvedErrorsModal(this.modalService);
+      }
+      return blocked;
+    }
     let isRestrictDuplicate = false;
     updateFormValidity(selectedRowGrid);
     Object.keys(selectedRowGrid?.controls).forEach((formKey) => {
@@ -475,6 +525,10 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
     let selectedGrid = this.theForm as unknown as UntypedFormArray;
     const originalFormGroup = selectedGrid.at(rowIndex) as UntypedFormGroup;
 
+    // CF-021: guard before mutating; a refused Duplicate must not move the expansion index.
+    if (this.containRowErrors && this.isInquiry) {
+      return;
+    }
     if (this.requiredExpandRowValidation && this.triggerExpandRowValidation(originalFormGroup)) {
       return;
     }

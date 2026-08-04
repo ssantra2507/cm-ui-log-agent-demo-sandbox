@@ -125,3 +125,11 @@ cm-app-grid.isFromDocUtility {
   position: relative;
   right: 2px !important;
 }
+/* CF-021 - collapsed row that still has unresolved errors, and the hint that explains a disabled Add. */
+tr.invalid-row td:first-child {
+  border-left: 0.188rem solid var(--alloy-alias-color-graphic-danger, #b3261e);
+}
+
+.hidden-invalid-row-hint {
+  font-size: 0.75rem;
+}

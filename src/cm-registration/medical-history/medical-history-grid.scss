@@ -1,0 +1,30 @@
+@use '@symplr-ux/alloy-theme/dist/scss' as symplr;
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
+@import '@symplr-ux/alloy-icons/dist/icons.css';
+
+/* Shared styles for the five Medical History grid wrappers. */
+.expandedContainer {
+  .required::before {
+    margin-left: 0 !important;
+  }
+  .p-inputwrapper-focus {
+    border: none !important;
+  }
+}
+
+.mh-col-15 {
+  width: 15%;
+}
+
+.mh-col-20 {
+  width: 20%;
+}
+
+.mh-col-25 {
+  width: 25%;
+}
+
+.mh-col-40 {
+  width: 40%;
+}

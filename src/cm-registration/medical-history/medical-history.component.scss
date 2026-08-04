@@ -1,0 +1,18 @@
+@use 'src/cm-app/variables' as *;
+
+.scrollbar {
+  scrollbar-gutter: stable;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.accordion-border {
+  border-radius: 0.25rem;
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+/* CF-021 - a row whose form group is invalid gets a left marker so an invalid row collapsed out of
+   view is still discoverable. Scoped to the first cell so the whole row is not re-bordered. */
+tr.invalid-row td:first-child {
+  border-left: 0.188rem solid var(--alloy-alias-color-graphic-critical);
+}
