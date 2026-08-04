@@ -1,0 +1,1063 @@
+import { CommonModule, Location } from '@angular/common';
+import {
+  AfterViewInit,
+  CUSTOM_ELEMENTS_SCHEMA,
+  ChangeDetectorRef,
+  Component,
+  EffectRef,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  ViewEncapsulation,
+  computed,
+  effect,
+  signal,
+} from '@angular/core';
+import { FormBuilder, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { TabsModule } from 'ngx-bootstrap/tabs';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
+import { ToastrService } from 'ngx-toastr';
+import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
+import { Subscription, filter, skip, take, takeUntil } from 'rxjs';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
+import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { Navigation } from 'src/cm-core/classes/navigation';
+import { Utilities, updateFormValidity } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { CMFunction, CMFunctionsTree, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { GetNeonatalTabReferences, NeonatalStorageEntity, NeonatalTabs } from 'src/cm-model/quality-management';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { DocumentService } from 'src/cm-services/core/document.service';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import {
+  AccessLogService,
+  AuthenticationService,
+  CoreService,
+  EncounterService,
+  LockingService,
+  OpenitemsService,
+  PatientService,
+} from 'src/cm-services/public-api';
+import { NeonatalService } from 'src/cm-services/qm/neonatal.service';
+import { Neonatal } from 'src/cm-services/qm/neonatal.types';
+
+/** Router-state channel used to carry the linked mother's Obstetrics OID into the form.
+ * CMModuleFunction.GetRouteParams / GetPillKey are fixed positional (functionCode, patientOID,
+ * encounterOID[, episodeOID]) - there is no slot for momObstetricsOID - so it travels in router
+ * state, exactly like DischargeComponent's outpatientCheck. Absent => 0, which is what legacy
+ * Neonatal.vb passes on a mega-menu / Favorites launch: momObstetricsOID defaults to 0 and
+ * NeonatalGet resolves the already-linked mother from the encounter.
+ */
+type neonatalNavParams = { momObstetricsOID?: number };
+type stateNavParams = { navParams: neonatalNavParams };
+
+/** Neonatal (NNE entry / NNI inquiry) - the baby side of the Obstetrics/Neonatal pair.
+ * Legacy source: grc-cm-application-midasplus Quality/Neonatal.vb.
+ * Encounter-scoped (globref MIDNEO/MIDNEOE, MidFMNumber 21).
+ */
+@Component({
+  selector: 'cm-app-neonatal',
+  standalone: true,
+  imports: [
+    CommonModule,
+    NgxSpinnerModule,
+    CmCoreModule,
+    AlloyFormsModule,
+    TabsModule,
+    TooltipModule,
+    GenerateDocumentsComponent,
+  ],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  encapsulation: ViewEncapsulation.None,
+  templateUrl: './neonatal.component.html',
+  styleUrl: './neonatal.component.scss',
+})
+export class NeonatalComponent
+  extends ModuleComponent<Neonatal, NeonatalStorageEntity>
+  implements OnInit, OnDestroy, AfterViewInit
+{
+  // ---------------------------------------------------------------------------
+  // Locally-declared state. None of the following live on ModuleComponent -
+  // risk-event / certification / quality-management each declare their own.
+  // ---------------------------------------------------------------------------
+  /** True once the User Fields payload has arrived, so the UF tab can render. */
+  public loadedUserFields = false;
+  /** True once the User Fields tab has actually been rendered in this session. */
+  public renderedUF = false;
+  /** renderedUF as restored from a pill. */
+  public storedRenderedUf: boolean;
+  /** True when a save was blocked by an unvisited-but-mandatory User Field. */
+  public isInvalidUF = false;
+  /** Mandatory User Fields detected from the raw extended-screen definition. */
+  public hasMandatory = false;
+  /** Mandatory User Fields detected from the live user-fields data (rules applied). */
+  public hasMandatoryUserFields = false;
+  /** Generate-documents module context. */
+  public moduleInfo: ModuleInfo;
+  /** Which document-generation button triggered the save ('singleDocument' | 'groupDocument'). */
+  public documentGenerateSelected: string = null;
+  /** 1 => Save (stay on the form); null => Save & close. Mirrors CertificationComponent. */
+  public saveOnly: number;
+  /** Document sidebar state carried across a pill restore. */
+  public lastDocumentStatus: boolean;
+  /** Document sidebar validity carried across a pill restore. */
+  public isInvalidDocSidebar: boolean;
+  /** Function code the document list is filtered by (always the *entry* code). */
+  public functionCodeDocumentList: MidasFunctions;
+  /** Lock-release subscription for pills closed in bulk from the footer. */
+  private lockIdSubscription: Subscription;
+  /** True when the user chose Save & close rather than Save. */
+  private saveAndCloseStatus = false;
+  /** Document-count effect handle, destroyed in ngOnDestroy. */
+  private countEffect: EffectRef;
+
+  // ---------------------------------------------------------------------------
+  // Mother-link state. These are NOT form controls - legacy holds them in
+  // module-level variables (momObstetricsOID / momPatientOID / momEncounterOID /
+  // bmMomLinked) and re-applies them to the DTO *after* GetControlData.
+  // ---------------------------------------------------------------------------
+  /** Linked mother's Obstetrics OID; 0 when no mother is linked. */
+  public momObstetricsOID = signal<number>(0);
+  /** Linked mother's encounter OID. */
+  public momEncounterOID = 0;
+  /** Linked mother's patient OID. */
+  public momPatientOID = 0;
+  /** True once the user (re)linked a mother in this session (legacy bmMomLinked). */
+  public momLinked = false;
+  /** Facility-specific prompt for the Mother ID field (legacy lblMotherID.Text). */
+  public momEncounterIdName = signal<string>('');
+  /** Baby's gender, from the server. Drives the Circumcision disable (legacy objNeo.Gender). */
+  public babyGender = '';
+  /** Baby's date of birth from demographics; feeds the hidden DateTimeBirth AppVar combo. */
+  private babyDOB = '';
+
+  /** The Mother ID label. Legacy overwrites lblMotherID.Text with MomEncounterIdName when the
+   * facility defines a different encounter-id prompt. Pure over a signal, so `computed` is safe.
+   */
+  public motherIdLabel = computed<string>(() => this.momEncounterIdName() || 'Mother ID');
+
+  /** Feeding Method options for cm-staticdropdown. `key` IS the persisted value: legacy
+   * cboFeedingMethod is an unbound combo whose Items are the literal strings "Breast"/"Formula",
+   * and NeonatalSet stores cboFeedingMethod.Text verbatim into Neonatal.FeedingMethod. Keeping
+   * key === text is therefore required for legacy round-trip parity - a coded key ('B'/'F') would
+   * save a value the legacy form cannot display.
+   */
+  public feedingMethodOptions = [
+    { key: 'Breast', text: 'Breast' },
+    { key: 'Formula', text: 'Formula' },
+  ];
+
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent: GenerateDocumentsComponent;
+
+  constructor(
+    authenticationService: AuthenticationService,
+    patientService: PatientService,
+    fb: FormBuilder,
+    router: Router,
+    route: ActivatedRoute,
+    toastr: ToastrService,
+    modalService: BsModalService,
+    openItemsService: OpenitemsService,
+    customValidators: CMValidators,
+    lockingService: LockingService,
+    cd: ChangeDetectorRef,
+    coreService: CoreService,
+    accesslogService: AccessLogService,
+    fieldRulesService: FieldRulesService,
+    loaderService: LoaderService,
+    rulesService: RulesService,
+    spinner: NgxSpinnerService,
+    helpService: HelpService,
+    protected toastService: ToastNotificationService,
+    public commonPropertiesService: CommonPropertiesService,
+    protected uiControlComponentService: UIControlComponentService,
+    public documentService: DocumentService,
+    private neonatalService: NeonatalService,
+    private encounterService: EncounterService,
+    private locationUrl: Location
+  ) {
+    super(
+      authenticationService,
+      patientService,
+      fb,
+      router,
+      route,
+      toastr,
+      modalService,
+      openItemsService,
+      customValidators,
+      lockingService,
+      cd,
+      coreService,
+      accesslogService,
+      fieldRulesService,
+      loaderService,
+      rulesService,
+      spinner,
+      CMFunctionsTree.Neonatal,
+      helpService,
+      toastService,
+      // commonPropertiesService is @Optional() on the base but MUST be supplied: the base
+      // initialises `cptCopyright$` from it, and the footer renders the CPT notice from that
+      // observable. Passing null (as quality-review does) would silently drop the notice.
+      commonPropertiesService,
+      uiControlComponentService
+    );
+
+    this.formName = 'Neonatal';
+    this.countEffect = effect(() => {
+      const triggerCount = this.coreService.countOfDocument();
+      if (triggerCount) {
+        this.countOfList(this.valueData);
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // ModuleComponent contract
+  // ---------------------------------------------------------------------------
+
+  protected getTabReferences(): { ByField; ByTab? } {
+    return GetNeonatalTabReferences();
+  }
+
+  /** Reactive form. No Neonatal field is mandatory in legacy - Neonatal.vb calls
+   * CheckMandatoryFields(False) and no designer field carries a mandatory flag - so every
+   * validator below is format-only.
+   */
+  protected getReactiveForm(): UntypedFormGroup {
+    return this.fb.group({
+      // Mother group - read-only in the template, populated from the server / patient lookup.
+      MomName: ['', this.customValidators.noInvalidCacheCharacters()],
+      MomEncounterId: ['', this.customValidators.noInvalidCacheCharacters()],
+      // New Born Summary
+      TimeOfBirth: ['', this.customValidators.validateTime()],
+      Weight: ['', this.customValidators.weightValidator()],
+      TransportHospital: [this.emptyDictEntry],
+      CongenitalAnomalies: ['', this.customValidators.noInvalidCacheCharacters()],
+      Disposition: [this.emptyDictEntry],
+      Physician: [this.emptyDictEntry],
+      Tracer: ['', this.customValidators.noInvalidCacheCharacters()],
+      // APGAR
+      Apgar1Min: ['', this.customValidators.nonNegativeInteger()],
+      Apgar5Min: ['', this.customValidators.nonNegativeInteger()],
+      Apgar10Min: ['', this.customValidators.nonNegativeInteger()],
+      // Newborn Care
+      Circumcision: [false],
+      Phototherapy: [false],
+      SpecialCareNursery: [false],
+      FeedingMethod: [''],
+      // Hidden and NOT persisted. Legacy mhtControls("DateTimeBirth") maps a hidden textbox that
+      // exists "for .NET only ... there is no corresponding property in the Cache server object".
+      // It combines the baby's DOB with TimeOfBirth for the User Fields date/time AppVar.
+      DateTimeBirth: [''],
+      documentList: this.fb.array([]),
+    });
+  }
+
+  public async ngOnInit(): Promise<void> {
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    this.saveClicked = false;
+    this.rulesService.setValidationDisplayStatus(false);
+    this.rulesService.setclikedsaveformStatus(false);
+    this.uiControlComponentService.GenericUF.next(true);
+
+    // momObstetricsOID arrives via router state (see neonatalNavParams above).
+    const state = this.locationUrl.getState() as stateNavParams;
+    if (state?.navParams?.momObstetricsOID) {
+      this.momObstetricsOID.set(Number(state.navParams.momObstetricsOID) || 0);
+    }
+
+    // beforeOnInit resolves FunctionCode/PatientOID/EncounterOID from the route snapshot,
+    // registers/restores the pill, wires pillCloseEvent -> cancelForm and, on a fresh launch,
+    // calls loadTheData().
+    await this.beforeOnInit();
+
+    this.moduleInfo = {
+      functionCode: this.functionCode,
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: String(this.episodeOID ?? 0),
+      PageSize: 5,
+      PatientOID: String(this.patientOID),
+    };
+
+    // Legacy releases the lock for every pill closed from the footer; QM does the same via
+    // lockIdEvent, in addition to the pillCloseEvent path beforeOnInit() already wired.
+    this.lockIdSubscription = this.openItemsService.lockIdEvent.subscribe((lockIdArray: number[]) => {
+      for (const lockId of lockIdArray) {
+        this.cleanupPage(lockId);
+      }
+    });
+
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode?.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.patientOID,
+      FunctionCode: this.functionCodeDocumentList,
+      EncounterOID: this.encounterOID,
+      FocusOID: null,
+    };
+    this.countOfList(this.valueData);
+    this.registerForSidebarDocument();
+    window.addEventListener('storage', this.storageListener);
+
+    // Keep the hidden DateTimeBirth control in sync with TimeOfBirth, exactly as legacy
+    // timBirth_Validated calls UserFieldsAppVarsUpdateDateTimeCombo on every time edit.
+    this.subSink.sink = this.theForm.get('TimeOfBirth').valueChanges.subscribe(() => this.updateBirthDateTime());
+  }
+
+  public ngAfterViewInit(): void {
+    super.ngAfterViewInit();
+  }
+
+  public ngOnDestroy(): void {
+    this.lastDocumentStatus = this.sidebarEnabled;
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.coreService.countOfDocument?.set(false);
+    this.countEffect?.destroy();
+    this.lockIdSubscription?.unsubscribe();
+    super.ngOnDestroy();
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
+  }
+
+  /** The base countOfList() is no-arg and reads this.valueData, which is not yet populated on the
+   * first pass; take the query explicitly (same override as risk-event / certification / QM).
+   */
+  public countOfList(valueOfData?): void {
+    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+      this.cd.detectChanges();
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Load
+  // ---------------------------------------------------------------------------
+
+  /** Loads the record. Legacy Neonatal.vb gates the *whole form* on NeonatalEncounterInOB
+   * (IsBabyAMother): a non-empty message means this encounter already exists in Obstetrics, i.e.
+   * the patient is a mother and must not be opened in Neonatal.
+   */
+  protected loadTheData(): void {
+    this.subSink.sink = this.neonatalService.neonatalEncounterInOB(this.encounterOID).subscribe({
+      next: (message: string) => {
+        if (message) {
+          this.spinner?.hide();
+          this.subSink.sink = this.openMessage('Midas', message, MessageIcon.warning, [
+            { text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close },
+          ]).subscribe(() => this.cancelForm(this.theForm, this.theData, this.accessLog, true));
+          return;
+        }
+        this.getNeonatalFromDB();
+      },
+      error: (err) => {
+        this.spinner?.hide();
+        this.handleError(err, 'Unable to open Neonatal');
+      },
+    });
+  }
+
+  /** Fetches the record plus its User Fields payload. */
+  private getNeonatalFromDB(): void {
+    this.subSink.sink = this.neonatalService
+      .getNeonatal(this.encounterOID, this.momObstetricsOID(), this.isInquiryMode)
+      .subscribe({
+        next: (response) => {
+          this.theData = response?.Data ?? { OID: 0 };
+
+          // Legacy FormDataLoad reads the three mom OIDs back off the loaded record, so a record
+          // opened without momObstetricsOID in the launch params still shows its linked mother.
+          this.momObstetricsOID.set(this.theData.MomObstetricsOID ?? 0);
+          this.momEncounterOID = this.theData.MomEncounterOID ?? 0;
+          this.momPatientOID = this.theData.MomPatientOID ?? 0;
+          this.momEncounterIdName.set(this.theData.MomEncounterIdName ?? '');
+          this.babyGender = this.theData.Gender ?? '';
+          this.babyDOB = this.patient?.Info?.DOB ?? '';
+
+          if (response?.ExtScreenData?.RootField) {
+            this.extScreenData = { ...response.ExtScreenData };
+            this.loadedUserFields = true;
+          }
+
+          // Lock contention. ModuleComponent.setInquiryMode() forces read-only on LockID === 0 but
+          // never surfaces LockMessage - announce it instead of silently degrading (CF-024).
+          // Computed BEFORE setInquiryMode(), which nulls LockID out by calling removeLock().
+          const forcedReadOnly = !this.functionCode?.endsWith('I') && this.theData?.OID > 0 && !this.theData?.LockID;
+
+          // Read-only enforcement. isInquiryMode is NOT set by beforeOnInit() - it is only ever
+          // assigned inside setInquiryMode(), so without this call an NNI launch would render the
+          // whole form editable (CF-014). This is the single mechanism that disables every control,
+          // including the three sympl-check-boxes and the cm-dictionary fields, because it calls
+          // theForm.disable() - and a disabled FormControl is the only thing Alloy's ValueAccessor
+          // honours ([disabled] on a formControlName element is inert). Called BEFORE assignFields()
+          // so the patched values land on already-disabled controls, and it is also what renames the
+          // footer pill to "Neonatal - Read-Only".
+          this.setInquiryMode(
+            this.theData,
+            CMFunctionsTree.Neonatal.IDView,
+            CMFunctionsTree.Neonatal.IDEdit,
+            this.theForm
+          );
+
+          this.assignFields(false);
+          // applyGenderRules() re-runs here via onAssignedField(): in inquiry mode it must not
+          // re-ENABLE Circumcision on a male baby after setInquiryMode() disabled the form.
+          this.updateBirthDateTime();
+          this.spinner?.hide();
+
+          if (forcedReadOnly) {
+            this.showRecordIsLockedMessage(this.theData?.LockMessage);
+          }
+        },
+        error: (err) => {
+          this.spinner?.hide();
+          this.handleError(err, 'Unable to load the Neonatal record');
+        },
+      });
+  }
+
+  /** Restores a pill. */
+  protected assignDataFromStorage(storedData: NeonatalStorageEntity): void {
+    if (storedData) {
+      this.theData = storedData.theData;
+      this.extScreenData = storedData.extScreenData;
+      this.patient = storedData.patient;
+      this.momObstetricsOID.set(storedData.momObstetricsOID ?? 0);
+      this.momEncounterOID = storedData.momEncounterOID ?? 0;
+      this.momPatientOID = storedData.momPatientOID ?? 0;
+      this.momLinked = storedData.momLinked ?? false;
+      this.momEncounterIdName.set(storedData.momEncounterIdName ?? '');
+      this.storedRenderedUf = storedData.userfieldsClicked;
+      this.renderedUF = storedData.userfieldsClicked ?? false;
+      this.loadedUserFields = !!this.extScreenData?.RootField;
+      this.isInvalidUF = storedData.isInvalidUf ?? false;
+      this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules ?? false;
+      this.lastDocumentStatus = storedData.documentSidebarState;
+      this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
+      this.documentLength = storedData.documentLength ?? 0;
+      this.babyGender = this.theData?.Gender ?? '';
+      this.babyDOB = this.patient?.Info?.DOB ?? '';
+      // Read-only must survive a pill restore. loadTheData() (and therefore setInquiryMode()) does
+      // NOT re-run on this path - beforeOnInit() only calls loadTheData() when theData is absent -
+      // so restoring the flag alone would leave the controls enabled. Disable the form explicitly.
+      this.isInquiryMode = storedData.isInquiryMode ?? false;
+      if (this.isInquiryMode) {
+        this.theForm.disable({ emitEvent: false });
+      }
+      if (this.isInvalidDocSidebar || this.lastDocumentStatus) {
+        this.sidebarCommentService.setDocumentSidebarStatus(true);
+      }
+      if (storedData.formValue) {
+        // The raw value was stored, so disabled controls survive the restore.
+        this.theForm.patchValue(storedData.formValue);
+        if (storedData.formDirtyState) {
+          this.theForm.markAsDirty();
+        }
+        if (storedData.formTouchedState) {
+          this.theForm.markAllAsTouched();
+        }
+      }
+    }
+    this.spinner?.hide();
+  }
+
+  protected onAssignedField(fromStorage?: boolean): void {
+    super.onAssignedField(fromStorage);
+    this.applyGenderRules();
+    this.updateBirthDateTime();
+  }
+
+  /** Legacy: `If objNeo.Gender = "F" Then chkCircumcision.Enabled = False`.
+   * The control is disabled, not removed - its value still persists, which is why the save payload
+   * is built from getRawValue() (see getPayload()).
+   */
+  private applyGenderRules(): void {
+    const circumcision = this.theForm?.get('Circumcision');
+    if (!circumcision) {
+      return;
+    }
+    if (this.babyGender === 'F' || this.isInquiryMode) {
+      circumcision.disable({ emitEvent: false });
+    } else {
+      circumcision.enable({ emitEvent: false });
+    }
+  }
+
+  /** Feeding Method change handler. cm-staticdropdown is not a ControlValueAccessor, so the value
+   * has to be pushed onto the FormControl by hand (mirrors sociodemographic-info.updatedValue()).
+   * `event.detail` carries the selected option's `key`, which for this field IS the persisted
+   * string. markAsDirty() is required or the pill/close-dirty guard would treat a feeding-method-only
+   * change as a pristine form and discard it silently.
+   */
+  public onFeedingMethodChanged(event: CustomEvent | { detail?: string }): void {
+    const selected = (event as CustomEvent)?.detail as string;
+    const control = this.theForm?.get('FeedingMethod');
+    if (!control) {
+      return;
+    }
+    control.setValue(selected ?? '');
+    control.markAsDirty();
+    control.markAsTouched();
+    this.theForm.markAsDirty();
+  }
+
+  /** Normalises Weight to grams, which is the only representation legacy PERSISTS.
+   *
+   * Legacy txtWeight_Validating (Quality/Neonatal.vb:1252-1299) accepts either `nnn`/`nnnn` grams
+   * or `lbs,oz`; in the `lbs,oz` case it converts to grams - `(16*lbs + oz) * 28.35 \ 1` - and
+   * writes the result back into txtWeight.Text BEFORE LoadFunctions.GetControlData copies the
+   * control into ServerClasses.Neonatal.Weight. So `^\d+,\d+$` never reaches the server.
+   *
+   * CMValidators.weightValidator() (src/cm-core/classes/validators.ts:1148-1176) accepts `lbs,oz`
+   * as *valid* but does no conversion, so without this the form would happily POST Weight="7,4" -
+   * a value legacy's own read-back path cannot interpret and its validator would reject the moment
+   * the field is touched in the WinForms client. That is exactly the CF-027 shape: a successful
+   * save whose value the legacy app cannot use. Called on blur (mirroring the legacy Validating
+   * event) and again in getPayload() as a belt-and-braces guard for programmatic setValue paths.
+   */
+  public normalizeWeightToGrams(): void {
+    const control = this.theForm?.get('Weight');
+    const current = (control?.value as string) ?? '';
+    if (!control || !current || !/^\d+,\d+$/.test(current)) {
+      return;
+    }
+    const [lbsPart, ozsPart] = current.split(',');
+    const lbs = Number(lbsPart);
+    const ozs = Number(ozsPart);
+    if (Number.isNaN(lbs) || Number.isNaN(ozs) || lbs > 29 || ozs > 15) {
+      // Out of range - weightValidator() already flags it; leave the raw text so the user sees
+      // what they typed next to the error, exactly as legacy leaves txtWeight.Text on e.Cancel.
+      return;
+    }
+    const grams = Math.trunc((16 * lbs + ozs) * 28.35);
+    control.setValue(String(grams));
+  }
+
+  /** Combines the baby's DOB with TimeOfBirth into the hidden, non-persisted DateTimeBirth control
+   * that drives the User Fields date/time AppVar (legacy UserFieldsAppVarsUpdateDateTimeCombo).
+   */
+  private updateBirthDateTime(): void {
+    const time = (this.theForm?.get('TimeOfBirth')?.value as string) ?? '';
+    const combined = this.babyDOB ? `${this.babyDOB}${time ? ' ' + time : ''}` : time;
+    this.theForm?.get('DateTimeBirth')?.setValue(combined, { emitEvent: false });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Mother link
+  // ---------------------------------------------------------------------------
+
+  /** Legacy allows linking a mother only in entry mode, and runs the lookup under
+   * FunctionInfo("OBE") - so OBE gates the button (btnLinkMother.Enabled = (IsReadOnly = False)).
+   */
+  public canLinkMother(): boolean {
+    return (
+      !this.isInquiryMode &&
+      this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
+        MidasFunctions.OBE as MidasFunctions,
+        true,
+        false,
+        true,
+        false
+      )
+    );
+  }
+
+  /** "View mother" is enabled only when a mother is linked AND the user holds the mode-matched OB
+   * function (legacy FormDataLoad: OBI when read-only, OBE otherwise). A method, not a computed -
+   * isInquiryMode is a plain field set during load, so a computed would cache a stale answer.
+   */
+  public canViewMother(): boolean {
+    return (
+      this.momObstetricsOID() > 0 &&
+      this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
+        (this.isInquiryMode ? MidasFunctions.OBI : MidasFunctions.OBE) as MidasFunctions,
+        true,
+        false,
+        true,
+        false
+      )
+    );
+  }
+
+  /** "Clear Mother" only means something when a mother is linked (legacy btnClear.Enabled). */
+  public canClearMother(): boolean {
+    return this.momObstetricsOID() > 0 && !this.isInquiryMode;
+  }
+
+  /** Link Mother. Legacy btnLinkMother_Click does an *encounter-level* patient lookup, then
+   * resolves the selection through NeonatalLookupMom.
+   *
+   * The only lookup path in this codebase that RETURNS a selection instead of navigating to the
+   * chosen function is the 'CMDL' + ClickAction 'reportEncounterLookup' shape
+   * (cm-core/tabcomponents/user-fields/templates/encounter-lookup) - PatientlookupComponent routes
+   * every other function code through openEncounterOrFocus(). The OBE permission from legacy
+   * therefore gates the button (canLinkMother), not the lookup's function code.
+   */
+  public linkMother(): void {
+    if (!this.canLinkMother()) {
+      return;
+    }
+
+    const cmFunction: CMFunction = {
+      FunctionCode: 'CMDL' as MidasFunctions,
+      ClickAction: 'reportEncounterLookup',
+      DisplayName: 'Encounter',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ReadOnly: true,
+        HideOptionOnlyFieldsWithData: true,
+      },
+    };
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
+    this.modalService.show(PatientlookupComponent, modalOptions);
+
+    this.subSink.sink = this.patientService.patientLookupDetails
+      .pipe(
+        skip(1),
+        filter((d) => !!(d?.OID || d?.Name)),
+        takeUntil(this.modalService.onHidden),
+        take(1)
+      )
+      .subscribe((details) => {
+        const selectedEncounterOID = details?.SelectedEncounter?.OID ?? 0;
+        if (!selectedEncounterOID) {
+          return;
+        }
+        this.resolveMother(details?.OID ?? 0, selectedEncounterOID);
+      });
+  }
+
+  /** Resolves the selected encounter into the mother's Obstetrics entry.
+   * Legacy: a non-empty ErrorMessage ("You must select a female as a mother." / "The baby cannot be
+   * selected as it's mother.") shows the message and calls ClearMother() - which wipes any
+   * PREVIOUSLY linked mother too, not just the rejected selection. Preserved deliberately.
+   */
+  private resolveMother(momPatientOID: number, momEncounterOID: number): void {
+    this.subSink.sink = this.neonatalService.neonatalLookupMom(momEncounterOID, this.patientOID).subscribe({
+      next: (mom) => {
+        if (mom?.ErrorMessage) {
+          this.openMessage('Midas', mom.ErrorMessage, MessageIcon.warning, [
+            { text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close },
+          ]);
+          this.clearMother();
+          return;
+        }
+        this.momPatientOID = momPatientOID;
+        this.momEncounterOID = momEncounterOID;
+        this.momObstetricsOID.set(mom?.MomObstetricsOID ?? 0);
+        this.momEncounterIdName.set(mom?.MomEncounterIdName ?? '');
+        this.theForm.get('MomName').setValue(mom?.MomName ?? '');
+        this.theForm.get('MomEncounterId').setValue(mom?.MomEncounterId ?? '');
+        this.momLinked = true;
+        this.theForm.markAsDirty();
+      },
+      error: (err) => this.handleError(err, 'Unable to link the mother'),
+    });
+  }
+
+  /** Clear Mother - legacy ClearMother(). */
+  public clearMother(): void {
+    this.theForm.get('MomName').setValue('');
+    this.theForm.get('MomEncounterId').setValue('');
+    this.momEncounterIdName.set('');
+    this.momObstetricsOID.set(0);
+    this.momPatientOID = 0;
+    this.momEncounterOID = 0;
+    this.theForm.markAsDirty();
+  }
+
+  /** View mother - traverse to the mother's OB record in the mode that matches this form
+   * (legacy btnOBFile_Click: OBI when read-only, OBE otherwise).
+   *
+   * KNOWN GAP: CMFunctionsTree has no Obstetrics member yet (form 7.6 is out of scope), so
+   * Navigation.getFunctionFromFunctionCode('OBE'/'OBI') resolves to undefined and
+   * Navigation.routeToPage() surfaces "Available in desktop application only". The traverse is
+   * wired here so it starts working the moment Obstetrics is registered; the affordance stays
+   * gated on a linked mother AND the mode-matched permission either way.
+   */
+  public viewMother(): void {
+    if (this.momObstetricsOID() === 0) {
+      this.openMessage('Midas', 'No Mother to view.', MessageIcon.warning, [
+        { text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close },
+      ]);
+      return;
+    }
+    // Legacy blocks a traverse behind a save prompt when the form is dirty; mirror that so a
+    // traverse can never silently drop edits.
+    if (this.theForm.dirty && !this.isInquiryMode) {
+      this.subSink.sink = this.openMessage(
+        'Unsaved changes',
+        'Save the Neonatal record before viewing the mother’s OB file?',
+        MessageIcon.warning,
+        [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Save', value: 'Save', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ]
+      ).subscribe(() => {
+        if (this.messageRef?.content?.value === 'Save') {
+          this.saveForm(false);
+        }
+      });
+      return;
+    }
+    this.traverseToOB();
+  }
+
+  /** Performs the OB traverse. */
+  private traverseToOB(): void {
+    const targetCode = (this.isInquiryMode ? MidasFunctions.OBI : MidasFunctions.OBE) as MidasFunctions;
+    const nv = new Navigation(
+      this.toastr,
+      this.toastService,
+      this.router,
+      this.authenticationService,
+      this.modalService,
+      this.openItemsService,
+      this.lockingService,
+      this.encounterService
+    );
+    // markTraversal so the OB pill knows it can come back here (legacy TraverseToForm /
+    // ReturnFromTraverse, which brings the Neonatal form back to the front).
+    this.markTraversal();
+    nv.navigate(
+      targetCode,
+      this.momPatientOID,
+      this.momEncounterOID,
+      0,
+      null,
+      this.messageRef,
+      null,
+      // Link back: OB is opened on the Obstetrics entry this baby is linked to.
+      { obstetricsOID: this.momObstetricsOID() }
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Lock contention
+  // ---------------------------------------------------------------------------
+
+  /** Announces a lock instead of silently degrading to read-only.
+   * Template: QualityManagementComponent.showRecordIsLockedMessage.
+   */
+  public showRecordIsLockedMessage(lockMessage?: string): void {
+    const message = lockMessage || 'The record is open in entry mode by another user and cannot be edited.';
+    const lockSubscription: Subscription = this.openMessage('Record is Locked', message, MessageIcon.warning, [
+      { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      { text: 'Open as Read-Only', value: 'oaro', buttonType: MessageButtonType.primary, action: MessageAction.save },
+    ]).subscribe(() => {
+      lockSubscription?.unsubscribe();
+      if (this.messageRef?.content?.value === 'oaro') {
+        // Re-navigate on the inquiry code, which takes no lock.
+        this.router.navigate([
+          CMFunctionsTree.Neonatal.DefaultRoute,
+          CMFunctionsTree.Neonatal.IDView,
+          this.patientOID,
+          this.encounterOID,
+        ]);
+      } else {
+        this.cancelForm(this.theForm, this.theData, this.accessLog, true);
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Save
+  // ---------------------------------------------------------------------------
+
+  /** Save. Nothing on this form is mandatory - User Fields rules are what can block a save.
+   * @param saveAndClose true for "Save & close", false for "Save"
+   */
+  public async saveForm(saveAndClose: boolean = false): Promise<void> {
+    this.updateMandatoryFlags();
+    this.hasMandatory = this.rulesService.hasMandatoryField(this.extScreenData?.RootField?.Fields || []);
+
+    // If the User Fields tab was never opened but carries mandatory fields, send the user there
+    // rather than saving an incomplete record (risk-event's gate).
+    if (this.theForm.valid && (this.hasMandatory || this.hasMandatoryUserFields) && !this.renderedUF) {
+      if (this.hasVisibleMandatoryUserFields()) {
+        await this.child?.processOnSaveRules();
+        this.isInvalidUF = true;
+        this.invalidTabAndFields.clear();
+        this.navigateToUserFieldsTab();
+        this.processInvalidSave(NeonatalTabs);
+        return;
+      }
+    }
+    this.isInvalidUF = false;
+    this.saveAndCloseStatus = saveAndClose;
+    this.beforeSave();
+    this.rulesService.setclikedsaveformStatus(true);
+    updateFormValidity(this.theForm);
+
+    const userFieldsValid = await this.isUserFieldsValid();
+    if (!this.theForm.valid || !userFieldsValid || this.isLoading) {
+      this.checkInvalidSave();
+      this.documentGenerateSelected = null;
+      return;
+    }
+
+    // Stale-mother guard. Legacy re-checks NeonatalIsMom before saving because the mother's OB
+    // entry can be deleted while Neonatal is open - and it does NOT abort: it warns, zeroes the
+    // three mom OIDs and continues with the save.
+    if (this.momObstetricsOID() > 0 && !this.momLinked) {
+      this.subSink.sink = this.neonatalService.neonatalIsMom(this.momObstetricsOID()).subscribe({
+        next: (stillAMother) => {
+          if (!stillAMother) {
+            const name = this.theForm.get('MomName')?.value || '';
+            this.openMessage(
+              'Midas',
+              `Mother's OB entry for ${name}, ${this.motherIdLabel()} no longer exists. It has been deleted.`,
+              MessageIcon.warning,
+              [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+            );
+            this.momObstetricsOID.set(0);
+            this.momPatientOID = 0;
+            this.momEncounterOID = 0;
+          }
+          this.saveData(saveAndClose);
+        },
+        error: (err) => this.handleError(err, 'Unable to verify the linked mother'),
+      });
+      return;
+    }
+    this.saveData(saveAndClose);
+  }
+
+  /** Builds the DTO from the form and posts it. */
+  private saveData(saveAndClose: boolean): void {
+    this.saveOnly = !saveAndClose ? 1 : null;
+    const payload = this.getPayload();
+
+    if (!this.theData?.OID) {
+      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+      this.formState = 'Modify';
+    }
+
+    this.sharedProcessSessionStorageData();
+    this.sharedDocumentListSave();
+
+    this.subSink.sink = this.neonatalService
+      .setNeonatal({ Data: payload, ExtScreenData: this.extScreenData, SaveOnly: this.saveOnly })
+      .subscribe(
+        (response) => {
+          if (response < 0) {
+            // Legacy: "There was a problem with the save.  Data was not saved."
+            this.openMessage('Midas', 'There was a problem with the save. Data was not saved.', MessageIcon.error, [
+              { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+            ]);
+            this.documentGenerateSelected = null;
+            return;
+          }
+          this.theData = { ...payload, OID: response };
+
+          // Legacy FormDataSave() finds every open OB form via
+          // FormsCollection.OpenFormsOfSameNameFind("OB") and calls UpdateNewborns(), because this
+          // baby's mother may have just changed. Broadcast the web equivalent.
+          this.neonatalService.notifyNewbornsChanged(this.momObstetricsOID());
+
+          this.momLinked = false;
+          this.afterSuccessfulSave(true, !this.saveAndCloseStatus, false, this.documentGenerateSelected);
+          this.submittedInvalid = false;
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          this.theForm?.markAsPristine();
+          this.child?.theForm?.markAsPristine();
+
+          if (this.documentGenerateSelected !== null) {
+            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+            this.AccessLogSaved = true;
+            if (this.documentGenerateSelected === 'singleDocument') {
+              this.generateDocumentsComponent?.loadSingleDocument();
+            } else if (this.documentGenerateSelected === 'groupDocument') {
+              this.generateDocumentsComponent?.loadGroupDocument();
+            }
+            this.documentGenerateSelected = null;
+          }
+        },
+        (err) => this.handleError(err, 'Unable to save the form')
+      );
+  }
+
+  /** Assembles the DTO exactly the way legacy FormDataSave does.
+   *
+   * Two details are load-bearing:
+   *  1. getRawValue() - NOT theForm.value / updateModelFromForm(). Circumcision is *disabled* for a
+   *     female baby and the two Mother fields are always read-only; theForm.value drops disabled
+   *     controls, which would blank fields legacy persists and reads back (silent data loss in the
+   *     legacy WinForms client).
+   *  2. The three mom OIDs are applied AFTER the mapping. Legacy comments out the assignments
+   *     before GetControlData and re-assigns them after, so no control value can overwrite them.
+   * DateTimeBirth is deliberately excluded - there is no such property on ServerClasses.Neonatal.
+   */
+  private getPayload(): Neonatal {
+    if (this.child) {
+      this.extScreenData = this.child.userFieldsData();
+    }
+    // Grams-only, as legacy persists it. See normalizeWeightToGrams().
+    this.normalizeWeightToGrams();
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { DateTimeBirth, documentList, ...formValue } = this.theForm.getRawValue();
+    const payload: Neonatal = {
+      ...this.theData,
+      ...formValue,
+      PatientOID: this.patientOID,
+      EncounterOID: this.encounterOID,
+      OID: this.theData?.OID ?? 0,
+      LockID: this.theData?.LockID,
+      ExtScreenID: this.theData?.ExtScreenID,
+    };
+    // After the mapping - see (2) above.
+    payload.MomObstetricsOID = this.momObstetricsOID();
+    payload.MomEncounterOID = this.momEncounterOID;
+    payload.MomPatientOID = this.momPatientOID;
+    return payload;
+  }
+
+  /** Surfaces which tab holds the invalid field. */
+  private checkInvalidSave(): void {
+    this.submittedInvalid = true;
+    if (this.child?.theForm?.invalid) {
+      this.isInvalidUF = true;
+      this.addInvalidTab(NeonatalTabs.UserFields.toString(), 'UserFields');
+    }
+    this.processInvalidSave(NeonatalTabs);
+  }
+
+  protected cleanUpForm(): void {
+    // Nothing to clean - ServerClasses.Neonatal is flat, with no child collections or form arrays.
+  }
+
+  protected getDataToStore(): string | NeonatalStorageEntity {
+    const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
+    return {
+      theData: this.theData,
+      patient: this.patient,
+      extScreenData: this.extScreenData,
+      momObstetricsOID: this.momObstetricsOID(),
+      momEncounterOID: this.momEncounterOID,
+      momPatientOID: this.momPatientOID,
+      momLinked: this.momLinked,
+      momEncounterIdName: this.momEncounterIdName(),
+      userfieldsClicked: this.renderedUF,
+      selectedTab: this.selectedTab,
+      documentSidebarState: this.lastDocumentStatus,
+      isInvalidDocSidebar: existingData.invalidPage ? true : false,
+      documentLength: this.documentLength,
+      isInquiryMode: this.isInquiryMode,
+      functionCode: this.functionCode,
+      encounterOID: this.encounterOID,
+      patientOID: this.patientOID,
+      // Raw value, so disabled-but-persisted controls survive the restore.
+      formValue: this.theForm?.getRawValue(),
+      formDirtyState: this.theForm?.dirty,
+      formTouchedState: this.theForm?.touched,
+      isInvalidUf: this.isInvalidUF,
+      hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
+    };
+  }
+
+  // ---------------------------------------------------------------------------
+  // User Fields
+  // ---------------------------------------------------------------------------
+
+  /** Defers the User Fields render until the tab is actually selected. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  public loadUFOnSelect(e?: any): void {
+    if (e && !this.renderedUF) {
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+      this.renderedUF = true;
+    } else if (e && this.storedRenderedUf) {
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
+    }
+  }
+
+  /** Sends the user to the User Fields tab when an unvisited mandatory field blocks the save. */
+  private navigateToUserFieldsTab(): void {
+    if (!this.formTabs) {
+      return;
+    }
+    const index = this.formTabs.tabs.findIndex((tab) => tab.heading === 'User Fields');
+    if (index >= 0) {
+      this.formTabs.tabs[index].active = true;
+      this.invalidTabAndFields.set(NeonatalTabs.UserFields.toString(), new Set(['UserFields']));
+      if (!this.renderedUF) {
+        this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+        this.renderedUF = true;
+      }
+    }
+  }
+
+  /** Refreshes the mandatory-User-Field flags from the live user-fields data. */
+  private updateMandatoryFlags(): void {
+    if (this.extScreenData && this.child) {
+      const currentUserFieldData = this.child.userFieldsData();
+      this.hasMandatoryUserFields = MandatoryFieldChecker.checkMandatoryFromRawData(currentUserFieldData, this.theForm);
+      if (!this.hasMandatory && !this.hasMandatoryUserFields) {
+        this.isInvalidUF = false;
+      }
+    }
+  }
+
+  /** True when a mandatory User Field will actually be visible once the rules have run. */
+  private hasVisibleMandatoryUserFields(): boolean {
+    if (this.extScreenData && this.child) {
+      return MandatoryFieldChecker.hasVisibleMandatoryFields(this.child.userFieldsData(), this.theForm);
+    }
+    return false;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Tools bar / footer
+  // ---------------------------------------------------------------------------
+
+  /** Generate-documents callback - records which button was pressed, then saves. */
+  public validateForm(event: string): void {
+    this.documentGenerateSelected = event;
+    this.saveForm(false);
+  }
+
+  /** Help. GAP: Midas.WebAPI/wwwroot/help/CareMgmt.h defines no Neonatal (or Obstetrics) topic, so
+   * there is no topic id to pass. An empty topic opens the help root; the missing topic is reported
+   * as an open item rather than guessed at.
+   */
+  public loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('');
+  }
+
+  /** Close (inquiry mode). */
+  public closeForm(): void {
+    this.cancelForm(this.theForm, this.theData, this.accessLog);
+  }
+
+  /** documentList form array accessor for the document sidebar. */
+  public get documentListArray(): UntypedFormArray {
+    return this.theForm.get('documentList') as UntypedFormArray;
+  }
+
+  /** FeatureLevel is fixed for this form; exposed for readability in the template and tests. */
+  public readonly featureLevel = FeatureLevel.Encounter;
+}

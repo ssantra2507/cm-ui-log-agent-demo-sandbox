@@ -1,0 +1,1 @@
+- [Angular verification traps](angular_verification_traps.md) — a green `ng build` proves little here (non-strict templates); `isInquiryMode` / inert-`[disabled]` / `@Optional()` CPT traps; `.sln` + client-regen gaps.

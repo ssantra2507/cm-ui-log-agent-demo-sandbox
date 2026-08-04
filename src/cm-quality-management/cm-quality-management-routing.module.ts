@@ -5,6 +5,7 @@ import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 import { QualityManagementComponent } from './quality-management/quality-management.component';
 import { QualityReviewComponent } from './quality-review/quality-review.component';
+import { NeonatalComponent } from './neonatal/neonatal.component';
 
 /** Quality Management module routes */
 const routes: Routes = [
@@ -32,6 +33,23 @@ const routes: Routes = [
   {
     path: 'qualityreview/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID/:LockID',
     component: QualityReviewComponent,
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
+  // Neonatal is Encounter-scoped, so its route carries no :EpisodeOID - the segment count has to
+  // match CMFunctionsTree.Neonatal.GetRouteParams(), which emits
+  // [DefaultRoute, functionCode, patientOID, encounterOID] exactly like Certification's.
+  {
+    path: 'neonatal/:FunctionCode/:PatientOID/:EncounterOID',
+    component: NeonatalComponent,
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
+  {
+    path: 'neonatal/:FunctionCode/:PatientOID/:EncounterOID/:LockID',
+    component: NeonatalComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],

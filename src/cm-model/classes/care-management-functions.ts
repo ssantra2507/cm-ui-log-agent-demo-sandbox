@@ -221,6 +221,25 @@ export class CMFunctionsTree {
     },
   };
 
+  /** Neonatal - the baby side of the Obstetrics/Neonatal pair. Encounter-scoped (the record hangs
+   * off the newborn's encounter, not an episode), so it uses the 3-arg Certification shape.
+   * MidFMNumber 21 and globref MIDNEO/MIDNEOE come from legacy Quality/Neonatal.vb.
+   */
+  public static Neonatal: CMModuleFunction = {
+    IDEdit: MidasFunctions.NNE,
+    IDView: MidasFunctions.NNI,
+    FeatureLevel: FeatureLevel.Encounter,
+    DefaultRoute: '/qualitymanagement/neonatal/',
+    MidFMNumber: 21,
+    GlobalReference: ['MIDNEO', 'MIDNEOE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return [baseRoute, functionCode, patientOID, encounterOID];
+    },
+  };
+
   // CASE MANAGEMENT
   public static ConcurrentReview: CMModuleFunction = {
     IDEdit: MidasFunctions.URE,
@@ -1000,6 +1019,25 @@ export class CareManagementFunctions {
       },
     },
     {
+      DisplayName: 'Neonatal Entry',
+      FunctionCode: MidasFunctions.NNE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        HideEventNumberField: true,
+      },
+    },
+    {
+      DisplayName: 'Neonatal Inquiry',
+      FunctionCode: MidasFunctions.NNI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        HideEventNumberField: true,
+        ReadOnly: true,
+      },
+    },
+    {
       DisplayName: 'Concurrent Review Entry',
       FunctionCode: MidasFunctions.URE,
       ClickAction: 'openPatientLookup',
@@ -1479,6 +1517,12 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.QARI,
+          },
+          // D-8: a SINGLE Neonatal item (not separate Entry/Inquiry). applyFunctionProperty strips
+          // the ' Entry' suffix from the functionList DisplayName, so this renders as 'Neonatal';
+          // inquiry is reached via permission + the reflective view-from-edit map.
+          {
+            FunctionCode: MidasFunctions.NNE,
           },
         ],
         columnSection: 1,
