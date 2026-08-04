@@ -49,7 +49,7 @@
       <div class="row">
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
         <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
-          <tabset type="pills" justified="true" #formTabs class="tabset-wrapper">
+          <tabset type="pills" justified="true" #formTabs class="tabset-wrapper qmmidas-main">
             <tab
               heading="General"
               (selectTab)="onTabSelect($event)"
@@ -75,7 +75,7 @@
               id="UserFields"
               heading="User Fields"
               (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
-              [customClass]="isTabValid('User Fields') ? 'midastab' : 'midastab-invalid'"
+              [customClass]="!isTabValid('UserFields') || isInvalidUF ? 'midastab-invalid' : 'midastab'"
             >
               @if (loadedUserFields) {
               <div
@@ -105,32 +105,34 @@
     <div class="col d-sm-none d-xs-none d-md-flex"></div>
     <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 lower-btn-row form-lower-button-row bottom-buttons padding-right">
       <div class="button-section lower-btn-section d-flex float-end">
+        <!-- Gate on isInquiryMode, not functionCode: a lock-forced read-only load flips isInquiryMode
+             true while functionCode stays OBE, so Save buttons must hide in that case too (finding #7). -->
         <sympl-tertiary-button
           type="button"
           text="Cancel"
           class="text-nowrap button-pad"
-          [hidden]="functionCode === 'OBI'"
+          [hidden]="isInquiryMode"
           (click)="cancelForm(obstetricsForm, theData, accessLog)"
         ></sympl-tertiary-button>
         <sympl-secondary-button
           type="button"
           text="Save"
           class="text-nowrap button-pad"
-          [hidden]="functionCode === 'OBI'"
+          [hidden]="isInquiryMode"
           (click)="saveForm(false)"
         ></sympl-secondary-button>
         <sympl-primary-button
           type="button"
           text="Save & close"
           class="text-nowrap button-pad"
-          [hidden]="functionCode === 'OBI'"
+          [hidden]="isInquiryMode"
           (click)="saveForm(true)"
         ></sympl-primary-button>
         <sympl-secondary-button
           type="button"
           text="Close"
           class="text-nowrap button-pad"
-          [hidden]="functionCode !== 'OBI' || !isInquiryMode"
+          [hidden]="!isInquiryMode"
           (click)="cancelForm(obstetricsForm, theData, accessLog)"
         ></sympl-secondary-button>
       </div>

@@ -19,6 +19,21 @@
   flex-direction: column;
 }
 
+// Pill tabs sized to content (left-aligned), matching QM (quality-management.component.scss).
+// Without these, justified="true" stretches each pill to fill the row (finding #1).
+.qmmidas-main {
+  max-width: 100%;
+}
+.qmmidas-main li {
+  background: none !important;
+  max-width: 45%;
+  flex-grow: 0 !important;
+  padding: 0 !important;
+}
+.qmmidas-main ul li a {
+  padding: 5px 25px !important;
+}
+
 :host .patientdetails-collapsed {
   height: calc(100dvh - 14.2rem);
 }

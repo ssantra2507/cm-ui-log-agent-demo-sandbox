@@ -2,7 +2,7 @@
      "+ Add Newborn" opens the Add-Baby → Neonatal flow; the per-row "..." opens View Baby. Neither edits Children. -->
 <div class="obstetrics-section">
   <div class="d-flex justify-content-between align-items-center pt-2 pb-1">
-    <header class="heading-xsmall">Newborn Information</header>
+    <header class="newborn-section-title">Newborn Information</header>
     <sympl-secondary-button
       size="sm"
       icon="si-plus"
@@ -40,7 +40,7 @@
         <td>{{ row?.TimeOfBirth }}</td>
         <td>{{ row?.Weight }}</td>
         <td
-          class="text-ellipsis"
+          class="text-ellipsis pediatrician-cell"
           [tooltip]="row?.Physician?.Name"
           container="body"
           [adaptivePosition]="false"

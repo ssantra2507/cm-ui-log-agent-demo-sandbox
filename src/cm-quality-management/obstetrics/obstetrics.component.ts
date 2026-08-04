@@ -3,10 +3,12 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  EffectRef,
   OnDestroy,
   OnInit,
   ViewChild,
   ViewEncapsulation,
+  effect,
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -31,6 +33,7 @@ import { QMService } from 'src/cm-services/qm/qm.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
@@ -53,11 +56,18 @@ import { ModuleInfo } from 'src/cm-model/documen-generate';
 
 import { ObstetricsStorageEntity } from './obstetrics-storage-entity';
 
-/** Tab enum for save-gating (single General tab + User Fields). */
-export const ObstetricsTabs: { [key: number]: string } = {
-  0: 'General',
-  1: 'User Fields',
-};
+/**
+ * Tab enum for save-gating (single General tab + User Fields). MUST be a real numeric enum
+ * (like QMEventTabs) so the base class's bidirectional lookup works: `ObstetricsTabs.General` → 0
+ * (the tab index used by getTabReferences().ByField), `ObstetricsTabs[0]` → 'General' (the key
+ * addInvalidTab/isTabValid compare against), and `ObstetricsTabs['UserFields']` → 1 (> 0, which
+ * processInvalidSave requires to gate the User Fields tab). A plain object keyed only by number
+ * left `tabsEnum['General']` undefined, so addInvalidTab no-op'd and the General tab never turned red.
+ */
+export enum ObstetricsTabs {
+  General,
+  UserFields,
+}
 
 /**
  * Obstetrics (OB) parent container — Quality Management Obstetrics review (legacy Quality/OB.vb).
@@ -101,6 +111,17 @@ export class ObstetricsComponent
   public moduleInfo: ModuleInfo;
   public documentGenerateSelected: string = null;
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+
+  /** Document-list count wiring (CF-010). The edit-mode function code the document API keys on, the
+   * signal-driven refresh effect, and the storage listener are all needed for the toolbar count. */
+  public functionCodeDocumentList: MidasFunctions;
+  private countEffect: EffectRef;
+
+  /** User-Fields mandatory save-gate (mirrors QM). isInvalidUF also paints the User Fields tab red. */
+  public hasMandatory: boolean;
+  public hasMandatoryUserFields: boolean;
+  public isInvalidUF = false;
+  public disableUserFieldsForm = false;
 
   constructor(
     protected override authenticationService: AuthenticationService,
@@ -149,6 +170,15 @@ export class ObstetricsComponent
       null,
       uiControlComponentService
     );
+
+    // CF-010 — refresh the document count whenever the shared countOfDocument signal is raised
+    // (e.g. after a document is added in the sidebar). Registered in the constructor's injection context.
+    this.countEffect = effect(() => {
+      const triggerCount = this.coreService.countOfDocument();
+      if (triggerCount) {
+        this.countOfList();
+      }
+    });
   }
 
   ngOnInit(): void {
@@ -179,11 +209,32 @@ export class ObstetricsComponent
       PatientOID: String(this.patientOID),
     };
 
-    // Document-list sidebar (CF-010) — without the FormArray control + registration the sidebar opens empty.
+    // Document-list sidebar + toolbar count (CF-010). Without valueData/storageKey and the count fetch
+    // the toolbar button renders "Document list (undefined)" and the sidebar opens empty (mirrors QM).
     if (!this.obstetricsForm.get('documentList')) {
       this.obstetricsForm.addControl('documentList', this.fb.array([]));
     }
-    this.registerForSidebarDocument({ formOID: null });
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_0`;
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode?.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
+    if (this.patientOID !== undefined) {
+      this.valueData = {
+        ProviderOID: 0,
+        OrgOID: 0,
+        CommitteeOID: 0,
+        PatientOID: this.patientOID,
+        FunctionCode: this.functionCodeDocumentList,
+        EncounterOID: this.encounterOID,
+        FocusOID: null,
+      };
+      this.countOfList();
+      this.registerForSidebarDocument({ formOID: null });
+      window.addEventListener('storage', this.storageListener);
+    }
 
     this.setSecureComments();
     this.registerForSidebarComments();
@@ -284,6 +335,21 @@ export class ObstetricsComponent
 
   ngAfterViewInit(): void {
     // no-op beyond the base; kept for symmetry with the reference form
+  }
+
+  /**
+   * Teardown (finding #8). The class declared `implements OnDestroy` but had no ngOnDestroy, so the
+   * app-wide comment/document sidebars stayed open when navigating away, the countOfDocument effect
+   * leaked, and the storage listener was never removed. Mirror QM's destroy sequence.
+   */
+  ngOnDestroy(): void {
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.commentSidebarEnabled = false;
+    super.ngOnDestroy();
+    this.coreService.countOfDocument?.set(false);
+    this.countEffect?.destroy();
+    window.removeEventListener('storage', this.storageListener);
   }
 
   /** loads patient demographics and populates the patient header strip (OB is patient-keyed, CF-013 N/A). */
@@ -437,10 +503,12 @@ export class ObstetricsComponent
       Physician: [null],
       Anesthesiologist: [null],
       BloodType: [null],
-      Gravida: ['', [cv.nonNegativeInteger(), cv.noInvalidCacheCharacters()]],
-      Para: ['', [cv.nonNegativeInteger(), cv.noInvalidCacheCharacters()]],
-      PregWeeks: ['', [cv.positiveNumeric(), cv.noInvalidCacheCharacters()]],
-      LaborLength: ['', [cv.nonNegativeNumeric(), cv.noInvalidCacheCharacters()]],
+      // Legacy MaxLength (2,2,5,5) carried as reactive validators too — the template's `maxlength`
+      // attribute only caps typing, not patched/pasted values (LOW finding).
+      Gravida: ['', [cv.nonNegativeInteger(), cv.noInvalidCacheCharacters(), Validators.maxLength(2)]],
+      Para: ['', [cv.nonNegativeInteger(), cv.noInvalidCacheCharacters(), Validators.maxLength(2)]],
+      PregWeeks: ['', [cv.positiveNumeric(), cv.noInvalidCacheCharacters(), Validators.maxLength(5)]],
+      LaborLength: ['', [cv.nonNegativeNumeric(), cv.noInvalidCacheCharacters(), Validators.maxLength(5)]],
       Comments: [''],
       // Five child collections — declared here, grown to the saved count in applyLoad (CF-016).
       MaternalRiskFactors: this.fb.array([]),
@@ -504,8 +572,10 @@ export class ObstetricsComponent
       ?.getCommentDetails()
       ?.pipe(filter((commentsData: unknown) => typeof commentsData === 'string'))
       .subscribe((commentsData: string) => {
-        this.obstetricsForm?.get('Comments')?.patchValue(commentsData);
-        this.obstetricsForm?.get('Comments')?.markAsDirty();
+        const commentsControl = this.obstetricsForm?.get('Comments');
+        commentsControl?.patchValue(commentsData);
+        commentsControl?.markAsDirty();
+        commentsControl?.updateValueAndValidity();
       });
   }
 
@@ -548,18 +618,79 @@ export class ObstetricsComponent
   public override saveForm(saveAndClose = false): void {
     this.saveClicked = true;
     this.invalidTabAndFields?.clear();
+    this.rulesService?.setValidationDisplayStatus(true);
+    this.rulesService?.setclikedsaveformStatus(this.saveClicked);
 
     // Force group/child validators to run before reading .valid, then route the user to the first
     // invalid field. Two scopes → two calls (only the first raises the toast). (common-validator-pattern.md §4)
     updateFormValidity(this.obstetricsForm);
 
-    if (!this.obstetricsForm.valid) {
+    // UF mandatory save-gate (finding #5). If the main form is otherwise valid but the User Fields
+    // carry unaddressed mandatory fields that have never been rendered, force the User Fields tab open
+    // and block the save — otherwise a mandatory User Field is silently skipped (mirrors QM).
+    this.updateMandatoryFlags();
+    this.hasMandatory = this.rulesService?.hasMandatoryField(
+      this.extScreenData?.RootField?.Fields || [],
+      this.extScreenData
+    );
+    if (
+      this.obstetricsForm.valid &&
+      (this.hasMandatory || this.hasMandatoryUserFields) &&
+      !this.disableUserFieldsForm &&
+      !this.renderedUF
+    ) {
+      void this.child?.processOnSaveRules();
+      this.isInvalidUF = true;
+      this.invalidTabAndFields?.clear();
+      this.navigateToUserFieldsTab();
+      this.processInvalidSave(ObstetricsTabs, true);
+      return;
+    }
+    this.isInvalidUF = false;
+
+    // Validate the child User Fields form as part of the save (skip when it is disabled).
+    let userFieldsValid = true;
+    if (!this.disableUserFieldsForm && this.child && !this.child?.theForm?.valid) {
+      userFieldsValid = false;
+      this.documentGenerateSelected = null;
+    }
+
+    if (!this.obstetricsForm.valid || !userFieldsValid) {
       this.processInvalidSave(ObstetricsTabs, false);
       this.processInvalidSave(ObstetricsTabs, true, this.obstetricsForm, true);
       return;
     }
     this.submittedInvalid = false;
     this.finishSave(saveAndClose);
+  }
+
+  /** Recompute whether the User Fields carry unmet mandatory rules (mirrors QM.updateMandatoryFlags). */
+  private updateMandatoryFlags(): void {
+    if (this.extScreenData && this.child) {
+      const currentUserFieldData = this.child.userFieldsData();
+      this.hasMandatoryUserFields = MandatoryFieldChecker.checkMandatoryFromRawData(
+        currentUserFieldData,
+        this.obstetricsForm
+      );
+      if (!this.hasMandatory && !this.hasMandatoryUserFields) {
+        this.isInvalidUF = false;
+      }
+    }
+  }
+
+  /** Force the User Fields tab open + mark it invalid when a mandatory User Field is unmet (mirrors QM). */
+  private navigateToUserFieldsTab(): void {
+    if (this.formTabs) {
+      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === 'User Fields');
+      if (userFieldsTabIndex >= 0) {
+        this.formTabs.tabs[userFieldsTabIndex].active = true;
+        this.invalidTabAndFields.set(ObstetricsTabs[ObstetricsTabs.UserFields], new Set(['UserFields']));
+        if (!this.renderedUF) {
+          this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+          this.renderedUF = true;
+        }
+      }
+    }
   }
 
   private finishSave(saveAndClose: boolean): void {
@@ -720,21 +851,42 @@ export class ObstetricsComponent
   }
 
   protected getTabReferences(): { ByField; ByTab? } {
+    // ByField maps each control to its tab INDEX (numeric), matching QM's GetQMEventTabReference.
+    // The base class does `tabsEnum[ByField[name]]` → 'General' to key addInvalidTab/isTabValid, and
+    // compares ByField values as numbers for first-invalid-tab navigation — so these must be the enum
+    // number ObstetricsTabs.General, never the string 'General' (finding #6).
     return {
       ByField: {
-        DateOfDelivery: 'General',
-        DeliveryType: 'General',
-        Physician: 'General',
-        Anesthesiologist: 'General',
-        BloodType: 'General',
-        Gravida: 'General',
-        Para: 'General',
-        PregWeeks: 'General',
-        LaborLength: 'General',
-        MaternalRiskFactors: 'General',
-        LaborRiskFactors: 'General',
-        AnesthesiaTypes: 'General',
-        DeliveryParameters: 'General',
+        DateOfDelivery: ObstetricsTabs.General,
+        DeliveryType: ObstetricsTabs.General,
+        Physician: ObstetricsTabs.General,
+        Anesthesiologist: ObstetricsTabs.General,
+        BloodType: ObstetricsTabs.General,
+        Gravida: ObstetricsTabs.General,
+        Para: ObstetricsTabs.General,
+        PregWeeks: ObstetricsTabs.General,
+        LaborLength: ObstetricsTabs.General,
+        MaternalRiskFactors: ObstetricsTabs.General,
+        LaborRiskFactors: ObstetricsTabs.General,
+        AnesthesiaTypes: ObstetricsTabs.General,
+        DeliveryParameters: ObstetricsTabs.General,
+      },
+      ByTab: {
+        General: [
+          'DateOfDelivery',
+          'DeliveryType',
+          'Physician',
+          'Anesthesiologist',
+          'BloodType',
+          'Gravida',
+          'Para',
+          'PregWeeks',
+          'LaborLength',
+          'MaternalRiskFactors',
+          'LaborRiskFactors',
+          'AnesthesiaTypes',
+          'DeliveryParameters',
+        ],
       },
     };
   }

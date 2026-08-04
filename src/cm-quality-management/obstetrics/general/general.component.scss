@@ -1,10 +1,13 @@
+@use 'src/cm-app/commonmixins' as *;
+
 .obstetrics-section {
   margin-bottom: 1rem;
 }
 
 .obstetrics-section-title {
-  font-weight: 600;
-  color: var(--alloy-alias-color-text-strong);
+  // Alloy heading token instead of a bare font-weight (finding #3) — headingxs matches the
+  // Figma section headings (var(--alloy-alias-type-headingxs-size)).
+  @include typography-content(headingxs, --alloy-alias-color-text-strong);
   border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
   padding-bottom: 0.25rem;
   margin-bottom: 0.5rem;
