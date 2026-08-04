@@ -726,7 +726,7 @@
                   @if (isRuleInfoVisible(i)) {
                     <div class="rule-info-tooltip">
                       <div class="rule-info-header">RULE FIELDS</div>
-                      <div class="rule-info-content" [innerHTML]="getRuleInfoText(i)" style="white-space: pre-line;"></div>
+                      <div class="rule-info-content" style="white-space: pre-line;">{{ getRuleInfoText(i) }}</div>
                     </div>
                   }
                 } @else {
