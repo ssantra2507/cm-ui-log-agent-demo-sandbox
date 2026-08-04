@@ -16,6 +16,7 @@ import {
   MidasFunctions,
   MicrobiologyResults,
   MicrobiologyResultsExtendedScreenTuple,
+  MicroResultsList,
 } from 'projects/cm-midas-api';
 import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -39,6 +40,8 @@ import {
 } from 'src/cm-services/public-api';
 import { InfectionControlService } from 'src/cm-services/infection-control/infection-control.service';
 import { InfectionAttachedDialogComponent } from '../infection-attached-dialog/infection-attached-dialog.component';
+import { MessageComponent } from 'src/cm-core/modal/message/message.component';
+import { forkJoin } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
@@ -53,6 +56,7 @@ export class InfectionResultEntryComponent
   extends ModuleComponent<MicrobiologyResults, MicrobiologyStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
+  moduleInitialized = false;
   showDetailView = false;
   resultsList: MicrobiologyResults[] = [];
   selectedResult: MicrobiologyResults = null;
@@ -166,6 +170,7 @@ export class InfectionResultEntryComponent
   /** Restore component state from pill session storage */
   protected assignDataFromStorage(storedData: MicrobiologyStorageEntity): void {
     if (!storedData) return;
+    this.moduleInitialized = true;
     this.patient = storedData.patient;
     this.patientService?.setPatient(this.patient);
     this.selectedResult = storedData.theData;
@@ -188,7 +193,8 @@ export class InfectionResultEntryComponent
     if (episodeOID > 0) {
       this.loadResultByOID(episodeOID);
     } else {
-      this.loadSelectionGrid();
+      // No episode selected — create new result (episode selection is handled by patient lookup)
+      this.addNewResult();
     }
   }
 
@@ -250,16 +256,17 @@ export class InfectionResultEntryComponent
     this.subSink.sink = this.infectionControlService.getMicroResults(encounterOID).subscribe({
       next: (response) => {
         this.resultsList = response?.Results || [];
-        this.isLoading = false;
         if (this.resultsList.length > 0) {
-          this.openMicroEpisodeSelection();
-        } else if (!this.isInquiryMode) {
-          this.addNewResult();
+          this.openEpisodeSelection(this.buildEpisodeLUResults());
+        } else {
+          this.isLoading = false;
+          if (!this.isInquiryMode) {
+            this.addNewResult();
+          }
         }
       },
       error: () => {
         this.isLoading = false;
-        // API may not be implemented yet — treat as no results
         if (!this.isInquiryMode) {
           this.addNewResult();
         }
@@ -267,9 +274,8 @@ export class InfectionResultEntryComponent
     });
   }
 
-  /** Opens the episode selection popup with microbiology results mapped to episode format */
-  private openMicroEpisodeSelection(): void {
-    const episodeResults: EpisodeLUResults = {
+  private buildEpisodeLUResults(): EpisodeLUResults {
+    return {
       FunctionCode: this.functionCode,
       PatientOID: Number(this.route.snapshot.paramMap.get('PatientOID')),
       EncounterOID: Number(this.route.snapshot.paramMap.get('EncounterOID')),
@@ -289,12 +295,19 @@ export class InfectionResultEntryComponent
         IsSecured: false,
       } as EpisodeLUResultsEpisode)),
     };
+  }
 
+  /** Opens the standard episode selection popup */
+  private openEpisodeSelection(episodeResults: EpisodeLUResults): void {
     const modalOptions = Utilities.getModalOptions<EpisodeselectComponent>(
       {
         episoderesult: episodeResults,
-        encounter: null,
-        patient: null,
+        encounter: this.patient?.Info
+          ? { OID: this.patient.Info.EncounterOID, StartDate: this.patient.Info.EncStartDate } as any
+          : null,
+        patient: this.patient?.Info
+          ? { Name: this.patient.Info.Name, OID: this.patient.Info.PatientOID } as any
+          : null,
         nonpatient: null,
         toggleformsflag: false,
         isSearchyByQMNo: false,
@@ -302,6 +315,8 @@ export class InfectionResultEntryComponent
       'episode-search-form'
     );
 
+    this.isLoading = false;
+    this.spinner.hide();
     const episodeModal = this.modalService.show(EpisodeselectComponent, modalOptions);
 
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
@@ -315,33 +330,36 @@ export class InfectionResultEntryComponent
             this.loadResultByOID(selectedOID);
           }
         }
+      } else {
+        // User cancelled episode selection — close the module (same as existing modules)
+        this.cancelForm(this.theForm, this.theData);
       }
     });
   }
 
   loadResultByOID(oid: number): void {
-    this.isLoading = true;
-    const encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
-
-    this.subSink.sink = this.infectionControlService.getMicroResult(encounterOID, oid, this.isInquiryMode).subscribe({
-      next: (response) => {
-        this.onResultLoaded(response);
-        this.isLoading = false;
-      },
-      error: () => {
-        this.isLoading = false;
-      },
-    });
+    this.fetchResultWithExtScreen(oid, this.isInquiryMode);
   }
 
   onResultSelected(result: MicrobiologyResults): void {
     if (!result?.OID) return;
+    this.fetchResultWithExtScreen(result.OID, this.isInquiryMode);
+  }
+
+  /**
+   * Fetches both ExtScreen (lock/structural info) and full result data in parallel,
+   * then merges them for the detail view.
+   */
+  private fetchResultWithExtScreen(oid: number, inquiryMode: boolean): void {
+    this.isLoading = true;
     const encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
 
-    this.isLoading = true;
-    this.subSink.sink = this.infectionControlService.getMicroResult(encounterOID, result.OID, this.isInquiryMode).subscribe({
-      next: (response) => {
-        this.onResultLoaded(response);
+    this.subSink.sink = forkJoin({
+      extScreen: this.infectionControlService.getMicroResult(encounterOID, oid, inquiryMode),
+      resultsList: this.infectionControlService.getMicroResults(encounterOID),
+    }).subscribe({
+      next: ({ extScreen, resultsList }) => {
+        this.onResultLoaded(extScreen, resultsList, oid);
         this.isLoading = false;
       },
       error: () => {
@@ -350,12 +368,46 @@ export class InfectionResultEntryComponent
     });
   }
 
-  private onResultLoaded(response: MicrobiologyResultsExtendedScreenTuple): void {
+  private onResultLoaded(response: MicrobiologyResultsExtendedScreenTuple, resultsList?: MicroResultsList, oid?: number): void {
     this.selectedResult = response?.Data;
+
+    // Merge: use full field data from MicroResultsGet, preserve lock/ExtScreen info from ExtScreen response
+    if (resultsList?.Results?.length && oid) {
+      const fullData = resultsList.Results.find((r) => r.OID === oid);
+      if (fullData) {
+        this.selectedResult = {
+          ...this.selectedResult,
+          ...fullData,
+          LockID: response?.Data?.LockID,
+          LockMessage: response?.Data?.LockMessage,
+          ExtScreenID: response?.Data?.ExtScreenID,
+        };
+      }
+    }
+
     this.theData = this.selectedResult;
 
     if (!this.selectedResult) return;
 
+    // Handle locked record — show message and reload in inquiry mode
+    if (this.selectedResult.LockMessage) {
+      const modalRef = this.modalService.show(MessageComponent, {
+        class: 'message-dialog',
+        ignoreBackdropClick: true,
+      });
+      modalRef.content.message = this.selectedResult.LockMessage;
+      this.isInquiryMode = true;
+
+      // Re-fetch in inquiry mode to get the actual data
+      this.fetchResultWithExtScreen(this.selectedResult.OID, true);
+      return;
+    }
+
+    this.initializeDetailView(response);
+  }
+
+  private initializeDetailView(response: MicrobiologyResultsExtendedScreenTuple): void {
+    this.moduleInitialized = true;
     this.isInterfaced = !!this.selectedResult.InterfaceTransaction;
     this.showInterfaceTab = this.isInterfaced;
     this.showResponsesTab = !!(this.selectedResult.Response && this.selectedResult.Response.length > 0);
@@ -365,6 +417,7 @@ export class InfectionResultEntryComponent
     this.cd.detectChanges();
     this.populateForm();
     this.cd.detectChanges();
+    this.spinner.hide();
     this.registerForSidebarComments();
 
     if (response?.ExtScreenData) {
@@ -446,6 +499,7 @@ export class InfectionResultEntryComponent
     } as MicrobiologyResults;
 
     this.theData = this.selectedResult;
+    this.moduleInitialized = true;
     this.isInterfaced = false;
     this.showInterfaceTab = false;
     this.showResponsesTab = false;
@@ -565,13 +619,7 @@ export class InfectionResultEntryComponent
   }
 
   cancelResult(): void {
-    if (this.showDetailView) {
-      this.showDetailView = false;
-      this.isDirty = false;
-      this.loadSelectionGrid();
-    } else {
-      this.cancelForm(this.theForm, this.theData);
-    }
+    this.cancelForm(this.theForm, this.theData);
   }
 
   createInfectionEpisode(): void {

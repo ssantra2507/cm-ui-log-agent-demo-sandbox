@@ -11,7 +11,9 @@ import { Observable } from 'rxjs';
   providedIn: 'root',
 })
 export class InfectionControlService {
-  constructor(private apiService: ApiInfectionControlService) {}
+  constructor(
+    private apiService: ApiInfectionControlService
+  ) {}
 
   /**
    * Get all microbiology results for an encounter (selection grid data)

@@ -10,6 +10,7 @@ import {
   EncounterSecurityMessage,
   EpisodeLUParameters,
   EpisodeLUResults,
+  EpisodeLUResultsEpisode,
   FunctionLevel,
   HCMService,
   MidasFunctions,
@@ -47,6 +48,7 @@ import {
 } from 'src/cm-services/public-api';
 import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { InfectionControlService } from 'src/cm-services/infection-control/infection-control.service';
 import { DictionaryEnum } from '../../classes/dictionaries';
 import { fieldMarkupText, Utilities } from '../../classes/utilities';
 import { EpisodeselectComponent } from '../episodeselect/episodeselect.component';
@@ -287,7 +289,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     protected route: ActivatedRoute,
     private dictService: DictionaryService,
     private hcmApiService: HCMService,
-    protected toastService: ToastNotificationService
+    protected toastService: ToastNotificationService,
+    private infectionControlService: InfectionControlService
   ) {
     super();
   }
@@ -2369,10 +2372,41 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.hasSecurityForEncounter = true;
       this.coreService.focusFunctionCode.next(this.cmFunction.FunctionCode);
 
-      // Infection Control (MICE/MICI) - skip episode lookup, navigate directly to module
-      // The module handles its own selection grid internally
+      // Infection Control (MICE/MICI) - fetch micro results and show episode selection before navigating
       if ([MidasFunctions.MICE, MidasFunctions.MICI].includes(this.cmFunction.FunctionCode as MidasFunctions)) {
-        this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
+        this.subSink.sink = this.infectionControlService.getMicroResults(encounterOID).subscribe({
+          next: (response) => {
+            const results = response?.Results || [];
+            if (results.length > 0) {
+              const episodeLUResults: EpisodeLUResults = {
+                FunctionCode: this.cmFunction.FunctionCode,
+                PatientOID: this.selectedPatient.OID,
+                EncounterOID: encounterOID,
+                Caption: 'Microbiology Results',
+                ColumnHeaders: ['Collect Date/Time', 'Test', 'Culture Source', 'Organism', 'Status', 'Last Update', 'Review Status'],
+                Episodes: results.map((r) => ({
+                  OID: r.OID,
+                  Fields: [
+                    r.CollectDate ? `${r.CollectDate} ${r.CollectTime || ''}`.trim() : '',
+                    r.DiagnosticTest?.Name || '',
+                    r.CultureSource?.Name || '',
+                    r.Organisms?.map((o) => o.Organism?.Name).filter(Boolean).join(', ') || '',
+                    r.ResultStatus || '',
+                    r.ResultStatusDate ? `${r.ResultStatusDate} ${r.ResultStatusTime || ''}`.trim() : '',
+                    r.ResultReviewStatus?.Name || '',
+                  ],
+                  IsSecured: false,
+                } as EpisodeLUResultsEpisode)),
+              };
+              this.openEpisodeSelection(episodeLUResults);
+            } else {
+              this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
+            }
+          },
+          error: () => {
+            this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
+          },
+        });
         return;
       }
 
