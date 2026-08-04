@@ -165,7 +165,7 @@ export class StaffWorklistReassignmentProcessingComponent
     const startDate = this.theForm.get('StartDate').value as string;
     const reviewerCtrl = this.originalReviewersArray.controls.find(c => {
       const v = c.get('Reviewer')?.value as DictTerm;
-      return (v?.Name || v?.Code) === this.activeReviewerName;
+      return (v?.Name || v?.Description) === this.activeReviewerName;
     });
     if (!reviewerCtrl) return;
 
