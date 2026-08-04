@@ -240,13 +240,8 @@ export class ReportQuickMenuComponent implements OnChanges {
           }
 
           const { viewContext, currentTypeOID } = this.buildProfileViewContext(payload);
-          const {
-            IndicatorDatesRelative,
-            SchedRecurrenceOID,
-            IndicatorReportName,
-            IndicatorReportType,
-            ...compilePayload
-          } = payload;
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+          const { IndicatorDatesRelative, SchedRecurrenceOID, IndicatorReportName, IndicatorReportType, ...compilePayload } = payload;
           const navPayload: SmarTrackCompileInput = { ...compilePayload, CurrentTypeOID: currentTypeOID };
           const profileOID = payload.Profile?.OID || 0;
           const ts = report.oid.replace(/\|\|/g, '_');
