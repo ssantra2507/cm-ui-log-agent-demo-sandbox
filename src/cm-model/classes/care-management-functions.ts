@@ -790,6 +790,24 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+  /**
+   * Report Group definition (legacy `SQLReporting/ReporTrackGroupDefn.vb`). System-level definition
+   * screen with no encounter/patient context, so `FeatureLevel.System` and a function-code-only pill
+   * key, exactly like ScheduledReportMaintenance above.
+   */
+  public static ReporTrackGroupDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.RTGD,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'reporting/repor-track-group-definition/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.RTGD],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
   public static StandardReports: CMModuleFunction = {
     IDEdit: MidasFunctions.SR,
     FeatureLevel: FeatureLevel.System,
@@ -1308,6 +1326,13 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
+      // CF-023 — without this functionList entry the Favorites rail silently drops the favorite:
+      // the rail's dispatcher looks the ClickAction up here, not in the mega menu.
+      DisplayName: 'Report Group Definition',
+      FunctionCode: MidasFunctions.RTGD,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
       DisplayName: 'Navigator',
       FunctionCode: MidasFunctions.DVN,
       ClickAction: 'openDefaultRouteFunction',
@@ -1664,6 +1689,9 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.RSMAI,
+          },
+          {
+            FunctionCode: MidasFunctions.RTGD,
           },
         ],
       },

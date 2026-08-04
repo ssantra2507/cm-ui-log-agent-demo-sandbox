@@ -709,6 +709,14 @@ export enum DictionaryEnum {
   AllCareManagementDocuments = 'AllCareManagementDocuments',
   ReporTrackGroupsByProduct = 'ReporTrackGroupsByProduct',
   CareManagementDocFunctions = 'CareManagementDocFunctions',
+  // Runtime term sets used by the ReporTrack Report Group definition screen (RTGD).
+  // Legacy: ReporTrackGroupDefn.vb:70 (dicFunction), :236/:434 (documents when no function is chosen).
+  // These are listed in the "keep in sync with mmEnum.mac" comment block below, but `cm-dictionary`
+  // resolves `dictionaryList[dictionary]`, so a commented name resolves to `undefined` and the
+  // lookup silently returns nothing. Promoted to real members, same as CareManagementDocuments above.
+  DocumentGroupFunctions = 'DocumentGroupFunctions',
+  UserReportDefnReporTrackQueries = 'UserReportDefnReporTrackQueries',
+  AllReporTrackGroups = 'AllReporTrackGroups',
 
   // The following values must be kept in sync with the enums defined in mmEnum.mac and the macro values defined in mmInclude.inc.
   /*
@@ -745,7 +753,6 @@ export enum DictionaryEnum {
   UserReportDefnPromptType
   UserReportDefnSQLViewNames
   UserReportDefnSQLColumnNames
-  UserReportDefnReporTrackQueries
   UserReportDefnCrystalReports
   LetterTemplates
   ExcludedPrivileges
@@ -769,7 +776,6 @@ export enum DictionaryEnum {
   AllCareManagementDocuments
   FocusDefnConditions
   AllSeekerReporTrackDocuments
-  AllReporTrackGroups
   ReporTrackGroups
   ReporTrackGroupsByProduct
   ReporTrackReportsOnly
@@ -781,7 +787,6 @@ export enum DictionaryEnum {
   SeekerDocFunctions
   DocumentFunctions
   QualifiedPrivileges
-  DocumentGroupFunctions
   SpecialtyMajorPrivileges
   CDIAssignMethByRulesFacilities
   CDIAssignWorkByRulesRuleDef

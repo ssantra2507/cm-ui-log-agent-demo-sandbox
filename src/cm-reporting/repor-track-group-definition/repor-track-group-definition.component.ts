@@ -1,0 +1,378 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  computed,
+  inject,
+  OnDestroy,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { TableModule } from 'primeng/table';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
+import { MidasFunctions } from 'projects/cm-midas-api';
+import { ReporTrackGroupItemList } from 'projects/cm-midas-api/model/reporTrackGroupItemList';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { OpenComponent, PillParameter } from 'src/cm-core/classes/opencomponent';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
+import { PillEntity } from 'src/cm-model/core';
+import { closePillEventData, OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { DocumentGroupRow, ReportingService } from 'src/cm-services/reporting/reporting.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { GroupSheetComponent, GroupSheetData } from './group-sheet/group-sheet.component';
+
+/** Sheet mode — a new group, or an existing one opened from the list. */
+export type GroupSheetMode = 'create' | 'edit';
+
+/** Session-storage shape restored when the pill is re-opened (CF-021 pill restore). */
+export interface ReporTrackGroupDefinitionPillState extends PillEntity {
+  functionCode: string;
+  searchTerm: string;
+  pageNumber: number;
+}
+
+/** Fixed page size — the design shows "1-10 of 20". */
+const PAGE_SIZE = 10;
+
+/**
+ * Report Group definition (legacy `SQLReporting/ReporTrackGroupDefn.vb`, function code `RTGD`).
+ *
+ * List page + right Sheet. Legacy was a single MDI entry form whose `dicName` lookup mutated it into
+ * edit mode; the list/Sheet split is divergence **D-5**.
+ *
+ * **No page-held record lock (CF-024, inverted).** Legacy never calls `LockCheck`/`LockRelease` for
+ * this form — a document group is a system-level definition with no OID-keyed record context. The
+ * component therefore holds no lock id and never calls `cleanupPage()`; `dataLockId` stays at the base
+ * class's `null`. The one lock touch that does happen is the framework's, not this screen's:
+ * `Navigation.renavigate` (`cm-core/classes/navigation.ts`:105) maps `FeatureLevel.System` to a fixed
+ * `lockCheckID = 1` and calls `lockCheck('RTGD', 1, null, 1)` before routing — identical to RSMAI, the
+ * reference form. That is a real, non-zero id, so the check is meaningful rather than silently passing.
+ * Calling a second lock API from here with a zero id is the defect being avoided, not an omission.
+ */
+@Component({
+  selector: 'cm-app-repor-track-group-definition',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  // TooltipModule is the CF-022 tooltip half — the ngx-bootstrap directive, not a sympl-tooltip element.
+  imports: [CommonModule, CmCoreModule, TableModule, TooltipModule, GroupSheetComponent],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './repor-track-group-definition.component.html',
+  styleUrl: './repor-track-group-definition.component.scss',
+})
+export class ReporTrackGroupDefinitionComponent
+  extends OpenComponent<ReporTrackGroupDefinitionPillState>
+  implements OnInit, OnDestroy
+{
+  private route = inject(ActivatedRoute);
+  private reportingService = inject(ReportingService);
+  private toastService = inject(ToastNotificationService);
+  private helpService = inject(HelpService);
+
+  /** Function code this screen was launched under — always `RTGD`, but read from the route. */
+  readonly functionCode = signal<string>(MidasFunctions.RTGD);
+
+  readonly groups = signal<DocumentGroupRow[]>([]);
+  readonly totalCount = signal(0);
+  readonly currentPage = signal(1);
+  readonly pageSize = signal(PAGE_SIZE);
+  readonly isLoading = signal(false);
+
+  /** Bound to the search box; the server filters by name (divergence D-2). */
+  readonly searchTerm = signal('');
+
+  readonly sheetOpen = signal(false);
+  readonly sheetMode = signal<GroupSheetMode>('create');
+  readonly sheetData = signal<GroupSheetData | null>(null);
+
+  /** Column definitions for the list table. */
+  readonly columns = signal<Array<{ field: string; header: string; width: string }>>([
+    { field: 'groupName', header: 'Name', width: '45%' },
+    { field: 'functionName', header: 'Functions', width: '45%' },
+  ]);
+
+  readonly pageCount = computed(() => Math.ceil(this.totalCount() / this.pageSize()));
+
+  /** Row actions are suppressed while the Sheet is open so a delete cannot race an open edit. */
+  readonly rowMenuItems = signal([{ text: 'Delete', icon: 'si-trash', key: 'delete' }]);
+
+  sortField = '';
+  sortOrder = 1;
+
+  /** Live reference to the menu element moved to `document.body` while open (see `portalMenu`). */
+  private activePortal: { host: HTMLElement; menu: HTMLElement } | null = null;
+
+  constructor(
+    protected openItemsService: OpenitemsService,
+    protected modalService: BsModalService,
+    protected router: Router
+  ) {
+    super(openItemsService, modalService, router);
+  }
+
+  ngOnInit(): void {
+    // No withComponentInputBinding() in this app — read route params off the snapshot.
+    this.functionCode.set(this.route.snapshot.params.FunctionCode || MidasFunctions.RTGD);
+    this.initializePill();
+    this.loadGroups();
+  }
+
+  /** Pill registration + restore, mirroring `scheduled-report-maintenance`. */
+  private initializePill(): void {
+    const pillParams: PillParameter = {
+      Name: 'Report Group definition',
+      Description: '',
+      Route: `/reporting/repor-track-group-definition/${this.functionCode()}`,
+      componentKey: this.functionCode(),
+    };
+    const foundPill = this.getOrInitializePill(pillParams);
+
+    if (foundPill) {
+      const storedData = this.getStoredData();
+      if (storedData) {
+        this.searchTerm.set(storedData.searchTerm ?? '');
+        this.currentPage.set(storedData.pageNumber || 1);
+      }
+    }
+
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
+      if (event?.id === this.footerItemIndex) {
+        this.closePill();
+      }
+    });
+  }
+
+  private closePill(): void {
+    this.purgeSelf();
+    this.router.navigate([this.getReturnRoute()]);
+  }
+
+  /** Fetch the current page of groups. */
+  loadGroups(): void {
+    this.isLoading.set(true);
+    this.subSink.sink = this.reportingService
+      .getDocumentGroups(this.searchTerm(), this.currentPage(), this.pageSize())
+      .subscribe({
+        next: (page) => {
+          this.groups.set(this.applySort(page.rows));
+          this.totalCount.set(page.totalCount);
+          this.pageSize.set(page.pageSize || PAGE_SIZE);
+          this.isLoading.set(false);
+        },
+        error: () => {
+          this.groups.set([]);
+          this.totalCount.set(0);
+          this.isLoading.set(false);
+          this.toastService.ErrorToast('Unable to load report groups');
+        },
+      });
+  }
+
+  /**
+   * Search box change. `sympl-search-box` emits `symplvalue` as a `CustomEvent`, but the same handler
+   * is reachable with a plain string or a native input event, so all three shapes are normalized.
+   */
+  onSearchChange(event: string | CustomEvent | Event): void {
+    let value = '';
+    if (typeof event === 'string') {
+      value = event;
+    } else if ((event as CustomEvent).detail !== undefined) {
+      value = (event as CustomEvent).detail as string;
+    } else if ((event as Event).target) {
+      value = ((event as Event).target as HTMLInputElement).value;
+    }
+    this.searchTerm.set(value ?? '');
+  }
+
+  /** Search icon / Enter — always restart at page 1 so the result set is not read at a stale offset. */
+  onSearch(): void {
+    this.currentPage.set(1);
+    this.loadGroups();
+  }
+
+  onSearchKeyDown(event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      this.onSearch();
+    }
+  }
+
+  onPageChange(event: CustomEvent<SymplPaginationEvent>): void {
+    this.currentPage.set(event.detail.page);
+    this.loadGroups();
+  }
+
+  customSort(event: { field?: string; order?: number }): void {
+    this.sortField = event?.field ?? '';
+    this.sortOrder = event?.order ?? 1;
+    this.groups.set(this.applySort(this.groups()));
+  }
+
+  private applySort(rows: DocumentGroupRow[]): DocumentGroupRow[] {
+    if (!this.sortField) {
+      return [...rows];
+    }
+    const field = this.sortField as keyof DocumentGroupRow;
+    return [...rows].sort((a, b) => {
+      const va = (a[field] ?? '').toLowerCase();
+      const vb = (b[field] ?? '').toLowerCase();
+      return va === vb ? 0 : (va < vb ? -1 : 1) * this.sortOrder;
+    });
+  }
+
+  /** `+ New definition` — open the Sheet in create mode. */
+  onNewDefinition(): void {
+    this.sheetMode.set('create');
+    this.sheetData.set({ mode: 'create', group: null });
+    this.sheetOpen.set(true);
+  }
+
+  /** Row click — load the group with its `Items` rows, then open the Sheet in edit mode. */
+  onRowClick(row: DocumentGroupRow): void {
+    this.subSink.sink = this.reportingService.getDocumentGroup(row.groupName).subscribe({
+      next: (group: ReporTrackGroupItemList) => {
+        this.sheetMode.set('edit');
+        this.sheetData.set({ mode: 'edit', group: group ?? { GroupName: row.groupName, Items: [] } });
+        this.sheetOpen.set(true);
+      },
+      error: () => this.toastService.ErrorToast(`Unable to open ${row.groupName}`),
+    });
+  }
+
+  onSheetClosed(): void {
+    this.sheetOpen.set(false);
+    this.sheetData.set(null);
+  }
+
+  onSheetSaved(): void {
+    this.onSheetClosed();
+    this.toastService.successToast();
+    this.loadGroups();
+  }
+
+  /** Row kebab. `event.detail` carries the selected item key. */
+  onRowMenu(event: { detail?: string } | CustomEvent<string>, row: DocumentGroupRow): void {
+    const key = (event as { detail?: string })?.detail;
+    if (key === 'delete') {
+      this.confirmDelete(row);
+    }
+  }
+
+  /**
+   * Delete confirm. Message text carried from legacy `btnDelete_Click`:160.
+   *
+   * CF-008 — the success branch runs only when `content.value` is the Delete button's value. Cancel
+   * (and the modal's own dismiss) leaves `value` unset, so nothing is deleted.
+   */
+  private confirmDelete(row: DocumentGroupRow): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Delete Report Group',
+        message: `Document group ${row.groupName} will be permanently deleted.\n\nContinue ?`,
+        icon: MessageIcon.warning,
+        responseButtons: [
+          {
+            text: 'Cancel',
+            value: 'Cancel',
+            buttonType: MessageButtonType.secondary,
+            action: MessageAction.close,
+          },
+          {
+            text: 'Delete',
+            value: 'Delete',
+            buttonType: MessageButtonType.primary,
+            action: MessageAction.save,
+          },
+        ],
+      },
+      'message-dialog'
+    );
+    const messageRef = this.modalService.show(MessageComponent, modalOptions);
+    const sub = messageRef.onHidden?.subscribe(() => {
+      sub?.unsubscribe();
+      if (messageRef?.content?.value === 'Delete') {
+        this.deleteGroup(row);
+      }
+    });
+  }
+
+  private deleteGroup(row: DocumentGroupRow): void {
+    this.subSink.sink = this.reportingService.deleteDocumentGroup(row.groupName).subscribe({
+      next: (deleted) => {
+        if (deleted === false) {
+          this.toastService.ErrorToast(`Unable to delete ${row.groupName}`);
+          return;
+        }
+        // Legacy shows "<name> deleted." (btnDelete_Click:163) — surfaced as the standard toast.
+        this.toastService.genericToast(`${row.groupName} deleted.`, undefined, 'success');
+        // Stepping back a page when the last row of the last page is removed keeps the list
+        // from rendering empty at an offset past the end of the result set.
+        if (this.groups().length === 1 && this.currentPage() > 1) {
+          this.currentPage.update((p) => p - 1);
+        }
+        this.loadGroups();
+      },
+      error: () => this.toastService.ErrorToast(`Unable to delete ${row.groupName}`),
+    });
+  }
+
+  /**
+   * `sympl-quick-menu` renders its `sympl-contextual-menu` inside the table cell, where the table's
+   * own overflow clips it. Move it to `document.body` while open and put it back on close.
+   */
+  portalMenu(event: Event): void {
+    const host = (event.target as HTMLElement)?.closest('sympl-quick-menu') as HTMLElement;
+    const menu = host?.querySelector('sympl-contextual-menu') as HTMLElement;
+    if (menu && host) {
+      if (this.activePortal) {
+        this.activePortal.host.appendChild(this.activePortal.menu);
+      }
+      this.activePortal = { host, menu };
+      document.body.appendChild(menu);
+    }
+  }
+
+  unportalMenu(event: Event): void {
+    if (!this.activePortal) {
+      return;
+    }
+    // Once the menu is on document.body it is no longer a descendant of its `sympl-quick-menu`, so a
+    // close event targeting the menu makes `closest(...)` null. Fall back to the recorded host, or the
+    // menu is orphaned on body and every later row reuses a detached node.
+    const host =
+      ((event?.target as HTMLElement)?.closest('sympl-quick-menu') as HTMLElement) ?? this.activePortal.host;
+    host.appendChild(this.activePortal.menu);
+    this.activePortal = null;
+  }
+
+  loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('ReporTrackGroupDefn_RTGD');
+  }
+
+  override ngOnDestroy(): void {
+    // Return a portalled menu to its host before the view goes away, or it leaks onto document.body.
+    if (this.activePortal) {
+      this.activePortal.host.appendChild(this.activePortal.menu);
+      this.activePortal = null;
+    }
+    this.saveDataToSessionStorage();
+    super.ngOnDestroy();
+  }
+
+  protected getDataToStore(): ReporTrackGroupDefinitionPillState {
+    return {
+      functionCode: this.functionCode(),
+      searchTerm: this.searchTerm(),
+      pageNumber: this.currentPage(),
+    };
+  }
+}

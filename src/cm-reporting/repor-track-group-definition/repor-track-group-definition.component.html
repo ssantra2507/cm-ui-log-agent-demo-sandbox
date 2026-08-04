@@ -1,0 +1,137 @@
+<div class="maintenance-layout-container">
+  <div class="maintenance-content-area" [class.with-sidebar]="sheetOpen()">
+    <div class="container-fluid no-padding alloybody form-background maintenance-container">
+      <div class="d-flex flex-column pb-1">
+        <div class="d-flex justify-content-between align-items-center">
+          <div class="form-header page-title">Report Group definition</div>
+          <sympl-tertiary-button
+            icon="si-help-circle"
+            text="Help"
+            class="mirror-sympl-tools-menu -mx-1 help-action"
+            aria-label="Open Help Document"
+            (click)="loadHelpDocument()"
+          >
+          </sympl-tertiary-button>
+        </div>
+      </div>
+
+      <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border">
+        <div class="px-3 py-3">
+          <div class="d-flex justify-content-between align-items-center pb-3 list-toolbar">
+            <div class="search-wrapper">
+              <sympl-search-box
+                placeholder="Search by name"
+                [value]="searchTerm()"
+                (symplvalue)="onSearchChange($event)"
+                (search)="onSearch()"
+                (keydown)="onSearchKeyDown($event)"
+                class="global-search-box"
+              ></sympl-search-box>
+            </div>
+            <sympl-primary-button
+              type="button"
+              icon="si-plus"
+              icon-position="left"
+              text="New definition"
+              size="sm"
+              (click)="onNewDefinition()"
+            ></sympl-primary-button>
+          </div>
+
+          <div class="common-grid">
+            <p-table class="color-table" [value]="groups()" [customSort]="true" (sortFunction)="customSort($event)">
+              <ng-template pTemplate="header">
+                <tr>
+                  @for (col of columns(); track col.field) {
+                    <th [pSortableColumn]="col.field" class="border-gap position-relative" [style.width]="col.width">
+                      {{ col.header }}
+                      <i
+                        class="si-sm float-end"
+                        [ngClass]="{
+                          'si-arrow-up-down': sortField !== col.field,
+                          'si-arrow-up': sortField === col.field && sortOrder === 1,
+                          'si-arrow-down': sortField === col.field && sortOrder === -1
+                        }"
+                      ></i>
+                      <span class="border-space-between"></span>
+                    </th>
+                  }
+                  <th class="actions-col position-relative" style="width: 10%">
+                    <span class="border-space-between"></span>
+                  </th>
+                </tr>
+              </ng-template>
+
+              <ng-template pTemplate="body" let-group>
+                <tr>
+                  <!-- CF-022 — truncation and the tooltip that reveals the full value are added together;
+                       mirrors avoidable-denied/grid/grid.component.html:134-143 (ngx-bootstrap tooltip,
+                       container="body" so it escapes the table's overflow). -->
+                  <td
+                    style="width: 45%"
+                    class="cursor-pointer text-ellipsis"
+                    [tooltip]="group.groupName"
+                    container="body"
+                    [adaptivePosition]="false"
+                    triggers="mouseenter:mouseleave"
+                    (click)="onRowClick(group)"
+                  >
+                    {{ group.groupName }}
+                  </td>
+                  <td
+                    style="width: 45%"
+                    class="cursor-pointer text-ellipsis"
+                    [tooltip]="group.functionName"
+                    container="body"
+                    [adaptivePosition]="false"
+                    triggers="mouseenter:mouseleave"
+                    (click)="onRowClick(group)"
+                  >
+                    {{ group.functionName }}
+                  </td>
+                  <td class="actions-col text-center" style="width: 10%">
+                    <sympl-quick-menu
+                      [items]="rowMenuItems()"
+                      directional-hint="bottom-end"
+                      (selected)="onRowMenu($event, group)"
+                      (menuOpen)="portalMenu($event)"
+                      (menuClose)="unportalMenu($event)"
+                    ></sympl-quick-menu>
+                  </td>
+                </tr>
+              </ng-template>
+
+              <ng-template pTemplate="emptymessage">
+                <tr>
+                  <td colspan="3" class="text-center">No report groups found.</td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </div>
+
+          @if (pageCount() > 0) {
+            <div class="pt-2">
+              <sympl-paginator
+                compact=""
+                [current]="currentPage()"
+                [pageSize]="pageSize()"
+                [total]="totalCount()"
+                (paginate)="onPageChange($event)"
+              ></sympl-paginator>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="edit-sidebar-area" [class.visible]="sheetOpen()">
+    @if (sheetOpen()) {
+      <cm-group-sheet
+        [data]="sheetData()"
+        (closed)="onSheetClosed()"
+        (saved)="onSheetSaved()"
+      ></cm-group-sheet>
+    }
+  </div>
+</div>
