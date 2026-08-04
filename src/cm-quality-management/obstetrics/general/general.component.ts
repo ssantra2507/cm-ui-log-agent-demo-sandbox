@@ -27,14 +27,17 @@ export class GeneralComponent extends MidasTabComponent<Obstetrics> {
   @Output() babySelected = new EventEmitter<ObstetricsChild>();
 
   // Dictionary bindings (CF-015 — verified against OB.resx per-column DictionaryLookup values).
-  // cm-dictionarymultr takes the dictionary as a string; the enum values serialize to these strings.
-  public readonly deliveryTypeDictionary = 'OBDeliveryTypes_39';
-  public readonly bloodTypeDictionary = 'OBBloodTypes_54';
-  public readonly providersDictionary = 'Providers_1';
-  public readonly maternalRiskDictionary = 'OBMaternalRiskFactors_55';
-  public readonly laborRiskDictionary = 'OBLaborRiskFactors_56';
-  public readonly anesthesiaTypeDictionary = 'AnesthesiaTypes_12';
-  public readonly deliveryParameterDictionary = 'OBDeliveryParameters_57';
+  // cm-dictionary / cm-dictionarymultr resolve the binding via DictionaryEnum[<value>], so the
+  // string passed MUST be the enum *key* name (e.g. 'OBDeliveryTypes'), not the '_NN'-suffixed enum
+  // value. TypeScript string enums have no reverse mapping — passing the value yields undefined and
+  // the DictNum is dropped from the lookup payload (500). Matches the working Outcomes pattern.
+  public readonly deliveryTypeDictionary = 'OBDeliveryTypes';
+  public readonly bloodTypeDictionary = 'OBBloodTypes';
+  public readonly providersDictionary = 'Providers';
+  public readonly maternalRiskDictionary = 'OBMaternalRiskFactors';
+  public readonly laborRiskDictionary = 'OBLaborRiskFactors';
+  public readonly anesthesiaTypeDictionary = 'AnesthesiaTypes';
+  public readonly deliveryParameterDictionary = 'OBDeliveryParameters';
 
   // templateItem objects — the FIRST key MUST equal the child class member name or the save payload is
   // shaped wrong (dictionarymultr derives dictKeyValue = Object.keys(templateItem)[0]). <Key>Name is the display.

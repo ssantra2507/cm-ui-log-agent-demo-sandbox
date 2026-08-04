@@ -11,6 +11,7 @@
   border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
   padding-bottom: 0.25rem;
   margin-bottom: 0.5rem;
+  border-bottom: 0;
 }
 
 // D-9 — each of the four dictionary collections renders inside a bordered card with a visible caption.
@@ -23,4 +24,13 @@
 
 .basic-info-helper {
   padding-bottom: 0.5rem;
+}
+
+.required {
+  padding-left: 10px;
+}
+
+.asterisk-text {
+  font-size: 0.75rem;
+  margin: 0;
 }

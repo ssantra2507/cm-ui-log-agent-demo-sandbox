@@ -42,7 +42,7 @@ import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
-import { Utilities, updateFormValidity } from 'src/cm-core/classes/utilities';
+import { Utilities, updateFormValidity, isIOSDevice } from 'src/cm-core/classes/utilities';
 import {
   MessageAction,
   MessageButtonType,
@@ -123,6 +123,14 @@ export class ObstetricsComponent
   public isInvalidUF = false;
   public disableUserFieldsForm = false;
 
+  /** Tablet-device flag — drives the top-bar horizontal padding (px-3 on tablet, padding-content on desktop),
+   * matching Avoidable/Denied Days. */
+  public isTabDevice: boolean = isIOSDevice();
+
+  /** Default the document count to 0 so the toolbar button reads "Document list (0)" before the
+   * count fetch resolves (mirrors AvoidableDeniedComponent). */
+  public documentLength: number = 0;
+
   constructor(
     protected override authenticationService: AuthenticationService,
     public override patientService: PatientService,
@@ -184,7 +192,7 @@ export class ObstetricsComponent
   ngOnInit(): void {
     // Match the base beforeOnInit: force a fresh component per navigation so pill-restore rebinds cleanly.
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
-    this.spinner.show();
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.obstetricsForm = this.getDefaultObstetricsForm();
     this.theForm = this.obstetricsForm;
     // Deferred User Fields coordination (never Angular @defer — user-fields-pattern.md).
@@ -334,7 +342,14 @@ export class ObstetricsComponent
   }
 
   ngAfterViewInit(): void {
-    // no-op beyond the base; kept for symmetry with the reference form
+    // Base ngAfterViewInit runs required post-view setup: setFormStatus(), selectTab(0), detectChanges(),
+    // (re)assigns theForm/theData, and the invalid-save UF re-run. QM calls it the same way (:480).
+    super.ngAfterViewInit(this.obstetricsForm, this.obstetrics);
+    // Re-bind the comment sidebar after the view exists (mirrors QM :487) so a restored pill with the
+    // comments panel open re-registers against OBSTETRICS.COMMENTS.
+    if (this.commentSidebarEnabled) {
+      this.registerForSidebarComments();
+    }
   }
 
   /**

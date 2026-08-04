@@ -1,22 +1,58 @@
-// Obstetrics form shell — matches the Risk-mgmt R2 shell (common-layout-pattern.md §6).
+// Header wrapper padding — matches Avoidable/Denied Days (avoidable-denied.component.scss).
+.padding-content {
+  padding-right: 3.5rem !important;
+  padding-left: 3.5rem !important;
+}
+
+// Top button bar — matches Avoidable/Denied Days header (header.component.scss).
+.main-title-container {
+  justify-content: space-between;
+  display: flex;
+  align-items: center;
+}
+
+.title-container {
+  display: flex;
+  align-items: center;
+}
+
+.button-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.title {
+  position: relative;
+}
+/* iPad Air Landscape */
+@media only screen and (min-width: 1106px) and (max-width: 1365px) and (orientation: landscape) {
+  .headerToolbar-adjust {
+    display: block;
+    margin-left: -1.125rem;
+  }
+  .headerToolbar-adjust .title-container {
+    margin-left: 1.1rem;
+  }
+}
+
+// Page-level scroll — matches Avoidable/Denied Days. The outer container (patientdetails-* fixed
+// height) is the ONLY scroll region; the form content flows naturally inside it, so the scrollbar
+// sits on the page rather than inside the card.
+.scrollbar {
+  scrollbar-gutter: stable;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+// Let the tab content flow with the page instead of scrolling internally (drop the fixed-height
+// flex shell that clipped the card and put the scrollbar inside it).
 .form-section-nonmodal,
 .form-section-nonmodal-expanded {
-  overflow-y: auto;
+  height: auto !important;
   min-height: 0;
-  padding-bottom: 5rem; // clear the fixed footer band
-}
-
-.form-area {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-
-::ng-deep tabset {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
+  overflow: visible;
+  padding-bottom: 2rem; // clear the fixed footer band
 }
 
 // Pill tabs sized to content (left-aligned), matching QM (quality-management.component.scss).

@@ -1,54 +1,51 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 
 <div
-  class="d-flex flex-column scrollbar fill-available"
+  class="d-flex flex-column pt-4 pb-1 scrollbar fill-available"
   [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
 >
-  <div class="flex-grow-1 d-flex flex-column">
+  <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4" [ngClass]="isTabDevice ? 'px-3' : 'padding-content'">
     <!-- top button bar -->
     <div class="container-fluid form-top-bar">
-      <div class="row">
-        <div class="col d-sm-none d-xs-none d-md-flex"></div>
-        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 d-flex justify-content-between align-items-center">
-          <div class="page-title">Obstetrics</div>
-          <div class="button-section ipad-button-section d-flex">
-            <cm-app-generate-documents
-              [Inquiry]="isInquiryMode"
-              [moduleInfo]="moduleInfo"
-              (isFormValid)="validateForm($event)"
-            ></cm-app-generate-documents>
-            <sympl-tertiary-button
-              icon="si-folder-open"
-              [text]="'Document list (' + documentLength + ')'"
-              class="mirror-sympl-tools-menu"
-              (click)="documentListToast()"
-            ></sympl-tertiary-button>
-            <!-- D-1: comments live in the app-wide sidebar (no Comments tab). Bound to OBSTETRICS.COMMENTS. -->
-            <sympl-tertiary-button
-              icon="si-message-square"
-              text="Comments"
-              class="mirror-sympl-tools-menu"
-              (click)="toggleCommentSidebar()"
-              aria-label="Open Comments Panel"
-            ></sympl-tertiary-button>
-            <!-- D-6: NO Delete button (legacy OB has no delete path; render's tools row has none). -->
-            <sympl-tertiary-button
-              icon="si-help-circle"
-              text="Help"
-              class="mirror-sympl-tools-menu"
-              (click)="loadHelpDocument()"
-            ></sympl-tertiary-button>
-          </div>
+      <div class="col-md-12 main-title-container headerToolbar-adjust">
+        <div class="title title-container review-header">
+          <h1 class="page-title mt-0">Obstetrics</h1>
         </div>
-        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+        <div class="button-group d-flex align-items-center">
+          <cm-app-generate-documents
+            [Inquiry]="isInquiryMode"
+            [moduleInfo]="moduleInfo"
+            (isFormValid)="validateForm($event)"
+          ></cm-app-generate-documents>
+          <sympl-tertiary-button
+            icon="si-folder-open"
+            [text]="'Document list (' + documentLength + ')'"
+            class="mirror-sympl-tools-menu"
+            (click)="documentListToast()"
+          ></sympl-tertiary-button>
+          <!-- D-1: comments live in the app-wide sidebar (no Comments tab). Bound to OBSTETRICS.COMMENTS. -->
+          <sympl-tertiary-button
+            icon="si-message-square"
+            text="Comments"
+            class="mirror-sympl-tools-menu -mx-1"
+            (click)="toggleCommentSidebar()"
+            aria-label="Open Comments Panel"
+          ></sympl-tertiary-button>
+          <!-- D-6: NO Delete button (legacy OB has no delete path; render's tools row has none). -->
+          <sympl-tertiary-button
+            icon="si-help-circle"
+            text="Help"
+            class="mirror-sympl-tools-menu -mx-1"
+            (click)="loadHelpDocument()"
+          ></sympl-tertiary-button>
+        </div>
       </div>
     </div>
 
     <!-- main form pane -->
     <div class="container-fluid no-padding fill-available alloybody form-background obstetrics-form">
       <div class="row">
-        <div class="col d-sm-none d-xs-none d-md-flex"></div>
-        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 bg-white form-area pt-4 px-3">
           <tabset type="pills" justified="true" #formTabs class="tabset-wrapper qmmidas-main">
             <tab
               heading="General"
@@ -93,7 +90,6 @@
             </tab>
           </tabset>
         </div>
-        <div class="col d-sm-none d-xs-none d-md-flex"></div>
       </div>
     </div>
   </div>
@@ -102,8 +98,8 @@
 <!-- bottom bar (footer): Cancel -> Save -> Save & close (+ inquiry Close) -->
 <div class="container-fluid bottom-buttons lower-button-bar global-actions">
   <div class="row mx-0 pb-1">
-    <div class="col d-sm-none d-xs-none d-md-flex"></div>
-    <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 lower-btn-row form-lower-button-row bottom-buttons padding-right">
+    <!-- <div class="col d-sm-none d-xs-none d-md-flex"></div> -->
+    <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 lower-btn-row form-lower-button-row bottom-buttons padding-right">
       <div class="button-section lower-btn-section d-flex float-end">
         <!-- Gate on isInquiryMode, not functionCode: a lock-forced read-only load flips isInquiryMode
              true while functionCode stays OBE, so Save buttons must hide in that case too (finding #7). -->
@@ -137,6 +133,6 @@
         ></sympl-secondary-button>
       </div>
     </div>
-    <div class="col d-sm-none d-xs-none d-md-flex"></div>
+    <!-- <div class="col d-sm-none d-xs-none d-md-flex"></div> -->
   </div>
 </div>
