@@ -893,7 +893,7 @@ export class DrugTherapyComponent
           }
         },
         error: (err) => {
-          console.error('Error fetching drug therapy episodes:', err);
+          console.error('Error fetching drug therapy episodes');
           this.toastService.genericToast('Unable to retrieve drug therapy episodes.', '', 'warning');
         },
       });
