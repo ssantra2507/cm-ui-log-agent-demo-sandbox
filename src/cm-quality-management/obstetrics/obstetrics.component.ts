@@ -1,0 +1,808 @@
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  ViewEncapsulation,
+} from '@angular/core';
+import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { ToastrService } from 'ngx-toastr';
+import { filter, map } from 'rxjs/operators';
+
+import {
+  AccessLogAction,
+  MidasFunctions,
+  Obstetrics,
+  ObstetricsExtendedScreenTuple,
+  UserFormForm,
+} from 'projects/cm-midas-api';
+
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { CoreService } from 'src/cm-services/core/core.service';
+import { LockingService } from 'src/cm-services/core/locking.service';
+import { QMService } from 'src/cm-services/qm/qm.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { PatientService } from 'src/cm-services/core/patient.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { Utilities, updateFormValidity } from 'src/cm-core/classes/utilities';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
+
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
+
+import { ObstetricsStorageEntity } from './obstetrics-storage-entity';
+
+/** Tab enum for save-gating (single General tab + User Fields). */
+export const ObstetricsTabs: { [key: number]: string } = {
+  0: 'General',
+  1: 'User Fields',
+};
+
+/**
+ * Obstetrics (OB) parent container — Quality Management Obstetrics review (legacy Quality/OB.vb).
+ * One record per encounter. Modeled on QualityManagementComponent (same module, controller,
+ * ExtendedScreenTuple + User Fields shell, tools bar and secure-comment fetch). FeatureLevel.Encounter,
+ * so the record lock keys on encounterOID (never episodeOID → avoids the CF-024 OID-0 trap on new entry).
+ */
+@Component({
+  standalone: false,
+  selector: 'cm-app-obstetrics',
+  templateUrl: './obstetrics.component.html',
+  styleUrls: ['./obstetrics.component.scss'],
+  encapsulation: ViewEncapsulation.None,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ObstetricsComponent
+  extends ModuleComponent<Obstetrics, ObstetricsStorageEntity>
+  implements OnInit, AfterViewInit, OnDestroy
+{
+  /** the reactive form for the OB record (parent owns the single FormGroup incl. five FormArrays) */
+  public obstetricsForm: UntypedFormGroup;
+  /** the loaded OB record (also assigned to base `theData`) */
+  public obstetrics: Obstetrics;
+  /** OID of the saved OB episode (legacy mMomOID). 0/undefined ⇒ a new, not-yet-saved record. */
+  public obstetricsOID = 0;
+
+  /** secure-comment flag for OBSTETRICS.COMMENTS (CF-006). Base defaults `secureComments`/`secureOverride` false. */
+  public secureCommentsField = false;
+  /** sidebar comment panel open state (D-1: comments live in the app-wide sidebar, not a tab) */
+  public commentSidebarEnabled = false;
+  /** whether the record already carries a comment (drives the append-only "old comments" UI) */
+  public hasOldComments = false;
+
+  /** User Fields coordination (user-fields-pattern.md) */
+  public loadedUserFields = false;
+  public renderedUF = false;
+  public storedRenderedUf = false;
+
+  /** Generate-documents wiring (CF-009 / CF-004). moduleInfo feeds the picker; documentGenerateSelected
+   * carries the picker's choice into finishSave so the plain-save toast is suppressed when a doc is generated. */
+  public moduleInfo: ModuleInfo;
+  public documentGenerateSelected: string = null;
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+
+  constructor(
+    protected override authenticationService: AuthenticationService,
+    public override patientService: PatientService,
+    protected override fb: UntypedFormBuilder,
+    protected override router: Router,
+    protected override route: ActivatedRoute,
+    protected override toastr: ToastrService,
+    protected override modalService: BsModalService,
+    protected override openItemsService: OpenitemsService,
+    protected override customValidators: CMValidators,
+    protected override lockingService: LockingService,
+    protected override cd: ChangeDetectorRef,
+    protected override coreService: CoreService,
+    protected override accesslogService: AccessLogService,
+    protected override fieldRulesService: FieldRulesService,
+    protected override loaderService: LoaderService,
+    protected override rulesService: RulesService,
+    protected override spinner: NgxSpinnerService,
+    protected override helpService: HelpService,
+    protected qmService: QMService,
+    protected override toastService: ToastNotificationService,
+    protected override uiControlComponentService: UIControlComponentService
+  ) {
+    super(
+      authenticationService,
+      patientService,
+      fb,
+      router,
+      route,
+      toastr,
+      modalService,
+      openItemsService,
+      customValidators,
+      lockingService,
+      cd,
+      coreService,
+      accesslogService,
+      fieldRulesService,
+      loaderService,
+      rulesService,
+      spinner,
+      null,
+      helpService,
+      toastService,
+      null,
+      uiControlComponentService
+    );
+  }
+
+  ngOnInit(): void {
+    // Match the base beforeOnInit: force a fresh component per navigation so pill-restore rebinds cleanly.
+    this.router.routeReuseStrategy.shouldReuseRoute = () => false;
+    this.spinner.show();
+    this.obstetricsForm = this.getDefaultObstetricsForm();
+    this.theForm = this.obstetricsForm;
+    // Deferred User Fields coordination (never Angular @defer — user-fields-pattern.md).
+    this.uiControlComponentService.GenericUF.next(true);
+
+    // Route params from the snapshot — this app does NOT use withComponentInputBinding
+    // (target-repo-standards.md §1). FeatureLevel.Encounter ⇒ the OB record is keyed on encounterOID.
+    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+    this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
+    this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
+    this.isInquiryMode = this.functionCode === MidasFunctions.OBI;
+    // Feed CommonCodes exactly as the base beforeOnInit does (episode 0 — OB is encounter-keyed).
+    this.coreService.setCommonCodes(this.functionCode, 0, this.patientOID, this.encounterOID);
+
+    // Generate-documents picker context (CF-009). OB is encounter-keyed, so EpisodeOID is not a route param.
+    this.moduleInfo = {
+      functionCode: this.functionCode,
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: '0',
+      UserOID: Number(this.route.snapshot.paramMap.get('UserOID')),
+      PageSize: 5,
+      PatientOID: String(this.patientOID),
+    };
+
+    // Document-list sidebar (CF-010) — without the FormArray control + registration the sidebar opens empty.
+    if (!this.obstetricsForm.get('documentList')) {
+      this.obstetricsForm.addControl('documentList', this.fb.array([]));
+    }
+    this.registerForSidebarDocument({ formOID: null });
+
+    this.setSecureComments();
+    this.registerForSidebarComments();
+
+    // Release the lock when THIS form's pill "X" is clicked (CF-005). Keyed on footerItemIndex, which
+    // getOrInitializePill (in initializePageTracking below) assigns — matching the base beforeOnInit shape.
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: { id?: number; closeDirtyForm?: boolean }) => {
+      if (event?.id === this.footerItemIndex) {
+        this.cancelForm(this.obstetricsForm, this.theData, this.accessLog, event.closeDirtyForm);
+      }
+    });
+
+    // Bulk pill-close ("close all") — release the OB lock for each closed pill so it isn't orphaned
+    // (mirrors QM quality-management.component.ts:339-343). Without this, a close-all leaves MIDOB locked.
+    this.subSink.sink = this.openItemsService.lockIdEvent.subscribe((lockIdArray: number[]) => {
+      for (const lockId of lockIdArray) {
+        this.cleanupPage(lockId);
+      }
+    });
+
+    // Register/restore the FOOTER PILL. getOrInitializePill sets footerItemIndex and returns fromStorage.
+    // On a pill revisit (fromStorage) we restore from storage and DO NOT re-run the male/baby gate or re-fetch.
+    this.initializePageTracking();
+  }
+
+  /**
+   * Footer-pill registration + restore, modeled on the base `beforeOnInit` pill block and QM's
+   * `initializePageTracking`. Uses the 3-arg Encounter pill key/route from `CMFunctionsTree.Obstetrics`
+   * so the key is `OBE|patientOID|encounterOID` and the pill can be revisited/restored.
+   */
+  protected override initializePageTracking(): void {
+    const moduleFunction = CMFunctionsTree.Obstetrics;
+    const componentKey = moduleFunction.GetPillKey(this.functionCode, this.patientOID, this.encounterOID);
+    // Build the route the QM way (DefaultRoute already ends in '/', so no double slash) rather than
+    // GetRouteParams().join('/'), which would double the slash after 'obstetrics/'.
+    const route = moduleFunction.DefaultRoute + componentKey.split('|').join('/');
+    const pillParams = {
+      Name: this.careManagementFunctions?.getFavoriteListDataForItem(this.functionCode)?.DisplayName ?? 'Obstetrics',
+      Description: '',
+      Route: route,
+      componentKey,
+    };
+
+    const fromStorage = this.getOrInitializePill(pillParams);
+
+    if (fromStorage) {
+      const storedData = this.getStoredData();
+      if (storedData) {
+        // Restore path — rehydrate from storage; the male/baby gate and the DB fetch are NOT re-run.
+        this.functionCode = storedData.functionCode;
+        this.encounterOID = storedData.encounterOID ?? this.encounterOID;
+        this.patientOID = storedData.patientOID ?? this.patientOID;
+        this.AccessLogID = storedData.accessLogID;
+        this.submittedInvalid = storedData.submittedInvalid;
+        this.isDirty = storedData.isDirty;
+        this.invalidTabAndFields = storedData.invalidTabAndFields;
+        this.secureComments = storedData.secureComments;
+        this.secureOverride = storedData.secureOverride;
+        this.coreService.setCommonCodes(this.functionCode, 0, this.patientOID, this.encounterOID);
+        this.assignDataFromStorage(storedData); // OB's existing override rehydrates the form + arrays
+        if (storedData.patient) {
+          this.patient = storedData.patient;
+          this.patientService.setPatient(this.patient);
+        }
+        const desc = this.patient?.Info?.Name ? this.patient.Info.Name.replace(',', ', ') : '';
+        this.updateMyFooter({ componentKey, description: desc });
+        this.assignFields(true);
+        this.obstetricsForm.get('Comments')?.patchValue(this.obstetrics?.Comments);
+        this.spinner.hide();
+      }
+      return;
+    }
+
+    // Fresh launch — footer patient info + the male/baby gate then the DB load.
+    this.updateMyFooter({ componentKey });
+    if (!this.patient && this.patientOID !== 0) {
+      this.patientService.clearPatient();
+      this.getPatientFromDB();
+    }
+
+    // MALE/BABY LOAD GATE (legacy OB.vb:1320-1330). On the (non-traverse) launch path only, a non-empty
+    // OBIsPatMaleOrBaby string ⇒ refuse: surface it VERBATIM and abort the render — do NOT load the record.
+    // Ideally this runs on the patient-lookup selection so a male/baby patient never routes here; this is the
+    // deep-link / direct-route fallback that mirrors legacy FormDataLoad. Navigate/load ONLY when the string is
+    // empty (female on a valid non-newborn encounter).
+    this.subSink.sink = this.qmService.isPatMaleOrBaby(this.patientOID, this.encounterOID).subscribe(
+      (message) => {
+        if (message) {
+          this.spinner.hide();
+          this.showEligibilityRefusal(message);
+          return;
+        }
+        this.getObstetricsFromDB();
+      },
+      (err) => this.handleCriticalError('load', err)
+    );
+  }
+
+  ngAfterViewInit(): void {
+    // no-op beyond the base; kept for symmetry with the reference form
+  }
+
+  /** loads patient demographics and populates the patient header strip (OB is patient-keyed, CF-013 N/A). */
+  public getPatientFromDB(): void {
+    this.subSink.sink = this.patientService.getPatDemo(this.patientOID, this.encounterOID).subscribe(
+      (response) => {
+        this.patient = response;
+        this.patientService.setPatient(this.patient);
+        let desc = '';
+        let encStartDate = '';
+        let encType = '';
+        if (this.patient.Info) {
+          desc = this.patient.Info.Name ? this.patient.Info.Name.replace(',', ', ') : '';
+          encStartDate = this.patient.Info.EncStartDate ?? '';
+          encType = this.patient.Info.EncType ?? '';
+        }
+        this.updateMyFooter({ description: desc, descriptionMod: encStartDate, descriptionType: encType });
+      },
+      (err) => this.handleCriticalError('load', err)
+    );
+  }
+
+  /** loads (or initialises) the OB record for this encounter and hydrates the form. */
+  public getObstetricsFromDB(): void {
+    this.subSink.sink = this.qmService.getObstetrics(this.encounterOID, this.isInquiryMode).subscribe(
+      (response: ObstetricsExtendedScreenTuple) => {
+        this.obstetrics = response.Data;
+        this.theData = this.obstetrics;
+        this.obstetricsOID = this.obstetrics?.OID ?? 0;
+        this.applyLoad(response);
+        this.spinner.hide();
+      },
+      (err) => this.handleCriticalError('load', err)
+    );
+  }
+
+  /**
+   * Hydrate the form. CF-016: grow EVERY child FormArray to the saved count BEFORE patchValue,
+   * or extra rows are silently dropped (and for `Children` the loss is invisible in the OB UI).
+   */
+  private applyLoad(response: ObstetricsExtendedScreenTuple): void {
+    const data = response.Data ?? ({} as Obstetrics);
+    this.growChildArray('MaternalRiskFactors', data.MaternalRiskFactors?.length ?? 0, () => ({
+      MaternalRiskFactor: this.emptyDictRow(),
+    }));
+    this.growChildArray('LaborRiskFactors', data.LaborRiskFactors?.length ?? 0, () => ({
+      LaborRiskFactor: this.emptyDictRow(),
+    }));
+    this.growChildArray('AnesthesiaTypes', data.AnesthesiaTypes?.length ?? 0, () => ({
+      Type: this.emptyDictRow(),
+    }));
+    this.growChildArray('DeliveryParameters', data.DeliveryParameters?.length ?? 0, () => ({
+      Parameter: this.emptyDictRow(),
+    }));
+    this.growChildArray('Children', data.Children?.length ?? 0, () => this.newbornRow());
+
+    if (response.ExtScreenData?.RootField) {
+      // force a new object reference so change detection fires (user-fields-pattern.md)
+      this.extScreenData = { ...response.ExtScreenData } as UserFormForm;
+      this.loadedUserFields = true;
+    }
+
+    this.obstetricsForm.patchValue(this.obstetrics);
+    // patchValue does not touch the secured comment control's masked value — patch it explicitly.
+    if (this.obstetrics?.Comments) {
+      this.hasOldComments = true;
+      this.obstetricsForm.get('Comments')?.patchValue(this.obstetrics.Comments);
+    }
+    this.obstetricsForm.markAsPristine();
+    this.obstetricsForm.markAsUntouched();
+
+    // CF-024 — announce contention rather than degrading silently. The pre-navigation lockCheck already
+    // shows the Cancel / Open-as-Read-Only modal; if the load payload still carries a LockMessage (record
+    // held elsewhere, incl. the legacy WinForms client over the shared MIDOB globref), surface it.
+    if (this.obstetrics?.LockMessage) {
+      this.toastService.genericToast('Record is Locked', this.obstetrics.LockMessage, 'warning');
+    }
+
+    // CF-014 — inquiry (or lock-forced read-only) must disable EVERY control: the push-model FormArrays,
+    // the (sidebar) comment and the late-arriving newborn rows all fail to disable individually otherwise.
+    // A LockID of 0 on a non-inquiry launch means the server refused the lock ⇒ read-only.
+    const lockForcedReadOnly = this.functionCode !== MidasFunctions.OBI && this.obstetrics?.LockID === 0;
+    if (this.isInquiryMode || lockForcedReadOnly) {
+      this.isInquiryMode = true;
+      this.obstetricsForm.disable();
+    }
+
+    // Access log on load of an existing record (matrix in the task's Audit-logging section).
+    if (this.obstetricsOID !== 0) {
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.obstetrics);
+    }
+  }
+
+  /** grows a child FormArray to `count` rows using `makeRow` before patchValue runs (CF-016). */
+  private growChildArray(name: string, count: number, makeRow: () => object): void {
+    const fa = this.obstetricsForm.get(name) as UntypedFormArray;
+    // reset to zero rows first so a pill restore / re-load does not stack duplicate rows
+    while (fa.length > 0) {
+      fa.removeAt(0);
+    }
+    for (let i = 0; i < count; i++) {
+      const row = makeRow();
+      fa.push(row instanceof UntypedFormGroup ? row : this.fb.group(row));
+    }
+  }
+
+  private emptyDictRow() {
+    return [{ OID: 0, Code: '', Name: '' }];
+  }
+
+  /**
+   * A newborn row FormGroup carrying the full ObstetricsChild shape so patchValue populates it and
+   * getRawValue() echoes it back UNCHANGED on save (Children is read-only in OB — D-4, CF-016).
+   */
+  private newbornRow(): UntypedFormGroup {
+    return this.fb.group({
+      Name: [''],
+      OID: [0],
+      Birthdate: [''],
+      Sex: [''],
+      TimeOfBirth: [''],
+      Weight: [''],
+      Physician: [null],
+      PatientOID: [0],
+      EncounterOID: [0],
+    });
+  }
+
+  /**
+   * The single reactive form. Four numeric fields carry FOUR DISTINCT legacy numeric domains
+   * (do not collapse) + the invalid-Cache-character guard (D-5, Codebase standard). Two mandatory
+   * fields (Delivery Date, Delivery Type). Five child FormArrays (CF-016).
+   */
+  private getDefaultObstetricsForm(): UntypedFormGroup {
+    const cv = this.customValidators;
+    return this.fb.group({
+      OID: [0],
+      LockID: [0],
+      LockMessage: [''],
+      ExtScreenID: [''],
+      EncID: [''],
+      EncounterOID: [0],
+      PatientOID: [0],
+      Extended: [null],
+      LastUpdate: [''],
+      UpdateBy: [null],
+      // Mandatory (legacy SetMandatory) — required + date syntax (D-3, Codebase standard).
+      DateOfDelivery: ['', [Validators.required, cv.dateSyntaxValidator('Delivery Date')]],
+      // Mandatory dictionary — Validators.required alone does not catch an empty dictionary object.
+      DeliveryType: [null, [Validators.required, cv.dictionaryRequiredValidator()]],
+      Physician: [null],
+      Anesthesiologist: [null],
+      BloodType: [null],
+      Gravida: ['', [cv.nonNegativeInteger(), cv.noInvalidCacheCharacters()]],
+      Para: ['', [cv.nonNegativeInteger(), cv.noInvalidCacheCharacters()]],
+      PregWeeks: ['', [cv.positiveNumeric(), cv.noInvalidCacheCharacters()]],
+      LaborLength: ['', [cv.nonNegativeNumeric(), cv.noInvalidCacheCharacters()]],
+      Comments: [''],
+      // Five child collections — declared here, grown to the saved count in applyLoad (CF-016).
+      MaternalRiskFactors: this.fb.array([]),
+      LaborRiskFactors: this.fb.array([]),
+      AnesthesiaTypes: this.fb.array([]),
+      DeliveryParameters: this.fb.array([]),
+      Children: this.fb.array([]),
+    });
+  }
+
+  // --- Secure comments (CF-006) -----------------------------------------------------------------
+  /** derived id OBSTETRICS.COMMENTS (mhtControls("Comments") = .wpComments over ServerClasses.Obstetrics). */
+  public setSecureComments(): void {
+    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM' as MidasFunctions,
+      true,
+      false,
+      true,
+      false
+    );
+    this.subSink.sink = this.coreService.getSecureComment('OBSTETRICS.COMMENTS').subscribe((response) => {
+      this.secureCommentsField = response.Secured;
+      this.secureComments = response.Secured;
+    });
+  }
+
+  // --- App-wide Comments sidebar (D-1: no Comments tab) -----------------------------------------
+  public toggleCommentSidebar(): void {
+    this.commentSidebarEnabled = !this.commentSidebarEnabled;
+    this.sidebarCommentService.setCommentSidebarStatus(this.commentSidebarEnabled);
+  }
+
+  /** Binds the app-wide comment sidebar to the OB `Comments` control so it truly round-trips (D-1). */
+  public registerForSidebarComments(): void {
+    if (this.obstetricsForm?.get('Comments')?.value) {
+      this.hasOldComments = true;
+    }
+    this.subSink.sink = this.sidebarCommentService
+      .getCommentSidebarStatus()
+      .pipe(
+        map((status: boolean) => {
+          this.commentSidebarEnabled = status;
+          if (this.commentSidebarEnabled) {
+            this.sidebarCommentService.setCommentDetails({
+              isSecure: this.secureCommentsField,
+              commentsData: this.obstetricsForm?.get('Comments')?.value,
+              overrideSecure: this.secureOverride,
+              id: 'sidebarComment',
+              inSidebar: true,
+              showNewCommentLabel: true,
+              isInquiryMode: this.isInquiryMode,
+              hasOldComments: this.hasOldComments,
+              label: 'Comments',
+            });
+          }
+        })
+      )
+      .subscribe();
+
+    this.subSink.sink = this.sidebarCommentService
+      ?.getCommentDetails()
+      ?.pipe(filter((commentsData: unknown) => typeof commentsData === 'string'))
+      .subscribe((commentsData: string) => {
+        this.obstetricsForm?.get('Comments')?.patchValue(commentsData);
+        this.obstetricsForm?.get('Comments')?.markAsDirty();
+      });
+  }
+
+  /** Help — resolves the OB help topic (QM does the analogous call at quality-management.component.ts:1942). */
+  public loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('QualityManagement_Obstetrics');
+  }
+
+  // --- Documents (CF-009 generate, CF-010 list sidebar) -----------------------------------------
+  /** Document-list toolbar button — opens the sidebar (empty-list guard, mirrors QM documentListToast). */
+  public documentListToast(): void {
+    if (this.documentLength === 0) {
+      this.toastService.genericToast(
+        'No documents to display',
+        'No documents have been added to the document list.',
+        'warning'
+      );
+    } else {
+      this.toggleDocumentSidebar();
+    }
+  }
+
+  /** Generate-documents picker → sets the selection so finishSave routes to the doc flow (CF-009). */
+  public validateForm(event: string): void {
+    this.documentGenerateSelected = event;
+    this.saveForm(false);
+  }
+
+  // --- User Fields (user-fields-pattern.md) -----------------------------------------------------
+  public loadUFOnSelect(e?: unknown): void {
+    if (e && !this.renderedUF) {
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+      this.renderedUF = true;
+    } else if (e && this.storedRenderedUf) {
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
+    }
+  }
+
+  // --- Save (Cancel → Save → Save & Close; footer strip) ----------------------------------------
+  public override saveForm(saveAndClose = false): void {
+    this.saveClicked = true;
+    this.invalidTabAndFields?.clear();
+
+    // Force group/child validators to run before reading .valid, then route the user to the first
+    // invalid field. Two scopes → two calls (only the first raises the toast). (common-validator-pattern.md §4)
+    updateFormValidity(this.obstetricsForm);
+
+    if (!this.obstetricsForm.valid) {
+      this.processInvalidSave(ObstetricsTabs, false);
+      this.processInvalidSave(ObstetricsTabs, true, this.obstetricsForm, true);
+      return;
+    }
+    this.submittedInvalid = false;
+    this.finishSave(saveAndClose);
+  }
+
+  private finishSave(saveAndClose: boolean): void {
+    // Strip the $C(4) secure-comment mask before POST (secure-comments-pattern.md save-side).
+    this.cleanUpSecureCommentBeforeSave();
+
+    // getRawValue() includes the sidebar-only `documentList` control; strip it so the OB DTO round-trips clean.
+    const raw = this.obstetricsForm.getRawValue() as Obstetrics & { documentList?: unknown };
+    delete raw.documentList;
+    this.obstetrics = raw;
+    if (this.child) {
+      this.extScreenData = this.child.userFieldsData();
+    }
+    this.coreService.cleanupSecureCommentsFrom(this.extScreenData);
+
+    const tuple: ObstetricsExtendedScreenTuple = {
+      Data: this.obstetrics,
+      ExtScreenData: this.extScreenData as UserFormForm,
+    };
+
+    this.subSink.sink = this.qmService.setObstetrics(tuple).subscribe(
+      (oid: number) => {
+        if (oid < 0) {
+          // legacy verbatim (note the two spaces after the period)
+          this.toastService.ErrorToast('There was a problem with the save.  Data was not saved.');
+          this.documentGenerateSelected = null;
+          return;
+        }
+        const isNew = (this.obstetricsOID ?? 0) === 0;
+        this.obstetricsOID = oid;
+        this.obstetrics.OID = oid;
+        this.theData = this.obstetrics;
+        this.accessLogAdd(
+          isNew ? AccessLogAction.Create : AccessLogAction.Modify,
+          this.accessLog,
+          this.functionCode,
+          this.obstetrics
+        );
+        // CF-004/CF-009: suppress the plain-save toast when a document is being generated; the document
+        // branch below opens the generate-documents modal AFTER the save instead.
+        if (this.documentGenerateSelected === null) {
+          this.toastService.successToast();
+        }
+        this.obstetricsForm.markAsPristine();
+        // Clear the footer pill's dirty flag so a pill revisit / cancel doesn't treat a saved form as dirty
+        // (mirrors QM quality-management.component.ts:1196/1218). footerItemIndex was set by getOrInitializePill.
+        this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+        if (saveAndClose && this.documentGenerateSelected === null) {
+          this.cleanupPage(this.theData?.LockID);
+          this.router.navigate([this.getReturnRoute()]);
+        }
+        // CF-009: open the generate-documents flow (before returning, after the save succeeded).
+        if (this.documentGenerateSelected !== null) {
+          this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.obstetrics);
+          if (this.documentGenerateSelected === 'singleDocument') {
+            this.generateDocumentsComponent?.loadSingleDocument();
+          } else if (this.documentGenerateSelected === 'groupDocument') {
+            this.generateDocumentsComponent?.loadGroupDocument();
+          }
+          this.documentGenerateSelected = null;
+        }
+      },
+      () => {
+        this.toastService.ErrorToast();
+        this.documentGenerateSelected = null;
+      }
+    );
+  }
+
+  /** strips the $C(4) mask from the OB comment before POST (secure-comments-pattern.md). */
+  private cleanUpSecureCommentBeforeSave(): void {
+    const control = this.obstetricsForm.get('Comments');
+    if (control?.value) {
+      control.setValue(this.prepCommentForSave(control.value as string), { emitEvent: false });
+    }
+  }
+
+  // --- Add Baby / View Baby traverse to Neonatal (CF-026) ---------------------------------------
+  /**
+   * Add Baby — save-before-traverse gate (legacy OB.vb:1595-1610), gated on NEONATAL security (NNE),
+   * not OB's own. The Neonatal feature (7.7) owns the patient lookup + IsBabyAMother check + the
+   * MomObstetricsOID link-back on its save. This raises the legacy prompt when the OB record is new/dirty.
+   */
+  public addBaby(): void {
+    if (this.isInquiryMode) {
+      return;
+    }
+    if (this.obstetricsForm.dirty || !this.obstetricsOID) {
+      // legacy YesNo: "You must save this new OB entry prior to opening a Neonatal entry."
+      this.toastService.genericToast(
+        'Save Required',
+        'You must save this OB entry before opening a Neonatal entry.',
+        'warning'
+      );
+      return;
+    }
+    if (!this.canUseNeonatal(MidasFunctions.NNE)) {
+      return;
+    }
+    // Traverse to Neonatal (entry mode) carrying MomOID = obstetricsOID. Neonatal (7.7) reads it back
+    // and persists MomObstetricsOID on its save (CF-026). Route wired when 7.7 lands.
+    this.router.navigate(['/qualitymanagement/neonatal/', MidasFunctions.NNE, this.patientOID, this.encounterOID], {
+      queryParams: { momObstetricsOID: this.obstetricsOID },
+    });
+  }
+
+  /**
+   * View Baby — opens the selected newborn's Neonatal record, MODE-MATCHED (NNI when read-only else NNE),
+   * gated on the target's security. Legacy OB.vb:1680-1717.
+   */
+  public viewBaby(child: { PatientOID?: number; EncounterOID?: number }): void {
+    if (!child) {
+      this.toastService.genericToast(
+        'No baby selected',
+        'No baby currently selected to view. Click on a baby in the Newborn grid prior to clicking View Baby.',
+        'warning'
+      );
+      return;
+    }
+    const targetCode = this.isInquiryMode ? MidasFunctions.NNI : MidasFunctions.NNE;
+    if (!this.canUseNeonatal(targetCode)) {
+      return;
+    }
+    this.router.navigate(['/qualitymanagement/neonatal/', targetCode, child.PatientOID, child.EncounterOID], {
+      queryParams: { momObstetricsOID: this.obstetricsOID },
+    });
+  }
+
+  /** Neonatal security gate for the baby buttons (never gated on OB's own OBE — legacy asymmetry). */
+  private canUseNeonatal(code: MidasFunctions): boolean {
+    return this.authenticationService.hasFunctionOrWorklistFunctionSecurity(code, true, true, false, false);
+  }
+
+  private showEligibilityRefusal(message: string): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Obstetrics',
+        message,
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+    this.modalService.show(MessageComponent, modalOptions);
+    const sub = this.modalService.onHidden.subscribe(() => {
+      sub.unsubscribe();
+      // Abort the render — navigate away rather than building the form for an ineligible patient.
+      this.cleanupPage(this.theData?.LockID);
+      this.router.navigate([this.getReturnRoute()]);
+    });
+  }
+
+  // --- ModuleComponent abstract members ---------------------------------------------------------
+  protected cleanUpForm(): void {
+    this.obstetricsForm?.reset();
+  }
+
+  protected getTabReferences(): { ByField; ByTab? } {
+    return {
+      ByField: {
+        DateOfDelivery: 'General',
+        DeliveryType: 'General',
+        Physician: 'General',
+        Anesthesiologist: 'General',
+        BloodType: 'General',
+        Gravida: 'General',
+        Para: 'General',
+        PregWeeks: 'General',
+        LaborLength: 'General',
+        MaternalRiskFactors: 'General',
+        LaborRiskFactors: 'General',
+        AnesthesiaTypes: 'General',
+        DeliveryParameters: 'General',
+      },
+    };
+  }
+
+  protected getDataToStore(): ObstetricsStorageEntity {
+    if (this.child) {
+      this.extScreenData = this.child.userFieldsData();
+    }
+    return {
+      functionCode: this.functionCode,
+      encounterOID: this.encounterOID,
+      patientOID: this.patientOID,
+      episodeOID: this.episodeOID,
+      patient: this.patient,
+      obstetrics: this.obstetricsForm?.getRawValue() as Obstetrics,
+      obstetricsOID: this.obstetricsOID,
+      isInquiryMode: this.isInquiryMode,
+      extScreenData: this.extScreenData,
+      isDirty: this.obstetricsForm?.dirty,
+      submittedInvalid: this.submittedInvalid,
+      accessLogID: this.AccessLogID,
+      secureComments: this.secureComments,
+      secureOverride: this.secureOverride,
+      secureCommentsField: this.secureCommentsField,
+      commentSidebarState: this.commentSidebarEnabled,
+      hasOldComments: this.hasOldComments,
+      userfieldsClicked: this.renderedUF,
+      invalidTabAndFields: this.invalidTabAndFields,
+    };
+  }
+
+  /** Restore pill state (incl. secure flags + User Fields) — user-fields/secure-comments/launch-paths patterns. */
+  protected override assignDataFromStorage(storedData: ObstetricsStorageEntity): void {
+    super.assignDataFromStorage(storedData);
+    if (!storedData) {
+      return;
+    }
+    this.obstetrics = storedData.obstetrics;
+    this.theData = this.obstetrics;
+    this.obstetricsOID = storedData.obstetricsOID ?? 0;
+    this.isInquiryMode = storedData.isInquiryMode;
+    this.secureCommentsField = storedData.secureCommentsField ?? false;
+    this.commentSidebarEnabled = storedData.commentSidebarState ?? false;
+    this.hasOldComments = storedData.hasOldComments ?? false;
+    this.storedRenderedUf = storedData.userfieldsClicked ?? false;
+    this.extScreenData = storedData.extScreenData;
+    if (this.extScreenData?.RootField) {
+      this.loadedUserFields = true;
+    }
+    if (this.obstetrics) {
+      this.applyStoredData();
+    }
+  }
+
+  private applyStoredData(): void {
+    this.growChildArray('MaternalRiskFactors', this.obstetrics.MaternalRiskFactors?.length ?? 0, () => ({
+      MaternalRiskFactor: this.emptyDictRow(),
+    }));
+    this.growChildArray('LaborRiskFactors', this.obstetrics.LaborRiskFactors?.length ?? 0, () => ({
+      LaborRiskFactor: this.emptyDictRow(),
+    }));
+    this.growChildArray('AnesthesiaTypes', this.obstetrics.AnesthesiaTypes?.length ?? 0, () => ({
+      Type: this.emptyDictRow(),
+    }));
+    this.growChildArray('DeliveryParameters', this.obstetrics.DeliveryParameters?.length ?? 0, () => ({
+      Parameter: this.emptyDictRow(),
+    }));
+    this.growChildArray('Children', this.obstetrics.Children?.length ?? 0, () => this.newbornRow());
+    this.obstetricsForm.patchValue(this.obstetrics);
+  }
+}

@@ -272,6 +272,25 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID];
     },
   };
+  // Obstetrics (QM module, legacy Quality/OB.vb). Encounter-level (OBGet is keyed on encounter only) — so
+  // renavigate() uses encounterOID for lockCheckID (non-zero even on new entry, avoiding the CF-024 OID-0 trap).
+  // 3-arg GetPillKey/GetRouteParams mirror Certification/AvoidableDeniedDays exactly. MidFMNumber 20 + globref
+  // ['MIDOB','MIDOBE'] from the extended-screen comment block (19020 --> OBSTETRICS EXTENDED (MIDOBE) --> 20 (MIDOB)).
+  public static Obstetrics: CMModuleFunction = {
+    IDEdit: MidasFunctions.OBE,
+    IDView: MidasFunctions.OBI,
+    FeatureLevel: FeatureLevel.Encounter,
+    DefaultRoute: '/qualitymanagement/obstetrics/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 20,
+    GlobalReference: ['MIDOB', 'MIDOBE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return [baseRoute, functionCode, patientOID, encounterOID];
+    },
+  };
   public static DischargePlanning: CMModuleFunction = {
     IDEdit: MidasFunctions.URDP,
     IDView: MidasFunctions.URDPI,
@@ -977,6 +996,25 @@ export class CareManagementFunctions {
         EventLabel: 'QM number',
       },
     },
+    // Obstetrics — both codes registered in functionList (Favorites reads functionList, not CMFunctionsTree).
+    // Only ONE surfaces as a mega-menu item (D-7); edit-vs-inquiry resolves at launch via permission/getViewFromEdit.
+    {
+      DisplayName: 'Obstetrics Entry',
+      FunctionCode: MidasFunctions.OBE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+      },
+    },
+    {
+      DisplayName: 'Obstetrics Inquiry',
+      FunctionCode: MidasFunctions.OBI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        ReadOnly: true,
+        FormLevel: 'Encounter',
+      },
+    },
     {
       DisplayName: 'Quality Review Entry',
       FunctionCode: MidasFunctions.QAR,
@@ -1479,6 +1517,15 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.QARI,
+          },
+          // Obstetrics — under the existing Quality Management group (D-7). A SINGLE menu entry keyed on the
+          // edit code OBE, with OBI as an AlternateFunctionCode so an inquiry-only user (who lacks OBE) still
+          // sees the one item via menu.service traverseCMFunctionForAccess's alternate-access branch. Edit vs.
+          // inquiry is resolved at launch via the patient lookup + functionCode / getViewFromEdit — exactly how
+          // AvoidableDeniedDays presents one entry, not two. Both codes remain in functionList (Favorites reads it).
+          {
+            FunctionCode: MidasFunctions.OBE,
+            AlternateFunctionCodes: [MidasFunctions.OBI],
           },
         ],
         columnSection: 1,

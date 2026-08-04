@@ -1,0 +1,16 @@
+// CF-022 — truncated cell + tooltip. Name (163px/60) and Pediatrician (228px/30) overflow.
+.text-ellipsis {
+  max-width: 160px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.newborn-actions-col {
+  width: 4rem;
+  text-align: center;
+}
+
+.action-button-dropdown {
+  cursor: pointer;
+}

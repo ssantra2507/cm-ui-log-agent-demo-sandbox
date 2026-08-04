@@ -1,0 +1,23 @@
+.obstetrics-section {
+  margin-bottom: 1rem;
+}
+
+.obstetrics-section-title {
+  font-weight: 600;
+  color: var(--alloy-alias-color-text-strong);
+  border-bottom: 1px solid var(--alloy-alias-color-border-subtle);
+  padding-bottom: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+// D-9 — each of the four dictionary collections renders inside a bordered card with a visible caption.
+.obstetrics-multr-card {
+  border: 1px solid var(--alloy-alias-color-border-subtle);
+  border-radius: 0.25rem;
+  padding: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.basic-info-helper {
+  padding-bottom: 0.5rem;
+}

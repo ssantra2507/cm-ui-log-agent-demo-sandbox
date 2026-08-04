@@ -18,6 +18,9 @@ import { QualityManagementComponent } from './quality-management/quality-managem
 import { ProcessComentsComponent } from './quality-review/process-comments/process-comments.component';
 import { QualityReviewComponent } from './quality-review/quality-review.component';
 import { SummaryActionsComponent } from './quality-review/summary-actions/summary-actions.component';
+import { ObstetricsComponent } from './obstetrics/obstetrics.component';
+import { GeneralComponent as ObstetricsGeneralComponent } from './obstetrics/general/general.component';
+import { NewbornGridComponent } from './obstetrics/newborn-grid/newborn-grid.component';
 
 /** Quality Management Module used for the items in the Encounter menu in the application. */
 @NgModule({
@@ -27,6 +30,9 @@ import { SummaryActionsComponent } from './quality-review/summary-actions/summar
     QualityReviewComponent,
     ProcessComentsComponent,
     SummaryActionsComponent,
+    ObstetricsComponent,
+    ObstetricsGeneralComponent,
+    NewbornGridComponent,
   ],
   imports: [
     CommonModule,
