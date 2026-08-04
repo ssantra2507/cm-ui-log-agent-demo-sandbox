@@ -147,7 +147,7 @@
             >
               @if(control?.isCheckbox){
               <sympl-check-box
-                [checked]="!!grid?.get(control?.formControl)?.value"
+                [value]="!!grid?.get(control?.formControl)?.value"
                 disabled
                 aria-readonly="true"
               ></sympl-check-box>

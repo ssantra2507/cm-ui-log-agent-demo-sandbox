@@ -1,5 +1,79 @@
-// Blood Bank Entry — parent shell. Layout comes from the shared form-section / tabset / lower-button-bar
-// styles; only feature-specific overrides belong here.
+// Blood Bank Entry — parent shell.
+//
+// This component uses the DEFAULT (Emulated) encapsulation, so it only receives the rules declared
+// here plus the globally loaded ones (src/cm-app/styles.scss + src/cm-core/styles/module-form.scss:
+// .form-top-bar, .form-area, .ipad-container-padding, .alloybody, .fill-available, .button-section,
+// .ipad-button-section, .lower-button-bar, .lower-btn-row, .midastab/.midastab-invalid, .page-title).
+//
+// The pill-tab / header-icon / footer rules below exist ONLY inside
+// quality-management.component.scss, whose component is ViewEncapsulation.None — i.e. they leak
+// globally only while that component happens to be loaded. Relying on that is why the tabs and
+// header rendered unsized here, so they are restated locally.
 :host {
   display: block;
+}
+
+// ngx-bootstrap tabset renders its <ul><li><a> inside ITS OWN template, so this component's emulated
+// attribute selector never reaches those nodes — ::ng-deep is required to size the pills.
+.qmmidas-main {
+  max-width: 100%;
+}
+
+::ng-deep .qmmidas-main li {
+  background: none !important;
+  max-width: 45%;
+  flex-grow: 0 !important;
+  padding: 0 !important;
+}
+
+::ng-deep .qmmidas-main ul li a {
+  padding: 5px 25px !important;
+}
+
+.qm-icon-align {
+  display: inline-flex;
+}
+
+.title-container {
+  display: flex;
+  align-items: center;
+}
+
+// Not globally defined — .scrollbar lives only in ViewEncapsulation.None siblings.
+.scrollbar {
+  overflow-y: auto;
+}
+
+// NOTE: `.form-background` and `.no-padding` are carried in the template for sibling parity but are
+// intentionally NOT defined here — they have no definition anywhere in the repo, so defining them
+// would make Blood Bank diverge from every sibling shell rather than match it.
+
+.bottom-buttons {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+.lower-btn-section {
+  display: flex;
+}
+
+.lower-btn-row {
+  padding-right: 3.4rem;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .lower-button-bar {
+    bottom: 2.2rem;
+  }
+}
+
+@media screen and (max-width: 1024px) {
+  .lower-btn-row {
+    padding-right: 2rem !important;
+  }
+}
+
+@media screen and (max-width: 820px) {
+  .lower-btn-row {
+    padding-right: 1.4rem !important;
+  }
 }

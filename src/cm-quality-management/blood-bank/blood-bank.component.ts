@@ -5,19 +5,20 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { delay, of, take } from 'rxjs';
+import { delay, filter, map, of, take } from 'rxjs';
 import {
   AccessLogAction,
   BloodBank,
   BloodBankComponents,
   BloodBankExtendedScreenTuple,
   MidasFunctions,
+  ReporTrackDocumentListQuery,
   UserFormForm,
 } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
-import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import {
@@ -87,6 +88,16 @@ export class BloodBankComponent
   /** User Fields validation state (mirrors quality-management.component.ts:200-201). */
   public isInvalidUF = false;
   public hasMandatoryUserFields: boolean;
+
+  /** Document-list query + the edit-mode function code the list is keyed on (mirror
+   * quality-management.component.ts:355-374 — an `…I` inquiry code must map back to its edit code). */
+  public valueData: ReporTrackDocumentListQuery;
+  public functionCodeDocumentList: MidasFunctions;
+  /** True once the record carries a saved EpisodeComments value — drives the sidebar's old-comment label. */
+  public hasOldComments = false;
+  /** Comment-sidebar open state. Separate from the base class's `sidebarEnabled`, which tracks the
+   * *document* sidebar (modulecomponent.ts:232,468) — sharing one flag makes the two panels fight. */
+  public commentSidebarEnabled = false;
 
   /** Secure-comment flags (five root/child comment fields) + the ESCM override. */
   public secureAbstract = false;
@@ -164,11 +175,80 @@ export class BloodBankComponent
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
       }
     });
+    this.initDocumentList();
     this.registerForSidebarDocument();
+    this.registerForSidebarComments();
   }
 
   ngOnDestroy(): void {
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    window.removeEventListener('storage', this.storageListener);
     super.ngOnDestroy();
+  }
+
+  /** Document-list count + query. Without valueData the base countOfList() reports 0 and the tools-bar
+   * button reads "Document list (0)" forever (CF-010). Inquiry codes map back to their edit code. */
+  private initDocumentList(): void {
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode?.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.patientOID,
+      FunctionCode: this.functionCodeDocumentList,
+      EncounterOID: this.encounterOID,
+      FocusOID: null,
+    };
+    this.setValueData(this.valueData);
+    this.countOfList();
+    window.addEventListener('storage', this.storageListener);
+  }
+
+  /** Comments sidebar — the *only* editor for EpisodeComments (D-1: legacy's Comments tab became the
+   * sidebar). Without setCommentDetails the sidebar opens blank and the field can never be edited;
+   * without the getCommentDetails subscription the typed text never reaches the form. */
+  public registerForSidebarComments(): void {
+    this.subSink.sink = this.sidebarCommentService
+      .getCommentSidebarStatus()
+      .pipe(
+        map((status: boolean) => {
+          this.commentSidebarEnabled = status;
+          if (status) {
+            const commentsData = this.theForm?.get('EpisodeComments')?.value as string;
+            this.sidebarCommentService.setCommentDetails({
+              isSecure: this.secureComments,
+              commentsData,
+              overrideSecure: this.secureOverride,
+              id: 'sidebarComment',
+              inSidebar: true,
+              showNewCommentLabel: true,
+              isInquiryMode: this.isInquiryMode,
+              hasOldComments: this.hasOldComments || !!commentsData,
+              label: 'Comments',
+              encounterOID: this.encounterOID,
+              functionCode: this.functionCode,
+              patientOID: this.patientOID,
+              episodeOID: (this.updatedEpisodeOID ?? this.episodeOID)?.toString(),
+            });
+          }
+        })
+      )
+      .subscribe();
+
+    this.subSink.sink = this.sidebarCommentService
+      ?.getCommentDetails()
+      ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
+      .subscribe((commentsData: string) => {
+        this.theForm?.get('EpisodeComments')?.patchValue(commentsData);
+        this.theForm?.updateValueAndValidity();
+        this.theForm?.get('EpisodeComments')?.markAsDirty();
+      });
   }
 
   /* -------- Form model -------- */
@@ -186,7 +266,9 @@ export class BloodBankComponent
       Tracer: ['', this.customValidators.noInvalidCacheCharacters()],
       FinalDisposition: [this.emptyDictEntry],
       Extended: [this.emptyDictEntry],
-      Components: this.fb.array([]),
+      // At least one component row is required — legacy Blood.vb's FormDataSave gates the whole save
+      // on the Components grid having an entry.
+      Components: this.fb.array([], this.customValidators.rowRequired()),
     });
   }
 
@@ -219,8 +301,14 @@ export class BloodBankComponent
           this.theData.ExtScreen = this.extScreenData;
           this.loadedUserFields = true; // BEFORE assignFields() — see user-fields-pattern.md
         }
+        this.hasOldComments = !!this.theData?.EpisodeComments;
         this.growComponentArrays(this.theData?.Components); // grow all four arrays BEFORE patchValue (CF-016)
         this.assignFields(false);
+        this.surfaceLockMessage();
+        // OnPush: the four FormArrays were rebuilt outside any template-bound event, so without an
+        // explicit nudge the grids stay empty until the next unrelated CD pass.
+        this.cd.markForCheck();
+        this.spinner?.hide();
       },
       error: () => {
         this.theData = {
@@ -232,8 +320,32 @@ export class BloodBankComponent
         } as BloodBankEvent;
         this.growComponentArrays([]);
         this.assignFields(false);
+        this.cd.markForCheck();
+        this.spinner?.hide();
       },
     });
+  }
+
+  /** countOfList override — the base implementation (modulecomponent.ts:430-435) sets documentLength
+   * inside a subscribe with no change-detection nudge, so under OnPush the tools-bar button keeps
+   * reading "Document list (0)". Same compensation quality-management.component.ts:382 makes. */
+  public override countOfList(): void {
+    this.subSink.sink = this.documentService?.documentCount(this.valueData).subscribe((res: number) => {
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+      this.cd.markForCheck();
+    });
+  }
+
+  /** Surface the lock contention explicitly. `setInquiryMode` (modulecomponent.ts:626-671) flips
+   * read-only from `LockID === 0` alone and never reads `LockMessage`, so relying on it degrades the
+   * form to read-only silently — legacy `HandleLockInfo` always shows the message (CF-024). */
+  private surfaceLockMessage(): void {
+    if (this.theData?.LockID === 0 && this.theData?.LockMessage) {
+      this.openMessage('Record locked', this.theData.LockMessage, MessageIcon.warning, [
+        { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+      ]);
+    }
   }
 
   /** Grow the Components FormArray and, per component, its Reactions / Reviews / Tests arrays to the
@@ -306,7 +418,10 @@ export class BloodBankComponent
       // Two validation scopes: the grids (checkForFormArrays) and the plain tabs.
       // displayMessage:false on the first so only one toast fires.
       this.processInvalidSave(BloodBankTabs, false, this.getCurrentComponentForm, true);
-      const { Components, ...otherFields } = this.theForm.controls;
+      // Exclude the Components FormArray from the second (plain-tab) pass — it was covered above.
+      const otherFields = Object.fromEntries(
+        Object.entries(this.theForm.controls).filter(([key]) => key !== 'Components')
+      );
       this.processInvalidSave(BloodBankTabs, true, otherFields);
     }
     this.spinner?.hide();
@@ -367,15 +482,20 @@ export class BloodBankComponent
     const payload = this.buildSavePayload();
     const save$ = saveAndClose ? this.qmService.setBloodAndClose(payload) : this.qmService.setBlood(payload);
     this.subSink.sink = save$.subscribe({
-      next: (response) => this.handleSaveResponse(response, saveAndClose),
+      next: (response) => this.handleSaveResponse(response),
       error: () => {
-        this.toastService.ErrorToast();
+        this.showSaveFailure();
         this.documentGenerateSelected = null;
       },
     });
   }
 
-  private handleSaveResponse(response: number, saveAndClose: boolean): void {
+  /** Legacy's wording for a failed BloodSet (Blood.vb FormDataSave) — the double space is legacy's. */
+  private showSaveFailure(): void {
+    this.toastService.ErrorToast('There was a problem with the save.', 'Data was not saved.');
+  }
+
+  private handleSaveResponse(response: number): void {
     if (response > 0) {
       // First-save OID re-key (mirror quality-management.component.ts:1180-1194) — highest-risk item.
       this.updatedEpisodeOID = response;
@@ -417,7 +537,7 @@ export class BloodBankComponent
       }
     } else {
       // BloodSet returned < 0 — surface the failure, do not silently succeed.
-      this.toastService.ErrorToast();
+      this.showSaveFailure();
       this.documentGenerateSelected = null;
     }
   }
@@ -473,9 +593,11 @@ export class BloodBankComponent
     this.leavePage(this.theData, this.accessLog);
   }
 
+  /** Comments button — mutually exclusive with the document sidebar, and a toggle (not a one-way open). */
   public toggleCommentSidebar(): void {
+    if (this.theForm?.get('documentList') && !this.theForm.get('documentList').valid) return;
     this.sidebarCommentService.setDocumentSidebarStatus(false);
-    this.sidebarCommentService.setCommentSidebarStatus(true);
+    this.sidebarCommentService.setCommentSidebarStatus(!this.commentSidebarEnabled);
   }
 
   public loadHelpDocument(): void {
@@ -524,6 +646,7 @@ export class BloodBankComponent
       this.secureReviewComments = storedData.secureReviewComments;
       if (this.extScreenData?.RootField) this.loadedUserFields = true;
     }
+    this.hasOldComments = !!this.theData?.EpisodeComments;
     this.growComponentArrays(this.theData?.Components);
     this.assignFields(true);
     this.spinner?.hide();

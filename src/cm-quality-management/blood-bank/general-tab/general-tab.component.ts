@@ -67,12 +67,11 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
   /** Two-way flag for the appSelectFirstInvalid directive — focuses the first invalid entry field. */
   public focusInvalidInEntry = false;
 
-  private cv = new CMValidators();
-
   constructor(
     modalService: BsModalService,
     cdRef: ChangeDetectorRef,
     private fb: UntypedFormBuilder,
+    private cv: CMValidators,
     private caseManagementService: CmCaseManagementService,
     private qmService: QMService
   ) {
@@ -111,11 +110,15 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
 
   /** Caption for the dependent Details Comments field — tracks the selected review's Review Date. */
   get selectedReviewDate(): string {
-    return (this.reviews?.at(this.selectedReviewIndex) as UntypedFormGroup)?.get('DateOfReview')?.value || '';
+    const dateOfReview = (this.reviews?.at(this.selectedReviewIndex) as UntypedFormGroup)?.get('DateOfReview')?.value;
+    return (dateOfReview as string) || '';
   }
 
   /** Currently selected Reviews row — the single ReviewComments editor binds to it (CF-017). */
   public selectedReviewIndex = 0;
+  /** Currently selected row per child grid — each collapse block keys to *its own* row, not the last one. */
+  public selectedReactionIndex = 0;
+  public selectedTestIndex = 0;
 
   /* -------- Row selection -------- */
   public onComponentRowSelected(index: number): void {
@@ -126,6 +129,16 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
 
   public onReviewRowSelected(index: number): void {
     this.selectedReviewIndex = index ?? 0;
+    this.detectChanges();
+  }
+
+  public onReactionRowSelected(index: number): void {
+    this.selectedReactionIndex = index ?? 0;
+    this.detectChanges();
+  }
+
+  public onTestRowSelected(index: number): void {
+    this.selectedTestIndex = index ?? 0;
     this.detectChanges();
   }
 
@@ -145,12 +158,15 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
         break;
       case 'BloodReactions':
         this.reactions?.push(buildReactionRow(this.fb, this.cv, undefined, length));
+        this.selectedReactionIndex = this.reactions.length - 1;
         break;
       case 'BloodReviews':
         this.reviews?.push(buildReviewRow(this.fb, this.cv, undefined, length));
+        this.selectedReviewIndex = this.reviews.length - 1;
         break;
       case 'BloodTests':
         this.tests?.push(buildTestRow(this.fb, this.cv, undefined, length));
+        this.selectedTestIndex = this.tests.length - 1;
         break;
     }
   }
@@ -207,6 +223,7 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
     this.componentsTableParam = {
       cssClass: 'color-table',
       id: 'BloodComponents',
+      tooltipEnable: true,
       dataKey: 'value.FieldID',
       lazy: true,
       emptyGridMessage: 'No components have been added.',
@@ -229,6 +246,7 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
     this.reactionsTableParam = {
       cssClass: 'color-table',
       id: 'BloodReactions',
+      tooltipEnable: true,
       dataKey: 'value.FieldID',
       lazy: true,
       emptyGridMessage: 'No data has been added.',
@@ -251,6 +269,7 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
     this.testsTableParam = {
       cssClass: 'color-table',
       id: 'BloodTests',
+      tooltipEnable: true,
       dataKey: 'value.FieldID',
       lazy: true,
       emptyGridMessage: 'No data has been added.',
@@ -275,6 +294,7 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
     this.reviewsTableParam = {
       cssClass: 'color-table',
       id: 'BloodReviews',
+      tooltipEnable: true,
       dataKey: 'value.FieldID',
       lazy: true,
       emptyGridMessage: 'No data has been added.',

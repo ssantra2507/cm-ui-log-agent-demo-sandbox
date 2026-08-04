@@ -22,12 +22,12 @@ const emptyDictTerm = () => ({ OID: 0, Code: '', Name: '' });
  */
 
 /** buildComponentRow — a row of the Components grid (BloodBank_Components). */
-export function buildComponentRow(
+export const buildComponentRow = (
   fb: UntypedFormBuilder,
   cv: CMValidators,
   row?: BloodBankComponents,
   fieldId: number = 0
-): UntypedFormGroup {
+): UntypedFormGroup => {
   return fb.group({
     // Row identity for cm-app-grid (dataKey value.FieldID, expand/collapse tracking). Stripped before POST.
     FieldID: [fieldId],
@@ -55,33 +55,33 @@ export function buildComponentRow(
     Tests: fb.array([]),
     isNew: [row ? false : true],
   });
-}
+};
 
 /** buildReactionRow — a row of a component's Reactions grid (BloodBank_Components_Reactions). */
-export function buildReactionRow(
+export const buildReactionRow = (
   fb: UntypedFormBuilder,
   cv: CMValidators,
   row?: BloodBankComponentsReactions,
   fieldId: number = 0
-): UntypedFormGroup {
+): UntypedFormGroup => {
   return fb.group({
     FieldID: [fieldId],
     // Mandatory: BloodMore.resx grdReactions col Reaction (legacy-verified).
     Reaction: [row?.Reaction ?? emptyDictTerm(), [cv.dictionaryRequiredValidator()]],
     // Legacy tri-state CheckBox collapses to a boolean here (D-8 presentation; field set unchanged).
     Confirmed: [row?.Confirmed ?? false],
-    IDNumber: [row?.IDNumber ?? '', [Validators.maxLength(30), cv.noInvalidCacheCharacters()]], // D-11
+    IDNumber: [row?.IDNumber ?? '', [Validators.maxLength(34), cv.noInvalidCacheCharacters()]], // D-11
     isNew: [row ? false : true],
   });
-}
+};
 
 /** buildReviewRow — a row of a component's Reviews grid (BloodBank_Components_Reviews). */
-export function buildReviewRow(
+export const buildReviewRow = (
   fb: UntypedFormBuilder,
   cv: CMValidators,
   row?: BloodBankComponentsReviews,
   fieldId: number = 0
-): UntypedFormGroup {
+): UntypedFormGroup => {
   return fb.group({
     FieldID: [fieldId],
     // Mandatory: BloodMore.resx grdReviews col Review Date (legacy-verified).
@@ -90,25 +90,25 @@ export function buildReviewRow(
     Committee: [row?.Committee ?? emptyDictTerm()],
     ProviderReview: [row?.ProviderReview ?? emptyDictTerm()],
     ReviewDisposition: [row?.ReviewDisposition ?? emptyDictTerm()],
-    // Legacy-verified conditional mandatory (grdReviews.DependentControls ReviewComments).
+    // NOT mandatory — BloodMore.vb:697 explicitly does SetMandatory(wpReviewComments, False).
     ReviewComments: [row?.ReviewComments ?? '', [cv.noInvalidCacheCharacters()]],
     isNew: [row ? false : true],
   });
-}
+};
 
 /** buildTestRow — a row of a component's Tests grid (BloodBank_Components_Tests). */
-export function buildTestRow(
+export const buildTestRow = (
   fb: UntypedFormBuilder,
   cv: CMValidators,
   row?: BloodBankComponentsTests,
   fieldId: number = 0
-): UntypedFormGroup {
+): UntypedFormGroup => {
   return fb.group({
     FieldID: [fieldId],
     DateOfTest: [row?.DateOfTest ?? '', [cv.dateSyntaxValidator('Date')]], // D-12
     // Mandatory: BloodMore.resx grdTests col Test (legacy-verified).
     Test: [row?.Test ?? emptyDictTerm(), [cv.dictionaryRequiredValidator()]],
-    Result: [row?.Result ?? '', [Validators.maxLength(60), cv.noInvalidCacheCharacters()]], // D-11
+    Result: [row?.Result ?? '', [Validators.maxLength(30), cv.noInvalidCacheCharacters()]], // D-11
     isNew: [row ? false : true],
   });
-}
+};
