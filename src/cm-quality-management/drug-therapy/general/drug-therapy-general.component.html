@@ -20,15 +20,16 @@
             container="body"
             [functionCode]="functionCode"
             [dictEncounterOID]="encounterOID"
-            [filter]="DictFilter.FormularySNOMEDHierarchy"
-            [filterParameter]="drugSnomedParameter"
+            [dictLookupID]="lookupID"
             [readonly]="isInquiry"
             (changed)="onDrugSelected()"
-            [cmclass]="hasError(theForm.get('Drug')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="theForm?.get('Drug')?.invalid && submittedInvalid ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-dictionary>
-          <div class="ps-1 text-invalid">
-            {{ validationErrors(theForm.get('Drug'), 'Drug', submittedInvalid) }}
-          </div>
+          @if(theForm?.get('Drug')?.invalid && submittedInvalid){
+          <span class="text-invalid pt-0 ps-1">
+            Required
+          </span>
+          }
         </div>
         <div class="col-md-3 form-icon-wrapper">
           <label class="pb-1 required" for="DateAdministered">Date</label>
@@ -37,11 +38,12 @@
             ngDefaultControl
             fieldLabelText="Date"
             [readonly]="isInquiry"
-            [cmclass]="hasError(theForm.get('DateAdministered')) ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-date>
-          <div class="ps-1 text-invalid">
-            {{ validationErrors(theForm.get('DateAdministered'), 'Date', submittedInvalid) }}
-          </div>
+          @if(theForm?.get('DateAdministered')?.invalid && submittedInvalid){
+          <span class="text-invalid pt-0 ps-1">
+            Required
+          </span>
+          }
         </div>
         <div class="col-md-3 form-icon-wrapper">
           <label class="pb-1" for="Dose">Dosage</label>
