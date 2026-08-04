@@ -22,6 +22,7 @@ import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
+import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
 import {
   DrugTherapyStorageEntity,
   DrugTherapyTabHeaders,
@@ -324,7 +325,8 @@ export class DrugTherapyComponent
         this.episodeOID = storedData.episodeOID ? storedData.episodeOID : parameters.EpisodeOID;
         this.drugTherapy = storedData.theData;
         this.theData = this.drugTherapy;
-        this.submittedInvalid = storedData.submittedInvalid;
+        // Always start with validation hidden, only show on save click
+        this.submittedInvalid = false;
         this.AccessLogID = storedData.accessLogID;
         this.extScreenData = storedData.extScreenData;
         this.secureComments = storedData.secureComments;
@@ -412,6 +414,8 @@ export class DrugTherapyComponent
           if (this.drugTherapy?.Comments) {
             this.hasOldComments = true;
           }
+          // Ensure validation is not shown on initial load
+          this.submittedInvalid = false;
           this.assignFields(false);
         },
         (err) => this.handleCriticalError('load', err)
@@ -491,10 +495,8 @@ export class DrugTherapyComponent
     if (!fromStorage && this.drugTherapy?.OID !== 0) {
       // Existing record opened → Access log.
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.drugTherapy);
-      if (this.hasMandatory || this.hasMandatoryUserFields) {
-        this.rulesService.setValidationDisplayStatus(true);
-        this.rulesService.setclikedsaveformStatus(true);
-      }
+      // Note: Validation display is controlled by save click, not on load
+      // Removed auto-enabling of validation for mandatory fields on load
     }
     this.spinner?.hide();
   }
@@ -831,6 +833,70 @@ export class DrugTherapyComponent
   /** Loads Help Documentation. */
   public loadHelpDocument(): void {
     this.helpService.loadHelpDocument('DrugTherapy_QM');
+  }
+
+  /** Opens the episode selection modal to view/load other drug therapy episodes. */
+  public openEpisodeSelection(): void {
+    this.subSink.sink = this.coreService
+      .getEpisodes(
+        this.functionCode,
+        this.encounterOID,
+        this.patientOID,
+        this.authenticationService.getUser()?.OID ?? 0,
+        0, // focusOID - not applicable for drug therapy
+        false // searchByQMNumber
+      )
+      .subscribe({
+        next: (episodeResult) => {
+          if (episodeResult?.Episodes && episodeResult.Episodes.length > 0) {
+            const modalOptions = Utilities.getModalOptions<EpisodeselectComponent>(
+              {
+                episoderesult: episodeResult,
+                encounter: null,
+                patient: null,
+                nonpatient: null,
+                toggleformsflag: false,
+              },
+              'episode-search-form'
+            );
+
+            const episodeModalRef = this.modalService.show(EpisodeselectComponent, modalOptions);
+            const finishedSubscriber = episodeModalRef.onHidden.subscribe(() => {
+              finishedSubscriber.unsubscribe();
+              const formResult = episodeModalRef?.content?.formResult;
+
+              if (formResult && formResult !== 'NEW') {
+                const selectedEpisodeOID = typeof formResult === 'object' ? formResult.OID : formResult;
+                if (selectedEpisodeOID && selectedEpisodeOID !== this.episodeOID) {
+                  // Navigate to the selected episode
+                  this.router.navigate([
+                    '/qualitymanagement/drug-therapy',
+                    this.functionCode,
+                    this.patientOID,
+                    this.encounterOID,
+                    selectedEpisodeOID,
+                  ]);
+                }
+              } else if (formResult === 'NEW') {
+                // Navigate to new episode (episodeOID = 0)
+                this.router.navigate([
+                  '/qualitymanagement/drug-therapy',
+                  this.functionCode,
+                  this.patientOID,
+                  this.encounterOID,
+                  0,
+                ]);
+              }
+            });
+          } else {
+            this.toastService.genericToast('No drug therapy episodes found for this encounter.', '', 'success');
+          }
+        },
+        error: (err) => {
+          console.error('Error fetching drug therapy episodes');
+          this.toastService.genericToast('Unable to retrieve drug therapy episodes.', '', 'warning');
+        },
+      });
   }
 
   /** validateForm is invoked by cm-app-generate-documents once a document template is selected, then saves. */
