@@ -1,12 +1,4 @@
-import {
-  Component,
-  ChangeDetectorRef,
-  HostBinding,
-  Input,
-  OnChanges,
-  AfterViewInit,
-  OnDestroy,
-} from '@angular/core';
+import { Component, ChangeDetectorRef, HostBinding, Input, OnChanges, AfterViewInit, OnDestroy } from '@angular/core';
 import {
   AbstractControl,
   ControlContainer,
@@ -48,9 +40,7 @@ import { UIControlComponentService } from '../../../cm-services/core/UIControlCo
  * we believe that this is the best implementation for this control.  Once a form has a multiple dictionary on it we consider it
  * somewhat complex so forcing the reactive model on those forms will be considered a best practice.
  */
-export class DictionaryMultRComponent
-  extends CommonDictionaryComponent
-  implements OnChanges, AfterViewInit, OnDestroy {
+export class DictionaryMultRComponent extends CommonDictionaryComponent implements OnChanges, AfterViewInit, OnDestroy {
   /** input variable parentArray */
   @Input() public parentArray;
   /** input variable fgName */
@@ -446,6 +436,8 @@ export class DictionaryMultRComponent
       if (this.fa.length < 1 || this.hasValue(this.fa.controls[this.fa.controls.length - 1] as UntypedFormControl)) {
         // Using spread operator to make sure we create a copy of the template
         this.fa.insert(this.fa.length, this.fb.group({ ...this.templateItem }));
+        // Trigger change detection for OnPush components (e.g., Emergency Room)
+        this.cdRef.markForCheck();
       }
     }
     this.onChangeFn(this.fa.value);

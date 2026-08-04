@@ -25,7 +25,12 @@
       <div class="container-fluid no-padding alloybody form-background">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2">
           <tabset type="pills" #formTabs class="cm-module-tabs">
-            <tab heading="General" [active]="true" (selectTab)="onTabSelect($event)">
+            <tab
+              heading="General"
+              [active]="true"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('GeneralTab') ? 'midastab' : 'midastab-invalid'"
+            >
               @if (theData) {
               <app-observation-general-tab
                 [theForm]="theForm"
@@ -36,7 +41,11 @@
               ></app-observation-general-tab>
               }
             </tab>
-            <tab heading="Diagnosis DX / Procedures" (selectTab)="onTabSelect($event)">
+            <tab
+              heading="Diagnosis DX / Procedures"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('DxProceduresTab') ? 'midastab' : 'midastab-invalid'"
+            >
               @if (theData) {
               <app-observation-dx-procedures-tab
                 [theForm]="theForm"
@@ -48,7 +57,11 @@
               }
             </tab>
             @if (extScreenData?.RootField) {
-            <tab heading="User Fields" (selectTab)="onTabSelect($event)">
+            <tab
+              heading="User Fields"
+              (selectTab)="onTabSelect($event)"
+              [customClass]="isTabValid('UserFields') ? 'midastab' : 'midastab-invalid'"
+            >
               <cm-tab-user-fields
                 [formRawData]="extScreenData"
                 [isInquiry]="isInquiryMode"

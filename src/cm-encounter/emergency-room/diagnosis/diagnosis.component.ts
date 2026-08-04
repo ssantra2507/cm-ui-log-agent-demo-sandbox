@@ -1,5 +1,4 @@
 import {
-  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
@@ -21,7 +20,6 @@ import { EmergencyRoom } from 'src/cm-model/emergency-room';
 @Component({
   selector: 'cm-emergency-room-diagnosis',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.Emulated,
   templateUrl: './diagnosis.component.html',
   styleUrls: ['./diagnosis.component.scss'],
