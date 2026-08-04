@@ -31,7 +31,7 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 
-fdescribe('IndicatorLandingComponent', () => {
+describe('IndicatorLandingComponent', () => {
   let component: IndicatorLandingComponent;
   let fixture: ComponentFixture<IndicatorLandingComponent>;
   let graphSidebarSubject: BehaviorSubject<boolean>;
@@ -43,12 +43,15 @@ fdescribe('IndicatorLandingComponent', () => {
     events: of({}),
   };
 
+  const paramMapSubject = new Subject<any>();
+
   const activatedRouteMock = {
     snapshot: {
       paramMap: {
         get: () => 'TEST',
       },
     },
+    paramMap: paramMapSubject.asObservable(),
   };
 
   const openItemsServiceMock = {
@@ -503,6 +506,59 @@ fdescribe('IndicatorLandingComponent', () => {
     expect(component.activeTab).toBeNull();
   });
 
+  it('should set activeTab to ProfileTab when functionCode is RIND and profiles access exists, even when graph access exists', () => {
+    component['functionCode'] = 'RIND' as any;
+    component['tabAccess'] = { graphs: true, profiles: true, manualEntry: false, reportDataTransfer: false, isScheduleButtonHidden: false };
+    component.setActiveTab();
+    expect(component.activeTab).toBe('ProfileTab');
+  });
+
+  it('should fall through to GraphTab when functionCode is RIND but profiles access is denied', () => {
+    component['functionCode'] = 'RIND' as any;
+    component['tabAccess'] = { graphs: true, profiles: false, manualEntry: false, reportDataTransfer: false, isScheduleButtonHidden: false };
+    component.setActiveTab();
+    expect(component.activeTab).toBe('GraphTab');
+  });
+
+  it('should switch to GraphTab when paramMap emits GIND while on ProfileTab', () => {
+    component.activeTab = 'ProfileTab';
+    component['functionCode'] = 'RIND' as any;
+    component['tabAccess'] = { graphs: true, profiles: true, manualEntry: false, reportDataTransfer: false, isScheduleButtonHidden: false };
+
+    paramMapSubject.next({ get: () => 'GIND' });
+
+    expect(component['functionCode']).toBe('GIND' as any);
+    expect(component.activeTab).toBe('GraphTab');
+  });
+
+  it('should switch to ProfileTab when paramMap emits RIND while on GraphTab', () => {
+    component.activeTab = 'GraphTab';
+    component['functionCode'] = 'GIND' as any;
+    component['tabAccess'] = { graphs: true, profiles: true, manualEntry: false, reportDataTransfer: false, isScheduleButtonHidden: false };
+
+    paramMapSubject.next({ get: () => 'RIND' });
+
+    expect(component['functionCode']).toBe('RIND' as any);
+    expect(component.activeTab).toBe('ProfileTab');
+  });
+
+  it('should not change activeTab when paramMap emits the same functionCode', () => {
+    component.activeTab = 'ProfileTab';
+    component['functionCode'] = 'RIND' as any;
+
+    paramMapSubject.next({ get: () => 'RIND' });
+
+    expect(component.activeTab).toBe('ProfileTab');
+  });
+
+  it('should update addlParams.FunctionCode when paramMap emits a new FunctionCode', () => {
+    component['functionCode'] = 'RIND' as any;
+
+    paramMapSubject.next({ get: () => 'GIND' });
+
+    expect(component.addlParams.FunctionCode).toBe('GIND' as any);
+  });
+
   // ---------------------------
   // TREND CHANGE
   // ---------------------------
@@ -638,6 +694,63 @@ fdescribe('IndicatorLandingComponent', () => {
     expect(routerMock.navigate).not.toHaveBeenCalled();
   });
 
+  it('should block onViewGraph when indicators has duplicate error', () => {
+    const graphTab = component.theForm.get('GraphTab');
+    const indicators = graphTab?.get('indicators');
+    indicators?.setErrors({ duplicates: true });
+
+    component.onViewGraph();
+
+    // Should return early without navigating
+    expect(component.submittedIGForm).toBeTrue();
+    expect(routerMock.navigate).not.toHaveBeenCalled();
+  });
+
+  it('should block onViewGraph when facilities has duplicate error', () => {
+    const graphTab = component.theForm.get('GraphTab');
+    const facilities = graphTab?.get('facilities');
+    facilities?.setErrors({ duplicates: true });
+
+    component.onViewGraph();
+
+    // Should return early without navigating
+    expect(component.submittedIGForm).toBeTrue();
+    expect(routerMock.navigate).not.toHaveBeenCalled();
+  });
+
+  it('should block onViewGraph even when select all checkbox is checked and duplicates exist', () => {
+    const graphTab = component.theForm.get('GraphTab');
+    graphTab?.get('selectAllFacilitiesCheckBox')?.setValue(true);
+    const facilities = graphTab?.get('facilities');
+    facilities?.setErrors({ duplicates: true });
+
+    component.onViewGraph();
+
+    // Should return early due to duplicate error, not navigate
+    expect(component.submittedIGForm).toBeTrue();
+    expect(routerMock.navigate).not.toHaveBeenCalled();
+  });
+
+  it('should block onViewGraph with required error when select all facilities is checked then unchecked leaving facilities empty', () => {
+    const graphTab = component.theForm.get('GraphTab');
+    const selectAllCtrl = graphTab?.get('selectAllFacilitiesCheckBox');
+    const facilitiesCtrl = graphTab?.get('facilities');
+
+    // Simulate checking "select all" (facilities validation passes while checked)
+    selectAllCtrl?.setValue(true);
+    facilitiesCtrl?.updateValueAndValidity();
+    expect(facilitiesCtrl?.valid).toBeTrue();
+
+    // Simulate unchecking "select all" while facilities array remains empty
+    selectAllCtrl?.setValue(false);
+
+    component.onViewGraph();
+
+    // facilitiesCtrl should be revalidated and show required error, blocking navigation
+    expect(facilitiesCtrl?.hasError('required')).toBeTrue();
+    expect(routerMock.navigate).not.toHaveBeenCalled();
+  });
+
   // ---------------------------
   // viewProfile VALIDATION
   // ---------------------------
@@ -658,6 +771,73 @@ fdescribe('IndicatorLandingComponent', () => {
     component.theForm.get('ProfileTab')?.patchValue({ startMonth: '', endMonth: '' });
     component.viewProfile();
     expect(component.theForm.get('ProfileTab')?.invalid).toBeTrue();
+  });
+
+  it('should block viewProfile when facilities has duplicate error', () => {
+    const profileTab = component.theForm.get('ProfileTab');
+    const facilities = profileTab?.get('facilities');
+    facilities?.setErrors({ duplicates: true });
+
+    component.viewProfile();
+
+    // Should return early without proceeding
+    expect(component.submittedIPForm).toBeTrue();
+  });
+
+  it('should block viewProfile when provider has duplicate error', () => {
+    const profileTab = component.theForm.get('ProfileTab');
+    const provider = profileTab?.get('provider');
+    provider?.setErrors({ duplicates: true });
+
+    component.viewProfile();
+
+    // Should return early without proceeding
+    expect(component.submittedIPForm).toBeTrue();
+  });
+
+  it('should block viewProfile when specialty has duplicate error', () => {
+    const profileTab = component.theForm.get('ProfileTab');
+    const specialty = profileTab?.get('specialty');
+    specialty?.setErrors({ duplicates: true });
+
+    component.viewProfile();
+
+    // Should return early without proceeding
+    expect(component.submittedIPForm).toBeTrue();
+  });
+
+  it('should block viewProfile when services has duplicate error', () => {
+    const profileTab = component.theForm.get('ProfileTab');
+    const services = profileTab?.get('services');
+    services?.setErrors({ duplicates: true });
+
+    component.viewProfile();
+
+    // Should return early without proceeding
+    expect(component.submittedIPForm).toBeTrue();
+  });
+
+  it('should block viewProfile when providerGroups has duplicate error', () => {
+    const profileTab = component.theForm.get('ProfileTab');
+    const providerGroups = profileTab?.get('providerGroups');
+    providerGroups?.setErrors({ duplicates: true });
+
+    component.viewProfile();
+
+    // Should return early without proceeding
+    expect(component.submittedIPForm).toBeTrue();
+  });
+
+  it('should block viewProfile even when select all checkbox is checked and duplicates exist', () => {
+    const profileTab = component.theForm.get('ProfileTab');
+    profileTab?.get('selectAllFacilitiesCheckBox')?.setValue(true);
+    const facilities = profileTab?.get('facilities');
+    facilities?.setErrors({ duplicates: true });
+
+    component.viewProfile();
+
+    // Should return early due to duplicate error, not proceed
+    expect(component.submittedIPForm).toBeTrue();
   });
 
   it('should check crosstab validation when sidebar is visible', () => {
@@ -711,6 +891,40 @@ fdescribe('IndicatorLandingComponent', () => {
 
   it('should handle null FormArray gracefully', () => {
     expect(() => component.resetFormArray(null as any, 'facility')).not.toThrow();
+  });
+
+  // ---------------------------
+  // conditionalFacilityValidator
+  // ---------------------------
+
+  it('should return required error when select all is unchecked and facilities array is empty', () => {
+    const graphTab = component.theForm.get('GraphTab');
+    graphTab?.get('selectAllFacilitiesCheckBox')?.setValue(false);
+    const validator = component.conditionalFacilityValidator('facility');
+    const fa = graphTab?.get('facilities') as FormArray;
+    const result = validator(fa);
+    expect(result).toEqual({ required: true });
+  });
+
+  it('should return null when select all is checked even if facilities array is empty', () => {
+    const graphTab = component.theForm.get('GraphTab');
+    graphTab?.get('selectAllFacilitiesCheckBox')?.setValue(true);
+    const validator = component.conditionalFacilityValidator('facility');
+    const fa = graphTab?.get('facilities') as FormArray;
+    const result = validator(fa);
+    expect(result).toBeNull();
+  });
+
+  it('should return required error when select all is unchecked again after being checked', () => {
+    const graphTab = component.theForm.get('GraphTab');
+    const validator = component.conditionalFacilityValidator('facility');
+    const fa = graphTab?.get('facilities') as FormArray;
+
+    graphTab?.get('selectAllFacilitiesCheckBox')?.setValue(true);
+    expect(validator(fa)).toBeNull();
+
+    graphTab?.get('selectAllFacilitiesCheckBox')?.setValue(false);
+    expect(validator(fa)).toEqual({ required: true });
   });
 
   // ---------------------------
@@ -1360,85 +1574,138 @@ fdescribe('IndicatorLandingComponent', () => {
     });
   });
 
-  // ─── indicatorsMaintSingleFac ─────────────────────────────────────────────
+  // ─── checkAllFacilityRestrictions ─────────────────────────────────────────────
 
-  describe('indicatorsMaintSingleFac', () => {
-    it('should return early when facilityRestrictionsLoaded is true', () => {
+  describe('checkAllFacilityRestrictions', () => {
+    it('should return early when all restrictions already loaded', () => {
       component['facilityRestrictionsLoaded'] = true;
-      const spy = jasmine.createSpy('indicatorsMaintainedForSingleFacility');
-      component['indicatorService'] = { indicatorsMaintainedForSingleFacility: spy } as any;
+      component['facilityRestrictionsLoadedManualEntry'] = true;
+      const spy = spyOn(component['indicatorService'], 'indicatorsMaintainedForSingleFacility');
 
-      component['indicatorsMaintSingleFac']();
+      component['checkAllFacilityRestrictions']();
 
       expect(spy).not.toHaveBeenCalled();
     });
 
-    it('should set mbSingleFacility and disableAllFacilityCheck when single facility', () => {
+    it('should make ONE API call for single facility and apply to all tabs', () => {
       component['facilityRestrictionsLoaded'] = false;
+      component['facilityRestrictionsLoadedManualEntry'] = false;
+      component['tabAccess'] = { manualEntry: true } as any;
+
+      let apiCallCount = 0;
       component['indicatorService'] = {
-        indicatorsMaintainedForSingleFacility: () => of(true),
+        indicatorsMaintainedForSingleFacility: () => {
+          apiCallCount++;
+          return of(true); // Single facility site
+        },
       } as any;
 
-      component['indicatorsMaintSingleFac']();
+      component['checkAllFacilityRestrictions']();
 
+      // ONE API call should set restrictions for BOTH Graph/Profile AND Manual Entry
+      expect(apiCallCount).toBe(1);
       expect(component.restrictionData.mbSingleFacility).toBeTrue();
-      expect(component.disableAllFacilityCheck).toBeTrue();
+      expect(component.restrictionDataManualEntry.mbSingleFacility).toBeTrue();
+      expect(component['facilityRestrictionsLoaded']).toBeTrue();
+      expect(component['facilityRestrictionsLoadedManualEntry']).toBeTrue();
     });
 
-    it('should set mbHasSecurityForAllFacilities when security check returns true', () => {
+    it('should check Reporting security for Graph/Profile and Entry security for Manual Entry in parallel', () => {
       component['facilityRestrictionsLoaded'] = false;
+      component['facilityRestrictionsLoadedManualEntry'] = false;
+      component['tabAccess'] = { manualEntry: true } as any;
+
+      const securityChecks: string[] = [];
       component['indicatorService'] = {
-        indicatorsMaintainedForSingleFacility: () => of(false),
+        indicatorsMaintainedForSingleFacility: () => of(false), // Multi-facility site
       } as any;
       component['coreService'] = {
-        userHasSecurityForFacility: () => of(true),
+        userHasSecurityForFacility: (type: string) => {
+          securityChecks.push(type);
+          return of(true);
+        },
       } as any;
 
-      component['indicatorsMaintSingleFac']();
+      component['checkAllFacilityRestrictions']();
 
+      // Both security types should be checked in parallel
+      expect(securityChecks).toContain('Reporting');
+      expect(securityChecks).toContain('Entry');
       expect(component.restrictionData.mbHasSecurityForAllFacilities).toBeTrue();
-      expect(component.disableAllFacilityCheck).toBeFalse();
+      expect(component.restrictionDataManualEntry.mbHasSecurityForAllFacilities).toBeTrue();
     });
 
-    it('should set disableAllFacilityCheck true when no security for all facilities', () => {
+    it('should only check Graph/Profile when Manual Entry tab not accessible', () => {
       component['facilityRestrictionsLoaded'] = false;
+      component['facilityRestrictionsLoadedManualEntry'] = false;
+      component['tabAccess'] = { manualEntry: false } as any;
+
+      const securityChecks: string[] = [];
       component['indicatorService'] = {
         indicatorsMaintainedForSingleFacility: () => of(false),
       } as any;
       component['coreService'] = {
-        userHasSecurityForFacility: () => of(false),
+        userHasSecurityForFacility: (type: string) => {
+          securityChecks.push(type);
+          return of(true);
+        },
       } as any;
 
-      component['indicatorsMaintSingleFac']();
+      component['checkAllFacilityRestrictions']();
 
-      expect(component.disableAllFacilityCheck).toBeTrue();
+      // Only Reporting security checked, not Entry
+      expect(securityChecks).toContain('Reporting');
+      expect(securityChecks).not.toContain('Entry');
+      expect(component['facilityRestrictionsLoaded']).toBeTrue();
+      expect(component['facilityRestrictionsLoadedManualEntry']).toBeFalse();
     });
 
-    it('should check and disable ManualEntryTab facility checkbox when single facility', () => {
-      component['facilityRestrictionsLoaded'] = false;
+    it('should only check Manual Entry when Graph/Profile already loaded', () => {
+      component['facilityRestrictionsLoaded'] = true; // Already loaded
+      component['facilityRestrictionsLoadedManualEntry'] = false;
+      component['tabAccess'] = { manualEntry: true } as any;
+
+      const securityChecks: string[] = [];
       component['indicatorService'] = {
-        indicatorsMaintainedForSingleFacility: () => of(true),
+        indicatorsMaintainedForSingleFacility: () => of(false),
+      } as any;
+      component['coreService'] = {
+        userHasSecurityForFacility: (type: string) => {
+          securityChecks.push(type);
+          return of(true);
+        },
       } as any;
 
-      component['indicatorsMaintSingleFac']();
+      component['checkAllFacilityRestrictions']();
 
-      const meCheckbox = component.theForm.get('ManualEntryTab.selectAllFacilitiesCheckBox');
-      expect(meCheckbox?.value).toBeTrue();
-      expect(meCheckbox?.disabled).toBeTrue();
+      // Only Entry security checked, not Reporting
+      expect(securityChecks).not.toContain('Reporting');
+      expect(securityChecks).toContain('Entry');
+      expect(component['facilityRestrictionsLoadedManualEntry']).toBeTrue();
     });
   });
 
-  // ─── setAndDisableSelectAllFacilities ─────────────────────────────────────
+  // ─── setAndDisableSelectAllFacilitiesGraphProfile ─────────────────────────────────────
 
-  describe('setAndDisableSelectAllFacilities', () => {
-    it('should set and disable both ProfileTab and ManualEntryTab facility checkboxes', () => {
-      component.setAndDisableSelectAllFacilities();
+  describe('setAndDisableSelectAllFacilitiesGraphProfile', () => {
+    it('should set and disable ProfileTab facility checkbox', () => {
+      component.setAndDisableSelectAllFacilitiesGraphProfile();
 
       const profileCheckbox = component.theForm.get('ProfileTab.selectAllFacilitiesCheckBox');
-      const meCheckbox = component.theForm.get('ManualEntryTab.selectAllFacilitiesCheckBox');
 
       expect(profileCheckbox?.value).toBeTrue();
       expect(profileCheckbox?.disabled).toBeTrue();
+    });
+  });
+
+  // ─── setAndDisableSelectAllFacilitiesManualEntry ─────────────────────────────────────
+
+  describe('setAndDisableSelectAllFacilitiesManualEntry', () => {
+    it('should set and disable ManualEntryTab facility checkbox', () => {
+      component.setAndDisableSelectAllFacilitiesManualEntry();
+
+      const meCheckbox = component.theForm.get('ManualEntryTab.selectAllFacilitiesCheckBox');
+
       expect(meCheckbox?.value).toBeTrue();
       expect(meCheckbox?.disabled).toBeTrue();
     });
@@ -2376,6 +2643,152 @@ fdescribe('IndicatorLandingComponent', () => {
 
       expect(component.profilePayloadLoading()).toBeFalse();
     });
+  });
+
+  // ─── buildProfilePayloadForSchedule - type-specific ServiceParam/SpecialityParam/
+  //     ProviderParam/ProviderGrpParam (schedule-only payload, mirrors legacy
+  //     IndicatorProfiles.vb GetTypeData) ─────────────────────────────────────
+  describe('buildProfilePayloadForSchedule - type params', () => {
+    beforeEach(() => {
+      spyOn(component, 'isProfileFormValid').and.returnValue(true);
+      component['profileTabComponent'] = { selectedProfileOID: 99 } as any;
+    });
+
+    it('should set ServiceParam from selected services when Service type is not select-all', fakeAsync(() => {
+      component['indicatorService'] = {
+        smarTrackCompileIndicatorsGet: () => of({ Indicators: [], TargetValue: false }),
+      } as any;
+      const profileTab = component.theForm.get('ProfileTab');
+      profileTab?.patchValue({ profileType: 'Service', selectAllServicesCheckBox: false });
+      (profileTab?.get('services') as FormArray).at(0).patchValue({ service: { OID: 5, Name: 'Lab', Code: 'LAB' } });
+
+      component['buildProfilePayloadForSchedule']();
+      tick();
+
+      expect(component.scheduleProfilePayload?.ServiceParam).toEqual({
+        AllServices: false,
+        Services: [{ Service: { OID: 5, Name: 'Lab', Code: 'LAB' }, ServiceCode: 'LAB' }],
+      });
+    }));
+
+    it('should set ServiceParam.AllServices true and use server items when select-all services is checked', fakeAsync(() => {
+      component['indicatorService'] = {
+        smarTrackCompileIndicatorsGet: () => of({ Indicators: [], TargetValue: false }),
+        smarTrackCompileAllServicesGet: () =>
+          of({ AllServices: true, Services: [{ Service: { OID: 7, Name: 'Rad' }, ServiceCode: 'RAD' }] }),
+      } as any;
+      const profileTab = component.theForm.get('ProfileTab');
+      profileTab?.patchValue({ profileType: 'Service', selectAllServicesCheckBox: true });
+
+      component['buildProfilePayloadForSchedule']();
+      tick();
+
+      expect(component.scheduleProfilePayload?.ServiceParam).toEqual({
+        AllServices: true,
+        Services: [{ Service: { OID: 7, Name: 'Rad', Code: 'RAD' }, ServiceCode: 'RAD' }],
+      });
+    }));
+
+    it('should set SpecialityParam from selected specialties when Specialty type is not select-all', fakeAsync(() => {
+      component['indicatorService'] = {
+        smarTrackCompileIndicatorsGet: () => of({ Indicators: [], TargetValue: false }),
+      } as any;
+      const profileTab = component.theForm.get('ProfileTab');
+      profileTab?.patchValue({ profileType: 'Specialty', selectAllSpecialitiesCheckBox: false });
+      (profileTab?.get('specialty') as FormArray)
+        .at(0)
+        .patchValue({ specialty: { OID: 3, Name: 'Cardiology', Code: 'CARD' } });
+
+      component['buildProfilePayloadForSchedule']();
+      tick();
+
+      expect(component.scheduleProfilePayload?.SpecialityParam).toEqual({
+        AllSpecialties: false,
+        Specialties: [{ Specialty: { OID: 3, Name: 'Cardiology', Code: 'CARD' }, SpecialtyCode: 'CARD' }],
+      });
+    }));
+
+    it('should set ProviderGrpParam from selected provider groups when Provider Group type is not select-all', fakeAsync(() => {
+      component['indicatorService'] = {
+        smarTrackCompileIndicatorsGet: () => of({ Indicators: [], TargetValue: false }),
+      } as any;
+      const profileTab = component.theForm.get('ProfileTab');
+      profileTab?.patchValue({ profileType: 'Provider Group', selectAllProviderGroupsCheckBox: false });
+      (profileTab?.get('providerGroups') as FormArray)
+        .at(0)
+        .patchValue({ providerGroup: { OID: 9, Name: 'Surgeons', Code: 'SURG' } });
+
+      component['buildProfilePayloadForSchedule']();
+      tick();
+
+      expect(component.scheduleProfilePayload?.ProviderGrpParam).toEqual({
+        AllProviderGroups: false,
+        ProviderGroups: [{ ProviderGroup: { OID: 9, Name: 'Surgeons', Code: 'SURG' }, ProviderGroupCode: 'SURG' }],
+      });
+    }));
+
+    it('should set ProviderParam plus the specialty/service filter rows for a specific-provider selection', fakeAsync(() => {
+      component['indicatorService'] = {
+        smarTrackCompileIndicatorsGet: () => of({ Indicators: [], TargetValue: false }),
+        smarTrackCompileProviderDataGet: () =>
+          of({ Providers: [{ Provider: { OID: 11, Name: 'Dr Smith' }, ProviderCode: 'SMITH' }] }),
+      } as any;
+      const profileTab = component.theForm.get('ProfileTab');
+      profileTab?.patchValue({
+        profileType: 'Provider',
+        includeAllProvidersCheckBox: false,
+        selectAllServicesCheckBox: false,
+        selectAllSpecialitiesCheckBox: false,
+      });
+      (profileTab?.get('provider') as FormArray).at(0).patchValue({ provider: { OID: 11, Name: 'Dr Smith', Code: 'SMITH' } });
+      (profileTab?.get('specialty') as FormArray)
+        .at(0)
+        .patchValue({ specialty: { OID: 3, Name: 'Cardiology', Code: 'CARD' } });
+      (profileTab?.get('services') as FormArray).at(0).patchValue({ service: { OID: 5, Name: 'Lab', Code: 'LAB' } });
+
+      component['buildProfilePayloadForSchedule']();
+      tick();
+
+      const payload = component.scheduleProfilePayload;
+      expect(payload?.ProviderParam).toEqual({
+        AllProviders: false,
+        Providers: [{ Provider: { OID: 11, Name: 'Dr Smith', Code: 'SMITH' }, ProviderCode: 'SMITH' }],
+      });
+      expect(payload?.SpecialityParam).toEqual({
+        AllSpecialties: false,
+        Specialties: [{ Specialty: { OID: 3, Name: 'Cardiology', Code: 'CARD' } }],
+      });
+      expect(payload?.ServiceParam).toEqual({
+        AllServices: false,
+        Services: [{ Service: { OID: 5, Name: 'Lab', Code: 'LAB' } }],
+      });
+    }));
+
+    // Regression test for the fix: "Include all providers" cascades selectAllServices/
+    // SpecialitiesCheckBox to true (see profile-tab.component.ts handleProviderSelection),
+    // so AllServices/AllSpecialties must follow those flags rather than being hardcoded false.
+    it('should propagate AllServices/AllSpecialties true when all providers are included', fakeAsync(() => {
+      component['indicatorService'] = {
+        smarTrackCompileIndicatorsGet: () => of({ Indicators: [], TargetValue: false }),
+        smarTrackCompileAllProvidersGet: () =>
+          of({ Providers: [{ Provider: { OID: 11, Name: 'Dr Smith' }, ProviderCode: 'SMITH' }] }),
+      } as any;
+      const profileTab = component.theForm.get('ProfileTab');
+      profileTab?.patchValue({
+        profileType: 'Provider',
+        includeAllProvidersCheckBox: true,
+        selectAllServicesCheckBox: true,
+        selectAllSpecialitiesCheckBox: true,
+      });
+
+      component['buildProfilePayloadForSchedule']();
+      tick();
+
+      const payload = component.scheduleProfilePayload;
+      expect(payload?.ProviderParam?.AllProviders).toBeTrue();
+      expect(payload?.SpecialityParam?.AllSpecialties).toBeTrue();
+      expect(payload?.ServiceParam?.AllServices).toBeTrue();
+    }));
   });
 
   // ---------------------------

@@ -64,7 +64,7 @@ export class ReportTableComponent implements OnDestroy {
   @Output() pageChange = new EventEmitter<number>();
   @Output() stateChanged = new EventEmitter<TableStateSnapshot>();
   @Output() reportsDeleted = new EventEmitter<string[]>();
-  @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[] }>();
+  @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[]; selectedOids: string[] }>();
 
   private scheduleReportingService = inject(ScheduleReportingService);
   private scheduledReportService = inject(ScheduledReportService);
@@ -131,7 +131,9 @@ export class ReportTableComponent implements OnDestroy {
     const items: Array<{ text: string; icon: string; key: string }> = [
       { text: 'Open', icon: 'si-external-link', key: 'Open' },
     ];
-    if (report.reportType === 'ReporTrack' && report.reportGroupIdentifier !== 'Owner' && report.reportStyle < 2) {
+    // Show export options for all ReporTrack reports with reportStyle < 2 (PDF-viewable tabular data)
+    // reportStyle >= 2 are Word documents/envelopes/labels which cannot be exported to Excel/text
+    if (report.reportType === 'ReporTrack' && report.reportStyle < 2) {
       items.push(
         { text: 'Export to excel', icon: 'si-file-spreadsheet', key: 'ExportExcel' },
         { text: 'Save as text file', icon: 'si-file-text', key: 'ExportText' }
@@ -145,6 +147,7 @@ export class ReportTableComponent implements OnDestroy {
     const key = event?.detail;
     const reportName = report?.userReportName || report?.reportName || 'Report';
     const baseHref = window.location.href.split('#')[0];
+    // Note: "Open" for indicator reports (IndGraph/IndProfile) is handled by cm-report-quick-menu component
     if (key === 'Open') {
       this.openReport(report);
     } else if (key === 'Delete') {
@@ -157,7 +160,6 @@ export class ReportTableComponent implements OnDestroy {
     } else if (key === 'ExportText') {
       this.activeDelimiterReport = report;
     }
-    // Note: Indicator reports (IndGraph/IndProfile) are now handled directly by cm-report-quick-menu component
   }
 
   cancelDelimiter(): void {
@@ -194,8 +196,9 @@ export class ReportTableComponent implements OnDestroy {
   }
 
   openReport(report: ReportItem): void {
-    const reportName = report?.reportName || report?.userReportName || 'Report';
+    const reportName = report?.userReportName || report?.reportName || 'Report';
     const baseHref = window.location.href.split('#')[0];
+    // Note: Indicator reports (IndGraph/IndProfile) are now handled by cm-report-quick-menu component
     const isWordDocument = report.reportType === 'ReporTrack' && report.reportStyle >= 2;
     if (isWordDocument) {
       const url = `${baseHref}#/document-viewer?schedOid=${encodeURIComponent(report.oid)}&name=${encodeURIComponent(
@@ -311,14 +314,59 @@ export class ReportTableComponent implements OnDestroy {
   }
 
   editReport(report: ReportItem): void {
+    const recipients = this.buildRecipientItems(report);
+    if (recipients.length > 1) {
+      this.openRecipientSelectionForEdit(report, recipients);
+    } else {
+      this.proceedWithEdit(report, [recipients[0]?.oid || report.oid]);
+    }
+  }
+
+  private openRecipientSelectionForEdit(
+    report: ReportItem,
+    recipients: Array<{ oid: string; recipientName: string }>
+  ): void {
+    const reportName = report?.userReportName || report?.reportName;
+    const modalRecipients = recipients.map((r) => ({
+      oid: r.oid,
+      recipientName: r.recipientName,
+      selected: false,
+    }));
+
+    const modalOptions = {
+      class: 'recipient-selection-modal',
+      backdrop: true,
+      keyboard: true,
+      initialState: {
+        modalData: {
+          title: `Edit scheduled report for ${reportName}`,
+          description: 'Select the recipient(s) whose report you want to edit.',
+          submitLabel: 'Edit',
+          reportName,
+          reportDate: report.compiledLocalDate ?? report.scheduledStart,
+          recipients: modalRecipients,
+        },
+      },
+    };
+
+    const modalRef = this.modalService.show(RecipientSelectionModalComponent, modalOptions);
+    const sub = modalRef.content?.submitClicked.subscribe((selectedOids: string[]) => {
+      sub?.unsubscribe();
+      if (selectedOids.length > 0) {
+        this.proceedWithEdit(report, selectedOids);
+      }
+    });
+  }
+
+  private proceedWithEdit(report: ReportItem, selectedOids: string[]): void {
     const sidebarReport = this.toSidebarReportDetail(report);
     const reportName = report.userReportName || report.reportName;
     this.scheduledReportService
-      .initiateEditFlow(report.oid, reportName)
+      .initiateEditFlow(selectedOids[0], reportName)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((result) => {
         if (result) {
-          this.editReportClicked.emit({ report: sidebarReport, editMode: result.mode, recurrenceData: result.recurrencePattern, recipientList: result.recipientList });
+          this.editReportClicked.emit({ report: sidebarReport, editMode: result.mode, recurrenceData: result.recurrencePattern, recipientList: result.recipientList, selectedOids });
         }
       });
   }
@@ -378,7 +426,7 @@ export class ReportTableComponent implements OnDestroy {
   ): void {
     if (this.isMaintenanceMode()) {
       this.scheduledReportService
-        .startMaintenanceDelete(report, oidsToDelete)
+        .startMaintenanceDelete(report, oidsToDelete, allRecipients)
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe((successfulOids) => {
           if (successfulOids.length > 0) {
@@ -452,9 +500,8 @@ export class ReportTableComponent implements OnDestroy {
           year: 'numeric',
           hour: '2-digit',
           minute: '2-digit',
-          second: '2-digit',
           hour12: true,
-        })
+        }).replace(',', '')
       : '';
 
     const isDeletingAll = oidsToDelete.length === allRecipients.length;
@@ -489,6 +536,7 @@ export class ReportTableComponent implements OnDestroy {
     allRecipients: Array<{ oid: string; recipientName: string }>,
     oidsToDelete: string[]
   ): void {
+    const reportName = report.userReportName || report.reportName;
     const oidToRecipientMap = new Map<string, string>();
     oidsToDelete.forEach((oid) => {
       const item = allRecipients.find((r) => r.oid === oid);
@@ -540,21 +588,23 @@ export class ReportTableComponent implements OnDestroy {
 
         if (failedRecipients.length === 0 && successfulRecipients.length > 0) {
           if (wasDirectDeletion) {
-            this.toastService.genericToast('Delete Success', 'Report instance deleted successfully', 'success');
-          } else {
-            const instanceText = successfulRecipients.length > 1 ? 'instances' : 'instance';
             this.toastService.genericToast(
               'Delete Success',
-              `Report ${instanceText} deleted successfully ${successfulRecipients.join(', ')}`,
+              `Report "${reportName}" deleted successfully.`,
+              'success'
+            );
+          } else {
+            this.toastService.genericToast(
+              'Delete Success',
+              `Report "${reportName}" deleted successfully for ${successfulRecipients.join(', ')}.`,
               'success'
             );
           }
         } else {
           if (successfulRecipients.length > 0) {
-            const instanceText = successfulRecipients.length > 1 ? 'instances' : 'instance';
             this.toastService.genericToast(
               'Delete Success',
-              `Report ${instanceText} deleted successfully ${successfulRecipients.join(', ')}`,
+              `Report "${reportName}" deleted successfully for ${successfulRecipients.join(', ')}.`,
               'success'
             );
           }

@@ -10,20 +10,22 @@ import {
   computed,
   ChangeDetectionStrategy,
   inject,
+  DestroyRef,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { ISymplRadioGroupOption } from '@symplr-ux/alloy-components';
-import { IndicatorProfileService, MidasFunctions, SmarTrackCompileInput, SmarTrackCompileProfileType } from 'projects/cm-midas-api';
-import { ReportItem } from 'src/cm-model/scheduled-reports';
-import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
-import { ProfileViewContext } from 'src/cm-model/indicatorStorageEntity';
-import { PillParameter } from 'src/cm-core/classes/opencomponent';
+import { IndicatorProfileService, MidasFunctions, SmarTrackCompileInput, SmarTrackCompileProfileType, SmarTrackCompileGetIndProfileResults, SmarTrackCompileGetIndGrpProfResult } from 'projects/cm-midas-api';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
-import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { PillParameter } from 'src/cm-core/classes/opencomponent';
+import { ProfileViewContext } from 'src/cm-model/indicatorStorageEntity';
+import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { of, switchMap } from 'rxjs';
+import { ReportItem } from 'src/cm-model/scheduled-reports';
 
 type DelimiterKey = 'comma' | 'tab' | 'space' | 'other';
 
@@ -37,10 +39,6 @@ export const DELIMITER_OPTIONS: ISymplRadioGroupOption[] = [
   { key: 'other', text: 'Other' },
 ];
 
-/**
- * Common quick menu component for scheduled reports.
- * Handles both standard menu actions and indicator report opening.
- */
 @Component({
   selector: 'cm-report-quick-menu',
   standalone: true,
@@ -53,7 +51,7 @@ export const DELIMITER_OPTIONS: ISymplRadioGroupOption[] = [
 export class ReportQuickMenuComponent implements OnChanges {
   @Input() menuItems: Array<{ text: string; icon: string; key: string }> | undefined;
   @Input() showDelimiter = false;
-  @Input() report: ReportItem | undefined;
+  @Input() report: ReportItem | unknown;
 
   @Output() menuSelected = new EventEmitter<{ detail: string }>();
   @Output() menuOpened = new EventEmitter<Event>();
@@ -63,10 +61,11 @@ export class ReportQuickMenuComponent implements OnChanges {
 
   private scheduledReportService = inject(ScheduledReportService);
   private indicatorProfileService = inject(IndicatorProfileService);
+  private toastService = inject(ToastNotificationService);
+  private destroyRef = inject(DestroyRef);
   private router = inject(Router);
   private openItemsService = inject(OpenitemsService);
   private dashboardService = inject(DashboardService);
-  private toastService = inject(ToastNotificationService);
 
   readonly delimiterOptions = DELIMITER_OPTIONS;
 
@@ -86,79 +85,56 @@ export class ReportQuickMenuComponent implements OnChanges {
     }
   }
 
-  onMenuSelected(event: { detail: string }): void {
-    // Handle indicator report opening directly in this component
-    if (event.detail === 'Open' && this.report) {
-      if (this.report.reportType === 'IndGraph') {
-        this.openIndicatorGraph(this.report);
+  onMenuSelected(event: CustomEvent<string>): void {
+    const key = event?.detail;
+
+    // Handle "Open" action for indicator reports directly
+    if (key === 'Open' && this.isReportWithType()) {
+      const reportData = this.report as { reportType?: string; oid?: string; reportName?: string; userReportName?: string };
+
+      if (reportData.reportType === 'IndGraph') {
+        this.openIndicatorGraphReport(reportData);
         return;
       }
-      if (this.report.reportType === 'IndProfile') {
-        this.openIndicatorProfile(this.report);
+      if (reportData.reportType === 'IndProfile') {
+        this.openIndicatorProfileReport(reportData);
         return;
       }
     }
 
-    // For all other menu actions (including 'Open' for non-indicator reports), emit to parent
-    this.menuSelected.emit(event);
+    // For all other actions, emit to parent
+    this.menuSelected.emit({ detail: key });
   }
 
-  onMenuOpen(event: Event): void {
-    this.menuOpened.emit(event);
-  }
-
-  onMenuClose(event: Event): void {
-    this.menuClosed.emit(event);
-  }
-
-  onDelimiterChange(event: CustomEvent<string>): void {
-    if (!event?.detail) return;
-    this.selectedDelimiter.set(event.detail as DelimiterKey);
-    if (this.selectedDelimiter() !== 'other') this.customDelimiter.set('');
-  }
-
-  onCustomDelimiterInput(event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
-    this.customDelimiter.set(value);
-  }
-
-  cancelDelimiter(): void {
-    this.customDelimiter.set('');
-    this.delimiterCancelled.emit();
-  }
-
-  downloadText(): void {
-    if (!this.isDelimiterValid()) return;
-    const delimiter = this.resolvedDelimiter();
-    this.textDownload.emit(delimiter);
-  }
-
-  private resolvedDelimiter(): string {
-    switch (this.selectedDelimiter()) {
-      case 'comma':
-        return ',';
-      case 'tab':
-        return '\t';
-      case 'space':
-        return ' ';
-      case 'other':
-        return this.customDelimiter();
-      default:
-        return '\t';
-    }
+  private isReportWithType(): boolean {
+    return typeof this.report === 'object' && this.report !== null && 'reportType' in this.report;
   }
 
   /**
-   * Opens an indicator graph report as a pill.
-   * Fetches the compiled GIND input from the scheduled report,
-   * then opens the existing display-graph pill.
+   * Legacy IndicatorGraphForms flow: fetch the compiled GIND input from the scheduled
+   * report, then hand off to the existing display-graph pill. Mirrors
+   * IndicatorLandingComponent.onViewGraph() but skips form validation since the payload
+   * was frozen at schedule time.
    */
-  private openIndicatorGraph(report: ReportItem): void {
-    const reportName = report?.userReportName || report?.reportName || 'Graph';
+  private openIndicatorGraphReport(report: { oid?: string; reportName?: string; userReportName?: string; reportType?: string }): void {
+    if (!report.oid || !report.reportType) return;
+    const reportName = report.userReportName || report.reportName || 'Graph';
     this.scheduledReportService
-      .getSchedIndicatorGraph(report.oid, report.reportName || '', report.reportType || 'IndGraph')
+      .getSchedIndicatorGraph(report.oid, report.reportName || '', report.reportType)
+      .pipe(
+        switchMap(async (blob: Blob | SmarTrackCompileGetIndGrpProfResult): Promise<SmarTrackCompileGetIndGrpProfResult> => {
+          // API returns Blob but is typed as SmarTrackCompileGetIndGrpProfResult
+          // Need to convert Blob to JSON
+          if (blob instanceof Blob) {
+            const text = await blob.text();
+            return JSON.parse(text) as SmarTrackCompileGetIndGrpProfResult;
+          }
+          return blob as SmarTrackCompileGetIndGrpProfResult;
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe({
-        next: (result) => {
+        next: (result: SmarTrackCompileGetIndGrpProfResult) => {
           if (result?.ErrMessage) {
             this.toastService.genericToast('Open Failed', result.ErrMessage, 'error');
             return;
@@ -170,6 +146,8 @@ export class ReportQuickMenuComponent implements OnChanges {
           }
 
           // Close any open graph pills so the new scheduled graph re-initializes with fresh data.
+          // Without this, an existing INDICATOR_GRAPH pill's session-stored payload would clobber
+          // the newly-pushed graphPayload$ during display-graph's assignDataFromStorage restore.
           for (const key of ['INDICATOR_GRAPH', 'INDICATOR_GRAPH_CROSSTAB', 'INDICATOR_GRAPH_PROVIDER']) {
             const pill = this.openItemsService.getItemByProp('componentKey', key);
             if (pill && !pill.isHidden) this.openItemsService.removeItem(pill.id);
@@ -205,14 +183,27 @@ export class ReportQuickMenuComponent implements OnChanges {
   }
 
   /**
-   * Opens an indicator profile report as a pill.
-   * Fetches the compiled profile input and navigates to the profile-details view.
+   * Legacy RINDProfileView flow: fetch the compiled profile input, build the
+   * dropdown items from the returned type-specific param (services / specialties /
+   * providers / provider groups), and open the profile-details pill. Mirrors
+   * IndicatorLandingComponent.viewProfile() but skips form validation.
    */
-  private openIndicatorProfile(report: ReportItem): void {
+  private openIndicatorProfileReport(report: { oid?: string; reportName?: string; userReportName?: string; reportType?: string }): void {
+    if (!report.oid || !report.reportType) {
+      return;
+    }
+
     this.scheduledReportService
-      .getSchedIndicatorProfile(report.oid, report.reportName || '', report.reportType || 'IndProfile')
+      .getSchedIndicatorProfile(report.oid, report.reportName || '', report.reportType)
       .pipe(
-        switchMap((result) => {
+        switchMap(async (blob: Blob | SmarTrackCompileGetIndProfileResults): Promise<SmarTrackCompileGetIndProfileResults> => {
+          if (blob instanceof Blob) {
+            const text = await blob.text();
+            return JSON.parse(text) as SmarTrackCompileGetIndProfileResults;
+          }
+          return blob as SmarTrackCompileGetIndProfileResults;
+        }),
+        switchMap((result: SmarTrackCompileGetIndProfileResults) => {
           if (result?.ErrMessage) {
             this.toastService.genericToast('Open Failed', result.ErrMessage, 'error');
             return of(null);
@@ -231,7 +222,8 @@ export class ReportQuickMenuComponent implements OnChanges {
             );
           }
           return of(payload);
-        })
+        }),
+        takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
         next: (payload) => {
@@ -244,7 +236,7 @@ export class ReportQuickMenuComponent implements OnChanges {
           const { IndicatorDatesRelative, SchedRecurrenceOID, IndicatorReportName, IndicatorReportType, ...compilePayload } = payload;
           const navPayload: SmarTrackCompileInput = { ...compilePayload, CurrentTypeOID: currentTypeOID };
           const profileOID = payload.Profile?.OID || 0;
-          const ts = report.oid.replace(/\|\|/g, '_');
+          const ts = (report.oid || '').replace(/\|\|/g, '_');
 
           const pillParams: PillParameter = {
             Name: 'Profile',
@@ -269,8 +261,11 @@ export class ReportQuickMenuComponent implements OnChanges {
   }
 
   /**
-   * Build the ProfileViewContext consumed by ProfileDetailsComponent.
-   * Chooses dropdown items and label based on the profile type.
+   * Build the ProfileViewContext consumed by ProfileDetailsComponent. Mirrors the
+   * viewContext assembly in IndicatorLandingComponent.viewProfile — chooses dropdown
+   * items and label based on the profile type, and captures provider default
+   * service/specialty when applicable. Returns the CurrentTypeOID separately so the
+   * caller can apply it to a fresh payload without mutating the API response.
    */
   private buildProfileViewContext(payload: SmarTrackCompileInput): {
     viewContext: ProfileViewContext;
@@ -346,5 +341,50 @@ export class ReportQuickMenuComponent implements OnChanges {
       },
       currentTypeOID,
     };
+  }
+
+  onMenuOpen(event: Event): void {
+    this.menuOpened.emit(event);
+  }
+
+  onMenuClose(event: Event): void {
+    this.menuClosed.emit(event);
+  }
+
+  onDelimiterChange(event: CustomEvent<string>): void {
+    if (!event?.detail) return;
+    this.selectedDelimiter.set(event.detail as DelimiterKey);
+    if (this.selectedDelimiter() !== 'other') this.customDelimiter.set('');
+  }
+
+  onCustomDelimiterInput(event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    this.customDelimiter.set(value);
+  }
+
+  cancelDelimiter(): void {
+    this.customDelimiter.set('');
+    this.delimiterCancelled.emit();
+  }
+
+  downloadText(): void {
+    if (!this.isDelimiterValid()) return;
+    const delimiter = this.resolvedDelimiter();
+    this.textDownload.emit(delimiter);
+  }
+
+  private resolvedDelimiter(): string {
+    switch (this.selectedDelimiter()) {
+      case 'comma':
+        return ',';
+      case 'tab':
+        return '\t';
+      case 'space':
+        return ' ';
+      case 'other':
+        return this.customDelimiter();
+      default:
+        return '\t';
+    }
   }
 }

@@ -42,8 +42,8 @@ export interface ScheduleReportState {
   recipients?: Array<{ id: number; name: string; sendEmail: boolean; hasEmail: boolean }>;
   recipientsInitialized?: boolean;
   setupRecurrence?: boolean;
-  relativeToSelectedDate?: boolean;
-  monthlyRelative?: boolean;
+  relativeToSelectedDateMap?: Record<string, boolean>;
+  monthlyRelativeMap?: Record<string, boolean>;
   recurrenceTab?: 'daily' | 'weekly' | 'monthly' | 'yearly';
   daily?: { type: 'every' | 'weekday' | 'weekend'; every: number };
   weekly?: { every: number; days: string[] };
@@ -69,9 +69,14 @@ export interface IndicatorStorageEntity extends PillEntity {
     mbSingleFacility: boolean;
     mbHasSecurityForAllFacilities: boolean;
   };
+  restrictionDataManualEntry?: {
+    mbSingleFacility: boolean;
+    mbHasSecurityForAllFacilities: boolean;
+  };
   spHasValue?: boolean;
   siteParametersLoaded?: boolean;
   facilityRestrictionsLoaded?: boolean;
+  facilityRestrictionsLoadedManualEntry?: boolean;
   disableLookupMap?: TabBooleanMap;
   facilityCheckStatus?: {
     value: boolean;

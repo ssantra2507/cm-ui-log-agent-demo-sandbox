@@ -12,6 +12,7 @@ export interface EditScheduleData {
   editMode: RecurrenceScopeMode;
   recurrenceData: RecurrencePatternDefn | null;
   recipientList: RecipientDetail[];
+  selectedOids: string[];
 }
 
 @Component({
@@ -26,4 +27,5 @@ export interface EditScheduleData {
 export class EditScheduleSidebarComponent {
   readonly data = input<EditScheduleData | null>(null);
   readonly closed = output<void>();
+  readonly saved = output<void>();
 }

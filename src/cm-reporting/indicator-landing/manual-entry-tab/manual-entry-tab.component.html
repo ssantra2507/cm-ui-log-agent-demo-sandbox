@@ -14,9 +14,9 @@
             container="body"
             fieldLabelText="Indicator"
             formControlName="indicator"
-            filter="IndicatorProfileDefnRuleType"
+            filter="IndicatorCountSumDaysManual"
+            filterParameter="IndicatorCountSumDaysManual"
             [functionCode]="functionCode"
-            filterParameter="IndicatorProfileDefnRuleType"
             (changed)="onIndicatorChange()"
             (cleared)="onIndicatorChange()"
             maxToReturn="1000000"
@@ -52,11 +52,14 @@
     </div>
 
     <!-- Row 2: Facility (with All Facilities checkbox) + Enter Values button -->
+    <!-- Hidden for Employee Health/Workers Comp indicators -->
     <div class="row g-3 pt-2">
       <div class="col-lg-6 col-md-6 col-sm-12">
         <div class="form-icon-wrapper">
           <div class="d-flex align-items-center justify-content-between mb-1">
+            @if (showFacilityControls) {
             <label class="pb-1" [class.required]="!theForm.get('selectAllFacilitiesCheckBox')?.value">Facility</label>
+            } @if (showAllFacilitiesCheckbox) {
             <div class="form-check d-flex align-items-center gap-1">
               <input
                 id="manualEntrySelectAllFacilities"
@@ -69,7 +72,9 @@
                 All facilities
               </label>
             </div>
+            }
           </div>
+          @if (showFacilityControls) {
           <cm-dictionary
             dictionary="Facility"
             container="body"
@@ -77,9 +82,8 @@
             formControlName="facility"
             [dictUserOID]="userOID"
             [dictLookupID]="lookupID"
-            [filterParameter]="filterParameter"
             [filter]="_filter"
-            [functionCode]="_functionCode"
+            [functionCode]="functionCode"
             (changed)="onFacilityChange($event)"
             (cleared)="onFacilityChange($event)"
             [cmclass]="
@@ -95,6 +99,7 @@
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
             }
           </div>
+          }
         </div>
       </div>
 

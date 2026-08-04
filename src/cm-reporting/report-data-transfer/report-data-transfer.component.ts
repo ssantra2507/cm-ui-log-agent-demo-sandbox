@@ -32,6 +32,11 @@ interface ReportDataTransferState extends DatavisionNavigatorState {
   selectedNode?: DatavisionNode;
   isMacroMode?: boolean;
   isIndicatorReadonly?: boolean;
+  startMonth?: string;
+  endMonth?: string;
+  indicator?: { OID: number; Name: string };
+  allFacilitiesCheckBox?: boolean;
+  facilities?: Array<{ facility: number[]; facilityName: string }>;
 }
 
 @Component({
@@ -64,17 +69,7 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   /** When true, this component is embedded as a tab (Indicator Landing) and must not manage its own footer pill. */
   @Input() embedded = false;
   /** DataVision node used to pre-fill/lock the indicator when embedded (host persists this across pill switches). */
-  private _selectedNode?: DatavisionNode;
-  @Input() set selectedNode(node: DatavisionNode | undefined) {
-    this._selectedNode = node;
-    // Immediately refill indicator when the input changes (reactive to parent updates)
-    if (this.embedded && node) {
-      this.prefillIndicator(node);
-    }
-  }
-  get selectedNode(): DatavisionNode | undefined {
-    return this._selectedNode;
-  }
+  @Input() selectedNode?: DatavisionNode;
 
   functionCode: string = 'QIND';
   pageTitle = signal<string>('Report Data Transfer');
@@ -97,11 +92,14 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     facilities: []
   };
 
+
   userOID = 0;
   sessionID = 0;
   userName = '';
-  /** Midas login code, used to prefix the exported Excel filename to match legacy (e.g. "sxgfamie.TRANS124588"). */
-  userCode = '';
+
+  // For embedded mode: session storage key (since embedded doesn't use pill system)
+  private readonly EMBEDDED_STORAGE_KEY = 'ReportDataTransferEmbedded';
+  private isClosing = false;
 
   constructor(
     openItemsService: OpenitemsService,
@@ -125,19 +123,57 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     this.userOID = user?.OID || 0;
     this.sessionID = this.authService.getSessionId() || 0;
     this.userName = user?.Name || '';
-    this.userCode = user?.Code || '';
 
     this.initializeForm();
     this.loadSingleFacilitySiteParameter();
 
     if (this.embedded) {
       // Embedded as the Report Data Transfer tab in Indicator Landing.
-      // That page owns the footer pill/state; this instance is always plain "Report Data Transfer" mode.
       this.isMacroMode.set(false);
       this.pageTitle.set('Report Data Transfer');
-      // Pre-fill (and lock) the indicator. Prefer the host-provided node (survives pill switches),
-      // fall back to router state on the very first navigation. Now that form is initialized, we can safely prefill.
-      this.prefillIndicator(this.selectedNode ?? (history.state?.selectedNode as DatavisionNode));
+
+      // Check if parent signalled a fresh DataVision redirect (not a tab switch)
+      const isFreshRedirect = sessionStorage.getItem('ReportDataTransferFreshRedirect') === '1';
+      if (isFreshRedirect) {
+        // Consume the flag immediately so it doesn't affect future tab switches
+        sessionStorage.removeItem('ReportDataTransferFreshRedirect');
+        // Clear any previously saved embedded state
+        sessionStorage.removeItem(this.EMBEDDED_STORAGE_KEY);
+
+        if (this.selectedNode?.Indicator?.OID) {
+          // DataVision redirect with indicator — show blank form with locked indicator
+          this.reportForm.reset({ indicator: { OID: 0, Name: '' }, allFacilitiesCheckBox: false });
+          this.facilitiesArray.clear();
+          this.multiSelectData.facilities = [];
+          this.prefillIndicator(this.selectedNode);
+          this.isIndicatorReadonly.set(true);
+        } else {
+          // Direct open or no indicator — show blank form with editable indicator
+          this.reportForm.reset({ indicator: { OID: 0, Name: '' }, allFacilitiesCheckBox: false });
+          this.facilitiesArray.clear();
+          this.multiSelectData.facilities = [];
+          this.isIndicatorReadonly.set(false);
+        }
+        return;
+      }
+
+      // Check if this is a direct open (no pill close flag, first time opening)
+      const isDirectOpen = sessionStorage.getItem('ReportDataTransferDirectOpen') !== '0';
+      if (isDirectOpen) {
+        // Mark that we've done first load so next time is a tab switch
+        sessionStorage.setItem('ReportDataTransferDirectOpen', '0');
+        // Clear any previously saved embedded state for fresh start
+        sessionStorage.removeItem(this.EMBEDDED_STORAGE_KEY);
+        // Show blank form with editable indicator
+        this.reportForm.reset({ indicator: { OID: 0, Name: '' }, allFacilitiesCheckBox: false });
+        this.facilitiesArray.clear();
+        this.multiSelectData.facilities = [];
+        this.isIndicatorReadonly.set(false);
+        return;
+      }
+
+      // Tab switch — restore from storage
+      this.restoreEmbeddedState();
       return;
     }
 
@@ -156,7 +192,12 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     this.subscribeToPillClose();
 
     if (hasRouterState) {
+      // Fresh navigation from DataVision — reset form and only prefill indicator
+      this.reportForm.reset({ indicator: { OID: 0, Name: '' }, allFacilitiesCheckBox: false });
+      this.facilitiesArray.clear();
+      this.multiSelectData.facilities = [];
       this.prefillIndicator(selectedNode);
+      this.isIndicatorReadonly.set(true);
       return;
     }
 
@@ -168,6 +209,30 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     }
     if (stored?.formData) {
       this.reportForm.patchValue(stored.formData);
+    }
+    // Explicitly restore individual form fields to ensure they persist across pill switches
+    if (stored?.startMonth) {
+      this.reportForm.get('startMonth')?.setValue(stored.startMonth, { emitEvent: false });
+    }
+    if (stored?.endMonth) {
+      this.reportForm.get('endMonth')?.setValue(stored.endMonth, { emitEvent: false });
+    }
+    if (stored?.indicator) {
+      this.reportForm.get('indicator')?.setValue(stored.indicator, { emitEvent: false });
+    }
+    if (stored?.allFacilitiesCheckBox !== undefined) {
+      this.reportForm.get('allFacilitiesCheckBox')?.setValue(stored.allFacilitiesCheckBox, { emitEvent: false });
+    }
+    if (stored?.facilities && Array.isArray(stored.facilities)) {
+      const facilitiesArray = this.reportForm.get('facilities') as FormArray;
+      if (facilitiesArray) {
+        facilitiesArray.clear();
+        stored.facilities.forEach(facility => {
+          facilitiesArray.push(this.fb.group(facility));
+        });
+        // Sync multiSelectData with restored facilities so cm-dictionarymultr displays them
+        this.multiSelectData.facilities = stored.facilities;
+      }
     }
     // Keep the indicator locked when it was pre-filled from a DataVision node
     if (stored?.isIndicatorReadonly) {
@@ -209,7 +274,7 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     // Report Tool Pack is launched from DataVision, so its pill reads "DataVision / Report Toolpack"
     // (matching the DataVision Navigator pill). Report Data Transfer keeps its single-title pill.
     const pillName = isMacro ? 'DataVision' : 'Report Data Transfer';
-    const pillDescription = isMacro ? 'Report Toolpack' : 'Report Data Transfer';
+    const pillDescription = isMacro ? 'Report Tool Pack' : 'Report Data Transfer';
     this.getOrInitializePill({
       Name: pillName,
       Description: pillDescription,
@@ -443,9 +508,10 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   }
 
   /**
-   * Builds the legacy export base name (no extension): "{login}.{server filename without .FIL}".
-   * Legacy names both the workbook and the worksheet tab this way, e.g. "sxgfamie.TRANS124588".
-   * The login prefix is omitted if the server filename already starts with it or no login is known.
+   * Builds the legacy export base name (no extension): "{prefix}.{server filename without .FIL}".
+   * Legacy names both the workbook and the worksheet tab this way, e.g. "sxgfamie.TRANS124588",
+   * where the part before the dot is always a random 8-character alphanumeric string - it has no
+   * relation to the logged-in user, so a fresh one is generated for every export.
    */
   private buildLegacyFileBaseName(dataFileName: string): string {
     const rawName = dataFileName || `Report_${this.sessionID || ''}`;
@@ -453,11 +519,20 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
       ? rawName.substring(0, rawName.length - 4)
       : rawName;
 
-    const login = (this.userCode || '').trim();
-    if (!login || withoutExt.toLowerCase().startsWith(`${login.toLowerCase()}.`)) {
-      return withoutExt;
+    return `${this.generateRandomAlphanumericPrefix()}.${withoutExt}`;
+  }
+
+  /**
+   * Generates a random 8-character prefix mixing lowercase letters and digits, with digits
+   * allowed at any position (not just a fixed suffix) - e.g. "a1b2cd3e", "sxg9am1e".
+   */
+  private generateRandomAlphanumericPrefix(): string {
+    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    let result = '';
+    for (let i = 0; i < 8; i++) {
+      result += chars.charAt(Math.floor(Math.random() * chars.length));
     }
-    return `${login}.${withoutExt}`;
+    return result;
   }
 
   private handleError(error: Error): Observable<never> {
@@ -598,20 +673,34 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     this.helpService.loadHelpDocument('Report_Tool_Pack');
   }
 
-  onCancel(): void {
-    if (this.embedded) {
-      // Just clear the form; Indicator Landing owns navigation/pill for this tab.
-      this.submittedForm.set(false);
-      this.reportForm.reset({ indicator: { OID: 0, Name: '' }, allFacilitiesCheckBox: false });
-      this.facilitiesArray.clear();
-      return;
-    }
-    this.navRouter.navigate(['/reporting/datavision-navigator', this.functionCode]);
+  /** Clears all form fields in place (both the embedded Report Data Transfer tab and the
+   * standalone Report Toolpack page use this - neither navigates away on Clear). */
+  onClear(): void {
+    this.submittedForm.set(false);
+
+    // Preserve indicator if it's readonly (pre-filled from DataVision); otherwise clear it
+    const indicatorValue = this.isIndicatorReadonly()
+      ? this.reportForm.get('indicator')?.value
+      : { OID: 0, Name: '' };
+
+    this.reportForm.reset({ indicator: indicatorValue, allFacilitiesCheckBox: false });
+    this.facilitiesArray.clear();
+    // Reassign to a new array reference so cm-dictionarymultr's [parentArray] input change
+    // fires ngOnChanges -> buildControl(), which re-adds the mandatory empty row. Without
+    // this, the FormArray stays at 0 controls and the whole Facility field disappears.
+    this.multiSelectData.facilities = [];
   }
 
   private subscribeToPillClose(): void {
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
+        // Set flag to prevent saving to storage during destroy
+        this.isClosing = true;
+        // Clear embedded storage and flags for Report Data Transfer
+        if (this.embedded) {
+          sessionStorage.removeItem(this.EMBEDDED_STORAGE_KEY);
+          sessionStorage.removeItem('ReportDataTransferDirectOpen');
+        }
         this.purgeSelf();
         this.navRouter.navigate([this.getReturnRoute()]);
       }
@@ -619,16 +708,94 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   }
 
   protected getDataToStore(): ReportDataTransferState {
+    const formValue = this.reportForm.value;
     return {
-      formData: this.reportForm.value,
+      formData: formValue,
       isMacroMode: this.isMacroMode(),
-      isIndicatorReadonly: this.isIndicatorReadonly()
+      isIndicatorReadonly: this.isIndicatorReadonly(),
+      // Explicitly capture each form field for persistence across pill switches
+      startMonth: formValue.startMonth,
+      endMonth: formValue.endMonth,
+      indicator: formValue.indicator,
+      allFacilitiesCheckBox: formValue.allFacilitiesCheckBox,
+      facilities: formValue.facilities
     };
   }
 
+  /** Restores embedded form state from session storage (used for tab switches). */
+  private restoreEmbeddedState(): void {
+    try {
+      const stored = sessionStorage.getItem(this.EMBEDDED_STORAGE_KEY);
+      if (!stored) {
+        return;
+      }
+      const state: ReportDataTransferState = JSON.parse(stored);
+      if (state?.formData) {
+        this.reportForm.patchValue(state.formData, { emitEvent: false });
+      }
+      // Explicitly restore individual form fields
+      if (state?.startMonth) {
+        this.reportForm.get('startMonth')?.setValue(state.startMonth, { emitEvent: false });
+      }
+      if (state?.endMonth) {
+        this.reportForm.get('endMonth')?.setValue(state.endMonth, { emitEvent: false });
+      }
+      if (state?.indicator) {
+        this.reportForm.get('indicator')?.setValue(state.indicator, { emitEvent: false });
+      }
+      if (state?.allFacilitiesCheckBox !== undefined) {
+        this.reportForm.get('allFacilitiesCheckBox')?.setValue(state.allFacilitiesCheckBox, { emitEvent: false });
+      }
+      if (state?.facilities && Array.isArray(state.facilities)) {
+        const facilitiesArray = this.reportForm.get('facilities') as FormArray;
+        if (facilitiesArray) {
+          facilitiesArray.clear();
+          state.facilities.forEach(facility => {
+            facilitiesArray.push(this.fb.group(facility));
+          });
+          this.multiSelectData.facilities = state.facilities;
+        }
+      }
+      if (state?.isIndicatorReadonly) {
+        this.isIndicatorReadonly.set(true);
+      }
+    } catch (error) {
+      console.error('Error restoring embedded state:', error);
+    }
+  }
+
+  /** Saves embedded form state to session storage (used for tab switches). */
+  private saveEmbeddedState(): void {
+    if (!this.embedded || !this.reportForm) {
+      return;
+    }
+    const formValue = this.reportForm.value;
+    const state: ReportDataTransferState = {
+      startMonth: formValue.startMonth,
+      endMonth: formValue.endMonth,
+      indicator: formValue.indicator,
+      allFacilitiesCheckBox: formValue.allFacilitiesCheckBox,
+      facilities: formValue.facilities,
+      isIndicatorReadonly: this.isIndicatorReadonly(),
+      formData: formValue
+    };
+    sessionStorage.setItem(this.EMBEDDED_STORAGE_KEY, JSON.stringify(state));
+  }
+
   override ngOnDestroy(): void {
-    if (!this.embedded) {
-      this.saveDataToSessionStorage();
+    // Don't save state if pill is closing (parent signals via storage flag)
+    const pillClosing = sessionStorage.getItem('ReportDataTransferPillClosing') === '1';
+    if (!this.isClosing && !pillClosing) {
+      // Save embedded state when switching tabs, or use pill system for standalone
+      if (this.embedded) {
+        this.saveEmbeddedState();
+      } else {
+        this.saveDataToSessionStorage();
+      }
+    }
+    // Clear the closing flag when done
+    if (pillClosing) {
+      sessionStorage.removeItem('ReportDataTransferPillClosing');
     }
     super.ngOnDestroy();
   }

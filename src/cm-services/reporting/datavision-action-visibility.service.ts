@@ -28,19 +28,19 @@ export class DatavisionActionVisibilityService {
       return [];
     } else if (level === 'CLINICALTOPIC' || level === 'CLINICAL TOPIC' || level === 'C') {
       // Zynx Database when Anchor (Indicator.Code) is non-empty
-      if (node.Indicator?.Code) {
+      if (node.Anchor && node.Anchor.trim() !== '') {
         actions.push(DATAVISION_ACTION_BUTTONS['zynx-database']);
       }
     } else if (level === 'EXTENDEDTOPIC' || level === 'EXTENDED TOPIC' || level === 'E') {
       actions.push(DATAVISION_ACTION_BUTTONS['indicator-profile']);
     } else if (level === 'PROFILE' || level === 'P') {
-      // Indicator Profile + Detail Profile (when DocumentCode != "MDC")
-      if (node.DocumentCode !== 'MDC') {
+      // Indicator Profile + Detail Profile (when Anchor != "MDC")
+      if (node?.Anchor !== 'MDC') {
         actions.push(DATAVISION_ACTION_BUTTONS['indicator-profile']);
         actions.push(DATAVISION_ACTION_BUTTONS['detail-profile']);
       }
-      // Comparative Reports (when DocumentCode starts with "ICD" or "MDC" AND has DVR access)
-      if (hasDVRAccess && (node.DocumentCode?.startsWith('ICD') || node.DocumentCode?.startsWith('MDC'))) {
+      // Comparative Reports (when Anchor starts with "ICD" or "MDC" AND has DVR access)
+      if (hasDVRAccess && (node.Anchor?.startsWith('ICD') || node.Anchor?.startsWith('MDC'))) {
         actions.push(DATAVISION_ACTION_BUTTONS['comparative-reports']);
       }
       // Radar Graph (when Indicator.Code starts with "CME" AND has DVR access)
@@ -55,10 +55,7 @@ export class DatavisionActionVisibilityService {
       if (hasDVRAccess) {
         actions.push(DATAVISION_ACTION_BUTTONS['comparative-reports']);
       }
-      // Radar Graph (when Indicator.Code starts with "CME" AND has DVR access)
-      if (hasDVRAccess && this.isCMEIndicator(node)) {
-        actions.push(DATAVISION_ACTION_BUTTONS['radar-graph']);
-      }
+
       actions.push(DATAVISION_ACTION_BUTTONS['measure-definition']);
     } else if (level === 'INDICATOR' || level === 'I') {
       actions.push(DATAVISION_ACTION_BUTTONS['indicator-graph']);

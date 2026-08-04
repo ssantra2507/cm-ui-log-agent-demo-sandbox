@@ -147,7 +147,7 @@
                 type="checkbox"
                 class="form-check-input"
                 formControlName="selectAllFacilitiesCheckBox"
-                (input)="onSelectAllChange($event)"
+                (change)="onSelectAllChange($event)"
               />
               <label class="form-check-label facility-label" for="selectAllFacilities"> Select all facilities </label>
             </div>
@@ -162,7 +162,6 @@
               [disabled]="disableFacilityLookup"
               fieldLabelText="Facility"
               [applyInvalidClass]="
-                !graphForm?.get('selectAllFacilitiesCheckBox')?.value &&
                 (graphForm?.get('facilities')?.hasError('duplicates') ||
                   (graphForm?.get('facilities')?.invalid && submittedIGForm))
               "
@@ -177,9 +176,8 @@
             </cm-dictionarymultr>
           </div>
         </div>
-        @if(!graphForm?.get('selectAllFacilitiesCheckBox')?.value &&
-        (graphForm?.get('facilities')?.hasError('duplicates') || (graphForm?.get('facilities')?.invalid &&
-        submittedIGForm))){
+        @if(graphForm?.get('facilities')?.hasError('duplicates') || (graphForm?.get('facilities')?.invalid &&
+        submittedIGForm)){
         <div class="text-invalid pt-2 ps-0 prompt-required-error">
           {{ validationError(graphForm.get('facilities')) }}
         </div>

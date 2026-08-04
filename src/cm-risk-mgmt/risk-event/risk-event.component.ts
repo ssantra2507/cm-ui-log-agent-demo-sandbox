@@ -1099,6 +1099,8 @@ export class RiskEventComponent
         (response) => {
           if (response) {
             this.respRequiredAfterSent = response;
+            this.riskEventForm.get('OID')?.setValue(response, { emitEvent: false });
+            this.riskEvent.OID = response;
             // auditLog
             this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.riskEvent);
             this.AccessLogSaved = true;
