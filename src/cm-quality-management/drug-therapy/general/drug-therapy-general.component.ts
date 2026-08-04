@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+} from '@angular/core';
 import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictFilter } from 'projects/cm-midas-api';
@@ -6,6 +14,7 @@ import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { hasValue, Utilities } from 'src/cm-core/classes/utilities';
 import { DrugTherapy } from 'projects/cm-midas-api';
+import { AuthenticationService } from 'src/cm-services/public-api';
 
 @Component({
   standalone: false,
@@ -25,6 +34,8 @@ export class DrugTherapyGeneralComponent extends MidasTabComponent<DrugTherapy> 
   @Input() patientOID: number;
   /** emits when the Drug selection changes so the parent can refresh the SNOMED filter parameter. */
   @Output() drugChanged = new EventEmitter<void>();
+  /** lookupID for dictionary lookups (sessionUID.encounterOID) */
+  public lookupID: string;
 
   /** dictionary enum reference for the template */
   public DictionaryEnum = DictionaryEnum;
@@ -36,13 +47,14 @@ export class DrugTherapyGeneralComponent extends MidasTabComponent<DrugTherapy> 
   public validationErrors = Utilities.validationError;
 
   /** constructor */
-  constructor(protected modalService: BsModalService) {
+  constructor(protected modalService: BsModalService, private authenticationService: AuthenticationService) {
     super(modalService);
   }
 
   /** initialize */
   ngOnInit(): void {
-    // no local initialization required; the form is owned by the parent.
+    // Compute lookupID as sessionUID.encounterOID
+    this.lookupID = this.authenticationService.getSessionId().toString();
   }
 
   /** AdverseReactions form array accessor */

@@ -324,7 +324,8 @@ export class DrugTherapyComponent
         this.episodeOID = storedData.episodeOID ? storedData.episodeOID : parameters.EpisodeOID;
         this.drugTherapy = storedData.theData;
         this.theData = this.drugTherapy;
-        this.submittedInvalid = storedData.submittedInvalid;
+        // Always start with validation hidden, only show on save click
+        this.submittedInvalid = false;
         this.AccessLogID = storedData.accessLogID;
         this.extScreenData = storedData.extScreenData;
         this.secureComments = storedData.secureComments;
@@ -412,6 +413,8 @@ export class DrugTherapyComponent
           if (this.drugTherapy?.Comments) {
             this.hasOldComments = true;
           }
+          // Ensure validation is not shown on initial load
+          this.submittedInvalid = false;
           this.assignFields(false);
         },
         (err) => this.handleCriticalError('load', err)
@@ -491,10 +494,8 @@ export class DrugTherapyComponent
     if (!fromStorage && this.drugTherapy?.OID !== 0) {
       // Existing record opened → Access log.
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.drugTherapy);
-      if (this.hasMandatory || this.hasMandatoryUserFields) {
-        this.rulesService.setValidationDisplayStatus(true);
-        this.rulesService.setclikedsaveformStatus(true);
-      }
+      // Note: Validation display is controlled by save click, not on load
+      // Removed auto-enabling of validation for mandatory fields on load
     }
     this.spinner?.hide();
   }
