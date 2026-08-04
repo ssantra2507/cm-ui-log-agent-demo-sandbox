@@ -7,6 +7,7 @@ import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-repo
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
+import { IndicatorProfileService } from 'projects/cm-midas-api';
 
 describe('ReportQuickMenuComponent', () => {
   let component: ReportQuickMenuComponent;
@@ -15,6 +16,10 @@ describe('ReportQuickMenuComponent', () => {
   const mockScheduledReportService = {
     getSchedIndicatorProfile: jasmine.createSpy('getSchedIndicatorProfile').and.returnValue(of({})),
     getSchedIndicatorGraph: jasmine.createSpy('getSchedIndicatorGraph').and.returnValue(of({})),
+  };
+
+  const mockIndicatorProfileService = {
+    smarTrackCompileProfileXTabsGet: jasmine.createSpy('smarTrackCompileProfileXTabsGet').and.returnValue(of({ CrossTabs: [] })),
   };
 
   const mockToastService = {
@@ -41,6 +46,7 @@ describe('ReportQuickMenuComponent', () => {
       imports: [ReportQuickMenuComponent],
       providers: [
         { provide: ScheduledReportService, useValue: mockScheduledReportService },
+        { provide: IndicatorProfileService, useValue: mockIndicatorProfileService },
         { provide: ToastNotificationService, useValue: mockToastService },
         { provide: Router, useValue: mockRouter },
         { provide: OpenitemsService, useValue: mockOpenItemsService },
