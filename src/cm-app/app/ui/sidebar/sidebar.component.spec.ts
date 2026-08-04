@@ -43,6 +43,7 @@ describe('SidebarComponent', () => {
     getUser: jasmine.createSpy('getUser').and.returnValue(mockMidasUser),
     isAppModeCM: jasmine.createSpy('isAppModeCM').and.returnValue(true),
     isFunctionSupported: jasmine.createSpy('isFunctionSupported').and.returnValue(true),
+    setSideBarState: jasmine.createSpy('setSideBarState'),
   };
 
   const reminderNoteServiceMock = {
@@ -101,6 +102,8 @@ describe('SidebarComponent', () => {
   const assignmentRulesSidebarStatusSubject = new BehaviorSubject<boolean>(false);
   const assignmentRuleFlushSubject = new Subject<void>();
   const sysRuleFunctionsSidebarStatusSubject = new BehaviorSubject<boolean>(false);
+  const rescheduleDetailsSidebarStatusSubject = new BehaviorSubject<boolean>(false);
+  const rescheduleReviewSidebarStatusSubject = new BehaviorSubject<boolean>(false);
 
   const sidebarCommentsServiceMock = {
     getCommentSidebarStatus: jasmine.createSpy('getCommentSidebarStatus').and.returnValue(commentSidebarStatusSubject.asObservable()),
@@ -124,6 +127,16 @@ describe('SidebarComponent', () => {
     setSysRuleFunctionsSidebarStatus: jasmine.createSpy('setSysRuleFunctionsSidebarStatus'),
     getSysRuleFunctionsDetails: jasmine.createSpy('getSysRuleFunctionsDetails').and.returnValue(EMPTY),
     setSysRuleFunctionsDetails: jasmine.createSpy('setSysRuleFunctionsDetails'),
+    getRescheduleDetailsSidebarStatus: jasmine.createSpy('getRescheduleDetailsSidebarStatus').and.returnValue(rescheduleDetailsSidebarStatusSubject.asObservable()),
+    setRescheduleDetailsSidebarStatus: jasmine.createSpy('setRescheduleDetailsSidebarStatus'),
+    getRescheduleDetails: jasmine.createSpy('getRescheduleDetails').and.returnValue(EMPTY),
+    requestRescheduleDetailUpdate: jasmine.createSpy('requestRescheduleDetailUpdate'),
+    getRescheduleReviewSidebarStatus: jasmine.createSpy('getRescheduleReviewSidebarStatus').and.returnValue(rescheduleReviewSidebarStatusSubject.asObservable()),
+    setRescheduleReviewSidebarStatus: jasmine.createSpy('setRescheduleReviewSidebarStatus'),
+    getRescheduleReviewDetails: jasmine.createSpy('getRescheduleReviewDetails').and.returnValue(EMPTY),
+    requestReassignmentProcessingReassign: jasmine.createSpy('requestReassignmentProcessingReassign'),
+    requestAssignmentRuleAddFromLookup: jasmine.createSpy('requestAssignmentRuleAddFromLookup'),
+    requestAssignmentRuleDeleteSilent: jasmine.createSpy('requestAssignmentRuleDeleteSilent'),
     doclistComments: doclistCommentsSubject,
     adjustCommentSectionHeight: jasmine.createSpy('adjustCommentSectionHeight').and.returnValue({
       hostElem: null, elemHeight: 100, elemWidth: 200,
@@ -132,6 +145,7 @@ describe('SidebarComponent', () => {
 
   const customValidatorsMock = {
     noInvalidCacheCharacters: jasmine.createSpy('noInvalidCacheCharacters').and.returnValue(() => null),
+    noPastDateValidator: jasmine.createSpy('noPastDateValidator').and.returnValue(() => null),
   };
 
   let rendererSpies: {
@@ -163,6 +177,8 @@ describe('SidebarComponent', () => {
 
   const hcmServiceMock = {
     hCMAssignMethByRulesGetRuleInfo: jasmine.createSpy('hCMAssignMethByRulesGetRuleInfo').and.returnValue(EMPTY),
+    hCMReschReviewSet: jasmine.createSpy('hCMReschReviewSet').and.returnValue(of({})),
+    reportListGet: jasmine.createSpy('reportListGet').and.returnValue(of({ Reports: [] })),
   };
 
   const toastrServiceMock = {
@@ -231,7 +247,7 @@ describe('SidebarComponent', () => {
         { provide: HomeService, useValue: homeServiceMock },
         { provide: DashboardService, useValue: dashboardServiceMock },
         { provide: HCMService, useValue: hcmServiceMock },
-        { provide: ReporTrackService, useValue: { getUserProccessingReports: jasmine.createSpy('getUserProccessingReports').and.returnValue(EMPTY) } },
+        { provide: ReporTrackService, useValue: { getUserProccessingReports: jasmine.createSpy('getUserProccessingReports').and.returnValue(of({ Reports: [] })) } },
         { provide: ToastrService, useValue: toastrServiceMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],
