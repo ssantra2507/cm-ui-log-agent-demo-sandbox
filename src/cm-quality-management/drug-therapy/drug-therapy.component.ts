@@ -861,7 +861,7 @@ export class DrugTherapyComponent
             );
 
             const episodeModalRef = this.modalService.show(EpisodeselectComponent, modalOptions);
-            const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+            const finishedSubscriber = episodeModalRef.onHidden.subscribe(() => {
               finishedSubscriber.unsubscribe();
               const formResult = episodeModalRef?.content?.formResult;
 
