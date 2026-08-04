@@ -24,7 +24,7 @@ import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { ProfileViewContext } from 'src/cm-model/indicatorStorageEntity';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
-import { of, switchMap } from 'rxjs';
+import { map, of, switchMap } from 'rxjs';
 import { ReportItem } from 'src/cm-model/scheduled-reports';
 
 type DelimiterKey = 'comma' | 'tab' | 'space' | 'other';
@@ -218,7 +218,7 @@ export class ReportQuickMenuComponent implements OnChanges {
           // Re-fetch them from the profile definition to ensure crosstab children display.
           if (!payload.CrossTabs?.CrossTabs?.length && profileOID) {
             return this.indicatorProfileService.smarTrackCompileProfileXTabsGet(profileOID).pipe(
-              switchMap((crossTabs) => of({ ...payload, CrossTabs: crossTabs }))
+              map((crossTabs) => ({ ...payload, CrossTabs: crossTabs }))
             );
           }
           return of(payload);
