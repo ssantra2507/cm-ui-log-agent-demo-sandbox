@@ -712,16 +712,23 @@
                 ></sympl-toggle>
               </span>
 
-              <span class="rule-card__menu-wrap">
+              <span class="rule-card__menu-wrap" style="position: relative;">
                 @if ((ruleCtrl.get('AssignOID')?.value ?? 0) !== 0) {
                   <button
                     type="button"
                     class="rule-card__remove"
                     aria-label="Rule info"
-                    (click)="showRuleInfo(i); $event.stopPropagation()"
+                    [id]="'rule-info-anchor-' + i"
+                    (click)="showRuleInfo(i, $event)"
                   >
-                    <sympl-icon name="si-file-search" size="sm"></sympl-icon>
+                    <sympl-icon name="si-info" size="sm"></sympl-icon>
                   </button>
+                  @if (isRuleInfoVisible(i)) {
+                    <div class="rule-info-tooltip">
+                      <div class="rule-info-header">RULE FIELDS</div>
+                      <div class="rule-info-content" [innerHTML]="getRuleInfoText(i)" style="white-space: pre-line;"></div>
+                    </div>
+                  }
                 } @else {
                   <button
                     type="button"
@@ -737,9 +744,20 @@
                       [style.top.px]="ruleMenuPosition.top"
                       [style.right.px]="ruleMenuPosition.right"
                     >
-                      <div class="rule-action-item" (click)="showRuleInfo(i); closeRuleMenu()">
+                      <div
+                        class="rule-action-item"
+                        style="position: relative;"
+                        [id]="'rule-info-menu-anchor-' + i"
+                        (click)="showRuleInfo(i); closeRuleMenu()"
+                      >
                         <sympl-icon name="si-file-search" size="sm" class="me-2"></sympl-icon>
                         Rule info
+                        @if (isRuleInfoVisible(i)) {
+                          <div class="rule-info-tooltip rule-info-tooltip--from-menu">
+                            <div class="rule-info-header">RULE FIELDS</div>
+                            <div class="rule-info-content" [innerHTML]="getRuleInfoText(i)" style="white-space: pre-line;"></div>
+                          </div>
+                        }
                       </div>
                       <div class="rule-action-item rule-action-item--danger" (click)="deleteAssignmentRule(i)">
                         <sympl-icon name="si-trash-2" size="sm" class="me-2"></sympl-icon>

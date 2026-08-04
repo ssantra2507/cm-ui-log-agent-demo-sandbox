@@ -933,3 +933,47 @@
     position: relative;
   }
 }
+
+// Rule info tooltip
+.rule-info-tooltip {
+  position: absolute;
+  z-index: 1060;
+  min-width: 200px;
+  max-width: 400px;
+  padding: 0;
+  background: #ffffff;
+  border: 1px solid #d0d5dd;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  font-size: 13px;
+  line-height: 1.4;
+  color: #344054;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  white-space: normal;
+
+  &--from-menu {
+    right: auto;
+    left: 100%;
+    top: 0;
+    margin-left: 0.5rem;
+  }
+
+  .rule-info-header {
+    padding: 0.5rem 0.75rem;
+    background: #f9fafb;
+    border-bottom: 1px solid #eaecf0;
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    color: #475467;
+    text-transform: uppercase;
+  }
+
+  .rule-info-content {
+    padding: 0.75rem;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #344054;
+  }
+}
