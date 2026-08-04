@@ -5,12 +5,27 @@ import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 import { QualityManagementComponent } from './quality-management/quality-management.component';
 import { QualityReviewComponent } from './quality-review/quality-review.component';
+import { DrugTherapyComponent } from './drug-therapy/drug-therapy.component';
 
 /** Quality Management module routes */
 const routes: Routes = [
   {
     path: 'qualitymanagement/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID',
     component: QualityManagementComponent,
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
+  {
+    path: 'qualitymanagement/drug-therapy/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID',
+    component: DrugTherapyComponent,
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
+  {
+    path: 'qualitymanagement/drug-therapy/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID/:LockID',
+    component: DrugTherapyComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],

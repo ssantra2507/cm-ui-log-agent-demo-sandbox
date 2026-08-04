@@ -221,6 +221,38 @@ export class CMFunctionsTree {
     },
   };
 
+  public static DrugTherapy: CMModuleFunction = {
+    IDEdit: MidasFunctions.DTE,
+    IDView: MidasFunctions.DTI,
+    FeatureLevel: FeatureLevel.Episode,
+    // Doubled prefix: lazy parent route is 'qualitymanagement' and the QM child routes repeat it
+    // (child path 'qualitymanagement/drug-therapy/...' => full 'qualitymanagement/qualitymanagement/drug-therapy/...').
+    // Must match, else the router falls through to the '**' 404. Mirrors sibling QualityManagement.
+    DefaultRoute: '/qualitymanagement/qualitymanagement/drug-therapy/',
+    // FileMan file DrugTherapy_18 (ServerClasses.vb). Authoritative lock rides the GET payload
+    // (LockID/LockMessage) — there is no client-side setLock — so this value only feeds the pre-nav
+    // lockCheck and rule-access/worklist paths, and fails safe if it does not match (unmatched global
+    // => "Not Locked" => nav proceeds; payload LockID still enforces contention).
+    // MUST be non-empty: navigation.ts:200 aborts with "Available in desktop application only" when
+    // globref === null, which blocks BOTH DTE and DTI. Value follows the file convention
+    // ['<global>', '<global>E'] with the DT abbreviation from the DTE/DTI codes; no MIDDT literal exists
+    // in any cloned repo (the Cache global lives in server-side M routines), so confirm against Cache.
+    MidFMNumber: 18,
+    GlobalReference: ['MIDDT', 'MIDDTE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
+    },
+  };
+
   // CASE MANAGEMENT
   public static ConcurrentReview: CMModuleFunction = {
     IDEdit: MidasFunctions.URE,
@@ -978,6 +1010,26 @@ export class CareManagementFunctions {
       },
     },
     {
+      DisplayName: 'Drug Therapy Entry',
+      FunctionCode: MidasFunctions.DTE,
+      ClickAction: 'openPatientLookup',
+      // One record per encounter (legacy DrugTherapyGet(EncOID, EpOID); component fetches by encounter).
+      // No RequireEpisode — matching sibling QAE. RequireEpisode would force the episode-select branch
+      // (patientlookup.component.ts:2421) which dead-ends on "No entries found" since there is no episode list.
+      LookupOptions: {
+        FormLevel: 'Encounter',
+      },
+    },
+    {
+      DisplayName: 'Drug Therapy Inquiry',
+      FunctionCode: MidasFunctions.DTI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        ReadOnly: true,
+        FormLevel: 'Encounter',
+      },
+    },
+    {
       DisplayName: 'Quality Review Entry',
       FunctionCode: MidasFunctions.QAR,
       ClickAction: 'openPatientLookup',
@@ -1479,6 +1531,12 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.QARI,
+          },
+          {
+            FunctionCode: MidasFunctions.DTE,
+          },
+          {
+            FunctionCode: MidasFunctions.DTI,
           },
         ],
         columnSection: 1,
