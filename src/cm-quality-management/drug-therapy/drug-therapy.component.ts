@@ -343,7 +343,7 @@ export class DrugTherapyComponent
           this.isInvalidUF = true;
         }
         // Restore User Fields render gate when the extended screen has data (pattern per risk-event).
-        if (this.extScreenData?.RootField && !this.loadedUserFields) {
+        if (this.extScreenData?.RootField) {
           this.loadedUserFields = true;
         }
         this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
