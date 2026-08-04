@@ -4,8 +4,23 @@
     <!-- top tools bar -->
     <div class="container-fluid form-top-bar">
       <div class="row">
-        <div class="col-md-12">
-          <div class="button-section float-end ipad-button-section">
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 d-flex justify-content-between align-items-center">
+          <div class="page-title">Drug Therapy</div>
+          <div class="button-section ipad-button-section d-flex">
+            <cm-app-generate-documents
+              [Inquiry]="isInquiryMode"
+              (isFormValid)="validateForm($event)"
+              [moduleInfo]="moduleInfo"
+            >
+            </cm-app-generate-documents>
+            <sympl-tertiary-button
+              icon="si-folder-open"
+              [text]="'Document list (' + documentLength + ')'"
+              class="mirror-sympl-tools-menu"
+              (click)="documentListToast()"
+            >
+            </sympl-tertiary-button>
             <sympl-tertiary-button
               icon="si-message-square"
               [text]="'Comments'"
@@ -23,6 +38,7 @@
             </sympl-tertiary-button>
           </div>
         </div>
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
       </div>
     </div>
     <!-- main form pane -->
@@ -31,11 +47,6 @@
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
         @if (displayTabs) {
         <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 form-area">
-          <div class="row pt-3 pe-2">
-            <div class="col-sm-12 col-lg-12">
-              <div class="form-header page-title pt-2">Drug Therapy</div>
-            </div>
-          </div>
           <tabset type="pills" justified="true" #formTabs class="tabset-wrapper qmmidas-main">
             <tab
               heading="General"
@@ -89,42 +100,40 @@
 </div>
 <!-- bottom bar (save) -->
 <div class="container-fluid lower-button-bar bottom-buttons global-actions">
-  <div class="row">
-    <div class="col">
-      <div class="row">
-        <div class="col-md-12 lower-btn-row form-lower-button-row">
-          <div class="button-section float-end lower-btn-section padding-right">
-            <sympl-primary-button
-              type="button"
-              text="Save & close"
-              class="text-nowrap button-pad float-end"
-              (click)="onSaveAndClose()"
-              [hidden]="isInquiryMode"
-            ></sympl-primary-button>
-            <sympl-secondary-button
-              type="button"
-              text="Save"
-              class="text-nowrap button-pad float-end"
-              (click)="onSave()"
-              [hidden]="isInquiryMode"
-            ></sympl-secondary-button>
-            <sympl-tertiary-button
-              type="button"
-              text="Cancel"
-              class="text-nowrap button-pad float-end"
-              [hidden]="isInquiryMode"
-              (click)="cancelForm(drugTherapyForm, drugTherapy, accessLog); onClosePillFromCancel(this.storageKey)"
-            ></sympl-tertiary-button>
-            <sympl-secondary-button
-              type="button"
-              text="Close"
-              class="text-nowrap button-pad float-end"
-              [hidden]="!isInquiryMode"
-              (click)="closeForm()"
-            ></sympl-secondary-button>
-          </div>
-        </div>
+  <div class="row mx-0">
+    <div class="col d-sm-none d-xs-none d-md-flex"></div>
+    <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 lower-btn-row form-lower-button-row bottom-buttons padding-right">
+      <div class="button-section lower-btn-section d-flex float-end">
+        <sympl-tertiary-button
+          type="button"
+          text="Cancel"
+          class="text-nowrap button-pad"
+          [hidden]="isInquiryMode"
+          (click)="cancelForm(drugTherapyForm, drugTherapy, accessLog); onClosePillFromCancel(this.storageKey)"
+        ></sympl-tertiary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Save"
+          class="text-nowrap button-pad"
+          (click)="onSave()"
+          [hidden]="isInquiryMode"
+        ></sympl-secondary-button>
+        <sympl-primary-button
+          type="button"
+          text="Save & close"
+          class="text-nowrap button-pad"
+          (click)="onSaveAndClose()"
+          [hidden]="isInquiryMode"
+        ></sympl-primary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Close"
+          class="text-nowrap button-pad"
+          [hidden]="!isInquiryMode"
+          (click)="closeForm()"
+        ></sympl-secondary-button>
       </div>
     </div>
+    <div class="col d-sm-none d-xs-none d-md-flex"></div>
   </div>
 </div>

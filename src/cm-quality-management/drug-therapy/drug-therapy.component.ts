@@ -29,6 +29,7 @@ import {
   GetDrugTherapyTabReference,
 } from 'src/cm-model/quality-management';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
@@ -100,6 +101,10 @@ export class DrugTherapyComponent
   public isSaveBtnClicked: boolean;
   /** Subscription for lockID cleanup */
   public lockIdSubscription: Subscription;
+  /** Metadata passed to the tools-bar Generate documents component */
+  public moduleInfo: ModuleInfo;
+  /** Selected document-generation template, set by the Generate documents component */
+  public documentGenerateSelected: string = null;
 
   /** constructor for the Drug Therapy parent component */
   constructor(
@@ -185,6 +190,28 @@ export class DrugTherapyComponent
 
     if (!this.drugTherapy) {
       this.getDrugTherapyFromDB();
+    }
+
+    this.moduleInfo = {
+      functionCode: this.route.snapshot.paramMap.get('FunctionCode'),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
+      UserOID: Number(this.route.snapshot.paramMap.get('UserOID')),
+      PageSize: 5,
+      PatientOID: this.route.snapshot.paramMap.get('PatientOID'),
+    };
+    if (this.patientOID !== undefined) {
+      this.valueData = {
+        ProviderOID: 0,
+        OrgOID: 0,
+        CommitteeOID: 0,
+        PatientOID: this.patientOID,
+        FunctionCode: this.functionCode,
+        EncounterOID: this.encounterOID,
+        FocusOID: null,
+      };
+      this.countOfList();
+      this.registerForSidebarDocument();
     }
 
     this.setSecureComments();
@@ -804,6 +831,12 @@ export class DrugTherapyComponent
   /** Loads Help Documentation. */
   public loadHelpDocument(): void {
     this.helpService.loadHelpDocument('DrugTherapy_QM');
+  }
+
+  /** validateForm is invoked by cm-app-generate-documents once a document template is selected, then saves. */
+  public validateForm(event: string): void {
+    this.documentGenerateSelected = event;
+    this.onSave();
   }
 
   /** validateTab suppresses invalid controls on inactive tabs during validation. */
