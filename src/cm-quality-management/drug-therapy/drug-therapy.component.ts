@@ -338,11 +338,12 @@ export class DrugTherapyComponent
         this.isInvalidUF = storedData.isInvalidUf;
         this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
         this.storedRenderedUf = storedData.renderedUf;
+        this.loadedUserFields = storedData.loadedUserFields ?? false;
         if (this.hasMandatoryUserFields) {
           this.isInvalidUF = true;
         }
         // Restore User Fields render gate when the extended screen has data (pattern per risk-event).
-        if (this.extScreenData?.RootField) {
+        if (this.extScreenData?.RootField && !this.loadedUserFields) {
           this.loadedUserFields = true;
         }
         this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);

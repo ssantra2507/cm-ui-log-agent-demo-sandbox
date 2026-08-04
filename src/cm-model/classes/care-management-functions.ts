@@ -225,10 +225,8 @@ export class CMFunctionsTree {
     IDEdit: MidasFunctions.DTE,
     IDView: MidasFunctions.DTI,
     FeatureLevel: FeatureLevel.Episode,
-    // Doubled prefix: lazy parent route is 'qualitymanagement' and the QM child routes repeat it
-    // (child path 'qualitymanagement/drug-therapy/...' => full 'qualitymanagement/qualitymanagement/drug-therapy/...').
-    // Must match, else the router falls through to the '**' 404. Mirrors sibling QualityManagement.
-    DefaultRoute: '/qualitymanagement/qualitymanagement/drug-therapy/',
+    // Parent route 'qualitymanagement' (app-routing) + child route 'drug-therapy' (QM module routing)
+    DefaultRoute: '/qualitymanagement/drug-therapy/',
     // FileMan file DrugTherapy_18 (ServerClasses.vb). Authoritative lock rides the GET payload
     // (LockID/LockMessage) — there is no client-side setLock — so this value only feeds the pre-nav
     // lockCheck and rule-access/worklist paths, and fails safe if it does not match (unmatched global
