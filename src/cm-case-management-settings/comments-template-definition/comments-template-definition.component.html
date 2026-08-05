@@ -4,6 +4,11 @@
       <div class="d-flex flex-column pt-4 pb-1">
         <div class="d-flex justify-content-between align-items-center">
           <div class="form-header page-title">Comments Template Definition</div>
+          <sympl-tertiary-button
+            icon="si-help-circle"
+            text="Help"
+            class="mirror-sympl-tools-menu comments-temp-help"
+          ></sympl-tertiary-button>
         </div>
       </div>
 
@@ -11,7 +16,7 @@
         <form [formGroup]="theForm" autocomplete="off" class="pt-3 pb-3 px-3">
           <!-- Description + Code row -->
           <div class="row">
-            <div class="col-lg-4 col-md-12">
+            <div class="col-lg-6 col-md-12">
               <label for="inpDescriptionText">Description <span class="text-danger req-color">*</span></label>
 
               @if (isAddMode) {
@@ -32,7 +37,7 @@
               ></cm-dictionary>
               }
             </div>
-            <div class="col-lg-4 col-md-12">
+            <div class="col-lg-6 col-md-12">
               <label for="inpCode">Code <span class="text-danger req-color">*</span></label>
               <cm-text id="inpCode" formControlName="Code" maxlength="50" [disabled]="!fieldsEnabled"></cm-text>
             </div>
@@ -40,12 +45,12 @@
 
           <!-- Functions card -->
           <div class="row mt-3">
-            <div class="col-lg-8 col-12">
+            <div class="col-lg-12 col-12">
               <div class="ctd-card">
                 <div class="ctd-functions-header">
                   <label class="mb-0">Functions</label>
                 </div>
-                <div class="ctd-card-body" formArrayName="Functions" style="max-height: 200px; overflow-y: scroll">
+                <div class="ctd-card-body" formArrayName="Functions">
                   <!-- Search/typeahead row -->
                   <div class="ctd-search-row">
                     <cm-dictionary
@@ -101,10 +106,10 @@
 
           <!-- Review Comment section -->
           <div class="row mt-3">
-            <div class="col-lg-8 col-12">
+            <div class="col-lg-12 col-12">
               <div class="ctd-card">
                 <!-- Section header with Add Comment button -->
-                <div class="ctd-review-comment-header d-flex align-items-center gap-3">
+                <div class="ctd-review-comment-header d-flex align-items-center justify-content-between gap-3">
                   <label class="mb-0"> Review Comment </label>
                   <sympl-secondary-button
                     icon="si-plus"
