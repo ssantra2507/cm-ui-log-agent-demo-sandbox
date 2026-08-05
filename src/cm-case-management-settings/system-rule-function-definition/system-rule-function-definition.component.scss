@@ -127,6 +127,25 @@
   border-bottom: none;
 }
 
+// Facility row highlighting
+.grid-row-border {
+  cursor: pointer;
+  background-color: white;
+  transition: background-color 0.15s;
+
+  &:hover:not(.grid-row-selected) {
+    background-color: var(--alloy-comp-color-table-background-light);
+  }
+
+  &.grid-row-selected {
+    background-color: var(--alloy-comp-color-table-background-light) !important;
+
+    td {
+      background-color: var(--alloy-comp-color-table-background-light) !important;
+    }
+  }
+}
+
 // Override the global fixed multi-height — let the facility table grow and scroll within the page
 .table-overflow.multi-height {
   min-height: 4rem;

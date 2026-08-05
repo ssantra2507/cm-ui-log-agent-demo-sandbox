@@ -83,6 +83,13 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy 
         ? (event as CustomEvent<string | number>).detail
         : (event as string | number);
     this.ngZone.run(() => {
+      // Close sidebar when switching tabs
+      this.selectedFacilityIndex = null;
+      if (this.authService.getSideBarState()) {
+        this.sidebarCommentsService.setSysRuleFunctionsSidebarStatus(false);
+        this.authService.setSideBarState(false, false);
+      }
+
       this.theForm.get('SystemRule')?.setValue(value ?? null);
       this.cdRef.detectChanges();
       this.loadRuleFavoritesAndReports();
@@ -161,6 +168,7 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy 
 
   selectFacility(index: number): void {
     this.selectedFacilityIndex = index;
+    this.cdRef.detectChanges();
     const facility = this.facilitiesArray.at(index)?.get('Facility').value as DictTerm;
     if (!facility) {
       return;
