@@ -15,6 +15,7 @@ import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-repo
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { IndicatorProfileService } from 'projects/cm-midas-api';
 import { Router } from '@angular/router';
 
 const mockDate = new Date('2025-05-21T12:23:00');
@@ -188,6 +189,8 @@ describe('ScheduledReportsSidebarComponent', () => {
     mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
     (mockModalService as unknown as { onHidden: Subject<unknown> }).onHidden = onHiddenSubject;
 
+    const mockIndicatorProfileService = jasmine.createSpyObj('IndicatorProfileService', ['getIndicatorProfile']);
+
     await TestBed.configureTestingModule({
       imports: [ScheduledReportsSidebarComponent],
       schemas: [NO_ERRORS_SCHEMA],
@@ -203,6 +206,7 @@ describe('ScheduledReportsSidebarComponent', () => {
         { provide: DashboardService, useValue: mockDashboardService },
         { provide: OpenitemsService, useValue: mockOpenItemsService },
         { provide: Router, useValue: mockRouter },
+        { provide: IndicatorProfileService, useValue: mockIndicatorProfileService },
       ],
     })
       .overrideComponent(ScheduledReportsSidebarComponent, {
@@ -761,7 +765,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       expect(modalOptions.initialState.modalData.title).toContain('My Report');
     });
 
-    it('should call initiateEditFlow with first selectedOid after modal selection', () => {
+    it('should call initiateEditFlow with first selectedOid after modal selection', (done) => {
       mockScheduledReportWrapperService.initiateEditFlow.and.returnValue(of(null));
       const mockModalRef = { content: { submitClicked: of(['1001', '1002']) }, onHidden: of(null) };
       const bsModalService = TestBed.inject(BsModalService) as jasmine.SpyObj<BsModalService>;
@@ -771,10 +775,13 @@ describe('ScheduledReportsSidebarComponent', () => {
         items: [{ oid: '1001', recipientName: 'Alice' }, { oid: '1002', recipientName: 'Bob' }],
       });
       component.editReport(report);
-      expect(mockScheduledReportWrapperService.initiateEditFlow).toHaveBeenCalledWith('1001', jasmine.any(String));
+      fixture.whenStable().then(() => {
+        expect(mockScheduledReportWrapperService.initiateEditFlow).toHaveBeenCalledWith('1001', jasmine.any(String));
+        done();
+      });
     });
 
-    it('should emit selectedOids with all modal-selected OIDs in editReportClicked', () => {
+    it('should emit selectedOids with all modal-selected OIDs in editReportClicked', (done) => {
       const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [] };
       mockScheduledReportWrapperService.initiateEditFlow.and.returnValue(of(fakeResult));
       spyOn(component.editReportClicked, 'emit');
@@ -786,9 +793,12 @@ describe('ScheduledReportsSidebarComponent', () => {
         items: [{ oid: '1001', recipientName: 'Alice' }, { oid: '1002', recipientName: 'Bob' }],
       });
       component.editReport(report);
-      expect(component.editReportClicked.emit).toHaveBeenCalledWith(
-        jasmine.objectContaining({ selectedOids: ['1001', '1002'] })
-      );
+      fixture.whenStable().then(() => {
+        expect(component.editReportClicked.emit).toHaveBeenCalledWith(
+          jasmine.objectContaining({ selectedOids: ['1001', '1002'] })
+        );
+        done();
+      });
     });
   });
 
