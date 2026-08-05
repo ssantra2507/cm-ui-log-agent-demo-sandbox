@@ -1,7 +1,13 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <div class="user-report-layout-container">
   <div class="user-report-content-area" [class.with-sidebar]="showScheduleSidebar()">
-    <div class="container-fluid no-padding alloybody form-background ind-scrollbar">
+    <div
+      class="container-fluid no-padding alloybody form-background ind-scrollbar"
+      [class.pad-for-dropdown-flip]="
+        (activeTab() === 'User reports' && !userReportForm.controls.ReportCreteria.controls.report.value) ||
+        (activeTab() === 'Standard reports' && !standardReportTab?.selectedReport())
+      "
+    >
       <div class="d-flex flex-column pb-1">
         <div class="form-header page-title">Reports</div>
       </div>
