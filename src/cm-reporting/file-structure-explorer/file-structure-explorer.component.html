@@ -1,0 +1,204 @@
+<!-- Gated with @if, not `[open]`. LoaderComponent declares an `open` input but its template never
+     reads it (loader.component.html), so the overlay renders whenever it is in the DOM. The sibling
+     DataVision Navigator wraps it the same way (datavision-navigator.component.html:2-9). -->
+@if (isLoading()) {
+<!-- `[progress]="null"` suppresses the "0%" readout. `LoaderComponent` defaults `progress = 0`
+     (`loader.component.ts:14`) and `sympl-spinner` guards on
+     `!percentComplete && percentComplete !== 0` (`sympl-spinner.js:36`) — so 0 counts as a real
+     percentage and it renders "0%" instead of the symplr logo. There is no progress to report here:
+     the structure arrives in a single stream, so the spinner must be indeterminate. -->
+<app-loader
+  [open]="true"
+  [progress]="null"
+  title="Loading file structure"
+  subtitle="Please wait a while."
+></app-loader>
+}
+
+<div class="fse-page position-relative">
+  <div class="d-flex flex-column pt-4 pb-1 scrollbar fse-content">
+    <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4 padding-content">
+      <!-- Page title + Help live OUTSIDE the card (standard R2 shell — divergence D-5/D-13). -->
+      <div class="container-fluid form-top-bar fse-page-header">
+        <div class="col-md-12 main-title-container headerToolbar-adjust">
+          <div class="title title-container">
+            <h1 class="page-title mt-0">File Structure Explorer</h1>
+          </div>
+          <div class="button-group d-flex align-items-center">
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              class="mirror-sympl-tools-menu -mx-1"
+              aria-label="Open Help Document"
+              (click)="loadHelpDocument()"
+            >
+            </sympl-tertiary-button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Spacer + col-lg-11 + spacer centering grid, per the R2 shell
+           (cf. risk-event.component.html:86-88). -->
+      <div class="container-fluid no-padding alloybody form-background form-adjust fse-body">
+        <div class="row fse-body-row">
+          <div class="col d-sm-none d-xs-none d-md-flex"></div>
+          <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 form-area mt-2 accordion-border fse-card">
+          <div class="pt-4 px-3 pb-3 fse-card-inner">
+            <!-- Filter row: picker first, then Modules, then Dictionaries (divergence D-18).
+                 One flex line, NOT a col-md-6 split: the design gives the picker a fixed ~236px and
+                 puts `Modules` immediately to its right, where halving the row stretched the input to
+                 ~560px and pushed the checkboxes out to the 50% mark. -->
+            <div class="row fse-filter-row">
+              <div class="col-md-12 d-flex fse-filter-line">
+                <div class="form-icon-wrapper fse-data-source">
+                  <label class="ControlLabel">Data Source</label>
+                  <cm-dictionarylocal
+                    name="DataSource"
+                    [dictdata]="pickerData()"
+                    [(ngModel)]="selectedDataSource"
+                    (changed)="onDataSourceChanged()"
+                    [forceLocalLookup]="true"
+                    lookuptitle="Data Sources"
+                    fieldLabelText="Data Source"
+                    class="w-100"
+                  ></cm-dictionarylocal>
+                </div>
+                <div class="d-flex fse-check-group">
+                  <sympl-check-box
+                    label="Modules"
+                    [value]="includeModules()"
+                    (symplvalue)="onIncludeModulesChange($event)"
+                  ></sympl-check-box>
+                  <sympl-check-box
+                    label="Dictionaries"
+                    [value]="includeDictionaries()"
+                    (symplvalue)="onIncludeDictionariesChange($event)"
+                  ></sympl-check-box>
+                </div>
+              </div>
+            </div>
+
+            <!-- Separator between the filter row and the listing — drawn on all three design frames. -->
+            <div class="line-divider mt-3"></div>
+
+            @if (!showEmpty() && !hasError()) {
+            <!-- Back/Forward sit left-aligned UNDER the Data source field, below the separator and above
+                 the title — legacy's toolbar position. The design's breadcrumb is not built
+                 (D-10/D-11). Both this row and the title are hidden on the empty state, which the
+                 design draws as a bare card (D-17). -->
+            <div class="row mt-2 fse-nav-buttons">
+              <div class="col-md-12 d-flex">
+                <sympl-icon-button
+                  icon="si-chevron-left"
+                  size="sm"
+                  type="button"
+                  aria-label="Back"
+                  [disabled]="!canGoBack()"
+                  (click)="back()"
+                ></sympl-icon-button>
+                <sympl-icon-button
+                  icon="si-chevron-right"
+                  size="sm"
+                  type="button"
+                  aria-label="Forward"
+                  [disabled]="!canGoForward()"
+                  (click)="forward()"
+                ></sympl-icon-button>
+              </div>
+            </div>
+
+            <!-- Left-aligned in-card title (D-15). -->
+            <div class="row mt-2">
+              <div class="col-md-12">
+                <span class="fse-listing-title">{{ structureTitle() }}</span>
+              </div>
+            </div>
+            }
+
+            @if (hasError()) {
+            <!-- Legacy discarded StreamValue.ErrorMessage silently; it is surfaced here (D-6). -->
+            <div class="row mt-2">
+              <div class="col-md-12">
+                <sympl-message-bar
+                  lang="en"
+                  icon-style="standard"
+                  message-bar-type="error"
+                  overlay="false"
+                  persistent="true"
+                  [message]="errorMessage()"
+                ></sympl-message-bar>
+                <div class="mt-2">
+                  <sympl-tertiary-button
+                    type="button"
+                    text="Try again"
+                    class="text-nowrap"
+                    (click)="retry()"
+                  ></sympl-tertiary-button>
+                </div>
+              </div>
+            </div>
+            } @else if (showEmpty()) {
+            <!-- Deliberately blank until a data source is chosen (divergence D-17). -->
+            <div class="fse-empty"></div>
+            } @else {
+            <!-- Inline scroller: a large structure (a Dictionaries data source can run to hundreds
+                 of rows) must scroll WITHIN the card, keeping the filter row, Back/Forward and the
+                 footer actions on screen. The table's own header is sticky inside it. Height comes
+                 from the flex chain (`.fse-page` → `.fse-content` → … → here), never a viewport
+                 `calc()`, so it holds at any zoom. -->
+            <div class="row mt-2 fse-listing-row">
+              <div class="col-md-12 px-0 fse-listing-scroll">
+                <cm-app-fse-structure-table
+                  [rows]="rows()"
+                  [collapsed]="collapsedPaths()"
+                  (pointerSelected)="onPointerSelected($event)"
+                  (collapsedChanged)="onCollapsedChanged($event)"
+                ></cm-app-fse-structure-table>
+              </div>
+            </div>
+            }
+          </div>
+          </div>
+          <div class="col d-sm-none d-xs-none d-md-flex"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer actions. Laid out with flexbox rather than the `float-end` + `button-pad` idiom the
+       save-form footers use: those sit inside a `.row`, which is a Bootstrap FLEX container, so
+       `float-end` on the section is ignored outright and the buttons' own floats then resolve inside
+       a content-sized block — which left Close and Download on different baselines and clipped
+       Download against the strip. `justify-content-end` + `align-items-center` is order-explicit
+       (Close left, Download right, per `MVP - Page Actions` 760:19548) and cannot collapse. -->
+  <div class="container-fluid bottom-buttons global-actions py-2 fse-footer">
+    <!-- The footer repeats the body's centring grid — `.padding-content` + spacer `col` +
+         `col-lg-11` + spacer `col` — so the buttons' right edge lands on the CARD's right edge.
+         A flat `padding-right` here cannot do that: the card's right edge is a function of the
+         spacer column's computed width, which changes with the breakpoint, so any fixed inset is
+         only ever correct at one window size (it was sitting ~1 spacer-width too far right). -->
+    <div class="padding-content">
+      <div class="row fse-footer-row">
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12">
+          <div class="lower-btn-row d-flex justify-content-end align-items-center gap-3">
+            <sympl-tertiary-button
+              type="button"
+              text="Close"
+              class="text-nowrap"
+              (click)="close()"
+            ></sympl-tertiary-button>
+            <sympl-secondary-button
+              type="button"
+              text="Download"
+              class="text-nowrap"
+              [disabled]="!canDownload()"
+              (click)="download()"
+            ></sympl-secondary-button>
+          </div>
+        </div>
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+      </div>
+    </div>
+  </div>
+</div>

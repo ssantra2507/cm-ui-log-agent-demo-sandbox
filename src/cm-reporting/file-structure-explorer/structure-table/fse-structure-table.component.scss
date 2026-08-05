@@ -1,0 +1,135 @@
+/* File Structure Explorer — structure listing.
+   Replaces the legacy WebBrowser document (divergence D-1); the shaded header, indent-aligned row
+   separators and teal pointer links come from Figma 436:5090.
+
+   Tokens are the real Alloy ones (verified present in @symplr-ux/alloy-theme): the earlier
+   `--alloy-color-surface-subtle` / `-border-subtle` / `-text-brand` families do not exist, so every
+   rule silently fell through to its hardcoded hex and the table ignored the theme. */
+
+:host {
+  display: block;
+  width: 100%;
+}
+
+.fse-header-row {
+  th.fse-header-cell {
+    /* Shaded header — the design uses a pale blue-grey fill, not the plain <th> legacy emits. */
+    background-color: var(--alloy-comp-color-table-background-subtle);
+    border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
+    font-weight: 600;
+    font-size: 0.875rem;
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+
+    /* The parent scrolls the listing inline (`.fse-listing-scroll`), so the column titles stick
+       instead of scrolling away. Needs the opaque background above to avoid rows showing through. */
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+}
+
+.fse-col-object,
+.fse-col-sql {
+  width: 50%;
+}
+
+.fse-data-row {
+  td.fse-cell {
+    padding: 0;
+    vertical-align: middle;
+    /* No border here — the separator belongs to .fse-cell-inner so it starts at the indent. */
+    border: none;
+  }
+}
+
+/* Collapsed descendants are hidden in CSS rather than filtered out of the DOM, so the print
+   stylesheet below can genuinely restore them (D-16 drops the Print button, making Ctrl+P the print
+   path — a TS-side filter would leave collapsed subtrees permanently unprintable). */
+.fse-data-row.fse-row-hidden {
+  display: none;
+}
+
+.fse-cell-inner {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem 0.25rem 0;
+  border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
+}
+
+/* The chevron is a bare glyph in the design; `sympl-icon-button` would draw button chrome
+   (background + inset border), so the repo twisty idiom is used instead
+   (cf. avoidable-denied.component.html:198). */
+.fse-chevron {
+  /* A <button> for keyboard/AT reachability, stripped back to a bare glyph. */
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: var(--alloy-alias-color-text-strong);
+}
+
+.fse-chevron-spacer {
+  /* Keeps non-class rows aligned with the text of chevroned rows. */
+  flex: 0 0 auto;
+  display: inline-block;
+  width: 1.5rem;
+}
+
+.fse-indent-marker {
+  /* Legacy's literal "I" indent marker, sitting in the space `indentPx()` reclaims. */
+  flex: 0 0 auto;
+  width: 0.75rem;
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+.fse-object-name,
+.fse-sql-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fse-bold {
+  /* Class rows are bold in BOTH columns (design 436:5090). */
+  font-weight: 700;
+}
+
+.fse-pointer-link {
+  color: var(--alloy-alias-color-text-primary-default);
+  text-decoration: underline;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--alloy-alias-color-text-primary-strong);
+  }
+}
+
+/* D-16 — the Print button is dropped, but Ctrl+P must still yield a clean listing, so the chevrons
+   and interactive affordances are hidden and every row prints expanded. */
+@media print {
+  .fse-data-row.fse-row-hidden {
+    display: table-row;
+  }
+
+  .fse-chevron,
+  .fse-chevron-spacer {
+    display: none;
+  }
+
+  .fse-pointer-link {
+    color: inherit;
+    text-decoration: none;
+  }
+}
