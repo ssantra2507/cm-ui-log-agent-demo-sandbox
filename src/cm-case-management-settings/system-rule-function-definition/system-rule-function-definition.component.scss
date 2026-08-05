@@ -1,6 +1,59 @@
 @use 'src/cm-app/variables' as *;
 @use 'src/cm-app/commonmixins' as *;
 
+// Tab styles - matching Symplr Alloy web component
+.srfd-tab {
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--alloy-alias-color-text-default);
+  background: transparent;
+  border: none;
+  border-bottom: 0.1875rem solid transparent; // 3px
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+  position: relative;
+  margin-bottom: -0.0625rem; // Overlap parent border
+  white-space: nowrap;
+
+  &:hover:not(&--active) {
+    border-bottom-color: var(--alloy-alias-color-border-subtle);
+  }
+
+  &--active {
+    color: var(--alloy-alias-color-text-default);
+    font-weight: 400;
+    border-bottom-color: var(--alloy-alias-color-text-default);
+    background: transparent;
+  }
+}
+
+// Add facility button
+.srfd-add-facility-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.75rem;
+  border: 0.0625rem solid var(--alloy-comp-color-action-secondarycta-border-default);
+  border-radius: 0.25rem;
+  font-size: 0.8125rem;
+  color: var(--alloy-comp-color-action-secondarycta-text-default);
+  background: white;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
+
+  &:hover:not(:disabled) {
+    background: var(--alloy-comp-color-action-secondarycta-background-hover);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
 .srfd-dropdown-col {
   min-width: 17.5rem;
   max-width: 21.25rem;
@@ -72,6 +125,25 @@
 // Remove double bottom border — the container already has a border via border-view
 .table-overflow.border-view .grid-row-border:last-child {
   border-bottom: none;
+}
+
+// Facility row highlighting
+.grid-row-border {
+  cursor: pointer;
+  background-color: white;
+  transition: background-color 0.15s;
+
+  &:hover:not(.grid-row-selected) {
+    background-color: var(--alloy-comp-color-table-background-light);
+  }
+
+  &.grid-row-selected {
+    background-color: var(--alloy-comp-color-table-background-light) !important;
+
+    td {
+      background-color: var(--alloy-comp-color-table-background-light) !important;
+    }
+  }
 }
 
 // Override the global fixed multi-height — let the facility table grow and scroll within the page

@@ -212,7 +212,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     // Set Other Sidebar Status to false
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService.setDocumentSidebarStatus(false);
-    this.sidebarCommentService.setReassignedReviewsSidebarStatus(false);
+    // this.sidebarCommentService.setReassignedReviewsSidebarStatus(false);
     this.sidebarCommentService.setAssignmentRulesSidebarStatus(false);
     this.sidebarCommentService.setSysRuleFunctionsSidebarStatus(false);
     this.dashboardService.setDashboardSidebarStatus(false);

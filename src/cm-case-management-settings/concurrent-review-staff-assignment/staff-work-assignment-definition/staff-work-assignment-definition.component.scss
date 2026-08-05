@@ -59,15 +59,19 @@
 .facility-table-row {
   border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
   cursor: pointer;
-  background: white;
+  background-color: white;
   transition: background-color 0.15s;
 
-  &:hover {
-    background: var(--alloy-comp-color-table-background-light);
+  &:hover:not(.facility-row-selected) {
+    background-color: var(--alloy-comp-color-table-background-light);
   }
 
   &.facility-row-selected {
-    background: var(--alloy-comp-color-table-background-light);
+    background-color: var(--alloy-comp-color-table-background-light) !important;
+
+    td {
+      background-color: var(--alloy-comp-color-table-background-light) !important;
+    }
   }
 
   &:last-child {
@@ -81,6 +85,8 @@
   font-size: 13px;
   color: var(--alloy-alias-color-text-default);
   vertical-align: middle;
+  background-color: transparent;
+  transition: background-color 0.15s;
 }
 
 .facility-rules-cell {

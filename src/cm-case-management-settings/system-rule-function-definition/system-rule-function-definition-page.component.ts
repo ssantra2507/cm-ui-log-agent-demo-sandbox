@@ -31,7 +31,7 @@ export class SystemRuleFunctionDefinitionPageComponent
 {
   @ViewChild(SystemRuleFunctionDefinitionComponent) srfChild: SystemRuleFunctionDefinitionComponent;
 
-  title = 'System Rule Function Definition';
+  title = 'System Rule Definition';
   functionCode: MidasFunctions;
 
   private patientService = inject(PatientService);

@@ -106,8 +106,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public showDocument: boolean = true;
   public documentDetails: DocumentObj;
 
-  public showReassignedReviews: boolean = false;
-  public reassignedReviewsDetails: import('src/cm-services/app/sidebar-comments.service').ReassignedReviewsSidebarDetails | null = null;
 
   public showAssignmentRules: boolean = false;
   public assignmentRulesDetails: import('src/cm-services/app/sidebar-comments.service').AssignmentRulesSidebarDetails | null = null;
@@ -212,7 +210,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.registerSidebarComments();
     this.registerSidebarDocument();
     this.registerSidebarDashboards();
-    this.registerSidebarReassignedReviews();
     this.registerSidebarAssignmentRules();
     this.registerSidebarRescheduleDetails();
     this.registerSidebarSysRuleFunctions();
@@ -751,34 +748,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     }, 100);
   }
 
-  public registerSidebarReassignedReviews() {
-    this.subSink.sink = this.sidebarCommentStatus
-      .getReassignedReviewsSidebarStatus()
-      .pipe(
-        tap((status: boolean) => {
-          this.showReassignedReviews = status;
-          this.toggleSidebarVisibility(status);
-        }),
-        switchMap((status: boolean) => (status ? this.sidebarCommentStatus.getReassignedReviewsDetails() : EMPTY)),
-        tap((details) => {
-          this.reassignedReviewsDetails = details;
-        })
-      )
-      .subscribe();
-  }
-
-  closeReassignedReviews() {
-    const popOutElem = this.document.body?.querySelector('.side-bar-popout');
-    if (popOutElem) {
-      this.renderer?.removeClass(popOutElem, 'side-bar-popout');
-      this.sidebarState = false;
-    }
-    this.sidebarCommentStatus.setReassignedReviewsSidebarStatus(false);
-  }
-
-  triggerReassignFromSidebar(): void {
-    this.sidebarCommentStatus.requestReassignmentProcessingReassign();
-  }
 
   public registerSidebarRescheduleDetails() {
     this.rescheduleForm = this.fb.group({

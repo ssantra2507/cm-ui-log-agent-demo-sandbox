@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Inject, Injectable, signal } from '@angular/core';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { CommentsObj, CrossTabObj, DocumentObj } from 'src/cm-model/sidebarComments';
-import { DictTerm, HCMAssignMethByRulesRule, HCMStaffWorkReassignReview } from 'projects/cm-midas-api';
+import { DictTerm, HCMAssignMethByRulesRule } from 'projects/cm-midas-api';
 
 export interface SysRuleFunctionRow {
   Function: string;
@@ -20,12 +20,6 @@ export interface SysRuleFunctionsSidebarDetails {
   reports?: DictTerm[];
 }
 
-export interface ReassignedReviewsSidebarDetails {
-  title: string;
-  reviewerName?: string;
-  reviews: HCMStaffWorkReassignReview[];
-  hasResults?: boolean;
-}
 
 export interface AssignmentRulesSidebarDetails {
   facilityName: string;
@@ -106,16 +100,6 @@ export class SidebarCommentsService {
 
   DocumentDetails = new Subject<DocumentObj | string>();
 
-  showReassignedReviewsSidebar = new BehaviorSubject<boolean>(false);
-
-  reassignedReviewsDetails = new BehaviorSubject<ReassignedReviewsSidebarDetails | null>(null);
-
-  readonly #reassignmentProcessingReassign = new Subject<void>();
-  readonly reassignmentProcessingReassign$ = this.#reassignmentProcessingReassign.asObservable();
-
-  requestReassignmentProcessingReassign(): void {
-    this.#reassignmentProcessingReassign.next();
-  }
 
   showAssignmentRulesSidebar = new BehaviorSubject<boolean>(false);
 
@@ -237,21 +221,6 @@ export class SidebarCommentsService {
     this.DocumentDetails.next(commentsData);
   }
 
-  getReassignedReviewsSidebarStatus(): Observable<boolean> {
-    return this.showReassignedReviewsSidebar.asObservable();
-  }
-
-  setReassignedReviewsSidebarStatus(state: boolean): void {
-    this.showReassignedReviewsSidebar.next(state);
-  }
-
-  getReassignedReviewsDetails(): Observable<ReassignedReviewsSidebarDetails | null> {
-    return this.reassignedReviewsDetails.asObservable();
-  }
-
-  setReassignedReviewsDetails(details: ReassignedReviewsSidebarDetails | null): void {
-    this.reassignedReviewsDetails.next(details);
-  }
 
   getAssignmentRulesSidebarStatus(): Observable<boolean> {
     return this.showAssignmentRulesSidebar.asObservable();

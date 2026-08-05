@@ -189,7 +189,6 @@ export class ConcurrentReviewStaffAssignmentComponent
 
   cancelForm(): void {
     this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
-    this.sidebarCommentsService.setReassignedReviewsSidebarStatus(false);
     this.sidebarCommentsService.setRescheduleDetailsSidebarStatus(false);
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
@@ -213,9 +212,6 @@ export class ConcurrentReviewStaffAssignmentComponent
 
   onTabSelect(tabName: string): void {
     if (tabName) {
-      if (tabName !== 'Reassignment Processing') {
-        this.sidebarCommentsService.setReassignedReviewsSidebarStatus(false);
-      }
       if (tabName !== 'Assignment Definition') {
         this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
       }

@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -46,6 +46,7 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     private sidebarCommentsService: SidebarCommentsService,
     private authenticationService: AuthenticationService,
     private lockingService: LockingService,
+    private cdr: ChangeDetectorRef,
     modalService: BsModalService
   ) {
     super(modalService);
@@ -86,8 +87,14 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
   /** selectFacility sets the active facility and opens/updates the sidebar */
   selectFacility(index: number): void {
     const item = this.facilitiesFormArray.controls[index];
-    if (!this.hasValue(item)) return;
+    if (!this.hasValue(item)) {
+      console.log('hasValue returned false for index:', index);
+      return;
+    }
+    console.log('Setting selectedFacilityIndex to:', index);
     this.selectedFacilityIndex = index;
+    this.cdr.detectChanges();
+    console.log('selectedFacilityIndex after cdr:', this.selectedFacilityIndex);
     this.openOrUpdateAssignmentRulesSidebar();
   }
 
