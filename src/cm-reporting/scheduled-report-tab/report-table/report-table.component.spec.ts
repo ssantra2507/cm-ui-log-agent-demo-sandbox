@@ -74,11 +74,16 @@ describe('ReportTableComponent', () => {
       'getSchedIndicatorProfile',
       'startMaintenanceDelete',
       'initiateEditFlow',
+      'buildDeleteSuccessMessage',
+      'buildDeleteFailedMessage',
     ]);
     scheduledReportServiceSpy.startMaintenanceDelete.and.returnValue(of([]));
     scheduledReportServiceSpy.getSchedIndicatorGraph.and.returnValue(of({ ErrMessage: null }));
     scheduledReportServiceSpy.getSchedIndicatorProfile.and.returnValue(of({ ErrMessage: null }));
     scheduledReportServiceSpy.initiateEditFlow.and.returnValue(of(null));
+    // Message wording/count is centralized in ScheduledReportService; the component delegates to it.
+    scheduledReportServiceSpy.buildDeleteSuccessMessage.and.returnValue('delete-success-message');
+    scheduledReportServiceSpy.buildDeleteFailedMessage.and.returnValue('delete-failed-message');
     commonPropertiesServiceSpy = jasmine.createSpyObj('CommonPropertiesService', ['']);
     openItemsServiceSpy = jasmine.createSpyObj('OpenitemsService', ['getItemByProp', 'addItem']);
     dashboardServiceSpy = jasmine.createSpyObj('DashboardService', ['navigateToDashboard']);
@@ -463,7 +468,7 @@ describe('ReportTableComponent', () => {
       expect(schedServiceSpy.schedReportMaint).not.toHaveBeenCalled();
     });
 
-    it('shows a name-only success toast for a direct single-recipient deletion', fakeAsync(() => {
+    it('shows a success toast built by ScheduledReportService for a direct single-recipient deletion', fakeAsync(() => {
       const onHidden = new Subject<void>();
       const modalRef = { content: { value: 'Delete' }, onHidden } as unknown as BsModalRef;
       modalServiceSpy.show.and.returnValue(modalRef);
@@ -475,10 +480,16 @@ describe('ReportTableComponent', () => {
       onHidden.next();
       tick();
 
-      // Single recipient + single OID = direct deletion: report name, no recipient list.
+      // Single scheduled occurrence scope (not all-future) with one distinct recipient; wording is
+      // centralized in the service, so the component just delegates and shows the returned message.
+      expect(scheduledReportServiceSpy.buildDeleteSuccessMessage).toHaveBeenCalledWith(
+        report.userReportName,
+        false,
+        1
+      );
       expect(toastServiceSpy.genericToast).toHaveBeenCalledWith(
-        'Delete Success',
-        `Report "${report.userReportName}" deleted successfully.`,
+        'Deleted successfully',
+        'delete-success-message',
         'success'
       );
     }));
@@ -492,7 +503,7 @@ describe('ReportTableComponent', () => {
       oidsToDelete: string[]
     ) => (component as any).deleteReportInstances(report, allRecipients, oidsToDelete);
 
-    it('lists recipient names (comma-separated) when deleting a subset of recipients', () => {
+    it('delegates the success message to ScheduledReportService with the distinct recipient count', () => {
       schedServiceSpy.schedReportMaint.and.returnValue(
         of({ Items: [{ Result: {} }, { Result: {} }] }) as any
       );
@@ -505,18 +516,24 @@ describe('ReportTableComponent', () => {
 
       callDelete(report, allRecipients, ['sr-1', 'sr-2']);
 
+      // Two distinct recipients succeeded; single scheduled occurrence scope (isAllFuture = false).
+      expect(scheduledReportServiceSpy.buildDeleteSuccessMessage).toHaveBeenCalledWith(
+        'Avoidable Days - HD',
+        false,
+        2
+      );
       expect(toastServiceSpy.genericToast).toHaveBeenCalledWith(
-        'Delete Success',
-        'Report "Avoidable Days - HD" deleted successfully for Alice, Bob.',
+        'Deleted successfully',
+        'delete-success-message',
         'success'
       );
     });
 
-    it('raises a failure toast with comma-separated names when items report an error', () => {
+    it('delegates the failure message to ScheduledReportService when items report an error', () => {
       schedServiceSpy.schedReportMaint.and.returnValue(
         of({ Items: [{ Result: { MessageError: 'boom' } }, { Result: { MessageError: 'boom' } }] }) as any
       );
-      const report = mockReport();
+      const report = mockReport({ userReportName: 'Avoidable Days - HD' });
       const allRecipients = [
         { oid: 'sr-1', recipientName: 'Alice' },
         { oid: 'sr-2', recipientName: 'Bob' },
@@ -524,17 +541,21 @@ describe('ReportTableComponent', () => {
 
       callDelete(report, allRecipients, ['sr-1', 'sr-2']);
 
+      expect(scheduledReportServiceSpy.buildDeleteFailedMessage).toHaveBeenCalledWith(
+        'Avoidable Days - HD',
+        ['Alice', 'Bob']
+      );
       expect(toastServiceSpy.genericToast).toHaveBeenCalledWith(
-        'Delete Failed',
-        "Couldn't delete Alice, Bob. Please try again",
+        'Delete failed',
+        'delete-failed-message',
         'error'
       );
     });
 
-    it('raises a failure toast with comma-separated names when the request throws', () => {
+    it('delegates the failure message to ScheduledReportService when the request throws', () => {
       spyOn(console, 'error');
       schedServiceSpy.schedReportMaint.and.returnValue(throwError(() => new Error('server error')));
-      const report = mockReport();
+      const report = mockReport({ userReportName: 'Avoidable Days - HD' });
       const allRecipients = [
         { oid: 'sr-1', recipientName: 'Alice' },
         { oid: 'sr-2', recipientName: 'Bob' },
@@ -542,9 +563,13 @@ describe('ReportTableComponent', () => {
 
       callDelete(report, allRecipients, ['sr-1', 'sr-2']);
 
+      expect(scheduledReportServiceSpy.buildDeleteFailedMessage).toHaveBeenCalledWith(
+        'Avoidable Days - HD',
+        ['Alice', 'Bob']
+      );
       expect(toastServiceSpy.genericToast).toHaveBeenCalledWith(
-        'Delete Failed',
-        "Couldn't delete Alice, Bob. Please try again",
+        'Delete failed',
+        'delete-failed-message',
         'error'
       );
     });

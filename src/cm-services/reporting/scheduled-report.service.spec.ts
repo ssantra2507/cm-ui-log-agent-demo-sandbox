@@ -1072,15 +1072,15 @@ describe('ScheduledReportService', () => {
       onHidden.next();
 
       expect(mockToastService.genericToast).toHaveBeenCalledWith(
-        'Delete Success',
+        'Deleted successfully',
         jasmine.stringContaining('deleted successfully'),
         'success'
       );
     });
 
-    it('should name every deleted recipient in the success toast when multiple recipients are deleted', () => {
-      // Regression: the maintenance toast used to read only 'Report "X" deleted successfully' even
-      // for multi-recipient deletes. It must now match the non-maintenance toast and list names.
+    it('should use the plural "selected recipients" success message when multiple recipients are deleted', () => {
+      // The maintenance toast no longer lists recipient names; it reports the scope (single scheduled
+      // occurrence) and pluralizes by the number of distinct recipients that succeeded.
       mockScheduleReportingService.schedReportsInFuture.and.returnValue(singleFuture());
       const onHidden = new Subject<void>();
       mockModalService.show.and.returnValue({ content: { value: 'Delete' }, onHidden } as unknown as BsModalRef);
@@ -1094,13 +1094,13 @@ describe('ScheduledReportService', () => {
       onHidden.next();
 
       expect(mockToastService.genericToast).toHaveBeenCalledWith(
-        'Delete Success',
-        'Report "Avoidable Days - HD" deleted successfully for Alice, Bob.',
+        'Deleted successfully',
+        'Scheduled occurrence of report "Avoidable Days - HD" were deleted successfully for the selected recipients.',
         'success'
       );
     });
 
-    it('should use the simple success message (no recipient names) for a single-recipient direct delete', () => {
+    it('should use the singular "selected recipient" success message for a single-recipient direct delete', () => {
       mockScheduleReportingService.schedReportsInFuture.and.returnValue(singleFuture());
       const onHidden = new Subject<void>();
       mockModalService.show.and.returnValue({ content: { value: 'Delete' }, onHidden } as unknown as BsModalRef);
@@ -1112,8 +1112,8 @@ describe('ScheduledReportService', () => {
       onHidden.next();
 
       expect(mockToastService.genericToast).toHaveBeenCalledWith(
-        'Delete Success',
-        'Report "Avoidable Days - HD" deleted successfully.',
+        'Deleted successfully',
+        'Scheduled occurrence of report "Avoidable Days - HD" deleted successfully for the selected recipient.',
         'success'
       );
     });
@@ -1140,13 +1140,13 @@ describe('ScheduledReportService', () => {
       // Only the succeeding recipient's OID is emitted.
       expect(emitted).toEqual(['sr-2']);
       expect(mockToastService.genericToast).toHaveBeenCalledWith(
-        'Delete Success',
-        'Report "Avoidable Days - HD" deleted successfully for Bob.',
+        'Deleted successfully',
+        'Scheduled occurrence of report "Avoidable Days - HD" deleted successfully for the selected recipient.',
         'success'
       );
       expect(mockToastService.genericToast).toHaveBeenCalledWith(
-        'Delete Failed',
-        "Couldn't delete Alice. Please try again",
+        'Delete failed',
+        'Could not delete the report Avoidable Days - HD for Alice. Please try again',
         'error'
       );
     });
@@ -1303,8 +1303,8 @@ describe('ScheduledReportService', () => {
 
       expect(emitted).toEqual([]);
       expect(mockToastService.genericToast).toHaveBeenCalledWith(
-        'Delete Failed',
-        jasmine.stringContaining("Couldn't delete"),
+        'Delete failed',
+        jasmine.stringContaining('Could not delete the report'),
         'error'
       );
     });
@@ -1322,8 +1322,8 @@ describe('ScheduledReportService', () => {
 
       expect(emitted).toEqual([]);
       expect(mockToastService.genericToast).toHaveBeenCalledWith(
-        'Delete Failed',
-        jasmine.stringContaining("Couldn't delete"),
+        'Delete failed',
+        jasmine.stringContaining('Could not delete the report'),
         'error'
       );
     });
