@@ -120,6 +120,81 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       expect(component.totalCount()).toBe(0);
       expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Unable to load report groups');
     });
+
+    it('should fall back to RTGD when the route carries no FunctionCode', () => {
+      (component as any).route = { snapshot: { params: {} } };
+      fixture.detectChanges();
+      expect(component.functionCode()).toBe('RTGD');
+    });
+
+    it('should keep the server page size when the response omits it', () => {
+      mockReportingService.getDocumentGroups.and.returnValue(
+        of({ ...page([{ groupName: 'Alpha', functionName: '' }]), pageSize: 0 })
+      );
+      fixture.detectChanges();
+      expect(component.pageSize()).toBe(10);
+    });
+
+    it('should expose the page count derived from the total', () => {
+      mockReportingService.getDocumentGroups.and.returnValue(
+        of({ ...page([{ groupName: 'Alpha', functionName: '' }], 25), pageSize: 10 })
+      );
+      fixture.detectChanges();
+      expect(component.pageCount()).toBe(3);
+    });
+  });
+
+  describe('pill restore', () => {
+    /** An existing pill is what makes getOrInitializePill report `foundPill`. */
+    const withExistingPill = (stored: any) => {
+      mockOpenitemsService.getItemIndexByProp.and.returnValue(2);
+      spyOn(component, 'getStoredData').and.returnValue(stored);
+    };
+
+    it('should restore the search term and page from session storage', () => {
+      withExistingPill({ functionCode: 'RTGD', searchTerm: 'beta', pageNumber: 4 });
+      fixture.detectChanges();
+      expect(component.searchTerm()).toBe('beta');
+      expect(component.currentPage()).toBe(4);
+      expect(mockReportingService.getDocumentGroups).toHaveBeenCalledWith('beta', 4, 10);
+    });
+
+    it('should default the restored term and page when the stored values are empty', () => {
+      withExistingPill({ functionCode: 'RTGD', searchTerm: null, pageNumber: 0 } as any);
+      fixture.detectChanges();
+      expect(component.searchTerm()).toBe('');
+      expect(component.currentPage()).toBe(1);
+    });
+
+    it('should leave the defaults alone when the pill exists but has no stored data', () => {
+      withExistingPill(null);
+      fixture.detectChanges();
+      expect(component.searchTerm()).toBe('');
+      expect(component.currentPage()).toBe(1);
+    });
+
+    it('should purge itself and navigate away when its own pill is closed', () => {
+      fixture.detectChanges();
+      component.footerItemIndex = 7;
+      mockOpenitemsService.pillCloseEvent.next({ id: 7 });
+      expect(mockOpenitemsService.removeItem).toHaveBeenCalledWith(7);
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/home']);
+    });
+
+    it('should ignore a close event for a different pill', () => {
+      fixture.detectChanges();
+      component.footerItemIndex = 7;
+      mockRouter.navigate.calls.reset();
+      mockOpenitemsService.pillCloseEvent.next({ id: 99 });
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should ignore a null close event', () => {
+      fixture.detectChanges();
+      mockRouter.navigate.calls.reset();
+      mockOpenitemsService.pillCloseEvent.next(null);
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
+    });
   });
 
   describe('search', () => {
@@ -133,6 +208,24 @@ describe('ReporTrackGroupDefinitionComponent', () => {
     it('should read a plain string', () => {
       component.onSearchChange('beta');
       expect(component.searchTerm()).toBe('beta');
+    });
+
+    it('should read the value from a native input event target', () => {
+      const input = document.createElement('input');
+      input.value = 'gamma';
+      component.onSearchChange({ target: input } as unknown as Event);
+      expect(component.searchTerm()).toBe('gamma');
+    });
+
+    it('should fall back to an empty term when the event carries neither detail nor target', () => {
+      component.searchTerm.set('stale');
+      component.onSearchChange({} as Event);
+      expect(component.searchTerm()).toBe('');
+    });
+
+    it('should coerce a null CustomEvent detail to an empty term', () => {
+      component.onSearchChange(new CustomEvent('symplvalue', { detail: null }));
+      expect(component.searchTerm()).toBe('');
     });
 
     it('should reset to page 1 when searching', () => {
@@ -175,6 +268,47 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       component.customSort({ field: 'groupName', order: -1 });
       expect(component.groups().map((r) => r.groupName)).toEqual(['beta', 'Alpha']);
     });
+
+    it('should leave row order alone when no sort field is set', () => {
+      const rows = [
+        { groupName: 'beta', functionName: '' },
+        { groupName: 'Alpha', functionName: '' },
+      ];
+      component.groups.set(rows);
+      component.customSort({});
+      expect(component.groups().map((r) => r.groupName)).toEqual(['beta', 'Alpha']);
+      // A copy, not the same array reference — the signal must see a new value.
+      expect(component.groups()).not.toBe(rows);
+    });
+
+    it('should default the sort order to ascending when the event omits it', () => {
+      component.groups.set([
+        { groupName: 'beta', functionName: '' },
+        { groupName: 'Alpha', functionName: '' },
+      ]);
+      component.customSort({ field: 'groupName' });
+      expect(component.sortOrder).toBe(1);
+      expect(component.groups().map((r) => r.groupName)).toEqual(['Alpha', 'beta']);
+    });
+
+    it('should tolerate a null sort event', () => {
+      component.groups.set([{ groupName: 'Alpha', functionName: '' }]);
+      component.customSort(null as any);
+      expect(component.sortField).toBe('');
+      expect(component.sortOrder).toBe(1);
+    });
+
+    it('should treat missing field values as empty and hold equal rows steady', () => {
+      component.groups.set([
+        { groupName: 'Alpha', functionName: 'same' },
+        { groupName: 'Beta', functionName: undefined as unknown as string },
+        { groupName: 'Gamma', functionName: 'same' },
+      ]);
+      component.customSort({ field: 'functionName', order: 1 });
+      const sorted = component.groups().map((r) => r.groupName);
+      // The undefined value sorts first as ''; the two 'same' rows compare equal and keep their order.
+      expect(sorted).toEqual(['Beta', 'Alpha', 'Gamma']);
+    });
   });
 
   describe('sheet', () => {
@@ -202,6 +336,26 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       component.onRowClick({ groupName: 'Alpha Group', functionName: '' });
       expect(component.sheetOpen()).toBeFalse();
       expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Unable to open Alpha Group');
+    });
+
+    it('should synthesize an empty group when the server returns nothing', () => {
+      mockReportingService.getDocumentGroup.and.returnValue(of(null as any));
+      component.onRowClick({ groupName: 'Alpha Group', functionName: '' });
+      expect(component.sheetData()).toEqual({
+        mode: 'edit',
+        group: { GroupName: 'Alpha Group', Items: [] },
+      });
+      expect(component.sheetOpen()).toBeTrue();
+    });
+
+    it('should clear the sheet data when closed without saving', () => {
+      component.onNewDefinition();
+      mockReportingService.getDocumentGroups.calls.reset();
+      component.onSheetClosed();
+      expect(component.sheetOpen()).toBeFalse();
+      expect(component.sheetData()).toBeNull();
+      expect(mockToastService.successToast).not.toHaveBeenCalled();
+      expect(mockReportingService.getDocumentGroups).not.toHaveBeenCalled();
     });
 
     it('should close, toast and reload after a save', () => {
@@ -256,6 +410,81 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       expect(showSpy).not.toHaveBeenCalled();
     });
 
+    it('should ignore a menu event with no detail', () => {
+      component.onRowMenu({}, { groupName: 'Alpha Group', functionName: '' });
+      expect(showSpy).not.toHaveBeenCalled();
+    });
+
+    it('should ignore a null menu event', () => {
+      component.onRowMenu(null as any, { groupName: 'Alpha Group', functionName: '' });
+      expect(showSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not step back a page when deleting the last row of page 1', () => {
+      component.currentPage.set(1);
+      component.groups.set([{ groupName: 'Alpha Group', functionName: '' }]);
+      mockReportingService.deleteDocumentGroup.and.returnValue(of(true));
+      const hidden = modalRefWith('Delete');
+      component.onRowMenu({ detail: 'delete' }, { groupName: 'Alpha Group', functionName: '' });
+      hidden.next(null);
+      expect(component.currentPage()).toBe(1);
+    });
+
+    it('should stay on the page when rows remain after the delete', () => {
+      component.currentPage.set(3);
+      component.groups.set([
+        { groupName: 'Alpha Group', functionName: '' },
+        { groupName: 'Beta Group', functionName: '' },
+      ]);
+      mockReportingService.deleteDocumentGroup.and.returnValue(of(true));
+      const hidden = modalRefWith('Delete');
+      component.onRowMenu({ detail: 'delete' }, { groupName: 'Alpha Group', functionName: '' });
+      hidden.next(null);
+      expect(component.currentPage()).toBe(3);
+    });
+
+    it('should not toast success when the server refuses the delete', () => {
+      mockReportingService.deleteDocumentGroup.and.returnValue(of(false));
+      const hidden = modalRefWith('Delete');
+      component.onRowMenu({ detail: 'delete' }, { groupName: 'Alpha Group', functionName: '' });
+      hidden.next(null);
+      expect(mockToastService.genericToast).not.toHaveBeenCalled();
+    });
+
+    it('should toast an error when the delete call fails', () => {
+      mockReportingService.deleteDocumentGroup.and.returnValue(throwError(() => new Error('boom')));
+      const hidden = modalRefWith('Delete');
+      component.onRowMenu({ detail: 'delete' }, { groupName: 'Alpha Group', functionName: '' });
+      hidden.next(null);
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Unable to delete Alpha Group');
+    });
+
+    it('should not delete when the modal ref exposes no content', () => {
+      const hidden = new Subject<any>();
+      showSpy.and.returnValue({ content: null, onHidden: hidden });
+      component.onRowMenu({ detail: 'delete' }, { groupName: 'Alpha Group', functionName: '' });
+      hidden.next(null);
+      expect(mockReportingService.deleteDocumentGroup).not.toHaveBeenCalled();
+    });
+
+    // A modal ref without onHidden must not throw — the optional chain is the guard.
+    it('should tolerate a modal ref with no onHidden stream', () => {
+      showSpy.and.returnValue({ content: { value: 'Delete' } });
+      expect(() =>
+        component.onRowMenu({ detail: 'delete' }, { groupName: 'Alpha Group', functionName: '' })
+      ).not.toThrow();
+      expect(mockReportingService.deleteDocumentGroup).not.toHaveBeenCalled();
+    });
+
+    it('should carry the legacy confirm text into the modal', () => {
+      modalRefWith('Cancel');
+      component.onRowMenu({ detail: 'delete' }, { groupName: 'Alpha Group', functionName: '' });
+      const options = showSpy.calls.mostRecent().args[1] as any;
+      expect(options.initialState.title).toBe('Delete Report Group');
+      expect(options.initialState.message).toContain('Document group Alpha Group will be permanently deleted.');
+      expect(options.initialState.responseButtons.map((b: any) => b.value)).toEqual(['Cancel', 'Delete']);
+    });
+
     it('should step back a page when the last row of a later page is removed', () => {
       component.currentPage.set(2);
       component.groups.set([{ groupName: 'Alpha Group', functionName: '' }]);
@@ -300,6 +529,127 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       component.ngOnDestroy();
       expect(menu.parentElement).toBe(host);
       host.remove();
+    });
+
+    it('should persist the pill state on destroy', () => {
+      const setItem = jasmine.createSpy('setItem');
+      (component as any).sessionStorage = {
+        setItem,
+        removeItem: () => {},
+        getItemAsValue: () => null,
+        getItemAsString: () => null,
+      };
+      component.footerItemIndex = 3;
+      component.searchTerm.set('alpha');
+      component.currentPage.set(2);
+      component.ngOnDestroy();
+      expect(setItem).toHaveBeenCalledWith(
+        'OpenItems|3',
+        jasmine.objectContaining({ functionCode: 'RTGD', searchTerm: 'alpha', pageNumber: 2 })
+      );
+    });
+
+    it('should destroy cleanly when no menu was portalled', () => {
+      expect(() => component.ngOnDestroy()).not.toThrow();
+    });
+  });
+
+  describe('quick-menu portalling', () => {
+    let host: HTMLElement;
+    let menu: HTMLElement;
+
+    /** A `sympl-quick-menu` holding its `sympl-contextual-menu`, attached so `closest(...)` works. */
+    const makeMenu = () => {
+      const h = document.createElement('sympl-quick-menu');
+      const m = document.createElement('sympl-contextual-menu');
+      h.appendChild(m);
+      document.body.appendChild(h);
+      return { h, m };
+    };
+
+    beforeEach(() => {
+      fixture.detectChanges();
+      const made = makeMenu();
+      host = made.h;
+      menu = made.m;
+    });
+
+    afterEach(() => {
+      host.remove();
+      menu.remove();
+    });
+
+    it('should move the menu to document.body when opened', () => {
+      component.portalMenu({ target: menu } as unknown as Event);
+      expect(menu.parentElement).toBe(document.body);
+    });
+
+    it('should return a still-open menu to its host before portalling a second row', () => {
+      const second = makeMenu();
+      component.portalMenu({ target: menu } as unknown as Event);
+      component.portalMenu({ target: second.m } as unknown as Event);
+      // Row one is put back rather than left detached on body.
+      expect(menu.parentElement).toBe(host);
+      expect(second.m.parentElement).toBe(document.body);
+      component.unportalMenu({ target: second.h } as unknown as Event);
+      second.h.remove();
+      second.m.remove();
+    });
+
+    it('should ignore an event whose target has no quick-menu ancestor', () => {
+      const orphan = document.createElement('div');
+      document.body.appendChild(orphan);
+      component.portalMenu({ target: orphan } as unknown as Event);
+      expect((component as any).activePortal).toBeNull();
+      orphan.remove();
+    });
+
+    it('should ignore an event with no target at all', () => {
+      component.portalMenu({} as Event);
+      expect((component as any).activePortal).toBeNull();
+    });
+
+    it('should ignore a quick-menu that holds no contextual menu', () => {
+      const empty = document.createElement('sympl-quick-menu');
+      document.body.appendChild(empty);
+      component.portalMenu({ target: empty } as unknown as Event);
+      expect((component as any).activePortal).toBeNull();
+      empty.remove();
+    });
+
+    it('should return the menu to the host resolved from the close event', () => {
+      component.portalMenu({ target: menu } as unknown as Event);
+      component.unportalMenu({ target: host } as unknown as Event);
+      expect(menu.parentElement).toBe(host);
+      expect((component as any).activePortal).toBeNull();
+    });
+
+    /**
+     * Once on document.body the menu is no longer a descendant of its quick-menu, so `closest(...)`
+     * returns null and the recorded host is the only way back.
+     */
+    it('should fall back to the recorded host when the close event resolves nothing', () => {
+      component.portalMenu({ target: menu } as unknown as Event);
+      component.unportalMenu({ target: menu } as unknown as Event);
+      expect(menu.parentElement).toBe(host);
+      expect((component as any).activePortal).toBeNull();
+    });
+
+    it('should fall back to the recorded host when the close event has no target', () => {
+      component.portalMenu({ target: menu } as unknown as Event);
+      component.unportalMenu({} as Event);
+      expect(menu.parentElement).toBe(host);
+    });
+
+    it('should fall back to the recorded host on a null close event', () => {
+      component.portalMenu({ target: menu } as unknown as Event);
+      component.unportalMenu(null as any);
+      expect(menu.parentElement).toBe(host);
+    });
+
+    it('should do nothing when closing with no menu portalled', () => {
+      expect(() => component.unportalMenu({ target: host } as unknown as Event)).not.toThrow();
+      expect((component as any).activePortal).toBeNull();
     });
   });
 });
