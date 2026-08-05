@@ -173,6 +173,10 @@ export class IndicatorLandingComponent
   userOID: number;
   /** DataVision node passed to the embedded Report Data Transfer tab; persisted so it survives pill switches. */
   reportDataTransferNode?: DatavisionNode;
+  private pendingReportDataTransferReset = false;
+  private cachedReportDataTransferState?: import('src/cm-model/indicatorStorageEntity').ReportDataTransferTabState;
+  /** Handle for the deferred Report Data Transfer restore timer, so it can be cancelled on destroy. */
+  private pendingReportDataTransferRestoreTimer: ReturnType<typeof setTimeout> | null = null;
   /** Display-only Profile field text from a DVN hand-off when no confirmed IndicatorProfiles record was resolved; persisted so it survives pill switches. */
   private profileNameHint?: string;
   /** Indicator(s) from a DVN hand-off (the profile container's Rate children, or a directly-selected indicator node) when no confirmed IndicatorProfiles record was resolved - used to build the Indicators payload directly (skipping SmarTrackCompileIndicatorsGet) so "View profile" lists all the profile's indicators; persisted so it survives pill switches. */
@@ -484,11 +488,9 @@ export class IndicatorLandingComponent
     if (hasRouterTabOverride) {
       this.activeTab = routerState.activeTab;
       this.updateMyFooter({ description: this.getTabDescription(routerState.activeTab) });
-      // Capture the DataVision node for the embedded Report Data Transfer tab (used to pre-fill/lock the indicator)
       if (routerState.activeTab === 'ReportDataTransferTab' && routerState.selectedNode) {
         this.reportDataTransferNode = routerState.selectedNode as DatavisionNode;
-        // Signal to the embedded component that this is a fresh DataVision redirect (not a tab switch)
-        sessionStorage.setItem('ReportDataTransferFreshRedirect', '1');
+        this.pendingReportDataTransferReset = true;
       }
       // Pre-fill Indicator (Graph) or Profile + Profile Type (Profile) from the DataVision node
       if (routerState.activeTab === 'GraphTab' && routerState.selectedNode) {
@@ -529,18 +531,15 @@ export class IndicatorLandingComponent
     this.subSink.sink = this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
       const updatedRouterState = history.state;
       if (updatedRouterState?.activeTab === 'ReportDataTransferTab') {
-        // Update the active tab to Report Data Transfer
         this.activeTab = 'ReportDataTransferTab';
         this.updateMyFooter({ description: this.getTabDescription('ReportDataTransferTab') });
-
-        // Always update the node if provided
         if (updatedRouterState?.selectedNode) {
           this.reportDataTransferNode = updatedRouterState.selectedNode as DatavisionNode;
-          // Signal to the embedded component that this is a fresh DataVision redirect (not a tab switch)
-          sessionStorage.setItem('ReportDataTransferFreshRedirect', '1');
+          this.pendingReportDataTransferReset = true;
+          this.cachedReportDataTransferState = undefined;
+          this.applyReportDataTransferState();
         }
-
-        this.cd.markForCheck(); // Trigger change detection for OnPush strategy
+        this.cd.markForCheck();
       }
       if (updatedRouterState?.activeTab === 'GraphTab' && updatedRouterState?.selectedNode) {
         this.activeTab = 'GraphTab';
@@ -551,7 +550,6 @@ export class IndicatorLandingComponent
       if (updatedRouterState?.activeTab === 'ProfileTab' && updatedRouterState?.selectedNode) {
         this.activeTab = 'ProfileTab';
         this.updateMyFooter({ description: this.getTabDescription('ProfileTab') });
-        // Pass the indicator list from DVN hand-off (all Rate children for Profile containers)
         this.prefillProfile(
           updatedRouterState.selectedNode as DatavisionNode,
           updatedRouterState.profileName as string,
@@ -689,7 +687,7 @@ export class IndicatorLandingComponent
     }
   }
 
-  initializePageTracking(parameters) {
+  initializePageTracking(parameters): boolean {
     const route = this.router.url;
     const pillParams = {
       Name: this.title,
@@ -704,11 +702,7 @@ export class IndicatorLandingComponent
     }
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
       if (event?.id === this.footerItemIndex) {
-        // Signal to child that pill is closing so it doesn't save state
-        sessionStorage.setItem('ReportDataTransferPillClosing', '1');
-        // Clear embedded Report Data Transfer state when this indicator landing pill closes
-        sessionStorage.removeItem('ReportDataTransferEmbedded');
-        sessionStorage.removeItem('ReportDataTransferDirectOpen');
+       this.cachedReportDataTransferState = undefined;
         this.closeForm();
       }
     });
@@ -726,6 +720,8 @@ export class IndicatorLandingComponent
     this.subSink.sink = this.sidebarService.scheduleCloseRequest$.subscribe(() => {
       this.closeScheduleSidebar();
     });
+
+    return fromStorage;
   }
   ngAfterViewInit(): void {
     this.afterViewInitTimer = setTimeout(() => {
@@ -733,10 +729,6 @@ export class IndicatorLandingComponent
       const stored = this.getStoredData?.();
       const graphData = stored?.theData?.graphData;
 
-      // Restore the Manual Entry tab (header + data-entry grids) so its state
-      // survives tab/module navigation. If the child ViewChild isn't instantiated
-      // yet (e.g. returning with a different active tab), defer the restore and
-      // apply it when the Manual Entry tab is first activated.
       const manualEntryData = stored?.theData?.manualEntryData ?? this.theData?.manualEntryData;
       if (manualEntryData) {
         this.submittedMEForm = manualEntryData.submittedMEForm ?? false;
@@ -1062,6 +1054,7 @@ export class IndicatorLandingComponent
             providerDefaults,
             defaultService,
             defaultSpecialty,
+            profileNameHint: this.profileNameHint,
           };
 
           if (viewContext.dropdownItems.length > 0) {
@@ -2131,8 +2124,37 @@ export class IndicatorLandingComponent
 
   private performClose(): void {
     this.pageCleanup = true;
+    this.cachedReportDataTransferState = undefined;
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
+  }
+
+  private captureReportDataTransferState(): void {
+    if (this.reportDataTransferComponent && typeof this.reportDataTransferComponent.getStateForStorage === 'function') {
+      this.cachedReportDataTransferState = this.reportDataTransferComponent.getStateForStorage();
+    }
+  }
+
+  private applyReportDataTransferState(): void {
+    if (this.pendingReportDataTransferRestoreTimer !== null) {
+      clearTimeout(this.pendingReportDataTransferRestoreTimer);
+      this.pendingReportDataTransferRestoreTimer = null;
+    }
+    this.pendingReportDataTransferRestoreTimer = setTimeout(() => {
+      this.pendingReportDataTransferRestoreTimer = null;
+      const child = this.reportDataTransferComponent;
+      if (!child) return;
+
+      if (this.pendingReportDataTransferReset) {
+        // Fresh DataVision hand-off — reset the form; the child's ngOnInit already prefilled the indicator.
+        this.pendingReportDataTransferReset = false;
+        return;
+      }
+      if (this.cachedReportDataTransferState && typeof child.applyStoredState === 'function') {
+        child.applyStoredState(this.cachedReportDataTransferState);
+        this.cd.markForCheck();
+      }
+    });
   }
 
   ngOnDestroy(): void {
@@ -2159,6 +2181,14 @@ export class IndicatorLandingComponent
     if (this.pendingManualEntryRestoreTimer !== null) {
       clearTimeout(this.pendingManualEntryRestoreTimer);
       this.pendingManualEntryRestoreTimer = null;
+    }
+    if (this.pendingReportDataTransferRestoreTimer !== null) {
+      clearTimeout(this.pendingReportDataTransferRestoreTimer);
+      this.pendingReportDataTransferRestoreTimer = null;
+    }
+
+    if (this.reportDataTransferComponent && typeof this.reportDataTransferComponent.getStateForStorage === 'function') {
+      this.cachedReportDataTransferState = this.reportDataTransferComponent.getStateForStorage();
     }
 
     // Unsubscribe from all subscriptions
@@ -2896,6 +2926,12 @@ export class IndicatorLandingComponent
       isSmartMenuCountUpdatedRIND: this.isSmartMenuCountUpdatedRIND,
       isSmartMenuCountUpdatedMIND: this.isSmartMenuCountUpdatedMIND,
       reportDataTransferNode: this.reportDataTransferNode,
+      // Preserve the Report Data Transfer tab (form + UI flags) across tab/module navigation.
+      // Prefer the live child's snapshot; fall back to the last cached snapshot when the child
+      // isn't currently instantiated (returning to the module on a different active tab).
+      reportDataTransferState: this.reportDataTransferComponent
+        ? this.reportDataTransferComponent.getStateForStorage()
+        : this.cachedReportDataTransferState,
       spHasValue: this.spHasValue,
       siteParametersLoaded: this.siteParametersLoaded,
       facilityRestrictionsLoaded: this.facilityRestrictionsLoaded,
@@ -2947,6 +2983,13 @@ export class IndicatorLandingComponent
     // is authoritative and already assigned in ngOnInit — otherwise the stale stored node clobbers it.
     if (restoreActiveTab && storedData.reportDataTransferNode) {
       this.reportDataTransferNode = storedData.reportDataTransferNode;
+    }
+   if (restoreActiveTab && storedData.reportDataTransferState) {
+      this.cachedReportDataTransferState = storedData.reportDataTransferState;
+      this.applyReportDataTransferState();
+    } else if (this.pendingReportDataTransferReset) {
+      this.cachedReportDataTransferState = undefined;
+      this.applyReportDataTransferState();
     }
     // Restore the Profile field's display-only DVN hand-off hint (no confirmed OID match was found)
     // so it survives a pill switch instead of reverting to blank. ProfileTabComponent resolves only
