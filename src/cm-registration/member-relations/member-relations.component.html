@@ -1,35 +1,31 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <div
-  class="d-flex flex-column scrollbar fill-available"
+  class="d-flex flex-column pt-2 pb-1 scrollbar fill-available"
   [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
 >
   <div class="flex-grow-1 d-flex flex-column">
-    <!-- top button bar: title left, tools right (canonical R2 shell) -->
+    <!-- top button bar: title left, tools right -->
     <div class="container-fluid form-top-bar">
       <div class="row">
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
-        <div
-          class="col-lg-11 col-md-11 col-sm-12 col-xs-12 d-flex justify-content-between align-items-center"
-        >
-          <div class="page-title">Member Relations</div>
-          <div class="button-section ipad-button-section d-flex">
-            <cm-app-generate-documents
-              [Inquiry]="isInquiryMode"
-              (isFormValid)="validateForm($event)"
-              [moduleInfo]="moduleInfo"
+        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 main-title-container align-items-center">
+          <div class="title-container">
+            <h1 class="page-title mt-0">Member Relations</h1>
+          </div>
+          <div class="button-group d-flex align-items-center">
+            <sympl-tertiary-button
+              icon="si-file-plus-2"
+              text="Generate documents"
+              class="mirror-sympl-tools-menu"
             >
-            </cm-app-generate-documents>
-            @if (enableDocumentList) {
+            </sympl-tertiary-button>
             <sympl-tertiary-button
               icon="si-folder-open"
               [text]="'Document list (' + documentLength + ')'"
               class="mirror-sympl-tools-menu"
-              (click)="documentListToast()"
             >
             </sympl-tertiary-button>
-            }
             <cm-field-rules-icon></cm-field-rules-icon>
-            <!-- No Delete button: the legacy MemberRel form has no delete action and no delete function code. -->
             <sympl-tertiary-button
               icon="si-message-square"
               text="Comments"
@@ -53,7 +49,7 @@
     <!-- main form pane -->
     <div
       #mainform
-      class="container-fluid no-padding fill-available alloybody form-background member-relations-form ipad-container-padding"
+      class="container-fluid no-padding fill-available alloybody form-background member-relations-form ipad-container-padding mt-2"
     >
       <div class="row h-100">
         <div class="col d-sm-none d-xs-none d-md-flex"></div>

@@ -20,9 +20,11 @@
   margin-bottom: 0;
 }
 
-// The flags line up with the Event No. input, not its label, so they clear one label row's height.
+
+// Push checkboxes down by exactly one label row (line-height 1.25rem + pb-1 0.25rem) so they
+// sit at the same vertical midpoint as the Event No. input field beside them.
 .checkbox-row {
-  padding-top: 1.75rem;
+  padding-top: 2rem;
 }
 
 .validation-msg-truncate {

@@ -1,6 +1,30 @@
 /* Member Relations page shell.  Matches the canonical R2 form shell
  * (see common-layout-pattern.md section 6 - scroll/height contract). */
 
+.form-top-bar {
+  height: auto;
+  min-height: 2.5rem;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
+.main-title-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.title-container {
+  display: flex;
+  align-items: center;
+}
+
+.button-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .form-section-nonmodal,
 .form-section-nonmodal-expanded {
   overflow-y: auto;
@@ -55,4 +79,7 @@
   padding-bottom: 0.5rem;
   background: var(--alloy-alias-color-background-default);
   border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+:host ::ng-deep .sympl-checkbox__label {
+    padding-top:unset !Important;
 }
