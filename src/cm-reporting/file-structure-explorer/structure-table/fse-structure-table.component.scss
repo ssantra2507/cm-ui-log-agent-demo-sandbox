@@ -20,6 +20,12 @@
    instead. */
 ::ng-deep .p-datatable-table {
   table-layout: fixed;
+
+  /* `border-collapse: separate` (the table default) leaves a hairline gap at each cell boundary
+     where the row underneath can paint through during scroll — visible as a sliver of the row that
+     just scrolled past showing above the sticky header, between it and the title. `collapse` closes
+     that gap so the header's opaque background fully occludes what is behind it. */
+  border-collapse: collapse;
 }
 
 /* PrimeNG's `.p-datatable-wrapper` sets its OWN `overflow: auto` unconditionally
@@ -32,6 +38,14 @@
 }
 
 .fse-header-row {
+  /* Sticky on the ROW, not each `<th>`. Two adjacent sticky cells each round their own sub-pixel
+     `top: 0` independently, and a fraction-of-a-pixel gap between them is where the scrolled-under
+     row's text bled through as a thin sliver. A single sticky row has one offset to round, closing
+     that seam; `top: -1px` then pulls it fully past the boundary rather than flush with it. */
+  position: sticky;
+  top: -1px;
+  z-index: 1;
+
   th.fse-header-cell {
     /* Shaded header — the design uses a pale blue-grey fill, not the plain <th> legacy emits. */
     background-color: var(--alloy-comp-color-table-background-subtle);
@@ -40,12 +54,6 @@
     font-size: 0.875rem;
     padding: 0.5rem 0.75rem;
     text-align: left;
-
-    /* The parent scrolls the listing inline (`.fse-listing-scroll`), so the column titles stick
-       instead of scrolling away. Needs the opaque background above to avoid rows showing through. */
-    position: sticky;
-    top: 0;
-    z-index: 1;
   }
 }
 

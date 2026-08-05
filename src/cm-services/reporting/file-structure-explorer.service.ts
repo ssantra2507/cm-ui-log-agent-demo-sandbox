@@ -15,8 +15,8 @@ import { EnvironmentService } from 'src/cm-services/core/environment.service';
  * generated models and `ReporTrackService`; the public surface of this service does not change.
  */
 interface FileStructureDataSourceResponse {
-  DisplayName?: string;
   ClassName?: string;
+  DisplayName?: string;
   OID?: number;
 }
 
@@ -26,23 +26,23 @@ interface FileStructureDataSourceListResponse {
 
 /** Raw shape of GET api/ReporTrack/filestructure/{oid}. */
 interface FileStructureRowResponse {
-  ReporTrackObjectName?: string;
-  SqlObjectName?: string;
-  IndentLevel?: number;
   FieldKind?: string;
+  ForeignKeyTarget?: string;
+  HasIndentMarker?: boolean;
+  IndentLevel?: number;
   IsClass?: boolean;
   IsPointer?: boolean;
-  ForeignKeyTarget?: string;
-  PointerTooltip?: string;
-  HasIndentMarker?: boolean;
   Path?: string;
+  PointerTooltip?: string;
+  ReporTrackObjectName?: string;
+  SqlObjectName?: string;
 }
 
 interface FileStructureResponse {
-  Title?: string;
   ClassName?: string;
   ErrorMessage?: string;
   Rows?: FileStructureRowResponse[];
+  Title?: string;
 }
 
 /** Data-access for the File Structure Explorer (SQL Reporting, legacy FileStructureExplorer.vb). */
@@ -50,8 +50,12 @@ interface FileStructureResponse {
   providedIn: 'root',
 })
 export class FileStructureExplorerService {
-  private http = inject(HttpClient);
   private environmentService = inject(EnvironmentService);
+  private http = inject(HttpClient);
+
+  private get baseUrl(): string {
+    return this.environmentService?.Config?.ApiUrl ?? '';
+  }
 
   /**
    * The "Data Source" picker options. Both flags false returns an empty list, matching legacy
@@ -64,15 +68,15 @@ export class FileStructureExplorerService {
     return this.http
       .get<FileStructureDataSourceListResponse>(url, {
         params: {
-          includeModules: includeModules ? 'true' : 'false',
           includeDictionaries: includeDictionaries ? 'true' : 'false',
+          includeModules: includeModules ? 'true' : 'false',
         },
       })
       .pipe(
         map((response) =>
           (response?.DataSources ?? []).map((source) => ({
-            DisplayName: source.DisplayName ?? '',
             ClassName: source.ClassName ?? '',
+            DisplayName: source.DisplayName ?? '',
             OID: source.OID ?? 0,
           }))
         ),
@@ -94,10 +98,10 @@ export class FileStructureExplorerService {
         map((response) => this.mapStructure(response, className)),
         catchError(() =>
           of({
-            Title: '',
             ClassName: className ?? '',
             ErrorMessage: 'The file structure could not be retrieved.',
             Rows: [] as FileStructureRowVm[],
+            Title: '',
           })
         )
       );
@@ -113,46 +117,42 @@ export class FileStructureExplorerService {
   toDictLookupResults(items: FileStructureDataSourceItem[]): DictLookupAndLookupResults {
     return {
       Results: {
+        ColumnHeaders: ['Name', 'ClassName'],
         // `Title` and `NumResults` are both load-bearing, not decoration. `dictionarylocal.component.ts:544`
         // gates the local-vs-server lookup on `Results.NumResults < Config.DictLookupMaxToReturn`; leaving
         // it undefined makes that comparison false, so the control abandons the local list and POSTs to
         // `api/Core/dictionarylookup` with no DictNum — a 500, since this is not a real Cache dictionary.
         // `Title` keeps `:561` from falling back to the literal 'ID Type' in the popup header.
-        Title: 'Data Sources',
         NumResults: items.length,
         Results: items.map((item) => ({
-          OID: item.OID,
-          Name: item.DisplayName,
           ClassName: item.ClassName,
+          Name: item.DisplayName,
+          OID: item.OID,
         })),
-        ColumnHeaders: ['Name', 'ClassName'],
+        Title: 'Data Sources',
       },
     };
   }
 
-  private get baseUrl(): string {
-    return this.environmentService?.Config?.ApiUrl ?? '';
-  }
-
   private mapStructure(response: FileStructureResponse, requestedClassName: string): FileStructureVm {
     return {
-      Title: response?.Title ?? '',
       ClassName: response?.ClassName ?? requestedClassName ?? '',
       ErrorMessage: response?.ErrorMessage,
       Rows: (response?.Rows ?? []).map((row, index) => ({
-        ReporTrackObjectName: row.ReporTrackObjectName ?? '',
-        SqlObjectName: row.SqlObjectName ?? '',
-        IndentLevel: row.IndentLevel ?? 0,
         FieldKind: row.FieldKind ?? '',
+        ForeignKeyTarget: row.ForeignKeyTarget,
+        HasIndentMarker: row.HasIndentMarker === true,
+        IndentLevel: row.IndentLevel ?? 0,
         IsClass: row.IsClass === true,
         IsPointer: row.IsPointer === true,
-        ForeignKeyTarget: row.ForeignKeyTarget,
-        PointerTooltip: row.PointerTooltip,
-        HasIndentMarker: row.HasIndentMarker === true,
         // Path is server-assigned and stable; the index fallback keeps collapse keys unique if an
         // older server build omits it.
         Path: row.Path ?? `/${index}`,
+        PointerTooltip: row.PointerTooltip,
+        ReporTrackObjectName: row.ReporTrackObjectName ?? '',
+        SqlObjectName: row.SqlObjectName ?? '',
       })),
+      Title: response?.Title ?? '',
     };
   }
 }

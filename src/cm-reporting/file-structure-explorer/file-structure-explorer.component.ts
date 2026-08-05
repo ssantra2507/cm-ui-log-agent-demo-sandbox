@@ -112,7 +112,7 @@ export class FileStructureExplorerComponent
   readonly showEmpty = computed(() => !this.isLoading() && !this.errorMessage() && this.rows().length === 0);
 
   ngOnInit(): void {
-    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') ?? 'FSE';
+    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') ?? this.functionCode;
 
     const foundPill = this.getOrInitializePill({
       Name: 'File Structure Explorer',

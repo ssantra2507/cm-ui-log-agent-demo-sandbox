@@ -1,7 +1,8 @@
 @use 'src/cm-app/commonmixins' as *;
 
-/* File Structure Explorer — standard R2 form shell (divergence D-5/D-13): centering grid,
-   page-title outside the card, white card, footer strip.
+/* File Structure Explorer — standard R2 form shell (divergence D-5/D-13): page-title outside the
+   card, white card, footer strip, all sharing the page's `.padding-content` gutter (no
+   spacer-column centring grid — matching Avoidable/Denied Days).
 
    The shell class names below (`main-title-container`, `bottom-buttons`, `lower-btn-section`,
    `accordion-border`, `padding-content`, …) are borrowed from the Avoidable/Denied Days header and
@@ -48,7 +49,6 @@
 }
 
 .fse-body,
-.fse-body-row,
 .fse-card,
 .fse-card-inner,
 .fse-listing-row {
@@ -56,7 +56,7 @@
   flex-direction: column;
   min-height: 0;
 
-  /* `.fse-body-row` and `.fse-listing-row` are Bootstrap `.row`s, which set `flex-wrap: wrap`
+  /* `.fse-listing-row` is a Bootstrap `.row`, which sets `flex-wrap: wrap`
      (`bootstrap/scss/mixins/_grid.scss:9`) — and a WRAPPING flex container sizes its line to the
      items' content and never shrinks them below it. `min-height: 0` and `overflow-y: auto` further
      down are then dead letters: the listing grew to full content height and `.fse-content`'s
@@ -65,21 +65,13 @@
   flex-wrap: nowrap;
 }
 
-/* Vertical growth, applied only to the links whose PARENT is a flex column. `.fse-card` is excluded
-   on purpose: its parent (`.fse-body-row`) is a flex ROW, so `flex` there would resize it
-   horizontally and break the `col-lg-11` centring — it grows vertically via the default
-   `align-items: stretch` instead. */
+/* Vertical growth down the flex chain — `.fse-card` (a plain `col-md-12`, no spacer-column row
+   around it now) grows via this too, since its parent `.fse-body` is itself a flex column. */
 .fse-body,
-.fse-body-row,
+.fse-card,
 .fse-card-inner,
 .fse-listing-row {
   flex: 1 1 auto;
-}
-
-/* The centering row keeps its horizontal spacer columns, so it stays a ROW; only its card child
-   stretches. Overrides the column direction set above. */
-.fse-body-row {
-  flex-direction: row;
 }
 
 .accordion-border {
@@ -87,14 +79,8 @@
   border: 0.063rem solid var(--alloy-alias-color-border-subtle);
 }
 
-/* Title row: page title left, Help right. The centring grid inside repeats the one in `.fse-body-row`
-   / `.fse-footer-row` — same `nowrap` reasoning: without it the spacer/`col-lg-11`/spacer trio wraps
-   at narrow widths and Help's right edge drifts off the card's edge again. */
+/* Title row: page title left, Help right. */
 .fse-page-header {
-  > .row {
-    flex-wrap: nowrap;
-  }
-
   .main-title-container {
     display: flex;
     justify-content: space-between;
@@ -216,13 +202,6 @@
   flex: 0 0 auto;
   background: var(--alloy-alias-color-background-default);
   border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
-
-  /* `.padding-content`'s 3.5rem is declared with `!important` above and applies here too, matching
-     the body gutter. The grid inside then reproduces the card's own column split so the buttons'
-     right edge coincides with the card's, at every breakpoint. */
-  .fse-footer-row {
-    flex-wrap: nowrap;
-  }
 }
 
 /* D-16 — the legacy Print button is not carried forward, but Ctrl+P must still produce a usable
