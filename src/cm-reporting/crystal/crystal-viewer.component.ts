@@ -64,7 +64,6 @@ export class CrystalViewerComponent extends OpenComponent<CrystalViewerState> im
   private showErrorModal(message: string): void {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
-        title: 'The report could not be generated',
         message,
         icon: MessageIcon.error,
         responseButtons: [
