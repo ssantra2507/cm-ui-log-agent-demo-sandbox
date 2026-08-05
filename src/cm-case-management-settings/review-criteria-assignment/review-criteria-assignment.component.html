@@ -31,11 +31,11 @@
               </div>
             </div>
 
-            <div class="row">
+            <!-- <div class="row">
               <div class="col-12">
                 <h3 class="rca-section-title">Selected Facilities</h3>
               </div>
-            </div>
+            </div> -->
 
             <div class="row">
               <div class="col-12 ps-0 pe-0 grid-table">
@@ -51,9 +51,6 @@
                       <div class="col-2 referral-header py-1 text-center">
                         <label class="py-0 my-0">MCG</label>
                       </div>
-                      <div class="col-1 referral-header py-1 text-center">
-                        <label class="py-0 my-0">Actions</label>
-                      </div>
                     </div>
                   </div>
                 </div>
@@ -67,7 +64,7 @@
 
                   @for (item of getFacilitiesControls(); track item; let i = $index) {
                     <div
-                      class="form-row row p-0 pe-2 m-0 grid-row-border align-items-center"
+                      class="form-row row m-0 grid-row-border align-items-center"
                       [class.grid-row-selected]="selectedFacilityIndex === i"
                       formGroupName="{{ i }}"
                       id="FacilitiesGrid{{ i }}"
@@ -77,40 +74,26 @@
                       </div>
 
                       <ng-container [formGroup]="criteriaGroupFor(item)">
-                        <div class="col-2 py-1 my-1 d-flex flex-nowrap align-items-center justify-content-center gap-2 rca-toggle-cell">
-                          <sympl-toggle
-                            lang="en"
+                        <div class="col-2 py-1 my-1 d-flex align-items-center justify-content-center rca-toggle-cell">
+                          <input
+                            type="checkbox"
                             aria-label="InterQual Active"
-                            aria-labelledby="InterQualActive"
-                            [value]="criteriaGroupFor(item).get('InterQualActive')?.value"
-                            (symplvalue)="onToggleChanged(item, 'InterQualActive', $event)"
-                          ></sympl-toggle>
-                          <span class="rca-toggle-label">Active</span>
+                            formControlName="InterQualActive"
+                            (change)="onCriteriaChanged(item)"
+                          />
                         </div>
 
-                        <div class="col-2 py-1 my-1 d-flex flex-nowrap align-items-center justify-content-center gap-2 rca-tab-order-cell rca-toggle-cell">
-                          <sympl-toggle
-                            lang="en"
+                        <div class="col-2 py-1 my-1 d-flex align-items-center justify-content-center rca-tab-order-cell rca-toggle-cell">
+                          <input
+                            type="checkbox"
                             aria-label="MCG Active"
-                            aria-labelledby="MillimanActive"
-                            [value]="criteriaGroupFor(item).get('MillimanActive')?.value"
-                            (symplvalue)="onToggleChanged(item, 'MillimanActive', $event)"
-                          ></sympl-toggle>
-                          <span class="rca-toggle-label">Active</span>
+                            formControlName="MillimanActive"
+                            (change)="onCriteriaChanged(item)"
+                          />
                         </div>
                       </ng-container>
 
-                      <div class="col-1 px-0 my-0 text-center">
-                        <sympl-icon
-                          name="si-trash-2"
-                          size="sm"
-                          class="action-button-dropdown"
-                          [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
-                          (click)="confirmDeleteItem(i, item)"
-                        >
-                          <sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip>
-                        </sympl-icon>
-                      </div>
+                    
                     </div>
                   }
                 </div>

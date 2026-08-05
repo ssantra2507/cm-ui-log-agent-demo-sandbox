@@ -2,14 +2,18 @@
   border-radius: 4px;
   border: 1px solid var(--Border-subtle, #c0c7cf);
   background: var(--Background-light, #fff);
-  min-height: calc(100vh - 16rem);
+  min-height: calc(100vh - 17.5rem);
 }
 
 .table-overflow {
-  min-height: 23.4rem;
+  min-height: 24.4rem;
   max-height: 20rem;
   overflow-y: auto;
   overflow-x: hidden;
+}
+
+.grid-row-border{
+  padding: 0.625rem 0;
 }
 
 .review-criteria-assignment {
@@ -83,15 +87,6 @@
 .rca-toggle-cell {
   min-width: 8rem;
   white-space: nowrap;
-
-  ::ng-deep sympl-toggle .sympl-toggle-text {
-    display: none;
-  }
-}
-
-.rca-toggle-label {
-  white-space: nowrap;
-  font-size: 0.875rem;
 }
 
 .rca-action-bar {

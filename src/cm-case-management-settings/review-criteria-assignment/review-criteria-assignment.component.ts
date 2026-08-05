@@ -7,7 +7,7 @@ import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictTerm, FacilityCriteriaAssignment, HCMService, MidasFunctions } from 'projects/cm-midas-api';
-import { hasValue, Utilities } from 'src/cm-core/classes/utilities';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
@@ -37,10 +37,6 @@ export class ReviewCriteriaAssignmentComponent
   functionCode: MidasFunctions;
 
   theForm: FormGroup;
-
-  hasValue = hasValue;
-
-  private clipboard: AbstractControl;
 
   facilityTemplate = { Facility: [null] };
 
@@ -267,118 +263,14 @@ private buildCriteriaGroup(response?: FacilityCriteriaAssignment): FormGroup {
     return false;
   }
 
-  /** Update a boolean toggle control for a given row and mark the form dirty */
-  onToggleChanged(item: AbstractControl, controlName: string, value: boolean): void {
+  /** Mark the row criteria group and form dirty when a checkbox changes */
+  onCriteriaChanged(item: AbstractControl): void {
     const group = this.criteriaByRow.get(item);
-    if (!group) {
-      return;
+    if (group) {
+      group.markAsDirty();
     }
-    const ctrl = group.get(controlName);
-    if (!ctrl) {
-      return;
-    }
-    const parsed = this.parseToggleValue(value);
-    // set value and force update synchronously
-    ctrl.setValue(parsed, { emitEvent: true });
-    try {
-      ctrl.markAsDirty();
-      ctrl.updateValueAndValidity({ emitEvent: true });
-    } catch (_e) {
-      // ignore
-    }
-    try {
-      group.updateValueAndValidity({ emitEvent: true });
-    } catch (_e) {
-      // ignore
-    }
-    // visible log for debugging
     this.theForm.markAsDirty();
     this._hasChanges = true;
-  }
-
-  canDeleteItem(index: number, item: AbstractControl): boolean {
-    if (!item) {
-      return false;
-    }
-    return hasValue(item);
-  }
-
-  confirmDeleteItem(index: number, item: AbstractControl): void {
-    if (!hasValue(item)) {
-      return;
-    }
-    const modalOptions = Utilities.getModalOptions<MessageComponent>(
-      {
-        title: 'Confirm Delete',
-        message: 'Are you sure you want to permanently delete this entry?',
-        icon: MessageIcon.warning,
-        responseButtons: [
-          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
-          { text: 'Delete Entry', value: 'Delete', buttonType: MessageButtonType.primary, action: MessageAction.save },
-        ],
-      },
-      'message-dialog'
-    );
-    const deleteRef = this.modalService.show(MessageComponent, modalOptions);
-    const sub = this.modalService.onHide.subscribe(() => {
-      sub.unsubscribe();
-      if (deleteRef.content?.formsaved && deleteRef.content.value === 'Delete') {
-        this.removeItem(index, item);
-      }
-    });
-  }
-
-  removeItem(index: number, item: AbstractControl): void {
-    const fa = item.parent as FormArray;
-    fa.removeAt(index);
-    this.criteriaByRow.delete(item);
-    if (this.selectedFacilityIndex === index) {
-      this.selectedFacilityIndex = null;
-    } else if (this.selectedFacilityIndex != null && this.selectedFacilityIndex > index) {
-      this.selectedFacilityIndex -= 1;
-    }
-    this.theForm.markAsDirty();
-  }
-
-  cutItem(index: number, item: AbstractControl): void {
-    if (!hasValue(item)) {
-      return;
-    }
-    this.clipboard = item;
-    this.removeItem(index, item);
-  }
-
-  copyItem(index: number, item: AbstractControl): void {
-    if (!hasValue(item)) {
-      return;
-    }
-    this.clipboard = item;
-  }
-
-  pasteItem(index: number, item: AbstractControl): void {
-    if (!this.clipboard) {
-      return;
-    }
-    const fa = item.parent as FormArray;
-    const pasteFacility = this.clipboard.get('Facility')?.value as DictTerm;
-    if (!pasteFacility?.OID) {
-      return;
-    }
-    const exists = fa.controls.some(
-      (ctrl) => (ctrl.get('Facility').value as DictTerm)?.OID === pasteFacility.OID
-    );
-    if (exists) {
-      return;
-    }
-    const pasteGroup = this.fb.group({ Facility: [pasteFacility] });
-    fa.insert(index + 1, pasteGroup);
-    const src = this.criteriaByRow.get(this.clipboard);
-    this.criteriaByRow.set(pasteGroup, src ? this.fb.group({ ...src.value }) : this.buildCriteriaGroup());
-    this.theForm.markAsDirty();
-  }
-
-  isClipboardEmpty(): boolean {
-    return !this.clipboard;
   }
 
   get saveDisabled(): boolean {

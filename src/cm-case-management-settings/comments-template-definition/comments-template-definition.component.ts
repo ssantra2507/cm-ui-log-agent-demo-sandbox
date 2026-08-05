@@ -23,6 +23,7 @@ import { SessionStorageService } from 'src/cm-services/core/session-storage.serv
 import { DictionaryService, OpenitemsService } from 'src/cm-services/public-api';
 import { PillEntity } from 'src/cm-model/core';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { HelpService } from 'src/cm-help/service/help.service';
 
 export interface CommentsTemplateDefinitionStorageEntity extends PillEntity {
   Title: string;
@@ -76,12 +77,18 @@ export class CommentsTemplateDefinitionComponent
     private dictonaryService: DictionaryService,
     private toastService: ToastNotificationService,
     private customValidators: CMValidators,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private helpService: HelpService
   ) {
     super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
     this.functionsTemplate = {
       Function: [{ OID: 0, Name: '', Code: '' }],
     };
+  }
+
+  /** loadHelpDocument - opens the help doc for this page */
+  public loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('');
   }
 
   ngOnInit(): void {
@@ -100,7 +107,7 @@ export class CommentsTemplateDefinitionComponent
 
     const foundPill = this.getOrInitializePill({
       Name: this.title,
-      Description: this.title,
+      Description: '',
       Route: routeParams.join('/'),
       componentKey: pillKey,
     });
