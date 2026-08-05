@@ -1,63 +1,69 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-<div class="d-flex flex-column scrollbar fill-available">
+<!-- UX issue #5: no `fill-available` on the outer wrapper either - it pins the page to the parent's
+     height, which is the other half of what forced the inner scrollbar. Mirrors Concurrent Review's
+     outer wrapper (concurrent-review-entry.component.html:10-13). -->
+<div class="d-flex flex-column scrollbar pb-4">
   <div class="flex-grow-1 d-flex flex-column">
-    <!-- top button bar. Tools row is exactly: Generate documents / Document list (n) / Help.
-         No Comments (ServerClasses.Neonatal has no comment field, so there is nothing to secure)
-         and no Delete (legacy Neonatal.vb exposes no delete path). -->
-    <div class="container-fluid form-top-bar">
-      <div class="row">
-        <div class="col-md-12">
-          <div class="button-section float-end qm-icon-align ipad-button-section">
-            <cm-app-generate-documents
-              [Inquiry]="isInquiryMode"
-              (isFormValid)="validateForm($event)"
-              [moduleInfo]="moduleInfo"
-            >
-            </cm-app-generate-documents>
-            <sympl-tertiary-button
-              icon="si-folder-open"
-              [text]="'Document list (' + documentLength + ')'"
-              class="mirror-sympl-tools-menu"
-              (click)="documentListToast()"
-            >
-            </sympl-tertiary-button>
-            <sympl-tertiary-button
-              icon="si-help-circle"
-              text="Help"
-              class="mirror-sympl-tools-menu"
-              (click)="loadHelpDocument()"
-            >
-            </sympl-tertiary-button>
-          </div>
+    <!-- top button bar. UX issue #6: the title lives here, on the SAME row as the tools, per the
+         Figma render (548:28193) and Concurrent Review's cm-app-header/header.component.html -
+         NOT in a separate row inside the white card below. The flex/space-between behaviour is
+         declared locally (.neonatal-title-row) rather than by borrowing Concurrent Review's
+         `.main-title-container`: that class is defined only in header.component.scss, which is
+         view-encapsulated to HeaderComponent, so reusing the name here resolved to no styling at
+         all and left the title and the tools stacked as two blocks inside form-top-bar's fixed
+         40px height - which is what clipped the tools row.
+         Tools row is exactly: Generate documents / Document list (n) / Help. No Comments
+         (ServerClasses.Neonatal has no comment field, so there is nothing to secure) and no
+         Delete (legacy Neonatal.vb exposes no delete path). -->
+    <div class="container-fluid form-top-bar neonatal-top-bar">
+      <div class="neonatal-title-row">
+        <h1 class="page-title mt-0 mb-0">Neonatal</h1>
+        <div class="d-flex align-items-center ipad-button-section">
+          <cm-app-generate-documents
+            [Inquiry]="isInquiryMode"
+            (isFormValid)="validateForm($event)"
+            [moduleInfo]="moduleInfo"
+          >
+          </cm-app-generate-documents>
+          <sympl-tertiary-button
+            icon="si-folder-open"
+            [text]="'Document list (' + documentLength + ')'"
+            class="mirror-sympl-tools-menu"
+            (click)="documentListToast()"
+          >
+          </sympl-tertiary-button>
+          <sympl-tertiary-button
+            icon="si-help-circle"
+            text="Help"
+            class="mirror-sympl-tools-menu"
+            (click)="loadHelpDocument()"
+          >
+          </sympl-tertiary-button>
         </div>
       </div>
     </div>
-    <!-- main form pane -->
+    <!-- main form pane. UX issue #5: no `fill-available` / `h-100` here and no
+         `form-section-nonmodal*` height class on the tab bodies below. Those pin the pane to a
+         viewport-relative height, which forces the tab body to own its own inset scrollbar. As in
+         Concurrent Review (concurrent-review-entry.component.html), the pane instead sizes to its
+         content and the app shell scrolls it (`.content-outer { overflow: auto }`,
+         cm-app/app/ui/layout/layout.component.scss:29), giving one outer scrollbar. -->
     <div
       #mainform
-      class="container-fluid no-padding fill-available alloybody form-background neonatal-form ipad-container-padding"
+      class="container-fluid no-padding alloybody form-background neonatal-form ipad-container-padding"
     >
-      <div class="row h-100">
+      <div class="row">
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
         <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 form-area">
-          <!-- Form title, rendered inside form-area above the tabset, matching
-               quality-management.component.html:74 (Exception D of common-layout-pattern.md).
-               The strict "title in the tools bar" shape has no live example in this checkout. -->
-          <div class="row pt-3 pe-2">
-            <div class="col-12">
-              <div class="form-header page-title pt-2">Neonatal</div>
-            </div>
-          </div>
           <tabset type="pills" justified="true" #formTabs class="tabset-wrapper neonatalmidas-main">
             <tab
               heading="General"
               (selectTab)="onTabSelect($event)"
               [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
             >
-              <div
-                class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
+              <!-- UX issue #5: overflow-x only. A `form-section-nonmodal*` height class here would
+                   cap the body at a viewport-relative height and hand it its own vertical scrollbar. -->
+              <div class="container-fluid over-flow-x-auto">
                 <form
                   [formGroup]="theForm"
                   autocomplete="off"
@@ -65,74 +71,79 @@
                   autocapitalize="off"
                   spellcheck="false"
                 >
-                  <!-- ============================ Mother ============================ -->
+                  <!-- ============================ Mother ============================
+                       Bordered card per the Figma render (548:28193): a single box with a
+                       divider line separating the Name/Mother ID row from the button row. -->
                   <div class="row pt-3 pe-2">
                     <div class="col-12">
-                      <div class="sub-heading pb-2 pt-1">Mother</div>
-                      <div class="row">
-                        <!-- 1. Name - read-only, but still persisted, which is why getPayload()
-                             builds from getRawValue() rather than theForm.value. -->
-                        <div class="col-lg-4 col-md-6 form-icon-wrapper">
-                          <label class="pb-1" for="MomName">Name</label>
-                          <cm-text
-                            id="MomName"
-                            formControlName="MomName"
-                            [readonly]="true"
-                            [cmclass]="
-                              hasError(theForm.get('MomName')) ? 'form-icon-field-invalid' : 'form-icon-field'
-                            "
-                          ></cm-text>
-                          @if (hasError(theForm.get('MomName'))) {
-                          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-                            validationError(theForm?.get('MomName'), 'Name')
-                          }}</span>
-                          }
-                        </div>
-                        <!-- 2. Mother ID - the label is facility-driven (legacy lblMotherID.Text). -->
-                        <div class="col-lg-4 col-md-6 form-icon-wrapper">
-                          <label class="pb-1" for="MomEncounterId">{{ motherIdLabel() }}</label>
-                          <cm-text
-                            id="MomEncounterId"
-                            formControlName="MomEncounterId"
-                            [readonly]="true"
-                            [cmclass]="
-                              hasError(theForm.get('MomEncounterId')) ? 'form-icon-field-invalid' : 'form-icon-field'
-                            "
-                          ></cm-text>
-                          @if (hasError(theForm.get('MomEncounterId'))) {
-                          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-                            validationError(theForm?.get('MomEncounterId'), 'Mother ID')
-                          }}</span>
-                          }
+                      <div class="border-alloy-subtle border-rounded p-3 mother-section">
+                        <div class="row">
+                          <!-- 1. Name - read-only, but still persisted, which is why getPayload()
+                               builds from getRawValue() rather than theForm.value. -->
+                          <div class="col-lg-4 col-md-6 form-icon-wrapper">
+                            <label class="pb-1" for="MomName">Mother</label>
+                            <cm-text
+                              id="MomName"
+                              formControlName="MomName"
+                              [readonly]="true"
+                              [cmclass]="
+                                hasError(theForm.get('MomName')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                              "
+                            ></cm-text>
+                            @if (hasError(theForm.get('MomName'))) {
+                            <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+                              validationError(theForm?.get('MomName'), 'Name')
+                            }}</span>
+                            }
+                          </div>
+                          <!-- 2. Mother ID - the label is facility-driven (legacy lblMotherID.Text). -->
+                          <div class="col-lg-4 col-md-6 form-icon-wrapper">
+                            <label class="pb-1" for="MomEncounterId">{{ motherIdLabel() }}</label>
+                            <cm-text
+                              id="MomEncounterId"
+                              formControlName="MomEncounterId"
+                              [readonly]="true"
+                              [cmclass]="
+                                hasError(theForm.get('MomEncounterId')) ? 'form-icon-field-invalid' : 'form-icon-field'
+                              "
+                            ></cm-text>
+                            @if (hasError(theForm.get('MomEncounterId'))) {
+                            <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
+                              validationError(theForm?.get('MomEncounterId'), 'Mother ID')
+                            }}</span>
+                            }
+                          </div>
                         </div>
                         <!-- 3/4/5. View mother (link) - Clear Mother - Link Mother.
                              "View mother" is gated on canViewMother(), which requires a linked
                              mother AND a resolvable target function; OBE/OBI are not migrated
                              (task 7.6 is out of scope), so it stays hidden today. -->
-                        <div class="col-lg-4 col-md-12 d-flex align-items-end justify-content-end">
-                          @if (canViewMother()) {
-                          <span
-                            class="sympl-link cursor-pointer pe-3 align-self-center"
-                            role="button"
-                            tabindex="0"
-                            (click)="viewMother()"
-                            >View mother</span
-                          >
-                          }
-                          <sympl-secondary-button
-                            type="button"
-                            text="Clear Mother"
-                            class="text-nowrap button-pad"
-                            [disabled]="!canClearMother()"
-                            (click)="clearMother()"
-                          ></sympl-secondary-button>
-                          <sympl-primary-button
-                            type="button"
-                            text="Link Mother"
-                            class="text-nowrap button-pad"
-                            [disabled]="!canLinkMother()"
-                            (click)="linkMother()"
-                          ></sympl-primary-button>
+                        <div class="row border-top pt-3 mt-3">
+                          <div class="col-12 d-flex align-items-center justify-content-end">
+                            @if (canViewMother()) {
+                            <span
+                              class="sympl-link cursor-pointer pe-3"
+                              role="button"
+                              tabindex="0"
+                              (click)="viewMother()"
+                              >View mother</span
+                            >
+                            }
+                            <sympl-secondary-button
+                              type="button"
+                              text="Clear Mother"
+                              class="text-nowrap button-pad"
+                              [disabled]="!canClearMother()"
+                              (click)="clearMother()"
+                            ></sympl-secondary-button>
+                            <sympl-primary-button
+                              type="button"
+                              text="Link Mother"
+                              class="text-nowrap button-pad"
+                              [disabled]="!canLinkMother()"
+                              (click)="linkMother()"
+                            ></sympl-primary-button>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -352,11 +363,13 @@
                            disables nothing. Alloy's ValueAccessor.setDisabledState() does propagate
                            a disabled FormControl onto the web component. -->
                       <div class="row">
-                        <div class="col-6 checkboxinput">
-                          <sympl-check-box formControlName="Circumcision" label="Circumcision"></sympl-check-box>
-                        </div>
-                        <div class="col-6 checkboxinput">
-                          <sympl-check-box formControlName="Phototherapy" label="Phototherapy"></sympl-check-box>
+                        <div class="col-12 d-flex flex-wrap checkbox-row">
+                          <div class="checkboxinput">
+                            <sympl-check-box formControlName="Circumcision" label="Circumcision"></sympl-check-box>
+                          </div>
+                          <div class="checkboxinput">
+                            <sympl-check-box formControlName="Phototherapy" label="Phototherapy"></sympl-check-box>
+                          </div>
                         </div>
                       </div>
                       <!-- 18. Special Care Nursery on its own row -->
@@ -401,10 +414,8 @@
               (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
               [customClass]="!isTabValid('UserFields') || isInvalidUF ? 'midastab-invalid' : 'midastab'"
             >
-              <div
-                class="container-fluid userfields-tab-overflow"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
+              <!-- UX issue #5: as on the General tab, no height class - the shell owns the scroll. -->
+              <div class="container-fluid userfields-tab-overflow">
                 @if (loadedUserFields) {
                 <cm-tab-user-fields
                   [formRawData]="extScreenData"
