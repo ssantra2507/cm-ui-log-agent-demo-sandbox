@@ -22,6 +22,9 @@
   padding-left: 3.5rem !important;
 }
 
+#mh_history_ref .patientdetails-expanded {
+  height: calc(100dvh - 13.9rem);
+}
 /* CF-021 - a row whose form group is invalid gets a left marker so an invalid row collapsed out of
    view is still discoverable. Scoped to the first cell so the whole row is not re-bordered. */
 tr.invalid-row td:first-child {
