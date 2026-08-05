@@ -75,7 +75,7 @@ export class CrystalViewerComponent extends OpenComponent<CrystalViewerState> im
     );
     const ref = this.modalService.show(MessageComponent, modalOptions);
     //pill close
-    ref.onHide?.subscribe(() => this.openItemsService.closePill(this.footerItemIndex));
+    this.subSink.sink = ref.onHide?.subscribe(() => this.openItemsService.closePill(this.footerItemIndex));
   }
 
   ngOnInit() {
