@@ -13,16 +13,17 @@
             <h1 class="page-title mt-0">Member Relations</h1>
           </div>
           <div class="button-group d-flex align-items-center">
-            <sympl-tertiary-button
-              icon="si-file-plus-2"
-              text="Generate documents"
-              class="mirror-sympl-tools-menu"
+            <cm-app-generate-documents
+              [Inquiry]="isInquiryMode"
+              (isFormValid)="validateForm($event)"
+              [moduleInfo]="moduleInfo"
             >
-            </sympl-tertiary-button>
+            </cm-app-generate-documents>
             <sympl-tertiary-button
               icon="si-folder-open"
               [text]="'Document list (' + documentLength + ')'"
               class="mirror-sympl-tools-menu"
+              (click)="documentListToast()"
             >
             </sympl-tertiary-button>
             <cm-field-rules-icon></cm-field-rules-icon>

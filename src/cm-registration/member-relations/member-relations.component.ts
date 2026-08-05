@@ -372,7 +372,7 @@ export class MemberRelationsComponent
       EncounterOID: String(this.encounterOID),
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
       UserOID: Number(this.route.snapshot.paramMap.get('UserOID')),
-      PermissionCode: this.functionCode === 'MRELI' ? 'MRELIDOC' : 'MRELEDOC',
+      PermissionCode: this.functionCode,
       PageSize: 5,
       PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     };
