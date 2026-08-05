@@ -868,7 +868,7 @@ export class ScheduledReportService {
         : `All future occurrences of the scheduled report "${reportName}" deleted successfully for the selected recipient.`;
     }
     return plural
-      ? `Scheduled occurrence of report "${reportName}" were deleted successfully for the selected recipients.`
+      ? `Scheduled occurrence of report "${reportName}" was deleted successfully for the selected recipients.`
       : `Scheduled occurrence of report "${reportName}" deleted successfully for the selected recipient.`;
   }
 

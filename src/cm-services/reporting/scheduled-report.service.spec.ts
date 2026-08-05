@@ -1095,7 +1095,7 @@ describe('ScheduledReportService', () => {
 
       expect(mockToastService.genericToast).toHaveBeenCalledWith(
         'Deleted successfully',
-        'Scheduled occurrence of report "Avoidable Days - HD" were deleted successfully for the selected recipients.',
+        'Scheduled occurrence of report "Avoidable Days - HD" was deleted successfully for the selected recipients.',
         'success'
       );
     });
