@@ -69,6 +69,9 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   private activeRecipientName: string | null = null;
   private lastFilterRecipientName: string | undefined;
   private lastFilterReportName: string | undefined;
+  /** OIDs of the reports contained by the clicked cell — only tracked for the custom-grouping
+   * openSidebarWithReports() path, so a restore can replay the exact narrow list. */
+  private lastCellReportOids: string[] | undefined;
 
   reportMenuItemsCache = new Map<string, Array<{ text: string; icon: string; key: string }>>();
 
@@ -134,6 +137,8 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     this.sidebarOpened.emit();
     this.lastFilterRecipientName = recipientName;
     this.lastFilterReportName = reportName;
+    // openSidebar drives the default-grouping path; the custom-grouping OID list does not apply here.
+    this.lastCellReportOids = undefined;
     let dateReports: ReportItem[];
     if (this.viewMode === 'quarter') {
       const weekStart = this.getMonday(date);
@@ -209,6 +214,10 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   }
 
   openSidebarWithReports(date: Date, reports: ReportItem[], allReports: ReportItem[]): void {
+    this.lastCellReportOids = reports.map((r) => r.oid);
+    this.lastFilterRecipientName = undefined;
+    this.lastFilterReportName = undefined;
+
     // Get date-filtered reports based on view mode
     let dateReports: ReportItem[];
     if (this.viewMode === 'quarter') {
@@ -259,6 +268,9 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     this.totalRecipientsCount = 0;
     this.sidebarDate = null;
     this.groupInfoCache.clear();
+    this.lastFilterRecipientName = undefined;
+    this.lastFilterReportName = undefined;
+    this.lastCellReportOids = undefined;
     document.body.classList.remove('timeline-sidebar-open');
     this.sidebarCommentsService.setScheduleSidebarStatus(false);
     this.closed.emit();
@@ -298,12 +310,13 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     };
 
     const modalRef = this.modalService.show(RecipientSelectionModalComponent, modalOptions);
-    const subscription = modalRef.content?.submitClicked.subscribe((selectedOids: string[]) => {
-      subscription?.unsubscribe();
-      if (selectedOids.length > 0) {
-        this.proceedWithEdit(report, selectedOids);
-      }
-    });
+    modalRef.content?.submitClicked
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((selectedOids: string[]) => {
+        if (selectedOids.length > 0) {
+          this.proceedWithEdit(report, selectedOids);
+        }
+      });
   }
 
   private proceedWithEdit(report: SidebarReportDetail, selectedOids: string[]): void {
@@ -833,6 +846,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
       activeRecipientName: this.activeRecipientName,
       filterRecipientName: this.lastFilterRecipientName,
       filterReportName: this.lastFilterReportName,
+      cellReportOids: this.lastCellReportOids ? [...this.lastCellReportOids] : undefined,
     };
   }
 
@@ -840,7 +854,16 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     if (!state || !state.showSidebar || !state.sidebarDate) return;
     const date = new Date(state.sidebarDate);
     this.viewMode = state.viewMode;
-    this.openSidebar(date, allReports, state.filterRecipientName, state.filterReportName);
+
+    if (state.cellReportOids && state.cellReportOids.length > 0) {
+      // Custom-grouping cell: replay the exact narrow list via the OID set the cell captured.
+      const oidSet = new Set(state.cellReportOids);
+      const cellReports = allReports.filter((r) => oidSet.has(r.oid));
+      this.openSidebarWithReports(date, cellReports, allReports);
+    } else {
+      // Default-grouping cell (or recipient/report-row click): recipient + report-name filters.
+      this.openSidebar(date, allReports, state.filterRecipientName, state.filterReportName);
+    }
 
     // Ensure sidebar UI is visible even if filtering initially returns empty
     if (this.sidebarReports.length > 0) {

@@ -391,75 +391,17 @@ describe('ReportDataTransferComponent', () => {
       expect(component.pageTitle()).toBe('Report Data Transfer');
     });
 
-    it('should prefill and lock indicator on FreshRedirect with R-level node', () => {
-      sessionStorage.setItem('ReportDataTransferFreshRedirect', '1');
+    it('should prefill and lock indicator when selectedNode has indicator', () => {
       component.selectedNode = mockRateNode;
       fixture.detectChanges();
       expect(component.isIndicatorReadonly()).toBeTrue();
       expect(component.reportForm.get('indicator')?.value?.OID).toBe(42);
     });
 
-    it('should NOT lock indicator on FreshRedirect when node has no indicator', () => {
-      sessionStorage.setItem('ReportDataTransferFreshRedirect', '1');
+    it('should NOT lock indicator when node has no indicator', () => {
       component.selectedNode = { ...mockRateNode, Indicator: undefined };
       fixture.detectChanges();
       expect(component.isIndicatorReadonly()).toBeFalse();
-    });
-
-    it('should remove FreshRedirect flag after consuming it', () => {
-      sessionStorage.setItem('ReportDataTransferFreshRedirect', '1');
-      component.selectedNode = mockRateNode;
-      fixture.detectChanges();
-      expect(sessionStorage.getItem('ReportDataTransferFreshRedirect')).toBeNull();
-    });
-
-    it('should show blank editable form on first DirectOpen', () => {
-      sessionStorage.removeItem('ReportDataTransferDirectOpen');
-      fixture.detectChanges();
-      expect(component.isIndicatorReadonly()).toBeFalse();
-    });
-
-    it('should set DirectOpen=0 flag after first open', () => {
-      sessionStorage.removeItem('ReportDataTransferDirectOpen');
-      fixture.detectChanges();
-      expect(sessionStorage.getItem('ReportDataTransferDirectOpen')).toBe('0');
-    });
-
-    it('should restore embedded state on tab switch (DirectOpen=0)', () => {
-      sessionStorage.setItem('ReportDataTransferDirectOpen', '0');
-      sessionStorage.setItem('ReportDataTransferEmbedded', JSON.stringify({
-        indicator: { OID: 77, Name: 'Restored' },
-        startMonth: '02/2025',
-        endMonth: '12/2025',
-        isIndicatorReadonly: true,
-      }));
-      fixture.detectChanges();
-      expect(component.reportForm.get('indicator')?.value).toEqual({ OID: 77, Name: 'Restored' });
-      expect(component.isIndicatorReadonly()).toBeTrue();
-    });
-
-    it('should restore allFacilitiesCheckBox from embedded state', () => {
-      sessionStorage.setItem('ReportDataTransferDirectOpen', '0');
-      sessionStorage.setItem('ReportDataTransferEmbedded', JSON.stringify({
-        allFacilitiesCheckBox: true,
-      }));
-      fixture.detectChanges();
-      expect(component.reportForm.get('allFacilitiesCheckBox')?.value).toBeTrue();
-    });
-
-    it('should restore facilities from embedded state', () => {
-      sessionStorage.setItem('ReportDataTransferDirectOpen', '0');
-      sessionStorage.setItem('ReportDataTransferEmbedded', JSON.stringify({
-        facilities: [{ facility: [5], facilityName: 'HospB' }],
-      }));
-      fixture.detectChanges();
-      expect(component.facilitiesArray.length).toBeGreaterThanOrEqual(1);
-    });
-
-    it('should handle corrupt embedded JSON gracefully', () => {
-      sessionStorage.setItem('ReportDataTransferDirectOpen', '0');
-      sessionStorage.setItem('ReportDataTransferEmbedded', '{corrupt:json}');
-      expect(() => fixture.detectChanges()).not.toThrow();
     });
   });
 
@@ -810,10 +752,6 @@ describe('ReportDataTransferComponent', () => {
       expect(state.endMonth).toBe('12/2024');
     });
 
-    it('includes formData', () => {
-      const state = (component as any).getDataToStore();
-      expect(state.formData).toBeDefined();
-    });
 
     it('includes allFacilitiesCheckBox', () => {
       component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
@@ -822,46 +760,6 @@ describe('ReportDataTransferComponent', () => {
     });
   });
 
-  // ─── ngOnDestroy ─────────────────────────────────────────────────────────
-
-  describe('ngOnDestroy()', () => {
-    beforeEach(() => { fixture.detectChanges(); });
-
-    it('calls saveDataToSessionStorage in standalone mode when not closing', () => {
-      component.embedded = false;
-      component['isClosing'] = false;
-      component.footerItemIndex = 1;
-      component.ngOnDestroy();
-      expect(sessionStorageMock.setItem).toHaveBeenCalled();
-    });
-
-    it('does NOT save state when isClosing is true', () => {
-      component.embedded = false;
-      component['isClosing'] = true;
-      component.footerItemIndex = 1;
-      sessionStorageMock.setItem.calls.reset();
-      component.ngOnDestroy();
-      expect(sessionStorageMock.setItem).not.toHaveBeenCalled();
-    });
-
-    it('does NOT save when ReportDataTransferPillClosing flag is set', () => {
-      sessionStorage.setItem('ReportDataTransferPillClosing', '1');
-      component.embedded = false;
-      component['isClosing'] = false;
-      component.footerItemIndex = 1;
-      sessionStorageMock.setItem.calls.reset();
-      component.ngOnDestroy();
-      expect(sessionStorageMock.setItem).not.toHaveBeenCalled();
-      sessionStorage.removeItem('ReportDataTransferPillClosing');
-    });
-
-    it('saves embedded state to sessionStorage when embedded=true', () => {
-      component.embedded = true;
-      component['isClosing'] = false;
-      component.ngOnDestroy();
-      expect(sessionStorage.getItem('ReportDataTransferEmbedded')).toBeTruthy();
-    });
-  });
 
   // ─── Pill close event ─────────────────────────────────────────────────────
 
@@ -1472,111 +1370,6 @@ describe('ReportDataTransferComponent', () => {
     });
   });
 
-  // ─── saveEmbeddedState (private) ──────────────────────────────────────────
-
-  describe('saveEmbeddedState (private)', () => {
-    beforeEach(() => { fixture.detectChanges(); });
-
-    it('does nothing when embedded=false', () => {
-      component.embedded = false;
-      const spy = spyOn(sessionStorage, 'setItem');
-      (component as any).saveEmbeddedState();
-      expect(spy).not.toHaveBeenCalled();
-    });
-
-    it('persists all form fields to sessionStorage when embedded=true', () => {
-      component.embedded = true;
-      component.reportForm.patchValue({
-        indicator: { OID: 7, Name: 'Saved' },
-        startMonth: '04/2025',
-        endMonth: '10/2025',
-        allFacilitiesCheckBox: true,
-      });
-      (component as any).saveEmbeddedState();
-      const raw = sessionStorage.getItem('ReportDataTransferEmbedded');
-      expect(raw).toBeTruthy();
-      const state = JSON.parse(raw!);
-      expect(state.indicator.OID).toBe(7);
-      expect(state.startMonth).toBe('04/2025');
-      expect(state.endMonth).toBe('10/2025');
-      expect(state.allFacilitiesCheckBox).toBeTrue();
-    });
-
-    it('persists isIndicatorReadonly', () => {
-      component.embedded = true;
-      component.isIndicatorReadonly.set(true);
-      (component as any).saveEmbeddedState();
-      const state = JSON.parse(sessionStorage.getItem('ReportDataTransferEmbedded')!);
-      expect(state.isIndicatorReadonly).toBeTrue();
-    });
-  });
-
-  // ─── restoreEmbeddedState edge cases ─────────────────────────────────────
-
-  describe('restoreEmbeddedState (private)', () => {
-    beforeEach(() => { fixture.detectChanges(); });
-
-    it('does nothing when no stored key exists', () => {
-      sessionStorage.removeItem('ReportDataTransferEmbedded');
-      expect(() => (component as any).restoreEmbeddedState()).not.toThrow();
-    });
-
-    it('restores startMonth from storage', () => {
-      sessionStorage.setItem('ReportDataTransferEmbedded', JSON.stringify({ startMonth: '06/2024' }));
-      (component as any).restoreEmbeddedState();
-      expect(component.reportForm.get('startMonth')?.value).toBe('06/2024');
-    });
-
-    it('restores endMonth from storage', () => {
-      sessionStorage.setItem('ReportDataTransferEmbedded', JSON.stringify({ endMonth: '11/2024' }));
-      (component as any).restoreEmbeddedState();
-      expect(component.reportForm.get('endMonth')?.value).toBe('11/2024');
-    });
-
-    it('restores indicator from storage', () => {
-      sessionStorage.setItem('ReportDataTransferEmbedded', JSON.stringify({ indicator: { OID: 33, Name: 'Ind33' } }));
-      (component as any).restoreEmbeddedState();
-      expect(component.reportForm.get('indicator')?.value).toEqual({ OID: 33, Name: 'Ind33' });
-    });
-
-    it('restores formData via patchValue', () => {
-      sessionStorage.setItem('ReportDataTransferEmbedded', JSON.stringify({
-        formData: { indicator: { OID: 22, Name: 'X' }, startMonth: '01/2025', endMonth: '01/2025' }
-      }));
-      (component as any).restoreEmbeddedState();
-      expect(component.reportForm.get('indicator')?.value?.OID).toBe(22);
-    });
-
-    it('restores allFacilitiesCheckBox=false (falsy defined branch)', () => {
-      sessionStorage.setItem('ReportDataTransferEmbedded', JSON.stringify({ allFacilitiesCheckBox: false }));
-      component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
-      (component as any).restoreEmbeddedState();
-      expect(component.reportForm.get('allFacilitiesCheckBox')?.value).toBeFalse();
-    });
-
-    it('restores facilities array from storage', () => {
-      sessionStorage.setItem('ReportDataTransferEmbedded', JSON.stringify({
-        facilities: [{ facility: [8], facilityName: 'HospX' }]
-      }));
-      (component as any).restoreEmbeddedState();
-      expect(component.facilitiesArray.length).toBeGreaterThanOrEqual(1);
-      expect(component.multiSelectData.facilities).toEqual([{ facility: [8], facilityName: 'HospX' }]);
-    });
-
-    it('does not set isIndicatorReadonly when stored value is false', () => {
-      sessionStorage.setItem('ReportDataTransferEmbedded', JSON.stringify({ isIndicatorReadonly: false }));
-      component.isIndicatorReadonly.set(false);
-      (component as any).restoreEmbeddedState();
-      expect(component.isIndicatorReadonly()).toBeFalse();
-    });
-
-    it('logs and does not throw on corrupt JSON', () => {
-      sessionStorage.setItem('ReportDataTransferEmbedded', '{bad:json}');
-      spyOn(console, 'error');
-      expect(() => (component as any).restoreEmbeddedState()).not.toThrow();
-      expect(console.error).toHaveBeenCalled();
-    });
-  });
 
   // ─── ngOnInit standalone — restored facilities ────────────────────────────
 

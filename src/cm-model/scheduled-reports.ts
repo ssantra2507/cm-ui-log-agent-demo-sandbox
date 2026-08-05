@@ -112,6 +112,7 @@ export interface SidebarStateSnapshot {
   activeRecipientName: string | null;
   filterRecipientName?: string;
   filterReportName?: string;
+  cellReportOids?: string[];
 }
 
 export interface TimelineGroupBySnapshot {

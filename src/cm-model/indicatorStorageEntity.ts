@@ -60,6 +60,19 @@ export interface ScheduleReportState {
   criteriaSubmitted?: boolean;
 }
 
+/** Serialised Report Data Transfer embedded tab state, produced by
+ * ReportDataTransferComponent.getStateForStorage() and consumed by applyStoredState().
+ * Persisted by the host (Indicator Landing) via the pill store, mirroring the Manual Entry pattern. */
+export interface ReportDataTransferTabState {
+  indicator?: { OID: number; Name: string };
+  startMonth?: string;
+  endMonth?: string;
+  allFacilitiesCheckBox?: boolean;
+  facilities?: Array<{ facility: unknown; facilityName?: string }>;
+  isIndicatorReadonly?: boolean;
+  submittedForm?: boolean;
+}
+
 export interface IndicatorStorageEntity extends PillEntity {
   functionCode: MidasFunctions;
   theData: IndicatorEntity;
@@ -67,6 +80,8 @@ export interface IndicatorStorageEntity extends PillEntity {
   isSmartMenuCountUpdatedMIND?: boolean;
   activeTab?: 'GraphTab' | 'ProfileTab' | 'ManualEntryTab' | 'ReportDataTransferTab' | null;
   reportDataTransferNode?: DatavisionNode;
+  /** Persisted Report Data Transfer tab state (form fields + UI flags). */
+  reportDataTransferState?: ReportDataTransferTabState;
   restrictionData?: {
     mbSingleFacility: boolean;
     mbHasSecurityForAllFacilities: boolean;
