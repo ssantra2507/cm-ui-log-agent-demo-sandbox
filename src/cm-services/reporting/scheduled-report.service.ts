@@ -582,6 +582,12 @@ export class ScheduledReportService {
       // OID, so using that would dedupe multiple recipients down to a single object).
       const occurrences = selectedOids.map((oid) => this.toSchedReportPayload(report, oid));
 
+      // Scope the toast naming/count to the SELECTED recipients only. In the all-future case the
+      // delete payload is the future occurrences, and because every recipient in the series shares
+      // one RecurrencePatternOID those OIDs would otherwise resolve back to non-selected recipients
+      // too — inflating the recipient count. Restrict to what the user actually chose.
+      const selectedRecipients = recipients.filter((r) => selectedOids.includes(r.oid));
+
       // schedReportsInFuture (unchanged): its response is the future occurrences that become the
       // delete payload for the all-future case. Capture the full arrays here — nothing about this
       // call or its response is altered.
@@ -607,7 +613,7 @@ export class ScheduledReportService {
         const recurrencePatternOID = Number(report.recurrencePatternOID) || 0;
         if (!recurrencePatternOID) {
           // No recurrence pattern → treat as one-time, same as edit's missing-pattern guard.
-          this.confirmMaintenanceDelete(report, occurrences, recipients, observer);
+          this.confirmMaintenanceDelete(report, occurrences, selectedRecipients, observer);
           return;
         }
 
@@ -622,15 +628,15 @@ export class ScheduledReportService {
               (occurrenceCount === 1 || (occurrenceCount === 0 && !hasEndDate));
 
             if (isOneTime || futureResponseLength === 1) {
-              this.confirmMaintenanceDelete(report, occurrences, recipients, observer);
+              this.confirmMaintenanceDelete(report, occurrences, selectedRecipients, observer);
             } else {
-              this.openFutureDeleteOverlay(report, occurrences, futureOccurrences, recipients, observer);
+              this.openFutureDeleteOverlay(report, occurrences, futureOccurrences, selectedRecipients, observer);
             }
           },
           error: (err: unknown) => {
             // On failure to read the pattern, fall back to the safe non-recurring confirm.
             console.error('Failed to fetch recurrence pattern:', err);
-            this.confirmMaintenanceDelete(report, occurrences, recipients, observer);
+            this.confirmMaintenanceDelete(report, occurrences, selectedRecipients, observer);
           },
         });
         observer.add(() => recurSub.unsubscribe());
@@ -807,7 +813,7 @@ export class ScheduledReportService {
 
         response?.Items?.forEach((item, index) => {
           const oid = oidsToDelete[index];
-          const recipientName = oidToRecipientMap.get(oid) || 'Unknown';
+          const recipientName = oidToRecipientMap.get(oid);
           if (item.Result?.MessageError || item.Result?.MessageWarning) {
             failedRecipients.push(recipientName);
           } else if (oid) {
@@ -816,20 +822,19 @@ export class ScheduledReportService {
           }
         });
 
-        // Direct single-instance delete (one recipient on the row) → simple message; otherwise
-        // name the recipients, matching the non-maintenance delete toast.
-        const wasDirectDeletion = oidsToDelete.length === 1 && recipients.length <= 1;
-
+        // Message varies by scope (single occurrence vs all future — from mOption) and by the
+        // number of DISTINCT recipients. Filter out unresolved names: future-occurrence OIDs that
+        // don't map back to a selected recipient yield `undefined` and must not inflate the count.
         if (successfulRecipients.length > 0) {
-          const message = wasDirectDeletion
-            ? `Report "${reportName}" deleted successfully.`
-            : `Report "${reportName}" deleted successfully for ${successfulRecipients.join(', ')}.`;
-          this.toastService.genericToast('Delete Success', message, 'success');
+          const distinctRecipients = [...new Set(successfulRecipients.filter(Boolean))];
+          const isAllFuture = mOption === SchedReportMaintOption.DeleteAll;
+          const message = this.buildDeleteSuccessMessage(reportName, isAllFuture, distinctRecipients.length);
+          this.toastService.genericToast('Deleted successfully', message, 'success');
         }
         if (failedRecipients.length > 0) {
           this.toastService.genericToast(
-            'Delete Failed',
-            `Couldn't delete ${failedRecipients.join(', ')}. Please try again`,
+            'Delete failed',
+            this.buildDeleteFailedMessage(reportName, failedRecipients),
             'error'
           );
         }
@@ -839,15 +844,43 @@ export class ScheduledReportService {
       },
       error: (err: unknown) => {
         console.error('Failed to delete report occurrences:', err);
-        const allNames = oidsToDelete.map((oid) => oidToRecipientMap.get(oid)).filter(Boolean).join(', ');
-        const message = allNames
-          ? `Couldn't delete ${allNames}. Please try again`
-          : `Couldn't delete "${reportName}". Please try again`;
-        this.toastService.genericToast('Delete Failed', message, 'error');
+        const allNames = oidsToDelete.map((oid) => oidToRecipientMap.get(oid)).filter(Boolean);
+        this.toastService.genericToast(
+          'Delete failed',
+          this.buildDeleteFailedMessage(reportName, allNames),
+          'error'
+        );
         observer.next([]);
         observer.complete();
       },
     });
+  }
+
+  /**
+   * Build the delete-success toast body. Wording varies by scope (single scheduled occurrence vs
+   * all future occurrences) and by recipient count (singular vs plural), per the delete-toast spec.
+   */
+  buildDeleteSuccessMessage(reportName: string, isAllFuture: boolean, recipientCount: number): string {
+    const plural = recipientCount > 1;
+    if (isAllFuture) {
+      return plural
+        ? `All future occurrences of the scheduled report "${reportName}" were deleted successfully for the selected recipients.`
+        : `All future occurrences of the scheduled report "${reportName}" deleted successfully for the selected recipient.`;
+    }
+    return plural
+      ? `Scheduled occurrence of report "${reportName}" was deleted successfully for the selected recipients.`
+      : `Scheduled occurrence of report "${reportName}" deleted successfully for the selected recipient.`;
+  }
+
+  /**
+   * Build the delete-failed toast body. Failed recipient names are semicolon-separated,
+   * e.g. `Could not delete the report Audit log for Sharma, Shivani; M, Manoj. Please try again`.
+   */
+  buildDeleteFailedMessage(reportName: string, failedRecipients: string[]): string {
+    const names = failedRecipients.filter(Boolean).join('; ');
+    return names
+      ? `Could not delete the report ${reportName} for ${names}. Please try again`
+      : `Could not delete the report ${reportName}. Please try again`;
   }
 
   /** Build the SchedReport payload describing a row/instance — the input to schedReportsInFuture. */

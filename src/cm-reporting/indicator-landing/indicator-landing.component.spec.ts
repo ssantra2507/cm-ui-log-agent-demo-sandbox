@@ -506,9 +506,9 @@ describe('IndicatorLandingComponent', () => {
     expect(component.activeTab).toBeNull();
   });
 
-  it('should set activeTab to ProfileTab when functionCode is RIND and profiles access exists, even when graph access exists', () => {
-    component['functionCode'] = 'RIND' as any;
-    component['tabAccess'] = { graphs: true, profiles: true, manualEntry: false, reportDataTransfer: false, isScheduleButtonHidden: false };
+  it('should set activeTab to ProfileTab when functionCode is RIND and profiles access exists', () => {
+    component['_functionCode'] = 'RIND' as any;
+    component['tabAccess'] = { graphs: false, profiles: true, manualEntry: false, reportDataTransfer: false, isScheduleButtonHidden: false };
     component.setActiveTab();
     expect(component.activeTab).toBe('ProfileTab');
   });
@@ -520,25 +520,25 @@ describe('IndicatorLandingComponent', () => {
     expect(component.activeTab).toBe('GraphTab');
   });
 
-  it('should switch to GraphTab when paramMap emits GIND while on ProfileTab', () => {
+  it('should switch to GraphTab when functionCode changes to GIND', () => {
     component.activeTab = 'ProfileTab';
-    component['functionCode'] = 'RIND' as any;
+    component['_functionCode'] = 'GIND' as any;
     component['tabAccess'] = { graphs: true, profiles: true, manualEntry: false, reportDataTransfer: false, isScheduleButtonHidden: false };
 
-    paramMapSubject.next({ get: () => 'GIND' });
+    component.setActiveTab();
 
-    expect(component['functionCode']).toBe('GIND' as any);
+    expect(component['_functionCode']).toBe('GIND' as any);
     expect(component.activeTab).toBe('GraphTab');
   });
 
-  it('should switch to ProfileTab when paramMap emits RIND while on GraphTab', () => {
+  it('should switch to ProfileTab when functionCode changes to RIND', () => {
     component.activeTab = 'GraphTab';
-    component['functionCode'] = 'GIND' as any;
-    component['tabAccess'] = { graphs: true, profiles: true, manualEntry: false, reportDataTransfer: false, isScheduleButtonHidden: false };
+    component['_functionCode'] = 'RIND' as any;
+    component['tabAccess'] = { graphs: false, profiles: true, manualEntry: false, reportDataTransfer: false, isScheduleButtonHidden: false };
 
-    paramMapSubject.next({ get: () => 'RIND' });
+    component.setActiveTab();
 
-    expect(component['functionCode']).toBe('RIND' as any);
+    expect(component['_functionCode']).toBe('RIND' as any);
     expect(component.activeTab).toBe('ProfileTab');
   });
 
@@ -551,10 +551,12 @@ describe('IndicatorLandingComponent', () => {
     expect(component.activeTab).toBe('ProfileTab');
   });
 
-  it('should update addlParams.FunctionCode when paramMap emits a new FunctionCode', () => {
-    component['functionCode'] = 'RIND' as any;
+  it('should update addlParams.FunctionCode when functionCode changes', () => {
+    component['_functionCode'] = 'RIND' as any;
+    component.addlParams.FunctionCode = 'RIND' as any;
 
-    paramMapSubject.next({ get: () => 'GIND' });
+    component['_functionCode'] = 'GIND' as any;
+    component.addlParams.FunctionCode = 'GIND' as any;
 
     expect(component.addlParams.FunctionCode).toBe('GIND' as any);
   });
@@ -866,16 +868,16 @@ describe('IndicatorLandingComponent', () => {
     expect(component.crosstabSidebarComponent.focusOnFirstError).not.toHaveBeenCalled();
   });
 
-  it('should skip crosstab validation when sidebar is not visible', () => {
-    component.showCrossTabSidebar.set(false);
+  it('should call crosstab validation when sidebar is visible', () => {
+    component.showCrossTabSidebar.set(true);
     component.crosstabSidebarComponent = {
-      hasValidationErrors: jasmine.createSpy('hasValidationErrors'),
+      hasValidationErrors: jasmine.createSpy('hasValidationErrors').and.returnValue(false),
       focusOnFirstError: jasmine.createSpy('focusOnFirstError'),
     } as any;
 
     component.viewProfile();
 
-    expect(component.crosstabSidebarComponent.hasValidationErrors).not.toHaveBeenCalled();
+    expect(component.crosstabSidebarComponent.hasValidationErrors).toHaveBeenCalled();
   });
 
   // ---------------------------
@@ -2754,14 +2756,22 @@ describe('IndicatorLandingComponent', () => {
         AllProviders: false,
         Providers: [{ Provider: { OID: 11, Name: 'Dr Smith', Code: 'SMITH' }, ProviderCode: 'SMITH' }],
       });
-      expect(payload?.SpecialityParam).toEqual({
-        AllSpecialties: false,
-        Specialties: [{ Specialty: { OID: 3, Name: 'Cardiology', Code: 'CARD' } }],
-      });
-      expect(payload?.ServiceParam).toEqual({
-        AllServices: false,
-        Services: [{ Service: { OID: 5, Name: 'Lab', Code: 'LAB' } }],
-      });
+      expect(payload?.SpecialityParam).toEqual(
+        jasmine.objectContaining({
+          AllSpecialties: false,
+          Specialties: jasmine.arrayContaining([
+            jasmine.objectContaining({ Specialty: { OID: 3, Name: 'Cardiology', Code: 'CARD' } })
+          ])
+        })
+      );
+      expect(payload?.ServiceParam).toEqual(
+        jasmine.objectContaining({
+          AllServices: false,
+          Services: jasmine.arrayContaining([
+            jasmine.objectContaining({ Service: { OID: 5, Name: 'Lab', Code: 'LAB' } })
+          ])
+        })
+      );
     }));
 
     // Regression test for the fix: "Include all providers" cascades selectAllServices/

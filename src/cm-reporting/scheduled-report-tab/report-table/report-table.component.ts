@@ -575,7 +575,7 @@ export class ReportTableComponent implements OnDestroy {
 
         response?.Items?.forEach((item, index) => {
           const oid = oidsToDelete[index];
-          const recipientName = oidToRecipientMap.get(oid) || 'Unknown';
+          const recipientName = oidToRecipientMap.get(oid);
           if (item.Result?.MessageError || item.Result?.MessageWarning) {
             failedRecipients.push(recipientName);
           } else {
@@ -584,37 +584,24 @@ export class ReportTableComponent implements OnDestroy {
           }
         });
 
-        const wasDirectDeletion = oidsToDelete.length === 1 && allRecipients.length === 1;
+        // Direct instance delete → single scheduled occurrence scope (not all-future). Message
+        // wording/count is centralized in the service so all delete paths stay consistent.
+        const distinctSuccessfulRecipients = [...new Set(successfulRecipients.filter(Boolean))];
 
-        if (failedRecipients.length === 0 && successfulRecipients.length > 0) {
-          if (wasDirectDeletion) {
-            this.toastService.genericToast(
-              'Delete Success',
-              `Report "${reportName}" deleted successfully.`,
-              'success'
-            );
-          } else {
-            this.toastService.genericToast(
-              'Delete Success',
-              `Report "${reportName}" deleted successfully for ${successfulRecipients.join(', ')}.`,
-              'success'
-            );
-          }
-        } else {
-          if (successfulRecipients.length > 0) {
-            this.toastService.genericToast(
-              'Delete Success',
-              `Report "${reportName}" deleted successfully for ${successfulRecipients.join(', ')}.`,
-              'success'
-            );
-          }
-          if (failedRecipients.length > 0) {
-            this.toastService.genericToast(
-              'Delete Failed',
-              `Couldn't delete ${failedRecipients.join(', ')}. Please try again`,
-              'error'
-            );
-          }
+        if (successfulRecipients.length > 0) {
+          const message = this.scheduledReportService.buildDeleteSuccessMessage(
+            reportName,
+            false,
+            distinctSuccessfulRecipients.length
+          );
+          this.toastService.genericToast('Deleted successfully', message, 'success');
+        }
+        if (failedRecipients.length > 0) {
+          this.toastService.genericToast(
+            'Delete failed',
+            this.scheduledReportService.buildDeleteFailedMessage(reportName, failedRecipients),
+            'error'
+          );
         }
 
         if (successfulOids.length > 0) {
@@ -623,10 +610,10 @@ export class ReportTableComponent implements OnDestroy {
       },
       error: (err: unknown) => {
         console.error('Failed to delete report instances:', err);
-        const allNames = oidsToDelete.map((oid) => oidToRecipientMap.get(oid)).filter(Boolean).join(', ');
+        const allNames = oidsToDelete.map((oid) => oidToRecipientMap.get(oid)).filter(Boolean);
         this.toastService.genericToast(
-          'Delete Failed',
-          `Couldn't delete ${allNames}. Please try again`,
+          'Delete failed',
+          this.scheduledReportService.buildDeleteFailedMessage(reportName, allNames),
           'error'
         );
       },

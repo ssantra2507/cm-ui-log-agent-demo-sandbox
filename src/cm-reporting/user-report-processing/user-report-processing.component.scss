@@ -14,7 +14,15 @@
   overflow-x: hidden;
   min-height: auto;
   max-height: calc(100vh - 85px);
-  padding: 1.5rem 3.5rem 20rem;
+  padding: 1.5rem 3.5rem 0;
+
+  // Reserve room below the first dropdown so its floating-UI menu opens
+  // downward instead of flipping up. Only needed while the form is short
+  // (nothing selected yet); once content fills in, drop it so Compile/Clear
+  // stay put instead of being pushed off-screen.
+  &.pad-for-dropdown-flip {
+    padding-bottom: 20rem;
+  }
 }
 ::ng-deep .sympl-input-field:read-only:not(:disabled) {
   border: none !important;
