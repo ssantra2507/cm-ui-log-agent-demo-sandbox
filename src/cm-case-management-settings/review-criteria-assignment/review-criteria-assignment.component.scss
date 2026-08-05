@@ -1,94 +1,136 @@
-.form-indicator {
+// White card container matching prototype
+.rca-white-card {
+  background: white;
+  border: 1px solid var(--alloy-comp-color-table-border-default);
   border-radius: 4px;
-  border: 1px solid var(--Border-subtle, #c0c7cf);
-  background: var(--Background-light, #fff);
-  min-height: calc(100vh - 17.5rem);
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
 }
 
-.table-overflow {
-  min-height: 24.4rem;
-  max-height: 20rem;
-  overflow-y: auto;
-  overflow-x: hidden;
+// Instruction text
+.rca-instruction-text {
+  font-size: 13px;
+  color: var(--alloy-alias-color-text-subtle);
+  margin: 0;
+  line-height: 1.5;
 }
 
-.grid-row-border{
-  padding: 0.625rem 0;
+// Field label
+.rca-field-label {
+  font-size: 12px;
+  font-weight: bold;
+  color: var(--alloy-alias-color-text-strong);
+  margin-bottom: 0.25rem;
+  display: block;
 }
 
-.review-criteria-assignment {
-  .rca-card {
-    background: var(--sympl-color-surface, #ffffff);
-    border: 1px solid var(--sympl-color-border, #d3dbe3);
-    border-radius: 0.25rem;
-    padding: 1rem 1rem 0.75rem;
-    margin-top: 0.75rem;
-  }
-
-  .rca-label {
-    padding-top: 0.375rem;
-    font-weight: 500;
-  }
-
-  .rca-section-title {
-    font-size: 1rem;
-    font-weight: 600;
-    margin: 0 0 0.5rem;
-    color: var(--sympl-color-text, #1f2933);
-  }
-
-  .rca-grid-height {
-    min-height: 10.4rem;
-    max-height: 20rem;
-    height: max-content;
-    overflow-y: auto;
-  }
-
-  .rca-empty-row {
-    min-height: 3rem;
-    color: var(--sympl-color-text-secondary, #6b7280);
-    font-style: normal;
-  }
-
-  .grid-row-selected {
-    background-color: var(--sympl-color-surface-selected, #e8f0fe);
-  }
-
-  .rca-tab-order {
-    width: 3.5rem;
-    max-width: 4rem;
-  }
-
-  .multiline-table-header .referral-header {
-    background-color: var(--sympl-color-surface-secondary, #eef2f6);
-    font-weight: 600;
-  }
-
-  .menu-button .action-button-dropdown {
-    cursor: pointer;
-  }
+// Empty state
+.rca-empty-state {
+  border: 1px dashed var(--alloy-comp-color-table-border-default);
+  border-radius: 8px;
+  padding: 3.5rem 1rem;
+  text-align: center;
 }
 
-.multi-margin .multi-dict-item {
-  margin-top: 0.063rem !important;
+.rca-empty-state-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--alloy-alias-color-text-default);
+  margin-bottom: 0.25rem;
 }
 
-.label-padding-concurrent {
-  padding-top: 0.375rem !important;
+.rca-empty-state-subtitle {
+  font-size: 13px;
+  color: var(--alloy-alias-color-text-subtle);
 }
 
-.rca-tab-order-cell {
-  cm-text {
-    width: 100%;
-    padding-left: 1rem!important;
-  }
+// Table container
+.rca-table-container {
+  border: 1px solid var(--alloy-comp-color-table-border-default);
+  border-radius: 4px;
+  overflow: hidden;
 }
 
-.rca-toggle-cell {
-  min-width: 8rem;
+// Table
+.rca-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0;
+}
+
+// Table headers
+.rca-table-header {
+  padding: 10px 12px;
+  font-size: 12px;
+  font-weight: bold;
+  color: var(--alloy-comp-color-table-strong);
+  background: var(--alloy-comp-color-table-background-subtle);
+  border-right: 1px solid var(--alloy-comp-color-table-border-light);
+  text-align: left;
   white-space: nowrap;
+
+  &.rca-th-checkbox {
+    width: 140px;
+    text-align: center;
+  }
+
+  &.rca-th-last {
+    border-right: none;
+  }
 }
 
+// Table rows
+.rca-table-row {
+  border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
+  background: white;
+  transition: background-color 0.15s;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover:not(.rca-row-selected) {
+    background: var(--alloy-comp-color-table-background-light);
+  }
+
+  &.rca-row-selected {
+    background: var(--alloy-comp-color-table-background-light) !important;
+
+    td {
+      background: var(--alloy-comp-color-table-background-light) !important;
+    }
+  }
+}
+
+// Table cells
+.rca-table-cell {
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--alloy-alias-color-text-default);
+  vertical-align: middle;
+  background: transparent;
+  transition: background-color 0.15s;
+
+  &.rca-checkbox-cell {
+    text-align: center;
+  }
+
+  &.rca-cell-bordered {
+    border-left: 1px solid var(--alloy-comp-color-table-border-light);
+  }
+}
+
+// Checkbox styling
+.rca-checkbox {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  margin: 0;
+}
+
+// Action bar
 .rca-action-bar {
   background: transparent;
 
@@ -103,4 +145,12 @@
 
 .button-pad {
   margin-right: 0.7rem !important;
+}
+
+// Legacy styles (keep for compatibility)
+.form-indicator {
+  border-radius: 4px;
+  border: 1px solid var(--Border-subtle, #c0c7cf);
+  background: var(--Background-light, #fff);
+  min-height: calc(100vh - 17.5rem);
 }

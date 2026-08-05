@@ -103,13 +103,39 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     if (!facility) return;
 
     const rulesArray = this.facilitiesFormArray.at(this.selectedFacilityIndex).get('Rules') as FormArray;
-    const rules: HCMAssignMethByRulesRule[] = rulesArray.controls
-      .map((r) => ({
+
+    // Separate active and inactive rules
+    const activeRules: Array<{control: AbstractControl; rule: HCMAssignMethByRulesRule; index: number}> = [];
+    const inactiveRules: Array<{control: AbstractControl; rule: HCMAssignMethByRulesRule; index: number}> = [];
+
+    rulesArray.controls.forEach((r, index) => {
+      const rule: HCMAssignMethByRulesRule = {
         AssignOID: r.get('AssignOID').value,
         Rule: r.get('Rule').value,
         Priority: r.get('Priority').value,
         Active: r.get('Active').value,
-      }));
+      };
+      if (rule.Active) {
+        activeRules.push({ control: r, rule, index });
+      } else {
+        inactiveRules.push({ control: r, rule, index });
+      }
+    });
+
+    // Active rules: keep their existing priority (from card display order)
+    // Inactive rules: assign 999, 1000, 1001... and update form controls
+    let inactivePriority = 999;
+    inactiveRules.forEach(({ control, rule }) => {
+      rule.Priority = inactivePriority.toString();
+      control.get('Priority').setValue(inactivePriority.toString(), { emitEvent: false });
+      inactivePriority++;
+    });
+
+    // Combine rules in display order (active first, then inactive)
+    const rules: HCMAssignMethByRulesRule[] = [
+      ...activeRules.map(r => r.rule),
+      ...inactiveRules.map(r => r.rule)
+    ];
 
     if (!this.authenticationService.getSideBarState()) {
       this.authenticationService.setSideBarState(true, false);
