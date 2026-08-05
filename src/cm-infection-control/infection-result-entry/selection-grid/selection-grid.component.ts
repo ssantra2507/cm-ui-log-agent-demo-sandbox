@@ -1,25 +1,30 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, input, output, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { TableModule } from 'primeng/table';
 import { MicrobiologyResults } from 'projects/cm-midas-api';
 
 @Component({
-  standalone: false,
+  standalone: true,
   selector: 'cm-micro-selection-grid',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule, TableModule],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './selection-grid.component.html',
   styleUrls: ['./selection-grid.component.scss'],
 })
 export class SelectionGridComponent {
-  @Input() results: MicrobiologyResults[] = [];
-  @Input() isInquiryMode = false;
-  @Input() isLoading = false;
+  results = input<MicrobiologyResults[]>([]);
+  isInquiryMode = input(false);
+  isLoading = input(false);
 
-  @Output() resultSelected = new EventEmitter<MicrobiologyResults>();
-  @Output() addNew = new EventEmitter<void>();
-  @Output() close = new EventEmitter<void>();
+  resultSelected = output<MicrobiologyResults>();
+  addNew = output<void>();
+  close = output<void>();
 
-  selectedRow: MicrobiologyResults = null;
+  selectedRow = signal<MicrobiologyResults | null>(null);
 
   onRowSelect(result: MicrobiologyResults): void {
-    this.selectedRow = result;
+    this.selectedRow.set(result);
   }
 
   onRowDblClick(result: MicrobiologyResults): void {
@@ -27,8 +32,9 @@ export class SelectionGridComponent {
   }
 
   selectResult(): void {
-    if (this.selectedRow) {
-      this.resultSelected.emit(this.selectedRow);
+    const selected = this.selectedRow();
+    if (selected) {
+      this.resultSelected.emit(selected);
     }
   }
 

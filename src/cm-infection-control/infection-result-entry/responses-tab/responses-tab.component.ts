@@ -1,16 +1,18 @@
-import { Component, Input } from '@angular/core';
-import { MicrobiologyResults, MicrobiologyResultsResponse } from 'projects/cm-midas-api';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { TableModule } from 'primeng/table';
+import { MicrobiologyResults } from 'projects/cm-midas-api';
 
 @Component({
-  standalone: false,
+  standalone: true,
   selector: 'cm-micro-responses-tab',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule, TableModule],
   templateUrl: './responses-tab.component.html',
   styleUrls: ['./responses-tab.component.scss'],
 })
 export class ResponsesTabComponent {
-  @Input() theModel: MicrobiologyResults;
+  theModel = input<MicrobiologyResults>();
 
-  get responses(): MicrobiologyResultsResponse[] {
-    return this.theModel?.Response || [];
-  }
+  responses = computed(() => this.theModel()?.Response || []);
 }

@@ -1,7 +1,7 @@
-<div class="tab-content-area" [formGroup]="theForm">
+<div class="tab-content-area" [formGroup]="theForm()">
   <h6 class="section-heading">Comments</h6>
   <cm-comment
     formControlName="Comments"
-    [readonly]="isReadonly">
+    [readonly]="isReadonly()">
   </cm-comment>
 </div>

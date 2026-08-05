@@ -3,19 +3,24 @@ import { Routes, RouterModule } from '@angular/router';
 import { AuthenticationGuard } from 'src/cm-core/guards/authentication.guard';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
-import { InfectionResultEntryComponent } from './infection-result-entry/infection-result-entry.component';
 
 const routes: Routes = [
   {
     path: 'microresult/:FunctionCode/:EncounterOID/:PatientOID/:EpisodeOID',
-    component: InfectionResultEntryComponent,
+    loadComponent: () =>
+      import('./infection-result-entry/infection-result-entry.component').then(
+        (m) => m.InfectionResultEntryComponent
+      ),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
   {
     path: 'microresult/:FunctionCode/:EncounterOID/:PatientOID/:EpisodeOID/:LockID',
-    component: InfectionResultEntryComponent,
+    loadComponent: () =>
+      import('./infection-result-entry/infection-result-entry.component').then(
+        (m) => m.InfectionResultEntryComponent
+      ),
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],

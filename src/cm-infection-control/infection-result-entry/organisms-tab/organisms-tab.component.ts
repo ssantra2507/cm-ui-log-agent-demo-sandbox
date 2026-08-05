@@ -1,5 +1,7 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA, effect, input, output, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { UntypedFormGroup } from '@angular/forms';
+import { TableModule } from 'primeng/table';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm, MicrobiologyResults, MicrobiologyResultsOrganisms, MicrobiologyResultsOrganismsSusceptibilities } from 'projects/cm-midas-api';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
@@ -7,51 +9,45 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 
 @Component({
-  standalone: false,
+  standalone: true,
   selector: 'cm-micro-organisms-tab',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule, TableModule],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './organisms-tab.component.html',
   styleUrls: ['./organisms-tab.component.scss'],
 })
-export class OrganismsTabComponent implements OnChanges {
-  @Input() theForm: UntypedFormGroup;
-  @Input() theModel: MicrobiologyResults;
-  @Input() isInquiry = false;
-  @Input() isInterfaced = false;
+export class OrganismsTabComponent {
+  theForm = input.required<UntypedFormGroup>();
+  theModel = input<MicrobiologyResults>();
+  isInquiry = input(false);
+  isInterfaced = input(false);
 
-  @Output() dataChanged = new EventEmitter<void>();
+  dataChanged = output<void>();
 
   /** List of organisms from the model */
-  organisms: MicrobiologyResultsOrganisms[] = [];
+  organisms = signal<MicrobiologyResultsOrganisms[]>([]);
 
   /** Currently selected organism row */
-  selectedOrganism: MicrobiologyResultsOrganisms = null;
+  selectedOrganism = signal<MicrobiologyResultsOrganisms | null>(null);
 
   /** Susceptibilities/drugs for the selected organism */
-  susceptibilities: MicrobiologyResultsOrganismsSusceptibilities[] = [];
+  susceptibilities = computed(() => this.selectedOrganism()?.Susceptibilities || []);
+
+  isEditable = computed(() => !this.isInquiry() && !this.isInterfaced());
 
   private modalRef: BsModalRef;
 
-  constructor(private modalService: BsModalService) {}
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes.theModel && this.theModel) {
-      this.organisms = this.theModel.Organisms || [];
-      if (this.organisms.length > 0) {
-        this.selectOrganism(this.organisms[0]);
-      } else {
-        this.selectedOrganism = null;
-        this.susceptibilities = [];
-      }
-    }
+  constructor(private modalService: BsModalService) {
+    effect(() => {
+      const organisms = this.theModel()?.Organisms || [];
+      this.organisms.set(organisms);
+      this.selectedOrganism.set(organisms.length > 0 ? organisms[0] : null);
+    });
   }
 
   selectOrganism(organism: MicrobiologyResultsOrganisms): void {
-    this.selectedOrganism = organism;
-    this.susceptibilities = organism?.Susceptibilities || [];
-  }
-
-  get isEditable(): boolean {
-    return !this.isInquiry && !this.isInterfaced;
+    this.selectedOrganism.set(organism);
   }
 
   addOrganism(): void {
@@ -74,8 +70,9 @@ export class OrganismsTabComponent implements OnChanges {
           Organism: item,
           Susceptibilities: [],
         };
-        this.organisms = [...this.organisms, newOrganism];
-        this.theModel.Organisms = this.organisms;
+        const updated = [...this.organisms(), newOrganism];
+        this.organisms.set(updated);
+        this.theModel().Organisms = updated;
         this.selectOrganism(newOrganism);
         this.dataChanged.emit();
       }
@@ -84,18 +81,19 @@ export class OrganismsTabComponent implements OnChanges {
 
   deleteOrganism(index: number, event: Event): void {
     event.stopPropagation();
-    const removed = this.organisms[index];
-    this.organisms = this.organisms.filter((_, i) => i !== index);
-    this.theModel.Organisms = this.organisms;
-    if (this.selectedOrganism === removed) {
-      this.selectedOrganism = this.organisms.length > 0 ? this.organisms[0] : null;
-      this.susceptibilities = this.selectedOrganism?.Susceptibilities || [];
+    const removed = this.organisms()[index];
+    const updated = this.organisms().filter((_, i) => i !== index);
+    this.organisms.set(updated);
+    this.theModel().Organisms = updated;
+    if (this.selectedOrganism() === removed) {
+      this.selectedOrganism.set(updated.length > 0 ? updated[0] : null);
     }
     this.dataChanged.emit();
   }
 
   addAntimicrobial(): void {
-    if (!this.selectedOrganism) return;
+    const selected = this.selectedOrganism();
+    if (!selected) return;
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
       {
         dictionary: DictionaryEnum.InfAntimicrobials,
@@ -115,16 +113,18 @@ export class OrganismsTabComponent implements OnChanges {
           LabAntimicrobial: item,
           ResultValue: '',
         };
-        this.selectedOrganism.Susceptibilities = [...(this.selectedOrganism.Susceptibilities || []), newSusceptibility];
-        this.susceptibilities = this.selectedOrganism.Susceptibilities;
+        selected.Susceptibilities = [...(selected.Susceptibilities || []), newSusceptibility];
+        this.selectedOrganism.set({ ...selected });
         this.dataChanged.emit();
       }
     });
   }
 
   deleteAntimicrobial(index: number): void {
-    this.selectedOrganism.Susceptibilities = this.selectedOrganism.Susceptibilities.filter((_, i) => i !== index);
-    this.susceptibilities = this.selectedOrganism.Susceptibilities;
+    const selected = this.selectedOrganism();
+    if (!selected) return;
+    selected.Susceptibilities = (selected.Susceptibilities || []).filter((_, i) => i !== index);
+    this.selectedOrganism.set({ ...selected });
     this.dataChanged.emit();
   }
 }

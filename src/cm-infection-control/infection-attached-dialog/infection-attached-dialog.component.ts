@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { TableModule } from 'primeng/table';
@@ -19,6 +19,7 @@ export interface AttachedEpisodeRow {
   templateUrl: './infection-attached-dialog.component.html',
   styleUrls: ['./infection-attached-dialog.component.scss'],
   imports: [CommonModule, TableModule],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class InfectionAttachedDialogComponent implements OnInit {
   /** Input: attached episodes from parent MicrobiologyResults */
