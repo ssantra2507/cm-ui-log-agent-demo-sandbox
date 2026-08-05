@@ -161,8 +161,10 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
     of({})
       .pipe(delay(100))
       .subscribe(() => {
-        // CF-021: in contained mode never auto-expand on load - it steals focus and fights restore-from-pill.
-        if (!this.containRowErrors) {
+        // CF-021: in contained mode, never auto-expand a row that wasn't already open (that steals focus
+        // and fights restore-from-pill) - but a genuinely stored open row (Status true, e.g. a tab switch
+        // or a pill restore) must still be honored, or the grid's expand/collapse state is lost every time.
+        if (!this.containRowErrors || this.expandedRowIndex?.Status) {
           this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
           this.selectedRow = this.expandedRowIndex?.ID;
         }
@@ -187,8 +189,9 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
       .subscribe(() => {
         this.formArray$ = this.formArray;
         this.totalRows = this.formArray?.length;
-        // CF-021: in contained mode never auto-expand on load.
-        if (!this.containRowErrors) {
+        // CF-021: see ngAfterViewInit - never auto-expand a row that wasn't already open, but honor a
+        // genuinely stored open row so expand/collapse state survives a tab switch or pill restore.
+        if (!this.containRowErrors || this.expandedRowIndex?.Status) {
           this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
           this.selectedRow = this.expandedRowIndex?.ID;
         }
