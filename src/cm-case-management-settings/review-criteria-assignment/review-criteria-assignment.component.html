@@ -14,92 +14,83 @@
           <div class="form-header page-title">Review Criteria Assignment</div>
         </div>
 
-        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-indicator accordion-border mt-2">
-          <div class="pt-3 pb-3 px-3">
-            <div class="row mb-3">
-              <div class="col-auto col-md-12">
-                <label for="inpFacilitySearch" class="rca-label">Facilities</label>
-              </div>
-              <div class="col-lg-5 col-md-12">
-                <cm-dictionary
-                  id="inpFacilitySearch"
-                  dictionary="Facility"
-                  formControlName="FacilitySearch"
-                  fieldLabelText="Facilities"
-                  (changed)="onFacilitySelected($event)"
-                ></cm-dictionary>
-              </div>
-            </div>
+        <!-- White Card Container -->
+        <div class="rca-white-card mt-3">
 
-            <!-- <div class="row">
-              <div class="col-12">
-                <h3 class="rca-section-title">Selected Facilities</h3>
-              </div>
-            </div> -->
+          <!-- Instruction Text -->
+          <p class="rca-instruction-text">
+            Configure which review criteria tabs are enabled for each facility. Changes take effect when saved.
+          </p>
 
-            <div class="row">
-              <div class="col-12 ps-0 pe-0 grid-table">
-                <div class="row form-row mx-0 p-0">
-                  <div class="col multiline-table-header pt-0">
-                    <div class="form-row row border-gray p-0">
-                      <div class="col referral-header py-1">
-                        <label class="py-0 my-0 ps-3">Facilities</label>
-                      </div>
-                      <div class="col-2 referral-header py-1 text-center">
-                        <label class="py-0 my-0">InterQual</label>
-                      </div>
-                      <div class="col-2 referral-header py-1 text-center">
-                        <label class="py-0 my-0">MCG</label>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="table-overflow border-view rca-grid-height" formArrayName="Facilities">
-                  @if (facilitiesFormArray.length === 0) {
-                    <div class="rca-empty-row d-flex align-items-center justify-content-center">
-                      No facilities have been added.
-                    </div>
-                  }
-
-                  @for (item of getFacilitiesControls(); track item; let i = $index) {
-                    <div
-                      class="form-row row m-0 grid-row-border align-items-center"
-                      [class.grid-row-selected]="selectedFacilityIndex === i"
-                      formGroupName="{{ i }}"
-                      id="FacilitiesGrid{{ i }}"
-                    >
-                      <div class="col py-1 my-1 px-3" (click)="selectFacility(i)" role="button">
-                        {{ item.get('Facility')?.value?.Name }}
-                      </div>
-
-                      <ng-container [formGroup]="criteriaGroupFor(item)">
-                        <div class="col-2 py-1 my-1 d-flex align-items-center justify-content-center rca-toggle-cell">
-                          <input
-                            type="checkbox"
-                            aria-label="InterQual Active"
-                            formControlName="InterQualActive"
-                            (change)="onCriteriaChanged(item)"
-                          />
-                        </div>
-
-                        <div class="col-2 py-1 my-1 d-flex align-items-center justify-content-center rca-tab-order-cell rca-toggle-cell">
-                          <input
-                            type="checkbox"
-                            aria-label="MCG Active"
-                            formControlName="MillimanActive"
-                            (change)="onCriteriaChanged(item)"
-                          />
-                        </div>
-                      </ng-container>
-
-                    
-                    </div>
-                  }
-                </div>
-              </div>
+          <!-- Filter Field -->
+          <div class="d-flex align-items-end gap-3 mb-4">
+            <div style="width: 360px;">
+              <label for="inpFacilitySearch" class="rca-field-label">Filter</label>
+              <cm-dictionary
+                id="inpFacilitySearch"
+                dictionary="Facility"
+                formControlName="FacilitySearch"
+                (changed)="onFacilitySelected($event)"
+              ></cm-dictionary>
             </div>
           </div>
+
+          <!-- Facilities Table -->
+          <div formArrayName="Facilities">
+            @if (facilitiesFormArray.length === 0) {
+              <div class="rca-empty-state">
+                <div class="rca-empty-state-title">No facilities added</div>
+                <div class="rca-empty-state-subtitle">Select a facility above to add it.</div>
+              </div>
+            } @else {
+              <div class="rca-table-container">
+                <table class="rca-table">
+                  <thead>
+                    <tr>
+                      <th class="rca-table-header rca-th-facility">Facility</th>
+                      <th class="rca-table-header rca-th-checkbox">InterQual</th>
+                      <th class="rca-table-header rca-th-checkbox rca-th-last">MCG</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (item of getFacilitiesControls(); track item; let i = $index) {
+                      <tr
+                        class="rca-table-row"
+                        [formGroupName]="i"
+                      >
+                        <td class="rca-table-cell">
+                          {{ item.get('Facility')?.value?.Name }}
+                        </td>
+
+                        <ng-container [formGroup]="criteriaGroupFor(item)">
+                          <td class="rca-table-cell rca-checkbox-cell rca-cell-bordered">
+                            <input
+                              type="checkbox"
+                              class="rca-checkbox"
+                              aria-label="InterQual Active"
+                              formControlName="InterQualActive"
+                              (change)="onCriteriaChanged(item)"
+                            />
+                          </td>
+
+                          <td class="rca-table-cell rca-checkbox-cell rca-cell-bordered">
+                            <input
+                              type="checkbox"
+                              class="rca-checkbox"
+                              aria-label="MCG Active"
+                              formControlName="MillimanActive"
+                              (change)="onCriteriaChanged(item)"
+                            />
+                          </td>
+                        </ng-container>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+
         </div>
       </div>
     </form>
