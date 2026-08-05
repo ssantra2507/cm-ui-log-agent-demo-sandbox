@@ -9,7 +9,12 @@ import { PillEntity } from 'src/cm-model/public-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 
 interface CrystalViewerState extends PillEntity {
   reportInstance?: number;
@@ -44,9 +49,7 @@ export class CrystalViewerComponent extends OpenComponent<CrystalViewerState> im
     super(openItemsService, modalService, router, null, sessionStorage);
   }
 
-  // Bound reference so add/removeEventListener target the same function.
   private readonly onFrameMessage = (event: MessageEvent): void => {
-    // Same-origin iframe only — ignore anything else.
     if (event.origin !== window.location.origin) {
       return;
     }
@@ -58,7 +61,6 @@ export class CrystalViewerComponent extends OpenComponent<CrystalViewerState> im
     this.showErrorModal(data.message || 'An error occurred while building the report.');
   };
 
-  /** Shows the same error dialog other report compilations use (MessageComponent). */
   private showErrorModal(message: string): void {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
@@ -72,7 +74,7 @@ export class CrystalViewerComponent extends OpenComponent<CrystalViewerState> im
       'message-dialog'
     );
     const ref = this.modalService.show(MessageComponent, modalOptions);
-    // On dismiss, close this viewer pill (same cleanup the pill X triggers).
+    //pill close
     ref.onHide?.subscribe(() => this.openItemsService.closePill(this.footerItemIndex));
   }
 
