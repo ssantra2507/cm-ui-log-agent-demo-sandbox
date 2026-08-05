@@ -151,23 +151,6 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
       .subscribe();
 
     this.subSink.sink = this.sidebarCommentService
-      ?.getReassignedReviewsSidebarStatus()
-      ?.pipe(
-        map((status: boolean) => {
-          this.reassignedReviewsEnabled = status;
-          if (!status && !this.sidebarPrevEnabled) {
-            this.authenticationService.setSideBarState(false, false);
-            this.sidebarPrevEnabled = false;
-          } else {
-            this.authenticationService.setSideBarState(true, false);
-            this.sidebarPrevEnabled = (status && this.sidebarPrevEnabled) || (!status && this.sidebarPrevEnabled);
-          }
-          return status;
-        })
-      )
-      .subscribe();
-
-    this.subSink.sink = this.sidebarCommentService
       ?.getCrossTabSidebarStatus()
       ?.pipe(
         map((status: boolean) => {
@@ -302,7 +285,7 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
         this.sidebarPrevEnabled = true;
         this.authenticationService.setSideBarState(true, false);
       }
-      this.sidebarCommentService.setReassignedReviewsSidebarStatus(false);
+      // this.sidebarCommentService.setReassignedReviewsSidebarStatus(false);
     } else if (this.assignmentRulesEnabled) {
       if (!this.sidebarPrevEnabled) {
         this.sidebarPrevEnabled = true;

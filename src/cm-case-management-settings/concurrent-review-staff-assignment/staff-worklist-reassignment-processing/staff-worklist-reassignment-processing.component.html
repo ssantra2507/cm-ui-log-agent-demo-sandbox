@@ -1,76 +1,134 @@
 <div class="container-fluid py-3">
-  <p class="reassignment-header mb-3">
+  <p class="text-[13px] text-[var(--alloy-alias-color-text-subtle)] mb-3">
     Prior to using this function, use the Work Assignment tab to change staff assignments.
   </p>
 
   <form [formGroup]="theForm" autocomplete="off">
-    <div class="row mb-4">
-      <div class="col-lg-2 col-md-4">
-        <div class="form-icon-wrapper">
-          <label class="pb-1 required" for="inpStartDate">Start Date</label>
-          <cm-date id="inpStartDate" formControlName="StartDate" cmclass="form-icon-field"></cm-date>
-        </div>
-      </div>
-    </div>
-
-    <div class="row align-items-center mb-2">
-      <div class="col-auto">
-        <label class="mb-0 reviewer-text">Original Reviewer</label>
-      </div>
-      <div class="col-auto">
-        <cm-dictionary
-          dictionary="Employees"
-          formControlName="ReviewerLookup"
-          fieldLabelText="Original Reviewer"
-          container="body"
-          cmclass="form-icon-field"
-          (changed)="onReviewerSelected($event)"
-        ></cm-dictionary>
-      </div>
-    </div>
-
-    <div class="row mb-2">
-      <div class="col-12 ps-0 pe-0 grid-table">
-        <div class="row form-row row mx-0 p-0">
-          <div class="col multiline-table-header pt-0">
-            <div class="form-row row border-gray p-0">
-              <div class="col-lg-10 referral-header py-1"><label class="py-0 my-0 ps-3">Reviewer</label></div>
-              <div class="col-lg-2 referral-header py-1 custom-w-21-px text-center"><label class="py-0 my-0">Actions</label></div>
-            </div>
+    <!-- Start Date + Original Reviewer + action button — one row -->
+    <div class="d-flex align-items-end justify-content-between gap-4 mb-4">
+      <div class="d-flex align-items-end gap-4">
+        <div style="width: 220px;">
+          <label class="d-block text-[12px] fw-bold text-[var(--alloy-alias-color-text-strong)] mb-1">
+            Start Date <span class="text-danger">*</span>
+          </label>
+          <div class="form-icon-wrapper">
+            <cm-date formControlName="StartDate" cmclass="form-icon-field"></cm-date>
           </div>
         </div>
-        <div class="reviewer-table-overflow border-view" formArrayName="OriginalReviewers">
-          @if (getOriginalReviewerControls().length === 0) {
-            <div class="form-row row p-0 pe-2 m-0 grid-row-border">
-              <div class="col py-3 my-1 px-3 text-center text-muted">Search for a reviewer to add them to the reassignment list.</div>
-            </div>
-          }
-          @for (item of getOriginalReviewerControls(); track item; let i = $index) {
-            <div
-              class="form-row row p-0 pe-2 m-0 grid-row-border table-row"
-              [class.row-selected]="activeReviewerName === (item.get('Reviewer')?.value?.Name || item.get('Reviewer')?.value?.Description)"
-              formGroupName="{{ i }}"
-              id="ReviewerGrid{{ i }}"
-            >
-              <div class="col-lg-10 py-1 my-1 px-3" role="button" (click)="selectReviewer(item.get('Reviewer')?.value?.Name || item.get('Reviewer')?.value?.Description)">
-                {{ item.get('Reviewer')?.value?.Name || item.get('Reviewer')?.value?.Description }}
-              </div>
-              <div class="col-lg-2 px-0 my-0 text-center">
-                <button
-                  type="button"
-                  class="d-inline-flex align-items-center gap-2 ps-0 pe-3 py-2 text-[13px] text-[var(--alloy-alias-color-feedback-danger-default)] hover:bg-[var(--alloy-comp-color-table-background-light)] transition-colors border-0 bg-transparent"
-                  (click)="removeReviewer(i, item); $event.stopPropagation()"
-                >
-                  <sympl-icon name="si-x" size="sm"></sympl-icon>
-                  Remove
-                </button>
-              </div>
-            </div>
-          }
+
+        <div style="width: 320px;">
+          <label class="d-block text-[12px] fw-bold text-[var(--alloy-alias-color-text-strong)] mb-1">
+            Original Reviewer
+          </label>
+          <cm-dictionary
+            dictionary="Employees"
+            formControlName="ReviewerLookup"
+            fieldLabelText="Original Reviewer"
+            container="body"
+            cmclass="form-control"
+            [readonly]="processed"
+            (changed)="onReviewerSelected($event)"
+          ></cm-dictionary>
         </div>
-       
       </div>
+
+      @if (processed) {
+        <sympl-tertiary-button type="button" text="Clear" (click)="handleClear()"></sympl-tertiary-button>
+      } @else {
+        <sympl-primary-button
+          type="button"
+          text="Reassign"
+          [disabled]="batchRows.length === 0"
+          (click)="handleConfirmReassign()"
+        ></sympl-primary-button>
+      }
     </div>
 
+    <!-- Grid -->
+    <div class="grid-table">
+      <div class="border border-[var(--alloy-comp-color-table-border-default)] rounded overflow-hidden">
+        <table class="w-100 border-collapse">
+          <thead>
+            <tr>
+              <th
+                class="px-3 py-2 text-start text-[12px] fw-bold text-[var(--alloy-alias-color-text-strong)] bg-[var(--alloy-alias-color-background-subtle)] border-bottom border-[var(--alloy-comp-color-table-border-default)]"
+              >
+                Reviewer
+              </th>
+              <th
+                class="px-3 py-2 text-start text-[12px] fw-bold text-[var(--alloy-alias-color-text-strong)] bg-[var(--alloy-alias-color-background-subtle)] border-bottom border-[var(--alloy-comp-color-table-border-default)]"
+                style="width: 100px;"
+              >
+                Evaluated
+              </th>
+              <th
+                class="px-3 py-2 text-start text-[12px] fw-bold text-[var(--alloy-alias-color-text-strong)] bg-[var(--alloy-alias-color-background-subtle)] border-bottom border-[var(--alloy-comp-color-table-border-default)]"
+                style="width: 110px;"
+              >
+                Reassigned
+              </th>
+              <th
+                class="px-3 py-2 text-start text-[12px] fw-bold text-[var(--alloy-alias-color-text-strong)] bg-[var(--alloy-alias-color-background-subtle)] border-bottom border-[var(--alloy-comp-color-table-border-default)]"
+                [class.border-end-0]="processed"
+                style="width: 130px;"
+              >
+                Not Reassigned
+              </th>
+              @if (!processed) {
+                <th
+                  class="px-3 py-2 text-start text-[12px] fw-bold text-[var(--alloy-alias-color-text-strong)] bg-[var(--alloy-alias-color-background-subtle)] border-bottom border-[var(--alloy-comp-color-table-border-default)]"
+                  style="width: 90px;"
+                ></th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @if (batchRows.length === 0) {
+              <tr>
+                <td
+                  [attr.colspan]="processed ? 4 : 5"
+                  class="px-4 py-5 text-center text-[13px] text-[var(--alloy-alias-color-text-subtle)]"
+                >
+                  Select reviewers to add them to the reassignment batch.
+                </td>
+              </tr>
+            }
+            @for (row of batchRows; track row; let i = $index) {
+              <tr
+                class="border-bottom border-[var(--alloy-comp-color-table-border-default)] last-border-0"
+                [class.bg-[var(--alloy-alias-color-feedback-success-subtle)]]="processed"
+                [class.bg-white]="!processed"
+              >
+                <td class="px-3 py-2 text-[13px] text-[var(--alloy-alias-color-text-default)]">
+                  {{ row.reviewer?.Name || row.reviewer?.Description }}
+                </td>
+                <td class="px-3 py-2 text-[13px] text-[var(--alloy-alias-color-text-default)]">
+                  {{ row.evaluated }}
+                </td>
+                <td class="px-3 py-2 text-[13px] text-[var(--alloy-alias-color-text-default)]">
+                  @if (row.reassigned !== undefined) {
+                    {{ row.reassigned }}
+                  } @else {
+                    <span class="text-[var(--alloy-alias-color-text-subtle)]">—</span>
+                  }
+                </td>
+                <td class="px-3 py-2 text-[13px] text-[var(--alloy-alias-color-text-default)]">
+                  @if (row.notReassigned !== undefined) {
+                    {{ row.notReassigned }}
+                  } @else {
+                    <span class="text-[var(--alloy-alias-color-text-subtle)]">—</span>
+                  }
+                </td>
+                @if (!processed) {
+                  <td class="px-3 py-2 text-end">
+                    <sympl-tertiary-button type="button" text="Remove" (click)="removeReviewer(i)"></sympl-tertiary-button>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
   </form>
 </div>

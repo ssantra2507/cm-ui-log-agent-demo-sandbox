@@ -13,7 +13,6 @@
       showComments ||
       showDashboards ||
       showDocument ||
-      showReassignedReviews ||
       showAssignmentRules ||
       showRescheduleDetails ||
       showSysRuleFunctions ||
@@ -49,7 +48,6 @@
       showComments ||
       showDashboards ||
       showDocument ||
-      showReassignedReviews ||
       showAssignmentRules ||
       showRescheduleDetails ||
       showSysRuleFunctions ||
@@ -98,7 +96,6 @@
       showComments ||
       showDashboards ||
       showDocument ||
-      showReassignedReviews ||
       showAssignmentRules ||
       showRescheduleDetails ||
       showSysRuleFunctions ||
@@ -179,7 +176,6 @@
       showComments ||
       showDashboards ||
       showDocument ||
-      showReassignedReviews ||
       showAssignmentRules ||
       showRescheduleDetails ||
       showSysRuleFunctions ||
@@ -536,97 +532,6 @@
     </div>
   }
 
-  <!-- Reassigned Reviews section-->
-  @if (showReassignedReviews) {
-  <div class="comments-template-section reassigned-reviews-template-section">
-    <div class="popout-overlay modal-backdrop" (click)="closeReassignedReviews()"></div>
-    <div id="side-bar-section" class="side-bar-wrapper container pe-0" [ngClass]="!sidebarState ? 'pt-2' : ''">
-      @if (sidebarState) {
-      <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
-        <sympl-icon
-          name="si-x"
-          class="col-auto"
-          size="md"
-          aria-label="Close"
-          (click)="closeReassignedReviews()"
-        ></sympl-icon>
-      </div>
-      }
-
-      <!-- Header -->
-      <div class="srd-sidebar-header review-heading-border">
-        <div class="srd-sidebar-header__text">
-          <div class="srd-sidebar-header__title">{{ reassignedReviewsDetails?.title || 'Reassignment Processing' }}</div>
-          @if (reassignedReviewsDetails?.reviewerName) {
-            <div class="srd-sidebar-header__subtitle">{{ reassignedReviewsDetails.reviewerName }}</div>
-          }
-        </div>
-        <div class="srd-sidebar-header__actions">
-          <sympl-tertiary-button
-            type="button"
-            icon="si-arrow-up-right"
-            aria-label="Popout"
-            text="Pop out"
-            (click)="popOutCommentSection()"
-          ></sympl-tertiary-button>
-          <sympl-icon name="si-x" class="cursorStyle" size="md" aria-label="Close" (click)="closeReassignedReviews()"></sympl-icon>
-        </div>
-      </div>
-
-      <!-- Body -->
-      <div class="rr-sidebar-body">
-        @if (reassignedReviewsDetails?.hasResults) {
-          <!-- Post-reassign: summary + results table -->
-          <p class="rr-summary-text">Cases have been reassigned. The following summarizes the results.</p>
-          <div class="rr-results-table">
-            <table class="rr-table">
-              <thead>
-                <tr class="rr-table-header-row">
-                  <th class="rr-table-header-cell">Assigned To</th>
-                  <th class="rr-table-header-cell rr-table-header-cell--num">Evaluated</th>
-                  <th class="rr-table-header-cell rr-table-header-cell--num">Reassigned</th>
-                  <th class="rr-table-header-cell rr-table-header-cell--num">Not Reassigned</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (review of reassignedReviewsDetails.reviews; track review) {
-                  <tr class="rr-table-row">
-                    <td class="rr-table-cell">{{ review.Reviewer }}</td>
-                    <td class="rr-table-cell rr-table-cell--num">{{ review.Evaluated }}</td>
-                    <td class="rr-table-cell rr-table-cell--num">{{ review.Reassigned }}</td>
-                    <td class="rr-table-cell rr-table-cell--num">{{ review.NotReassigned }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        } @else {
-          <!-- Pre-reassign: ready state -->
-          <div class="rr-ready-state">
-            <p class="rr-ready-title">
-              Ready to reassign cases
-              @if (reassignedReviewsDetails?.reviewerName) {
-                for <strong>{{ reassignedReviewsDetails.reviewerName }}</strong>
-              }
-            </p>
-            <p class="rr-ready-desc">
-              All pending cases assigned to this reviewer will be re-routed to the staff now covering their locations.
-            </p>
-          </div>
-        }
-      </div>
-
-      <!-- Sticky footer -->
-      <div class="rr-footer">
-        @if (reassignedReviewsDetails?.hasResults) {
-          <sympl-tertiary-button type="button" text="Close" (click)="closeReassignedReviews()"></sympl-tertiary-button>
-        } @else {
-          <sympl-primary-button type="button" text="Reassign" (click)="triggerReassignFromSidebar()"></sympl-primary-button>
-        }
-      </div>
-    </div>
-  </div>
-  }
 
   <!-- Assignment Rules section-->
   @if (showAssignmentRules) {
