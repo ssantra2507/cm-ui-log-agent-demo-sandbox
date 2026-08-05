@@ -235,7 +235,13 @@ export class FileStructureExplorerComponent
     // or a Back/Forward step the picker still shows the original data source (as legacy's combo does),
     // so `selectedDataSource.Name` would put the wrong class name on the file. Legacy defaulted the
     // SaveFileDialog name from the document title too (:460-488).
-    const fileName = `${this.structureTitle() || this.selectedDataSource?.Name || 'FileStructure'}.htm`;
+    //
+    // Legacy's SaveFileDialog will happily write a name containing spaces to disk — a Windows file
+    // name simply allows them. A browser has no equivalent, and every `file://` address bar
+    // percent-encodes a space as `%20` when it displays the saved path, which reads as a broken name.
+    // Stripping spaces here keeps the downloaded file name clean everywhere it's shown.
+    const rawName = this.structureTitle() || this.selectedDataSource?.Name || 'FileStructure';
+    const fileName = `${rawName.replace(/\s+/g, '')}.HTM`;
     void Utilities.exportTextDelimitedFile(this.buildDownloadHtml(), fileName);
   }
 
@@ -342,8 +348,11 @@ export class FileStructureExplorerComponent
     this.cursor.set(-1);
   }
 
-  /** Rebuilds legacy's HTML document (ResultFile(), :288-405) for the download only. The rendered
-   * listing is a component tree; this string never reaches the DOM (divergence D-1). */
+  /** Rebuilds legacy's HTML document (ResultFile(), :288-405) for the download only, including its
+   * "grid" look — no table border, per-row `border-bottom` rules instead, a centered title, and
+   * blue Times New Roman headers. The rendered listing is a component tree; this string never
+   * reaches the DOM (divergence D-1). A plain `<table border>` was an earlier approximation that
+   * read as a fully-ruled spreadsheet next to legacy's horizontal-rule-only layout. */
   private buildDownloadHtml(): string {
     const escape = (value: string): string =>
       (value ?? '')
@@ -352,27 +361,48 @@ export class FileStructureExplorerComponent
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
 
+    const cellStyle =
+      'border-bottom:1px solid black;text-align:left;white-space:wrap;font-size:14px;font-family:\'Times New Roman\';';
+    const boldCellStyle = `${cellStyle}font-weight:bold;`;
+    const pointerCellStyle = `${cellStyle}color:#007b8a;text-decoration:underline;cursor:pointer;`;
+
     const bodyRows = this.rows()
       .map((row) => {
         const indent = '&#160;'.repeat(row.IndentLevel * 6);
         const name = escape(row.ReporTrackObjectName);
         const sql = escape(row.SqlObjectName);
-        const left = row.IsClass ? `<b>${indent}${name}</b>` : `${indent}${name}`;
-        const right = row.IsClass ? `<b>${sql}</b>` : sql;
-        const style = row.IsPointer ? ' style="color:#007b8a;text-decoration:underline;cursor:pointer;"' : '';
-        return `<tr><td${style}>${left}</td><td${style}>${right}</td></tr>`;
+        const style = row.IsPointer ? pointerCellStyle : row.IsClass ? boldCellStyle : cellStyle;
+        const title = row.PointerTooltip ? ` title="${escape(row.PointerTooltip)}"` : '';
+        return (
+          `<tr><td width="50%" style="${style}"${title}>${indent}${name}</td>` +
+          `<td width="50%" style="${style}">${sql}</td></tr>`
+        );
       })
       .join('\n');
 
     return [
-      '<html>',
+      // Legacy's own doctype (`:309-310`) — without it the browser renders in quirks mode, which
+      // gives block elements like `<h2>`/`<div>` different default top margins than legacy's own
+      // rendering and shows up as extra padding above the title.
+      '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">',
+      '<html xmlns="http://www.w3.org/1999/xhtml">',
       `<head><title>${escape(this.structureTitle())}</title></head>`,
       '<body>',
-      `<h2>${escape(this.structureTitle())}</h2>`,
-      '<table border="1" cellspacing="0" cellpadding="2">',
-      '<tr><th align="left">ReporTrack Object Name</th><th align="left">SQL Object Name</th></tr>',
+      '<div>',
+      `<center><h2>${escape(this.structureTitle())}</h2></center>`,
+      '<table width="100%" cellpadding="0" cellspacing="0">',
+      '<tr><td colspan="3" style="text-align:center"><hr size="2" color="black" width="100%"></td></tr>',
+      // Legacy's own style string is `color=blue`, not `color:blue` — an invalid CSS declaration
+      // that every real browser silently drops, so the header renders in the inherited black
+      // (screenshot-verified). Not repeated here.
+      '<tr>' +
+        '<td width="50%" style="font-size:14px;font-weight:bold;font-family:\'Times New Roman\';">ReporTrack Object Name</td>' +
+        '<td width="50%" style="font-size:14px;font-weight:bold;font-family:\'Times New Roman\';">SQL Object Name</td>' +
+        '</tr>',
+      '<tr><td colspan="3" style="text-align:center"><hr size="2" color="black" width="100%"></td></tr>',
       bodyRows,
       '</table>',
+      '</div>',
       '</body>',
       '</html>',
     ].join('\n');

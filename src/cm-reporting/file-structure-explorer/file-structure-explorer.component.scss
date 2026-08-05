@@ -87,8 +87,14 @@
   border: 0.063rem solid var(--alloy-alias-color-border-subtle);
 }
 
-/* Title row: page title left, Help right. */
+/* Title row: page title left, Help right. The centring grid inside repeats the one in `.fse-body-row`
+   / `.fse-footer-row` — same `nowrap` reasoning: without it the spacer/`col-lg-11`/spacer trio wraps
+   at narrow widths and Help's right edge drifts off the card's edge again. */
 .fse-page-header {
+  > .row {
+    flex-wrap: nowrap;
+  }
+
   .main-title-container {
     display: flex;
     justify-content: space-between;

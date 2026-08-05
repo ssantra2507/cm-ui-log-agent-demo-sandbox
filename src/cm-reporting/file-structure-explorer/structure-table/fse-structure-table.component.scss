@@ -11,6 +11,26 @@
   width: 100%;
 }
 
+/* PrimeNG's `.p-datatable-table` sets no `table-layout` (defaults to `auto`), under which a column's
+   declared `width: 50%` is only a hint — the browser still grows a column past it to fit a `nowrap`
+   cell's full content width. A long `SqlObjectName` value then stretched the right column (and its
+   shaded header) well past the design's even 50/50 split and forced a horizontal scrollbar. `fixed`
+   makes the browser honor the declared widths regardless of content, so `.fse-object-name` /
+   `.fse-sql-name`'s existing `overflow: hidden` + `text-overflow: ellipsis` can do the truncating
+   instead. */
+::ng-deep .p-datatable-table {
+  table-layout: fixed;
+}
+
+/* PrimeNG's `.p-datatable-wrapper` sets its OWN `overflow: auto` unconditionally
+   (`primeng/resources/components/table/table.css:6-8`) — a second scroll container nested inside
+   `.fse-listing-scroll`, which is the one this screen actually wants to own the scrolling. Two
+   overlapping auto-overflow boxes reserve scrollbar gutter space that eats into the fixed-width
+   table's right edge, most visible as the shaded header column falling short of the card's border. */
+::ng-deep .p-datatable-wrapper {
+  overflow: visible;
+}
+
 .fse-header-row {
   th.fse-header-cell {
     /* Shaded header — the design uses a pale blue-grey fill, not the plain <th> legacy emits. */
@@ -55,8 +75,16 @@
   align-items: center;
   gap: 0.25rem;
   min-height: 2rem;
-  padding: 0.25rem 0.75rem 0.25rem 0;
+  padding: 0.25rem 0.75rem;
   border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
+}
+
+/* The ReporTrack Object Name column's own left inset comes from the chevron/spacer/indent-marker
+   elements before its text, not from padding — this cell's `padding-left` would double up with
+   them. The SQL Object Name column has none of those, so without its own left padding its text sits
+   flush against the cell edge, 0.75rem short of where its header text starts (the misalignment). */
+.fse-col-object .fse-cell-inner {
+  padding-left: 0;
 }
 
 /* The chevron is a bare glyph in the design; `sympl-icon-button` would draw button chrome

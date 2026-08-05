@@ -18,22 +18,31 @@
 <div class="fse-page position-relative">
   <div class="d-flex flex-column pt-4 pb-1 scrollbar fse-content">
     <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4 padding-content">
-      <!-- Page title + Help live OUTSIDE the card (standard R2 shell — divergence D-5/D-13). -->
+      <!-- Page title + Help live OUTSIDE the card (standard R2 shell — divergence D-5/D-13), but
+           still repeat the body's centring grid — spacer `col` + `col-lg-11` + spacer `col` — so
+           Help's right edge lands on the CARD's right edge (and matches Download's, below), not on
+           the page's own edge. `.fse-page-header` alone spans the full page width. -->
       <div class="container-fluid form-top-bar fse-page-header">
-        <div class="col-md-12 main-title-container headerToolbar-adjust">
-          <div class="title title-container">
-            <h1 class="page-title mt-0">File Structure Explorer</h1>
+        <div class="row">
+          <div class="col d-sm-none d-xs-none d-md-flex"></div>
+          <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12">
+            <div class="main-title-container headerToolbar-adjust">
+              <div class="title title-container">
+                <h1 class="page-title mt-0">File Structure Explorer</h1>
+              </div>
+              <div class="button-group d-flex align-items-center">
+                <sympl-tertiary-button
+                  icon="si-help-circle"
+                  text="Help"
+                  class="mirror-sympl-tools-menu -mx-1"
+                  aria-label="Open Help Document"
+                  (click)="loadHelpDocument()"
+                >
+                </sympl-tertiary-button>
+              </div>
+            </div>
           </div>
-          <div class="button-group d-flex align-items-center">
-            <sympl-tertiary-button
-              icon="si-help-circle"
-              text="Help"
-              class="mirror-sympl-tools-menu -mx-1"
-              aria-label="Open Help Document"
-              (click)="loadHelpDocument()"
-            >
-            </sympl-tertiary-button>
-          </div>
+          <div class="col d-sm-none d-xs-none d-md-flex"></div>
         </div>
       </div>
 
