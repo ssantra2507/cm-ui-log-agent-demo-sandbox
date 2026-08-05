@@ -667,7 +667,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
 
         response?.Items?.forEach((item, index) => {
           const oid = oidsToDelete[index];
-          const recipientName = oidToRecipientMap.get(oid) || 'Unknown';
+          const recipientName = oidToRecipientMap.get(oid);
 
           if (item.Result?.MessageError || item.Result?.MessageWarning) {
             failedOids.push(oid);
@@ -726,46 +726,27 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
           }
         }
 
-        // Show appropriate toast messages based on results (after UI updates)
-        // Check if this was a direct deletion (single recipient, no modal) or modal selection
-        const wasDirectDeletion = oidsToDelete.length === 1 && report.items.length === 1;
+        // Show appropriate toast messages based on results (after UI updates). Sidebar instance
+        // delete → single scheduled occurrence scope. Wording/count centralized in the service.
         const reportName = report.userReportName || report.reportName;
+        const distinctSuccessfulRecipients = [...new Set(successfulRecipients.filter(Boolean))];
 
-        if (failedRecipients.length === 0 && successfulRecipients.length > 0) {
-          // All succeeded
-          if (wasDirectDeletion) {
-            // Direct deletion of single recipient - show message without recipient name
-            this.toastService.genericToast(
-              'Delete Success',
-              `Report "${reportName}" deleted successfully.`,
-              'success'
-            );
-          } else {
-            // Multiple recipients were available - show message with recipient names
-            this.toastService.genericToast(
-              'Delete Success',
-              `Report "${reportName}" deleted successfully for ${successfulRecipients.join(', ')}.`,
-              'success'
-            );
-          }
-        } else {
-          // Partial success/failure - show specific recipient names
-          if (successfulRecipients.length > 0) {
-            this.toastService.genericToast(
-              'Delete Success',
-              `Report "${reportName}" deleted successfully for ${successfulRecipients.join(', ')}.`,
-              'success'
-            );
-          }
+        if (successfulRecipients.length > 0) {
+          const message = this.scheduledReportService.buildDeleteSuccessMessage(
+            reportName,
+            false,
+            distinctSuccessfulRecipients.length
+          );
+          this.toastService.genericToast('Deleted successfully', message, 'success');
+        }
 
-          if (failedRecipients.length > 0) {
-            console.error('Some deletions failed:', failedRecipients);
-            this.toastService.genericToast(
-              'Delete Failed',
-              `Couldn't delete ${failedRecipients.join(', ')}. Please try again`,
-              'error'
-            );
-          }
+        if (failedRecipients.length > 0) {
+          console.error('Some deletions failed:', failedRecipients);
+          this.toastService.genericToast(
+            'Delete failed',
+            this.scheduledReportService.buildDeleteFailedMessage(reportName, failedRecipients),
+            'error'
+          );
         }
       },
       error: (err: unknown) => {
@@ -773,11 +754,13 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
         // Show all recipient names in error
         const allRecipientNames = oidsToDelete
           .map((oid) => oidToRecipientMap.get(oid))
-          .filter(Boolean)
-          .join(', ');
+          .filter(Boolean);
         this.toastService.genericToast(
-          'Delete Failed',
-          `Couldn't delete ${allRecipientNames}. Please try again`,
+          'Delete failed',
+          this.scheduledReportService.buildDeleteFailedMessage(
+            report.userReportName || report.reportName,
+            allRecipientNames
+          ),
           'error'
         );
       },
@@ -824,8 +807,12 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
         this.recalculateTotalRecipientsCount();
         this.deleted.emit(deletedReport);
         this.toastService.genericToast(
-          'Delete Success',
-          `Report "${report.userReportName || report.reportName}" deleted successfully.`,
+          'Deleted successfully',
+          this.scheduledReportService.buildDeleteSuccessMessage(
+            report.userReportName || report.reportName,
+            false,
+            1
+          ),
           'success'
         );
         if (this.sidebarReports.length === 0) {

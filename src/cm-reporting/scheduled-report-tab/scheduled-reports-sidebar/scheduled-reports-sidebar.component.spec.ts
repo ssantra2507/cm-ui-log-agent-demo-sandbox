@@ -168,10 +168,19 @@ describe('ScheduledReportsSidebarComponent', () => {
       'getSchedIndicatorProfile',
       'initiateEditFlow',
       'startMaintenanceDelete',
+      'buildDeleteSuccessMessage',
+      'buildDeleteFailedMessage',
     ]);
     (mockScheduledReportWrapperService.getSchedReportGroupInfo as jasmine.Spy).and.returnValue(of([]));
     (mockScheduledReportWrapperService.initiateEditFlow as jasmine.Spy).and.returnValue(of(null));
     (mockScheduledReportWrapperService.startMaintenanceDelete as jasmine.Spy).and.returnValue(of([]));
+    // Delete-toast wording/count is centralized in ScheduledReportService; the component delegates.
+    (mockScheduledReportWrapperService.buildDeleteSuccessMessage as jasmine.Spy).and.returnValue(
+      'delete-success-message'
+    );
+    (mockScheduledReportWrapperService.buildDeleteFailedMessage as jasmine.Spy).and.returnValue(
+      'delete-failed-message'
+    );
     mockToastService = jasmine.createSpyObj('ToastNotificationService', ['genericToast', 'ErrorToast']);
     mockApiCoreService = jasmine.createSpyObj('CoreService', ['getModule']);
     mockIdleService = jasmine.createSpyObj('Idle', ['watch', 'stop', 'setIdle', 'setTimeout', 'setInterrupts']);
@@ -1148,8 +1157,8 @@ describe('ScheduledReportsSidebarComponent', () => {
 
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(mockToastService.genericToast).toHaveBeenCalledWith(
-        'Delete Success',
-        jasmine.stringContaining('deleted successfully'),
+        'Deleted successfully',
+        'delete-success-message',
         'success'
       );
     });
@@ -1209,8 +1218,8 @@ describe('ScheduledReportsSidebarComponent', () => {
 
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(mockToastService.genericToast).toHaveBeenCalledWith(
-        'Delete Failed',
-        jasmine.stringContaining("Couldn't delete"),
+        'Delete failed',
+        'delete-failed-message',
         'error'
       );
     });
@@ -1229,7 +1238,7 @@ describe('ScheduledReportsSidebarComponent', () => {
       expect(component.deleted.emit).toHaveBeenCalledWith(report);
     });
 
-    it('should show a name-only success message for a direct single-recipient deletion', async () => {
+    it('should delegate the success message with a single distinct recipient for a direct deletion', async () => {
       const report = makeDetail();
       component.sidebarReports = [report];
       mockScheduledReportService.schedReportMaint.and.returnValue(successResponse(1));
@@ -1237,15 +1246,20 @@ describe('ScheduledReportsSidebarComponent', () => {
       callDeleteMultiple(report, ['1001']);
 
       await new Promise((resolve) => setTimeout(resolve, 50));
-      // Single recipient + single OID = direct deletion: report name, no recipient list.
+      // Single scheduled occurrence scope (isAllFuture = false) with one distinct recipient.
+      expect(mockScheduledReportWrapperService.buildDeleteSuccessMessage).toHaveBeenCalledWith(
+        report.userReportName,
+        false,
+        1
+      );
       expect(mockToastService.genericToast).toHaveBeenCalledWith(
-        'Delete Success',
-        `Report "${report.userReportName}" deleted successfully.`,
+        'Deleted successfully',
+        'delete-success-message',
         'success'
       );
     });
 
-    it('should list recipient names (comma-separated) when multiple instances are deleted', async () => {
+    it('should delegate the success message with the distinct recipient count when multiple instances are deleted', async () => {
       const report = makeDetail({
         items: [
           { oid: '1001', recipientName: 'Alice' },
@@ -1258,9 +1272,14 @@ describe('ScheduledReportsSidebarComponent', () => {
       callDeleteMultiple(report, ['1001', '1002']);
 
       await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(mockScheduledReportWrapperService.buildDeleteSuccessMessage).toHaveBeenCalledWith(
+        report.userReportName,
+        false,
+        2
+      );
       expect(mockToastService.genericToast).toHaveBeenCalledWith(
-        'Delete Success',
-        `Report "${report.userReportName}" deleted successfully for Alice, Bob.`,
+        'Deleted successfully',
+        'delete-success-message',
         'success'
       );
     });
