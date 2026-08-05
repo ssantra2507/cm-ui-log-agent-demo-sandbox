@@ -39,6 +39,7 @@ export class CrystalViewerComponent extends OpenComponent<CrystalViewerState> im
   private reportInstance = 0;
   private reportName = '';
   private reportOID = 0;
+  private errorShown = false;
 
   constructor(
     openItemsService: OpenitemsService,
@@ -57,6 +58,10 @@ export class CrystalViewerComponent extends OpenComponent<CrystalViewerState> im
     if (data?.type !== 'crystal-report-error' || data.instance !== this.reportInstance) {
       return;
     }
+    if (this.errorShown) {
+      return;
+    }
+    this.errorShown = true;
     this.spinner.hide();
     this.showErrorModal(data.message || 'An error occurred while building the report.');
   };
@@ -96,6 +101,7 @@ export class CrystalViewerComponent extends OpenComponent<CrystalViewerState> im
       this.initializePill();
       const frame = document.getElementById('crystalViewerFrame') as HTMLIFrameElement;
       if (frame) {
+        this.errorShown = false;
         this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
         frame.onload = () => this.spinner.hide();
         frame.src = this.resolveViewerUrl();
