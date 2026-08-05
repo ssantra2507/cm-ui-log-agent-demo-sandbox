@@ -12,10 +12,10 @@
        (theForm.get('Departments')), which do not exist on a Member Relations form. -->
   @if (formMode === 'MemberRelations') {
   <div class="row top-row mt-md-2">
-    <div class="col-md-4">
-      <div class="form-row row">
-        <div class="col-lg-4 col-md-12 ps-0 pt-lg-2"><label for="inpAttributionDepartments">Department</label></div>
-        <div class="col-lg-8 col-md-12 border-rounded multiline-frame">
+    <div class="col-md-4 attribution-mr-col">
+      <div class="border-rounded multiline-frame multiline-frame-short">
+        <label for="inpAttributionDepartments" class="p-0 ps-2">Department</label>
+        <div class="ps-2">
           <cm-dictionarymultr
             dictionary="MemRelDepartment"
             [disabled]="isInquiry || disableAttributionForm"
@@ -26,18 +26,14 @@
           ></cm-dictionarymultr>
         </div>
       </div>
-      <div class="row validation-row">
-        <div class="ml-auto col-lg-8 col-md-12 ps-3 ps-lg-2">
-          @if (theForm.get('AttributionDepartments')?.hasError('duplicates')) {
-          <span class="text-invalid"> Duplicate entries found</span>
-          }
-        </div>
-      </div>
+      @if (theForm.get('AttributionDepartments')?.hasError('duplicates')) {
+      <span class="text-invalid d-block mt-1"> Duplicate entries found</span>
+      }
     </div>
-    <div class="col-md-4">
-      <div class="form-row row">
-        <div class="col-lg-4 col-md-12 ps-0 pt-lg-2"><label for="inpAttributionAgencies">Agency</label></div>
-        <div class="col-lg-8 col-md-12 border-rounded multiline-frame">
+    <div class="col-md-4 attribution-mr-col">
+      <div class="border-rounded multiline-frame multiline-frame-short">
+        <label for="inpAttributionAgencies" class="p-0 ps-2">Agency</label>
+        <div class="ps-2">
           <cm-dictionarymultr
             dictionary="Agency"
             [disabled]="isInquiry || disableAttributionForm"
@@ -48,18 +44,14 @@
           ></cm-dictionarymultr>
         </div>
       </div>
-      <div class="row validation-row">
-        <div class="ml-auto col-lg-8 col-md-12 ps-3 ps-lg-2">
-          @if (theForm.get('AttributionAgencies')?.hasError('duplicates')) {
-          <span class="text-invalid"> Duplicate entries found</span>
-          }
-        </div>
-      </div>
+      @if (theForm.get('AttributionAgencies')?.hasError('duplicates')) {
+      <span class="text-invalid d-block mt-1"> Duplicate entries found</span>
+      }
     </div>
-    <div class="col-md-4">
-      <div class="form-row row">
-        <div class="col-lg-4 col-md-12 ps-0 pt-lg-2"><label for="inpAttributionProviders">Provider</label></div>
-        <div class="col-lg-8 col-md-12 border-rounded multiline-frame">
+    <div class="col-md-4 attribution-mr-col">
+      <div class="border-rounded multiline-frame multiline-frame-short">
+        <label for="inpAttributionProviders" class="p-0 ps-2">Provider</label>
+        <div class="ps-2">
           <cm-dictionarymultr
             dictionary="Providers"
             [disabled]="isInquiry || disableAttributionForm"
@@ -70,13 +62,9 @@
           ></cm-dictionarymultr>
         </div>
       </div>
-      <div class="row validation-row">
-        <div class="ml-auto col-lg-8 col-md-12 ps-3 ps-lg-2">
-          @if (theForm.get('AttributionProviders')?.hasError('duplicates')) {
-          <span class="text-invalid"> Duplicate entries found</span>
-          }
-        </div>
-      </div>
+      @if (theForm.get('AttributionProviders')?.hasError('duplicates')) {
+      <span class="text-invalid d-block mt-1"> Duplicate entries found</span>
+      }
     </div>
   </div>
   } @else {
