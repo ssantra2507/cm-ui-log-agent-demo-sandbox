@@ -8,6 +8,7 @@ import {
   NgZone,
   OnDestroy,
   OnInit,
+  ViewChild,
   ViewEncapsulation,
 } from '@angular/core';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
@@ -30,6 +31,7 @@ import {
   GetDrugTherapyTabReference,
 } from 'src/cm-model/quality-management';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
@@ -60,6 +62,8 @@ export class DrugTherapyComponent
   extends ModuleComponent<DrugTherapy, DrugTherapyStorageEntity>
   implements OnInit, AfterViewInit, DoCheck, OnDestroy
 {
+  /** Reference to the tools-bar Generate documents component, used to open the document lookups after save. */
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
   /** Used to hide/display the tabset component to reset the tab children */
   public displayTabs = false;
   /** the Drug Therapy reactive form */
@@ -630,6 +634,8 @@ export class DrugTherapyComponent
         if (response > 0) {
           this.episodeOID = response;
           this.drugTherapy.OID = response;
+          // Keep the Generate documents metadata in sync — a first save resolves the real EpisodeOID.
+          this.moduleInfo = { ...this.moduleInfo, EpisodeOID: String(this.episodeOID) };
           this.cd.detectChanges();
           if (isNewRecord) {
             this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.drugTherapy);
@@ -638,8 +644,12 @@ export class DrugTherapyComponent
           }
           this.AccessLogSaved = true;
           this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
-          this.toastService.successToast();
-          if (this.isSaveBtnClicked) {
+          const isDocumentGenerate = this.documentGenerateSelected !== null;
+          if (!isDocumentGenerate) {
+            this.toastService.successToast();
+          }
+          // Generate document also stays on the form — the lookup opens over the saved record.
+          if (this.isSaveBtnClicked || isDocumentGenerate) {
             // Save (stay) — refresh in place.
             this.loadTheData();
             this.rewriteURL();
@@ -649,6 +659,9 @@ export class DrugTherapyComponent
             // Save & Close — release lock and leave.
             this.cleanupPage(this.drugTherapy?.LockID);
             this.router.navigate([this.getReturnRoute()]);
+          }
+          if (isDocumentGenerate) {
+            this.openDocumentGenerateLookup();
           }
         }
       },
@@ -671,12 +684,25 @@ export class DrugTherapyComponent
     }
   }
 
+  /** openDocumentGenerateLookup opens the single/group document lookup selected in the tools bar, then resets. */
+  private openDocumentGenerateLookup(): void {
+    const selected = this.documentGenerateSelected;
+    this.documentGenerateSelected = null;
+    if (selected === 'singleDocument') {
+      this.generateDocumentsComponent?.loadSingleDocument();
+    } else if (selected === 'groupDocument') {
+      this.generateDocumentsComponent?.loadGroupDocument();
+    }
+  }
+
   /** processInvalidSave surfaces validation on the correct tab. */
   public processInvalidSave(): void {
     super.processInvalidSave(DrugTherapyTabs);
     if (this.drugTherapyForm.invalid && this.drugTherapyForm.touched) {
       this.drugTherapyForm.markAsDirty();
     }
+    // Validation failed — drop the pending document selection so a later plain Save does not pop the lookup.
+    this.documentGenerateSelected = null;
   }
 
   /** updateMandatoryFlags refreshes the mandatory-UF flags from the child. */

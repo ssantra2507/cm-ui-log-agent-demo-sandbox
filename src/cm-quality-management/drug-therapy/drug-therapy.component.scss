@@ -10,8 +10,8 @@
   margin-top: 16px;
   border-radius: 4px !important;
   border: 0.0625rem solid var(--alloy-alias-color-border-subtle);
-  padding: 1rem 0 1rem 1.75rem;
-  height: calc(100dvh - 17rem);
+  padding: 0 1rem 1.75rem;
+  height: calc(100dvh - 23rem);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -76,6 +76,10 @@
   color: var(--alloy-alias-color-text-strong) !important;
   font-weight: var(--alloy-alias-type-headingmd-weight);
 }
+
+.bottom-buttons-foo{
+    padding: .5rem 2rem!important;
+  }
 
 :host ::ng-deep .qmmidas-main {
   max-width: 100%;
