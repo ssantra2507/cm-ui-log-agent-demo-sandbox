@@ -8,6 +8,8 @@ import { SessionStorageService } from 'src/cm-services/core/session-storage.serv
 import { PillEntity } from 'src/cm-model/public-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 interface CrystalViewerState extends PillEntity {
   reportInstance?: number;
@@ -42,7 +44,40 @@ export class CrystalViewerComponent extends OpenComponent<CrystalViewerState> im
     super(openItemsService, modalService, router, null, sessionStorage);
   }
 
+  // Bound reference so add/removeEventListener target the same function.
+  private readonly onFrameMessage = (event: MessageEvent): void => {
+    // Same-origin iframe only — ignore anything else.
+    if (event.origin !== window.location.origin) {
+      return;
+    }
+    const data = event.data as { type?: string; instance?: number; message?: string };
+    if (data?.type !== 'crystal-report-error' || data.instance !== this.reportInstance) {
+      return;
+    }
+    this.spinner.hide();
+    this.showErrorModal(data.message || 'An error occurred while building the report.');
+  };
+
+  /** Shows the same error dialog other report compilations use (MessageComponent). */
+  private showErrorModal(message: string): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'The report could not be generated',
+        message,
+        icon: MessageIcon.error,
+        responseButtons: [
+          { text: 'OK', value: 'OK', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+    const ref = this.modalService.show(MessageComponent, modalOptions);
+    // On dismiss, close this viewer pill (same cleanup the pill X triggers).
+    ref.onHide?.subscribe(() => this.openItemsService.closePill(this.footerItemIndex));
+  }
+
   ngOnInit() {
+    window.addEventListener('message', this.onFrameMessage);
     this.subscribeToPillClose();
     // Route reuse: same component instance is kept when switching between
     // /reporting/crystalviewer/<n> pills, so ngOnInit doesn't refire.
@@ -70,6 +105,7 @@ export class CrystalViewerComponent extends OpenComponent<CrystalViewerState> im
   public close(): void {}
 
   override ngOnDestroy(): void {
+    window.removeEventListener('message', this.onFrameMessage);
     this.spinner.hide();
     this.saveDataToSessionStorage();
     super.ngOnDestroy();
