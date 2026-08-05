@@ -1,11 +1,15 @@
-import { Location } from '@angular/common';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
-import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import { CommonModule, Location } from '@angular/common';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { NgxSpinnerService } from 'ngx-spinner';
+import { TabsModule } from 'ngx-bootstrap/tabs';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import { delay, filter, map, of, take } from 'rxjs';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import {
   AccessLogAction,
   BloodBank,
@@ -48,6 +52,8 @@ import {
   buildReviewRow,
   buildTestRow,
 } from './blood-bank-row-builders';
+import { GeneralTabComponent } from './general-tab/general-tab.component';
+import { AbstractActionsTabComponent } from './abstract-actions-tab/abstract-actions-tab.component';
 
 /**
  * Blood Bank Entry — parent container (D-1: three tabs, not legacy's four).
@@ -58,12 +64,24 @@ import {
  * cm-tab-user-fields, not a new component).
  */
 @Component({
-  standalone: false, // this feature is an NgModule — match quality-management
+  standalone: true,
   selector: 'cm-app-blood-bank',
   templateUrl: './blood-bank.component.html',
   styleUrls: ['./blood-bank.component.scss'],
   // No `encapsulation` key => Emulated. Do NOT copy quality-management.component.ts:86's None.
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    AlloyFormsModule,
+    TabsModule,
+    NgxSpinnerModule,
+    CmCoreModule,
+    GenerateDocumentsComponent,
+    GeneralTabComponent,
+    AbstractActionsTabComponent,
+  ],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class BloodBankComponent
   extends ModuleComponent<BloodBankEvent, BloodBankStorageEntity>
@@ -107,6 +125,11 @@ export class BloodBankComponent
 
   @ViewChild('formTabs') formTabs;
 
+  /** Extra deps beyond the base class's super() signature — injected via inject(), not the constructor
+   * (matches patient-relations.component.ts:180's pattern for module subclasses of ModuleComponent). */
+  private qmService = inject(QMService);
+  private location = inject(Location);
+
   constructor(
     authenticationService: AuthenticationService,
     patientService: PatientService,
@@ -126,9 +149,7 @@ export class BloodBankComponent
     rulesService: RulesService,
     spinner: NgxSpinnerService,
     helpService: HelpService,
-    protected toastService: ToastNotificationService,
-    private qmService: QMService,
-    private location: Location
+    protected toastService: ToastNotificationService
   ) {
     super(
       authenticationService,

@@ -33,10 +33,6 @@ import { ComponentCriteriaComponent } from './blood-bank/component-criteria/comp
     QualityReviewComponent,
     ProcessComentsComponent,
     SummaryActionsComponent,
-    BloodBankComponent,
-    GeneralTabComponent,
-    AbstractActionsTabComponent,
-    ComponentCriteriaComponent,
   ],
   imports: [
     CommonModule,
@@ -56,6 +52,11 @@ import { ComponentCriteriaComponent } from './blood-bank/component-criteria/comp
     GenerateDocumentsComponent,
     AlloyFormsModule,
     GridComponent,
+    // Blood Bank feature — standalone components, imported (not declared) like GridComponent above.
+    BloodBankComponent,
+    GeneralTabComponent,
+    AbstractActionsTabComponent,
+    ComponentCriteriaComponent,
   ],
   providers: [CMValidators],
   exports: [],

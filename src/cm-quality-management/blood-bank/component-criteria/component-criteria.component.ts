@@ -1,5 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalRef } from 'ngx-bootstrap/modal';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
 /**
  * Blood Bank — Component Criteria (read-only modal).
@@ -12,10 +15,12 @@ import { BsModalRef } from 'ngx-bootstrap/modal';
  * modal is NOT gated by isInquiry.
  */
 @Component({
-  standalone: false,
+  standalone: true,
   selector: 'cm-app-blood-bank-component-criteria',
   templateUrl: './component-criteria.component.html',
   styleUrls: ['./component-criteria.component.scss'],
+  imports: [CommonModule, AlloyFormsModule, CmCoreModule],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ComponentCriteriaComponent {
   /** Component name shown in the modal heading (from the selected grid row). */
@@ -23,7 +28,7 @@ export class ComponentCriteriaComponent {
   /** Criteria text resolved server-side; may be empty. */
   public criteriaText = '';
 
-  constructor(public bsModalRef: BsModalRef) {}
+  public bsModalRef = inject(BsModalRef);
 
   public close(): void {
     this.bsModalRef.hide();
