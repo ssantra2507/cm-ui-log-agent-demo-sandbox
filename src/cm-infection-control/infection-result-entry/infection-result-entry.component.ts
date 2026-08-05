@@ -2,13 +2,17 @@ import {
   AfterViewInit,
   ChangeDetectorRef,
   Component,
+  CUSTOM_ELEMENTS_SCHEMA,
   OnDestroy,
   OnInit,
+  signal,
 } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { NgxSpinnerService } from 'ngx-spinner';
+import { TabDirective, TabsetComponent } from 'ngx-bootstrap/tabs';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import {
   EpisodeLUResults,
@@ -22,6 +26,7 @@ import {
 import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -40,16 +45,34 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { InfectionControlService } from 'src/cm-services/infection-control/infection-control.service';
-import { InfectionAttachedDialogComponent } from '../infection-attached-dialog/infection-attached-dialog.component';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { forkJoin } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { InfectionAttachedDialogComponent } from '../infection-attached-dialog/infection-attached-dialog.component';
+import { ResponsesTabComponent } from './responses-tab/responses-tab.component';
+import { InterfaceTabComponent } from './interface-tab/interface-tab.component';
+import { OrganismsTabComponent } from './organisms-tab/organisms-tab.component';
+import { GeneralTabComponent } from './general-tab/general-tab.component';
 
 @Component({
-  standalone: false,
+  standalone: true,
   selector: 'cm-app-infection-result-entry',
+  imports: [
+    CommonModule,
+    TabsetComponent,
+    TabDirective,
+    NgxSpinnerModule,
+    CmCoreModule,
+    GenerateDocumentsComponent,
+    GeneralTabComponent,
+    OrganismsTabComponent,
+    InterfaceTabComponent,
+    ResponsesTabComponent,
+  ],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './infection-result-entry.component.html',
   styleUrls: ['./infection-result-entry.component.scss'],
 })
@@ -57,18 +80,21 @@ export class InfectionResultEntryComponent
   extends ModuleComponent<MicrobiologyResults, MicrobiologyStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
-  moduleInitialized = false;
-  showDetailView = false;
-  resultsList: MicrobiologyResults[] = [];
-  selectedResult: MicrobiologyResults = null;
-  isInterfaced = false;
-  showInterfaceTab = false;
-  showResponsesTab = false;
-  canCreateInfection = false;
-  canViewAttached = false;
+  moduleInitialized = signal(false);
+  showDetailView = signal(false);
+  resultsList = signal<MicrobiologyResults[]>([]);
+  selectedResult = signal<MicrobiologyResults | null>(null);
+  isInterfaced = signal(false);
+  showInterfaceTab = signal(false);
+  showResponsesTab = signal(false);
+  canCreateInfection = signal(false);
+  canViewAttached = signal(false);
+  /** True once the Organisms/Antibiotics tab has been selected at least once — gates its @defer block. */
+  hasSelectedOrganismsTab = signal(false);
   MicrobiologyTabs = MicrobiologyTabs;
-  loadedUserFields = false;
-  extScreenData: UserFormForm = null;
+  loadedUserFields = signal(false);
+  /** Local signal mirror of the inherited (plain-field) extScreenData, so the template can react to it. */
+  extScreenDataSig = signal<UserFormForm | null>(null);
   microResultForm: UntypedFormGroup;
   moduleInfo: ModuleInfo;
 
@@ -126,8 +152,8 @@ export class InfectionResultEntryComponent
 
   async ngOnInit(): Promise<void> {
     this.isInquiryMode = this.route.snapshot.paramMap.get('FunctionCode') === MidasFunctions.MICI;
-    this.canCreateInfection = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
-      'IE', true, false, true, false
+    this.canCreateInfection.set(
+      this.authenticationService.hasFunctionOrWorklistFunctionSecurity('IE', true, false, true, false)
     );
     this.moduleInfo = {
       functionCode: this.route.snapshot.paramMap.get('FunctionCode'),
@@ -155,16 +181,16 @@ export class InfectionResultEntryComponent
 
   /** Required abstract implementation: clean up form on close */
   protected cleanUpForm(): void {
-    this.showDetailView = false;
-    this.selectedResult = null;
-    this.resultsList = [];
+    this.showDetailView.set(false);
+    this.selectedResult.set(null);
+    this.resultsList.set([]);
   }
 
   /** Required abstract implementation: get data for session storage */
   protected getDataToStore(): MicrobiologyStorageEntity | string {
     return {
-      theData: this.selectedResult,
-      extScreenData: this.extScreenData,
+      theData: this.selectedResult(),
+      extScreenData: this.extScreenDataSig(),
       patient: this.patient,
     } as MicrobiologyStorageEntity;
   }
@@ -172,24 +198,26 @@ export class InfectionResultEntryComponent
   /** Restore component state from pill session storage */
   protected assignDataFromStorage(storedData: MicrobiologyStorageEntity): void {
     if (!storedData) return;
-    this.moduleInitialized = true;
+    this.moduleInitialized.set(true);
     this.patient = storedData.patient;
     this.patientService?.setPatient(this.patient);
-    this.selectedResult = storedData.theData;
-    this.theData = this.selectedResult;
+    this.selectedResult.set(storedData.theData);
+    this.theData = this.selectedResult();
 
     if (storedData.extScreenData) {
+      this.extScreenDataSig.set(storedData.extScreenData);
       this.extScreenData = storedData.extScreenData;
-      this.loadedUserFields = true;
+      this.loadedUserFields.set(true);
     }
 
-    if (this.selectedResult) {
-      this.isInterfaced = !!this.selectedResult.InterfaceTransaction;
-      this.showInterfaceTab = this.isInterfaced;
-      this.showResponsesTab = !!(this.selectedResult.Response && this.selectedResult.Response.length > 0);
-      this.canViewAttached = this.canCreateInfection && !!this.selectedResult.AttachImportFlag;
+    const result = this.selectedResult();
+    if (result) {
+      this.isInterfaced.set(!!result.InterfaceTransaction);
+      this.showInterfaceTab.set(this.isInterfaced());
+      this.showResponsesTab.set(!!(result.Response && result.Response.length > 0));
+      this.canViewAttached.set(this.canCreateInfection() && !!result.AttachImportFlag);
       this.populateForm();
-      this.showDetailView = true;
+      this.showDetailView.set(true);
     }
   }
 
@@ -249,7 +277,7 @@ export class InfectionResultEntryComponent
 
   loadSelectionGrid(): void {
     this.isLoading = true;
-    this.showDetailView = false;
+    this.showDetailView.set(false);
     const encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
 
     if (!encounterOID || encounterOID <= 0) {
@@ -262,8 +290,8 @@ export class InfectionResultEntryComponent
 
     this.subSink.sink = this.infectionControlService.getMicroResults(encounterOID).subscribe({
       next: (response) => {
-        this.resultsList = response?.Results || [];
-        if (this.resultsList.length > 0) {
+        this.resultsList.set(response?.Results || []);
+        if (this.resultsList().length > 0) {
           this.openEpisodeSelection(this.buildEpisodeLUResults());
         } else {
           this.isLoading = false;
@@ -288,7 +316,7 @@ export class InfectionResultEntryComponent
       EncounterOID: Number(this.route.snapshot.paramMap.get('EncounterOID')),
       Caption: 'Microbiology Results',
       ColumnHeaders: ['Collect Date/Time', 'Test', 'Culture Source', 'Organism', 'Status', 'Last Update', 'Review Status'],
-      Episodes: this.resultsList.map((r) => ({
+      Episodes: this.resultsList().map((r) => ({
         OID: r.OID,
         Fields: [
           r.CollectDate ? `${r.CollectDate} ${r.CollectTime || ''}`.trim() : '',
@@ -376,14 +404,14 @@ export class InfectionResultEntryComponent
   }
 
   private onResultLoaded(response: MicrobiologyResultsExtendedScreenTuple, resultsList?: MicroResultsList, oid?: number): void {
-    this.selectedResult = response?.Data;
+    let result = response?.Data;
 
     // Merge: use full field data from MicroResultsGet, preserve lock/ExtScreen info from ExtScreen response
     if (resultsList?.Results?.length && oid) {
       const fullData = resultsList.Results.find((r) => r.OID === oid);
       if (fullData) {
-        this.selectedResult = {
-          ...this.selectedResult,
+        result = {
+          ...result,
           ...fullData,
           LockID: response?.Data?.LockID,
           LockMessage: response?.Data?.LockMessage,
@@ -392,21 +420,22 @@ export class InfectionResultEntryComponent
       }
     }
 
-    this.theData = this.selectedResult;
+    this.selectedResult.set(result);
+    this.theData = result;
 
-    if (!this.selectedResult) return;
+    if (!result) return;
 
     // Handle locked record — show message and reload in inquiry mode
-    if (this.selectedResult.LockMessage) {
+    if (result.LockMessage) {
       const modalRef = this.modalService.show(MessageComponent, {
         class: 'message-dialog',
         ignoreBackdropClick: true,
       });
-      modalRef.content.message = this.selectedResult.LockMessage;
+      modalRef.content.message = result.LockMessage;
       this.isInquiryMode = true;
 
       // Re-fetch in inquiry mode to get the actual data
-      this.fetchResultWithExtScreen(this.selectedResult.OID, true);
+      this.fetchResultWithExtScreen(result.OID, true);
       return;
     }
 
@@ -414,13 +443,14 @@ export class InfectionResultEntryComponent
   }
 
   private initializeDetailView(response: MicrobiologyResultsExtendedScreenTuple): void {
-    this.moduleInitialized = true;
-    this.isInterfaced = !!this.selectedResult.InterfaceTransaction;
-    this.showInterfaceTab = this.isInterfaced;
-    this.showResponsesTab = !!(this.selectedResult.Response && this.selectedResult.Response.length > 0);
-    this.canViewAttached = this.canCreateInfection && !!this.selectedResult.AttachImportFlag;
+    const result = this.selectedResult();
+    this.moduleInitialized.set(true);
+    this.isInterfaced.set(!!result.InterfaceTransaction);
+    this.showInterfaceTab.set(this.isInterfaced());
+    this.showResponsesTab.set(!!(result.Response && result.Response.length > 0));
+    this.canViewAttached.set(this.canCreateInfection() && !!result.AttachImportFlag);
 
-    this.showDetailView = true;
+    this.showDetailView.set(true);
     this.cd.detectChanges();
     this.populateForm();
     this.cd.detectChanges();
@@ -428,13 +458,14 @@ export class InfectionResultEntryComponent
     this.registerForSidebarComments();
 
     if (response?.ExtScreenData) {
+      this.extScreenDataSig.set(response.ExtScreenData);
       this.extScreenData = response.ExtScreenData;
-      this.loadedUserFields = true;
+      this.loadedUserFields.set(true);
     }
   }
 
   private populateForm(): void {
-    const result = this.selectedResult;
+    const result = this.selectedResult();
     if (!result) return;
 
     const generalTab = this.microResultForm.get('GeneralTab');
@@ -462,7 +493,7 @@ export class InfectionResultEntryComponent
       Comments: result.Comments || '',
     });
 
-    if (this.isInterfaced) {
+    if (this.isInterfaced()) {
       generalTab.disable();
       generalTab.get('ResultReviewStatus').enable();
       commentsTab.enable();
@@ -473,7 +504,7 @@ export class InfectionResultEntryComponent
       generalTab.get('StatusTime').disable();
     }
 
-    if (!this.isInterfaced && !this.isInquiryMode) {
+    if (!this.isInterfaced() && !this.isInquiryMode) {
       generalTab.get('ResultID').setValidators([Validators.required]);
     } else {
       generalTab.get('ResultID').clearValidators();
@@ -495,7 +526,7 @@ export class InfectionResultEntryComponent
   }
 
   private initNewResult(resultId: string): void {
-    this.selectedResult = {
+    const newResult: MicrobiologyResults = {
       OID: 0,
       PatientOID: Number(this.route.snapshot.paramMap.get('PatientOID')),
       EncounterOID: Number(this.route.snapshot.paramMap.get('EncounterOID')),
@@ -504,17 +535,18 @@ export class InfectionResultEntryComponent
       Response: [],
       AttachedEpisodes: [],
       ImportedEpisodes: [],
-    } as MicrobiologyResults;
+    };
+    this.selectedResult.set(newResult);
 
-    this.theData = this.selectedResult;
-    this.moduleInitialized = true;
-    this.isInterfaced = false;
-    this.showInterfaceTab = false;
-    this.showResponsesTab = false;
-    this.canViewAttached = false;
+    this.theData = newResult;
+    this.moduleInitialized.set(true);
+    this.isInterfaced.set(false);
+    this.showInterfaceTab.set(false);
+    this.showResponsesTab.set(false);
+    this.canViewAttached.set(false);
 
     this.populateForm();
-    this.showDetailView = true;
+    this.showDetailView.set(true);
     this.registerForSidebarComments();
     this.isLoading = false;
   }
@@ -588,7 +620,7 @@ export class InfectionResultEntryComponent
     const comments = this.microResultForm.get('CommentsTab').value;
 
     const data: MicrobiologyResults = {
-      ...this.selectedResult,
+      ...this.selectedResult(),
       ResultID: general.ResultID,
       CollectDate: general.CollectDate,
       CollectTime: general.CollectTime,
@@ -615,7 +647,7 @@ export class InfectionResultEntryComponent
   }
 
   viewAttachedEpisodes(): void {
-    const result = this.selectedResult;
+    const result = this.selectedResult();
     if (!result?.AttachedEpisodes?.length) return;
 
     const initialState = {
@@ -654,8 +686,11 @@ export class InfectionResultEntryComponent
 
   onTabSelect(event: any): void {
     super.onTabSelect(event);
-    if (event?.heading === 'User Fields' && !this.loadedUserFields && this.extScreenData) {
-      this.loadedUserFields = true;
+    if (event?.heading === 'Organisms / Antibiotics') {
+      this.hasSelectedOrganismsTab.set(true);
+    }
+    if (event?.heading === 'User Fields' && !this.loadedUserFields() && this.extScreenDataSig()) {
+      this.loadedUserFields.set(true);
       this.cd.detectChanges();
     }
   }

@@ -28,6 +28,11 @@
   overflow-y: auto;
 }
 
+// Placeholder shown while the Organisms/Antibiotics tab's @defer block loads.
+.tab-defer-placeholder {
+  min-height: 1px;
+}
+
 // Match the design's underline tab style while reusing the existing pill tabset/logic.
 ::ng-deep .microbiology-tabs {
   > ul.nav {

@@ -5,7 +5,8 @@
   <p-table
     [value]="rows()"
     selectionMode="single"
-    [(selection)]="selectedRow"
+    [selection]="selectedRow()"
+    (onRowSelect)="onRowSelect($event.data)"
     (onRowDblClick)="onRowDblClick($event.data)"
     [scrollable]="true"
     scrollHeight="250px"
@@ -35,6 +36,6 @@
   </p-table>
 </div>
 <div class="modal-footer">
-  <button class="btn btn-primary" (click)="ok()" [disabled]="!selectedRow()">OK</button>
-  <button class="btn btn-default" (click)="cancel()">Cancel</button>
+  <sympl-secondary-button text="OK" (click)="ok()" [disabled]="!selectedRow()"></sympl-secondary-button>
+  <sympl-tertiary-button text="Cancel" (click)="cancel()"></sympl-tertiary-button>
 </div>

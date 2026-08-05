@@ -1,5 +1,5 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-@if (moduleInitialized) {
+@if (moduleInitialized()) {
 <div class="position-relative">
   <div class="d-flex flex-column fill-available">
     <div class="flex-grow-1 d-flex flex-column">
@@ -8,7 +8,7 @@
         <div class="row">
           <div class="col-md-12">
             <div class="button-section float-end ipad-button-section d-flex flex-wrap ms-5 me-5">
-              @if (showDetailView && canCreateInfection && !isInquiryMode) {
+              @if (showDetailView() && canCreateInfection() && !isInquiryMode) {
                 <sympl-tertiary-button
                   icon="si-plus"
                   text="Create infection episode"
@@ -16,7 +16,7 @@
                   (click)="createInfectionEpisode()">
                 </sympl-tertiary-button>
               }
-              @if (showDetailView && !isInquiryMode) {
+              @if (showDetailView() && !isInquiryMode) {
                 <cm-app-generate-documents
                   [Inquiry]="isInquiryMode"
                   (isFormValid)="validateForm($event)"
@@ -24,7 +24,7 @@
                   [GenerateDocument]="!isInquiryMode">
                 </cm-app-generate-documents>
               }
-              @if (showDetailView) {
+              @if (showDetailView()) {
                 <sympl-tertiary-button
                   icon="si-folder-open"
                   [text]="'Document list (' + documentLength + ')'"
@@ -54,14 +54,14 @@
         <div class="row h-100">
           <div class="col d-sm-none d-xs-none d-md-flex"></div>
           <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
-            @if (showDetailView) {
+            @if (showDetailView()) {
               <div class="header-info">
                 <div class="page-title form-header">Microbiology</div>
               </div>
             }
 
             <!-- Detail View -->
-            @if (showDetailView) {
+            @if (showDetailView()) {
               <tabset type="pills" justified="true" #formTabs class="microbiology-tabs">
                 <tab
                   heading="General"
@@ -74,9 +74,9 @@
                     }">
                     <cm-micro-general-tab
                       [theForm]="microResultForm.get('GeneralTab')"
-                      [theModel]="selectedResult"
+                      [theModel]="selectedResult()"
                       [isInquiry]="isInquiryMode"
-                      [isInterfaced]="isInterfaced"
+                      [isInterfaced]="isInterfaced()"
                       [submittedInvalid]="submittedInvalid">
                     </cm-micro-general-tab>
                   </div>
@@ -91,17 +91,21 @@
                       'form-section-nonmodal': !patientService.expanded,
                       'form-section-nonmodal-expanded': patientService.expanded
                     }">
-                    <cm-micro-organisms-tab
-                      [theForm]="microResultForm.get('OrganismsTab')"
-                      [theModel]="selectedResult"
-                      [isInquiry]="isInquiryMode"
-                      [isInterfaced]="isInterfaced"
-                      (dataChanged)="isDirty = true">
-                    </cm-micro-organisms-tab>
+                    @defer (when hasSelectedOrganismsTab()) {
+                      <cm-micro-organisms-tab
+                        [theForm]="microResultForm.get('OrganismsTab')"
+                        [theModel]="selectedResult()"
+                        [isInquiry]="isInquiryMode"
+                        [isInterfaced]="isInterfaced()"
+                        (dataChanged)="isDirty = true">
+                      </cm-micro-organisms-tab>
+                    } @placeholder {
+                      <div class="tab-defer-placeholder"></div>
+                    }
                   </div>
                 </tab>
 
-                @if (showInterfaceTab) {
+                @if (showInterfaceTab()) {
                   <tab
                     heading="Interface Transaction"
                     (selectTab)="onTabSelect($event)"
@@ -112,13 +116,13 @@
                         'form-section-nonmodal-expanded': patientService.expanded
                       }">
                       <cm-micro-interface-tab
-                        [theModel]="selectedResult">
+                        [theModel]="selectedResult()">
                       </cm-micro-interface-tab>
                     </div>
                   </tab>
                 }
 
-                @if (showResponsesTab) {
+                @if (showResponsesTab()) {
                   <tab
                     heading="Responses"
                     (selectTab)="onTabSelect($event)"
@@ -129,7 +133,7 @@
                         'form-section-nonmodal-expanded': patientService.expanded
                       }">
                       <cm-micro-responses-tab
-                        [theModel]="selectedResult">
+                        [theModel]="selectedResult()">
                       </cm-micro-responses-tab>
                     </div>
                   </tab>
@@ -145,9 +149,9 @@
                       'form-section-nonmodal': !patientService.expanded,
                       'form-section-nonmodal-expanded': patientService.expanded
                     }">
-                    @if (loadedUserFields) {
+                    @if (loadedUserFields()) {
                       <cm-tab-user-fields
-                        [formRawData]="extScreenData"
+                        [formRawData]="extScreenDataSig()"
                         [isInquiry]="isInquiryMode"
                         [deferRenderUntilSelected]="true"
                         [tabIsSelected]="activeTabHeading === 'User Fields'">
@@ -166,7 +170,7 @@
 </div>
 
 <!-- bottom bar (save) -->
-@if (showDetailView) {
+@if (showDetailView()) {
   <div class="container-fluid bottom-buttons lower-button-bar global-actions">
     <div class="col-md-12 lower-btn-row row form-lower-button-row">
       <div class="button-section float-end lower-btn-section padding-right">

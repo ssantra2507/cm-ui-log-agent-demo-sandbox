@@ -1,4 +1,4 @@
-<div class="tab-content-area" [formGroup]="theForm">
+<div class="tab-content-area" [formGroup]="theForm()">
   <div class="row">
     <div class="col-md-12 basic-info-helper">
       <span class="text-nowrap required-legend">Asterisks indicate required fields.</span>
@@ -8,15 +8,14 @@
 
   <div class="row mb-2">
     <div class="col-md-6 form-icon-wrapper">
-      <label [class.required]="isResultIDMandatory" class="pb-1">Result ID</label>
+      <label [class.required]="isResultIDMandatory()" class="pb-1">Result ID</label>
       <cm-text
         formControlName="ResultID"
-        [readonly]="isInquiry || isInterfaced"
-        [submittedInvalid]="submittedInvalid"
-        [cmclass]="hasError(theForm.get('ResultID')) ? 'form-icon-field-invalid' : 'form-icon-field'">
+        [readonly]="isInquiry() || isInterfaced()"
+        [cmclass]="hasError(theForm().get('ResultID')) ? 'form-icon-field-invalid' : 'form-icon-field'">
       </cm-text>
-      @if (hasError(theForm.get('ResultID'))) {
-        <span class="text-invalid mb-2">{{ validationError(theForm.get('ResultID'), 'Result ID') }}</span>
+      @if (hasError(theForm().get('ResultID'))) {
+        <span class="text-invalid mb-2">{{ validationError(theForm().get('ResultID'), 'Result ID') }}</span>
       }
     </div>
   </div>
@@ -28,30 +27,30 @@
         <label class="pb-1">Culture Source</label>
         <cm-dictionary
           formControlName="CultureSource"
-          [dictionaryID]="DICT_CULTURE_SOURCE"
-          [readonly]="isInquiry || isInterfaced">
+          [dictionary]="DICT_CULTURE_SOURCE"
+          [readonly]="isInquiry() || isInterfaced()">
         </cm-dictionary>
       </div>
       <div class="col-md-3 form-icon-wrapper">
         <label class="pb-1">Culture Site</label>
         <cm-text
           formControlName="CultureSite"
-          [readonly]="isInquiry || isInterfaced">
+          [readonly]="isInquiry() || isInterfaced()">
         </cm-text>
       </div>
       <div class="col-md-3 form-icon-wrapper">
         <label class="pb-1">Collection Location</label>
         <cm-dictionary
           formControlName="CollectLocation"
-          [dictionaryID]="DICT_COLLECTION_LOCATION"
-          [readonly]="isInquiry || isInterfaced">
+          [dictionary]="DICT_COLLECTION_LOCATION"
+          [readonly]="isInquiry() || isInterfaced()">
         </cm-dictionary>
       </div>
       <div class="col-md-3 form-icon-wrapper">
         <label class="pb-1">Room</label>
         <cm-text
           formControlName="CollectRoom"
-          [readonly]="isInquiry || isInterfaced">
+          [readonly]="isInquiry() || isInterfaced()">
         </cm-text>
       </div>
     </div>
@@ -64,28 +63,28 @@
         <label class="pb-1">Collection Date</label>
         <cm-date
           formControlName="CollectDate"
-          [readonly]="isInquiry || isInterfaced">
+          [readonly]="isInquiry() || isInterfaced()">
         </cm-date>
       </div>
       <div class="col-md-3 form-icon-wrapper">
         <label class="pb-1">Time</label>
         <cm-time
           formControlName="CollectTime"
-          [readonly]="isInquiry || isInterfaced">
+          [readonly]="isInquiry() || isInterfaced()">
         </cm-time>
       </div>
       <div class="col-md-3 form-icon-wrapper">
         <label class="pb-1">Received Date</label>
         <cm-date
           formControlName="ReceivedDate"
-          [readonly]="isInquiry || isInterfaced">
+          [readonly]="isInquiry() || isInterfaced()">
         </cm-date>
       </div>
       <div class="col-md-3 form-icon-wrapper">
         <label class="pb-1">Time</label>
         <cm-time
           formControlName="ReceivedTime"
-          [readonly]="isInquiry || isInterfaced">
+          [readonly]="isInquiry() || isInterfaced()">
         </cm-time>
       </div>
     </div>
@@ -98,23 +97,23 @@
         <label class="pb-1">Ordering Provider</label>
         <cm-dictionary
           formControlName="OrderingProvider"
-          [dictionaryID]="DICT_PROVIDER"
-          [readonly]="isInquiry || isInterfaced">
+          [dictionary]="DICT_PROVIDER"
+          [readonly]="isInquiry() || isInterfaced()">
         </cm-dictionary>
       </div>
       <div class="col-md-4 form-icon-wrapper">
         <label class="pb-1">Diagnostic Test</label>
         <cm-dictionary
           formControlName="DiagnosticTest"
-          [dictionaryID]="DICT_DIAGNOSTIC_TEST"
-          [readonly]="isInquiry || isInterfaced">
+          [dictionary]="DICT_DIAGNOSTIC_TEST"
+          [readonly]="isInquiry() || isInterfaced()">
         </cm-dictionary>
       </div>
       <div class="col-md-4 form-icon-wrapper">
         <label class="pb-1">Order Number</label>
         <cm-text
           formControlName="OrderNumber"
-          [readonly]="isInquiry || isInterfaced">
+          [readonly]="isInquiry() || isInterfaced()">
         </cm-text>
       </div>
     </div>
@@ -148,8 +147,8 @@
         <label class="pb-1">Result Review Status</label>
         <cm-dictionary
           formControlName="ResultReviewStatus"
-          [dictionaryID]="DICT_REVIEW_STATUS"
-          [readonly]="isInquiry">
+          [dictionary]="DICT_REVIEW_STATUS"
+          [readonly]="isInquiry()">
         </cm-dictionary>
       </div>
     </div>

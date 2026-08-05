@@ -1,13 +1,13 @@
 <div class="selection-grid-container">
   <div class="grid-header d-flex justify-content-between align-items-center mb-3">
-    <h6 class="mb-0">Microbiology Results - {{ results?.length || 0 }}</h6>
+    <h6 class="mb-0">Microbiology Results - {{ results()?.length || 0 }}</h6>
     <div class="d-flex gap-2">
       <sympl-secondary-button
         text="Select"
-        [disabled]="!selectedRow"
+        [disabled]="!selectedRow()"
         (click)="selectResult()">
       </sympl-secondary-button>
-      @if (!isInquiryMode) {
+      @if (!isInquiryMode()) {
         <sympl-secondary-button
           text="Add"
           (click)="addNewResult()">
@@ -21,9 +21,10 @@
   </div>
 
   <p-table
-    [value]="results"
+    [value]="results()"
     selectionMode="single"
-    [(selection)]="selectedRow"
+    [selection]="selectedRow()"
+    (onRowSelect)="onRowSelect($event.data)"
     (onRowDblClick)="onRowDblClick($event.data)"
     [scrollable]="true"
     scrollHeight="400px"
