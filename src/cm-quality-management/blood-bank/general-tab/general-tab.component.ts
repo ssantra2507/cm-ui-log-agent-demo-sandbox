@@ -1,8 +1,13 @@
-import { ChangeDetectorRef, Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
-import { AbstractControl, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, inject, Input, OnDestroy, OnInit, Output } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { AbstractControl, ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { QMService } from 'src/cm-services/public-api';
@@ -23,10 +28,12 @@ import { ComponentCriteriaComponent } from '../component-criteria/component-crit
  * Four grids ⇒ four `attemptCollapse` scopes, each keyed to *its own* current row form.
  */
 @Component({
-  standalone: false,
+  standalone: true,
   selector: 'cm-app-blood-bank-general-tab',
   templateUrl: './general-tab.component.html',
   styleUrls: ['./general-tab.component.scss'],
+  imports: [CommonModule, ReactiveFormsModule, AlloyFormsModule, CmCoreModule, GridComponent, SelectFirstInvalidDirective],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> implements OnInit, OnDestroy {
   /** Index of the currently selected / expanded Components row (owned by the parent). */
@@ -67,14 +74,13 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
   /** Two-way flag for the appSelectFirstInvalid directive — focuses the first invalid entry field. */
   public focusInvalidInEntry = false;
 
-  constructor(
-    modalService: BsModalService,
-    cdRef: ChangeDetectorRef,
-    private fb: UntypedFormBuilder,
-    private cv: CMValidators,
-    private caseManagementService: CmCaseManagementService,
-    private qmService: QMService
-  ) {
+  /** Extra deps beyond the base class's super() signature — injected via inject(), not the constructor. */
+  private fb = inject(UntypedFormBuilder);
+  private cv = inject(CMValidators);
+  private caseManagementService = inject(CmCaseManagementService);
+  private qmService = inject(QMService);
+
+  constructor(modalService: BsModalService, cdRef: ChangeDetectorRef) {
     super(modalService, cdRef);
   }
 
