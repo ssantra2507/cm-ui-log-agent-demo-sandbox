@@ -28,6 +28,12 @@
 .mh-col-40 {
   width: 40%;
 }
+.mh-col-50 {
+  width: 50%;
+}
+.mh-col-60 {
+  width: 60%;
+}
 
 /* Medical History grids all render a single expanded row (never both a collapsed row and the
    expanded row at once), so PrimeNG's `table-layout: auto` has nothing but the wide, single-colspan
