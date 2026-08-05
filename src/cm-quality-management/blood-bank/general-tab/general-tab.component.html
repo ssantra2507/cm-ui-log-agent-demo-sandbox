@@ -28,44 +28,6 @@
     </div>
   </div>
 
-  <!-- ============ Final Outcome ============ -->
-  <div class="px-3 pt-2 pb-3">
-    <div class="row">
-      <div class="col accordion-title">
-        <span class="pl-1 modal-title">Final Outcome</span>
-      </div>
-    </div>
-    <div class="row pt-2">
-      @if (theForm?.get('FinalDisposition')) {
-      <div class="col-md-4 form-icon-wrapper">
-        <label class="pb-1">Final Disposition</label>
-        <cm-dictionary
-          dictionary="QMDisposition"
-          formControlName="FinalDisposition"
-          fieldLabelText="Final Disposition"
-          container="body"
-          [readonly]="isInquiry"
-        ></cm-dictionary>
-      </div>
-      }
-      @if (theForm?.get('Tracer')) {
-      <div class="col-md-4 form-icon-wrapper">
-        <label class="pb-1">Tracer</label>
-        <cm-text
-          id="Tracer"
-          formControlName="Tracer"
-          [readonly]="isInquiry"
-          [maxlength]="100"
-          [cmclass]="theForm?.get('Tracer')?.invalid ? 'form-icon-field-invalid' : ''"
-        ></cm-text>
-        @if (hasError(theForm?.get('Tracer'))) {
-        <span class="d-block hasTexError text-invalid">{{ validationError(theForm?.get('Tracer')) }}</span>
-        }
-      </div>
-      }
-    </div>
-  </div>
-
   <!-- ============ More Data Entry (visible once a component row is selected) ============ -->
   @if (currentComponent) {
   <div class="px-3 pb-3">
@@ -297,6 +259,44 @@
     </div>
   </div>
   }
+
+  <!-- ============ Final Outcome ============ -->
+  <div class="px-3 pt-2 pb-3">
+    <div class="row">
+      <div class="col accordion-title">
+        <span class="pl-1 modal-title">Final Outcome</span>
+      </div>
+    </div>
+    <div class="row pt-2">
+      @if (theForm?.get('FinalDisposition')) {
+      <div class="col-md-4 form-icon-wrapper">
+        <label class="pb-1">Final Disposition</label>
+        <cm-dictionary
+          dictionary="QMDisposition"
+          formControlName="FinalDisposition"
+          fieldLabelText="Final Disposition"
+          container="body"
+          [readonly]="isInquiry"
+        ></cm-dictionary>
+      </div>
+      }
+      @if (theForm?.get('Tracer')) {
+      <div class="col-md-4 form-icon-wrapper">
+        <label class="pb-1">Tracer</label>
+        <cm-text
+          id="Tracer"
+          formControlName="Tracer"
+          [readonly]="isInquiry"
+          [maxlength]="100"
+          [cmclass]="theForm?.get('Tracer')?.invalid ? 'form-icon-field-invalid' : ''"
+        ></cm-text>
+        @if (hasError(theForm?.get('Tracer'))) {
+        <span class="d-block hasTexError text-invalid">{{ validationError(theForm?.get('Tracer')) }}</span>
+        }
+      </div>
+      }
+    </div>
+  </div>
 </div>
 
 <!-- ============ Expanded-row templates ============ -->
