@@ -604,6 +604,7 @@ export class ScheduleReportComponent {
 
   public setDateSetting(p: ReporTrackReportParameter, value: 'keep' | 'auto' | 'monthly'): void {
     this.dateSettingsMap.update((m) => ({ ...m, [this.paramKey(p)]: value }));
+    if (value === 'auto') this.setMonthlyRelative(this.paramKey(p), false);
   }
 
   public groupParamKey(reportOID: number, p: ReporTrackReportParameter): string {
@@ -620,6 +621,7 @@ export class ScheduleReportComponent {
     value: 'keep' | 'auto' | 'monthly'
   ): void {
     this.dateSettingsMap.update((m) => ({ ...m, [this.groupParamKey(reportOID, p)]: value }));
+    if (value === 'auto') this.setMonthlyRelative(this.groupParamKey(reportOID, p), false);
   }
 
   public toggleParamAccordion(key: string): void {
