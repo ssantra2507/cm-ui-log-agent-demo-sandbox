@@ -4,6 +4,7 @@ import {
   Component,
   OnDestroy,
   OnInit,
+  ViewChild,
 } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -46,6 +47,7 @@ import { forkJoin } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 
 @Component({
   standalone: false,
@@ -59,6 +61,9 @@ export class InfectionResultEntryComponent
 {
   moduleInitialized = false;
   showDetailView = false;
+  override documentLength: number = 0;
+  public documentSidebarEnabled: boolean = false;
+  public storageKey: string;
   resultsList: MicrobiologyResults[] = [];
   selectedResult: MicrobiologyResults = null;
   isInterfaced = false;
@@ -71,6 +76,9 @@ export class InfectionResultEntryComponent
   extScreenData: UserFormForm = null;
   microResultForm: UntypedFormGroup;
   moduleInfo: ModuleInfo;
+  documentGenerateSelected: string = null;
+
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
 
   constructor(
     protected authenticationService: AuthenticationService,
@@ -142,9 +150,18 @@ export class InfectionResultEntryComponent
 
   ngAfterViewInit(): void {
     super.ngAfterViewInit();
+
+    // Register document list sidebar after a short delay
+    setTimeout(() => {
+      this.registerForSidebarDocument();
+    }, 100);
   }
 
   ngOnDestroy(): void {
+    // Close the document sidebar when the form is closed
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
+    }
     super.ngOnDestroy();
   }
 
@@ -188,6 +205,12 @@ export class InfectionResultEntryComponent
       this.showInterfaceTab = this.isInterfaced;
       this.showResponsesTab = !!(this.selectedResult.Response && this.selectedResult.Response.length > 0);
       this.canViewAttached = this.canCreateInfection && !!this.selectedResult.AttachImportFlag;
+
+      // Update moduleInfo with the current episode OID for document generation
+      if (this.moduleInfo) {
+        this.moduleInfo.EpisodeOID = this.selectedResult.OID?.toString();
+      }
+
       this.populateForm();
       this.showDetailView = true;
     }
@@ -420,12 +443,18 @@ export class InfectionResultEntryComponent
     this.showResponsesTab = !!(this.selectedResult.Response && this.selectedResult.Response.length > 0);
     this.canViewAttached = this.canCreateInfection && !!this.selectedResult.AttachImportFlag;
 
+    // Update moduleInfo with the current episode OID for document generation
+    if (this.moduleInfo) {
+      this.moduleInfo.EpisodeOID = this.selectedResult.OID?.toString();
+    }
+
     this.showDetailView = true;
     this.cd.detectChanges();
     this.populateForm();
     this.cd.detectChanges();
     this.spinner.hide();
     this.registerForSidebarComments();
+    this.initDocumentCount();
 
     if (response?.ExtScreenData) {
       this.extScreenData = response.ExtScreenData;
@@ -513,21 +542,50 @@ export class InfectionResultEntryComponent
     this.showResponsesTab = false;
     this.canViewAttached = false;
 
+    // Update moduleInfo with the current episode OID (0 for new results)
+    if (this.moduleInfo) {
+      this.moduleInfo.EpisodeOID = '0';
+    }
+
     this.populateForm();
     this.showDetailView = true;
     this.registerForSidebarComments();
+    this.initDocumentCount();
     this.isLoading = false;
+  }
+
+  private initDocumentCount(): void {
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      FunctionCode: this.functionCode,
+      PatientOID: this.patientOID,
+      EpisodeOID: this.selectedResult?.OID || null,
+      EncounterOID: this.encounterOID,
+      FocusOID: null,
+    };
+
+    // Add documentList FormArray to the form if it doesn't exist
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
+    }
+
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.selectedResult?.OID || 0}`;
+    this.countOfList();
   }
 
   saveResult(): void {
     if (this.microResultForm.invalid) {
       this.submittedInvalid = true;
+      this.documentGenerateSelected = null; // Reset on validation failure
       return;
     }
 
     // Validate user fields form
     if (this.child && (!this.child.canSave || this.child.theForm?.invalid)) {
       this.submittedInvalid = true;
+      this.documentGenerateSelected = null; // Reset on validation failure
       return;
     }
 
@@ -538,18 +596,52 @@ export class InfectionResultEntryComponent
       next: (success) => {
         if (success) {
           this.isDirty = false;
+
+          // Handle document generation (similar to registration module pattern)
+          if (this.documentGenerateSelected !== null) {
+            this.toastService.successToast();
+
+            // Update moduleInfo with the latest episode OID if we have it
+            if (this.selectedResult?.OID && this.moduleInfo) {
+              this.moduleInfo.EpisodeOID = this.selectedResult.OID.toString();
+            }
+
+            // Trigger the appropriate document generation
+            if (this.documentGenerateSelected === 'singleDocument') {
+              this.generateDocumentsComponent.loadSingleDocument();
+            } else if (this.documentGenerateSelected === 'groupDocument') {
+              this.generateDocumentsComponent.loadGroupDocument();
+            }
+
+            this.documentGenerateSelected = null; // Reset after triggering
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            this.microResultForm.markAsPristine();
+            this.child?.theForm?.markAsPristine();
+            this.isLoading = false;
+            return; // Don't reload the grid when generating documents
+          }
+
+          // Normal save flow (no document generation)
           this.toastService.successToast();
+          // Close the document sidebar on save
+          if (this.documentSidebarEnabled) {
+            this.sidebarCommentService.setDocumentSidebarStatus(false);
+          }
           this.loadSelectionGrid();
         }
         this.isLoading = false;
       },
       error: () => {
+        this.documentGenerateSelected = null; // Reset on error
         this.isLoading = false;
       },
     });
   }
 
   saveAndClose(): void {
+    // Don't trigger document generation when using save and close
+    this.documentGenerateSelected = null;
+
     if (this.microResultForm.invalid) {
       this.submittedInvalid = true;
       return;
@@ -580,6 +672,9 @@ export class InfectionResultEntryComponent
   }
 
   validateForm(event: string): void {
+    // Store which document type was selected (similar to registration module)
+    this.documentGenerateSelected = event;
+    // Save the form - document generation will happen after successful save
     this.saveResult();
   }
 
@@ -701,5 +796,44 @@ export class InfectionResultEntryComponent
         this.microResultForm?.get('CommentsTab.Comments')?.patchValue(commentsData);
         this.microResultForm?.updateValueAndValidity();
       });
+  }
+
+  registerForSidebarDocument(): void {
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        map((status: boolean) => {
+          this.documentSidebarEnabled = status;
+          if (status) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.theForm.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              formOID: null,
+              episodeOID: this.selectedResult?.OID || null,
+              documentLength: this.documentLength,
+              functionCode: this.functionCode,
+              isInquiryMode: this.isInquiryMode,
+              id: 'sidebarDocument',
+            });
+          }
+        })
+      )
+      .subscribe();
+  }
+
+  override toggleDocumentSidebar(): void {
+    this.subSink.sink = this.sidebarCommentService.getDocumentSidebarStatus().subscribe((state: boolean) => {
+      if (state) {
+        this.documentSidebarEnabled = state;
+      }
+    });
+    if (
+      !this.documentSidebarEnabled ||
+      (this.documentSidebarEnabled && this.theForm?.get('documentList')?.valid) ||
+      this.isInquiryMode
+    ) {
+      this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
+    }
   }
 }

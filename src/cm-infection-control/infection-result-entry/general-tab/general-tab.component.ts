@@ -17,11 +17,11 @@ export class GeneralTabComponent {
   @Input() submittedInvalid = false;
 
   /** Dictionary IDs for the lookup controls */
-  readonly DICT_COLLECTION_LOCATION = 'InfCultCollectLocations';
-  readonly DICT_CULTURE_SOURCE = 'InfCultSources';
-  readonly DICT_DIAGNOSTIC_TEST = 'InfCultDiagnosticTests';
+  readonly DICT_COLLECTION_LOCATION = 'Locations';
+  readonly DICT_CULTURE_SOURCE = 'InfCultSource';
+  readonly DICT_DIAGNOSTIC_TEST = 'InfDiagnostics';
   readonly DICT_PROVIDER = 'Providers';
-  readonly DICT_REVIEW_STATUS = 'InfResultReviewStatuses';
+  readonly DICT_REVIEW_STATUS = 'InfResultReviewStatus';
 
   get isResultIDMandatory(): boolean {
     return !this.isInterfaced && !this.isInquiry;
