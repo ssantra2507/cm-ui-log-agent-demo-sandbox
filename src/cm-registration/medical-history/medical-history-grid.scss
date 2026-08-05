@@ -28,3 +28,26 @@
 .mh-col-40 {
   width: 40%;
 }
+
+/* Medical History grids all render a single expanded row (never both a collapsed row and the
+   expanded row at once), so PrimeNG's `table-layout: auto` has nothing but the wide, single-colspan
+   expansion cell to size against once the collapsed row is `d-none` — the table shrinks to fit that
+   cell instead of honoring the header's `mh-col-*` percentages, narrowing the row on add/edit and
+   leaving the chevron column's width unstable. `table-layout: fixed` locks column widths to the
+   header row regardless of which row is currently visible. */
+#Allergies .p-datatable-table,
+#Immunizations .p-datatable-table,
+#PatientIdentifiedIllnesses .p-datatable-table,
+#Medications .p-datatable-table,
+#DiagnosticTests .p-datatable-table {
+  .p-datatable-wrapper {
+    width: 100%;
+  }
+  width: 100% !important;
+  table-layout: fixed !important;
+
+  /* Chevron column - fixed, icon-sized, not a share of the `mh-col-*` percentages. */
+  .first-width {
+    width: 2.5rem !important;
+  }
+}
