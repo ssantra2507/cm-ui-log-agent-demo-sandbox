@@ -144,11 +144,21 @@ export class MedicalHistoryMedicationsComponent implements OnChanges {
   /** Re-runs the paired date validators so editing either end of the range clears the other's error.
    *  Legacy blocked the keystroke (`MedHxEntry.vb:906-921`); the reactive pair marks the row invalid
    *  instead (divergence row 3), so both controls have to be revalidated together.
+   *
+   *  Because inline errors are gated on `touched`, an end of the range the user never opened would stay
+   *  visually clean while carrying the range error. Marking a now-invalid sibling touched keeps the pair's
+   *  message symmetric without pre-reddening a field the user has not reached (the range rule can only
+   *  fire once at least one end has a value).
    * @param grid is the row FormGroup being edited
    */
   public revalidateDatePair(grid: FormGroup): void {
-    grid?.get('DateOfMedStart')?.updateValueAndValidity({ emitEvent: false });
-    grid?.get('DateOfMedStop')?.updateValueAndValidity({ emitEvent: false });
+    ['DateOfMedStart', 'DateOfMedStop'].forEach((name) => {
+      const control = grid?.get(name);
+      control?.updateValueAndValidity({ emitEvent: false });
+      if (control?.invalid) {
+        control.markAsTouched({ onlySelf: true });
+      }
+    });
   }
 
   /** Certification / Avoidable-Denied convention: toggle the whole FormArray's Angular disabled

@@ -12,6 +12,8 @@
   (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
 ></cm-app-grid>
 
+<!-- Inline errors are gated on `invalid && touched` (see the note in allergies.component.html) so a
+     freshly added row never renders red before the user has interacted with the field. -->
 <ng-template #immunizationExpand let-grid="data" let-index="row" let-expanded="expand">
   @if (grid) {
   <form [formGroup]="grid">
@@ -28,9 +30,13 @@
             [dictdata]="immunizationDict"
             [disabled]="isInquiry"
             [id]="'cm_Immunization' + index"
-            [cmclass]="grid?.get('Immunization')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="
+              grid?.get('Immunization')?.invalid && grid?.get('Immunization')?.touched
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
           ></cm-dictionarylocal>
-          @if (grid?.get('Immunization')?.invalid) {
+          @if (grid?.get('Immunization')?.invalid && grid?.get('Immunization')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
             validationError(grid?.get('Immunization'))
           }}</span>
@@ -42,9 +48,13 @@
             formControlName="DateOfImmunization"
             [disabled]="isInquiry"
             [id]="'cm_DateOfImmunization' + index"
-            [cmclass]="grid?.get('DateOfImmunization')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="
+              grid?.get('DateOfImmunization')?.invalid && grid?.get('DateOfImmunization')?.touched
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
           ></cm-date>
-          @if (grid?.get('DateOfImmunization')?.invalid) {
+          @if (grid?.get('DateOfImmunization')?.invalid && grid?.get('DateOfImmunization')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
             validationError(grid?.get('DateOfImmunization'))
           }}</span>

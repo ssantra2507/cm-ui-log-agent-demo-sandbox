@@ -67,6 +67,7 @@ export class MedicalHistoryComponent
   extends ModuleComponent<MedicalHistory, MedicalHistoryStorageEntity>
   implements OnInit, OnDestroy
 {
+  public cptCopyright$ = this.commonPropertiesService?.getModuleCPTCopyrightNotice();
   /** Container for the extended-screen (User Fields) form. */
   public extScreenData: UserFormForm = {};
 
@@ -447,7 +448,12 @@ export class MedicalHistoryComponent
       this.extScreenData = this.child.userFieldsData();
     }
     this.theData = { ...this.theData, ...this.theForm.value };
+    /* Capture the expanded row's stable `FieldID` *before* `cleanUpForm()` splices blank rows out - the
+     * grid addresses rows by array index, so removing a row ahead of the open one would otherwise leave
+     * the stored index pointing at the wrong row (or past the end) on restore. */
+    const expandedFieldIDs = this.captureExpandedFieldIDs();
     this.cleanUpForm();
+    this.remapGridStateByFieldID(expandedFieldIDs);
     return {
       theData: this.theData,
       patient: this.patient,
@@ -472,8 +478,65 @@ export class MedicalHistoryComponent
       this.selectedTabIndex = storedData.selectedTabIndex ?? 1;
       this.gridState = storedData.customGridState ?? this.gridState;
     }
+    /* FormArrays are rebuilt first, then the restored indices are clamped against them - the template
+     * re-binds `[expandedRowIndex]="gridState.X"` on the next change-detection pass, so the index must
+     * already be valid for the array the grid is about to render. */
     this.addAdditionalControls();
+    this.clampGridStateToRows();
     this.spinner?.hide();
+  }
+
+  /** Collapses any grid whose restored index no longer addresses a row (a payload stored before the
+   *  `FieldID` remap, or rows removed in another session). Cheaper than restoring the wrong row. */
+  private clampGridStateToRows(): void {
+    MedicalHistoryComponent.gridNames.forEach((name) => {
+      const state = this.gridState?.[name];
+      const length = (this.theForm?.get(name) as UntypedFormArray)?.length ?? 0;
+      if (state && (state.ID < 0 || state.ID >= length)) {
+        this.gridState[name] = { ID: -1, Status: false };
+      }
+    });
+  }
+
+  /** The five grid / FormArray names, in the order the DTO carries them. */
+  private static readonly gridNames: (keyof MedicalHistoryGridState)[] = [
+    'Allergies',
+    'Immunizations',
+    'PatientIdentifiedIllnesses',
+    'Medications',
+    'DiagnosticTests',
+  ];
+
+  /** Reads the `FieldID` of each grid's currently expanded row, before `cleanUpForm()` can renumber the
+   *  arrays. `gridState` stores an array *index*, which is only meaningful against the array it was
+   *  captured from.
+   * @returns the expanded row's `FieldID` per grid, or null where nothing is expanded
+   */
+  private captureExpandedFieldIDs(): Record<string, number> {
+    const captured: Record<string, number> = {};
+    MedicalHistoryComponent.gridNames.forEach((name) => {
+      const state = this.gridState?.[name];
+      const rows = this.theData?.[name] as { FieldID?: number }[];
+      captured[name] =
+        state?.Status && state?.ID >= 0 && rows?.[state.ID] ? (rows[state.ID].FieldID ?? null) : null;
+    });
+    return captured;
+  }
+
+  /** Rewrites each grid's stored index so it still addresses the same row after `cleanUpForm()` spliced
+   *  blank rows out. A row that was itself dropped collapses the grid rather than restoring a neighbour.
+   * @param expandedFieldIDs the per-grid `FieldID` captured before cleanup
+   */
+  private remapGridStateByFieldID(expandedFieldIDs: Record<string, number>): void {
+    MedicalHistoryComponent.gridNames.forEach((name) => {
+      const fieldID = expandedFieldIDs?.[name];
+      if (fieldID === null || fieldID === undefined) {
+        return;
+      }
+      const rows = (this.theData?.[name] ?? []) as { FieldID?: number }[];
+      const newIndex = rows.findIndex((row) => row?.FieldID === fieldID);
+      this.gridState[name] = newIndex >= 0 ? { ID: newIndex, Status: true } : { ID: -1, Status: false };
+    });
   }
 
   /** Drops rows the user added and left completely blank, so an empty trailing row is not persisted. */

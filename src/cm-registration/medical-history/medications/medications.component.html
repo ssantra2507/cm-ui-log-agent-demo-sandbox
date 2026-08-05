@@ -12,6 +12,10 @@
   (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
 ></cm-app-grid>
 
+<!-- Inline errors are gated on `invalid && touched` (see the note in allergies.component.html) so a
+     freshly added row never renders red before the user has interacted with the field. The date pair
+     additionally marks its sibling touched in `revalidateDatePair`, so a cross-field range error is
+     visible on whichever end the user actually edited. -->
 <ng-template #medicationExpand let-grid="data" let-index="row" let-expanded="expand">
   @if (grid) {
   <form [formGroup]="grid">
@@ -27,9 +31,13 @@
             lookuptitle="Medications"
             [disabled]="isInquiry"
             [id]="'cm_Medications' + index"
-            [cmclass]="grid?.get('Medications')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="
+              grid?.get('Medications')?.invalid && grid?.get('Medications')?.touched
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
           ></cm-dictionary>
-          @if (grid?.get('Medications')?.invalid) {
+          @if (grid?.get('Medications')?.invalid && grid?.get('Medications')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
             validationError(grid?.get('Medications'))
           }}</span>
@@ -43,9 +51,11 @@
             [showMaxLengthError]="true"
             [disabled]="isInquiry"
             [id]="'cm_Dose' + index"
-            [cmclass]="grid?.get('Dose')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="
+              grid?.get('Dose')?.invalid && grid?.get('Dose')?.touched ? 'form-icon-field-invalid' : 'form-icon-field'
+            "
           ></cm-text>
-          @if (grid?.get('Dose')?.invalid) {
+          @if (grid?.get('Dose')?.invalid && grid?.get('Dose')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
             validationError(grid?.get('Dose'))
           }}</span>
@@ -62,9 +72,13 @@
             [dictdata]="frequencyDict"
             [disabled]="isInquiry"
             [id]="'cm_Frequency' + index"
-            [cmclass]="grid?.get('Frequency')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="
+              grid?.get('Frequency')?.invalid && grid?.get('Frequency')?.touched
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
           ></cm-dictionarylocal>
-          @if (grid?.get('Frequency')?.invalid) {
+          @if (grid?.get('Frequency')?.invalid && grid?.get('Frequency')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
             validationError(grid?.get('Frequency'))
           }}</span>
@@ -81,9 +95,11 @@
             [dictdata]="routeDict"
             [disabled]="isInquiry"
             [id]="'cm_Route' + index"
-            [cmclass]="grid?.get('Route')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="
+              grid?.get('Route')?.invalid && grid?.get('Route')?.touched ? 'form-icon-field-invalid' : 'form-icon-field'
+            "
           ></cm-dictionarylocal>
-          @if (grid?.get('Route')?.invalid) {
+          @if (grid?.get('Route')?.invalid && grid?.get('Route')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
             validationError(grid?.get('Route'))
           }}</span>
@@ -98,9 +114,13 @@
             [disabled]="isInquiry"
             [id]="'cm_DateOfMedStart' + index"
             (changed)="revalidateDatePair(grid)"
-            [cmclass]="grid?.get('DateOfMedStart')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="
+              grid?.get('DateOfMedStart')?.invalid && grid?.get('DateOfMedStart')?.touched
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
           ></cm-date>
-          @if (grid?.get('DateOfMedStart')?.invalid) {
+          @if (grid?.get('DateOfMedStart')?.invalid && grid?.get('DateOfMedStart')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
             validationError(grid?.get('DateOfMedStart'))
           }}</span>
@@ -113,9 +133,13 @@
             [disabled]="isInquiry"
             [id]="'cm_DateOfMedStop' + index"
             (changed)="revalidateDatePair(grid)"
-            [cmclass]="grid?.get('DateOfMedStop')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="
+              grid?.get('DateOfMedStop')?.invalid && grid?.get('DateOfMedStop')?.touched
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
           ></cm-date>
-          @if (grid?.get('DateOfMedStop')?.invalid) {
+          @if (grid?.get('DateOfMedStop')?.invalid && grid?.get('DateOfMedStop')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
             validationError(grid?.get('DateOfMedStop'))
           }}</span>
@@ -132,9 +156,13 @@
             [searchIndices]="physicianSearchIndex"
             [disabled]="isInquiry"
             [id]="'cm_OrderingPhysician' + index"
-            [cmclass]="grid?.get('OrderingPhysician')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="
+              grid?.get('OrderingPhysician')?.invalid && grid?.get('OrderingPhysician')?.touched
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
           ></cm-dictionary>
-          @if (grid?.get('OrderingPhysician')?.invalid) {
+          @if (grid?.get('OrderingPhysician')?.invalid && grid?.get('OrderingPhysician')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
             validationError(grid?.get('OrderingPhysician'))
           }}</span>

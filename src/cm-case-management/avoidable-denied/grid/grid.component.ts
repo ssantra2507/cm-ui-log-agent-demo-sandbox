@@ -360,7 +360,12 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
   public addNewRow(pTableId: string) {
     // CF-021: guard before mutating - a disabled Alloy button still has a live (click) and a keyboard path.
     // No modal - focus the invalid row already open, so the user lands on the fix directly.
+    // `revalidateRow` first: consumers gate their inline errors on `touched`, so a row the user added and
+    // never edited has to be marked touched here or the refusal would have nothing visible to point at
+    // (and `focusFirstInvalidField` would find no `.form-icon-field-invalid` to focus).
     if (this.containRowErrors && (this.isInquiry || this.theForm?.invalid)) {
+      const openRow = (this.theForm as unknown as UntypedFormArray)?.at?.(this.selectedRow) as UntypedFormGroup;
+      revalidateRow(openRow);
       this.blockedRowErrorsChange.emit(UNRESOLVED_ERRORS_MESSAGE);
       this.focusFirstInvalidField(this.selectedRow);
       return;
