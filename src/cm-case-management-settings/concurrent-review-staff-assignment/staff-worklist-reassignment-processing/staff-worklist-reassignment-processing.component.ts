@@ -10,7 +10,6 @@ import {
   MessageAction,
   MessageButtonType,
   MessageComponent,
-  MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { SubSink } from 'subsink';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';

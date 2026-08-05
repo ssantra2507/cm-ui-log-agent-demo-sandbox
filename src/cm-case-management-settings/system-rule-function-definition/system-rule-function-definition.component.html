@@ -1,37 +1,37 @@
 <div class="container-fluid">
   <form [formGroup]="theForm" autocomplete="off">
-    <div class="row mb-2">
-      <div class="col-lg-3 col-md-12">
-        <label for="systemRule" class="srfd-system-rule-label mb-0 required">System Rule</label>
-      </div>
-    </div>
-
+    <!-- Tabs -->
     <div class="row mb-3">
-      <div class="col-auto srfd-dropdown-col">
-        <cm-staticdropdown
-          Id="systemRule"
-          [optionList]="systemRuleOptions"
-          [value]="theForm?.get('SystemRule')?.value"
-          [showClear]="true"
-          [searchable]="true"
-          (dropdownValueChanged)="onSystemRuleChanged($event)"
-        ></cm-staticdropdown>
+      <div class="col-12">
+        <div class="d-flex gap-2 border-bottom border-[var(--alloy-alias-color-border-default)]">
+          @for (option of systemRuleOptions; track option.key) {
+            <button
+              type="button"
+              class="srfd-tab"
+              [class.srfd-tab--active]="theForm.get('SystemRule')?.value === option.key"
+              (click)="onSystemRuleChanged(option.key)"
+            >
+              {{ option.text }}
+            </button>
+          }
+        </div>
       </div>
     </div>
 
     @if (theForm.get('SystemRule')?.value) {
-    <div class="row align-items-center mb-2">
-      <div class="col-auto">
-        <label class="srfd-section-title mb-0">Facility</label>
-      </div>
-      <div class="col-auto ms-auto pe-0">
-        <sympl-secondary-button
-          type="button"
-          text="Add Facility"
-          class="text-nowrap button-pad"
-          (click)="openAddFacilityLookup()"
-        ></sympl-secondary-button>
-      </div>
+    <!-- Description and Add button -->
+    <div class="d-flex align-items-center justify-content-between mb-3 gap-3">
+      <p class="mb-0 text-[13px] text-[var(--alloy-alias-color-text-subtle)]">
+        Facilities enrolled in this system rule will qualify patient encounters for the {{ getActiveTabLabel() }} worklist.
+      </p>
+      <button
+        type="button"
+        class="srfd-add-facility-btn"
+        (click)="openAddFacilityLookup()"
+      >
+        <sympl-icon name="si-plus" size="sm"></sympl-icon>
+        Add facility
+      </button>
     </div>
 
     <div class="row mb-2">
@@ -64,14 +64,16 @@
                   {{ item.get('Facility')?.value?.Name }}
                 </td>
                 <td class="srfd-td-actions">
-                  <button
-                    type="button"
-                    class="srfd-remove-btn"
-                    (click)="removeFacilityByControl(item); $event.stopPropagation()"
-                  >
-                    <sympl-icon name="si-x" size="sm"></sympl-icon>
-                    Remove
-                  </button>
+                  @if (isNewFacility(item)) {
+                    <button
+                      type="button"
+                      class="srfd-remove-btn"
+                      (click)="removeFacilityByControl(item); $event.stopPropagation()"
+                    >
+                      <sympl-icon name="si-trash-2" size="sm"></sympl-icon>
+                      Remove
+                    </button>
+                  }
                 </td>
               </tr>
             }

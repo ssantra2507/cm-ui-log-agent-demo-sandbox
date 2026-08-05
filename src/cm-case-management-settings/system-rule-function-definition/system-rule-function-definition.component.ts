@@ -39,8 +39,8 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy 
   hasValue = hasValue;
 
   systemRuleOptions: Array<{ key: string; text: string }> = [
-    { key: 'URE', text: 'HCM Concurrent Review' },
-    { key: 'URSE', text: 'HCM Support' },
+    { key: 'URE', text: 'Concurrent Review' },
+    { key: 'URSE', text: 'Support Services' },
   ];
 
   selectedFacilityIndex: number | null = null;
@@ -67,11 +67,14 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy 
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
 
     this.theForm = this.fb.group({
-      SystemRule: [null],
+      SystemRule: ['URE'], // Default to Concurrent Review
       Facilities: this.fb.array([]),
     });
 
     this.userOID = this.authService.getUser()?.OID;
+
+    // Load Concurrent Review facilities on initialization
+    this.loadRuleFavoritesAndReports();
   }
 
   onSystemRuleChanged(event: CustomEvent<string | number> | string | number): void {
@@ -117,7 +120,7 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy 
       .filter((f): f is DictTerm => !!f?.OID);
 
     this.facilitiesArray.clear();
-    facilities.forEach((f) => this.facilitiesArray.push(this.fb.group({ Facility: [f] })));
+    facilities.forEach((f) => this.facilitiesArray.push(this.fb.group({ Facility: [f], IsNew: [false] })));
     this.selectedFacilityIndex = null;
   }
 
@@ -310,6 +313,8 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy 
       next: () => {
         this.toastService.successToast();
         this.theForm.markAsPristine();
+        // Mark all facilities as saved (not new)
+        this.facilitiesArray.controls.forEach(ctrl => ctrl.get('IsNew')?.setValue(false));
       },
       error: () => this.toastService.ErrorToast('Save failed', 'Unable to save rule functions. Please try again.'),
     });
@@ -345,6 +350,16 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy 
     if (alreadyAdded) {
       return;
     }
-    this.facilitiesArray.push(this.fb.group({ Facility: [item] }));
+    this.facilitiesArray.push(this.fb.group({ Facility: [item], IsNew: [true] }));
+  }
+
+  isNewFacility(item: AbstractControl): boolean {
+    return item.get('IsNew')?.value === true;
+  }
+
+  getActiveTabLabel(): string {
+    const systemRule = this.theForm.get('SystemRule')?.value as string;
+    const option = this.systemRuleOptions.find(opt => opt.key === systemRule);
+    return option?.text ?? '';
   }
 }
