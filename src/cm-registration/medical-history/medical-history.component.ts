@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -30,6 +30,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { RegistrationService } from 'src/cm-services/registration/registration.service';
 import {
   AccessLogService,
@@ -60,6 +61,11 @@ import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal
 @Component({
   selector: 'cm-medical-history',
   standalone: false,
+  /* Exception A shell convention (`avoidable-denied`, `certification`, `discharge-planning`): the shell's
+   * own layout rules have to reach the projected header / footer / `cm-app-grid` children, all of which are
+   * separate components. With emulated encapsulation `.padding-content` and the footer overrides never
+   * applied to them, so the header/footer sat at a different inset than the tab card. */
+  encapsulation: ViewEncapsulation.None,
   templateUrl: './medical-history.component.html',
   styleUrl: './medical-history.component.scss',
 })
@@ -67,7 +73,10 @@ export class MedicalHistoryComponent
   extends ModuleComponent<MedicalHistory, MedicalHistoryStorageEntity>
   implements OnInit, OnDestroy
 {
-  public cptCopyright$ = this.commonPropertiesService?.getModuleCPTCopyrightNotice();
+  /* `cptCopyright$` is inherited from `ModuleComponent` - re-declaring it here shadowed the base field
+   * with one initialized before this subclass's own `commonPropertiesService` parameter property was
+   * assigned, which is the other half of why the CPT notice was always empty. */
+
   /** Container for the extended-screen (User Fields) form. */
   public extScreenData: UserFormForm = {};
 
@@ -152,7 +161,12 @@ export class MedicalHistoryComponent
     protected toastService: ToastNotificationService,
     private registrationService: RegistrationService,
     private dictionaryService: DictionaryService,
-    private cmcasemanagement: CmCaseManagementService
+    private cmcasemanagement: CmCaseManagementService,
+    /* Must be injected *and* forwarded to `super(...)`: `ModuleComponent.cptCopyright$` is a field
+     * initializer over `this.commonPropertiesService`, which is only set by the base constructor's
+     * parameter property. Declaring it here without passing it through left the base field undefined,
+     * so the CPT/AMA notice never rendered (divergence row 14). */
+    public commonPropertiesService: CommonPropertiesService
   ) {
     super(
       authenticationService,
@@ -174,7 +188,8 @@ export class MedicalHistoryComponent
       spinner,
       CMFunctionsTree.MedicalHistory,
       helpService,
-      toastService
+      toastService,
+      commonPropertiesService
     );
     this.formName = 'Medical History';
     this.isTabDevice = isIOSDevice();
@@ -447,12 +462,20 @@ export class MedicalHistoryComponent
     if (this.child) {
       this.extScreenData = this.child.userFieldsData();
     }
-    this.theData = { ...this.theData, ...this.theForm.value };
-    /* Capture the expanded row's stable `FieldID` *before* `cleanUpForm()` splices blank rows out - the
-     * grid addresses rows by array index, so removing a row ahead of the open one would otherwise leave
-     * the stored index pointing at the wrong row (or past the end) on restore. */
+    /* `theForm.value` omits a disabled control, so an inquiry-mode snapshot would blank every grid.
+     * `getRawValue()` is the disabled-safe read. */
+    this.theData = { ...this.theData, ...(this.theForm as UntypedFormGroup).getRawValue() };
+    /* Capture the expanded row's stable `FieldID` *before* cleanup splices blank rows out - the grid
+     * addresses rows by array index, so removing a row ahead of the open one would otherwise leave the
+     * stored index pointing at the wrong row (or past the end) on restore. */
     const expandedFieldIDs = this.captureExpandedFieldIDs();
-    this.cleanUpForm();
+    this.captureTouchedState();
+    /* Deliberately NOT `cleanUpForm()`: a session snapshot is an in-progress edit, not a save. Dropping
+     * the open-but-still-blank row here is what made "expand a new row, leave the module, come back"
+     * lose both the row and its expansion state - there was nothing left in `theData` to restore. The
+     * *save* path still runs the unconditional `cleanUpForm()` via `updateModelFromForm()`, so a blank
+     * row is never persisted. */
+    this.cleanUpFormPreservingExpandedRows();
     this.remapGridStateByFieldID(expandedFieldIDs);
     return {
       theData: this.theData,
@@ -483,6 +506,7 @@ export class MedicalHistoryComponent
      * already be valid for the array the grid is about to render. */
     this.addAdditionalControls();
     this.clampGridStateToRows();
+    this.restoreTouchedState();
     this.spinner?.hide();
   }
 
@@ -494,6 +518,51 @@ export class MedicalHistoryComponent
       const length = (this.theForm?.get(name) as UntypedFormArray)?.length ?? 0;
       if (state && (state.ID < 0 || state.ID >= length)) {
         this.gridState[name] = { ID: -1, Status: false };
+      }
+    });
+  }
+
+  /** Records whether the user had already interacted with each grid's open row, so the restored row comes
+   *  back showing the same inline errors. The templates gate every error on `invalid && touched`, and a
+   *  rebuilt FormArray is pristine/untouched - without this, a row the user had edited into an invalid
+   *  state would restore looking clean. Only ever set from the *user's* own touched state, so a freshly
+   *  added row the user never touched still restores without red. */
+  private captureTouchedState(): void {
+    MedicalHistoryComponent.gridNames.forEach((name) => {
+      const state = this.gridState?.[name];
+      if (!state?.Status || !(state.ID >= 0)) {
+        return;
+      }
+      const row = (this.theForm?.get(name) as UntypedFormArray)?.at?.(state.ID);
+      this.gridState[name] = { ...state, Touched: !!row?.touched };
+    });
+  }
+
+  /** Re-marks the restored open row as touched when the user had touched it before leaving, so its
+   *  `invalid && touched` inline errors are visible again on the row the grid re-opens. */
+  private restoreTouchedState(): void {
+    MedicalHistoryComponent.gridNames.forEach((name) => {
+      const state = this.gridState?.[name];
+      if (!state?.Status || !state?.Touched || !(state.ID >= 0)) {
+        return;
+      }
+      (this.theForm?.get(name) as UntypedFormArray)?.at?.(state.ID)?.markAllAsTouched();
+    });
+  }
+
+  /** Session-snapshot cleanup: drops blank rows exactly as `cleanUpForm()` does, except for the row a grid
+   *  currently has open. An open blank row is an edit in progress - splicing it out is what lost both the
+   *  row and the grid's expansion state across a pill round-trip. The save path is unaffected.
+   */
+  private cleanUpFormPreservingExpandedRows(): void {
+    MedicalHistoryComponent.gridNames.forEach((name) => {
+      const rows = this.theData?.[name] as { FieldID?: number }[];
+      const state = this.gridState?.[name];
+      const keptRow = state?.Status && state?.ID >= 0 ? rows?.[state.ID] : null;
+      this.clearEmpty(rows);
+      /* `clearEmpty` splices in place, so a kept row that was blank has to be re-inserted at its index. */
+      if (keptRow && rows && !rows.includes(keptRow)) {
+        rows.splice(Math.min(state.ID, rows.length), 0, keptRow);
       }
     });
   }
@@ -535,7 +604,10 @@ export class MedicalHistoryComponent
       }
       const rows = (this.theData?.[name] ?? []) as { FieldID?: number }[];
       const newIndex = rows.findIndex((row) => row?.FieldID === fieldID);
-      this.gridState[name] = newIndex >= 0 ? { ID: newIndex, Status: true } : { ID: -1, Status: false };
+      /* `Touched` must survive the remap - it is what makes the restored row show its errors again. */
+      const touched = this.gridState?.[name]?.Touched;
+      this.gridState[name] =
+        newIndex >= 0 ? { ID: newIndex, Status: true, Touched: touched } : { ID: -1, Status: false };
     });
   }
 

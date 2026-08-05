@@ -11,6 +11,17 @@
   border: 0.063rem solid var(--alloy-alias-color-border-subtle);
 }
 
+/* Exception A shell gutter. The template binds `padding-content`, but the class is not global - every
+   sibling shell (`avoidable-denied`, `certification`, `discharge-planning`) declares it in its own
+   `ViewEncapsulation.None` stylesheet. Without a local declaration the header, tab card and grids sat
+   flush at 0 while the footer kept its own `padding-right`, so the header/footer never lined up with the
+   body - and the gutter appeared or disappeared depending on whether a case-management screen had been
+   visited in the same session (their `None` styles leak globally). */
+.padding-content {
+  padding-right: 3.5rem !important;
+  padding-left: 3.5rem !important;
+}
+
 /* CF-021 - a row whose form group is invalid gets a left marker so an invalid row collapsed out of
    view is still discoverable. Scoped to the first cell so the whole row is not re-bordered. */
 tr.invalid-row td:first-child {

@@ -47,15 +47,25 @@ export interface MedicalHistoryStorageEntity extends PillEntity {
   customGridState: MedicalHistoryGridState;
 }
 
+/** Expansion state of one Medical History grid.
+ *  `ID` is the row's array index, `Status` whether it is open, and `Touched` whether the user had already
+ *  interacted with that row before leaving - inline errors are gated on `invalid && touched`, so without
+ *  `Touched` a restored invalid row would come back with its errors silently hidden. */
+export interface MedicalHistoryGridRowState {
+  ID: number;
+  Status: boolean;
+  Touched?: boolean;
+}
+
 /** Expansion state of each Medical History grid, held locally on the component.
  *  Deliberately not stored in `CmCaseManagementService.customGridState`, whose seven keys are a fixed
  *  set that all alias one object literal. */
 export interface MedicalHistoryGridState {
-  Allergies: { ID: number; Status: boolean };
-  Immunizations: { ID: number; Status: boolean };
-  PatientIdentifiedIllnesses: { ID: number; Status: boolean };
-  Medications: { ID: number; Status: boolean };
-  DiagnosticTests: { ID: number; Status: boolean };
+  Allergies: MedicalHistoryGridRowState;
+  Immunizations: MedicalHistoryGridRowState;
+  PatientIdentifiedIllnesses: MedicalHistoryGridRowState;
+  Medications: MedicalHistoryGridRowState;
+  DiagnosticTests: MedicalHistoryGridRowState;
 }
 
 /** MedicalHistoryTabs enum for validation checking and navigation */

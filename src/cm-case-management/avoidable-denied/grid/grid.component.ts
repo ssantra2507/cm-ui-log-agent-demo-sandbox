@@ -272,7 +272,23 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
     if (this.pTableParam?.isExpandInError && this.theForm?.controls[index]?.invalid && index >= 0 && !isRowExpanded) {
       this.customGrid?.toggleRow(this.getSelectedGrid(expandRowIndex));
       this.entrySelectedRow = this.getSelectedRow(expandRowIndex);
-    } else if (this.tableInfo?.length > 0 && index >= 0 && !isRowExpanded && !this.theForm.invalid) {
+      /* CF-021 containment: an invalid row that was just opened is still an *open* row. Without these two
+       * lines the host never learns the row is expanded (so the state is lost on a pill restore) and
+       * `selectedRow` stays -1, which disables both the row-swap guard and `focusFirstInvalidField`.
+       * Gated on `containRowErrors` so `avoidable-denied` / `discharge-planning` keep their behaviour. */
+      if (this.containRowErrors) {
+        this.getExpandedRowIndexFromStore.emit({ ID: index, Status: true });
+        this.selectedRow = index;
+      }
+    } else if (
+      this.tableInfo?.length > 0 &&
+      index >= 0 &&
+      !isRowExpanded &&
+      /* CF-021 containment: a *valid* row must still open (and persist its state) when a different row
+       * of the same grid is invalid - `theForm` here is the grid's FormArray, so one bad row would
+       * otherwise make every other row unopenable. */
+      (!this.theForm.invalid || this.containRowErrors)
+    ) {
       this.customGrid?.toggleRow(this.getSelectedGrid(expandRowIndex));
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + expandRowIndex + ` input`, index);
 
@@ -343,7 +359,16 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
       this.entrySelectedRow = this.pTableParam.SelectionRequired
         ? this.theForm?.controls[index]
         : (this.entrySelectedRow = []);
-      this.getExpandedRowIndexFromStore.emit({ ID: index, Status: false });
+      /* CF-021 containment: an explicit close retains nothing - the host stores "no row expanded" rather
+       * than the closed row's index, and `selectedRow` is released so the next expand of a *different*
+       * row is not treated as a swap away from a row that is no longer open. Gated on `containRowErrors`
+       * so `avoidable-denied` / `discharge-planning` keep emitting the closed row's index. */
+      if (this.containRowErrors) {
+        this.selectedRow = -1;
+        this.getExpandedRowIndexFromStore.emit({ ID: -1, Status: false });
+      } else {
+        this.getExpandedRowIndexFromStore.emit({ ID: index, Status: false });
+      }
     }
     this.collapseAttempted.emit();
   }
