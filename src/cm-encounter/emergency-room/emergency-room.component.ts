@@ -232,20 +232,23 @@ export class EmergencyRoomComponent
   /** The single reactive form with per-tab sub-groups. */
   protected getReactiveForm(): FormGroup {
     return this.fb.group({
-      GeneralTab: this.fb.group({
-        StartDate: ['', [Validators.required, this.customValidators?.dateSyntaxValidator()]],
-        StartTime: ['', this.customValidators?.validateTime()],
-        EndDate: ['', this.customValidators?.dateSyntaxValidator()],
-        EndTime: ['', this.customValidators?.validateTime()],
-        ElapsedTime: [{ value: '0:00', disabled: true }],
-        AttendingPhysician: [this.emptyDictEntry],
-        TreatingPhysician: [this.emptyDictEntry],
-        Disposition: [this.emptyDictEntry],
-        AdmissionAcuity: ['', this.customValidators?.positiveInteger()],
-        DischargeAcuity: ['', this.customValidators?.positiveInteger()],
-        CodeArrest: [false],
-        AdmittingDiagnosis: ['', this.customValidators?.noInvalidCacheCharacters()],
-      }),
+      GeneralTab: this.fb.group(
+        {
+          StartDate: ['', [Validators.required, this.customValidators?.dateSyntaxValidator()]],
+          StartTime: ['', this.customValidators?.validateTime()],
+          EndDate: ['', this.customValidators?.dateSyntaxValidator()],
+          EndTime: ['', this.customValidators?.validateTime()],
+          ElapsedTime: [{ value: '0:00', disabled: true }],
+          AttendingPhysician: [this.emptyDictEntry],
+          TreatingPhysician: [this.emptyDictEntry],
+          Disposition: [this.emptyDictEntry],
+          AdmissionAcuity: ['', this.customValidators?.positiveInteger()],
+          DischargeAcuity: ['', this.customValidators?.positiveInteger()],
+          CodeArrest: [false],
+          AdmittingDiagnosis: ['', this.customValidators?.noInvalidCacheCharacters()],
+        },
+        { validators: this.endDateTimeNotBeforeStartValidator() }
+      ),
       DischargeDiagnosesTab: this.fb.group({
         // Managed by cm-dictionarymultr (single multiple-select dictionary), not a grid.
         DischargeDiagnosis: this.fb.array(
@@ -256,9 +259,41 @@ export class EmergencyRoomComponent
     });
   }
 
-  /** Bumps the tick signal that drives the elapsedTime computed(). */
+  /** Bumps the tick signal that drives the elapsedTime computed() and re-validates date/time. */
   recomputeElapsedTime(): void {
     this.dateTimeTick.update((n) => n + 1);
+    // Re-validate the GeneralTab form group to check date/time cross-validation
+    this.theForm.get('GeneralTab')?.updateValueAndValidity({ emitEvent: false });
+  }
+
+  /** Form group validator: End date/time must not precede start date/time. */
+  private endDateTimeNotBeforeStartValidator() {
+    return (group: FormGroup): { [key: string]: boolean } | null => {
+      const startDate = group.get('StartDate')?.value;
+      const startTime = group.get('StartTime')?.value;
+      const endDate = group.get('EndDate')?.value;
+      const endTime = group.get('EndTime')?.value;
+
+      // Skip validation if any required field is missing or if end date is not provided
+      if (!startDate || !endDate) {
+        return null;
+      }
+
+      // Parse dates
+      const start = moment(`${startDate} ${startTime || '00:00'}`, ['MM/DD/YYYY h:mm A', 'MM/DD/YYYY HH:mm']);
+      const end = moment(`${endDate} ${endTime || '00:00'}`, ['MM/DD/YYYY h:mm A', 'MM/DD/YYYY HH:mm']);
+
+      if (!start.isValid() || !end.isValid()) {
+        return null;
+      }
+
+      // End date/time must not be before start date/time
+      if (end.isBefore(start)) {
+        return { endBeforeStart: true };
+      }
+
+      return null;
+    };
   }
 
   /** Computes elapsed time (H:MM) from the General date/time controls. */
@@ -394,18 +429,6 @@ export class EmergencyRoomComponent
     this.saveClicked = true;
     this.theForm.markAllAsTouched();
 
-    // Hard stop: same date and start time later than end time.
-    if (this.isStartTimeAfterEndTime()) {
-      this.saveClicked = false;
-      this.toastService.genericToast(
-        'Cannot Save Form',
-        'Start Time must be before End Time on the same date.',
-        'error'
-      );
-      this.processInvalidSave(EmergencyRoomTabs);
-      return;
-    }
-
     // Check if START TIME is missing and prompt user
     const startTime = this.theForm.get('GeneralTab.StartTime')?.value;
     if (!startTime || startTime.trim() === '') {
@@ -423,24 +446,15 @@ export class EmergencyRoomComponent
       }
       this.saveData(saveAndClose);
     } else {
+      // Check for GeneralTab group-level validation errors (e.g., endBeforeStart)
+      const generalTab = this.theForm.get('GeneralTab');
+      if (generalTab?.errors?.endBeforeStart) {
+        // Explicitly add General tab to invalid tabs for group-level errors
+        this.invalidTabAndFields.set('General', new Set(['EndDate']));
+      }
       this.processInvalidSave(EmergencyRoomTabs);
       this.saveClicked = false;
     }
-  }
-
-  /** Returns true when Start and End are on the same date but Start Time is later than End Time. */
-  private isStartTimeAfterEndTime(): boolean {
-    const g = this.theForm.get('GeneralTab');
-    const startDate = g?.get('StartDate')?.value;
-    const startTime = g?.get('StartTime')?.value;
-    const endDate = g?.get('EndDate')?.value;
-    const endTime = g?.get('EndTime')?.value;
-    if (!startDate || !endDate || !startTime || !endTime || startDate !== endDate) {
-      return false;
-    }
-    const start = moment(startTime, ['h:mm A', 'HH:mm']);
-    const end = moment(endTime, ['h:mm A', 'HH:mm']);
-    return start.isValid() && end.isValid() && start.isAfter(end);
   }
 
   /** Shows modal when START TIME is missing, asking user to confirm save. */

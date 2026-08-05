@@ -262,43 +262,72 @@ export class ObservationComponent
 
   /** Reactive form definition */
   protected getReactiveForm(): FormGroup {
-    return this.fb.group({
-      OID: [0],
-      LockID: [0],
-      ExtScreenID: [''],
-      EncounterOID: [0],
-      PatientOID: [0],
-      StartDate: ['', [Validators.required, this.customValidators.dateSyntaxValidator()]],
-      StartTime: ['', [this.customValidators.validateTime()]],
-      EndDate: [
-        '',
-        [
-          this.customValidators.dateSyntaxValidator(),
-          this.customValidators.notBeforeOtherDateValidator('StartDate', 'Start Date'),
-        ],
-      ],
-      EndTime: ['', [this.customValidators.validateTime()]],
-      ElapsedTime: [{ value: '0:00', disabled: true }],
-      AttendingPhysician: [this.emptyDictEntry],
-      AdmittingPhysician: [this.emptyDictEntry],
-      Disposition: [this.emptyDictEntry],
-      Location: [this.emptyDictEntry],
-      Room: ['', [this.customValidators.noInvalidCacheCharacters()]],
-      PrincipalPayer: [{ value: this.emptyDictEntry, disabled: true }],
-      SecondaryPayer: [{ value: this.emptyDictEntry, disabled: true }],
-      Complaint: ['', [this.customValidators.noInvalidCacheCharacters()]],
-      DischargeDiagnosis: this.fb.array([]),
-      Procedures: this.fb.array([]),
-    });
+    return this.fb.group(
+      {
+        OID: [0],
+        LockID: [0],
+        ExtScreenID: [''],
+        EncounterOID: [0],
+        PatientOID: [0],
+        StartDate: ['', [Validators.required, this.customValidators.dateSyntaxValidator()]],
+        StartTime: ['', [this.customValidators.validateTime()]],
+        EndDate: ['', [this.customValidators.dateSyntaxValidator()]],
+        EndTime: ['', [this.customValidators.validateTime()]],
+        ElapsedTime: [{ value: '0:00', disabled: true }],
+        AttendingPhysician: [this.emptyDictEntry],
+        AdmittingPhysician: [this.emptyDictEntry],
+        Disposition: [this.emptyDictEntry],
+        Location: [this.emptyDictEntry],
+        Room: ['', [this.customValidators.noInvalidCacheCharacters()]],
+        PrincipalPayer: [{ value: this.emptyDictEntry, disabled: true }],
+        SecondaryPayer: [{ value: this.emptyDictEntry, disabled: true }],
+        Complaint: ['', [this.customValidators.noInvalidCacheCharacters()]],
+        DischargeDiagnosis: this.fb.array([]),
+        Procedures: this.fb.array([]),
+      },
+      { validators: this.endDateTimeNotBeforeStartValidator() }
+    );
   }
 
   protected getTabReferences(): { ByField; ByTab? } {
     return GetObservationTabReference();
   }
 
-  /** Notified by child General tab when a date/time value changes - recompute elapsed time */
+  /** Form group validator: End date/time must not precede start date/time. */
+  private endDateTimeNotBeforeStartValidator() {
+    return (group: FormGroup): { [key: string]: boolean } | null => {
+      const startDate = group.get('StartDate')?.value;
+      const startTime = group.get('StartTime')?.value;
+      const endDate = group.get('EndDate')?.value;
+      const endTime = group.get('EndTime')?.value;
+
+      // Skip validation if any required field is missing or if end date is not provided
+      if (!startDate || !endDate) {
+        return null;
+      }
+
+      // Parse dates
+      const start = moment(`${startDate} ${startTime || '00:00'}`, ['MM/DD/YYYY h:mm A', 'MM/DD/YYYY HH:mm']);
+      const end = moment(`${endDate} ${endTime || '00:00'}`, ['MM/DD/YYYY h:mm A', 'MM/DD/YYYY HH:mm']);
+
+      if (!start.isValid() || !end.isValid()) {
+        return null;
+      }
+
+      // End date/time must not be before start date/time
+      if (end.isBefore(start)) {
+        return { endBeforeStart: true };
+      }
+
+      return null;
+    };
+  }
+
+  /** Notified by child General tab when a date/time value changes - recompute elapsed time and re-validate */
   public onDateTimeChanged(): void {
     this.elapsedTick.update((v) => v + 1);
+    // Re-validate the form to check date/time cross-validation
+    this.theForm?.updateValueAndValidity({ emitEvent: false });
   }
 
   /** Load observation from the database */
@@ -415,6 +444,11 @@ export class ObservationComponent
       }
       this.saveData();
     } else {
+      // Check for form group-level validation errors (e.g., endBeforeStart)
+      if (this.theForm.errors?.endBeforeStart) {
+        // Explicitly add GeneralTab to invalid tabs for group-level errors
+        this.invalidTabAndFields.set('GeneralTab', new Set(['EndDate']));
+      }
       this.processInvalidSave(ObservationTabs);
       this.documentGenerateSelected = null;
       this.isSaving = false;
