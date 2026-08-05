@@ -25,6 +25,7 @@ import {
 import { EMPTY } from 'rxjs';
 import { filter, map, mergeMap, take, tap } from 'rxjs/operators';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { updateFormValidity } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -178,10 +179,30 @@ export class MemberRelationsComponent
   /** Event Number Cached is set to be able to invalidate false value changes on the Event number. */
   eventNoCached = '';
 
-  /** Tab count of the Member Relations form.  Five, not six - legacy's Comments tab is not built (D-15) and
-   * there is no User Fields tab on this form (D-14).
+  /** Tab count of the Member Relations form.  Six: legacy's first five tabs plus User Fields.  Legacy's Comments
+   * tab is not built (D-15) - that field is edited through the tools-bar Comments sidebar.
    */
-  TAB_LENGTH = 5;
+  TAB_LENGTH = 6;
+
+  /** Index of the selected sympl-tab, 1-based to match the Alloy-tabs reference containers
+   * (avoidable-denied, support-services-entry): sympl-tabs reports a 0-based index and every container adds 1 so
+   * that 0 can mean "nothing selected yet".
+   */
+  public selectedTabIndex = 1;
+
+  /** User Fields (extended screen) state.
+   * renderedUF - the deferred User Fields tab has been rendered at least once.  Until it has, this.child does not
+   *              exist and the extended screen can only be inspected through its raw data.
+   * hasMandatory / hasMandatoryUserFields - an inherently-mandatory field, resp. a field an OnLoadChange rule made
+   *              mandatory, is still empty; either one blocks the save and forces a hop to the tab.
+   * isInvalidUF - the User Fields tab is the surface blocking the save (drives its warning icon).
+   * disableUserFieldsForm - the privacy profile grants read-only access to the tab.
+   */
+  public renderedUF = false;
+  public hasMandatory: boolean;
+  public isInvalidUF = false;
+  public hasMandatoryUserFields: boolean;
+  public disableUserFieldsForm = false;
 
   /** Secure-comment flags, one per securable field.  Every cm-comment on this form binds both its own flag and
    * secureOverride.
@@ -295,8 +316,9 @@ export class MemberRelationsComponent
     this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
     this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
-    // NOTE: uiControlComponentService.GenericUF.next(true) is deliberately NOT called - this form has no User
-    // Fields / extended screen (D-14), so there is no generic user-field surface to announce.
+    // Announce the generic user-field surface, exactly as patient-registration/patient-relations do: the deferred
+    // User Fields tab and the comment controls inside it key their spell-check/defer behaviour off this flag.
+    this.uiControlComponentService.GenericUF.next(true);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.saveClicked = false;
@@ -366,6 +388,9 @@ export class MemberRelationsComponent
   /** AfterViewInit - register the two sidebars */
   ngAfterViewInit() {
     super.ngAfterViewInit(this.memberRelationsForm, this.memberRelationsEvent);
+    // Restore the sympl-tab that was selected when the pill was last left.  The delay matches the reference
+    // containers: the Alloy tab headers are web-component children and are not in the DOM on the first tick.
+    setTimeout(() => this.setActiveTab(), 100);
     setTimeout(() => {
       this.registerForSidebarComments();
       this.registerForSidebarDocument();
@@ -459,8 +484,11 @@ export class MemberRelationsComponent
   }
 
   /** Get the Member Relations event from the database.
-   * The GET returns ExtendedScreenTuple<MemberRelations> for wire compatibility; ExtScreenData is deliberately
-   * ignored - this form has no extended screen (D-14).  ExtScreenID stays on the event object so it round-trips.
+   * The GET returns ExtendedScreenTuple<MemberRelations>: Data is the episode, ExtScreenData the extended screen
+   * the WebAPI fetched from MemberRelations.ExtScreenID (legacy Registration/MemberRel.vb:2417/:2444, where
+   * UserFieldsSetUp is called with the same ID).  extScreenData must be assigned *before* assignFields(), because
+   * the base class's triggerUserFieldLoads() reads it to decide whether to wait for the User Fields component to
+   * report loaded or to fire setUserFieldLoaded(true) itself.
    */
   getMemberRelationsFromDB() {
     this.subSink.sink = this.memberRelationsService
@@ -469,6 +497,7 @@ export class MemberRelationsComponent
         (response) => {
           this.memberRelationsEvent = response.Data;
           this.theData = this.memberRelationsEvent;
+          this.extScreenData = response.ExtScreenData;
           if (this.theData?.Comments) this.hasOldComments = true;
           this.assignFields();
         },
@@ -602,9 +631,9 @@ export class MemberRelationsComponent
     );
   }
 
-  /** afterUserFieldsLoaded is the base class's post-load hook.  This form has no User Fields (D-14); the hook is
-   * still where the loaded data is pushed into the form, because that is when the base class has finished its own
-   * setup.
+  /** afterUserFieldsLoaded is the base class's post-load hook - it fires once the extended screen has reported
+   * loaded and the application variables have been resolved, which is why the loaded data is pushed into the form
+   * from here rather than straight out of the GET.
    */
   protected afterUserFieldsLoaded(fromStorage?: boolean): void {
     this.setMemberRelations();
@@ -661,9 +690,10 @@ export class MemberRelationsComponent
    * inquiry codes; a user with neither has already been stopped by FeatureAccessGuard.
    */
   setUserTabProfile() {
-    if (!this.formTabs) {
-      return;
-    }
+    // No formTabs guard here (patient-relations has one): formTabs is the ngx-bootstrap tabset ViewChild, and this
+    // form renders sympl-tabs, so it is permanently undefined - guarding on it would skip the read-only flags
+    // outright.  Nothing below touches the tabset either: every isTabReadOnly() call passes an empty tabHeader, so
+    // removeTab() (the one path that needs formTabs) is never reached.
     const mUser = this.authenticationService.getUser();
     if (mUser?.AuthFunctionsObj) {
       const readOnly = this.isTabReadOnly(mUser, '', 'MRELE', 'MRELI');
@@ -671,6 +701,10 @@ export class MemberRelationsComponent
       this.disableAttributionForm = readOnly;
       this.disableReferralsForm = readOnly;
       this.disableCommentsForm = readOnly;
+      // User Fields shares the form's own codes.  Patient Relations has dedicated PEFU/PITU tab codes for its
+      // extended screen; MemberRel has no equivalent pair in legacy, so the tab follows MRELE/MRELI like the rest
+      // of the form rather than being gated on a code that does not exist.
+      this.disableUserFieldsForm = readOnly;
     }
   }
 
@@ -685,8 +719,30 @@ export class MemberRelationsComponent
     }
   }
 
-  /** Save Member Relations.  There is no SaveOnly flag (D-10) and no extended-screen save (D-14). */
-  public saveForm(saveAndClose: boolean = false) {
+  /** Save Member Relations.  There is no SaveOnly flag (D-10) - MemberRelSet(obj, SessionID) takes none.
+   * The extended screen (User Fields) is validated here and posted alongside the event, mirroring legacy
+   * Registration/MemberRel.vb:2463 (UserFieldsValidate before the payload is assembled).  The pre-check below is
+   * the one case where the save is abandoned outright: a mandatory User Field is empty but the tab has never been
+   * rendered, so its controls do not exist and updateFormValidity() cannot see them - the only honest response is
+   * to render the tab and let the user see the error.
+   */
+  public async saveForm(saveAndClose: boolean = false) {
+    this.updateMandatoryFlags();
+    this.hasMandatory = this.hasMandatoryField(this.extScreenData?.RootField?.Fields || []);
+    if (
+      this.memberRelationsForm.valid &&
+      (this.hasMandatory || this.hasMandatoryUserFields) &&
+      !this.disableUserFieldsForm &&
+      !this.renderedUF
+    ) {
+      await this.child?.processOnSaveRules();
+      this.isInvalidUF = true;
+      this.invalidTabAndFields.clear();
+      this.navigateToUserFieldsTab();
+      this.processInvalidSave(MemberRelationsTabs);
+      return;
+    }
+    this.isInvalidUF = false;
     this.closeEvent = 'Save';
     this.saveClicked = true;
     this.rulesService.setValidationDisplayStatus(true);
@@ -707,12 +763,30 @@ export class MemberRelationsComponent
     };
     const hasDocumentCommentError = documentValidation.hasError;
 
+    // If the User Fields tab is read-only there is nothing of ours to validate on it.  The `this.child` guard is
+    // load-bearing here and is not in patient-relations: an episode whose ExtScreenID is empty renders no
+    // cm-tab-user-fields at all, so an unguarded `!this.child?.theForm?.valid` would read as invalid and block
+    // every save on a form that simply has no extended screen.
+    let userFieldsValid = true;
+    if (this.child && !this.disableUserFieldsForm) {
+      const userFieldRulesPassed = await this.child.processOnSaveRules();
+      if (!this.child.theForm?.valid || !userFieldRulesPassed) {
+        userFieldsValid = false;
+        this.documentGenerateSelectied = null;
+      }
+    }
+    // setValue rules have to run even when the tab was never opened, or a rule-computed User Field would be saved
+    // blank (legacy runs them from UserFieldsSetUp regardless of tab visibility).
+    if (this.extScreenData && !this.renderedUF) {
+      this.rulesService.processSetValueRules(this.extScreenData, this.memberRelationsForm);
+    }
+
     this.loaderService.isLoading
       .pipe(
         filter((loading: boolean) => !loading),
         take(1),
         mergeMap(() => {
-          if (this.memberRelationsForm.valid && !hasDocumentCommentError) {
+          if (this.memberRelationsForm.valid && userFieldsValid && !hasDocumentCommentError) {
             this.submittedInvalid = false;
             this.stripSecureCommentMarkers();
             // Re-check the Event Number immediately before saving - two sessions can allocate concurrently.
@@ -750,53 +824,65 @@ export class MemberRelationsComponent
     this.processSessionStorageData();
     this.documentListSave();
 
-    this.subSink.sink = this.memberRelationsService.setMemberRelations(this.memberRelationsEvent).subscribe(
-      (response) => {
-        // MemberRelSet returns the new OID; a negative return is a server-side failure, not a success.
-        if (response > 0) {
-          this.memberRelationsForm.get('OID')?.setValue(response);
-          this.memberRelationsEvent.OID = response;
+    // Read the extended screen back off the child before posting - the User Fields component owns the edited copy,
+    // and this.extScreenData still holds the version handed to it at load.
+    if (this.child) {
+      this.extScreenData = this.child.userFieldsData();
+    }
 
-          if (this.documentGenerateSelectied !== null) {
-            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.memberRelationsEvent);
-            if (this.documentGenerateSelectied === 'singleDocument') {
-              this.generateDocumentsComponent.loadSingleDocument();
-            } else if (this.documentGenerateSelectied === 'groupDocument') {
-              this.generateDocumentsComponent.loadGroupDocument();
+    this.subSink.sink = this.memberRelationsService
+      .setMemberRelations(this.memberRelationsEvent, this.extScreenData?.RootField ? this.extScreenData : null)
+      .subscribe(
+        (response) => {
+          // MemberRelSet returns the new OID; a negative return is a server-side failure, not a success.
+          if (response > 0) {
+            this.memberRelationsForm.get('OID')?.setValue(response);
+            this.memberRelationsEvent.OID = response;
+
+            if (this.documentGenerateSelectied !== null) {
+              this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.memberRelationsEvent);
+              if (this.documentGenerateSelectied === 'singleDocument') {
+                this.generateDocumentsComponent.loadSingleDocument();
+              } else if (this.documentGenerateSelectied === 'groupDocument') {
+                this.generateDocumentsComponent.loadGroupDocument();
+              }
+              this.documentGenerateSelectied = null;
+              this.rewriteURL(response);
+              this.AccessLogSaved = true;
+              this.moduleInfo.EpisodeOID = response.toString();
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              this.memberRelationsForm?.markAsPristine();
+              this.child?.theForm?.markAsPristine();
+              return;
             }
-            this.documentGenerateSelectied = null;
-            this.rewriteURL(response);
+
+            this.toastService.successToast();
+            if (wasNew) {
+              this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.memberRelationsEvent);
+            } else {
+              this.accessLogApi(AccessLogAction.Modify);
+            }
             this.AccessLogSaved = true;
-            this.moduleInfo.EpisodeOID = response.toString();
-            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-            this.memberRelationsForm?.markAsPristine();
-            return;
-          }
 
-          this.toastService.successToast();
-          if (wasNew) {
-            this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.memberRelationsEvent);
+            if (saveAndClose) {
+              this.onClosePillRemoveDocDetails(this.storageKey);
+              this.cleanupPage(this.memberRelationsEvent.LockID);
+              this.router.navigate([this.getReturnRoute()]);
+            } else {
+              this.rewriteURL(response);
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              this.memberRelationsForm?.markAsPristine();
+              // The User Fields form is a separate FormGroup - leaving it dirty makes the pill report unsaved
+              // changes immediately after a successful save.
+              this.child?.theForm?.markAsPristine();
+            }
           } else {
-            this.accessLogApi(AccessLogAction.Modify);
+            this.toastService.ErrorToast();
+            this.documentGenerateSelectied = null;
           }
-          this.AccessLogSaved = true;
-
-          if (saveAndClose) {
-            this.onClosePillRemoveDocDetails(this.storageKey);
-            this.cleanupPage(this.memberRelationsEvent.LockID);
-            this.router.navigate([this.getReturnRoute()]);
-          } else {
-            this.rewriteURL(response);
-            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-            this.memberRelationsForm?.markAsPristine();
-          }
-        } else {
-          this.toastService.ErrorToast();
-          this.documentGenerateSelectied = null;
-        }
-      },
-      () => this.toastService.ErrorToast()
-    );
+        },
+        () => this.toastService.ErrorToast()
+      );
   }
 
   private accessLogApi(action, oid = null) {
@@ -822,7 +908,9 @@ export class MemberRelationsComponent
   /** Build the event object that gets posted.
    * getRawValue() rather than value: the Event Number is disabled on an existing episode and would otherwise be
    * dropped from the payload, blanking it in the legacy client (CF-018).  Spreading the form value over the
-   * loaded event also keeps the passthrough members (ExtScreenID, LockID, LastUpdate) intact (D-14).
+   * loaded event also keeps the passthrough members (ExtScreenID, LockID, LastUpdate) intact - ExtScreenID is
+   * never edited here, it is the key the extended screen was fetched with and is echoed straight back on save
+   * (legacy Registration/MemberRel.vb:2469).
    */
   private buildMemberRelations(): void {
     if (!this.isInquiryMode) {
@@ -896,6 +984,14 @@ export class MemberRelationsComponent
         this.isAgencyReferralsDependentFieldExpanded = storedData.isAgencyReferralsDependentFieldExpanded;
         this.isProvReferralsDependentFieldExpanded = storedData.isProvReferralsDependentFieldExpanded;
         this.invalidTabAndFields = storedData.invalidTabAndFields;
+        // The GET is not re-issued on a pill restore, so the extended screen and its mandatory-field verdicts have
+        // to come back out of storage or unsaved User Field edits are silently lost.
+        this.selectedTab = storedData.selectedTab;
+        this.selectedTabIndex = storedData.selectedTabIndex || 1;
+        this.extScreenData = storedData.extScreenData ?? {};
+        this.hasMandatory = storedData.hasMandatoryField;
+        this.isInvalidUF = storedData.isInvalidUf;
+        this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
         this.sidebarEnabled = storedData?.commentSidebarState ?? false;
         this.isDocumentSidebarEnabled = storedData?.documentSidebarState ?? false;
         this.isInvalidDocSidebar = storedData.isInvalidDocSidebar;
@@ -934,6 +1030,10 @@ export class MemberRelationsComponent
 
   protected getDataToStore() {
     this.buildMemberRelations();
+    // The child owns the live copy of the extended screen once the tab has rendered.
+    if (this.child) {
+      this.extScreenData = this.child.userFieldsData();
+    }
     this.updateMyFooter({ isDirty: this.memberRelationsForm.dirty });
     const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     return {
@@ -960,7 +1060,13 @@ export class MemberRelationsComponent
       invalidTabAndFields: this.invalidTabAndFields,
       commentSidebarState: this.lastCommentStatus,
       documentSidebarState: this.lastDocumentStatus,
-      hasMandatoryField: false,
+      // selectedTab is captured by the base class's ngOnDestroy off the selected sympl-tab header.
+      selectedTab: this.selectedTab,
+      selectedTabIndex: this.selectedTabIndex,
+      extScreenData: this.extScreenData,
+      hasMandatoryField: this.hasMandatory,
+      isInvalidUf: this.isInvalidUF,
+      hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
       isInvalidDocSidebar: existingData.invalidPage ? true : false,
     } as MemberRelationsStorageEntity;
   }
@@ -1015,7 +1121,8 @@ export class MemberRelationsComponent
   }
 
   /** getDefaultMemberRelationsForm - the form model, matching ServerClasses.MemberRelations.
-   * ExtScreenID is deliberately absent: it is carried on the event object as passthrough (D-14) and never edited.
+   * ExtScreenID is deliberately absent: it is carried on the event object as passthrough and never edited - the
+   * extended screen it keys is edited on the User Fields tab, which owns its own FormGroup (this.child.theForm).
    */
   public getDefaultMemberRelationsForm(): UntypedFormGroup {
     return this.fb.group(
@@ -1232,6 +1339,117 @@ export class MemberRelationsComponent
   /** Validates the form and emits the status to the generate-documents child. */
   validateForm(event: string) {
     this.documentGenerateSelectied = event;
-    this.saveForm();
+    void this.saveForm();
+  }
+
+  /** selectedTabWithInfo is the sympl-tabs selection event (avoidable-denied and support-services-entry wire it the
+   * same way).  Alloy reports a 0-based index; selectedTabIndex is kept 1-based so 0 can mean "nothing selected".
+   * activeTabHeading is also set here because the base class's validateTab() and the User Fields tab's
+   * [tabIsSelected] both key off the heading - ngx-bootstrap's onTabSelect() no longer fires to set it.
+   * @param event the sympl-tabs selectedTabWithInfo event, carrying detail.index and detail.name
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  public selectedTabWithInfo(event: any) {
+    this.selectedTabIndex = (event?.detail?.index as number) + 1;
+    this.activeTabHeading = event?.detail?.name as string;
+    if (this.activeTabHeading === MemberRelTabHeaders.UserFields) {
+      this.loadUFOnSelect(event);
+    }
+  }
+
+  /** loadUFOnSelect renders the deferred User Fields tab the first time it is selected.
+   * buildMemberRelations() runs first so the event object reflects the main form before the extended screen's rules
+   * start reading it, and saveOrTabDeferGeneric releases the controls the deferred render was holding back.
+   * @param e the tab-selection event; absent on a programmatic call that has nothing to defer on
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  public loadUFOnSelect(e?: any) {
+    if (e && !this.renderedUF) {
+      this.buildMemberRelations();
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+      this.renderedUF = true;
+    }
+  }
+
+  /** hasMandatoryField walks the extended screen's field tree looking for an inherently-mandatory field that is
+   * still empty.  It reads the raw extScreenData rather than the child's controls on purpose: it has to give an
+   * answer for a tab that has never been rendered, which is exactly the case saveForm()'s pre-check guards.
+   * Grid fields are special - their data is keyed by the child field IDs, not the Grid's own, so an empty Grid has
+   * no rows under any child ID.
+   * @param fields the field list to walk (RootField.Fields at the top level)
+   * @return true when at least one mandatory field is empty
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  public hasMandatoryField(fields: any[]): boolean {
+    if (!fields || !Array.isArray(fields)) return false;
+
+    return fields.some((field) => {
+      if (field.Mandatory === true) {
+        if (field.Type === 'Grid') {
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+          const childFieldIDs: string[] = field.Fields?.map((f) => f.FieldID) || [];
+          if (childFieldIDs.length === 0) {
+            return true; // a mandatory Grid with no child fields can never be satisfied
+          }
+          const gridData = this.extScreenData?.Data?.filter((d) => childFieldIDs.includes(d.FieldID));
+          if (!gridData || gridData.length === 0) {
+            return true;
+          }
+          const hasAnyData = gridData.some((rowData) => this.hasUserFieldValue(rowData));
+          if (!hasAnyData) {
+            return true;
+          }
+          return this.hasMandatoryField(field.Fields);
+        }
+        const fieldData = this.extScreenData?.Data?.find((d) => d.FieldID === field.FieldID);
+        if (!fieldData || !this.hasUserFieldValue(fieldData)) {
+          return true; // no row at all, or a row whose value is empty
+        }
+      }
+
+      return Array.isArray(field.Fields) && this.hasMandatoryField(field.Fields);
+    });
+  }
+
+  /** hasUserFieldValue - true when an extended-screen data row carries a real value.
+   * '0' and an object with OID 0 both mean "nothing selected" for the dictionary-backed field types.
+   * @param rowData one entry of UserFormForm.Data
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private hasUserFieldValue(rowData: any): boolean {
+    const value = rowData?.DisplayValue || rowData?.LogicalValue;
+    return !!value && value !== '' && value !== '0' && !(typeof value === 'object' && value.OID === 0);
+  }
+
+  /** navigateToUserFieldsTab clicks over to the User Fields tab and marks it invalid, so the save that was
+   * abandoned surfaces where the problem is.  Unlike the ngx-bootstrap version this goes through the base class's
+   * selectTab(), whose Alloy branch clicks the sympl-tabs header button - a sympl-tab has no `active` property to
+   * set.  The tab index is the enum value, which is why UserFields has to stay last in MemberRelationsTabs.
+   */
+  private navigateToUserFieldsTab(): void {
+    this.selectTab(MemberRelationsTabs.UserFields);
+    this.selectedTabIndex = MemberRelationsTabs.UserFields + 1;
+    this.activeTabHeading = MemberRelTabHeaders.UserFields;
+    this.invalidTabAndFields.set(MemberRelationsTabs.UserFields.toString(), new Set(['UserFields']));
+    if (!this.renderedUF) {
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+      this.renderedUF = true;
+    }
+  }
+
+  /** updateMandatoryFlags re-asks the rules engine whether an OnLoadChange rule has made a User Field mandatory.
+   * This is the rule-driven half of the check; hasMandatoryField() covers the inherently-mandatory half.  Only
+   * meaningful once the child exists - before that there are no rule-affected controls to inspect.
+   */
+  private updateMandatoryFlags(): void {
+    if (this.extScreenData && this.child) {
+      this.hasMandatoryUserFields = MandatoryFieldChecker.checkMandatoryFromRawData(
+        this.child.userFieldsData(),
+        this.memberRelationsForm
+      );
+      if (!this.hasMandatory && !this.hasMandatoryUserFields) {
+        this.isInvalidUF = false;
+      }
+    }
   }
 }

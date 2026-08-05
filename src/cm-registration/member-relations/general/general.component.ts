@@ -1,5 +1,6 @@
 import { Component, HostListener, Input, OnDestroy, OnInit } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { constantRDE } from 'src/cm-core/classes/constant';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { MemberRelationsEvent } from 'src/cm-model/member-relations';
 import { MemberRelationsService } from 'src/cm-services/registration/member-relations.service';
@@ -15,8 +16,10 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 })
 
 /** General tab of the Member Relations form (function codes MRELE / MRELI).
- * Nine scalar fields plus the Event Types multi-select.  There is deliberately no User-Fields date/time AppVar
- * composition and no DateTimeEvent field - this form renders no extended screen (D-14).
+ * Nine scalar fields plus the Event Type multi-select, laid out per the Figma frame as two sections - Event Tracking
+ * (the three date/time fields, the Event No. and the two flags) and Event Details (the four dictionaries).  There is
+ * deliberately no User-Fields date/time AppVar composition and no DateTimeEvent field on this tab; the extended
+ * screen is rendered by the container's own User Fields tab.
  */
 export class MemberRelationsGeneralComponent extends MidasTabComponent<MemberRelationsEvent>
   implements OnInit, OnDestroy
@@ -45,6 +48,9 @@ export class MemberRelationsGeneralComponent extends MidasTabComponent<MemberRel
    * which is how cm-dictionarymultr derives dictKeyValue / dictDisplayValue.
    */
   eventTypesTemplate = { EventType: [''], EventTypeName: '' };
+
+  /** The shared asterisk legend, from constantRDE so the wording stays in one place. */
+  asterisksMessage = constantRDE.asterisksMessage;
 
   /** Construct current instance.
    * @param modalService is the service that manages modal pop-ups

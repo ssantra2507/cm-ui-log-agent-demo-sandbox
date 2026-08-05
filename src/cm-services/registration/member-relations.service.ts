@@ -2,8 +2,10 @@ import { Injectable } from '@angular/core';
 import {
   MemberRelations,
   MemberRelationsExtendedScreenTuple,
+  MemberRelationsRequest,
   MidasFunctions,
   RegistrationService as ApiRegistrationService,
+  UserFormForm,
 } from 'projects/cm-midas-api';
 import { Observable } from 'rxjs';
 import { LockingService } from 'src/cm-services/public-api';
@@ -35,14 +37,21 @@ export class MemberRelationsService {
   }
 
   /** setMemberRelations takes a memberRelations object and sends it to the database to be saved.
-   * The request body carries `Data` only - the legacy setter is MemberRelSet(obj, SessionID) with no SaveOnly
-   * parameter, and this form renders no extended screen, so neither `SaveOnly` nor `ExtScreenData` is sent.
+   * `SaveOnly` is never sent - the legacy setter is MemberRelSet(obj, SessionID) with no SaveOnly parameter.
+   * `ExtScreenData` carries the User Fields tab, which the WebAPI writes through ExtendedScreenSet before
+   * MemberRelSet (legacy Registration/MemberRel.vb:2463 validates User Fields before assembling the payload).
+   *
+   * TODO regenerate `projects/cm-midas-api` (`build.bat`, needs Java + a live WebAPI) before merge: the
+   * generated `MemberRelationsRequest` predates the WebAPI's new `ExtScreenData` member, so the request is cast
+   * here rather than hand-editing the generated folder, which CLAUDE.md forbids. The cast can then be dropped.
    * @param memberRelations is the MemberRelations JSON object containing all data for the episode to be saved.
+   * @param extScreenData is the extended-screen (User Fields) payload, or null when the form has none
    */
-  public setMemberRelations(memberRelations: MemberRelations): Observable<number> {
+  public setMemberRelations(memberRelations: MemberRelations, extScreenData?: UserFormForm): Observable<number> {
     return this.apiRegistrationService.setMemberRelations({
       Data: memberRelations,
-    });
+      ExtScreenData: extScreenData ?? null,
+    } as MemberRelationsRequest);
   }
 
   /** removeLock takes a lock and sends it to the database to be removed.

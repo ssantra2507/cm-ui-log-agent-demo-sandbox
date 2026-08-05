@@ -1,5 +1,29 @@
-// Member Relations General tab.  The tab has no grid of its own (Event Types is the shared multi-select control),
+@use 'src/cm-app/commonmixins' as *;
+
+// Member Relations General tab.  The tab has no grid of its own (Event Type is the shared multi-select control),
 // so there is no view-more/less height pair here - only the iPad spacing the shell expects.
+
+// Section headings ("Event Tracking", "Event Details").  Header/Small is the tier the Figma frame uses; the tokens
+// come from the Alloy mixin rather than raw sizes.
+.section-heading {
+  display: block;
+  @include typography-content(headingsm, --alloy-alias-color-text-strong);
+}
+
+.asterisk-text {
+  @include typography-content('bodysm', --alloy-alias-color-graphic-dark);
+  margin-bottom: 0;
+}
+
+.save-reminder {
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+  margin-bottom: 0;
+}
+
+// The flags line up with the Event No. input, not its label, so they clear one label row's height.
+.checkbox-row {
+  padding-top: 1.75rem;
+}
 
 .validation-msg-truncate {
   white-space: nowrap;

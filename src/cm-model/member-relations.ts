@@ -1,16 +1,19 @@
-import { MemberRelations as ApiMemberRelations, MidasFunctions } from 'projects/cm-midas-api';
+import { MemberRelations as ApiMemberRelations, MidasFunctions, UserFormForm } from 'projects/cm-midas-api';
 import { PillEntity } from './core';
 import { Patient } from './patient';
 
 /** Member Relations Interface.
- * NOTE: no ExtScreen member - Member Relations does not render an extended screen (User Fields are not built for
- * this form).  The ExtScreenID string on the API model is passthrough only and must round-trip untouched.
+ * ExtScreenID is the extended-screen (User Fields) key on the API model; the screen itself is carried alongside
+ * the event in MemberRelationsRequest.ExtScreenData, not on this object, because MemberRelSet has no ExtScreen
+ * member (legacy Registration/MemberRel.vb:2417 reads objMember.ExtScreenID and :2469 echoes it back).
  */
 export type MemberRelationsEvent = ApiMemberRelations;
 
 /** MemberRelationsTabs enum for validation checking and navigation.
- * Five members - the legacy form's first five tabs.  Legacy's sixth tab (Comments) is not rendered as a tab; the
- * Comments field is edited through the tools-bar Comments sidebar instead.
+ * Six members - the legacy form's first five tabs plus User Fields.  Legacy's sixth tab (Comments) is not
+ * rendered as a tab; the Comments field is edited through the tools-bar Comments sidebar instead.
+ * User Fields must stay last: processInvalidSave() treats tabsEnum['UserFields'] as the tab index to navigate to
+ * when the extended screen is the only invalid surface, and the tab is rendered last on the form.
  */
 export enum MemberRelationsTabs {
   General,
@@ -18,6 +21,7 @@ export enum MemberRelationsTabs {
   DepartmentReferrals,
   AgencyReferrals,
   ProviderReferrals,
+  UserFields,
 }
 
 /** String enum for the tab-headings used to find tab indices.
@@ -31,6 +35,7 @@ export enum MemberRelTabHeaders {
   DepartmentReferrals = 'Department Ref.',
   AgencyReferrals = 'Agency Ref.',
   ProviderReferrals = 'Provider Ref.',
+  UserFields = 'User Fields',
 }
 
 /** GetMemberRelationsTabReference returns the JSON object containing validation fields for tabs for
@@ -60,6 +65,9 @@ export function GetMemberRelationsTabReference() {
       DepartmentReferrals: MemberRelationsTabs.DepartmentReferrals,
       AgencyReferrals: MemberRelationsTabs.AgencyReferrals,
       ProviderReferrals: MemberRelationsTabs.ProviderReferrals,
+      // The extended screen has no control on memberRelationsForm - processInvalidSave() looks this key up by name
+      // when it decides the User Fields tab is the first invalid tab.
+      UserFields: MemberRelationsTabs.UserFields,
     },
     ByTab: {
       General: ['DateReceived', 'DateOfEvent', 'EventNo', 'EventTypes'],
@@ -67,6 +75,9 @@ export function GetMemberRelationsTabReference() {
       DepartmentReferrals: ['DepartmentReferrals'],
       AgencyReferrals: ['AgencyReferrals'],
       ProviderReferrals: ['ProviderReferrals'],
+      // No entry for UserFields: validateTab() walks these names as memberRelationsForm controls, and the extended
+      // screen's controls live on the child's own FormGroup.  Its validity is carried by isInvalidUF /
+      // invalidTabAndFields instead.
     },
   };
 }
@@ -90,6 +101,18 @@ export interface MemberRelationsStorageEntity extends PillEntity {
   isAgencyReferralsDependentFieldExpanded: boolean;
   isProvReferralsDependentFieldExpanded: boolean;
   documentSidebarState?: boolean;
+  /** The extended screen (User Fields) as last edited.  Stored so a pill restore does not lose unsaved User
+   * Field edits - the GET is not re-issued on restore.
+   */
+  extScreenData: UserFormForm;
   hasMandatoryField: boolean;
+  /** True when the User Fields tab is the surface blocking the save */
+  isInvalidUf: boolean;
+  /** True when an OnLoadChange rule made a User Field mandatory and it is still empty */
+  hasMandatoryUserFieldsRules: boolean;
+  /** Heading of the sympl-tab that was selected when the pill was left; setActiveTab() matches on it by innerText */
+  selectedTab: string;
+  /** 1-based index of that tab, which the [selected] bindings read directly */
+  selectedTabIndex: number;
   isInvalidDocSidebar?: boolean;
 }
