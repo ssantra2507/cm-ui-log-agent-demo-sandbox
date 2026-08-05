@@ -98,7 +98,7 @@ export class ProfileDetailsComponent
   showNotes = signal(false);
 
   // Computed values
-  profileName = computed(() => this.profileTitle() || this.payload?.Profile?.Name || '');
+  profileName = computed(() => this.profileTitle() || this.viewContext()?.profileNameHint || this.payload?.Profile?.Name || '');
 
   confidentialityStatement = computed((): string => String(this.viewContext()?.confidentialityStatement || ''));
   profileComment = signal('');
