@@ -469,6 +469,7 @@ export class InfectionResultEntryComponent
     this.showDetailView.set(true);
     this.cd.detectChanges();
     this.populateForm();
+    this.microResultForm.markAsPristine();
     this.cd.detectChanges();
     this.spinner.hide();
     this.registerForSidebarComments();
@@ -568,6 +569,7 @@ export class InfectionResultEntryComponent
     }
 
     this.populateForm();
+    this.microResultForm.markAsPristine();
     this.showDetailView.set(true);
     this.registerForSidebarComments();
     this.initDocumentCount();
@@ -647,7 +649,11 @@ export class InfectionResultEntryComponent
           if (this.documentSidebarEnabled) {
             this.sidebarCommentService.setDocumentSidebarStatus(false);
           }
-          this.loadSelectionGrid();
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          this.microResultForm.markAsPristine();
+          this.child?.theForm?.markAsPristine();
+          this.refreshCurrentResult();
+          return;
         }
         this.isLoading = false;
       },
@@ -656,6 +662,39 @@ export class InfectionResultEntryComponent
         this.isLoading = false;
       },
     });
+  }
+
+  /**
+   * Re-fetches the saved result in place after Save, without re-showing the
+   * episode-selection popup (which loadSelectionGrid triggers whenever the
+   * encounter has more than one result) or closing the pill.
+   */
+  private refreshCurrentResult(): void {
+    const oid = this.selectedResult()?.OID;
+    const resultId = this.selectedResult()?.ResultID;
+
+    if (oid) {
+      this.fetchResultWithExtScreen(oid, this.isInquiryMode);
+      return;
+    }
+
+    if (resultId) {
+      this.subSink.sink = this.infectionControlService.getMicroResultByID(resultId).subscribe({
+        next: (result) => {
+          if (result?.OID) {
+            this.fetchResultWithExtScreen(result.OID, this.isInquiryMode);
+          } else {
+            this.isLoading = false;
+          }
+        },
+        error: () => {
+          this.isLoading = false;
+        },
+      });
+      return;
+    }
+
+    this.isLoading = false;
   }
 
   saveAndClose(): void {
@@ -681,6 +720,9 @@ export class InfectionResultEntryComponent
         if (success) {
           this.isDirty = false;
           this.toastService.successToast();
+          this.microResultForm.markAsPristine();
+          this.child?.theForm?.markAsPristine();
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
           this.cancelForm(this.theForm, this.theData);
         }
         this.isLoading = false;
