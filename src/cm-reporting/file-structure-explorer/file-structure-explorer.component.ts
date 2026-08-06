@@ -92,6 +92,22 @@ export class FileStructureExplorerComponent
   pickerData = signal<DictLookupAndLookupResults>({} as DictLookupAndLookupResults);
   selectedDataSource: DictTermItem = null;
 
+  /** The checkbox most recently CHECKED by the user (a false→true transition only — unchecking a
+   * box never changes this). Defaults to `'modules'`, matching its checked-by-default state
+   * (designer.vb:296-297): before any user interaction it is the only box that could plausibly be
+   * "last checked". Used only to disambiguate `determineSelectionOwner()` when BOTH boxes are
+   * checked at pick time — see there. */
+  private lastChecked: 'modules' | 'dictionaries' = 'modules';
+
+  /** Which single box "owns" the CURRENT selection — set at pick time (`onDataSourceChanged`/
+   * `restoreState`) and read by `clearSelectionIfUncovered()`. Exactly one box owns a selection, even
+   * when both are checked at pick time: if only Modules is checked, Modules owns it; if only
+   * Dictionaries is checked, Dictionaries owns it; if BOTH are checked, ownership is ambiguous from
+   * the checkbox state alone, so it falls to whichever was checked LAST — the same tie-break the
+   * reported bug needed (Module checked, then Dictionaries also checked, pick a record: unchecking
+   * Modules is a no-op, unchecking Dictionaries — the one that "closed" the combination — clears). */
+  private selectionOwner: 'modules' | 'dictionaries' | null = null;
+
   structureTitle = signal('');
   rows = signal<FileStructureRowVm[]>([]);
   collapsedPaths = signal<string[]>([]);
@@ -146,10 +162,12 @@ export class FileStructureExplorerComponent
   }
 
   /** Re-reads the picker options. Legacy DictLookupFSELookup() (:112-132) — both flags false yields
-   * an empty picker, not "all". `reconcileSelection` is true only for a Modules change (see
-   * `onIncludeModulesChange`) — Dictionaries never touches the current selection or listing, it only
-   * ever refreshes what the picker offers. */
-  loadDataSources(reconcileSelection = false): void {
+   * an empty picker, not "all". Never itself touches the current selection — see
+   * `clearSelectionIfUncovered()`, called separately by the checkbox handlers below, since the
+   * option-list refresh and the selection-coverage check are independent concerns (a Dictionaries
+   * refresh must never reconcile a Module-sourced selection at all, not even by coincidentally
+   * matching its OID against the new Dictionaries-only list). */
+  loadDataSources(): void {
     // Deliberately does NOT raise `isLoading`. Legacy populates the picker lazily inside the "..."
     // lookup and shows no wait state on load (FileStructureExplorer.vb:112-132) — the loader is
     // reserved for the structure fetch, which is the only slow call.
@@ -158,62 +176,80 @@ export class FileStructureExplorerComponent
       .subscribe((items) => {
         this.dataSources.set(items);
         this.pickerData.set(this.fseService.toDictLookupResults(items));
-        if (reconcileSelection) {
-          this.reconcileSelectionAfterModulesChange(items);
-        }
         this.cdr.markForCheck();
       });
   }
 
-  /** Toggling Modules can invalidate (or re-validate) the CURRENT selection, since it may be a
-   * module-sourced item — see `reconcileSelectionAfterModulesChange`. */
+  /** Checking Modules never clears anything and always records it as `lastChecked`. Unchecking it
+   * only clears the selection if Modules is the current `selectionOwner`. */
   onIncludeModulesChange(event: Event | CustomEvent | boolean): void {
-    this.includeModules.set(this.readCheckboxValue(event));
-    this.loadDataSources(true);
-  }
-
-  /** Dictionaries never affects the current selection or listing — only what the picker's OPTIONS
-   * are. No reconciliation, no loader, nothing cleared. */
-  onIncludeDictionariesChange(event: Event | CustomEvent | boolean): void {
-    this.includeDictionaries.set(this.readCheckboxValue(event));
+    const isChecked = this.readCheckboxValue(event);
+    this.includeModules.set(isChecked);
+    if (isChecked) {
+      this.lastChecked = 'modules';
+    }
     this.loadDataSources();
+    this.clearSelectionIfUncovered();
   }
 
-  /** Reconciles the current selection against the freshly re-fetched picker options — called only
-   * after a MODULES change, never a Dictionaries one, since only Modules can invalidate a
-   * module-sourced selection. `getStructure` (the listing fetch) has no Module/Dictionary awareness,
-   * so whether the currently open listing survives depends on whether its data source is still one
-   * of the new options:
-   *   - still offered (Module re-checked with the same item still present) → re-fetch the listing
-   *     for that same class so it reflects the latest server state. This IS a real navigation, so
-   *     the loader shows.
-   *   - no longer offered (Module just unchecked, and the open item is a module item) → blank the
-   *     grid — no loader, there is no server call to wait on — but keep `selectedDataSource` (OID +
-   *     ClassName) exactly as-is. Legacy's own checkbox toggle is a no-op — `DictLookupFSELookup()`
-   *     only ever repopulates the combo's option list, it never touches an already-loaded listing.
-   *     The redesign still blanks the grid here, but the selection must survive re-checking the box —
-   *     clearing it would strand the input showing a name with nothing behind it. */
-  private reconcileSelectionAfterModulesChange(items: FileStructureDataSourceItem[]): void {
-    const selected = this.selectedDataSource;
-    if (!selected?.OID) {
+  /** See `onIncludeModulesChange` — same ownership rule, other box. */
+  onIncludeDictionariesChange(event: Event | CustomEvent | boolean): void {
+    const isChecked = this.readCheckboxValue(event);
+    this.includeDictionaries.set(isChecked);
+    if (isChecked) {
+      this.lastChecked = 'dictionaries';
+    }
+    this.loadDataSources();
+    this.clearSelectionIfUncovered();
+  }
+
+  /** Exactly one box owns a selection — see `selectionOwner`'s own doc comment for the tie-break
+   * when both are checked at pick time. Only that owning box being unchecked clears anything;
+   * the other box is free to toggle indefinitely with zero effect. */
+  private determineSelectionOwner(): 'modules' | 'dictionaries' | null {
+    const modulesChecked = this.includeModules();
+    const dictionariesChecked = this.includeDictionaries();
+    if (modulesChecked && dictionariesChecked) {
+      return this.lastChecked;
+    }
+    if (modulesChecked) {
+      return 'modules';
+    }
+    if (dictionariesChecked) {
+      return 'dictionaries';
+    }
+    return null;
+  }
+
+  private clearSelectionIfUncovered(): void {
+    if (!this.selectedDataSource?.OID) {
       return;
     }
 
-    const match = items.find((item) => item.OID === Number(selected.OID));
-    if (!match) {
-      this.rows.set([]);
-      this.structureTitle.set('');
-      this.errorMessage.set('');
-      this.saveDataToSessionStorage();
-      return;
+    const stillCovered =
+      this.selectionOwner === 'modules'
+        ? this.includeModules()
+        : this.selectionOwner === 'dictionaries'
+          ? this.includeDictionaries()
+          : false;
+    if (!stillCovered) {
+      this.clearSelectionAndListing();
     }
+  }
 
-    // Same call shape as the modal-selection path (`onDataSourceChanged` below) — OID-scoped, not
-    // the oid-0 pointer-drill-down shape — since this re-fetch is for the picker's OWN selection,
-    // just as if the user re-picked it from the modal: `api/ReporTrack/filestructure/{oid}?className=…`.
-    const className =
-      (selected as DictTermItem & { ClassName?: string }).ClassName || match.ClassName || this.history()[this.cursor()];
-    this.openClass(Number(selected.OID), className, false);
+  /** Blanks the grid AND the picker's input field — no loader, there is no server call to wait on.
+   * `DictionaryLocalComponent.writeValue()` (dictionarylocal.component.ts:398-402) no-ops on a falsy
+   * value — `selectedDataSource = null` would clear this component's own grid/rows but leave the
+   * picker's displayed text exactly as it was. The truthy `{ OID: 0, Name: '', Code: null }` sentinel
+   * passes that guard and lands in the `value` setter's own `OID === 0` branch (:305-307), which is
+   * what actually resets `valueName` — same sentinel `onDataSourceChanged()`'s no-OID branch expects
+   * on the way in. */
+  private clearSelectionAndListing(): void {
+    this.selectedDataSource = { OID: 0, Name: '', Code: null } as DictTermItem;
+    this.selectionOwner = null;
+    this.clearListing();
+    this.saveDataToSessionStorage();
+    this.cdr.markForCheck();
   }
 
   onDataSourceChanged(): void {
@@ -223,6 +259,9 @@ export class FileStructureExplorerComponent
       this.saveDataToSessionStorage();
       return;
     }
+
+    // Which box owns this selection — see `determineSelectionOwner()` and `clearSelectionIfUncovered()`.
+    this.selectionOwner = this.determineSelectionOwner();
 
     // ClassName rides along as an extra column on the DictTerm (see the service's
     // toDictLookupResults); fall back to the in-memory list, then to the display name.
@@ -345,20 +384,25 @@ export class FileStructureExplorerComponent
           const match = items.find((item) => item.DisplayName === state.selectedDisplayName);
           if (match) {
             this.selectedDataSource = { OID: match.OID, Name: match.DisplayName, Code: null };
+            // Restoring re-seats the selection under whatever coverage the pill was persisted
+            // with — same rule as a fresh pick, just sourced from the restored flags. There is no
+            // persisted `lastChecked` to fall back on for the both-checked tie-break case, but that
+            // is a reasonable default: `determineSelectionOwner()` resolves to `lastChecked`'s
+            // current value (`'modules'` unless a checkbox interaction already happened before the
+            // restore completed — an edge case not worth persisting a whole extra field for).
+            this.selectionOwner = this.determineSelectionOwner();
           }
         }
         this.cdr.markForCheck();
       });
   }
 
-  private openClass(oid: number, className: string, pushHistory: boolean, showLoader = true): void {
+  private openClass(oid: number, className: string, pushHistory: boolean): void {
     if (!className) {
       return;
     }
 
-    if (showLoader) {
-      this.isLoading.set(true);
-    }
+    this.isLoading.set(true);
     this.subSink.sink = this.fseService.getStructure(oid, className).subscribe((result) => {
       this.isLoading.set(false);
       this.errorMessage.set(result.ErrorMessage ?? '');

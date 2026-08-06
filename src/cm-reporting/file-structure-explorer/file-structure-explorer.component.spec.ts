@@ -330,20 +330,18 @@ describe('FileStructureExplorerComponent', () => {
       expect(component.dataSources()).toEqual(items);
       expect(mockFseService.toDictLookupResults).toHaveBeenCalledWith(items);
     });
-
-    // Verifies the default call (no arg, e.g. the Dictionaries path) never reconciles the selection —
-    // getStructure is never invoked even when a selection exists.
-    it('should not reconcile the selection when called with no argument', () => {
-      component.selectedDataSource = { OID: 1, Name: 'Foo' } as any;
-      mockFseService.getDataSources.and.returnValue(of([{ OID: 1, DisplayName: 'Foo', ClassName: 'CSQL.Foo' } as any]));
-
-      component.loadDataSources();
-
-      expect(mockFseService.getStructure).not.toHaveBeenCalled();
-    });
   });
 
   describe('onIncludeModulesChange()', () => {
+    // Selects a record through the real flow (`onDataSourceChanged`) so `selectionOwner` is captured
+    // exactly as it would be in the app, rather than poking `selectedDataSource` directly and
+    // bypassing that capture.
+    const selectRecord = () => {
+      mockFseService.getStructure.and.returnValue(of(mockStructure({ ClassName: 'CSQL.Foo', Title: 'Foo' })));
+      component.selectedDataSource = { OID: 1, Name: 'Foo' } as any;
+      component.onDataSourceChanged();
+    };
+
     // Verifies a Modules checkbox change updates the signal and re-fetches the picker OPTIONS.
     it('should update includeModules and re-fetch picker options', () => {
       component.onIncludeModulesChange(true);
@@ -351,56 +349,77 @@ describe('FileStructureExplorerComponent', () => {
       expect(mockFseService.getDataSources).toHaveBeenCalled();
     });
 
-    // Verifies that when the currently selected data source is STILL among the newly re-fetched
-    // options, the selection is kept and its listing is re-fetched using the SAME OID-scoped call
-    // shape as picking it from the modal (`onDataSourceChanged`) — not the oid-0 pointer-drill-down
-    // shape — so the rows reflect the latest server state, WITH the loader shown (a real navigation).
-    it('should re-fetch the listing (OID-scoped, with loader) when the current selection is still offered under the new flag', () => {
-      component.selectedDataSource = { OID: 1, Name: 'Foo' } as any;
+    // Reproduces the reported bug: a record selected while Modules was checked and Dictionaries was
+    // unchecked must survive Dictionaries being repeatedly checked and unchecked, as long as Modules
+    // stays checked — Modules is the box that actually covered the selection at pick time, and that
+    // ownership never changes just because the OID happens to also appear in a Dictionaries-only list.
+    it('should NOT clear a Module-sourced selection through repeated Dictionaries toggling while Modules stays checked', () => {
+      component.includeModules.set(true);
+      component.includeDictionaries.set(false);
+      selectRecord();
 
-      mockFseService.getDataSources.and.returnValue(
-        of([{ OID: 1, DisplayName: 'Foo', ClassName: 'CSQL.Foo' } as any])
-      );
-      let sawLoadingTrue = false;
-      mockFseService.getStructure.and.callFake(() => {
-        if (component.isLoading()) {
-          sawLoadingTrue = true;
-        }
-        return of(mockStructure({ ClassName: 'CSQL.Foo', Title: 'Foo' }));
-      });
-      component.onIncludeModulesChange(true);
+      component.onIncludeDictionariesChange(true);
+      component.onIncludeDictionariesChange(false);
+      component.onIncludeDictionariesChange(true);
 
       expect(component.selectedDataSource).toEqual({ OID: 1, Name: 'Foo' } as any);
-      expect(mockFseService.getStructure).toHaveBeenCalledWith(1, 'CSQL.Foo');
-      expect(sawLoadingTrue).toBeTrue();
+      expect(component.rows()).toEqual([{ ReporTrackObjectName: 'Foo', SqlObjectName: 'CSQL.Foo' } as any]);
+      expect(component.structureTitle()).toBe('Foo');
+      expect(component.isLoading()).toBeFalse();
     });
 
-    // Verifies that when the currently selected data source is NO LONGER among the newly re-fetched
-    // options (e.g. it was a module item and Modules was just unchecked), the grid blanks (rows,
-    // title, error) with NO loader — there is no server call to wait on — but the selection itself
-    // (OID + displayed text) is kept, so re-checking Modules can re-validate and re-fetch it.
-    it('should blank the grid without a loader, but KEEP the selection, when it is no longer offered', () => {
-      component.selectedDataSource = { OID: 1, Name: 'Foo' } as any;
-      component.rows.set([{ ReporTrackObjectName: 'Foo' } as any]);
-      component.structureTitle.set('Foo');
-      component.errorMessage.set('Boom');
+    // Verifies unchecking Modules is a no-op when Dictionaries — checked LAST, so it owns the tie —
+    // stays checked. Modules was checked first (a `.set()`, simulating its default-checked state),
+    // then Dictionaries was explicitly checked via the real handler, making it `lastChecked`.
+    it('should NOT clear the selection or listing when unchecking Modules while Dictionaries (checked last) stays checked', () => {
+      component.includeModules.set(true);
+      component.onIncludeDictionariesChange(true);
+      selectRecord();
 
-      mockFseService.getDataSources.and.returnValue(of([]));
       component.onIncludeModulesChange(false);
 
       expect(component.selectedDataSource).toEqual({ OID: 1, Name: 'Foo' } as any);
+      expect(component.rows()).toEqual([{ ReporTrackObjectName: 'Foo', SqlObjectName: 'CSQL.Foo' } as any]);
+      expect(component.structureTitle()).toBe('Foo');
+      expect(component.isLoading()).toBeFalse();
+    });
+
+    // Verifies unchecking Modules clears the selection/listing (no loader) when Modules was the ONLY
+    // box checked at pick time — nothing covers the selection any more. The selection resets to the
+    // `{ OID: 0, Name: '' }` sentinel, not `null` — `DictionaryLocalComponent.writeValue()` no-ops on
+    // a falsy value, so a bare `null` would clear this component's rows but leave the picker's
+    // displayed text behind.
+    it('should clear the selection and listing (no loader) when Modules was the only box covering it', () => {
+      component.includeModules.set(true);
+      component.includeDictionaries.set(false);
+      selectRecord();
+      component.errorMessage.set('Boom');
+
+      component.onIncludeModulesChange(false);
+
+      expect(component.selectedDataSource).toEqual({ OID: 0, Name: '', Code: null } as any);
       expect(component.rows()).toEqual([]);
       expect(component.structureTitle()).toBe('');
       expect(component.errorMessage()).toBe('');
       expect(component.isLoading()).toBeFalse();
-      expect(mockFseService.getStructure).not.toHaveBeenCalled();
     });
 
-    // Verifies a checkbox change with NO prior selection is a no-op on the reconciliation step —
-    // it only re-fetches picker options, never calls getStructure.
-    it('should not call getStructure when there is no current selection', () => {
+    // Verifies checking Modules never clears anything.
+    it('should not clear the selection or listing when checking Modules', () => {
+      component.includeModules.set(false);
+      component.onIncludeDictionariesChange(true);
+      selectRecord();
+
       component.onIncludeModulesChange(true);
-      expect(mockFseService.getStructure).not.toHaveBeenCalled();
+
+      expect(component.selectedDataSource).toEqual({ OID: 1, Name: 'Foo' } as any);
+      expect(component.rows()).toEqual([{ ReporTrackObjectName: 'Foo', SqlObjectName: 'CSQL.Foo' } as any]);
+    });
+
+    // Verifies a checkbox change with no prior selection is a no-op on the reconciliation step.
+    it('should do nothing on reconciliation when there is no current selection', () => {
+      component.onIncludeModulesChange(true);
+      expect(component.rows()).toEqual([]);
     });
 
     // Verifies the boolean-event branch of readCheckboxValue.
@@ -439,6 +458,13 @@ describe('FileStructureExplorerComponent', () => {
   });
 
   describe('onIncludeDictionariesChange()', () => {
+    // Same helper as the Modules describe block, so the ownership snapshot is captured for real.
+    const selectRecord = () => {
+      mockFseService.getStructure.and.returnValue(of(mockStructure({ ClassName: 'CSQL.Foo', Title: 'Foo' })));
+      component.selectedDataSource = { OID: 1, Name: 'Foo' } as any;
+      component.onDataSourceChanged();
+    };
+
     // Verifies a Dictionaries checkbox change updates its own signal and re-fetches picker OPTIONS.
     it('should update includeDictionaries and re-fetch picker options', () => {
       component.onIncludeDictionariesChange(true);
@@ -446,24 +472,87 @@ describe('FileStructureExplorerComponent', () => {
       expect(mockFseService.getDataSources).toHaveBeenCalled();
     });
 
-    // Verifies Dictionaries NEVER reconciles the selection, unlike Modules — the current selection,
-    // its listing, and the loader are all left completely untouched regardless of what the
-    // re-fetched picker options contain.
-    it('should never touch the current selection, listing, or loader', () => {
-      component.selectedDataSource = { OID: 1, Name: 'Foo' } as any;
-      component.rows.set([{ ReporTrackObjectName: 'Foo' } as any]);
-      component.structureTitle.set('Foo');
+    // Reproduces the other direction of the reported bug: a record selected while Dictionaries was
+    // checked and Modules was unchecked must survive Modules being repeatedly checked/unchecked, as
+    // long as Dictionaries stays checked.
+    it('should NOT clear a Dictionaries-sourced selection through repeated Modules toggling while Dictionaries stays checked', () => {
+      component.includeModules.set(false);
+      component.includeDictionaries.set(true);
+      selectRecord();
 
-      // Even an empty re-fetched option list (the selection is "no longer offered") must not clear
-      // anything — Dictionaries has no reconciliation branch at all.
-      mockFseService.getDataSources.and.returnValue(of([]));
+      component.onIncludeModulesChange(true);
+      component.onIncludeModulesChange(false);
+      component.onIncludeModulesChange(true);
+
+      expect(component.selectedDataSource).toEqual({ OID: 1, Name: 'Foo' } as any);
+      expect(component.rows()).toEqual([{ ReporTrackObjectName: 'Foo', SqlObjectName: 'CSQL.Foo' } as any]);
+      expect(component.structureTitle()).toBe('Foo');
+      expect(component.isLoading()).toBeFalse();
+    });
+
+    // Verifies unchecking Dictionaries is a no-op when Modules — checked LAST, so it owns the tie —
+    // stays checked.
+    it('should NOT clear the selection or listing when unchecking Dictionaries while Modules (checked last) stays checked', () => {
+      component.includeDictionaries.set(true);
+      component.onIncludeModulesChange(true);
+      selectRecord();
+
+      component.onIncludeDictionariesChange(false);
+
+      expect(component.selectedDataSource).toEqual({ OID: 1, Name: 'Foo' } as any);
+      expect(component.rows()).toEqual([{ ReporTrackObjectName: 'Foo', SqlObjectName: 'CSQL.Foo' } as any]);
+      expect(component.structureTitle()).toBe('Foo');
+      expect(component.isLoading()).toBeFalse();
+    });
+
+    // Reproduces the exact reported bug: BOTH boxes checked at pick time, with Dictionaries checked
+    // LAST (e.g. Modules was already checked from load, then the user also checked Dictionaries
+    // before opening the modal) — Dictionaries owns the selection via the tie-break, so unchecking
+    // Dictionaries must clear, while unchecking Modules (never the owner here) must NOT.
+    it('should clear only on unchecking Dictionaries — the box checked last — when both were checked at pick time', () => {
+      component.includeModules.set(true);
+      component.onIncludeDictionariesChange(true);
+      selectRecord();
+
+      component.onIncludeModulesChange(false);
+      expect(component.selectedDataSource).toEqual({ OID: 1, Name: 'Foo' } as any);
+      expect(component.rows()).toEqual([{ ReporTrackObjectName: 'Foo', SqlObjectName: 'CSQL.Foo' } as any]);
+
+      component.onIncludeModulesChange(true);
+      component.onIncludeDictionariesChange(false);
+
+      expect(component.selectedDataSource).toEqual({ OID: 0, Name: '', Code: null } as any);
+      expect(component.rows()).toEqual([]);
+      expect(component.isLoading()).toBeFalse();
+    });
+
+    // Verifies unchecking Dictionaries clears the selection/listing (no loader) when Dictionaries
+    // was the ONLY box checked at pick time.
+    it('should clear the selection and listing (no loader) when Dictionaries was the only box covering it', () => {
+      component.includeModules.set(false);
+      component.includeDictionaries.set(true);
+      selectRecord();
+      component.errorMessage.set('Boom');
+
+      component.onIncludeDictionariesChange(false);
+
+      expect(component.selectedDataSource).toEqual({ OID: 0, Name: '', Code: null } as any);
+      expect(component.rows()).toEqual([]);
+      expect(component.structureTitle()).toBe('');
+      expect(component.errorMessage()).toBe('');
+      expect(component.isLoading()).toBeFalse();
+    });
+
+    // Verifies checking Dictionaries never clears anything.
+    it('should not clear the selection or listing when checking Dictionaries', () => {
+      component.includeModules.set(true);
+      component.includeDictionaries.set(false);
+      selectRecord();
+
       component.onIncludeDictionariesChange(true);
 
       expect(component.selectedDataSource).toEqual({ OID: 1, Name: 'Foo' } as any);
-      expect(component.rows()).toEqual([{ ReporTrackObjectName: 'Foo' } as any]);
-      expect(component.structureTitle()).toBe('Foo');
-      expect(component.isLoading()).toBeFalse();
-      expect(mockFseService.getStructure).not.toHaveBeenCalled();
+      expect(component.rows()).toEqual([{ ReporTrackObjectName: 'Foo', SqlObjectName: 'CSQL.Foo' } as any]);
     });
 
     // Verifies the boolean-event branch of readCheckboxValue.
