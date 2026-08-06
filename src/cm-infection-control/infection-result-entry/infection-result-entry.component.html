@@ -88,8 +88,12 @@
                 <tab
                   heading="Organisms / Antibiotics"
                   (selectTab)="onTabSelect($event)"
-                  [customClass]="isTabValid('Organisms / Antibiotics') ? 'midastab' : 'midastab-invalid'">
-                  <div class="container-fluid over-flow-x-auto">
+                  [customClass]="isTabValid('Organisms') ? 'midastab' : 'midastab-invalid'">
+                  <div class="container-fluid over-flow-x-auto"
+                    [ngClass]="{
+                      'form-section-nonmodal': !patientService.expanded,
+                      'form-section-nonmodal-expanded': patientService.expanded
+                    }">
                     @defer (when hasSelectedOrganismsTab()) {
                       <cm-micro-organisms-tab
                         [theForm]="microResultForm.get('OrganismsTab')"
