@@ -2,8 +2,8 @@
 //
 // This component uses the DEFAULT (Emulated) encapsulation, so it only receives the rules declared
 // here plus the globally loaded ones (src/cm-app/styles.scss + src/cm-core/styles/module-form.scss:
-// .form-top-bar, .form-area, .ipad-container-padding, .alloybody, .fill-available, .button-section,
-// .ipad-button-section, .lower-button-bar, .lower-btn-row, .midastab/.midastab-invalid, .page-title).
+// .form-top-bar, .form-area, .alloybody, .fill-available, .button-section, .ipad-button-section,
+// .lower-button-bar, .lower-btn-row, .midastab/.midastab-invalid, .page-title).
 //
 // The pill-tab / header-icon / footer rules below exist ONLY inside
 // quality-management.component.scss, whose component is ViewEncapsulation.None — i.e. they leak
@@ -63,6 +63,14 @@
       }
     }
   }
+}
+
+// Not globally defined — matches Avoidable/Denied's `.padding-content` (avoidable-denied.component.html),
+// wrapping both the top bar and the main pane in one shot rather than each carrying its own
+// `.ipad-container-padding`.
+.padding-content {
+  padding-right: 3.5rem !important;
+  padding-left: 3.5rem !important;
 }
 
 .qm-icon-align {
