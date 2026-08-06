@@ -365,12 +365,7 @@ export class ObservationComponent
   protected onAssignedField(fromStorage?: boolean): void {
     this.theForm.patchValue(this.theData);
 
-    this.setInquiryMode(
-      this.theData,
-      this.moduleFunction?.IDView,
-      this.moduleFunction?.IDEdit,
-      this.theForm
-    );
+    this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
 
     // Principal/Secondary payer are always read-only (prefilled from encounter context)
     this.theForm.get('PrincipalPayer')?.disable();
@@ -469,40 +464,38 @@ export class ObservationComponent
   }
 
   private saveData() {
-    this.subSink.sink = this.observationService
-      .setObservation(this.theData, this.extScreenData)
-      .subscribe(
-        (response) => {
-          this.isSaving = false;
-          if (response !== -1) {
-            if (response > 0) {
-              this.theData.OID = response;
-            }
-            this.afterSuccessfulSave(true, !this.saveAndCloseStatus);
-            this.AccessLogSaved = true;
-            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-            this.theForm?.markAsPristine();
-            this.child?.theForm?.markAsPristine();
-            // Generate document button click execution block
-            if (this.documentGenerateSelected !== null) {
-              if (this.documentGenerateSelected === 'singleDocument') {
-                this.headerComponent?.generateDocumentsComponent?.loadSingleDocument();
-              } else if (this.documentGenerateSelected === 'groupDocument') {
-                this.headerComponent?.generateDocumentsComponent?.loadGroupDocument();
-              }
-              this.documentGenerateSelected = null;
-              return;
-            }
-            this.toastService.successToast();
-          } else {
-            this.toastService.ErrorToast();
+    this.subSink.sink = this.observationService.setObservation(this.theData, this.extScreenData).subscribe(
+      (response) => {
+        this.isSaving = false;
+        if (response !== -1) {
+          if (response > 0) {
+            this.theData.OID = response;
           }
-        },
-        (err) => {
-          this.isSaving = false;
-          this.handleError(err, 'Unable to save the form');
+          this.afterSuccessfulSave(true, !this.saveAndCloseStatus);
+          this.AccessLogSaved = true;
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          this.theForm?.markAsPristine();
+          this.child?.theForm?.markAsPristine();
+          // Generate document button click execution block
+          if (this.documentGenerateSelected !== null) {
+            if (this.documentGenerateSelected === 'singleDocument') {
+              this.headerComponent?.generateDocumentsComponent?.loadSingleDocument();
+            } else if (this.documentGenerateSelected === 'groupDocument') {
+              this.headerComponent?.generateDocumentsComponent?.loadGroupDocument();
+            }
+            this.documentGenerateSelected = null;
+            return;
+          }
+          this.toastService.successToast();
+        } else {
+          this.toastService.ErrorToast();
         }
-      );
+      },
+      (err) => {
+        this.isSaving = false;
+        this.handleError(err, 'Unable to save the form');
+      }
+    );
   }
 
   /** Clean up empty multi-select arrays before save (strip display-only fields) */
@@ -677,7 +670,7 @@ export class ObservationComponent
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: '',
-        message: message,
+        message,
         icon: MessageIcon.warning,
         responseButtons: [
           { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
