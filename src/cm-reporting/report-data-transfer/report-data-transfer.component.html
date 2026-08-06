@@ -36,12 +36,7 @@
           formControlName="startMonth"
           [dpConfig]="monthYearConfig"
           [cmclass]="
-            (reportForm.get('startMonth')?.invalid && submittedForm()) ||
-            (reportForm?.hasError('invalidMonthRange') &&
-              reportForm.get('startMonth')?.value &&
-              reportForm.get('endMonth')?.value)
-              ? 'form-icon-field-invalid'
-              : 'form-icon-field'
+            reportForm.get('startMonth')?.invalid && submittedForm() ? 'form-icon-field-invalid' : 'form-icon-field'
           "
         ></cm-date>
         <div>
