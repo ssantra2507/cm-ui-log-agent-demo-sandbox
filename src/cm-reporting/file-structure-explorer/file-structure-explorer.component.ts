@@ -98,14 +98,18 @@ export class FileStructureExplorerComponent
   isLoading = signal(false);
   errorMessage = signal('');
 
-  /** The `OIDhistory` / `CurrentI` / `MaxI` analogue (FileStructureExplorer.vb:25, :206-230). */
+  /** The `OIDhistory` / `CurrentI` analogue (FileStructureExplorer.vb:25, :206-230). `MaxI` /
+   * Forward are dropped — the redesign replaces the Back/Forward pair with a single Back control
+   * (D-10/D-11), so nothing here reads past `cursor`. */
   private history = signal<string[]>([]);
+  private historyTitles = signal<string[]>([]);
   private cursor = signal(-1);
 
   /** Legacy `CurrentI > 1` (:266-270). */
   readonly canGoBack = computed(() => this.cursor() > 0);
-  /** Legacy `CurrentI < MaxI` (:272-276). */
-  readonly canGoForward = computed(() => this.cursor() < this.history().length - 1);
+  /** The previous step's listing title — what Back's label reads, per the redesign (single
+   * breadcrumb-style control, not an icon pair). */
+  readonly backLabel = computed(() => (this.canGoBack() ? this.historyTitles()[this.cursor() - 1] : ''));
   /** D-14 — legacy gating (`:262`) kept even though the design draws Download always enabled. */
   readonly canDownload = computed(() => this.rows().length > 0);
   readonly hasError = computed(() => !this.isLoading() && !!this.errorMessage());
@@ -200,21 +204,13 @@ export class FileStructureExplorerComponent
     }
   }
 
-  /** Legacy tbtnBack (:490-502): moves the cursor and reloads WITHOUT pushing (`openOID = False`). */
+  /** Legacy tbtnBack (:490-502): moves the cursor and reloads WITHOUT pushing (`openOID = False`).
+   * Forward is dropped per the redesign (D-10/D-11) — there is no equivalent to restore. */
   back(): void {
     if (!this.canGoBack()) {
       return;
     }
     this.cursor.update((c) => c - 1);
-    this.openClass(0, this.history()[this.cursor()], false);
-  }
-
-  /** Legacy tbtnForward (:504-518). */
-  forward(): void {
-    if (!this.canGoForward()) {
-      return;
-    }
-    this.cursor.update((c) => c + 1);
     this.openClass(0, this.history()[this.cursor()], false);
   }
 
@@ -276,6 +272,7 @@ export class FileStructureExplorerComponent
       title: this.structureTitle(),
       rows: this.rows(),
       history: this.history(),
+      historyTitles: this.historyTitles(),
       historyCursor: this.cursor(),
       collapsedPaths: this.collapsedPaths(),
     };
@@ -288,6 +285,7 @@ export class FileStructureExplorerComponent
     this.rows.set(state.rows ?? []);
     this.collapsedPaths.set(state.collapsedPaths ?? []);
     this.history.set(state.history ?? []);
+    this.historyTitles.set(state.historyTitles ?? []);
     this.cursor.set(state.historyCursor ?? -1);
 
     // The option list is not persisted (it can be large and is cheap to re-read); re-fetch it and
@@ -327,9 +325,12 @@ export class FileStructureExplorerComponent
 
         if (pushHistory) {
           // Drilling from mid-history truncates the forward tail — what browser history does, and
-          // the web equivalent of legacy shifting a slot into OIDhistory (:216-230).
+          // the web equivalent of legacy shifting a slot into OIDhistory (:216-230). Titles are
+          // pushed in lockstep so Back's label always reads the step it's about to return to.
           const next = [...this.history().slice(0, this.cursor() + 1), result.ClassName];
+          const nextTitles = [...this.historyTitles().slice(0, this.cursor() + 1), result.Title];
           this.history.set(next);
+          this.historyTitles.set(nextTitles);
           this.cursor.set(next.length - 1);
         }
       }
@@ -345,6 +346,7 @@ export class FileStructureExplorerComponent
     this.collapsedPaths.set([]);
     this.errorMessage.set('');
     this.history.set([]);
+    this.historyTitles.set([]);
     this.cursor.set(-1);
   }
 

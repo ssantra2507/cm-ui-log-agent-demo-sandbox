@@ -43,13 +43,15 @@
 
       <div class="container-fluid no-padding alloybody form-background form-adjust fse-body">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2 accordion-border fse-card">
-          <div class="pt-4 px-3 pb-3 fse-card-inner">
+          <!-- Figma's card (334:23930→203:11809;334:23773) is a uniform `p-[16px]` — Bootstrap
+               `p-3`, not the `pt-4 px-3 pb-3` mix that gave the top edge 24px instead of 16px. -->
+          <div class="p-3 fse-card-inner">
             <!-- Filter row: picker first, then Modules, then Dictionaries (divergence D-18).
                  One flex line, NOT a col-md-6 split: the design gives the picker a fixed ~236px and
                  puts `Modules` immediately to its right, where halving the row stretched the input to
                  ~560px and pushed the checkboxes out to the 50% mark. -->
             <div class="row fse-filter-row">
-              <div class="col-md-12 d-flex fse-filter-line">
+              <div class="col-md-12 d-flex align-items-end gap-3 fse-filter-line">
                 <div class="form-icon-wrapper fse-data-source">
                   <label class="ControlLabel">Data Source</label>
                   <cm-dictionarylocal
@@ -82,30 +84,25 @@
             <div class="line-divider mt-3"></div>
 
             @if (!showEmpty() && !hasError()) {
-            <!-- Back/Forward sit left-aligned UNDER the Data source field, below the separator and above
-                 the title — legacy's toolbar position. The design's breadcrumb is not built
-                 (D-10/D-11). Both this row and the title are hidden on the empty state, which the
-                 design draws as a bare card (D-17). -->
+            <!-- Single Back control, replacing the Back/Forward icon-button pair per the updated
+                 Figma (node 334:23930 → `766:57945`, "Quality Management" xs tertiary button with
+                 `si-chevron-left`): text = the previous step's listing title, not a bare icon. Sits
+                 directly below the separator and above the title — legacy's toolbar position — and
+                 is hidden with it on the empty state (D-17). Rendered only once there IS a previous
+                 step (`canGoBack()`); on the first drill-down there is nothing to go back to. -->
+            @if (canGoBack()) {
             <div class="row mt-2 fse-nav-buttons">
-              <div class="col-md-12 d-flex">
-                <sympl-icon-button
+              <div class="col-md-12">
+                <sympl-tertiary-button
                   icon="si-chevron-left"
-                  size="sm"
+                  size="xs"
                   type="button"
-                  aria-label="Back"
-                  [disabled]="!canGoBack()"
+                  [text]="backLabel()"
                   (click)="back()"
-                ></sympl-icon-button>
-                <sympl-icon-button
-                  icon="si-chevron-right"
-                  size="sm"
-                  type="button"
-                  aria-label="Forward"
-                  [disabled]="!canGoForward()"
-                  (click)="forward()"
-                ></sympl-icon-button>
+                ></sympl-tertiary-button>
               </div>
             </div>
+            }
 
             <!-- Left-aligned in-card title (D-15). -->
             <div class="row mt-2">

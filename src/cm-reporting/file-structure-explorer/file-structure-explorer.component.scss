@@ -111,17 +111,16 @@
 }
 
 /* Figma `Frame 1` 0:592 (the checkbox pair) against `Search Box` 0:580, both inside the 58-tall
-   filter frame `0:579`:
-     - the pair sits at y=32 h=26, so its bottom (58) is FLUSH with the search box's bottom (58) —
-       hence `align-self: flex-end` with no bottom offset, not centring on the row (the label above
-       the input makes row-centring sit low);
-     - `Frame 1` starts at x=256 against a 240-wide box ⇒ a 16px gap, not 24px;
-     - the two checkboxes are at x=0 (w=86) and x=102 ⇒ also a 16px gap.
-   The earlier 24px values were the reported misalignment. */
+   filter frame `0:579`: the pair sits at y=32 h=26, so its bottom (58) is FLUSH with the search
+   box's bottom (58) — hence `align-self: flex-end` with no bottom offset (redundant with the
+   parent's own `align-items-end` now, kept for safety against future markup changes), not centring
+   on the row (the label above the input makes row-centring sit low). The two checkboxes are at
+   x=0 (w=86) and x=102 ⇒ a 16px gap between them. The 16px gap to the search box comes from the
+   parent `.fse-filter-line`'s own `gap-3`, not a margin here — a `margin-left` alongside a flex
+   `gap` on the same axis would double the spacing. */
 .fse-check-group {
   gap: 1rem;
   align-self: flex-end;
-  margin-left: 1rem;
 
   /* The label sat BELOW the box because `sympl-check-box` renders its label as a bare `<label>`
      (`sympl-check-box.js:101`) with no shadow DOM, so the global `label` rule
@@ -149,14 +148,6 @@
   /* Left-aligned in-card title (divergence D-15 — the design centres it). */
   display: block;
   @include typography-content('headingsm', --alloy-alias-color-text-strong);
-}
-
-/* The gap has to go on the inner `d-flex` column, not on the `.row` — the row's only flex child is
-   that single column, so a gap there separated nothing and the two buttons sat flush. */
-.fse-nav-buttons {
-  > .d-flex {
-    gap: 0.5rem;
-  }
 }
 
 /* Inline scroll region for the listing. Sized by the flex chain rather than a `calc()` against the
