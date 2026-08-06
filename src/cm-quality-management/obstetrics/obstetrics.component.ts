@@ -15,7 +15,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { filter, map } from 'rxjs/operators';
+import { filter, map, skip, take } from 'rxjs/operators';
 
 import {
   AccessLogAction,
@@ -27,6 +27,7 @@ import {
 
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { LockingService } from 'src/cm-services/core/locking.service';
 import { QMService } from 'src/cm-services/qm/qm.service';
@@ -51,7 +52,8 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
-import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
+import { CMFunction, CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 
 import { ObstetricsStorageEntity } from './obstetrics-storage-entity';
@@ -98,6 +100,13 @@ export class ObstetricsComponent
   public secureCommentsField = false;
   /** sidebar comment panel open state (D-1: comments live in the app-wide sidebar, not a tab) */
   public commentSidebarEnabled = false;
+  /**
+   * Comment-sidebar open state captured at teardown, BEFORE ngOnDestroy forces it closed.
+   * getDataToStore persists THIS (not the live flag) so a pill revisit restores the panel's
+   * open/closed state — the live flag is already false by the time super.ngOnDestroy() saves
+   * (the setCommentSidebarStatus(false) call echoes back through the registerForSidebarComments
+   * subscription and zeroes it). Mirrors AvoidableDenied.lastCommentStatus. */
+  private lastCommentSidebarState = false;
   /** whether the record already carries a comment (drives the append-only "old comments" UI) */
   public hasOldComments = false;
 
@@ -131,6 +140,9 @@ export class ObstetricsComponent
    * count fetch resolves (mirrors AvoidableDeniedComponent). */
   public documentLength: number = 0;
 
+  /** CPT copyright notice shown in the footer (mirrors QualityManagementComponent). */
+  public cptCopyright$ = this.commonPropertiesService.getModuleCPTCopyrightNotice();
+
   constructor(
     protected override authenticationService: AuthenticationService,
     public override patientService: PatientService,
@@ -152,7 +164,8 @@ export class ObstetricsComponent
     protected override helpService: HelpService,
     protected qmService: QMService,
     protected override toastService: ToastNotificationService,
-    protected override uiControlComponentService: UIControlComponentService
+    protected override uiControlComponentService: UIControlComponentService,
+    public commonPropertiesService: CommonPropertiesService
   ) {
     super(
       authenticationService,
@@ -346,8 +359,12 @@ export class ObstetricsComponent
     // (re)assigns theForm/theData, and the invalid-save UF re-run. QM calls it the same way (:480).
     super.ngAfterViewInit(this.obstetricsForm, this.obstetrics);
     // Re-bind the comment sidebar after the view exists (mirrors QM :487) so a restored pill with the
-    // comments panel open re-registers against OBSTETRICS.COMMENTS.
+    // comments panel open re-registers against OBSTETRICS.COMMENTS. The shared showCommentSidebar
+    // BehaviorSubject was set false during the prior pill's teardown, so re-registering alone won't
+    // re-open it — push the status back to true (mirrors AvoidableDenied ngAfterViewInit) so a pill
+    // revisit restores the panel to the open state the user left it in.
     if (this.commentSidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(true);
       this.registerForSidebarComments();
     }
   }
@@ -358,6 +375,9 @@ export class ObstetricsComponent
    * leaked, and the storage listener was never removed. Mirror QM's destroy sequence.
    */
   ngOnDestroy(): void {
+    // Snapshot the panel's open state BEFORE we force it closed, so getDataToStore (invoked from
+    // super.ngOnDestroy → saveDataToSessionStorage) persists the state the user left it in.
+    this.lastCommentSidebarState = this.commentSidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.commentSidebarEnabled = false;
@@ -436,19 +456,13 @@ export class ObstetricsComponent
     this.obstetricsForm.markAsPristine();
     this.obstetricsForm.markAsUntouched();
 
-    // CF-024 — announce contention rather than degrading silently. The pre-navigation lockCheck already
-    // shows the Cancel / Open-as-Read-Only modal; if the load payload still carries a LockMessage (record
-    // held elsewhere, incl. the legacy WinForms client over the shared MIDOB globref), surface it.
-    if (this.obstetrics?.LockMessage) {
-      this.toastService.genericToast('Record is Locked', this.obstetrics.LockMessage, 'warning');
-    }
-
-    // CF-014 — inquiry (or lock-forced read-only) must disable EVERY control: the push-model FormArrays,
-    // the (sidebar) comment and the late-arriving newborn rows all fail to disable individually otherwise.
-    // A LockID of 0 on a non-inquiry launch means the server refused the lock ⇒ read-only.
-    const lockForcedReadOnly = this.functionCode !== MidasFunctions.OBI && this.obstetrics?.LockID === 0;
-    if (this.isInquiryMode || lockForcedReadOnly) {
-      this.isInquiryMode = true;
+    // CF-014 — inquiry must disable EVERY control: the push-model FormArrays, the (sidebar) comment and the
+    // late-arriving newborn rows all fail to disable individually otherwise. isInquiryMode is set for a direct
+    // OBI launch and when a locked record was opened read-only: the central lockCheck (navigation.ts,
+    // the same path avoidable-denied relies on) shows the Cancel / Open-as-Read-Only modal at the patient-
+    // lookup level BEFORE this component loads, and on "Open as Read-Only" re-navigates OBE→OBI — so a
+    // contended record arrives here already in OBI/inquiry mode. No component-level lock handling is needed.
+    if (this.isInquiryMode) {
       this.obstetricsForm.disable();
     }
 
@@ -805,10 +819,67 @@ export class ObstetricsComponent
     if (!this.canUseNeonatal(MidasFunctions.NNE)) {
       return;
     }
-    // Traverse to Neonatal (entry mode) carrying MomOID = obstetricsOID. Neonatal (7.7) reads it back
-    // and persists MomObstetricsOID on its save (CF-026). Route wired when 7.7 lands.
-    this.router.navigate(['/qualitymanagement/neonatal/', MidasFunctions.NNE, this.patientOID, this.encounterOID], {
-      queryParams: { momObstetricsOID: this.obstetricsOID },
+    // Open the patient lookup so the user can select/add the BABY, exactly as legacy
+    // OB.vb btnAddBaby_Click does (DoPatientLookup with FunctionInfo("NNE") at Encounter level,
+    // AllowAdd* = true, no current patient so the mom isn't pre-selected). The Neonatal page (7.7)
+    // isn't built yet, so instead of navigating we use the report-style lookup that RETURNS the
+    // selection via patientService.patientLookupDetails (ClickAction 'reportEncounterLookup') and
+    // console.log the data that will later be passed to Neonatal (baby PatientOID/EncounterOID +
+    // MomOID = obstetricsOID for the MomObstetricsOID link-back). Pattern:
+    // report-selection-criteria.component.ts openGroupEpisodeLookup. When 7.7 lands this becomes a
+    // router.navigate to Neonatal carrying the same values (CF-026).
+    this.openNeonatalLookup(MidasFunctions.NNE);
+  }
+
+  /**
+   * Opens the Neonatal patient lookup for the baby and logs the handoff payload on selection.
+   * Temporary stand-in for the Neonatal traverse until 7.7 exists — see addBaby().
+   */
+  private openNeonatalLookup(functionCode: MidasFunctions): void {
+    const cmFunction: CMFunction = {
+      FunctionCode: functionCode,
+      // 'reportEncounterLookup' makes the modal emit the selection through patientLookupDetails
+      // instead of navigating to a module route (there is no Neonatal route yet).
+      ClickAction: 'reportEncounterLookup',
+      DisplayName: 'Neonatal',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ReadOnly: false,
+      },
+    };
+    const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
+    const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
+
+    this.subSink.sink = this.patientService.patientLookupDetails
+      .pipe(
+        skip(1),
+        filter((details) => !!(details?.OID || details?.Name)),
+        take(1)
+      )
+      .subscribe((details) => {
+        // Data that WILL be passed to the Neonatal entry once 7.7 is ready. Legacy OB.vb builds a
+        // BabyPatientInfo (PatientOID/EncounterOID/EpisodeOID) and a Traverse.OBEtoNNE with
+        // MomOID = mMomOID (the OB record OID).
+        const neonatalHandoff = {
+          babyPatientOID: details?.OID,
+          babyPatientName: details?.Name,
+          babyEncounterOID: details?.SelectedEncounter?.OID,
+          babyEncounterStartDate: details?.SelectedEncounter?.StartDate,
+          momOID: this.obstetricsOID,
+          momPatientOID: this.patientOID,
+          momEncounterOID: this.encounterOID,
+          functionCode,
+        };
+        // eslint-disable-next-line no-console
+        console.log('Neonatal handoff (Add Baby):', neonatalHandoff);
+        // When Neonatal (7.7) is ready, replace the log with:
+        // this.router.navigate(['/qualitymanagement/neonatal/', functionCode,
+        //   neonatalHandoff.babyPatientOID, neonatalHandoff.babyEncounterOID],
+        //   { queryParams: { momObstetricsOID: this.obstetricsOID } });
+      });
+
+    this.subSink.sink = modalRef.onHidden?.pipe(take(1)).subscribe(() => {
+      this.cd.markForCheck();
     });
   }
 
@@ -926,7 +997,7 @@ export class ObstetricsComponent
       secureComments: this.secureComments,
       secureOverride: this.secureOverride,
       secureCommentsField: this.secureCommentsField,
-      commentSidebarState: this.commentSidebarEnabled,
+      commentSidebarState: this.lastCommentSidebarState,
       hasOldComments: this.hasOldComments,
       userfieldsClicked: this.renderedUF,
       invalidTabAndFields: this.invalidTabAndFields,

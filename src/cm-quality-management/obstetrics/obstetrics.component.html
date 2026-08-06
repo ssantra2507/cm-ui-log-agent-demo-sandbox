@@ -96,43 +96,51 @@
 </div>
 
 <!-- bottom bar (footer): Cancel -> Save -> Save & close (+ inquiry Close) -->
-<div class="container-fluid bottom-buttons lower-button-bar global-actions">
-  <div class="row mx-0 pb-1">
-    <!-- <div class="col d-sm-none d-xs-none d-md-flex"></div> -->
-    <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 lower-btn-row form-lower-button-row bottom-buttons padding-right">
-      <div class="button-section lower-btn-section d-flex float-end">
-        <!-- Gate on isInquiryMode, not functionCode: a lock-forced read-only load flips isInquiryMode
-             true while functionCode stays OBE, so Save buttons must hide in that case too (finding #7). -->
-        <sympl-tertiary-button
-          type="button"
-          text="Cancel"
-          class="text-nowrap button-pad"
-          [hidden]="isInquiryMode"
-          (click)="cancelForm(obstetricsForm, theData, accessLog)"
-        ></sympl-tertiary-button>
-        <sympl-secondary-button
-          type="button"
-          text="Save"
-          class="text-nowrap button-pad"
-          [hidden]="isInquiryMode"
-          (click)="saveForm(false)"
-        ></sympl-secondary-button>
-        <sympl-primary-button
-          type="button"
-          text="Save & close"
-          class="text-nowrap button-pad"
-          [hidden]="isInquiryMode"
-          (click)="saveForm(true)"
-        ></sympl-primary-button>
-        <sympl-secondary-button
-          type="button"
-          text="Close"
-          class="text-nowrap button-pad"
-          [hidden]="!isInquiryMode"
-          (click)="cancelForm(obstetricsForm, theData, accessLog)"
-        ></sympl-secondary-button>
+<!-- lower-button-bar drives the sidebar shift (body.sidebar-is-open .lower-button-bar { width:75%; right:25% }
+     in styles.scss), matching the other QM forms; padding/alignment mirror Avoidable/Denied Days. -->
+<div class="container-fluid lower-button-bar bottom-buttons global-actions">
+  <div class="row">
+    @if (cptCopyright$ | async) {
+    <div class="col lower-btn-row">
+      <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
+    </div>
+    }
+    <div class="col">
+      <div class="row">
+        <div class="col-md-12 lower-btn-row form-lower-button-row">
+          <div class="button-section float-end lower-btn-section padding-right">
+            <!-- Gate on isInquiryMode, not functionCode: a lock-forced read-only load flips isInquiryMode
+                 true while functionCode stays OBE, so Save buttons must hide in that case too (finding #7). -->
+            @if (!isInquiryMode) {
+            <sympl-primary-button
+              type="button"
+              text="Save & close"
+              class="text-nowrap button-pad float-end"
+              (click)="saveForm(true)"
+            ></sympl-primary-button>
+            <sympl-secondary-button
+              type="button"
+              text="Save"
+              class="text-nowrap button-pad float-end"
+              (click)="saveForm(false)"
+            ></sympl-secondary-button>
+            <sympl-tertiary-button
+              type="button"
+              text="Cancel"
+              class="text-nowrap button-pad float-end"
+              (click)="cancelForm(obstetricsForm, theData, accessLog)"
+            ></sympl-tertiary-button>
+            } @if (isInquiryMode) {
+            <sympl-secondary-button
+              type="button"
+              text="Close"
+              class="text-nowrap button-pad float-end"
+              (click)="cancelForm(obstetricsForm, theData, accessLog)"
+            ></sympl-secondary-button>
+            }
+          </div>
+        </div>
       </div>
     </div>
-    <!-- <div class="col d-sm-none d-xs-none d-md-flex"></div> -->
   </div>
 </div>
