@@ -419,6 +419,19 @@ export class ScheduledReportTabComponent implements OnInit, OnDestroy {
     if (liveCalendar) this.cachedCalendarState = liveCalendar;
     if (liveTable) this.cachedTableState = liveTable;
 
+    // currentPage/pageSize are owned by THIS parent (tableCurrentPage signal, kept current by
+    // onTablePageChange/loadPagedReports) — always source them from here so the page survives
+    // even when the table view isn't the active child (child snapshot would be stale/null and
+    // reset currentPage to 1). Only the sort state belongs to the child snapshot.
+    const tableSort = liveTable ?? this.cachedTableState;
+    const table: TableStateSnapshot = {
+      currentPage: this.tableCurrentPage(),
+      pageSize: this.tablePageSize,
+      sortColumn: tableSort?.sortColumn ?? '',
+      sortAsc: tableSort?.sortAsc ?? true,
+    };
+    this.cachedTableState = table;
+
     return {
       formValues: {
         dateRange: this.scheduledForm.get('dateRange')?.value || '',
@@ -441,7 +454,7 @@ export class ScheduledReportTabComponent implements OnInit, OnDestroy {
       reportCount: this.reportCount(),
       timeline: liveTimeline ?? this.cachedTimelineState,
       calendar: liveCalendar ?? this.cachedCalendarState,
-      table: liveTable ?? this.cachedTableState,
+      table,
     };
   }
 
@@ -513,8 +526,12 @@ export class ScheduledReportTabComponent implements OnInit, OnDestroy {
     // tableReports holds only the current page slice from the paged API — never a subset of
     // state.reports. Re-fetch the correct page from the API to populate the table on restore;
     // loadPagedReports sets tableCurrentPage/tableTotalCount/tablePageCount from the response.
-    if (state.table) {
-      this.loadPagedReports(state.table.currentPage);
+    // Fire this regardless of which view was last active: onViewModeChange does no lazy fetch,
+    // so a session that only ever visited calendar/timeline (state.table === null) would leave
+    // the table empty when the user later switches to it. Gate only on reportsLoaded so we have
+    // a committed range to page against.
+    if (state.reportsLoaded) {
+      this.loadPagedReports(state.table?.currentPage ?? 1);
     }
 
     this.cachedTimelineState = state.timeline;

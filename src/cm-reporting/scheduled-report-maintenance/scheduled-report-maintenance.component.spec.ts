@@ -6,6 +6,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { Subject } from 'rxjs';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { PatientService } from 'src/cm-services/core/patient.service';
 import { ScheduledReportsState } from 'src/cm-model/scheduled-reports';
 import { ScheduledReportMaintenanceComponent, ScheduledReportMaintenancePillState } from './scheduled-report-maintenance.component';
 import { ScheduledReportTabComponent } from '../scheduled-report-tab/scheduled-report-tab.component';
@@ -17,6 +18,7 @@ describe('ScheduledReportMaintenanceComponent', () => {
   let mockRouter: jasmine.SpyObj<Router>;
   let mockModalService: jasmine.SpyObj<BsModalService>;
   let mockHelpService: jasmine.SpyObj<HelpService>;
+  let mockPatientService: jasmine.SpyObj<PatientService>;
 
   const mockScheduledReportsState: ScheduledReportsState = {
     formValues: {
@@ -60,6 +62,7 @@ describe('ScheduledReportMaintenanceComponent', () => {
     mockRouter = jasmine.createSpyObj('Router', ['navigate']);
     mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
     mockHelpService = jasmine.createSpyObj('HelpService', ['loadHelpDocument']);
+    mockPatientService = jasmine.createSpyObj('PatientService', ['clearPatient']);
 
     await TestBed.configureTestingModule({
       imports: [ScheduledReportMaintenanceComponent],
@@ -69,6 +72,7 @@ describe('ScheduledReportMaintenanceComponent', () => {
         { provide: BsModalService, useValue: mockModalService },
         { provide: Router, useValue: mockRouter },
         { provide: HelpService, useValue: mockHelpService },
+        { provide: PatientService, useValue: mockPatientService },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { params: { FunctionCode: 'RSMAI' } } },
@@ -108,6 +112,7 @@ describe('ScheduledReportMaintenanceComponent', () => {
           { provide: BsModalService, useValue: mockModalService },
           { provide: Router, useValue: mockRouter },
           { provide: HelpService, useValue: mockHelpService },
+          { provide: PatientService, useValue: mockPatientService },
           {
             provide: ActivatedRoute,
             useValue: { snapshot: { params: {} } },
@@ -126,6 +131,11 @@ describe('ScheduledReportMaintenanceComponent', () => {
 
       expect(localComponent.functionCode()).toBe('RSMAI');
       localFixture.destroy();
+    });
+
+    it('should clear the active patient context on init', () => {
+      fixture.detectChanges();
+      expect(mockPatientService.clearPatient).toHaveBeenCalled();
     });
 
     it('should register a new pill when no existing pill is found', () => {
