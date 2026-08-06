@@ -236,16 +236,25 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       expect(mockReportingService.getDocumentGroups).toHaveBeenCalledWith('alpha', 1, 10);
     });
 
-    it('should search on Enter', () => {
+    // Enter is handled by sympl-search-box's own `search` output, so the template binding is what
+    // is asserted here rather than a component-level keydown handler.
+    it('should search when the search box emits `search`', () => {
       const spy = spyOn(component, 'onSearch');
-      component.onSearchKeyDown({ key: 'Enter' } as KeyboardEvent);
+      const box = fixture.nativeElement.querySelector('sympl-search-box');
+      box.dispatchEvent(new CustomEvent('search', { detail: { key: 'alpha' } }));
       expect(spy).toHaveBeenCalled();
     });
 
-    it('should not search on other keys', () => {
+    it('should search when the magnifier button is clicked', () => {
       const spy = spyOn(component, 'onSearch');
-      component.onSearchKeyDown({ key: 'a' } as KeyboardEvent);
-      expect(spy).not.toHaveBeenCalled();
+      fixture.nativeElement.querySelector('button.search-trigger').click();
+      expect(spy).toHaveBeenCalled();
+    });
+
+    it('should label the search box instead of using a placeholder', () => {
+      const box = fixture.nativeElement.querySelector('sympl-search-box');
+      expect(box.getAttribute('label')).toBe('Search by name');
+      expect(box.getAttribute('placeholder')).toBeNull();
     });
   });
 

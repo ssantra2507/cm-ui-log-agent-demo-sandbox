@@ -14,6 +14,7 @@
       [fieldLabelText]="title()"
       container="body"
       [functionCode]="rtgdFunctionCode"
+      [dictDisplayFields]="documentDisplayFields"
       (changed)="onDocumentSelected()"
     ></cm-dictionary>
   </div>
@@ -46,7 +47,5 @@
         </li>
       }
     </ul>
-  } @else {
-    <div class="no-documents mt-2">No documents added.</div>
   }
 </div>

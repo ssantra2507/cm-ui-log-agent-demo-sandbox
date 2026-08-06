@@ -102,6 +102,21 @@ export class ReportingService {
     return result.toUpperCase();
   }
 
+  /**
+   * Build the session-side lookup sets this screen's dictionaries read from, mirroring legacy
+   * `FormDataLoad` (`ReporTrackGroupDefn.vb`:67-69).
+   *
+   * `DocumentGroupFunctions`, `UserReportDefnReporTrackQueries` and `AllReporTrackGroups` are
+   * session-scoped lookup sets, not static dictionaries: `DictLookupExecute` reads
+   * `^TPO("SESSION",<id>,…)`, which is empty until the corresponding `…LUSet` / `…LUBuild` has run for
+   * that session. That is why an identical `DictionaryLookup` request returned rows for a static
+   * dictionary (`Languages_191`) and nothing for `DocumentGroupFunctions` — the request was fine, the
+   * term set behind it had never been built. Must complete before any of the three lookups is searched.
+   */
+  public primeGroupLookups(): Observable<boolean> {
+    return this.documentViewerService.reporTrackGroupLookupsPrime().pipe(catchError(() => of(false)));
+  }
+
   /** Paged, name-filtered list of document groups for the list page. */
   public getDocumentGroups(
     searchTerm: string,

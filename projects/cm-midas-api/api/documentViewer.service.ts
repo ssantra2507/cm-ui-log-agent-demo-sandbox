@@ -461,6 +461,46 @@ export class DocumentViewerService {
     /**
      *
      *
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public reporTrackGroupLookupsPrime(observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public reporTrackGroupLookupsPrime(observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public reporTrackGroupLookupsPrime(observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public reporTrackGroupLookupsPrime(observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        return this.httpClient.request<boolean>('post',`${this.basePath}/api/DocumentViewer/ReporTrackGroupLookupsPrime`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
      * @param body
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.

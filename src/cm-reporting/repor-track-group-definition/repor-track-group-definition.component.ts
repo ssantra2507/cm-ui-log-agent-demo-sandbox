@@ -3,16 +3,20 @@ import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   computed,
+  DestroyRef,
   inject,
   OnDestroy,
   OnInit,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
+import { take } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TableModule } from 'primeng/table';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
 import { MidasFunctions } from 'projects/cm-midas-api';
 import { ReporTrackGroupItemList } from 'projects/cm-midas-api/model/reporTrackGroupItemList';
@@ -29,6 +33,7 @@ import { PillEntity } from 'src/cm-model/core';
 import { closePillEventData, OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { DocumentGroupRow, ReportingService } from 'src/cm-services/reporting/reporting.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { PatientService } from 'src/cm-services/core/patient.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { GroupSheetComponent, GroupSheetData } from './group-sheet/group-sheet.component';
 
@@ -60,12 +65,12 @@ const PAGE_SIZE = 10;
  * reference form. That is a real, non-zero id, so the check is meaningful rather than silently passing.
  * Calling a second lock API from here with a zero id is the defect being avoided, not an omission.
  */
+// `standalone` is omitted — it is the default in this Angular version, and the flag is deprecated.
 @Component({
   selector: 'cm-app-repor-track-group-definition',
-  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   // TooltipModule is the CF-022 tooltip half — the ngx-bootstrap directive, not a sympl-tooltip element.
-  imports: [CommonModule, CmCoreModule, TableModule, TooltipModule, GroupSheetComponent],
+  imports: [CommonModule, CmCoreModule, TableModule, TooltipModule, NgxSpinnerModule, GroupSheetComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './repor-track-group-definition.component.html',
   styleUrl: './repor-track-group-definition.component.scss',
@@ -78,6 +83,14 @@ export class ReporTrackGroupDefinitionComponent
   private reportingService = inject(ReportingService);
   private toastService = inject(ToastNotificationService);
   private helpService = inject(HelpService);
+  private patientService = inject(PatientService);
+  // `OpenComponent` carries no spinner member (unlike the larger form base class), so the service is
+  // injected here directly.
+  private spinner = inject(NgxSpinnerService);
+  // Subscriptions are torn down with `takeUntilDestroyed(this.destroyRef)` rather than the base
+  // class's SubSink. The explicit `destroyRef` is required because every subscribe below happens in
+  // `ngOnInit` or an event handler — outside the injection context the argless overload needs.
+  private destroyRef = inject(DestroyRef);
 
   /** Function code this screen was launched under — always `RTGD`, but read from the route. */
   readonly functionCode = signal<string>(MidasFunctions.RTGD);
@@ -123,8 +136,36 @@ export class ReporTrackGroupDefinitionComponent
   ngOnInit(): void {
     // No withComponentInputBinding() in this app — read route params off the snapshot.
     this.functionCode.set(this.route.snapshot.params.FunctionCode || MidasFunctions.RTGD);
+    // A report group is a system-level definition with no patient context, so the patient header
+    // banner left over from a patient-scoped pill (e.g. Avoidable/Denied Days) must be dropped —
+    // otherwise switching back to this pill still shows the other pill's patient. `clearNonPatient`
+    // is needed alongside `clearPatient` because a non-patient name is held separately
+    // (patient.service.ts:156 vs :314) and only the latter resets the header's expansion state.
+    this.patientService.clearPatient();
+    this.patientService.clearNonPatient();
     this.initializePill();
-    this.loadGroups();
+    // Legacy FormDataLoad (`ReporTrackGroupDefn.vb`:67-69) builds three session lookup sets before the
+    // form is usable. They are what the Function / Documents dictionaries read from, so they are primed
+    // here — once per screen open, as legacy does — and the list load is chained after them rather than
+    // fired in parallel: `DocumentAllGroupsLUSet` is one of the three, and DocumentGroupList depends on
+    // it. `primeGroupLookups` swallows its own error, so a failure still lets the list attempt to load.
+    //
+    // The spinner is raised HERE, not in `loadGroups`. The prime call has to finish before the list call
+    // can be issued, so `loadGroups` — and with it the spinner it shows — did not start until a whole
+    // round-trip after the screen appeared. The screen therefore rendered unmasked and idle first and
+    // the loader arrived late, reading as a stall rather than as load. `loadGroups` still shows it for
+    // its own later triggers (search, paging, post-delete); `show` on an already-visible spinner is a
+    // no-op, and the single `hide` in `loadGroups` closes both cases.
+    this.showBusy();
+    this.reportingService
+      .primeGroupLookups()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.loadGroups());
+  }
+
+  /** The one place the overlay spinner's options are set, so every caller masks identically. */
+  private showBusy(): void {
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
   }
 
   /** Pill registration + restore, mirroring `scheduled-report-maintenance`. */
@@ -145,11 +186,13 @@ export class ReporTrackGroupDefinitionComponent
       }
     }
 
-    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
-      if (event?.id === this.footerItemIndex) {
-        this.closePill();
-      }
-    });
+    this.openItemsService.pillCloseEvent
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((event: closePillEventData) => {
+        if (event?.id === this.footerItemIndex) {
+          this.closePill();
+        }
+      });
   }
 
   private closePill(): void {
@@ -157,22 +200,32 @@ export class ReporTrackGroupDefinitionComponent
     this.router.navigate([this.getReturnRoute()]);
   }
 
-  /** Fetch the current page of groups. */
+  /**
+   * Fetch the current page of groups.
+   *
+   * The brand-coloured overlay spinner is shown for every fetch (initial load, search, paging,
+   * post-delete reload) and hidden on both branches — an early return that skipped `hide()` would
+   * leave the page permanently masked.
+   */
   loadGroups(): void {
     this.isLoading.set(true);
-    this.subSink.sink = this.reportingService
+    this.showBusy();
+    this.reportingService
       .getDocumentGroups(this.searchTerm(), this.currentPage(), this.pageSize())
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (page) => {
           this.groups.set(this.applySort(page.rows));
           this.totalCount.set(page.totalCount);
           this.pageSize.set(page.pageSize || PAGE_SIZE);
           this.isLoading.set(false);
+          this.spinner.hide();
         },
         error: () => {
           this.groups.set([]);
           this.totalCount.set(0);
           this.isLoading.set(false);
+          this.spinner.hide();
           this.toastService.ErrorToast('Unable to load report groups');
         },
       });
@@ -194,16 +247,26 @@ export class ReporTrackGroupDefinitionComponent
     this.searchTerm.set(value ?? '');
   }
 
-  /** Search icon / Enter — always restart at page 1 so the result set is not read at a stale offset. */
+  /**
+   * Search icon / Enter — always restart at page 1 so the result set is not read at a stale offset.
+   *
+   * Reached from the overlaid magnifier button and from `sympl-search-box`'s own `search` output,
+   * which the control emits on Enter (`onKeyDownHandler`) — a separate keydown binding would run
+   * this twice per Enter.
+   */
   onSearch(): void {
     this.currentPage.set(1);
     this.loadGroups();
   }
 
-  onSearchKeyDown(event: KeyboardEvent): void {
-    if (event.key === 'Enter') {
-      this.onSearch();
-    }
+  /**
+   * `x` inside the search box. `sympl-search-box` clears its own value and emits `clear` (plus a
+   * `symplvalue` of `''`), but it does **not** emit `search` — so without this the term went blank
+   * while the grid still showed the filtered page. Reload on the now-empty term.
+   */
+  onSearchCleared(): void {
+    this.searchTerm.set('');
+    this.onSearch();
   }
 
   onPageChange(event: CustomEvent<SymplPaginationEvent>): void {
@@ -236,16 +299,42 @@ export class ReporTrackGroupDefinitionComponent
     this.sheetOpen.set(true);
   }
 
-  /** Row click — load the group with its `Items` rows, then open the Sheet in edit mode. */
+  /**
+   * Row click — open the Sheet at once, then fill in the group's `Items` rows when they arrive.
+   *
+   * Opening only in the `next` handler meant the panel did not move until `DocumentGroupGet` came back,
+   * and that call is not cheap: the server resolves every child row's report name. The click therefore
+   * produced no feedback for a full round-trip. The row already carries the two values the Sheet header
+   * needs (`GroupName`, `FunctionName`), so the panel is shown with those immediately and the fetched
+   * group replaces the seed once it lands.
+   *
+   * `sheetData` is re-set with a NEW object rather than mutated: the Sheet re-seeds on `data()` identity
+   * (`GroupSheetComponent.seededFrom`), so a fresh object is what makes the arriving `Items` apply. It
+   * also means the sequence is seed-then-reseed, which the Sheet handles because both writes come from
+   * the same `applyIncoming` path.
+   */
   onRowClick(row: DocumentGroupRow): void {
-    this.subSink.sink = this.reportingService.getDocumentGroup(row.groupName).subscribe({
-      next: (group: ReporTrackGroupItemList) => {
-        this.sheetMode.set('edit');
-        this.sheetData.set({ mode: 'edit', group: group ?? { GroupName: row.groupName, Items: [] } });
-        this.sheetOpen.set(true);
-      },
-      error: () => this.toastService.ErrorToast(`Unable to open ${row.groupName}`),
+    this.sheetMode.set('edit');
+    this.sheetData.set({
+      mode: 'edit',
+      group: { GroupName: row.groupName, FunctionName: row.functionName, Items: [] },
     });
+    this.sheetOpen.set(true);
+
+    this.reportingService
+      .getDocumentGroup(row.groupName)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (group: ReporTrackGroupItemList) => {
+          // Ignore a response that arrives after the user has closed the panel or clicked another row,
+          // or it would re-open / overwrite with the stale group.
+          if (!this.sheetOpen() || this.sheetData()?.group?.GroupName !== row.groupName) {
+            return;
+          }
+          this.sheetData.set({ mode: 'edit', group: group ?? { GroupName: row.groupName, Items: [] } });
+        },
+        error: () => this.toastService.ErrorToast(`Unable to open ${row.groupName}`),
+      });
   }
 
   onSheetClosed(): void {
@@ -297,8 +386,10 @@ export class ReporTrackGroupDefinitionComponent
       'message-dialog'
     );
     const messageRef = this.modalService.show(MessageComponent, modalOptions);
-    const sub = messageRef.onHidden?.subscribe(() => {
-      sub?.unsubscribe();
+    // `take(1)` retires the modal subscription on its single onHidden emission, so there is no manual
+    // unsubscribe-from-inside-the-callback; takeUntilDestroyed covers the case where the component is
+    // destroyed while the modal is still open.
+    messageRef.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       if (messageRef?.content?.value === 'Delete') {
         this.deleteGroup(row);
       }
@@ -306,23 +397,26 @@ export class ReporTrackGroupDefinitionComponent
   }
 
   private deleteGroup(row: DocumentGroupRow): void {
-    this.subSink.sink = this.reportingService.deleteDocumentGroup(row.groupName).subscribe({
-      next: (deleted) => {
-        if (deleted === false) {
-          this.toastService.ErrorToast(`Unable to delete ${row.groupName}`);
-          return;
-        }
-        // Legacy shows "<name> deleted." (btnDelete_Click:163) — surfaced as the standard toast.
-        this.toastService.genericToast(`${row.groupName} deleted.`, undefined, 'success');
-        // Stepping back a page when the last row of the last page is removed keeps the list
-        // from rendering empty at an offset past the end of the result set.
-        if (this.groups().length === 1 && this.currentPage() > 1) {
-          this.currentPage.update((p) => p - 1);
-        }
-        this.loadGroups();
-      },
-      error: () => this.toastService.ErrorToast(`Unable to delete ${row.groupName}`),
-    });
+    this.reportingService
+      .deleteDocumentGroup(row.groupName)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (deleted) => {
+          if (deleted === false) {
+            this.toastService.ErrorToast(`Unable to delete ${row.groupName}`);
+            return;
+          }
+          // Legacy shows "<name> deleted." (btnDelete_Click:163) — surfaced as the standard toast.
+          this.toastService.genericToast(`${row.groupName} deleted.`, undefined, 'success');
+          // Stepping back a page when the last row of the last page is removed keeps the list
+          // from rendering empty at an offset past the end of the result set.
+          if (this.groups().length === 1 && this.currentPage() > 1) {
+            this.currentPage.update((p) => p - 1);
+          }
+          this.loadGroups();
+        },
+        error: () => this.toastService.ErrorToast(`Unable to delete ${row.groupName}`),
+      });
   }
 
   /**

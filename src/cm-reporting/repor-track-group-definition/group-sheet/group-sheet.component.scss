@@ -46,6 +46,23 @@
       text-overflow: ellipsis;
     }
 
+    // Required-fields legend. `.required` is global (cm-core/styles/controls.scss:12) and hangs its
+    // asterisk 10px into the left gutter, which suits an indented field label but pushes this
+    // paragraph's asterisk outside the Sheet's 1.5rem padding — reset it, exactly as
+    // avoidable-denied.component.scss:59 does for the same pairing.
+    .asterisk-text {
+      @include typography-content('bodysm', --alloy-alias-color-graphic-dark);
+    }
+
+    .required.asterisk-text::before {
+      margin-left: 0 !important;
+    }
+
+    // Standing Function/document advisory — plain body text, no asterisk.
+    .sheet-advisory {
+      @include typography-content('bodysm', --alloy-alias-color-text-default);
+    }
+
     .si-x {
       font-size: 1.25rem;
       color: var(--alloy-alias-color-text-midtone, #6c757d);

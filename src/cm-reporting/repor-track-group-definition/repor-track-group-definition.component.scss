@@ -63,11 +63,45 @@
 
 .list-toolbar {
   gap: 1rem;
+  // The search box now carries a label above the input, so the toolbar's two children have
+  // different heights — align on the bottom edge so the "New definition" button stays level
+  // with the input rather than with the label+input block's centre.
+  align-items: flex-end;
 
   .search-wrapper {
     position: relative;
     max-width: 20rem;
     width: 100%;
+  }
+
+  // Search trigger overlay. Alloy's own action button is a focus-only affordance, and when the
+  // input has a value it becomes the Clear (si-x) button — so the magnifier is our own button and
+  // the two are kept apart: input gets right padding for both, Alloy's slides left of ours.
+  ::ng-deep sympl-search-box {
+    width: 100%;
+
+    input {
+      padding-right: 3.5rem !important;
+    }
+
+    .sympl-search-box--action-button {
+      right: 1.75rem;
+    }
+  }
+
+  button.search-trigger {
+    position: absolute;
+    right: 0.5rem;
+    // Anchored to the input's vertical centre, measured from the bottom of the wrapper, so the
+    // label above does not push it off centre.
+    bottom: 1.0625rem;
+    transform: translateY(50%);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    z-index: 5;
+    pointer-events: auto;
   }
 }
 
@@ -77,6 +111,12 @@
 
 .actions-col {
   text-align: center;
+}
+
+// Figma 0:751 puts the "Actions" caption at the cell's left edge while the kebab itself stays
+// centred, so the header opts out of the column's centring.
+th.actions-col {
+  text-align: left;
 }
 
 // CF-022 — truncation half of the truncate+tooltip pair. `.text-ellipsis` is NOT global
