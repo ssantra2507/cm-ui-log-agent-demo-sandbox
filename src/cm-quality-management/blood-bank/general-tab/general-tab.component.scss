@@ -13,6 +13,19 @@
 
 // Section separators. Per design NO block on this tab is boxed — Components, More Data Entry,
 // Test Results, Review & Disposition and Final Outcome are divided by hairline rules only.
+//
+// Two mechanisms, deliberately: `.line-divider` is a standalone rule ELEMENT between sibling sections
+// (Transfusion Details / Test Results / Review & Disposition), because those wrappers must carry no
+// border property at all — a `border-top` on a wrapper reads as the top edge of a box, and any
+// `border-radius` on it (e.g. from `form-area`) visibly rounds the rule's ends. `.section-divider` is
+// the border-top form, kept only for the two full-width blocks that are not part of that group.
+// Matches Avoidable/Denied's `.line-divider` (avoidable-denied.component.scss:42), which is not
+// visible here — that component is ViewEncapsulation.None, so its rules only leak while it is loaded.
+.line-divider {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  margin-top: 0.625rem;
+}
+
 .section-divider {
   border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
 }
@@ -27,7 +40,8 @@
 //
 // Making the <p> a flex row fixes both: the row sizes to the button instead of to the text, so nothing
 // overflows, and the button occupies its own box. cm-app-grid is ViewEncapsulation.None, hence ::ng-deep.
-::ng-deep .blood-grid > cm-app-grid p {
+// :host-scoped — a bare leading ::ng-deep would apply this to any .blood-grid anywhere in the app.
+:host ::ng-deep .blood-grid > cm-app-grid p {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -41,6 +55,17 @@
     float: none !important;
     padding-bottom: 0 !important;
   }
+}
+
+// Components row-action strip (Component Criteria / Delete / Duplicate / Close) has one more button
+// than cm-app-grid's other consumers (Avoidable/Denied, Certification), so its `.custom-width` — a
+// plain Bootstrap `col-4` because this grid sets `tooltipEnable: true` — is too narrow: "Component
+// Criteria" doesn't fit in 33% width and wraps/overflows, forcing a horizontal scrollbar even though
+// the fields above have room. Widen just this grid's strip instead of touching the shared component.
+:host ::ng-deep #table-containerBloodComponents .custom-width {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: max-content;
 }
 
 // Checkbox columns bottom-align against the adjacent input's box rather than being nudged with a
@@ -96,7 +121,7 @@
 }
 
 .heading-xsmall {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 // NOTE: `.critical-red` and `.hasTexError` are carried in the template but have no definition
