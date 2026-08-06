@@ -175,25 +175,35 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
         this.components?.push(buildComponentRow(this.fb, this.cv, undefined, length));
         this.selectedRowIndex = this.components.length - 1;
         this.rowSelected.emit(this.selectedRowIndex);
+        this.expandAccordion('TransfusionDetails');
         this.detectChanges();
         this.revealNewRow(`#cm_Component${this.selectedRowIndex}`);
         break;
       case 'BloodReactions':
         this.reactions?.push(buildReactionRow(this.fb, this.cv, undefined, length));
         this.selectedReactionIndex = this.reactions.length - 1;
+        this.expandAccordion('TransfusionDetails');
         this.revealNewRow(`#cm_Reaction${this.selectedReactionIndex}`);
         break;
       case 'BloodReviews':
         this.reviews?.push(buildReviewRow(this.fb, this.cv, undefined, length));
         this.selectedReviewIndex = this.reviews.length - 1;
+        this.expandAccordion('ReviewDisposition');
         this.revealNewRow(`#cm_DateOfReview${this.selectedReviewIndex}`);
         break;
       case 'BloodTests':
         this.tests?.push(buildTestRow(this.fb, this.cv, undefined, length));
         this.selectedTestIndex = this.tests.length - 1;
+        this.expandAccordion('TestResults');
         this.revealNewRow(`#cm_DateOfTest${this.selectedTestIndex}`);
         break;
     }
+  }
+
+  /** Expand the target accordion on add, mirroring avoidable-denied.component.ts:1242-1244 —
+   * a newly added row must be visible without a separate manual expand click. */
+  private expandAccordion(key: 'TransfusionDetails' | 'TestResults' | 'ReviewDisposition'): void {
+    if (!this.isAccordionExpanded[key]) this.isAccordionExpanded[key] = true;
   }
 
   /**
@@ -284,6 +294,9 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
       deleteTitle: 'component?',
       SelectionRequired: true,
       isExpandInError: true,
+      // Component is mandatory — without this, adding the first empty row invalidates the whole
+      // array and permanently disables Add (blood-bank.component.ts:292-293's stated intent).
+      disableAddOnInvalid: false,
     };
 
     this.reactionsTableData = [
@@ -307,6 +320,7 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
       deleteTitle: 'reaction?',
       SelectionRequired: true,
       isExpandInError: true,
+      disableAddOnInvalid: false,
     };
 
     this.testsTableData = [
@@ -330,6 +344,7 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
       deleteTitle: 'test?',
       SelectionRequired: true,
       isExpandInError: true,
+      disableAddOnInvalid: false,
     };
 
     this.reviewsTableData = [
@@ -355,6 +370,7 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
       deleteTitle: 'review?',
       SelectionRequired: true,
       isExpandInError: true,
+      disableAddOnInvalid: false,
     };
   }
 }
