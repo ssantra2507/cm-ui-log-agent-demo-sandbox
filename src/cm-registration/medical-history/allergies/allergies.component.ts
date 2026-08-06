@@ -54,16 +54,16 @@ export class MedicalHistoryAllergiesComponent implements OnChanges {
   /** Collapsed-row column list. */
   public tableData: Array<customTable> = [
     {
-      tableHeader: { headerName: 'Allergy', headerCssClass: 'mh-col-40', isMandatory: true },
+      tableHeader: { headerName: 'Allergy', headerCssClass: 'mh-col-33', isMandatory: true },
       formControl: 'Allergy',
       rowCssClass: 'word-break-all',
     },
     {
-      tableHeader: { headerName: 'Date', headerCssClass: 'mh-col-20' },
+      tableHeader: { headerName: 'Date', headerCssClass: 'mh-col-33' },
       formControl: 'DateOfReaction',
     },
     {
-      tableHeader: { headerName: 'Reactions', headerCssClass: 'mh-col-40' },
+      tableHeader: { headerName: 'Reactions', headerCssClass: 'mh-col-33' },
       formControl: 'Reaction',
       rowCssClass: 'word-break-all',
     },

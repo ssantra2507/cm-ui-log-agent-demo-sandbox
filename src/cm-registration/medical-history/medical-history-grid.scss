@@ -35,6 +35,10 @@
   width: 60%;
 }
 
+.mh-col-33 {
+  width: 33.33%;
+}
+
 /* Medical History grids all render a single expanded row (never both a collapsed row and the
    expanded row at once), so PrimeNG's `table-layout: auto` has nothing but the wide, single-colspan
    expansion cell to size against once the collapsed row is `d-none` — the table shrinks to fit that

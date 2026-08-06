@@ -52,16 +52,16 @@ export class MedicalHistoryDiagnosticTestsComponent implements OnChanges {
   /** Collapsed-row column list. */
   public tableData: Array<customTable> = [
     {
-      tableHeader: { headerName: 'Diagnostic Test', headerCssClass: 'mh-col-40', isMandatory: true },
+      tableHeader: { headerName: 'Diagnostic Test', headerCssClass: 'mh-col-33', isMandatory: true },
       formControl: 'DiagnosticTest',
       rowCssClass: 'word-break-all',
     },
     {
-      tableHeader: { headerName: 'Date', headerCssClass: 'mh-col-20' },
+      tableHeader: { headerName: 'Date', headerCssClass: 'mh-col-33' },
       formControl: 'DateOfTest',
     },
     {
-      tableHeader: { headerName: 'Results', headerCssClass: 'mh-col-40' },
+      tableHeader: { headerName: 'Results', headerCssClass: 'mh-col-33' },
       formControl: 'TestResult',
       rowCssClass: 'word-break-all',
     },

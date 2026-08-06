@@ -52,12 +52,12 @@ export class MedicalHistoryImmunizationsComponent implements OnChanges {
   /** Collapsed-row column list. */
   public tableData: Array<customTable> = [
     {
-      tableHeader: { headerName: 'Immunization', headerCssClass: 'mh-col-60', isMandatory: true },
+      tableHeader: { headerName: 'Immunization', headerCssClass: 'mh-col-50', isMandatory: true },
       formControl: 'Immunization',
       rowCssClass: 'word-break-all',
     },
     {
-      tableHeader: { headerName: 'Date', headerCssClass: 'mh-col-40' },
+      tableHeader: { headerName: 'Date', headerCssClass: 'mh-col-50' },
       formControl: 'DateOfImmunization',
     },
   ];
