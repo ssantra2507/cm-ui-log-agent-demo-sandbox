@@ -3,14 +3,17 @@ import {
   Component,
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
   effect,
   inject,
-  OnDestroy,
   output,
   signal,
   input,
+  untracked,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
+import { take } from 'rxjs';
 import {
   AbstractControl,
   FormsModule,
@@ -20,12 +23,13 @@ import {
   Validators,
 } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { SubSink } from 'subsink';
-import { MidasFunctions } from 'projects/cm-midas-api';
+import { DictDisplayFields, MidasFunctions } from 'projects/cm-midas-api';
 import { DictFilter } from 'projects/cm-midas-api/model/dictFilter';
+import { DictSearchIndices } from 'projects/cm-midas-api/model/dictSearchIndices';
 import { ReporTrackGroupItem } from 'projects/cm-midas-api/model/reporTrackGroupItem';
 import { ReporTrackGroupItemList } from 'projects/cm-midas-api/model/reporTrackGroupItemList';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { constantRDE } from 'src/cm-core/classes/constant';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities, updateFormValidity } from 'src/cm-core/classes/utilities';
@@ -54,16 +58,16 @@ export interface GroupSheetData {
  * array — the rows are add/remove only, never individually editable, so the collapsed-row grid
  * contract does not arise here.
  */
+// `standalone` is omitted — default in this Angular version, and the flag is deprecated.
 @Component({
   selector: 'cm-group-sheet',
-  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, FormsModule, ReactiveFormsModule, CmCoreModule, DocumentListComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './group-sheet.component.html',
   styleUrl: './group-sheet.component.scss',
 })
-export class GroupSheetComponent implements OnDestroy {
+export class GroupSheetComponent {
   readonly data = input<GroupSheetData | null>(null);
   readonly closed = output<void>();
   readonly saved = output<void>();
@@ -73,14 +77,124 @@ export class GroupSheetComponent implements OnDestroy {
   private modalService = inject(BsModalService);
   private toastService = inject(ToastNotificationService);
 
-  private subSink = new SubSink();
+  // Every subscribe below fires from an event handler, outside the injection context, so the
+  // `DestroyRef` is captured here and passed to `takeUntilDestroyed` explicitly.
+  private destroyRef = inject(DestroyRef);
   private customValidators = new CMValidators();
 
-  /** Dictionary names, resolved through DictionaryEnum so a typo fails the build. */
-  readonly functionDictionary = DictionaryEnum.DocumentGroupFunctions;
-  readonly focusDictionary = DictionaryEnum.FocusCriteriaDefn;
+  /**
+   * Dictionary names for `cm-dictionary`.
+   *
+   * The control resolves its `dictionary` input as `DictionaryEnum[value]`
+   * (`commondictionary.component.ts`:533, `dictionary.component.ts`:330), so the input must be the enum
+   * **KEY**, not the enum value — which is why every other caller in the repo passes a key literal
+   * (`dictionary="FocusCriteriaDefn"`). Passing `DictionaryEnum.FocusCriteriaDefn` sent
+   * `'FocusCriteriaDefn_27'`, and `DictionaryEnum['FocusCriteriaDefn_27']` is `undefined` — a lookup
+   * with no dictionary number, which returns nothing and reports no error. Typed as
+   * `keyof typeof DictionaryEnum` so a mistyped key still fails the build, which is what indexing the
+   * enum was meant to buy.
+   */
+  readonly functionDictionary: keyof typeof DictionaryEnum = 'DocumentGroupFunctions';
+  readonly focusDictionary: keyof typeof DictionaryEnum = 'FocusCriteriaDefn';
   readonly focusFilter: DictFilter = 'FocusLookup';
+  /** Legacy `dicFocus.DictSearchIndices = Name` (`ReporTrackGroupDefn.designer.vb`:286). */
+  readonly focusSearchIndices: DictSearchIndices = 'Name';
   readonly rtgdFunctionCode = MidasFunctions.RTGD;
+
+  /**
+   * Legacy overrides the designer's `DefaultValue` for the Function lookup at form load
+   * (`ReporTrackGroupDefn.vb`:72 `dicFunction.DictDisplayFields = Name`). A function is a name-only term,
+   * so the service default `DefaultValue` (`dictionary.service.ts`:70) asked Cache for a `Code` column
+   * that carries nothing and headed the name "Description".
+   *
+   * Not applied to Focus: `FocusCriteriaDefn` is not a real Cache dictionary and the lookup modal already
+   * forces `TypeName` for it (`dictlookup.component.ts`:396), which is the same fix by another route.
+   */
+  readonly functionDisplayFields = DictDisplayFields.Name;
+
+  /**
+   * Display-only OID for the loaded Function term.
+   *
+   * Legacy stores a group's function as a NAME only (`ReporTrack_GroupItemList.FunctionName`;
+   * `ServerClasses.vb`:5921) and sets `dicFunction.Text` with `dicFunction.OID` left at 0
+   * (`dicName_Validated`:283) — a WinForms lookup renders text without an OID. `cm-dictionary` cannot:
+   * its value setter rewrites any term with `OID === 0` to the empty term
+   * (`dictionary.component.ts`:129-134), so patching `{ OID: 0, Name: functionName }` cleared the field
+   * and edit mode showed a blank Function. A non-zero sentinel is what makes the loaded name render;
+   * it is never persisted — the save payload reads `functionTerm.Name` and the resolved `functionCode`,
+   * never this OID.
+   */
+  private static readonly FUNCTION_DISPLAY_OID = -1;
+
+  /**
+   * Suppresses `onFunctionChanged` for a Function write this component made itself.
+   *
+   * `cm-dictionary`'s `changed` output is NOT gated by Angular's `emitEvent` — the control emits from its
+   * own value setter (`dictionary.component.ts`:159-167), so `patchValue(..., { emitEvent: false })`
+   * silences `valueChanges` and nothing else. Its one guard against emitting on a first programmatic
+   * write cannot fire either: `if (!this.hasBeenInitialized && !this._value)` tests `_value` *after*
+   * line 143 has already assigned it, so `_value` is never falsy there and any write whose OID differs
+   * emits `changed`.
+   *
+   * The consequence was a Change Function confirm the moment an existing group was opened: loading the
+   * group patches `functionTerm` with the display sentinel above, the control emitted `changed`,
+   * `onFunctionChanged()` saw the group's own rows and asked whether to discard them — a destructive
+   * prompt for something the user never did. Cancel then re-patched the same term and asked again.
+   *
+   * Guarding here rather than fixing the setter's guard: that broken condition is years old and every
+   * other `cm-dictionary` caller in the repo has been written against its current behaviour, so
+   * correcting it is a repo-wide change, not this screen's.
+   */
+  private suppressFunctionChange = false;
+
+  /** Same problem, Focus control — see `suppressFunctionChange`. */
+  private suppressFocusChange = false;
+
+  /**
+   * The Function / Focus values this component considers current, so a `changed` emission that carries
+   * one of them is known not to be a user edit.
+   *
+   * The flags above only cover an emission raised *inside* the `patchValue` call. That is not the only
+   * time `cm-dictionary` emits: the control receives its value through `writeValue` from the
+   * `formControlName` accessor (`dictionary.component.ts`:230-234), and the accessor registers when the
+   * directive initialises — which can be *after* the seeding effect has already written the form model.
+   * The replayed write then runs its value setter with the flag long since cleared, `tChanged` is true
+   * because `_value` was still the empty term, and `changed` fires as though the user had picked the
+   * Function. That is the "Change Function confirm on open" defect, and it is a race, so it appears or
+   * hides with directive-initialisation order rather than consistently.
+   *
+   * Comparing values instead of timing cannot race: whatever route the emission takes, if the term it
+   * carries is the one this component last put there, no user chose it. Names, not OIDs, because a
+   * loaded Function carries the `FUNCTION_DISPLAY_OID` sentinel rather than a real OID.
+   */
+  private knownFunctionName = '';
+  private knownFocusOID = 0;
+
+  /**
+   * Write to the form without `cm-dictionary`'s `changed` handlers treating it as a user edit.
+   *
+   * Both guards apply: the flags cover the synchronous emission, and recording the written values covers
+   * a later replay through `writeValue`. `finally` clears the flags even if a handler throws.
+   */
+  private patchWithoutDictionaryEvents(patch: Record<string, unknown>): void {
+    if ('functionTerm' in patch) {
+      this.knownFunctionName = (patch.functionTerm as DictTermItem)?.Name ?? '';
+    }
+    if ('focusTerm' in patch) {
+      this.knownFocusOID = Number((patch.focusTerm as DictTermItem)?.OID ?? 0);
+    }
+    this.suppressFunctionChange = true;
+    this.suppressFocusChange = true;
+    try {
+      this.theForm.patchValue(patch, { emitEvent: false });
+    } finally {
+      this.suppressFunctionChange = false;
+      this.suppressFocusChange = false;
+    }
+  }
+
+  /** Shared required-fields legend — the one string every screen shows (constant.ts:31). */
+  readonly asterisksMessage = constantRDE.asterisksMessage;
 
   readonly mode = signal<'create' | 'edit'>('create');
   /** Resolved function code for the chosen Function term (legacy `msFuncCode`). */
@@ -143,18 +257,37 @@ export class GroupSheetComponent implements OnDestroy {
    * `UserReportDefnReporTrackQueries`; once a function is resolved it uses `CareManagementDocuments`,
    * whose term set the server rebuilds per function via `CareManagementDocsLUSet`.
    */
-  readonly documentDictionary = computed(() =>
-    this.functionCode() ? DictionaryEnum.CareManagementDocuments : DictionaryEnum.UserReportDefnReporTrackQueries
+  readonly documentDictionary = computed<keyof typeof DictionaryEnum>(() =>
+    this.functionCode() ? 'CareManagementDocuments' : 'UserReportDefnReporTrackQueries'
   );
+
+  /**
+   * The `data()` object already seeded, so a re-run of the seeding effect cannot re-seed it.
+   *
+   * `applyIncoming` both reads and writes signals — it reads `functionCode()` through
+   * `refreshDocumentLookup()` and writes it directly — so it registered `functionCode` as a dependency of
+   * the effect below. Changing the Function then re-entered the effect: `resolveFunctionAndReload()` set
+   * `functionCode`, the effect re-ran with the SAME `data()`, and `applyIncoming` re-patched the old
+   * Function term and re-set `documents` from the old group's `Items`. Continue looked like it did
+   * nothing; in fact the clear happened and was immediately overwritten by a stale re-seed.
+   *
+   * Identity, not a boolean: the parent hands over a fresh object per open, so this stays correct if a
+   * component instance is ever reused across two opens.
+   */
+  private seededFrom: GroupSheetData | null = null;
 
   constructor() {
     // The parent creates this component fresh on each open (@if), but data() is an input, so seed
     // from it reactively rather than in a constructor read that would see the initial null.
     effect(() => {
       const incoming = this.data();
-      if (incoming) {
-        this.applyIncoming(incoming);
+      if (!incoming || incoming === this.seededFrom) {
+        return;
       }
+      this.seededFrom = incoming;
+      // untracked: applyIncoming reads signals as a side effect of seeding, and any signal read inside
+      // an effect becomes a dependency. Only `data()` above should re-trigger this.
+      untracked(() => this.applyIncoming(incoming));
     });
   }
 
@@ -172,19 +305,34 @@ export class GroupSheetComponent implements OnDestroy {
     // The list row and DocumentGroupGet both carry FunctionName; the code comes off the first item
     // (legacy `dicName_Validated`:284 reads itm.FunctionCode, not a second server call).
     const functionName = group?.FunctionName ?? '';
-    this.functionCode.set((items[0]?.FunctionCode as string) ?? '');
+    const functionCode = (items[0]?.FunctionCode as string) ?? '';
+    this.functionCode.set(functionCode);
 
-    this.theForm.patchValue(
-      {
-        groupName: group?.GroupName ?? '',
-        functionTerm: functionName ? { OID: 0, Name: functionName, Code: '' } : null,
-        focusTerm: group?.FocusOID
-          ? { OID: group.FocusOID, Name: group.FocusName ?? '', Code: '' }
-          : null,
-      },
-      { emitEvent: false }
-    );
+    // Focus is carried on the child rows as well as the parent (legacy reads it off Items(0) at
+    // `dicName_Validated`:308), so fall back to the row when the parent members come back empty.
+    const focusName = group?.FocusName || (items[0]?.FocusName as string) || '';
+    const focusOID = Number(group?.FocusOID || items[0]?.FocusOID || 0);
+
+    // Not a bare patchValue: this write is what makes the loaded Function and Focus render, and
+    // `cm-dictionary` emits `changed` from its own value setter regardless of `emitEvent`, so a bare
+    // patch here fired onFunctionChanged / onFocusChanged and popped the Change Function confirm as soon
+    // as an existing group was opened.
+    this.patchWithoutDictionaryEvents({
+      groupName: group?.GroupName ?? '',
+      functionTerm: functionName
+        ? { OID: GroupSheetComponent.FUNCTION_DISPLAY_OID, Name: functionName, Code: '' }
+        : null,
+      focusTerm: focusOID ? { OID: focusOID, Name: focusName, Code: '' } : null,
+    });
     this.syncSelectedNames();
+
+    // Legacy rebuilds the document term set when an existing group is opened, not only when the
+    // Function is changed (`dicName_Validated`:300 `CareManagementDocsLUSet(SessionID, sC, itm.FocusName,
+    // itm.FocusOID)`). Without it the Documents lookup in edit mode searches whatever term set the
+    // session last built — empty on a fresh session — so the field returned nothing (CF-015).
+    if (functionCode) {
+      this.refreshDocumentLookup();
+    }
 
     this.applyMode(incoming.mode);
   }
@@ -232,17 +380,20 @@ export class GroupSheetComponent implements OnDestroy {
     if (!name) {
       return;
     }
-    this.subSink.sink = this.reportingService.isDuplicateGroupName(name).subscribe((isDuplicate) => {
-      const control = this.theForm.get('groupName');
-      if (isDuplicate) {
-        control?.setErrors({ ...(control.errors ?? {}), duplicate: `${name} group is already defined.` });
-      } else if (control?.hasError('duplicate')) {
-        // Clear only the duplicate key — a concurrent noInvalidCacheCharacters error must survive.
-        const rest = { ...(control.errors ?? {}) };
-        delete rest.duplicate;
-        control.setErrors(Object.keys(rest).length ? rest : null);
-      }
-    });
+    this.reportingService
+      .isDuplicateGroupName(name)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((isDuplicate) => {
+        const control = this.theForm.get('groupName');
+        if (isDuplicate) {
+          control?.setErrors({ ...(control.errors ?? {}), duplicate: `${name} group is already defined.` });
+        } else if (control?.hasError('duplicate')) {
+          // Clear only the duplicate key — a concurrent noInvalidCacheCharacters error must survive.
+          const rest = { ...(control.errors ?? {}) };
+          delete rest.duplicate;
+          control.setErrors(Object.keys(rest).length ? rest : null);
+        }
+      });
   }
 
   /**
@@ -251,6 +402,14 @@ export class GroupSheetComponent implements OnDestroy {
    * is additive and changes nothing about what is stored.
    */
   onFunctionChanged(): void {
+    // A write this component made, not a user pick — see `suppressFunctionChange` / `knownFunctionName`.
+    // The name check is the one that survives a replayed `writeValue`; the flag catches the synchronous
+    // case where the form model has not been read back yet.
+    const incomingName = (this.theForm.get('functionTerm')?.value as DictTermItem)?.Name ?? '';
+    if (this.suppressFunctionChange || incomingName === this.knownFunctionName) {
+      return;
+    }
+    this.knownFunctionName = incomingName;
     this.syncSelectedNames();
     if (this.documents().length === 0) {
       this.resolveFunctionAndReload();
@@ -271,8 +430,7 @@ export class GroupSheetComponent implements OnDestroy {
       'message-dialog'
     );
     const messageRef = this.modalService.show(MessageComponent, modalOptions);
-    const sub = messageRef.onHidden?.subscribe(() => {
-      sub?.unsubscribe();
+    messageRef.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       // CF-008 — only the Continue branch mutates anything; Cancel restores the previous term.
       if (messageRef?.content?.value === 'Continue') {
         this.resolveFunctionAndReload();
@@ -285,10 +443,16 @@ export class GroupSheetComponent implements OnDestroy {
   /** Put the Function control back to what the loaded group / current code implies. */
   private restorePreviousFunction(): void {
     const previousName = this.data()?.group?.FunctionName ?? '';
-    this.theForm.get('functionTerm')?.setValue(
-      previousName ? { OID: 0, Name: previousName, Code: '' } : null,
-      { emitEvent: false }
-    );
+    // Suppressed for the same reason as applyIncoming, and here it is not cosmetic: restoring the term
+    // is itself a value change, so an unsuppressed write would emit `changed`, re-enter
+    // onFunctionChanged, and re-open the confirm the user just cancelled.
+    this.patchWithoutDictionaryEvents({
+      // Same display-only sentinel as applyIncoming — an OID of 0 is rewritten to the empty term by the
+      // control's value setter, so Cancel would blank the field instead of restoring it.
+      functionTerm: previousName
+        ? { OID: GroupSheetComponent.FUNCTION_DISPLAY_OID, Name: previousName, Code: '' }
+        : null,
+    });
     this.syncSelectedNames();
   }
 
@@ -301,7 +465,10 @@ export class GroupSheetComponent implements OnDestroy {
   private resolveFunctionAndReload(): void {
     this.documents.set([]);
     this.documentsError.set('');
-    this.theForm.get('focusTerm')?.setValue(null, { emitEvent: false });
+    // Clearing Focus is a consequence of the Function change, not a Focus edit — an unsuppressed write
+    // would re-enter onFocusChanged and rebuild the document term set against the function code we are
+    // still resolving.
+    this.patchWithoutDictionaryEvents({ focusTerm: null });
     this.syncSelectedNames();
 
     const functionName = this.selectedFunctionName();
@@ -310,21 +477,30 @@ export class GroupSheetComponent implements OnDestroy {
       return;
     }
 
-    this.subSink.sink = this.reportingService.getFunctionCode(functionName).subscribe({
-      next: (code) => {
-        this.functionCode.set(code ?? '');
-        if (!ReportingService.FocusFunctionCodes.includes(code ?? '')) {
-          this.refreshDocumentLookup();
-        }
-        // For a Focus-type function legacy waits for the Focus term before calling
-        // CareManagementDocsLUSet, because the term set is scoped by FocusName/FocusOID too.
-      },
-      error: () => this.toastService.ErrorToast('Unable to resolve the selected Function'),
-    });
+    this.reportingService
+      .getFunctionCode(functionName)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (code) => {
+          this.functionCode.set(code ?? '');
+          if (!ReportingService.FocusFunctionCodes.includes(code ?? '')) {
+            this.refreshDocumentLookup();
+          }
+          // For a Focus-type function legacy waits for the Focus term before calling
+          // CareManagementDocsLUSet, because the term set is scoped by FocusName/FocusOID too.
+        },
+        error: () => this.toastService.ErrorToast('Unable to resolve the selected Function'),
+      });
   }
 
   /** Focus changed — the document term set is scoped by focus, so rebuild it. */
   onFocusChanged(): void {
+    // Same two-part guard as onFunctionChanged. Focus carries a real OID, so identity is by OID.
+    const incomingOID = Number((this.theForm.get('focusTerm')?.value as DictTermItem)?.OID ?? 0);
+    if (this.suppressFocusChange || incomingOID === this.knownFocusOID) {
+      return;
+    }
+    this.knownFocusOID = incomingOID;
     this.syncSelectedNames();
     this.documents.set([]);
     this.documentsError.set('');
@@ -333,8 +509,9 @@ export class GroupSheetComponent implements OnDestroy {
 
   private refreshDocumentLookup(): void {
     const focus = this.theForm.get('focusTerm')?.value as DictTermItem;
-    this.subSink.sink = this.reportingService
+    this.reportingService
       .setCareManagementDocsLookup(this.functionCode(), focus?.Name ?? '', Number(focus?.OID ?? 0))
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ error: () => this.toastService.ErrorToast('Unable to load the document list') });
   }
 
@@ -379,8 +556,7 @@ export class GroupSheetComponent implements OnDestroy {
       'message-dialog'
     );
     const messageRef = this.modalService.show(MessageComponent, modalOptions);
-    const sub = messageRef.onHidden?.subscribe(() => {
-      sub?.unsubscribe();
+    messageRef.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       if (messageRef?.content?.value === 'Close') {
         this.closed.emit();
       }
@@ -444,23 +620,22 @@ export class GroupSheetComponent implements OnDestroy {
     };
 
     this.isSaving.set(true);
-    this.subSink.sink = this.reportingService.saveDocumentGroup(payload, this.mode() === 'create').subscribe({
-      next: (ok) => {
-        this.isSaving.set(false);
-        if (ok === false) {
+    this.reportingService
+      .saveDocumentGroup(payload, this.mode() === 'create')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (ok) => {
+          this.isSaving.set(false);
+          if (ok === false) {
+            this.toastService.ErrorToast(`Unable to save ${groupName}`);
+            return;
+          }
+          this.saved.emit();
+        },
+        error: () => {
+          this.isSaving.set(false);
           this.toastService.ErrorToast(`Unable to save ${groupName}`);
-          return;
-        }
-        this.saved.emit();
-      },
-      error: () => {
-        this.isSaving.set(false);
-        this.toastService.ErrorToast(`Unable to save ${groupName}`);
-      },
-    });
-  }
-
-  ngOnDestroy(): void {
-    this.subSink.unsubscribe();
+        },
+      });
   }
 }

@@ -1328,7 +1328,7 @@ export class CareManagementFunctions {
     {
       // CF-023 — without this functionList entry the Favorites rail silently drops the favorite:
       // the rail's dispatcher looks the ClickAction up here, not in the mega menu.
-      DisplayName: 'Report Group Definition',
+      DisplayName: 'Group Definition',
       FunctionCode: MidasFunctions.RTGD,
       ClickAction: 'openDefaultRouteFunction',
     },

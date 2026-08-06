@@ -183,7 +183,8 @@ describe('DocumentListComponent', () => {
       const { host, menu, event } = buildHost();
       component.portalMenu(event);
 
-      component.ngOnDestroy();
+      // Cleanup now runs off DestroyRef.onDestroy rather than an ngOnDestroy hook.
+      fixture.destroy();
 
       expect(menu.parentElement).toBe(host);
       host.remove();

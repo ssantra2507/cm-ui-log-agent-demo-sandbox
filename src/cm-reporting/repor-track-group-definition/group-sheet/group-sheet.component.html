@@ -8,6 +8,19 @@
       <h3 class="sidebar-title">{{ sheetTitle() }}</h3>
       <i class="si si-x cursor-pointer" aria-label="Close" (click)="onCancel()"></i>
     </div>
+
+    <!-- Figma 1554:35196 / 1554:35729 — two standing lines under the Sheet title.
+         Line 1 is the repo-wide required-fields legend, read from constantRDE.asterisksMessage
+         (constant.ts:31) with the same `.required.asterisk-text` pair every other screen uses
+         (certifications-tab.component.html:11). Shown in BOTH modes: edit mode drops `required` from
+         Name but the document collection stays mandatory and carries an asterisk, so the legend is
+         accurate either way.
+         Line 2 is a standing advisory, NOT the Change Function confirm modal — the modal fires on
+         the change, this text warns before it. Wording is Figma's; the note at 550:6466 states the
+         same behaviour. Shown in both modes since Function stays editable when editing. -->
+    <p class="required asterisk-text mb-1">{{ asterisksMessage }}</p>
+    <p class="sheet-advisory mb-0">Modifying the selected Function will clear the document list</p>
+
     <sympl-separator type="horizontal"></sympl-separator>
   </div>
 
@@ -46,6 +59,7 @@
           fieldLabelText="Function"
           container="body"
           [functionCode]="rtgdFunctionCode"
+          [dictDisplayFields]="functionDisplayFields"
           (changed)="onFunctionChanged()"
         ></cm-dictionary>
       </div>
@@ -58,6 +72,7 @@
             formControlName="focusTerm"
             [dictionary]="focusDictionary"
             [filter]="focusFilter"
+            [searchIndices]="focusSearchIndices"
             [filterParameter]="focusFilterParameter()"
             lookuptitle="Focus"
             fieldLabelText="Focus"

@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import { DictFilter, DictLookupParameters, DictLookupResults, DictSearchIndices, DictTerm, MidasFunctions, SortColumnDirection } from 'projects/cm-midas-api';
+import { DictDisplayFields, DictFilter, DictLookupParameters, DictLookupResults, DictSearchIndices, DictTerm, MidasFunctions, SortColumnDirection } from 'projects/cm-midas-api';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { DictionaryService } from 'src/cm-services/public-api';
@@ -284,6 +284,29 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   public get showDeactivate(): boolean {
     return this._showDeactivate;
   }
+  /**
+   * dictDisplayFields — the Cache `DisplayFields` set to request for this control's lookup.
+   *
+   * `dictionary.service.ts`:70 defaults every lookup to `DefaultValue`, which makes Cache return the
+   * generic `Code`/`Description` column pair. Legacy sets this per lookup control
+   * (`ReporTrackGroupDefn.vb`:72 `DictDisplayFields.Name`, :241 `DictDisplayFields.ReporTrackNameTracer`),
+   * and the set chosen decides both the columns and their headers, so a control whose legacy counterpart
+   * asked for a named set has to ask for the same one or its lookup grid shows the right data under the
+   * wrong headings. Left null the existing `DefaultValue` behaviour is unchanged for every other caller.
+   */
+  @HostBinding('attr.dictDisplayFields') protected _dictDisplayFields: DictDisplayFields = null;
+
+  /** dictDisplayFields setter */
+  @Input()
+  public set dictDisplayFields(value: DictDisplayFields) {
+    this._dictDisplayFields = value;
+  }
+
+  /** dictDisplayFields getter */
+  public get dictDisplayFields(): DictDisplayFields {
+    return this._dictDisplayFields;
+  }
+
   /** functionCode attribute declaration */
   @HostBinding('attr.functionCode') protected _functionCode: MidasFunctions = null;
 
@@ -492,6 +515,14 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
     const maxToReturn = this.maxToReturn();
     if (maxToReturn != null) {
       addlParams.MaxToReturn = maxToReturn;
+    }
+
+    // Applied here rather than only in getDictionaryParameters so the lookup MODAL gets it as well —
+    // `openDictionarySearch` passes `addPayerAndContext(...)` through as the modal's addlParams, and the
+    // typeahead and the modal must agree on the column set or the two disagree on what a row means.
+    // `removeCode` already writes its own DisplayFields there, so it wins when both are set.
+    if (this.dictDisplayFields && !addlParams.DisplayFields) {
+      addlParams.DisplayFields = this.dictDisplayFields;
     }
 
     return addlParams;

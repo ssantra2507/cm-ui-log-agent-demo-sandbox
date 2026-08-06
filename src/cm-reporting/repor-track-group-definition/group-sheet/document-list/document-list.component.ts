@@ -3,16 +3,16 @@ import {
   Component,
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
   inject,
   input,
-  OnDestroy,
   output,
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, UntypedFormControl } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
-import { MidasFunctions } from 'projects/cm-midas-api';
+import { DictDisplayFields, MidasFunctions } from 'projects/cm-midas-api';
 import { ReporTrackGroupItem } from 'projects/cm-midas-api/model/reporTrackGroupItem';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictTermItem } from 'src/cm-core/controls/commondictionary.component';
@@ -26,16 +26,16 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
  * an editable grid: the collapsed-column contract in `common-grid-pattern.md` has nothing to bind to
  * here, and there is no per-row form group.
  */
+// `standalone` is omitted — default in this Angular version, and the flag is deprecated.
 @Component({
   selector: 'cm-document-list',
-  standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, FormsModule, ReactiveFormsModule, CmCoreModule, TooltipModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './document-list.component.html',
   styleUrl: './document-list.component.scss',
 })
-export class DocumentListComponent implements OnDestroy {
+export class DocumentListComponent {
   /** Section caption — legacy's grid caption ("<FunctionName> Documents" etc.). */
   readonly title = input<string>('ReporTrack Documents/Reports');
   /** Which dictionary the lookup reads; the parent switches it on the resolved function code. */
@@ -55,12 +55,32 @@ export class DocumentListComponent implements OnDestroy {
 
   readonly rtgdFunctionCode = MidasFunctions.RTGD;
 
+  /**
+   * Legacy sets this lookup's display set to `ReporTrackNameTracer` on every path that touches the grid's
+   * dictionary column — new group (`ReporTrackGroupDefn.vb`:241), existing group with and without a
+   * function code (:288, :302) and each function change (:409-460) — for both
+   * `UserReportDefnReporTrackQueries` and `CareManagementDocuments`, so it is a constant here rather than
+   * a computed that tracks `dictionary()`.
+   *
+   * That set returns the report Name plus its Tracer. Without it the lookup fell back to the service
+   * default `DefaultValue` (`dictionary.service.ts`:70), whose generic `Code`/`Description` pair labelled
+   * the tracer as "Code" and the report name as "Description" — the data was right, the headers named the
+   * wrong fields, and "Search By" then offered a `Code` column this dictionary has no such thing as.
+   */
+  readonly documentDisplayFields = DictDisplayFields.ReporTrackNameTracer;
+
   readonly rowMenuItems = signal([{ text: 'Remove', icon: 'si-trash', key: 'remove' }]);
 
   readonly hasRows = computed(() => (this.rows() ?? []).length > 0);
 
   /** Live reference to a menu moved to `document.body` while open (see `portalMenu`). */
   private activePortal: { host: HTMLElement; menu: HTMLElement } | null = null;
+
+  constructor() {
+    // Return a portalled menu to its host before the view goes away, or the node leaks onto
+    // document.body. Registered on DestroyRef rather than an ngOnDestroy hook.
+    inject(DestroyRef).onDestroy(() => this.returnPortalledMenu());
+  }
 
   /**
    * A term was picked. Legacy's `DeleteEmptyRows()` + the grid's own OID column mean an empty pick is
@@ -130,7 +150,7 @@ export class DocumentListComponent implements OnDestroy {
     this.activePortal = null;
   }
 
-  ngOnDestroy(): void {
+  private returnPortalledMenu(): void {
     if (this.activePortal) {
       this.activePortal.host.appendChild(this.activePortal.menu);
       this.activePortal = null;
