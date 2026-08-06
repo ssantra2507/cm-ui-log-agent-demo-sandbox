@@ -1334,6 +1334,10 @@ export class ScheduleReportComponent {
   }
 
   public onBack(): void {
+    if (this.isMaintenanceEdit()) {
+      this.closeSidebar();
+      return;
+    }
     if (this.isUserReport()) {
       // Settings -> back to criteria (date settings now render inline on the settings screen).
       if (this.hasSelectionCriteria()) this.currentView.set('criteria');
