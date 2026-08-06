@@ -333,6 +333,19 @@ export class ScheduleReportComponent {
         }))
       );
       this.recipientsHaveBeenSet.set(true);
+
+      // Resolve hasEmail for each recipient from the API (same as onRecipientSelected)
+      recipientList.forEach((r) => {
+        const oid = r.Recipient?.OID;
+        if (!oid) return;
+        this.scheduleReportingService.userDefnCheckMailID(oid)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe((hasEmail: boolean) => {
+            this.recipients.update((current) =>
+              current.map((rec) => rec.id === oid ? { ...rec, hasEmail } : rec)
+            );
+          });
+      });
     }
 
     this.isRestoringState = false;
