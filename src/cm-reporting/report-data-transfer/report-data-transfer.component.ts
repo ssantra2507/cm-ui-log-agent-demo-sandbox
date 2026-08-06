@@ -381,7 +381,10 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
       return;
     }
 
-    // Convert blob to text and parse for Utilities.exportToExcelFile
+    // Convert blob to text and parse for Utilities.exportToExcelFile.
+    // The server sends the CPT copyright footer (® = single byte 0xAE) in windows-1252/Latin-1,
+    // not UTF-8 — decoding as UTF-8 turns that lone byte into the replacement character, which
+    // Excel then shows as "?". Read as windows-1252 so ® round-trips correctly.
     const reader = new FileReader();
     reader.onload = (e) => {
       try {
@@ -443,7 +446,7 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
         this.toastService.genericToast('Success', 'Excel file downloaded successfully', 'success');
       }
     };
-    reader.readAsText(blob);
+    reader.readAsText(blob, 'windows-1252');
   }
 
   /**
