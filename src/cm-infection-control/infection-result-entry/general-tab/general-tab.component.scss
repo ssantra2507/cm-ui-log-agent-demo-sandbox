@@ -5,12 +5,12 @@
 }
 
 .basic-info-helper {
-  @include typography-content('bodysm', --alloy-alias-color-text-midtone);
+  @include typography-content('bodysm', --alloy-alias-color-text-strong);
   padding-bottom: 0.75rem;
 }
 
-.required-legend {
-  @include typography-content('bodysm', --alloy-alias-color-status-critical-strong);
+.required-asterisk {
+  color: var(--alloy-alias-color-status-critical-strong);
 }
 
 .microbiology-section {
