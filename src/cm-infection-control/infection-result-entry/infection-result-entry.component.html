@@ -91,7 +91,7 @@
                 <tab
                   heading="Organisms / Antibiotics"
                   (selectTab)="onTabSelect($event)"
-                  [customClass]="isTabValid('Organisms / Antibiotics') ? 'midastab' : 'midastab-invalid'">
+                  [customClass]="isTabValid('Organisms') ? 'midastab' : 'midastab-invalid'">
                   <div class="container-fluid over-flow-x-auto"
                     [ngClass]="{
                       'form-section-nonmodal': !patientService.expanded,

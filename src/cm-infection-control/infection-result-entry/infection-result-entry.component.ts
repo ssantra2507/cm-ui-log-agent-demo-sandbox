@@ -205,11 +205,38 @@ export class InfectionResultEntryComponent
 
   /** Required abstract implementation: get data for session storage */
   protected getDataToStore(): MicrobiologyStorageEntity | string {
+    if (this.selectedResult()) {
+      this.buildData();
+    }
     return {
       theData: this.selectedResult(),
       extScreenData: this.extScreenDataSig(),
       patient: this.patient,
     } as MicrobiologyStorageEntity;
+  }
+
+  /** Merges the current (possibly unsaved) form values into selectedResult() so navigating away and back retains in-progress edits. */
+  private buildData(): void {
+    const general = this.microResultForm.get('GeneralTab').getRawValue();
+    const comments = this.microResultForm.get('CommentsTab').value;
+
+    this.selectedResult.set({
+      ...this.selectedResult(),
+      ResultID: general.ResultID,
+      CollectDate: general.CollectDate,
+      CollectTime: general.CollectTime,
+      CollectLocation: general.CollectLocation,
+      CollectRoom: general.CollectRoom,
+      CultureSite: general.CultureSite,
+      CultureSource: general.CultureSource,
+      DiagnosticTest: general.DiagnosticTest,
+      OrderingProvider: general.OrderingProvider,
+      OrderNumber: general.OrderNumber,
+      ReceivedDate: general.ReceivedDate,
+      ReceivedTime: general.ReceivedTime,
+      ResultReviewStatus: general.ResultReviewStatus,
+      Comments: comments.Comments,
+    });
   }
 
   /** Restore component state from pill session storage */
@@ -235,7 +262,11 @@ export class InfectionResultEntryComponent
       this.canViewAttached.set(this.canCreateInfection() && !!result.AttachImportFlag);
       this.populateForm();
       this.showDetailView.set(true);
+      this.registerForSidebarComments();
+      this.initDocumentCount();
     }
+    this.isLoading = false;
+    this.spinner.hide();
   }
 
   /** Override: load data after patient lookup — shows episode selection popup */
@@ -254,11 +285,11 @@ export class InfectionResultEntryComponent
   getTabReferences(): { ByField: {}; ByTab?: {} } {
     return {
       ByField: {
-        ResultID: 'General',
-        CollectDate: 'General',
-        CollectTime: 'General',
-        ReceivedDate: 'General',
-        ReceivedTime: 'General',
+        ResultID: MicrobiologyTabs.General,
+        CollectDate: MicrobiologyTabs.General,
+        CollectTime: MicrobiologyTabs.General,
+        ReceivedDate: MicrobiologyTabs.General,
+        ReceivedTime: MicrobiologyTabs.General,
       },
     };
   }
@@ -611,8 +642,12 @@ export class InfectionResultEntryComponent
   }
 
   saveResult(): void {
+    // Clear invalid tabs and fields prior to save attempt, then re-run group validators.
+    this.invalidTabAndFields.clear();
+    this.updateFormValidity(this.microResultForm);
+
     if (this.microResultForm.invalid) {
-      this.submittedInvalid = true;
+      this.processInvalidSave(MicrobiologyTabs);
       this.documentGenerateSelected = null; // Reset on validation failure
       return;
     }
@@ -624,6 +659,7 @@ export class InfectionResultEntryComponent
       return;
     }
 
+    this.submittedInvalid = false;
     this.isLoading = true;
     const formData = this.buildSavePayload();
 
@@ -714,8 +750,12 @@ export class InfectionResultEntryComponent
     // Don't trigger document generation when using save and close
     this.documentGenerateSelected = null;
 
+    // Clear invalid tabs and fields prior to save attempt, then re-run group validators.
+    this.invalidTabAndFields.clear();
+    this.updateFormValidity(this.microResultForm);
+
     if (this.microResultForm.invalid) {
-      this.submittedInvalid = true;
+      this.processInvalidSave(MicrobiologyTabs);
       return;
     }
 
@@ -725,6 +765,7 @@ export class InfectionResultEntryComponent
       return;
     }
 
+    this.submittedInvalid = false;
     this.isLoading = true;
     const formData = this.buildSavePayload();
 
@@ -778,6 +819,8 @@ export class InfectionResultEntryComponent
       Comments: comments.Comments,
       Files: files,
     };
+    this.buildData();
+    const data: MicrobiologyResults = this.selectedResult();
 
     // Collect user fields data from the child component
     let extScreen: UserFormForm = null;
