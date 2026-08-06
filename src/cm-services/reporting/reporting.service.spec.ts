@@ -20,6 +20,7 @@ describe('ReportingService (17.15 Report Group definition)', () => {
       'documentGroupIsDuplicate',
       'reporTrackFunctionCodeGet',
       'getCareManagementDocsLUSet',
+      'reporTrackGroupLookupsPrime',
     ]);
     core = jasmine.createSpyObj('CoreService', ['dictionaryLookup']);
 
@@ -91,6 +92,24 @@ describe('ReportingService (17.15 Report Group definition)', () => {
     it('should return empty for empty input', () => {
       expect(ReportingService.rewriteDocumentSearchTerm('')).toBe('');
       expect(ReportingService.rewriteDocumentSearchTerm(null as unknown as string)).toBe('');
+    });
+  });
+
+  describe('primeGroupLookups', () => {
+    it('should return the boolean the server sends', (done) => {
+      documentViewer.reporTrackGroupLookupsPrime.and.returnValue(of(true) as never);
+      service.primeGroupLookups().subscribe((ok) => {
+        expect(ok).toBeTrue();
+        done();
+      });
+    });
+
+    it('should swallow an error and resolve false, so a failed prime still lets the list load', (done) => {
+      documentViewer.reporTrackGroupLookupsPrime.and.returnValue(throwError(() => new Error('boom')) as never);
+      service.primeGroupLookups().subscribe((ok) => {
+        expect(ok).toBeFalse();
+        done();
+      });
     });
   });
 
@@ -275,6 +294,37 @@ describe('ReportingService (17.15 Report Group definition)', () => {
       core.dictionaryLookup.and.returnValue(of({}) as never);
       service.searchCareManagementDocuments('x').subscribe((rows) => {
         expect(rows).toEqual([]);
+        done();
+      });
+    });
+
+    it('should return an empty list when Results itself is missing', (done) => {
+      core.dictionaryLookup.and.returnValue(of(null) as never);
+      service.searchCareManagementDocuments('x').subscribe((rows) => {
+        expect(rows).toEqual([]);
+        done();
+      });
+    });
+
+    it('should drop a row with neither Name/Description nor a resolved OID', (done) => {
+      core.dictionaryLookup.and.returnValue(
+        of({ Results: { Tables: [{ Rows: [{}] }] } }) as never
+      );
+      service.searchCareManagementDocuments('x').subscribe((rows) => {
+        expect(rows).toEqual([]);
+        done();
+      });
+    });
+
+    it('should use the default maxToReturn of 50 when not specified', (done) => {
+      core.dictionaryLookup.and.returnValue(of({}) as never);
+      service.searchCareManagementDocuments('x').subscribe(() => {
+        const request = core.dictionaryLookup.calls.mostRecent().args[0] as {
+          MaxToReturn: number;
+          PageSize: number;
+        };
+        expect(request.MaxToReturn).toBe(50);
+        expect(request.PageSize).toBe(50);
         done();
       });
     });

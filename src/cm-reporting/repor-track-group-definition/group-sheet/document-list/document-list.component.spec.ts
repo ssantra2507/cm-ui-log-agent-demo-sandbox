@@ -155,6 +155,13 @@ describe('DocumentListComponent', () => {
       component.onRowMenu({ detail: 'somethingElse' }, rows[1]);
       expect(emitted).not.toHaveBeenCalled();
     });
+
+    it('should ignore an event with no detail', () => {
+      setRows(rows);
+      const emitted = spyOn(component.rowsChanged, 'emit');
+      component.onRowMenu({}, rows[1]);
+      expect(emitted).not.toHaveBeenCalled();
+    });
   });
 
   describe('menu portalling', () => {
@@ -194,6 +201,44 @@ describe('DocumentListComponent', () => {
       const { host, menu, event } = buildHost();
       component.unportalMenu(event);
       expect(menu.parentElement).toBe(host);
+      host.remove();
+    });
+
+    it('should return a previously portalled menu to its own host before adopting a new one', () => {
+      const first = buildHost();
+      const second = buildHost();
+
+      component.portalMenu(first.event);
+      expect(first.menu.parentElement).toBe(document.body);
+
+      // Opening a second row's menu without closing the first must not orphan the first menu on body.
+      component.portalMenu(second.event);
+      expect(first.menu.parentElement).toBe(first.host);
+      expect(second.menu.parentElement).toBe(document.body);
+
+      first.host.remove();
+      second.host.remove();
+    });
+
+    it('should be a no-op when the event target has no sympl-quick-menu ancestor', () => {
+      const stray = document.createElement('div');
+      document.body.appendChild(stray);
+      const event = { target: stray } as unknown as Event;
+
+      expect(() => component.portalMenu(event)).not.toThrow();
+      expect(stray.parentElement).toBe(document.body);
+
+      stray.remove();
+    });
+
+    it('should be a no-op when the quick-menu host has no contextual-menu child', () => {
+      const host = document.createElement('sympl-quick-menu');
+      document.body.appendChild(host);
+      const event = { target: host } as unknown as Event;
+
+      expect(() => component.portalMenu(event)).not.toThrow();
+      expect(host.children.length).toBe(0);
+
       host.remove();
     });
   });

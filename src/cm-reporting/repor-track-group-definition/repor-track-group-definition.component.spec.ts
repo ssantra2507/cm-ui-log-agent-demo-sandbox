@@ -8,6 +8,7 @@ import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { ReportingService } from 'src/cm-services/reporting/reporting.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { PatientService } from 'src/cm-services/core/patient.service';
 import { ReporTrackGroupDefinitionComponent } from './repor-track-group-definition.component';
 import { GroupSheetComponent } from './group-sheet/group-sheet.component';
 
@@ -26,6 +27,7 @@ describe('ReporTrackGroupDefinitionComponent', () => {
   let mockHelpService: jasmine.SpyObj<HelpService>;
   let mockReportingService: jasmine.SpyObj<ReportingService>;
   let mockToastService: jasmine.SpyObj<ToastNotificationService>;
+  let mockPatientService: jasmine.SpyObj<PatientService>;
 
   const page = (rows: Array<{ groupName: string; functionName: string }>, totalCount = rows.length) => ({
     rows,
@@ -55,12 +57,15 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       'getDocumentGroups',
       'getDocumentGroup',
       'deleteDocumentGroup',
+      'primeGroupLookups',
     ]);
+    mockReportingService.primeGroupLookups.and.returnValue(of(undefined));
     mockToastService = jasmine.createSpyObj('ToastNotificationService', [
       'successToast',
       'ErrorToast',
       'genericToast',
     ]);
+    mockPatientService = jasmine.createSpyObj('PatientService', ['clearPatient', 'clearNonPatient']);
 
     mockReportingService.getDocumentGroups.and.returnValue(
       of(page([{ groupName: 'Alpha Group', functionName: 'Risk Entry' }]))
@@ -75,6 +80,7 @@ describe('ReporTrackGroupDefinitionComponent', () => {
         { provide: HelpService, useValue: mockHelpService },
         { provide: ReportingService, useValue: mockReportingService },
         { provide: ToastNotificationService, useValue: mockToastService },
+        { provide: PatientService, useValue: mockPatientService },
         { provide: ActivatedRoute, useValue: { snapshot: { params: { FunctionCode: 'RTGD' } } } },
       ],
     })
@@ -340,10 +346,12 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       expect(component.sheetOpen()).toBeTrue();
     });
 
-    it('should toast and stay closed when the group cannot be opened', () => {
+    it('should toast but leave the optimistically-opened sheet open when the fetch fails', () => {
+      // onRowClick opens the sheet with a seed group before the fetch resolves (see its own doc
+      // comment) so the click gets instant feedback — the error handler only toasts, it does not close.
       mockReportingService.getDocumentGroup.and.returnValue(throwError(() => new Error('boom')));
       component.onRowClick({ groupName: 'Alpha Group', functionName: '' });
-      expect(component.sheetOpen()).toBeFalse();
+      expect(component.sheetOpen()).toBeTrue();
       expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Unable to open Alpha Group');
     });
 
