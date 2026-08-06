@@ -2,7 +2,7 @@
 <div>
   <div class="col">
     <div class="row">
-      <div class="col d-inline-flex">
+      <div class="col d-inline-flex form-icon-wrapper">
         @if ((to.disabled || this.fieldData.isInquiry) && !to.multiple) {
         <div>
           <cm-text
@@ -35,8 +35,12 @@
         >
         </ng-select>
         }
+        <div class="field-icons-overlay">
+        @if (!to.hideIcons) {
         <div class="pl-4">
           <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
+        </div>
+        }
         </div>
       </div>
     </div>

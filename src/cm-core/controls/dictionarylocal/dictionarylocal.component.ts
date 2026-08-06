@@ -17,6 +17,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import escapeStringRegexp from 'escape-string-regexp';
 import $ from 'jquery';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { take } from 'rxjs/operators';
 import { getStyledText, Utilities } from 'src/cm-core/classes/utilities';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictTerm, UIUXPatRegIDTypes } from 'projects/cm-midas-api';
@@ -571,10 +572,10 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
     );
     this.bsModalRef = this.modalService.show(DictLookupComponent, modalOptions);
 
-    const finishedSubscriber = this.modalService.onHide.subscribe(() => {
-      finishedSubscriber.unsubscribe();
-      if (this.bsModalRef.content.selectedData.length === 1) {
-        this.value = this.bsModalRef.content.selectedData[0];
+    const openedModalRef = this.bsModalRef;
+    openedModalRef.onHide.pipe(take(1)).subscribe(() => {
+      if (openedModalRef.content?.selectedData?.length === 1) {
+        this.value = openedModalRef.content.selectedData[0];
       } else {
         this.value = this.value;
       }

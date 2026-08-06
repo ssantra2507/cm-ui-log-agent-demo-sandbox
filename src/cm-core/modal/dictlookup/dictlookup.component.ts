@@ -551,6 +551,21 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     this.lookupGrid.selection = null;
   }
 
+  public pageTotalBatchNUllorOne(): boolean {
+    return this.paging.TotalBatches == null || this.paging.TotalBatches <= 1;
+  }
+
+  get batchNumber(): number {
+    return this.pageTotalBatchNUllorOne() ? 1 : this.paging.BatchNumber;
+  }
+
+  set batchNumber(value: number) {
+    if (!this.pageTotalBatchNUllorOne()) {
+      this.paging.BatchNumber = value;
+    }
+  }
+
+
   /** rowsSelected - returns count of rows selected by lookupGrid.selectionKeys object.
    * @returns number of rows selected on current page
    */
@@ -573,8 +588,9 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
       this.selectedRows = selected;
     }
 
-    this.selectedData = this.selectedRows.map((row: DictTerm & { OriginalName?: string }): DictTerm =>
-      row.OriginalName ? { ...row, Name: row.OriginalName } : row
+    this.selectedData = this.selectedRows.map(
+      (row: DictTerm & { OriginalName?: string }): DictTerm =>
+        row.OriginalName ? { ...row, Name: row.OriginalName } : row
     );
 
     this.close();

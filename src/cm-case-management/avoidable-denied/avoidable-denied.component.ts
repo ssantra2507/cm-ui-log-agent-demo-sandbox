@@ -776,7 +776,9 @@ export class AvoidableDeniedComponent
           // below settimeout block temporary fix for concurrent review entry scroll issue
           setTimeout(() => {
             const scrollContainer = document.getElementsByClassName('scrollbar')[0];
-            scrollContainer.setAttribute('style', 'overflow-y:auto;');
+            if (scrollContainer) {
+              scrollContainer.setAttribute('style', 'overflow-y:auto;');
+            }
           }, 500);
         },
       });
@@ -876,7 +878,7 @@ export class AvoidableDeniedComponent
   checkTotalCausesDayValidation(): string[] {
     const warningArray: string[] = [];
     this.theData?.AvoidableDeniedDays?.forEach((avoidDeniedData) => {
-      if (avoidDeniedData?.AvoidableDeniedDays.toString() !== avoidDeniedData?.TotalPhysicianDays.toString()) {
+      if (avoidDeniedData?.AvoidableDeniedDays && avoidDeniedData?.TotalPhysicianDays && avoidDeniedData?.AvoidableDeniedDays.toString() !== avoidDeniedData?.TotalPhysicianDays.toString()) {
         warningArray.push(avoidDeniedData?.TypeOfDaysAD?.Name + '-' + avoidDeniedData?.DateOfADDaysBegin);
       }
     });

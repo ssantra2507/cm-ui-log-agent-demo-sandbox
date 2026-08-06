@@ -36,7 +36,8 @@
       @include typography-content('headingxs', --alloy-alias-color-text-strong);
     }
 
-    .si-x, .help-icon {
+    .si-x,
+    .help-icon {
       font-size: 1.25rem;
       color: var(--alloy-alias-color-text-midtone, #6c757d);
       cursor: pointer;
@@ -71,6 +72,9 @@
   .report-name-title {
     @include typography-content('headingxs', --alloy-alias-color-text-strong);
     margin-bottom: 1rem;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
 
   .sidebar-body {
@@ -281,6 +285,6 @@
   }
 
   .recurrence-checkbox-row {
-    margin-left: -1.5rem !important;
+    margin-left: -1.6rem !important;
   }
 }

@@ -18,6 +18,13 @@ export interface ManualEntryData {
   facility?: unknown;
   selectAllFacilitiesCheckBox?: boolean;
 
+  // Facility control visibility (Employee Health/Workers Comp indicators)
+  showFacilityControls?: boolean;
+  showAllFacilitiesCheckbox?: boolean;
+
+  // Facility dictionary disable state (Single facility site)
+  disableFacilityLookup?: boolean;
+
   // Data-entry session
   showDataEntry?: boolean;
   activeDataTab?: 'Totals' | 'Service' | 'Specialty' | 'Provider';
@@ -25,6 +32,15 @@ export interface ManualEntryData {
   serviceEntries?: ManualEntryCategoryState[];
   specialtyEntries?: ManualEntryCategoryState[];
   providerEntries?: ManualEntryCategoryState[];
+  /**
+   * Raw cm-dictionarymultr rows (including any duplicate selections) for each
+   * category. Persisting these — not just the deduped *Entries — lets the multr
+   * rebuild duplicate rows on restore so the noDuplicateValidator re-fires and the
+   * inline "Duplicate entries found" error survives tab/module navigation.
+   */
+  serviceRows?: Record<string, unknown>[];
+  specialtyRows?: Record<string, unknown>[];
+  providerRows?: Record<string, unknown>[];
   selectedServiceIndex?: number;
   selectedSpecialtyIndex?: number;
   selectedProviderIndex?: number;

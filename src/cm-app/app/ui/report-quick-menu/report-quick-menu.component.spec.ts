@@ -1,14 +1,51 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Router } from '@angular/router';
+import { of } from 'rxjs';
 import { ReportQuickMenuComponent, DELIMITER_OPTIONS } from './report-quick-menu.component';
+import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { DashboardService } from 'src/cm-services/app/dashboard.service';
 
 describe('ReportQuickMenuComponent', () => {
   let component: ReportQuickMenuComponent;
   let fixture: ComponentFixture<ReportQuickMenuComponent>;
 
+  const mockScheduledReportService = {
+    getSchedIndicatorProfile: jasmine.createSpy('getSchedIndicatorProfile').and.returnValue(of({})),
+    getSchedIndicatorGraph: jasmine.createSpy('getSchedIndicatorGraph').and.returnValue(of({})),
+  };
+
+  const mockToastService = {
+    genericToast: jasmine.createSpy('genericToast'),
+  };
+
+  const mockRouter = {
+    navigate: jasmine.createSpy('navigate'),
+    getCurrentNavigation: jasmine.createSpy('getCurrentNavigation').and.returnValue(null),
+  };
+
+  const mockOpenItemsService = {
+    getItemByProp: jasmine.createSpy('getItemByProp').and.returnValue(null),
+    registerItem: jasmine.createSpy('registerItem'),
+    removeItem: jasmine.createSpy('removeItem'),
+  };
+
+  const mockDashboardService = {
+    graphPayload$: { next: jasmine.createSpy('next') },
+  };
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ReportQuickMenuComponent],
+      providers: [
+        { provide: ScheduledReportService, useValue: mockScheduledReportService },
+        { provide: ToastNotificationService, useValue: mockToastService },
+        { provide: Router, useValue: mockRouter },
+        { provide: OpenitemsService, useValue: mockOpenItemsService },
+        { provide: DashboardService, useValue: mockDashboardService },
+      ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     }).compileComponents();
 
@@ -238,11 +275,43 @@ describe('ReportQuickMenuComponent', () => {
   // ── Event Emitters ───────────────────────────────────────────────────────
 
   describe('Event emitters', () => {
-    it('should emit menuSelected when onMenuSelected called', () => {
+    it('should emit menuSelected when onMenuSelected called with non-indicator report', () => {
       spyOn(component.menuSelected, 'emit');
-      const event = { detail: 'Open' };
+      component.report = { reportType: 'ReporTrack', oid: '123' };
+      const event = new CustomEvent('selected', { detail: 'Open' });
       component.onMenuSelected(event);
-      expect(component.menuSelected.emit).toHaveBeenCalledWith(event);
+      expect(component.menuSelected.emit).toHaveBeenCalledWith({ detail: 'Open' });
+    });
+
+    it('should emit menuSelected when report is not set', () => {
+      spyOn(component.menuSelected, 'emit');
+      component.report = undefined;
+      const event = new CustomEvent('selected', { detail: 'Open' });
+      component.onMenuSelected(event);
+      expect(component.menuSelected.emit).toHaveBeenCalledWith({ detail: 'Open' });
+    });
+
+    it('should NOT emit menuSelected for Open action on IndProfile report', () => {
+      spyOn(component.menuSelected, 'emit');
+      component.report = { reportType: 'IndProfile', oid: '6708||35941', reportName: 'Test Profile' };
+      const event = new CustomEvent('selected', { detail: 'Open' });
+      component.onMenuSelected(event);
+      expect(component.menuSelected.emit).not.toHaveBeenCalled();
+    });
+
+    it('should NOT emit menuSelected for Open action on IndGraph report', () => {
+      spyOn(component.menuSelected, 'emit');
+      component.report = { reportType: 'IndGraph', oid: '6711||35966', reportName: 'Test Graph' };
+      const event = new CustomEvent('selected', { detail: 'Open' });
+      component.onMenuSelected(event);
+      expect(component.menuSelected.emit).not.toHaveBeenCalled();
+    });
+
+    it('should emit menuSelected with extracted detail from CustomEvent', () => {
+      spyOn(component.menuSelected, 'emit');
+      const event = new CustomEvent('selected', { detail: 'ExportExcel' });
+      component.onMenuSelected(event);
+      expect(component.menuSelected.emit).toHaveBeenCalledWith({ detail: 'ExportExcel' });
     });
 
     it('should emit menuOpened when onMenuOpen called', () => {

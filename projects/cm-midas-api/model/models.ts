@@ -397,6 +397,7 @@ export * from './schedReportParams';
 export * from './schedReportPreviewRequest';
 export * from './schedReportPreviewResponse';
 export * from './schedReportResults';
+export * from './schedReportes';
 export * from './schedReports';
 export * from './schedReportsRequest';
 export * from './secondFormats';
