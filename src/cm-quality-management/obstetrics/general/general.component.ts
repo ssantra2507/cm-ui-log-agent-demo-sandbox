@@ -4,6 +4,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { Obstetrics, ObstetricsChild } from 'projects/cm-midas-api';
+import { constantRDE } from 'src/cm-core/classes/constant';
 
 /**
  * Obstetrics General tab (legacy tpGeneral) — the delivery event, four clinical dictionary collections
@@ -25,6 +26,9 @@ export class GeneralComponent extends MidasTabComponent<Obstetrics> {
   /** bubbled to the parent (which owns the save-before-traverse gate + Neonatal navigation, CF-026). */
   @Output() addNewborn = new EventEmitter<void>();
   @Output() babySelected = new EventEmitter<ObstetricsChild>();
+
+  /** "Asterisks indicate required fields." — sourced from the shared constant (avoidable-denied pattern). */
+  public asterisksMessage = constantRDE?.asterisksMessage;
 
   // Dictionary bindings (CF-015 — verified against OB.resx per-column DictionaryLookup values).
   // cm-dictionary / cm-dictionarymultr resolve the binding via DictionaryEnum[<value>], so the
