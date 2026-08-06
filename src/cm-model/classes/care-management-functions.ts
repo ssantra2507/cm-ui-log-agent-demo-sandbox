@@ -229,14 +229,11 @@ export class CMFunctionsTree {
     DefaultRoute: '/qualitymanagement/drug-therapy/',
     // FileMan file DrugTherapy_18 (ServerClasses.vb). Authoritative lock rides the GET payload
     // (LockID/LockMessage) — there is no client-side setLock — so this value only feeds the pre-nav
-    // lockCheck and rule-access/worklist paths, and fails safe if it does not match (unmatched global
-    // => "Not Locked" => nav proceeds; payload LockID still enforces contention).
-    // MUST be non-empty: navigation.ts:200 aborts with "Available in desktop application only" when
-    // globref === null, which blocks BOTH DTE and DTI. Value follows the file convention
-    // ['<global>', '<global>E'] with the DT abbreviation from the DTE/DTI codes; no MIDDT literal exists
-    // in any cloned repo (the Cache global lives in server-side M routines), so confirm against Cache.
+    // lockCheck and rule-access/worklist paths.
+    // Confirmed against the extended-screen table in this file: "19018 --> DRUG THERAPY EXTENDED
+    // (MIDDRUGE) --> 18 (MIDDRUG)" — globals are MIDDRUG / MIDDRUGE, not MIDDT / MIDDTE.
     MidFMNumber: 18,
-    GlobalReference: ['MIDDT', 'MIDDTE'],
+    GlobalReference: ['MIDDRUG', 'MIDDRUGE'],
     GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
       return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
     },
