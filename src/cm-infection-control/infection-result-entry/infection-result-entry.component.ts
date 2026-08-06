@@ -460,8 +460,8 @@ export class InfectionResultEntryComponent
       const fullData = resultsList.Results.find((r) => r.OID === oid);
       if (fullData) {
         result = {
-          ...result,
           ...fullData,
+          // Override with ExtScreen-specific fields
           LockID: response?.Data?.LockID,
           LockMessage: response?.Data?.LockMessage,
           ExtScreenID: response?.Data?.ExtScreenID,

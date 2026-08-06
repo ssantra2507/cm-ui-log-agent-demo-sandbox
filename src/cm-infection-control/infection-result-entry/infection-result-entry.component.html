@@ -22,7 +22,16 @@
                   (click)="createInfectionEpisode()">
                 </sympl-tertiary-button>
               }
-              @if (showDetailView() && !isInquiryMode) {
+              @if (showDetailView()) {
+                <sympl-tertiary-button
+                  icon="si-link"
+                  text="View Attached & Imported"
+                  class="mirror-sympl-tools-menu"
+                  [disabled]="!canViewAttached()"
+                  (click)="viewAttachedEpisodes()">
+                </sympl-tertiary-button>
+              }
+              @if (showDetailView()) {
                 <cm-app-generate-documents
                   [Inquiry]="isInquiryMode"
                   (isFormValid)="validateForm($event)"
@@ -134,22 +143,27 @@
                   </tab>
                 }
 
-
-                <tab
-                  heading="User Fields"
-                  (selectTab)="onTabSelect($event)"
-                  [customClass]="'midastab'">
-                  <div class="container-fluid over-flow-x-auto">
-                    @if (loadedUserFields()) {
-                      <cm-tab-user-fields
-                        [formRawData]="extScreenDataSig()"
-                        [isInquiry]="isInquiryMode"
-                        [deferRenderUntilSelected]="true"
-                        [tabIsSelected]="activeTabHeading === 'User Fields'">
-                      </cm-tab-user-fields>
-                    }
-                  </div>
-                </tab>
+                @if (moduleInitialized()) {
+                  <tab
+                    heading="User Fields"
+                    (selectTab)="onTabSelect($event)"
+                    [customClass]="'midastab'">
+                    <div class="container-fluid over-flow-x-auto"
+                      [ngClass]="{
+                        'form-section-nonmodal': !patientService.expanded,
+                        'form-section-nonmodal-expanded': patientService.expanded
+                      }">
+                      @if (loadedUserFields()) {
+                        <cm-tab-user-fields
+                          [formRawData]="extScreenDataSig()"
+                          [isInquiry]="isInquiryMode"
+                          [deferRenderUntilSelected]="true"
+                          [tabIsSelected]="activeTabHeading === 'User Fields'">
+                        </cm-tab-user-fields>
+                      }
+                    </div>
+                  </tab>
+                }
               </tabset>
             }
           </div>

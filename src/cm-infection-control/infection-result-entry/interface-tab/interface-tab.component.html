@@ -1,7 +1,10 @@
 <div class="tab-content-area">
   <h6 class="section-heading">Interface Transaction</h6>
-  <cm-comment
+  <textarea
+    class="form-control bg-white"
     [value]="theModel()?.InterfaceTransaction || ''"
-    [readonly]="true">
-  </cm-comment>
+    readonly
+    rows="15"
+    style="font-family: monospace; white-space: pre; overflow: auto;">
+  </textarea>
 </div>
