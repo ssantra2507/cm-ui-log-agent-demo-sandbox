@@ -1,13 +1,19 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 @if (moduleInitialized()) {
 <div class="position-relative">
-  <div class="d-flex flex-column fill-available">
+  <div class="d-flex flex-column fill-available pt-4 pb-2 scrollbar form-section-nonmodal">
     <div class="flex-grow-1 d-flex flex-column">
-      <!-- top button bar -->
-      <div class="container-fluid height-auto">
+      <!-- title + top button bar -->
+      <div class="container-fluid no-padding height-auto ipad-container-padding">
         <div class="row">
-          <div class="col-md-12">
-            <div class="button-section float-end ipad-button-section d-flex flex-wrap ms-5 me-5">
+          <div class="col d-sm-none d-xs-none d-md-flex"></div>
+          <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 main-title-container flex-wrap d-flex">
+            @if (showDetailView()) {
+              <div class="title title-container">
+                <h1 class="page-title mt-0">Microbiology</h1>
+              </div>
+            }
+            <div class="button-section float-end ipad-button-section d-flex flex-wrap">
               @if (showDetailView() && canCreateInfection() && !isInquiryMode) {
                 <sympl-tertiary-button
                   icon="si-plus"
@@ -52,6 +58,7 @@
               }
             </div>
           </div>
+          <div class="col d-sm-none d-xs-none d-md-flex"></div>
         </div>
       </div>
 
@@ -60,12 +67,6 @@
         <div class="row h-100">
           <div class="col d-sm-none d-xs-none d-md-flex"></div>
           <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
-            @if (showDetailView()) {
-              <div class="header-info">
-                <div class="page-title form-header">Microbiology</div>
-              </div>
-            }
-
             <!-- Detail View -->
             @if (showDetailView()) {
               <tabset type="pills" justified="true" #formTabs class="microbiology-tabs">
@@ -73,11 +74,7 @@
                   heading="General"
                   (selectTab)="onTabSelect($event)"
                   [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'">
-                  <div class="container-fluid over-flow-x-auto"
-                    [ngClass]="{
-                      'form-section-nonmodal': !patientService.expanded,
-                      'form-section-nonmodal-expanded': patientService.expanded
-                    }">
+                  <div class="container-fluid over-flow-x-auto">
                     <cm-micro-general-tab
                       [theForm]="microResultForm.get('GeneralTab')"
                       [theModel]="selectedResult()"
@@ -92,11 +89,7 @@
                   heading="Organisms / Antibiotics"
                   (selectTab)="onTabSelect($event)"
                   [customClass]="isTabValid('Organisms / Antibiotics') ? 'midastab' : 'midastab-invalid'">
-                  <div class="container-fluid over-flow-x-auto"
-                    [ngClass]="{
-                      'form-section-nonmodal': !patientService.expanded,
-                      'form-section-nonmodal-expanded': patientService.expanded
-                    }">
+                  <div class="container-fluid over-flow-x-auto">
                     @defer (when hasSelectedOrganismsTab()) {
                       <cm-micro-organisms-tab
                         [theForm]="microResultForm.get('OrganismsTab')"
@@ -116,11 +109,7 @@
                     heading="Interface Transaction"
                     (selectTab)="onTabSelect($event)"
                     [customClass]="'midastab'">
-                    <div class="container-fluid over-flow-x-auto"
-                      [ngClass]="{
-                        'form-section-nonmodal': !patientService.expanded,
-                        'form-section-nonmodal-expanded': patientService.expanded
-                      }">
+                    <div class="container-fluid over-flow-x-auto">
                       <cm-micro-interface-tab
                         [theModel]="selectedResult()">
                       </cm-micro-interface-tab>
@@ -133,11 +122,7 @@
                     heading="Responses"
                     (selectTab)="onTabSelect($event)"
                     [customClass]="'midastab'">
-                    <div class="container-fluid over-flow-x-auto"
-                      [ngClass]="{
-                        'form-section-nonmodal': !patientService.expanded,
-                        'form-section-nonmodal-expanded': patientService.expanded
-                      }">
+                    <div class="container-fluid over-flow-x-auto">
                       <cm-micro-responses-tab
                         [theModel]="selectedResult()">
                       </cm-micro-responses-tab>
@@ -150,11 +135,7 @@
                   heading="User Fields"
                   (selectTab)="onTabSelect($event)"
                   [customClass]="'midastab'">
-                  <div class="container-fluid over-flow-x-auto"
-                    [ngClass]="{
-                      'form-section-nonmodal': !patientService.expanded,
-                      'form-section-nonmodal-expanded': patientService.expanded
-                    }">
+                  <div class="container-fluid over-flow-x-auto">
                     @if (loadedUserFields()) {
                       <cm-tab-user-fields
                         [formRawData]="extScreenDataSig()"

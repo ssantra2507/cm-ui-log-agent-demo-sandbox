@@ -4,13 +4,17 @@
   padding: 1rem;
 }
 
-.header-info {
-  margin-bottom: 1rem;
+.main-title-container {
+  justify-content: space-between;
+  display: flex;
 }
 
-.form-header {
-  font-size: 1.25rem;
-  font-weight: 600;
+.title-container {
+  display: flex;
+}
+
+.title {
+  position: relative;
 }
 
 .footer-actions {
@@ -18,14 +22,18 @@
   margin-top: 1rem;
 }
 
-.form-section-nonmodal {
-  min-height: calc(100vh - 320px);
+.scrollbar {
+  scrollbar-gutter: stable;
+  overflow-x: hidden;
   overflow-y: auto;
+}
+
+.form-section-nonmodal {
+  min-height: calc(100vh - 17.4rem);
 }
 
 .form-section-nonmodal-expanded {
   min-height: calc(100vh - 400px);
-  overflow-y: auto;
 }
 
 // Placeholder shown while the Organisms/Antibiotics tab's @defer block loads.
