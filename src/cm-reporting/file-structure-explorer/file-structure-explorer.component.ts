@@ -125,7 +125,7 @@ export class FileStructureExplorerComponent
   readonly canGoBack = computed(() => this.cursor() > 0);
   /** The previous step's listing title — what Back's label reads, per the redesign (single
    * breadcrumb-style control, not an icon pair). */
-  readonly backLabel = computed(() => (this.canGoBack() ? this.historyTitles()[this.cursor() - 1] : ''));
+  readonly backLabel = computed(() => (this.canGoBack() ? this.historyTitles()[this.cursor() - 1] ?? '' : ''));
   /** D-14 — legacy gating (`:262`) kept even though the design draws Download always enabled. */
   readonly canDownload = computed(() => this.rows().length > 0);
   readonly hasError = computed(() => !this.isLoading() && !!this.errorMessage());
