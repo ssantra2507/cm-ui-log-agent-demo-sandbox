@@ -795,32 +795,15 @@ export class InfectionResultEntryComponent
   }
 
   private buildSavePayload(): MicrobiologyResultsExtendedScreenTuple {
-    const general = this.microResultForm.get('GeneralTab').getRawValue();
-    const comments = this.microResultForm.get('CommentsTab').value;
     const files = (this.microResultForm.get('Files') as UntypedFormArray).value
       .filter((f) => f?.File?.OID > 0)
       .map((f) => ({ File: { OID: f.File.OID, Name: f.File.Name, Code: f.File.Code || '' } }));
 
+    this.buildData();
     const data: MicrobiologyResults = {
       ...this.selectedResult(),
-      ResultID: general.ResultID,
-      CollectDate: general.CollectDate,
-      CollectTime: general.CollectTime,
-      CollectLocation: general.CollectLocation,
-      CollectRoom: general.CollectRoom,
-      CultureSite: general.CultureSite,
-      CultureSource: general.CultureSource,
-      DiagnosticTest: general.DiagnosticTest,
-      OrderingProvider: general.OrderingProvider,
-      OrderNumber: general.OrderNumber,
-      ReceivedDate: general.ReceivedDate,
-      ReceivedTime: general.ReceivedTime,
-      ResultReviewStatus: general.ResultReviewStatus,
-      Comments: comments.Comments,
       Files: files,
     };
-    this.buildData();
-    const data: MicrobiologyResults = this.selectedResult();
 
     // Collect user fields data from the child component
     let extScreen: UserFormForm = null;
