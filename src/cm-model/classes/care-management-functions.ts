@@ -132,6 +132,22 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, episodeOID];
     },
   };
+  public static MedicalHistory: CMModuleFunction = {
+    IDEdit: MidasFunctions.PMHE,
+    IDView: MidasFunctions.PMHI,
+    FeatureLevel: FeatureLevel.Patient,
+    DefaultRoute: '/registration/medical-history',
+    // TODO CF-CONFIRM: real MidFMNumber for Medical History is not present in the legacy source
+    // or the WebAPI - get it from Cache/FileMan before ship. Do not borrow 70 (patient registration).
+    MidFMNumber: null,
+    GlobalReference: ['MMHX'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number) => {
+      return functionCode + '|' + patientOID;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return [baseRoute, functionCode, patientOID, encounterOID];
+    },
+  };
   public static Encounter: CMModuleFunction = {
     IDEdit: MidasFunctions.EE,
     IDView: MidasFunctions.EI,
@@ -934,6 +950,23 @@ export class CareManagementFunctions {
       },
     },
     {
+      DisplayName: 'Medical History Entry',
+      FunctionCode: MidasFunctions.PMHE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Patient',
+      },
+    },
+    {
+      DisplayName: 'Medical History Inquiry',
+      FunctionCode: MidasFunctions.PMHI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Patient',
+        ReadOnly: true,
+      },
+    },
+    {
       DisplayName: 'Encounter Entry',
       FunctionCode: MidasFunctions.EE,
       ClickAction: 'openPatientLookup',
@@ -1496,6 +1529,12 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.REGI,
+          },
+          {
+            FunctionCode: MidasFunctions.PMHE,
+          },
+          {
+            FunctionCode: MidasFunctions.PMHI,
           },
           {
             FunctionCode: MidasFunctions.EE,
@@ -2152,8 +2191,6 @@ PCRIM2: 0
 PCRM: 0
 PCRM1: 0
 PCRM2: 0
-PMHE: 0
-PMHI: 0
 PRAA: 0
 PRAB: 0
 PRAB1: 0

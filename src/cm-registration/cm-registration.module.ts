@@ -12,6 +12,7 @@ import { NgxSpinnerModule } from 'ngx-spinner';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
+import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { RGOtherNamesComponent } from './patient-registration/other-names/other-names.component';
 import { RGInsuranceComponent } from './patient-registration/insurance/insurance.component';
 import { RGContactsComponent } from './patient-registration/contacts/contacts.component';
@@ -24,6 +25,14 @@ import { RegistrationComponent } from './patient-registration/registration.compo
 import { MemberRelationsComponent } from './member-relations/member-relations.component';
 import { MemberRelationsGeneralComponent } from './member-relations/general/general.component';
 import { MemberRelationsReferralsGridComponent } from './member-relations/referrals/referrals-grid.component';
+import { MedicalHistoryComponent } from './medical-history/medical-history.component';
+import { MedicalHistoryHeaderComponent } from './medical-history/header/header.component';
+import { MedicalHistoryFooterComponent } from './medical-history/footer/footer.component';
+import { MedicalHistoryAllergiesComponent } from './medical-history/allergies/allergies.component';
+import { MedicalHistoryImmunizationsComponent } from './medical-history/immunizations/immunizations.component';
+import { MedicalHistoryPatientIllnessesComponent } from './medical-history/patient-illnesses/patient-illnesses.component';
+import { MedicalHistoryMedicationsComponent } from './medical-history/medications/medications.component';
+import { MedicalHistoryDiagnosticTestsComponent } from './medical-history/diagnostic-tests/diagnostic-tests.component';
 
 @NgModule({
   declarations: [
@@ -37,6 +46,7 @@ import { MemberRelationsReferralsGridComponent } from './member-relations/referr
     RGOtherNamesComponent,
     MemberRelationsComponent,
     MemberRelationsGeneralComponent,
+    MedicalHistoryComponent,
   ],
   imports: [
     RegistrationRoutingModule,
@@ -56,6 +66,14 @@ import { MemberRelationsReferralsGridComponent } from './member-relations/referr
     AlloyFormsModule,
     // Standalone - the Department Referrals tab (cm-app-grid).
     MemberRelationsReferralsGridComponent,
+    MedicalHistoryHeaderComponent,
+    MedicalHistoryFooterComponent,
+    MedicalHistoryAllergiesComponent,
+    MedicalHistoryImmunizationsComponent,
+    MedicalHistoryPatientIllnessesComponent,
+    MedicalHistoryMedicationsComponent,
+    MedicalHistoryDiagnosticTestsComponent,
+    SelectFirstInvalidDirective,
   ],
   providers: [CMValidators, Utilities],
   exports: [RegistrationComponent, MemberRelationsComponent],
