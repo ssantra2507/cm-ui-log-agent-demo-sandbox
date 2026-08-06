@@ -13,6 +13,16 @@
 // the row locally instead. `.form-top-bar` (cm-core/styles/module-form.scss:21) also pins
 // `height: 40px`, which is too short for a `headingmd` (24/28px) title plus the tools buttons; let
 // this bar size to its content so neither the title nor the icon row is clipped.
+.neonatal-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.neonatal-form .form-area {
+  flex-grow: 1;
+  min-height: 100%;
+}
+
 .neonatal-top-bar {
   height: auto;
 }
@@ -56,6 +66,14 @@
   padding-left: 0 !important;
   display: flex;
   align-items: center;
+}
+
+.checkbox-indent {
+  padding-left: 0.75rem !important;
+}
+
+.checkbox-pad {
+  padding-top: 0.5rem !important;
 }
 
 // Circumcision + Phototherapy share a row (col-12 d-flex in the template, not col-6/col-6):

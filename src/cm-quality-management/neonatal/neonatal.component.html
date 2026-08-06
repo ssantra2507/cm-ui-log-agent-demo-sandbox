@@ -2,7 +2,10 @@
 <!-- UX issue #5: no `fill-available` on the outer wrapper either - it pins the page to the parent's
      height, which is the other half of what forced the inner scrollbar. Mirrors Concurrent Review's
      outer wrapper (concurrent-review-entry.component.html:10-13). -->
-<div class="d-flex flex-column scrollbar pb-4">
+<div
+  class="d-flex flex-column scrollbar neonatal-scroll pb-4"
+  [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
+>
   <div class="flex-grow-1 d-flex flex-column">
     <!-- top button bar. UX issue #6: the title lives here, on the SAME row as the tools, per the
          Figma render (548:28193) and Concurrent Review's cm-app-header/header.component.html -
@@ -16,30 +19,36 @@
          (ServerClasses.Neonatal has no comment field, so there is nothing to secure) and no
          Delete (legacy Neonatal.vb exposes no delete path). -->
     <div class="container-fluid form-top-bar neonatal-top-bar">
-      <div class="neonatal-title-row">
-        <h1 class="page-title mt-0 mb-0">Neonatal</h1>
-        <div class="d-flex align-items-center ipad-button-section">
-          <cm-app-generate-documents
-            [Inquiry]="isInquiryMode"
-            (isFormValid)="validateForm($event)"
-            [moduleInfo]="moduleInfo"
-          >
-          </cm-app-generate-documents>
-          <sympl-tertiary-button
-            icon="si-folder-open"
-            [text]="'Document list (' + documentLength + ')'"
-            class="mirror-sympl-tools-menu"
-            (click)="documentListToast()"
-          >
-          </sympl-tertiary-button>
-          <sympl-tertiary-button
-            icon="si-help-circle"
-            text="Help"
-            class="mirror-sympl-tools-menu"
-            (click)="loadHelpDocument()"
-          >
-          </sympl-tertiary-button>
+      <div class="row">
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12">
+          <div class="neonatal-title-row">
+            <h1 class="page-title mt-0 mb-0">Neonatal</h1>
+            <div class="d-flex align-items-center ipad-button-section">
+              <cm-app-generate-documents
+                [Inquiry]="isInquiryMode"
+                (isFormValid)="validateForm($event)"
+                [moduleInfo]="moduleInfo"
+              >
+              </cm-app-generate-documents>
+              <sympl-tertiary-button
+                icon="si-folder-open"
+                [text]="'Document list (' + documentLength + ')'"
+                class="mirror-sympl-tools-menu"
+                (click)="documentListToast()"
+              >
+              </sympl-tertiary-button>
+              <sympl-tertiary-button
+                icon="si-help-circle"
+                text="Help"
+                class="mirror-sympl-tools-menu"
+                (click)="loadHelpDocument()"
+              >
+              </sympl-tertiary-button>
+            </div>
+          </div>
         </div>
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
       </div>
     </div>
     <!-- main form pane. UX issue #5: no `fill-available` / `h-100` here and no
@@ -54,7 +63,7 @@
     >
       <div class="row">
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
-        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 form-area">
+        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 form-area pt-3">
           <tabset type="pills" justified="true" #formTabs class="tabset-wrapper neonatalmidas-main">
             <tab
               heading="General"
@@ -151,7 +160,7 @@
 
                   <div class="row pt-3 pe-2">
                     <!-- ==================== New Born Summary (left) ==================== -->
-                    <div class="col-lg-6 col-md-12">
+                    <div class="col-lg-8 col-md-12">
                       <div class="sub-heading pb-2 pt-1">New Born Summary</div>
                       <div class="row">
                         <!-- 6. Time of Birth -->
@@ -290,11 +299,11 @@
                     </div>
 
                     <!-- ============ APGAR + Newborn Care (right column) ============ -->
-                    <div class="col-lg-6 col-md-12">
+                    <div class="col-lg-4 col-md-12">
                       <div class="sub-heading pb-2 pt-1">APGAR</div>
                       <!-- 13/14/15. APGAR 1 / 5 / 10 min -->
                       <div class="row">
-                        <div class="col-6 form-icon-wrapper">
+                        <div class="col-12 form-icon-wrapper">
                           <label class="pb-1" for="Apgar1Min">1 min</label>
                           <cm-text
                             id="Apgar1Min"
@@ -313,7 +322,7 @@
                         </div>
                       </div>
                       <div class="row pt-2">
-                        <div class="col-6 form-icon-wrapper">
+                        <div class="col-12 form-icon-wrapper">
                           <label class="pb-1" for="Apgar5Min">5 min</label>
                           <cm-text
                             id="Apgar5Min"
@@ -332,7 +341,7 @@
                         </div>
                       </div>
                       <div class="row pt-2">
-                        <div class="col-6 form-icon-wrapper">
+                        <div class="col-12 form-icon-wrapper">
                           <label class="pb-1" for="Apgar10Min">10 min</label>
                           <cm-text
                             id="Apgar10Min"
@@ -364,21 +373,21 @@
                            a disabled FormControl onto the web component. -->
                       <div class="row">
                         <div class="col-12 d-flex flex-wrap checkbox-row">
-                          <div class="checkboxinput">
-                            <sympl-check-box formControlName="Circumcision" label="Circumcision"></sympl-check-box>
+                          <div class="checkboxinput checkbox-pad">
+                            <input type="checkbox" id="Circumcision" formControlName="Circumcision" />
+                            <label for="Circumcision" class="ps-1">Circumcision</label>
                           </div>
-                          <div class="checkboxinput">
-                            <sympl-check-box formControlName="Phototherapy" label="Phototherapy"></sympl-check-box>
+                          <div class="checkboxinput checkbox-pad">
+                            <input type="checkbox" id="Phototherapy" formControlName="Phototherapy" />
+                            <label for="Phototherapy" class="ps-1">Phototherapy</label>
                           </div>
                         </div>
                       </div>
                       <!-- 18. Special Care Nursery on its own row -->
                       <div class="row pt-2">
-                        <div class="col-12 checkboxinput">
-                          <sympl-check-box
-                            formControlName="SpecialCareNursery"
-                            label="Special Care Nursery"
-                          ></sympl-check-box>
+                        <div class="col-12 checkboxinput checkbox-indent checkbox-pad">
+                          <input type="checkbox" id="SpecialCareNursery" formControlName="SpecialCareNursery" />
+                          <label for="SpecialCareNursery" class="ps-1">Special Care Nursery</label>
                         </div>
                       </div>
                       <!-- 19. Feeding Method. cm-staticdropdown is NOT a ControlValueAccessor, so it
@@ -397,6 +406,7 @@
                           ></cm-staticdropdown>
                         </div>
                       </div>
+                      <div class="pb-3"></div>
                     </div>
                   </div>
 
@@ -405,6 +415,7 @@
                        DateTimeBirth property on ServerClasses.Neonatal, so getPayload() destructures
                        it out of the payload. -->
                   <input type="hidden" formControlName="DateTimeBirth" />
+                  <div class="pb-4"></div>
                 </form>
               </div>
             </tab>
@@ -414,7 +425,6 @@
               (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
               [customClass]="!isTabValid('UserFields') || isInvalidUF ? 'midastab-invalid' : 'midastab'"
             >
-              <!-- UX issue #5: as on the General tab, no height class - the shell owns the scroll. -->
               <div class="container-fluid userfields-tab-overflow">
                 @if (loadedUserFields) {
                 <cm-tab-user-fields

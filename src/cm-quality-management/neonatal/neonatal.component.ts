@@ -520,10 +520,13 @@ export class NeonatalComponent
     if (!control) {
       return;
     }
+    const previous = control.value as string;
     control.setValue(selected ?? '');
-    control.markAsDirty();
-    control.markAsTouched();
-    this.theForm.markAsDirty();
+    if (selected !== previous) {
+      control.markAsDirty();
+      control.markAsTouched();
+      this.theForm.markAsDirty();
+    }
   }
 
   /** Normalises Weight to grams, which is the only representation legacy PERSISTS.
