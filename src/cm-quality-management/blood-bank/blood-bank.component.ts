@@ -125,6 +125,9 @@ export class BloodBankComponent
 
   @ViewChild('formTabs') formTabs;
 
+  /** Needed to complete the generate-documents handshake after a save (see handleSaveResponse). */
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+
   /** Extra deps beyond the base class's super() signature — injected via inject(), not the constructor
    * (matches patient-relations.component.ts:180's pattern for module subclasses of ModuleComponent). */
   private qmService = inject(QMService);
@@ -554,10 +557,19 @@ export class BloodBankComponent
       this.afterSuccessfulSave(true, !this.saveAndCloseStatus, null, this.documentGenerateSelected);
 
       // Generate-documents branch shares the stay-open path — return early, do not double-reset.
+      // The handshake is two-sided: cm-app-generate-documents emits isFormValid, we save, and then we
+      // must call back into it to open the picker. Without this the flow ended at the save (mirrors
+      // quality-management.component.ts:1237-1242).
       if (this.documentGenerateSelected !== null) {
+        const documentSelection = this.documentGenerateSelected;
         this.documentGenerateSelected = null;
         this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
         this.theForm?.markAsPristine();
+        if (documentSelection === 'singleDocument') {
+          this.generateDocumentsComponent?.loadSingleDocument();
+        } else if (documentSelection === 'groupDocument') {
+          this.generateDocumentsComponent?.loadGroupDocument();
+        }
         return;
       }
 

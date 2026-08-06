@@ -36,7 +36,9 @@ export const buildComponentRow = (
     OrderType: [row?.OrderType ?? emptyDictTerm()],
     UnitsTransfused: [row?.UnitsTransfused ?? '', [Validators.maxLength(6), cv.noInvalidCacheCharacters()]], // D-11
     DateOfTransfusion: [row?.DateOfTransfusion ?? '', [cv.dateSyntaxValidator('Date')]], // D-12
-    TimeOfTransfusion: [row?.TimeOfTransfusion ?? ''],
+    // validateTime() is required by every Time control (validators.ts:854) — without it the field
+    // silently accepted characters and saved them.
+    TimeOfTransfusion: [row?.TimeOfTransfusion ?? '', [cv.validateTime()]],
     // Interface field: no control on either legacy form (BloodMore.vb:1012) — round-trip untouched.
     ComponentID: [row?.ComponentID ?? ''],
     // Justified persists a 1-char string ("Yes"/"No"), NOT a boolean (cboJustified MaxLength = 1).

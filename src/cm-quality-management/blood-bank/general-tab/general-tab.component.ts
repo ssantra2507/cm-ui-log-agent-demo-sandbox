@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { AbstractControl, ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { delay, of, take } from 'rxjs';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -65,10 +66,14 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
     ReviewDisposition: false,
   };
 
-  /** Static options for the Justified dropdown (1-char string persisted, not a boolean). */
-  public justifiedOptions = [
-    { name: 'Yes', code: 'Yes' },
-    { name: 'No', code: 'No' },
+  /**
+   * Static options for the Justified dropdown. sympl-dropdown consumes ISymplDropdownValueOption
+   * ({ key, text }) — a { name, code } shape renders every option blank, which read as "the dropdown
+   * is missing". `key` is the persisted value: a 1-char string, not a boolean (cboJustified MaxLength = 1).
+   */
+  public justifiedOptions: Array<{ key: string; text: string }> = [
+    { key: 'Y', text: 'Yes' },
+    { key: 'N', text: 'No' },
   ];
 
   /** Two-way flag for the appSelectFirstInvalid directive — focuses the first invalid entry field. */
@@ -148,6 +153,16 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
     this.detectChanges();
   }
 
+  /**
+   * Justified selection. sympl-dropdown reports the chosen option's `key` on event.detail — reading
+   * `$event.value.code` (the previous binding) always yielded undefined and never wrote the control.
+   */
+  public onJustifiedChanged(event: CustomEvent<string>): void {
+    const control = this.currentComponent?.get('Justified');
+    control?.setValue(event?.detail ?? '');
+    control?.markAsDirty();
+  }
+
   /* -------- Accordion toggle -------- */
   public toggleAccordion(key: 'TransfusionDetails' | 'TestResults' | 'ReviewDisposition'): void {
     this.isAccordionExpanded[key] = !this.isAccordionExpanded[key];
@@ -161,20 +176,43 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
         this.selectedRowIndex = this.components.length - 1;
         this.rowSelected.emit(this.selectedRowIndex);
         this.detectChanges();
+        this.revealNewRow(`#cm_Component${this.selectedRowIndex}`);
         break;
       case 'BloodReactions':
         this.reactions?.push(buildReactionRow(this.fb, this.cv, undefined, length));
         this.selectedReactionIndex = this.reactions.length - 1;
+        this.revealNewRow(`#cm_Reaction${this.selectedReactionIndex}`);
         break;
       case 'BloodReviews':
         this.reviews?.push(buildReviewRow(this.fb, this.cv, undefined, length));
         this.selectedReviewIndex = this.reviews.length - 1;
+        this.revealNewRow(`#cm_DateOfReview${this.selectedReviewIndex}`);
         break;
       case 'BloodTests':
         this.tests?.push(buildTestRow(this.fb, this.cv, undefined, length));
         this.selectedTestIndex = this.tests.length - 1;
+        this.revealNewRow(`#cm_DateOfTest${this.selectedTestIndex}`);
         break;
     }
+  }
+
+  /**
+   * Scroll the freshly added row into view and focus its first field.
+   *
+   * cm-app-grid only does this on its `else if` branch: because every mandatory row builder attaches
+   * its validator at construction, a brand-new row is already INVALID, so rowExpand() takes the
+   * `isExpandInError` branch — which opens the row but never calls setFocus(). Done here instead of
+   * relying on that branch, so it holds for all four grids.
+   * The delay lets the grid's own 150ms expand animation finish before we measure/focus.
+   */
+  private revealNewRow(selector: string): void {
+    this.subSink.sink = of(null)
+      .pipe(delay(250), take(1))
+      .subscribe(() => {
+        const host = document.querySelector<HTMLElement>(selector);
+        host?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        (host?.querySelector('input') ?? host)?.focus();
+      });
   }
 
   /* -------- Collapse-block per grid (each keyed to its own current row) -------- */
@@ -203,7 +241,9 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
         const modalOptions = {
           initialState: {
             componentName: row?.get('Component')?.value?.Name ?? '',
-            criteriaText: criteria ?? '',
+            // Trimmed: the Cache string carries trailing newlines/padding that white-space: pre-wrap
+            // preserves verbatim, so short criteria still overflowed and showed a scrollbar.
+            criteriaText: (criteria ?? '').trim(),
           },
           class: 'modal-lg',
         };
@@ -219,9 +259,11 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
 
   /* -------- Grid configs -------- */
   private initGridConfigs(): void {
+    // Column widths sum to 12 (the Actions column is frozen outside the grid at a fixed 65px), so the
+    // headers fill the available width evenly instead of leaving ragged trailing whitespace.
     this.componentsTableData = [
-      { tableHeader: { headerName: 'Component', headerCssClass: 'col-2', isMandatory: true }, formControl: 'Component' },
-      { tableHeader: { headerName: 'Order Type', headerCssClass: 'col-2' }, formControl: 'OrderType' },
+      { tableHeader: { headerName: 'Component', headerCssClass: 'col-3', isMandatory: true }, formControl: 'Component' },
+      { tableHeader: { headerName: 'Order Type', headerCssClass: 'col-3' }, formControl: 'OrderType' },
       { tableHeader: { headerName: 'No. Transfusion', headerCssClass: 'col-2' }, formControl: 'UnitsTransfused' },
       { tableHeader: { headerName: 'Date', headerCssClass: 'col-2' }, formControl: 'DateOfTransfusion' },
       { tableHeader: { headerName: 'Time', headerCssClass: 'col-2' }, formControl: 'TimeOfTransfusion' },
@@ -247,7 +289,7 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
     this.reactionsTableData = [
       { tableHeader: { headerName: 'Reaction', headerCssClass: 'col-4', isMandatory: true }, formControl: 'Reaction' },
       { tableHeader: { headerName: 'Unit ID Number', headerCssClass: 'col-4' }, formControl: 'IDNumber' },
-      { tableHeader: { headerName: 'Confirmed', headerCssClass: 'col-2' }, formControl: 'Confirmed', isCheckbox: true },
+      { tableHeader: { headerName: 'Confirmed', headerCssClass: 'col-4' }, formControl: 'Confirmed', isCheckbox: true },
     ];
     this.reactionsTableParam = {
       cssClass: 'color-table',
@@ -268,7 +310,7 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
     };
 
     this.testsTableData = [
-      { tableHeader: { headerName: 'Date', headerCssClass: 'col-3' }, formControl: 'DateOfTest' },
+      { tableHeader: { headerName: 'Date', headerCssClass: 'col-4' }, formControl: 'DateOfTest' },
       { tableHeader: { headerName: 'Test', headerCssClass: 'col-4', isMandatory: true }, formControl: 'Test' },
       { tableHeader: { headerName: 'Result', headerCssClass: 'col-4' }, formControl: 'Result' },
     ];
@@ -292,9 +334,9 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
 
     this.reviewsTableData = [
       { tableHeader: { headerName: 'Review Date', headerCssClass: 'col-2', isMandatory: true }, formControl: 'DateOfReview' },
-      { tableHeader: { headerName: 'Reviewed By', headerCssClass: 'col-2' }, formControl: 'Reviewer' },
+      { tableHeader: { headerName: 'Reviewed By', headerCssClass: 'col-3' }, formControl: 'Reviewer' },
       { tableHeader: { headerName: 'Provider Review', headerCssClass: 'col-2' }, formControl: 'ProviderReview' },
-      { tableHeader: { headerName: 'Review Disposition', headerCssClass: 'col-2' }, formControl: 'ReviewDisposition' },
+      { tableHeader: { headerName: 'Review Disposition', headerCssClass: 'col-3' }, formControl: 'ReviewDisposition' },
       { tableHeader: { headerName: 'Service/Committee', headerCssClass: 'col-2' }, formControl: 'Committee' },
     ];
     this.reviewsTableParam = {

@@ -13,22 +13,10 @@
   display: block;
 }
 
-// ngx-bootstrap tabset renders its <ul><li><a> inside ITS OWN template, so this component's emulated
-// attribute selector never reaches those nodes — ::ng-deep is required to size the pills.
-.qmmidas-main {
-  max-width: 100%;
-}
-
-::ng-deep .qmmidas-main li {
-  background: none !important;
-  max-width: 45%;
-  flex-grow: 0 !important;
-  padding: 0 !important;
-}
-
-::ng-deep .qmmidas-main ul li a {
-  padding: 5px 25px !important;
-}
+// NOTE: the `.qmmidas-main` pill overrides that used to live here were copied from Quality Management,
+// whose tab count and widths differ — they made this form's pills padded differently from every sibling.
+// The app-wide default (.midastab > a.nav-link, styles.scss) is correct here; Risk Event, the other
+// `tabset type="pills" justified` consumer, likewise adds no override.
 
 .qm-icon-align {
   display: inline-flex;

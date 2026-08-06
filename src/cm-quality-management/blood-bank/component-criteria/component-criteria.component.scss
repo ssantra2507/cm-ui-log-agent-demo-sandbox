@@ -2,8 +2,14 @@
   display: block;
 }
 
+// max-height + overflow-y: auto only kicks in once the content genuinely exceeds the cap, so short
+// criteria text renders with no scrollbar (the text itself is trimmed before it reaches the modal).
 .criteria-text {
   white-space: pre-wrap;
   max-height: 60vh;
   overflow-y: auto;
+
+  &:empty {
+    display: none;
+  }
 }

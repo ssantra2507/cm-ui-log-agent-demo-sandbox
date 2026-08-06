@@ -4,9 +4,12 @@
 <div class="d-flex flex-column scrollbar fill-available">
   <div class="flex-grow-1 d-flex flex-column">
     <!-- top button bar -->
-    <div class="container-fluid form-top-bar">
+    <!-- The spacer cols mirror the form pane's `col`/`col-lg-11`/`col` grid below, so the "Blood Bank"
+         title lines up with the left edge of the form card (and its grid box) instead of the viewport. -->
+    <div class="container-fluid form-top-bar ipad-container-padding">
       <div class="row">
-        <div class="col-md-12">
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12">
           <div class="title title-container review-header float-start">
             <h1 class="page-title mt-0">Blood Bank</h1>
           </div>
@@ -42,6 +45,7 @@
             </sympl-tertiary-button>
           </div>
         </div>
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
       </div>
     </div>
 
@@ -51,7 +55,7 @@
       <div class="row h-100">
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
         <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 form-area">
-          <tabset type="pills" justified="true" #formTabs class="tabset-wrapper qmmidas-main">
+          <tabset type="pills" justified="true" #formTabs class="tabset-wrapper">
             <tab
               heading="General"
               (selectTab)="onTabSelect($event)"
@@ -124,40 +128,42 @@
   </div>
 </div>
 
-<!-- Footer: Cancel -> Save -> Save & close (no Delete). Save buttons are NOT [disabled] — D-18. -->
+<!-- Footer: Cancel -> Save -> Save & close (no Delete). Save buttons are NOT [disabled] — D-18.
+     DOM order IS visual order: .lower-btn-section is display:flex, and floats do not apply to flex
+     items, so the float-end-on-each-button/reversed-DOM idiom does not work here. -->
 <div class="container-fluid lower-button-bar bottom-buttons global-actions">
   <div class="row">
     <div class="col">
       <div class="row">
         <div class="col-md-12 lower-btn-row form-lower-button-row">
-          <div class="button-section float-end lower-btn-section padding-right">
-            <sympl-primary-button
-              type="button"
-              text="Save & close"
-              class="text-nowrap button-pad float-end"
-              (click)="saveForm(true)"
-              [hidden]="isInquiryMode"
-            ></sympl-primary-button>
-            <sympl-secondary-button
-              type="button"
-              text="Save"
-              class="text-nowrap button-pad float-end"
-              (click)="saveForm(false)"
-              [hidden]="isInquiryMode"
-            ></sympl-secondary-button>
+          <div class="button-section float-end lower-btn-section padding-right justify-content-end">
             <sympl-tertiary-button
               type="button"
               text="Cancel"
-              class="text-nowrap button-pad float-end"
+              class="text-nowrap button-pad"
               (click)="cancelForm(theForm, theData, accessLog)"
             ></sympl-tertiary-button>
             <sympl-secondary-button
               type="button"
               text="Close"
-              class="text-nowrap button-pad float-end"
+              class="text-nowrap button-pad"
               [hidden]="!isInquiryMode"
               (click)="closeForm()"
             ></sympl-secondary-button>
+            <sympl-secondary-button
+              type="button"
+              text="Save"
+              class="text-nowrap button-pad"
+              (click)="saveForm(false)"
+              [hidden]="isInquiryMode"
+            ></sympl-secondary-button>
+            <sympl-primary-button
+              type="button"
+              text="Save & close"
+              class="text-nowrap button-pad"
+              (click)="saveForm(true)"
+              [hidden]="isInquiryMode"
+            ></sympl-primary-button>
           </div>
         </div>
       </div>

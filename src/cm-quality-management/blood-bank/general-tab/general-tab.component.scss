@@ -11,8 +11,50 @@
   padding-bottom: 1rem;
 }
 
-.accordion-header {
-  top: -0.5rem;
+// Section separators. Per design NO block on this tab is boxed — Components, More Data Entry,
+// Test Results, Review & Disposition and Final Outcome are divided by hairline rules only.
+.section-divider {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+// Section title + Add button on one line: title left, button right.
+//
+// The shared cm-app-grid puts its Add button in a <p> as `float-end` with
+// `.add_icon { margin-top: -45px !important }` — that lift exists to overlap a full-width header line
+// Avoidable/Denied has and this form does not. Two consequences here: the floated button overflowed the
+// <p>'s text-height line box and collided with the grid rendered below it, and the -45px left its hit
+// box out of sync with where it was drawn (only the icon responded to a click, not the label).
+//
+// Making the <p> a flex row fixes both: the row sizes to the button instead of to the text, so nothing
+// overflows, and the button occupies its own box. cm-app-grid is ViewEncapsulation.None, hence ::ng-deep.
+::ng-deep .blood-grid > cm-app-grid p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+
+  .add_icon {
+    // margin-left: auto (not justify-content) so the button still sits hard right on the grids that
+    // pass no title into <ng-content> and it is the row's only child.
+    margin-top: 0 !important;
+    margin-left: auto;
+    float: none !important;
+    padding-bottom: 0 !important;
+  }
+}
+
+// Checkbox columns bottom-align against the adjacent input's box rather than being nudged with a
+// literal `pt-4`, which drifted whenever a sibling label wrapped.
+.checkbox-cell {
+  min-height: 3.75rem;
+
+  sympl-check-box {
+    padding-bottom: 0.5rem;
+  }
+
+  .checkbox-gap {
+    padding-left: 1.5rem;
+  }
 }
 
 .accordion-icon {
@@ -28,11 +70,6 @@
     border-style: dotted;
     outline: none;
   }
-}
-
-.accordion-border {
-  border-radius: 0.25rem;
-  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
 }
 
 // Expanded-row card behind each grid's row-detail template.

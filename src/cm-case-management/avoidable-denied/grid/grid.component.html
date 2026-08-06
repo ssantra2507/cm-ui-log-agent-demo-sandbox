@@ -280,6 +280,12 @@
                         : 'col-md-6'
                     "
                   >
+                    @if (rowActionsTemplateRef) {
+                    <ng-container
+                      [ngTemplateOutlet]="rowActionsTemplateRef"
+                      [ngTemplateOutletContext]="{ data: expandedGrid, row: index }"
+                    ></ng-container>
+                    }
                     <sympl-tertiary-button
                       icon="si-trash-2"
                       text="Delete"
