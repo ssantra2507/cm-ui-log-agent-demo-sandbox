@@ -76,6 +76,13 @@ export interface MemberRelReferralTab {
   keyDictionary: string;
   /** The collapsed grid's single column heading */
   keyColumnHeader: string;
+  /** Section heading above the grid, per the Figma frames ("Departments", "Agencies").  cm-app-grid tabs only. */
+  sectionHeading?: string;
+  /** Empty-state message for the cm-app-grid tabs, worded for this tab's entity. */
+  emptyGridMessage?: string;
+  /** cm-app-grid delete-confirmation body + title, worded for this tab's entity. */
+  deleteText?: string;
+  deleteTitle?: string;
   /** Logical detail field -> this tab's actual control names */
   fieldNames: {
     person: string;
@@ -109,8 +116,8 @@ export class MemberRelationsComponent
   documentGenerateSelectied: string = null;
   functionCodeDocumentList: MidasFunctions;
 
-  /** The three referral tabs, described once.  Department Referrals (index 0) renders on cm-app-grid; Agency and
-   * Provider still render on the shared fixed-row cm-tab-referrals.
+  /** The three referral tabs, described once.  Department Referrals (index 0) and Agency Referrals (index 1) render
+   * on cm-app-grid; Provider Referrals still renders on the shared fixed-row cm-tab-referrals.
    * Declared before memberRelationsForm on purpose - getDefaultMemberRelationsForm() reads it, and field
    * initializers run in declaration order.
    */
@@ -121,6 +128,10 @@ export class MemberRelationsComponent
       keyFieldName: 'RefDepartment',
       keyDictionary: 'MemRelDepartment',
       keyColumnHeader: 'Department',
+      sectionHeading: 'Departments',
+      emptyGridMessage: 'No departments have been added.',
+      deleteText: 'department referral </br> and all its associated information',
+      deleteTitle: 'department referral?',
       fieldNames: {
         person: 'RefDeptPerson',
         dateReferred: 'RefDeptDateReferred',
@@ -137,7 +148,15 @@ export class MemberRelationsComponent
       heading: MemberRelTabHeaders.AgencyReferrals,
       keyFieldName: 'RefAgency',
       keyDictionary: 'Agency',
+      // The Figma collapsed frame still labels this column "Department" and words its empty state "No departments
+      // have been added." - both carried over from the Department frame it was copied from.  The expanded frame on
+      // the same row labels the field "Agency" and its sub-heading "Details for Agency 2", so the entity really is
+      // the agency; the collapsed frame's two strings are the design defect.  Recorded as divergence D-28.
       keyColumnHeader: 'Agency',
+      sectionHeading: 'Agencies',
+      emptyGridMessage: 'No agencies have been added.',
+      deleteText: 'agency referral </br> and all its associated information',
+      deleteTitle: 'agency referral?',
       fieldNames: {
         person: 'RefAgencyPerson',
         dateReferred: 'RefAgencyDateReferred',
@@ -168,19 +187,21 @@ export class MemberRelationsComponent
     },
   ];
 
-  /** Department Referrals - the cm-app-grid tab. */
-  get deptReferralTab(): MemberRelReferralTab {
-    return this.referralTabs[0];
+  /** The referral tabs rendered on cm-app-grid - Department and Agency.  Both use the one
+   * cm-member-relations-referrals-grid component, instantiated from these descriptors.
+   */
+  get gridReferralTabs(): MemberRelReferralTab[] {
+    return this.referralTabs.slice(0, 2);
   }
 
-  /** Agency + Provider Referrals - the two tabs still on the fixed-row cm-tab-referrals grid. */
+  /** Provider Referrals - the one tab still on the fixed-row cm-tab-referrals grid. */
   get fixedRowReferralTabs(): MemberRelReferralTab[] {
-    return this.referralTabs.slice(1);
+    return this.referralTabs.slice(2);
   }
 
-  /** The DepartmentReferrals FormArray, which cm-app-grid consumes directly. */
-  get deptReferralsArray(): UntypedFormArray {
-    return this.memberRelationsForm?.get('DepartmentReferrals') as UntypedFormArray;
+  /** A referral FormArray by name, which cm-app-grid consumes directly. */
+  public referralsArray(arrayName: string): UntypedFormArray {
+    return this.memberRelationsForm?.get(arrayName) as UntypedFormArray;
   }
 
   /** Member Relations model handed to the tab components */
@@ -238,18 +259,20 @@ export class MemberRelationsComponent
   disableReferralsForm = false;
   disableCommentsForm = false;
 
-  /** Expand/collapse toggles for the two cm-tab-referrals detail panels (Agency / Provider).
-   * Department Referrals is a cm-app-grid and tracks a row instead - see deptReferralsExpandedRow.
+  /** Expand/collapse toggle for the remaining cm-tab-referrals detail panel (Provider).
+   * Department and Agency Referrals are cm-app-grids and track a row instead - see referralsExpandedRows.
    */
-  public isAgencyReferralsDependentFieldExpanded = true;
   public isProvReferralsDependentFieldExpanded = true;
 
-  /** Which Department Referrals row is expanded, and whether it is open.  cm-app-grid reports every expand and
-   * collapse through (getExpandedRowIndexFromStore); this member is round-tripped through session storage so a
-   * pill restore re-opens the row the user was editing (the same contract Discharge Planning's
-   * customTableSelection has).
+  /** Which row is expanded on each cm-app-grid referral tab, keyed by arrayName, and whether it is open.
+   * cm-app-grid reports every expand and collapse through (getExpandedRowIndexFromStore); this map is
+   * round-tripped through session storage so a pill restore re-opens the row the user was editing on each tab
+   * independently (the same contract Discharge Planning's customTableSelection has).
    */
-  public deptReferralsExpandedRow: expandRowDetail = { ID: -1, Status: false };
+  public referralsExpandedRows: Record<string, expandRowDetail> = {
+    DepartmentReferrals: { ID: -1, Status: false },
+    AgencyReferrals: { ID: -1, Status: false },
+  };
 
   public sidebarEnabled = false;
   private hasOldComments = false;
@@ -382,7 +405,7 @@ export class MemberRelationsComponent
       this.countOfList(this.valueData);
     }
     window.addEventListener('storage', this.storageListener);
-    this.addNewDeptReferralRow();
+    this.addNewReferralRow();
 
     if (!this.patient && this.patientOID !== 0) {
       this.patientService.clearPatient();
@@ -1017,8 +1040,14 @@ export class MemberRelationsComponent
         this.secureProvComments = storedData.secureProvComments;
         this.submittedInvalid = storedData.submittedInvalid;
         this.AccessLogID = storedData.accessLogID;
-        this.deptReferralsExpandedRow = storedData.deptReferralsExpandedRow ?? { ID: -1, Status: false };
-        this.isAgencyReferralsDependentFieldExpanded = storedData.isAgencyReferralsDependentFieldExpanded;
+        // Per-tab expanded row for the cm-app-grid referral tabs.  Defaulted per tab rather than wholesale, so a
+        // pill written before Agency moved onto cm-app-grid still restores Department's row.
+        for (const tab of this.gridReferralTabs) {
+          this.referralsExpandedRows[tab.arrayName] = storedData.referralsExpandedRows?.[tab.arrayName] ?? {
+            ID: -1,
+            Status: false,
+          };
+        }
         this.isProvReferralsDependentFieldExpanded = storedData.isProvReferralsDependentFieldExpanded;
         this.invalidTabAndFields = storedData.invalidTabAndFields;
         // The GET is not re-issued on a pill restore, so the extended screen and its mandatory-field verdicts have
@@ -1091,8 +1120,7 @@ export class MemberRelationsComponent
       isDirty: this.memberRelationsForm.dirty,
       submittedInvalid: this.submittedInvalid,
       accessLogID: this.AccessLogID,
-      deptReferralsExpandedRow: this.deptReferralsExpandedRow,
-      isAgencyReferralsDependentFieldExpanded: this.isAgencyReferralsDependentFieldExpanded,
+      referralsExpandedRows: this.referralsExpandedRows,
       isProvReferralsDependentFieldExpanded: this.isProvReferralsDependentFieldExpanded,
       invalidTabAndFields: this.invalidTabAndFields,
       commentSidebarState: this.lastCommentStatus,
@@ -1207,10 +1235,10 @@ export class MemberRelationsComponent
         AttributionDepartments: [this.fb.array([]), this.customValidators.noDuplicateValidator('AttDepartment')],
         AttributionAgencies: [this.fb.array([]), this.customValidators.noDuplicateValidator('AttAgency')],
         AttributionProviders: [this.fb.array([]), this.customValidators.noDuplicateValidator('AttProvider')],
-        // Department Referrals starts empty - the cm-app-grid shows its own empty state ("No departments have been
+        // The cm-app-grid referral tabs start empty - each grid shows its own empty state ("No agencies have been
         // added.") and the user adds the first row from the Add button, so no blank placeholder row is seeded.
         DepartmentReferrals: this.fb.array([]),
-        AgencyReferrals: this.fb.array([this.buildReferralGroup(this.referralTabs[1])]),
+        AgencyReferrals: this.fb.array([]),
         ProviderReferrals: this.fb.array([this.buildReferralGroup(this.referralTabs[2])]),
         Comments: [''],
         LastUpdate: '',
@@ -1251,25 +1279,32 @@ export class MemberRelationsComponent
     return this.fb.group(group);
   }
 
-  /** addNewDeptReferralRow - cm-app-grid does not build rows itself; it announces the request on
+  /** addNewReferralRow - cm-app-grid does not build rows itself; it announces the request on
    * CmCaseManagementService and the owning form supplies the row (the same handshake Discharge Planning's
-   * addNewEntry() implements).  Only the Department Referrals grid is on cm-app-grid, so the pTableId guard keeps
-   * this from reacting to any other grid on the page.
+   * addNewEntry() implements).  The service is a single shared bus for every cm-app-grid on the page, so the row
+   * has to be routed by pTableId - which is each grid's tableParam.id, i.e. the tab's arrayName.  Without that
+   * lookup, adding a row on Agency would also push one onto Department.
    */
-  private addNewDeptReferralRow(): void {
+  private addNewReferralRow(): void {
     this.subSink.sink = this.cmCaseManagementService.getNewRow().subscribe((value: { length: number; pTableId }) => {
-      if (value?.pTableId !== this.deptReferralTab.arrayName) return;
-      this.deptReferralsArray?.push(this.buildReferralGroup(this.deptReferralTab, value.length, true));
+      const tab = this.gridReferralTabs.find((t) => t.arrayName === value?.pTableId);
+      if (!tab) return;
+      this.referralsArray(tab.arrayName)?.push(this.buildReferralGroup(tab, value.length, true));
     });
   }
 
-  /** Persist the expanded Department Referrals row.  cm-app-grid reports every expand, collapse, sort and delete
-   * through this one event; getDataToStore() writes whatever is current here.
+  /** Persist the expanded row for one cm-app-grid referral tab.  cm-app-grid reports every expand, collapse, sort
+   * and delete through this one event; getDataToStore() writes whatever is current in the map.
    */
-  public deptReferralsRowExpanded(expandedRow: expandRowDetail): void {
+  public referralsRowExpanded(arrayName: string, expandedRow: expandRowDetail): void {
     if (expandedRow) {
-      this.deptReferralsExpandedRow = expandedRow;
+      this.referralsExpandedRows[arrayName] = expandedRow;
     }
+  }
+
+  /** The stored expanded row for one cm-app-grid referral tab, for the [expandedRowIndex] binding. */
+  public referralsExpandedRow(arrayName: string): expandRowDetail {
+    return this.referralsExpandedRows[arrayName] ?? { ID: -1, Status: false };
   }
 
   /** resetFormArrays - Resets all arrays inside the form when the page is refreshed. */
@@ -1278,31 +1313,26 @@ export class MemberRelationsComponent
     this.memberRelationsForm.setControl('AttributionDepartments', this.fb.array([]));
     this.memberRelationsForm.setControl('AttributionAgencies', this.fb.array([]));
     this.memberRelationsForm.setControl('AttributionProviders', this.fb.array([]));
-    // Department Referrals resets to an empty array (its cm-app-grid supplies rows on demand); the two fixed-row
-    // tabs reset to their single blank row, as before.
-    this.memberRelationsForm.setControl(this.deptReferralTab.arrayName, this.fb.array([]));
+    // The cm-app-grid tabs reset to an empty array (their grids supply rows on demand); the remaining fixed-row
+    // tab resets to its single blank row, as before.
+    for (const tab of this.gridReferralTabs) {
+      this.memberRelationsForm.setControl(tab.arrayName, this.fb.array([]));
+    }
     for (const tab of this.fixedRowReferralTabs) {
       this.memberRelationsForm.setControl(tab.arrayName, this.fb.array([this.buildReferralGroup(tab)]));
     }
   }
 
   /** take the twisty icon status from a referral tab's expand/collapse control.
-   * Agency / Provider only - Department Referrals is a cm-app-grid and reports through
-   * deptReferralsRowExpanded() instead.
+   * Provider only - Department and Agency Referrals are cm-app-grids and report through referralsRowExpanded()
+   * instead, so no arrayName is needed to tell the tabs apart any more.
    */
-  public referralsDependentFieldClicked(arrayName: string, twistyIconClicked: boolean): void {
-    if (arrayName === 'AgencyReferrals') {
-      this.isAgencyReferralsDependentFieldExpanded = twistyIconClicked;
-    } else {
-      this.isProvReferralsDependentFieldExpanded = twistyIconClicked;
-    }
+  public referralsDependentFieldClicked(twistyIconClicked: boolean): void {
+    this.isProvReferralsDependentFieldExpanded = twistyIconClicked;
   }
 
-  /** Whether a referral tab's detail panel is expanded (Agency / Provider). */
-  public isReferralsExpanded(arrayName: string): boolean {
-    if (arrayName === 'AgencyReferrals') {
-      return this.isAgencyReferralsDependentFieldExpanded;
-    }
+  /** Whether the Provider referral tab's detail panel is expanded. */
+  public isReferralsExpanded(): boolean {
     return this.isProvReferralsDependentFieldExpanded;
   }
 

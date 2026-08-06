@@ -23,7 +23,7 @@ import { RegistrationRoutingModule } from './registration-routing.module';
 import { RegistrationComponent } from './patient-registration/registration.component';
 import { MemberRelationsComponent } from './member-relations/member-relations.component';
 import { MemberRelationsGeneralComponent } from './member-relations/general/general.component';
-import { MemberRelationsDeptReferralsComponent } from './member-relations/referrals/dept-referrals.component';
+import { MemberRelationsReferralsGridComponent } from './member-relations/referrals/referrals-grid.component';
 
 @NgModule({
   declarations: [
@@ -55,7 +55,7 @@ import { MemberRelationsDeptReferralsComponent } from './member-relations/referr
     // ControlValueAccessor directives - without this the value silently never round-trips (CF-003).
     AlloyFormsModule,
     // Standalone - the Department Referrals tab (cm-app-grid).
-    MemberRelationsDeptReferralsComponent,
+    MemberRelationsReferralsGridComponent,
   ],
   providers: [CMValidators, Utilities],
   exports: [RegistrationComponent, MemberRelationsComponent],

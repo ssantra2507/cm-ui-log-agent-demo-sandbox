@@ -1,9 +1,10 @@
-<!-- Department Referrals.  Section heading + Add row, then the cm-app-grid; the expansion template below carries
-     the full detail form.  Layout follows the Figma frame
-     (engg-tasks/figma-reference-images/2.4-Registration-MemberRelations-DeptReferrals-*.png). -->
-<div class="container-fluid form-section text-wrap pt-1 over-flow-x-hidden dept-referrals">
+<!-- A Member Relations referral tab on cm-app-grid.  Section heading + Add row, then the grid; the expansion
+     template below carries the full detail form.  Layout follows the Figma frames
+     (engg-tasks/figma-reference-images/2.4-Registration-MemberRelations-{DeptReferrals,AgencyReferrals}-*.png).
+     Every name here comes from [referralTab] - nothing in this template is specific to one tab. -->
+<div class="container-fluid form-section text-wrap pt-1 over-flow-x-hidden referrals-grid">
   <div class="d-flex align-items-center gap-3 pt-2 pb-2">
-    <header class="section-heading mb-0">Department Referrals</header>
+    <header class="section-heading mb-0">{{ referralTab?.sectionHeading }}</header>
   </div>
 
   @if (theForm) {
@@ -13,14 +14,14 @@
     [tableInfo]="tableData"
     [pTableParam]="tableParam"
     [enableAddBtn]="true"
-    [expandedRowTemplateRef]="deptReferralRow"
+    [expandedRowTemplateRef]="referralRow"
     [expandedRowIndex]="expandedRowIndex"
     (getExpandedRowIndexFromStore)="updateSelectedIndex($event)"
   ></cm-app-grid>
   }
 </div>
 
-<ng-template #deptReferralRow let-grid="data" let-index="row">
+<ng-template #referralRow let-grid="data" let-index="row">
   @if (grid) {
   <form [formGroup]="grid">
     <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
@@ -30,7 +31,7 @@
       <p class="save-reminder pb-2">Edits are not saved until you either "Save" or "Save &amp; close".</p>
       }
 
-      <!-- Department: full width, and the row's key. -->
+      <!-- The key dictionary (Department / Agency / Provider): full width, and the row's key. -->
       <div class="row">
         <div class="form-group col-12 form-icon-wrapper">
           <label class="pb-1">{{ referralTab?.keyColumnHeader }}</label>
@@ -53,7 +54,7 @@
         </div>
       </div>
 
-      <!-- "Details for <Department>" - the sub-heading the Figma frame puts above the detail fields. -->
+      <!-- "Details for <key>" - the sub-heading the Figma frames put above the detail fields. -->
       <header class="sub-heading pt-3 pb-2">{{ detailsHeading(grid) }}</header>
 
       <!-- Person For | Date | Response Expected, three-up. -->
@@ -106,14 +107,14 @@
         </div>
       </div>
 
-      <!-- Reason: full-width comment.  Securable (MEMBERRELATIONS_DEPARTMENTREFERRALS.REFDEPTREASON), so it binds
+      <!-- Reason: full-width comment.  Securable (MEMBERRELATIONS_<TAB>REFERRALS.<prefix>REASON), so it binds
            both its own flag and the ESCM override. -->
       <div class="row pt-2">
         <div class="form-group col-12 form-icon-wrapper">
           <label class="pb-1">Reason</label>
           <cm-comment
             [formControlName]="referralTab?.fieldNames?.reason"
-            [id]="'RefDeptReason_' + index"
+            [id]="referralTab?.fieldNames?.reason + '_' + index"
             [disabled]="readOnly"
             [viewonly]="readOnly"
             [inquire]="isInquiry"
@@ -144,8 +145,8 @@
         </div>
         <div class="form-group col-lg-4 col-md-12 form-icon-wrapper">
           <label class="pb-1">Actions</label>
-          <!-- Legacy's RefDeptAction is a 30-char string, not the Actions dictionary array the Risk referral
-               grid uses - so this stays a plain text field. -->
+          <!-- Legacy's Ref*Action is a 30-char string on all three referral classes, not the Actions dictionary
+               array the Risk referral grid uses - so this stays a plain text field. -->
           <cm-text
             [formControlName]="referralTab?.fieldNames?.action"
             [name]="referralTab?.fieldNames?.action"
@@ -162,13 +163,13 @@
         </div>
       </div>
 
-      <!-- Comments: full-width comment, securable (…REFDEPTCOMMENTS). -->
+      <!-- Comments: full-width comment, securable (…<prefix>COMMENTS). -->
       <div class="row pt-2">
         <div class="form-group col-12 form-icon-wrapper">
           <label class="pb-1">Comments</label>
           <cm-comment
             [formControlName]="referralTab?.fieldNames?.comments"
-            [id]="'RefDeptComments_' + index"
+            [id]="referralTab?.fieldNames?.comments + '_' + index"
             [disabled]="readOnly"
             [viewonly]="readOnly"
             [inquire]="isInquiry"
@@ -178,7 +179,7 @@
         </div>
       </div>
 
-      <!-- Disposition sits in its own bordered box, per the Figma frame. -->
+      <!-- Disposition sits in its own bordered box, per the Figma frames. -->
       <div class="row pt-2">
         <div class="col-12">
           <div class="disposition-box p-2">

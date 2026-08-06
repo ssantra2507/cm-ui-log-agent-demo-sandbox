@@ -3,8 +3,8 @@
 @use 'src/cm-app/commonmixins' as *;
 @import '@symplr-ux/alloy-icons/dist/icons.css';
 
-/* Department Referrals tab.  Tokens only - the section heading tier matches the General tab's, the expansion
- * chrome matches the certification / avoidable-denied grid family. */
+/* Member Relations referral tabs on cm-app-grid (Department, Agency).  Tokens only - the section heading tier
+ * matches the General tab's, the expansion chrome matches the certification / avoidable-denied grid family. */
 
 .section-heading {
   display: block;
@@ -37,15 +37,15 @@
   background-color: var(--alloy-comp-color-table-background-light);
 }
 
-/* Disposition sits in its own bordered box on the Figma frame. */
+/* Disposition sits in its own bordered box on the Figma frames. */
 .disposition-box {
   border: 0.063rem solid var(--alloy-alias-color-border-subtle);
   border-radius: 0.125rem;
 }
 
-/* Collapsed-row column widths, in the Figma proportions. */
-.dept-referrals {
-  .dept-col {
+/* Collapsed-row column widths, in the Figma proportions.  key-col is the Department / Agency / Provider column. */
+.referrals-grid {
+  .key-col {
     min-width: 12rem;
   }
   .person-col {

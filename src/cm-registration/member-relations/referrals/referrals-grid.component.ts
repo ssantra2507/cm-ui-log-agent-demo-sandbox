@@ -15,13 +15,18 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MemberRelReferralTab } from '../member-relations.component';
 
-/** Department Referrals tab of Member Relations.
+/** A referral tab of Member Relations rendered on cm-app-grid.
  *
- * Unlike the Agency / Provider referral tabs - which stay on the fixed-row cm-tab-referrals grid - this tab is
- * built on cm-app-grid (the Discharge Planning grid family): a collapsed summary row per referral, one row
- * expanded at a time, and the full detail form inside the expansion.  The four collapsed columns and the field
- * grouping inside the expansion both come from the Figma frame
- * (engg-tasks/figma-reference-images/2.4-Registration-MemberRelations-DeptReferrals-*.png).
+ * Member Relations stores the same nine referral members three times over, once per prefix (RefDept* / RefAgency* /
+ * RefProv*), so this component is entirely descriptor-driven: every control name, heading and message comes from the
+ * [referralTab] descriptor and nothing here is specific to one tab.  It is instantiated once per tab that has been
+ * moved onto cm-app-grid - Department Referrals and Agency Referrals today, Provider Referrals when its turn comes -
+ * exactly as the older fixed-row cm-tab-referrals is instantiated from the same descriptors.
+ *
+ * Unlike cm-tab-referrals, this is the Discharge Planning / avoidable-denied grid family: a collapsed summary row
+ * per referral, one row expanded at a time, and the full detail form inside the expansion.  The four collapsed
+ * columns and the field grouping inside the expansion both come from the Figma frames
+ * (engg-tasks/figma-reference-images/2.4-Registration-MemberRelations-{DeptReferrals,AgencyReferrals}-*.png).
  *
  * Three behaviours the tab owns, all driven from the parent:
  *  - the expanded row's {ID, Status} is round-tripped through the parent's session storage, so a pill restore
@@ -32,16 +37,16 @@ import { MemberRelReferralTab } from '../member-relations.component';
  *    hasError() below, not the bare Utilities.hasError().
  */
 @Component({
-  selector: 'cm-member-relations-dept-referrals',
+  selector: 'cm-member-relations-referrals-grid',
   standalone: true,
   imports: [CmCoreModule, GridComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
-  templateUrl: './dept-referrals.component.html',
-  styleUrl: './dept-referrals.component.scss',
+  templateUrl: './referrals-grid.component.html',
+  styleUrl: './referrals-grid.component.scss',
 })
-export class MemberRelationsDeptReferralsComponent implements OnInit {
-  /** The DepartmentReferrals FormArray itself (not the whole form) - cm-app-grid consumes the array directly. */
+export class MemberRelationsReferralsGridComponent implements OnInit {
+  /** The referral FormArray itself (not the whole form) - cm-app-grid consumes the array directly. */
   @Input() theForm: UntypedFormArray;
   /** The tab descriptor from the parent, so the control names are declared exactly once.
    *
@@ -90,7 +95,7 @@ export class MemberRelationsDeptReferralsComponent implements OnInit {
     return Utilities.validationError(field, fieldLabel, this.submittedInvalid);
   }
 
-  /** The expansion's sub-heading, per the Figma frame: "Details for <Department>" once a department is picked. */
+  /** The expansion's sub-heading, per the Figma frames: "Details for <Agency>" once one is picked. */
   public detailsHeading(grid: UntypedFormGroup): string {
     const name = (grid?.get(this.referralTab?.keyFieldName)?.value as { Name?: string })?.Name;
     return name ? `Details for ${name}` : 'Details';
@@ -101,12 +106,12 @@ export class MemberRelationsDeptReferralsComponent implements OnInit {
     this.expandedRowIndexChanged.emit(expandedRow);
   }
 
-  /** The four collapsed columns and the grid parameters, both from the Figma frame. */
+  /** The four collapsed columns and the grid parameters, both from the Figma frames. */
   private initialConfig(): void {
     const f = this.referralTab.fieldNames;
     this.tableData = [
       {
-        tableHeader: { headerName: this.referralTab.keyColumnHeader, headerCssClass: 'dept-col', isSortEnabled: true },
+        tableHeader: { headerName: this.referralTab.keyColumnHeader, headerCssClass: 'key-col', isSortEnabled: true },
         formControl: this.referralTab.keyFieldName,
         isSearchable: true,
       },
@@ -134,16 +139,13 @@ export class MemberRelationsDeptReferralsComponent implements OnInit {
       scrollHeight: 240,
       lazy: true,
       responsiveLayout: 'scroll',
-      // Figma empty state.
-      emptyGridMessage: 'No departments have been added.',
+      // Figma empty state, worded for this tab's entity.
+      emptyGridMessage: this.referralTab.emptyGridMessage,
       actionsRowFrozen: false,
-      // cm-app-grid derives both the Add button's label and the expansion header for a new row from this one
-      // string.  The Figma frame uses two ("+ Add row" on the button, "Add new entry" on the header); the header
-      // is the contextual one, so it wins here rather than changing the shared grid's contract.
-      addText: 'Add Department',
-      editText: 'Edit Department',
-      deleteText: 'department referral </br> and all its associated information',
-      deleteTitle: 'department referral?',
+      addText: `Add ${this.referralTab.keyColumnHeader}`,
+      editText: `Edit ${this.referralTab.keyColumnHeader}`,
+      deleteText: this.referralTab.deleteText,
+      deleteTitle: this.referralTab.deleteTitle,
       tableHeight: '224px',
       heightPro: '224px',
       SelectionRequired: true,

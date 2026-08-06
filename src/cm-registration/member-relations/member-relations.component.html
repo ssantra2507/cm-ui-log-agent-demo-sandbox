@@ -104,39 +104,43 @@
                 ></cm-tab-attribution>
               </div>
             </sympl-tab>
-            <!-- Department Referrals (tab 3) is the cm-app-grid tab: a collapsed summary row per referral with the
-                 detail form in the expansion.  Agency / Provider (tabs 4-5) stay on the fixed-row
-                 cm-tab-referrals grid. -->
+            <!-- Department (tab 3) and Agency (tab 4) Referrals are the cm-app-grid tabs: a collapsed summary row
+                 per referral with the detail form in the expansion.  One component, driven entirely by its
+                 descriptor.  The binding must stay [referralTab] and never [tab] - ngx-bootstrap's TabDirective
+                 has the selector `tab, [tab]` and would match, throwing NG0201 (CF-028).
+                 selectedTabIndex is 1-based and this loop starts at Department, tab 3: gridIndex + 3. -->
+            @for (refTab of gridReferralTabs; track refTab.arrayName; let gridIndex = $index) {
             <sympl-tab
-              [name]="deptReferralTab.heading"
+              [name]="refTab.heading"
               disabled="false"
-              [selected]="selectedTabIndex === 3"
-              [icon]="isTabValid(deptReferralTab.arrayName) ? '' : 'si-alert-triangle'"
+              [selected]="selectedTabIndex === gridIndex + 3"
+              [icon]="isTabValid(refTab.arrayName) ? '' : 'si-alert-triangle'"
             >
               <div
                 class="container-fluid over-flow-x-auto"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
-                <cm-member-relations-dept-referrals
-                  [theForm]="deptReferralsArray"
-                  [referralTab]="deptReferralTab"
+                <cm-member-relations-referrals-grid
+                  [theForm]="referralsArray(refTab.arrayName)"
+                  [referralTab]="refTab"
                   [isInquiry]="isInquiryMode"
                   [disableReferralsForm]="disableReferralsForm"
                   [submittedInvalid]="submittedInvalid"
                   [secureOverride]="secureOverride"
-                  [secureReason]="secureDeptReason"
-                  [secureComments]="secureDeptComments"
-                  [expandedRowIndex]="deptReferralsExpandedRow"
-                  (expandedRowIndexChanged)="deptReferralsRowExpanded($event)"
-                ></cm-member-relations-dept-referrals>
+                  [secureReason]="secureReasonFor(refTab.arrayName)"
+                  [secureComments]="secureCommentsFor(refTab.arrayName)"
+                  [expandedRowIndex]="referralsExpandedRow(refTab.arrayName)"
+                  (expandedRowIndexChanged)="referralsRowExpanded(refTab.arrayName, $event)"
+                ></cm-member-relations-referrals-grid>
               </div>
             </sympl-tab>
-            <!-- selectedTabIndex is 1-based and this loop starts at Agency, which is tab 4: refIndex + 4. -->
+            }
+            <!-- selectedTabIndex is 1-based and this loop starts at Provider, which is tab 5: refIndex + 5. -->
             @for (refTab of fixedRowReferralTabs; track refTab.arrayName; let refIndex = $index) {
             <sympl-tab
               [name]="refTab.heading"
               disabled="false"
-              [selected]="selectedTabIndex === refIndex + 4"
+              [selected]="selectedTabIndex === refIndex + 5"
               [icon]="isTabValid(refTab.arrayName) ? '' : 'si-alert-triangle'"
             >
               <div
@@ -159,8 +163,8 @@
                   [secureOverride]="secureOverride"
                   [secureReason]="secureReasonFor(refTab.arrayName)"
                   [secureComments]="secureCommentsFor(refTab.arrayName)"
-                  [isReferralsDependentFieldExpanded]="isReferralsExpanded(refTab.arrayName)"
-                  (referralsDependentFieldClicked)="referralsDependentFieldClicked(refTab.arrayName, $event)"
+                  [isReferralsDependentFieldExpanded]="isReferralsExpanded()"
+                  (referralsDependentFieldClicked)="referralsDependentFieldClicked($event)"
                 ></cm-tab-referrals>
               </div>
             </sympl-tab>
