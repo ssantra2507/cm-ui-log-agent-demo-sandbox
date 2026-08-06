@@ -41,8 +41,12 @@
     </div>
 
     <!-- ---- Accordion: Transfusion Details ---- -->
-    <!-- Per design the three accordions are borderless, separated by a hairline rule (not boxed). -->
-    <div class="col-lg-12 form-area mt-2">
+    <!-- Per design these three sections have NO border of any kind; they are separated from each other
+         by a standalone horizontal rule (`.line-divider`, the same element Avoidable/Denied uses).
+         `form-area` is deliberately absent: it carries `border-radius: 10px`
+         (cm-core/styles/module-form.scss:33), which rounded the ends of the previous `border-top` and
+         made it read as the top edge of a box missing its other three sides. -->
+    <div class="col-lg-12 mt-2">
       <div class="pt-3 pb-2 px-3">
         <div
           class="accordion-title pt-1"
@@ -181,8 +185,10 @@
       </div>
     </div>
 
+    <div class="line-divider"></div>
+
     <!-- ---- Accordion: Blood Bank Test Results ---- -->
-    <div class="col-lg-12 form-area section-divider mt-3 pt-2">
+    <div class="col-lg-12 mt-3 pt-2">
       <div class="pt-3 pb-2 px-3">
         <div
           class="accordion-title pt-1"
@@ -216,8 +222,10 @@
       </div>
     </div>
 
+    <div class="line-divider"></div>
+
     <!-- ---- Accordion: Review & Disposition ---- -->
-    <div class="col-lg-12 form-area section-divider mt-3 pt-2">
+    <div class="col-lg-12 mt-3 pt-2">
       <div class="pt-3 pb-2 px-3">
         <div
           class="accordion-title pt-1"
