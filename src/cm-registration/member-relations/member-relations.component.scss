@@ -29,13 +29,15 @@
 .form-section-nonmodal-expanded {
   overflow-y: auto;
   min-height: 0;
-  padding-bottom: 5rem; // clear the footer band
 }
 
 .form-area {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  padding: 8px 16px;
+  border-radius: 4px;
+  border: 1px solid var(--Alias-Border-subtle, #C0C7CF)
 }
 
 // sympl-tabs is the Alloy tabset (replacing the ngx-bootstrap pill tabset).  It has to stretch and own the
@@ -82,4 +84,8 @@
 }
 :host ::ng-deep .sympl-checkbox__label {
     padding-top:unset !Important;
+}
+
+::ng-deep .sympl-tab--selected {
+  padding: 0px;
 }

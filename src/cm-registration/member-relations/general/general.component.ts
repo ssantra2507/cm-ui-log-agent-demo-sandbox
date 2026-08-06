@@ -1,4 +1,5 @@
 import { Component, HostListener, Input, OnDestroy, OnInit } from '@angular/core';
+import { AbstractControl } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
@@ -72,15 +73,29 @@ export class MemberRelationsGeneralComponent extends MidasTabComponent<MemberRel
     const dateOfEvent = this.theForm.get('DateOfEvent');
 
     // The two dates carry each other's cross-field validator, so a change to one has to revalidate the other -
-    // otherwise the sibling's error stays stale until it is touched.
+    // otherwise the sibling's error stays stale until it is touched.  Each side must revalidate its sibling
+    // *silently*: these two subscriptions are mutually triggering, and updateValueAndValidity() emits valueChanges
+    // by default, so revalidating with events on makes the pair ping-pong until the call stack blows
+    // (RangeError: Maximum call stack size exceeded).  emitEvent: false still recomputes the sibling's errors and
+    // still propagates validity to the parent form - it only suppresses the re-notification that closes the loop.
     this.subSink.sink = dateOfEvent.valueChanges.subscribe(() => {
-      this.onDateChange(this.theForm.get('DateReceived'));
+      this.revalidateSilently(this.theForm.get('DateReceived'));
     });
     this.subSink.sink = this.theForm.get('DateReceived').valueChanges.subscribe(() => {
-      this.onDateChange(dateOfEvent);
+      this.revalidateSilently(dateOfEvent);
     });
 
     this.subSink.sink = this.typeAh.typeAheadPosition().subscribe();
+  }
+
+  /** revalidateSilently re-runs a control's validators without emitting valueChanges/statusChanges.
+   *
+   * Used instead of the base class's onDateChange() wherever the caller is itself inside a valueChanges handler for
+   * the sibling control.  onDateChange() deliberately emits - it is the right call from a user-driven (changed) /
+   * (cleared) template event - but emitting from inside the sibling's own subscription is what creates the cycle.
+   */
+  private revalidateSilently(itemToUpdate?: AbstractControl): void {
+    itemToUpdate?.updateValueAndValidity({ emitEvent: false });
   }
 
   /** cleanup on destroying the component */

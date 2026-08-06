@@ -1,4 +1,5 @@
 import { MemberRelations as ApiMemberRelations, MidasFunctions, UserFormForm } from 'projects/cm-midas-api';
+import { expandRowDetail } from 'src/cm-case-management/cm-case-management';
 import { PillEntity } from './core';
 import { Patient } from './patient';
 
@@ -32,7 +33,8 @@ export enum MemberRelationsTabs {
 export enum MemberRelTabHeaders {
   General = 'General',
   Attribution = 'Attribution',
-  DepartmentReferrals = 'Department Ref.',
+  // Spelled out, per the Figma frame.  Agency / Provider keep their abbreviations until their own tabs are redone.
+  DepartmentReferrals = 'Department Referrals',
   AgencyReferrals = 'Agency Ref.',
   ProviderReferrals = 'Provider Ref.',
   UserFields = 'User Fields',
@@ -97,7 +99,10 @@ export interface MemberRelationsStorageEntity extends PillEntity {
   secureAgencyComments: boolean;
   secureProvReason: boolean;
   secureProvComments: boolean;
-  isDeptReferralsDependentFieldExpanded: boolean;
+  /** Department Referrals is a cm-app-grid, so what is stored is which row is expanded rather than a single
+   * expand/collapse flag - a pill restore re-opens the row the user was editing.
+   */
+  deptReferralsExpandedRow: expandRowDetail;
   isAgencyReferralsDependentFieldExpanded: boolean;
   isProvReferralsDependentFieldExpanded: boolean;
   documentSidebarState?: boolean;
