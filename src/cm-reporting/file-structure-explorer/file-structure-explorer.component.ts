@@ -192,6 +192,14 @@ export class FileStructureExplorerComponent
     const className =
       (selected as DictTermItem & { ClassName?: string }).ClassName || match?.ClassName || selected.Name || '';
 
+    // A fresh picker selection starts a NEW drill-down chain, not a continuation of the last one —
+    // otherwise Back would offer to return to a class the user never navigated FROM in this chain.
+    // Clearing history first means `openClass`'s push below lands at cursor 0, so `canGoBack()` is
+    // false and the Back control stays hidden until the user actually drills into a pointer.
+    this.history.set([]);
+    this.historyTitles.set([]);
+    this.cursor.set(-1);
+
     // Picker path — OID is non-zero, so the server re-resolves the true class name exactly as
     // legacy OpenInWebBrowser() does at :233-251.
     this.openClass(Number(selected.OID), className, true);
