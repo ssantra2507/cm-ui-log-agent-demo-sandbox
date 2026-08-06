@@ -72,6 +72,22 @@
   }
 }
 
+// Final Outcome fields — the only fields on this tab boxed individually (per design screenshot),
+// unlike every other field here which sits unboxed on the hairline-divided section. Flex (not the
+// Bootstrap col-md-* grid) so the two boxes size to content/equally and gap consistently regardless
+// of how many fields render.
+.outcome-field-row {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.outcome-field-box {
+  flex: 1 1 0;
+  border: 0.063rem solid var(--alloy-comp-color-table-border-default);
+  border-radius: 0.25rem;
+  padding: 0.75rem 1rem !important;
+}
+
 // Expanded-row card behind each grid's row-detail template.
 .expandedContainer {
   border: 0.063rem solid var(--alloy-comp-color-table-border-default);
