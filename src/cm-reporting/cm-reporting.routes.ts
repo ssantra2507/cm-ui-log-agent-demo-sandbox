@@ -64,6 +64,15 @@ export const REPORTS_ROUTES: Routes = [
       ),
   },
   {
+    // Report Group definition (RTGD). No `canDeactivate` — this module registers no guards, and the
+    // guard function the task sketch named does not exist in the repo.
+    path: 'repor-track-group-definition/:FunctionCode',
+    loadComponent: () =>
+      import('./repor-track-group-definition/repor-track-group-definition.component').then(
+        (c) => c.ReporTrackGroupDefinitionComponent
+      ),
+  },
+  {
     path: 'datavision-navigator/:FunctionCode',
     loadComponent: () =>
       import('./datavision-navigator/datavision-navigator.component').then((c) => c.DatavisionNavigatorComponent),

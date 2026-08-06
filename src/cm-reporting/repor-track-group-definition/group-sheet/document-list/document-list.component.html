@@ -1,0 +1,52 @@
+<div class="document-list">
+  <label class="field-label required">{{ title() }}</label>
+
+  <!-- Add a document. Dictionary switches with the resolved function code: with no function legacy
+       searches UserReportDefnReporTrackQueries, otherwise CareManagementDocuments, whose term set the
+       server rebuilds per function (CareManagementDocsLUSet). -->
+  <!-- CF-012 factor 1 wrapper class + CF-011 fieldLabelText (separate input from lookuptitle;
+       commondictionary.component.ts:77 vs :80 — the lookup modal header reads fieldLabelText). -->
+  <div class="form-icon-wrapper">
+    <cm-dictionary
+      [formControl]="documentCtrl"
+      [dictionary]="dictionary()"
+      [lookuptitle]="title()"
+      [fieldLabelText]="title()"
+      container="body"
+      [functionCode]="rtgdFunctionCode"
+      (changed)="onDocumentSelected()"
+    ></cm-dictionary>
+  </div>
+
+  @if (errorMessage()) {
+    <span class="text-invalid pt-1 d-block mt-1">{{ errorMessage() }}</span>
+  }
+
+  @if (hasRows()) {
+    <ul class="document-rows mt-2">
+      @for (row of rows(); track row.ReportOID) {
+        <li class="document-row">
+          <!-- CF-022 — the row name truncates in a narrow Sheet, so truncation and tooltip ship together. -->
+          <span
+            class="document-name text-ellipsis"
+            [tooltip]="row.ReportName"
+            container="body"
+            [adaptivePosition]="false"
+            triggers="mouseenter:mouseleave"
+          >
+            {{ row.ReportName }}
+          </span>
+          <sympl-quick-menu
+            [items]="rowMenuItems()"
+            directional-hint="bottom-end"
+            (selected)="onRowMenu($event, row)"
+            (menuOpen)="portalMenu($event)"
+            (menuClose)="unportalMenu($event)"
+          ></sympl-quick-menu>
+        </li>
+      }
+    </ul>
+  } @else {
+    <div class="no-documents mt-2">No documents added.</div>
+  }
+</div>
