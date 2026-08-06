@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TabDirective, TabsetComponent } from 'ngx-bootstrap/tabs';
@@ -27,6 +27,7 @@ import {
 import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -288,6 +289,7 @@ export class InfectionResultEntryComponent
       CommentsTab: this.fb.group({
         Comments: [''],
       }),
+      Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
     });
   }
 
@@ -510,6 +512,17 @@ export class InfectionResultEntryComponent
     commentsTab.patchValue({
       Comments: result.Comments || '',
     });
+
+    // Make enough placeholders for the Files array, then patch the values.
+    const files = this.microResultForm.get('Files') as UntypedFormArray;
+    files.clear();
+    if (result.Files?.length) {
+      for (const file of result.Files) {
+        files.push(this.fb.control({ File: file.File || { OID: 0, Code: '', Name: '' } }));
+      }
+    } else {
+      files.push(this.fb.control({ File: { OID: 0, Code: '', Name: '' } }));
+    }
 
     if (this.isInterfaced()) {
       generalTab.disable();
@@ -743,6 +756,9 @@ export class InfectionResultEntryComponent
   private buildSavePayload(): MicrobiologyResultsExtendedScreenTuple {
     const general = this.microResultForm.get('GeneralTab').getRawValue();
     const comments = this.microResultForm.get('CommentsTab').value;
+    const files = (this.microResultForm.get('Files') as UntypedFormArray).value
+      .filter((f) => f?.File?.OID > 0)
+      .map((f) => ({ File: { OID: f.File.OID, Name: f.File.Name, Code: f.File.Code || '' } }));
 
     const data: MicrobiologyResults = {
       ...this.selectedResult(),
@@ -760,6 +776,7 @@ export class InfectionResultEntryComponent
       ReceivedTime: general.ReceivedTime,
       ResultReviewStatus: general.ResultReviewStatus,
       Comments: comments.Comments,
+      Files: files,
     };
 
     // Collect user fields data from the child component
@@ -769,6 +786,18 @@ export class InfectionResultEntryComponent
     }
 
     return { Data: data, ExtScreenData: extScreen };
+  }
+
+  /** Handle click on paperclip-button (Attach File) */
+  public AttachFiles(): void {
+    const f = new Filefunctions();
+    f.AttachFile(this.microResultForm, this.attachModalRef, this.isInquiryMode, 'Microbiology', this.modalService);
+  }
+
+  /** Count the number of files attached to the current result */
+  public CountFiles(): number {
+    const f = new Filefunctions();
+    return this.microResultForm ? f.CountFiles(this.microResultForm) : 0;
   }
 
   viewAttachedEpisodes(): void {

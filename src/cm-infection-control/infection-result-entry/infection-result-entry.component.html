@@ -26,6 +26,12 @@
               }
               @if (showDetailView()) {
                 <sympl-tertiary-button
+                  icon="si-paperclip"
+                  [text]="'Attachments (' + CountFiles() + ')'"
+                  class="mirror-sympl-tools-menu"
+                  (click)="AttachFiles()">
+                </sympl-tertiary-button>
+                <sympl-tertiary-button
                   icon="si-folder-open"
                   [text]="'Document list (' + documentLength + ')'"
                   class="mirror-sympl-tools-menu"
