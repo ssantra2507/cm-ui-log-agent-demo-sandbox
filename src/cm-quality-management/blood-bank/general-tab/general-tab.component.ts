@@ -255,7 +255,7 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
             // preserves verbatim, so short criteria still overflowed and showed a scrollbar.
             criteriaText: (criteria ?? '').trim(),
           },
-          class: 'modal-lg',
+          class: 'modal-lg modal-dialog-centered blood-component-criteria-modal',
         };
         this.modalService.show(ComponentCriteriaComponent, modalOptions);
       },

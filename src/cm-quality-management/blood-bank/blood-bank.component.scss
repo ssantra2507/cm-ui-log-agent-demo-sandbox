@@ -15,8 +15,55 @@
 
 // NOTE: the `.qmmidas-main` pill overrides that used to live here were copied from Quality Management,
 // whose tab count and widths differ — they made this form's pills padded differently from every sibling.
-// The app-wide default (.midastab > a.nav-link, styles.scss) is correct here; Risk Event, the other
-// `tabset type="pills" justified` consumer, likewise adds no override.
+
+// Form pane border. The global `.form-area` (cm-core/styles/module-form.scss:33) supplies the white
+// surface and a 10px top radius but NO border, so the pane had no outline and an over-rounded corner.
+// Matches Avoidable/Denied's `.accordion-border` (avoidable-denied.component.scss:28) — 0.25rem all
+// round, subtle border — overriding form-area's radius rather than adding to it.
+.form-pane-border {
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  border-radius: 0.25rem !important;
+}
+
+// Tab strip. `justified` is off (see template), so the <ul> is a plain flex row of content-width tabs.
+// Metrics below are the Figma spec — padding 6px vertical / 16px horizontal around a 24px-tall label
+// box — not eyeballed values, hence the literal px comments beside each rem.
+//
+// `inline-flex`, not `flex`: the separator under the tabs is this <ul>'s own border-bottom, so the
+// <ul> has to shrink-wrap its tabs or the line runs the full width of the card. Same mechanism the
+// reference screen uses (`.avoidable-header-border .sympl-tabs__header`, avoidable-denied…scss:65).
+// `> ul.nav` / `> li` throughout: the tab bodies are siblings of this <ul>, but a tab body can itself
+// contain a nav (User Fields), so nothing here may match a descendant.
+// :host-scoped: a bare leading ::ng-deep would leak these rules globally to every tabset in the app.
+:host ::ng-deep .tabset-wrapper {
+  display: block;
+  // Figma: 8px between the pane's border and the tab strip, on top of the 16px the tab card already
+  // has. It sits on this wrapper rather than on the tabs so the strip moves as a whole — the tabs and
+  // the rule beneath them — and neither the tab metrics nor the tab bodies change.
+  padding-top: 0.5rem;
+
+  > ul.nav {
+    display: inline-flex;
+    // No inset of its own — the first tab's own 16px left padding is the strip's left inset, and
+    // padding here would sit inside the <ul> and stretch the border-bottom past the first tab.
+    margin-left: 0;
+    padding-left: 0;
+    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+
+    > li.midastab,
+    > li.midastab-invalid {
+      flex-grow: 0 !important;
+
+      > a.nav-link {
+        // Figma: 6px top/bottom, 16px left/right.
+        padding: 0.375rem 1rem !important;
+        // Figma: the label box is 24px tall. Set on the <a> (the padding box's content area) so the
+        // tab's total height is 6 + 24 + 6 = 36px regardless of the label's own line-height.
+        line-height: 1.5rem;
+      }
+    }
+  }
+}
 
 .qm-icon-align {
   display: inline-flex;

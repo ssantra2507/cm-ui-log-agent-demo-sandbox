@@ -54,8 +54,12 @@
     <div #mainform class="container-fluid no-padding fill-available alloybody form-background ipad-container-padding">
       <div class="row h-100">
         <div class="col d-sm-none d-xs-none d-md-flex"></div>
-        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 form-area">
-          <tabset type="pills" justified="true" #formTabs class="tabset-wrapper">
+        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 form-area form-pane-border">
+          <!-- No `justified` — it makes ngx-bootstrap add `nav-justified` to the <ul>, which sets
+               flex-grow:1 on every <li>, so each tab stretches to a share of the whole row and the
+               active underline stretches with it. Avoidable/Denied's tab strip is inline-flex: tabs
+               sit next to each other, each only as wide as its label. -->
+          <tabset type="pills" #formTabs class="tabset-wrapper">
             <tab
               heading="General"
               (selectTab)="onTabSelect($event)"
