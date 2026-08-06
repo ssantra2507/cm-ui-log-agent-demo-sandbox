@@ -93,6 +93,9 @@ export class RecipientMultiselectComponent {
         .subscribe(({ userDefn, hasEmail }) => {
           const resolvedName = userDefn?.Name ?? '';
           if (!oid || !resolvedName) return;
+          // initialRecipients may have been set while the HTTP call was in flight (edit mode);
+          // if so, don't overwrite the already-applied recipient list with the default user.
+          if (this.initialRecipients() !== null) return;
 
           const defaultRecipient: Recipient = { id: oid, name: resolvedName, sendEmail: hasEmail, hasEmail };
           this.selectedRecipients.set([defaultRecipient]);

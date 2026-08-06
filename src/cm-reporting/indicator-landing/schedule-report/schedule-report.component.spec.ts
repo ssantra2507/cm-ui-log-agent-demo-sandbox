@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { By } from '@angular/platform-browser';
 import { of, throwError } from 'rxjs';
@@ -3856,6 +3856,57 @@ describe('ScheduleReportComponent', () => {
       expect(r.length).toBe(2);
       expect(r[0]).toEqual(jasmine.objectContaining({ id: 42, name: 'Bob', sendEmail: true }));
       expect(r[1]).toEqual(jasmine.objectContaining({ id: 99, name: 'Carol', sendEmail: false }));
+    });
+
+    it('patchFromEditData maps MailAlert: false correctly onto sendEmail', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', { EndAfterOccurences: 1, EndDate: null, StartDate: '7/25/2026', StartTime: '05:01:00', RecurrencePattern: 'Daily' });
+      fixture.componentRef.setInput('editRecipientList', [
+        { Recipient: { OID: 10, Name: 'Dave' }, MailAlert: false },
+      ]);
+      fixture.detectChanges();
+      expect(component.recipients()[0]).toEqual(jasmine.objectContaining({ id: 10, name: 'Dave', sendEmail: false }));
+    });
+
+    it('patchFromEditData calls userDefnCheckMailID for each recipient and patches hasEmail', fakeAsync(() => {
+      mockScheduleReportingService.userDefnCheckMailID.and.callFake((oid: number) =>
+        oid === 42 ? of(true) : of(false)
+      );
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', { EndAfterOccurences: 1, EndDate: null, StartDate: '7/25/2026', StartTime: '05:01:00', RecurrencePattern: 'Daily' });
+      fixture.componentRef.setInput('editRecipientList', [
+        { Recipient: { OID: 42, Name: 'Bob' }, MailAlert: false },
+        { Recipient: { OID: 99, Name: 'Carol' }, MailAlert: false },
+      ]);
+      fixture.detectChanges();
+      tick();
+      const r = component.recipients();
+      expect(mockScheduleReportingService.userDefnCheckMailID).toHaveBeenCalledWith(42);
+      expect(mockScheduleReportingService.userDefnCheckMailID).toHaveBeenCalledWith(99);
+      expect(r.find(rec => rec.id === 42)?.hasEmail).toBeTrue();
+      expect(r.find(rec => rec.id === 99)?.hasEmail).toBeFalse();
+    }));
+
+    it('patchFromEditData does not call userDefnCheckMailID when recipient OID is missing', fakeAsync(() => {
+      mockScheduleReportingService.userDefnCheckMailID.calls.reset();
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', { EndAfterOccurences: 1, EndDate: null, StartDate: '7/25/2026', StartTime: '05:01:00', RecurrencePattern: 'Daily' });
+      fixture.componentRef.setInput('editRecipientList', [
+        { Recipient: { OID: 0, Name: 'Unknown' }, MailAlert: false },
+      ]);
+      fixture.detectChanges();
+      tick();
+      expect(mockScheduleReportingService.userDefnCheckMailID).not.toHaveBeenCalled();
+    }));
+
+    it('patchFromEditData sets recipientsHaveBeenSet to true when editRecipientList is non-empty', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', { EndAfterOccurences: 1, EndDate: null, StartDate: '7/25/2026', StartTime: '05:01:00', RecurrencePattern: 'Daily' });
+      fixture.componentRef.setInput('editRecipientList', [
+        { Recipient: { OID: 42, Name: 'Bob' }, MailAlert: true },
+      ]);
+      fixture.detectChanges();
+      expect((component as any).recipientsHaveBeenSet()).toBeTrue();
     });
 
     it('patchFromEditData sets view to settings and marks entryRedirectDone', () => {

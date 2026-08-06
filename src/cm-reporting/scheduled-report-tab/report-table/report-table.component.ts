@@ -366,7 +366,17 @@ export class ReportTableComponent implements OnDestroy {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((result) => {
         if (result) {
-          this.editReportClicked.emit({ report: sidebarReport, editMode: result.mode, recurrenceData: result.recurrencePattern, recipientList: result.recipientList, selectedOids });
+          const recipientList: RecipientDetail[] = selectedOids.map((oid) => {
+            const detail = (report.recipientList ?? []).find((r) => r.SchedReportID === oid);
+            return {
+              Recipient: {
+                OID: detail?.Recipient?.OID ?? 0,
+                Name: detail?.Recipient?.Name ?? '',
+              },
+              MailAlert: detail?.MailAlert ?? false,
+            };
+          });
+          this.editReportClicked.emit({ report: sidebarReport, editMode: result.mode, recurrenceData: result.recurrencePattern, recipientList, selectedOids });
         }
       });
   }

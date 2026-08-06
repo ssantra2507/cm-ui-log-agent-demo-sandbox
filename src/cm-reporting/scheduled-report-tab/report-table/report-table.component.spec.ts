@@ -813,6 +813,51 @@ describe('ReportTableComponent', () => {
           jasmine.objectContaining({ selectedOids: ['sr-1', 'sr-2'] })
         );
       });
+
+      it('should build recipientList from report.recipientList for each selected OID', () => {
+        const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [] };
+        scheduledReportServiceSpy.initiateEditFlow.and.returnValue(of(fakeResult));
+        spyOn(component.editReportClicked, 'emit');
+        const mockModalRef = { content: { submitClicked: of(['sr-1', 'sr-2']) }, onHidden: of(null) };
+        modalServiceSpy.show.and.returnValue(mockModalRef as any);
+        const report = mockReport({
+          recipientList: [
+            { SchedReportID: 'sr-1', Recipient: { OID: 42, Name: 'Alice' }, MailAlert: true },
+            { SchedReportID: 'sr-2', Recipient: { OID: 99, Name: 'Bob' }, MailAlert: false },
+          ],
+        });
+        component.editReport(report);
+        const emitted = (component.editReportClicked.emit as jasmine.Spy).calls.mostRecent().args[0];
+        expect(emitted.recipientList.length).toBe(2);
+        expect(emitted.recipientList[0]).toEqual(jasmine.objectContaining({ Recipient: jasmine.objectContaining({ OID: 42, Name: 'Alice' }), MailAlert: true }));
+        expect(emitted.recipientList[1]).toEqual(jasmine.objectContaining({ Recipient: jasmine.objectContaining({ OID: 99, Name: 'Bob' }), MailAlert: false }));
+      });
+
+      it('should carry MailAlert true from recipientList into emitted recipientList', () => {
+        const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [] };
+        scheduledReportServiceSpy.initiateEditFlow.and.returnValue(of(fakeResult));
+        spyOn(component.editReportClicked, 'emit');
+        const report = mockReport({
+          recipientList: [{ SchedReportID: 'sr-1', Recipient: { OID: 42, Name: 'Alice' }, MailAlert: true }],
+        });
+        component.editReport(report);
+        const emitted = (component.editReportClicked.emit as jasmine.Spy).calls.mostRecent().args[0];
+        expect(emitted.recipientList[0].MailAlert).toBeTrue();
+      });
+
+      it('should default MailAlert to false when SchedReportID not found in recipientList', () => {
+        const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [] };
+        scheduledReportServiceSpy.initiateEditFlow.and.returnValue(of(fakeResult));
+        spyOn(component.editReportClicked, 'emit');
+        const mockModalRef = { content: { submitClicked: of(['sr-unknown']) }, onHidden: of(null) };
+        modalServiceSpy.show.and.returnValue(mockModalRef as any);
+        const report = mockReport({
+          recipientList: [{ SchedReportID: 'sr-1', Recipient: { OID: 42, Name: 'Alice' }, MailAlert: true }],
+        });
+        component.editReport(report);
+        const emitted = (component.editReportClicked.emit as jasmine.Spy).calls.mostRecent().args[0];
+        expect(emitted.recipientList[0].MailAlert).toBeFalse();
+      });
     });
 
     describe('delete delegates to ScheduledReportService.startMaintenanceDelete', () => {
