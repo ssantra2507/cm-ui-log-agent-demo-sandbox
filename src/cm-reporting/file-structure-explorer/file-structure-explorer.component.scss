@@ -121,23 +121,15 @@
 .fse-check-group {
   gap: 1rem;
   align-self: flex-end;
+}
 
-  /* The label sat BELOW the box because `sympl-check-box` renders its label as a bare `<label>`
-     (`sympl-check-box.js:101`) with no shadow DOM, so the global `label` rule
-     (`cm-core/styles/controls.scss:515-517`) lands on it: `padding-top: 0.5rem` pushes the text down
-     out of line with the 1rem box, and `@extend .col-form-label-span` → `.ControlLabel` shrinks it to
-     `supportlabelsm` — which is also why it read smaller than Figma. Both existing precedents fight
-     the same rule (`dashboard.component.scss:33-37`,
-     `schedule-report.component.scss:278-281`); `::ng-deep` is required because the element is
-     created by the web component, not this template. */
-  ::ng-deep .sympl-checkbox {
-    align-items: center;
-
-    .sympl-checkbox__label {
-      padding-top: 0 !important;
-      @include typography-content('bodymd', --alloy-alias-color-text-default);
-    }
-  }
+/* Plain `input[type=checkbox]` + `<label class="check-box-label">`, per the Completed checkbox in
+   support-services-entry/general-tab.component.html:216-217 — not `sympl-check-box`. Both rely on
+   the same global rules (`controls.scss:926-984` for the box, `:515-517` for the label) with no
+   local override, so this needs none either. */
+.fse-checkbox {
+  display: flex;
+  align-items: center;
 }
 
 .line-divider {

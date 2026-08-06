@@ -65,17 +65,30 @@
                     class="w-100"
                   ></cm-dictionarylocal>
                 </div>
+                <!-- Plain `input[type=checkbox]` + label, not `sympl-check-box` — matching the
+                     Completed checkbox in support-services-entry/general-tab.component.html:216-217,
+                     styled globally by `controls.scss:926-984`. -->
                 <div class="d-flex fse-check-group">
-                  <sympl-check-box
-                    label="Modules"
-                    [value]="includeModules()"
-                    (symplvalue)="onIncludeModulesChange($event)"
-                  ></sympl-check-box>
-                  <sympl-check-box
-                    label="Dictionaries"
-                    [value]="includeDictionaries()"
-                    (symplvalue)="onIncludeDictionariesChange($event)"
-                  ></sympl-check-box>
+                  <div class="fse-checkbox">
+                    <input
+                      type="checkbox"
+                      name="Modules"
+                      id="fseModules"
+                      [checked]="includeModules()"
+                      (change)="onIncludeModulesChange($event)"
+                    />
+                    <label for="fseModules" class="check-box-label">Modules</label>
+                  </div>
+                  <div class="fse-checkbox">
+                    <input
+                      type="checkbox"
+                      name="Dictionaries"
+                      id="fseDictionaries"
+                      [checked]="includeDictionaries()"
+                      (change)="onIncludeDictionariesChange($event)"
+                    />
+                    <label for="fseDictionaries" class="check-box-label">Dictionaries</label>
+                  </div>
                 </div>
               </div>
             </div>

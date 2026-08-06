@@ -146,8 +146,10 @@ export class FileStructureExplorerComponent
   }
 
   /** Re-reads the picker options. Legacy DictLookupFSELookup() (:112-132) — both flags false yields
-   * an empty picker, not "all". */
-  loadDataSources(): void {
+   * an empty picker, not "all". `reconcileSelection` is true only for a Modules change (see
+   * `onIncludeModulesChange`) — Dictionaries never touches the current selection or listing, it only
+   * ever refreshes what the picker offers. */
+  loadDataSources(reconcileSelection = false): void {
     // Deliberately does NOT raise `isLoading`. Legacy populates the picker lazily inside the "..."
     // lookup and shows no wait state on load (FileStructureExplorer.vb:112-132) — the loader is
     // reserved for the structure fetch, which is the only slow call.
@@ -156,26 +158,62 @@ export class FileStructureExplorerComponent
       .subscribe((items) => {
         this.dataSources.set(items);
         this.pickerData.set(this.fseService.toDictLookupResults(items));
+        if (reconcileSelection) {
+          this.reconcileSelectionAfterModulesChange(items);
+        }
         this.cdr.markForCheck();
       });
   }
 
+  /** Toggling Modules can invalidate (or re-validate) the CURRENT selection, since it may be a
+   * module-sourced item — see `reconcileSelectionAfterModulesChange`. */
   onIncludeModulesChange(event: Event | CustomEvent | boolean): void {
     this.includeModules.set(this.readCheckboxValue(event));
-    this.onFilterChanged();
+    this.loadDataSources(true);
   }
 
+  /** Dictionaries never affects the current selection or listing — only what the picker's OPTIONS
+   * are. No reconciliation, no loader, nothing cleared. */
   onIncludeDictionariesChange(event: Event | CustomEvent | boolean): void {
     this.includeDictionaries.set(this.readCheckboxValue(event));
-    this.onFilterChanged();
+    this.loadDataSources();
   }
 
-  /** A checkbox change re-fetches the option list and clears the selection + listing
-   * (FileStructureExplorer.vb:114-117). */
-  private onFilterChanged(): void {
-    this.selectedDataSource = null;
-    this.clearListing();
-    this.loadDataSources();
+  /** Reconciles the current selection against the freshly re-fetched picker options — called only
+   * after a MODULES change, never a Dictionaries one, since only Modules can invalidate a
+   * module-sourced selection. `getStructure` (the listing fetch) has no Module/Dictionary awareness,
+   * so whether the currently open listing survives depends on whether its data source is still one
+   * of the new options:
+   *   - still offered (Module re-checked with the same item still present) → re-fetch the listing
+   *     for that same class so it reflects the latest server state. This IS a real navigation, so
+   *     the loader shows.
+   *   - no longer offered (Module just unchecked, and the open item is a module item) → blank the
+   *     grid — no loader, there is no server call to wait on — but keep `selectedDataSource` (OID +
+   *     ClassName) exactly as-is. Legacy's own checkbox toggle is a no-op — `DictLookupFSELookup()`
+   *     only ever repopulates the combo's option list, it never touches an already-loaded listing.
+   *     The redesign still blanks the grid here, but the selection must survive re-checking the box —
+   *     clearing it would strand the input showing a name with nothing behind it. */
+  private reconcileSelectionAfterModulesChange(items: FileStructureDataSourceItem[]): void {
+    const selected = this.selectedDataSource;
+    if (!selected?.OID) {
+      return;
+    }
+
+    const match = items.find((item) => item.OID === Number(selected.OID));
+    if (!match) {
+      this.rows.set([]);
+      this.structureTitle.set('');
+      this.errorMessage.set('');
+      this.saveDataToSessionStorage();
+      return;
+    }
+
+    // Same call shape as the modal-selection path (`onDataSourceChanged` below) — OID-scoped, not
+    // the oid-0 pointer-drill-down shape — since this re-fetch is for the picker's OWN selection,
+    // just as if the user re-picked it from the modal: `api/ReporTrack/filestructure/{oid}?className=…`.
+    const className =
+      (selected as DictTermItem & { ClassName?: string }).ClassName || match.ClassName || this.history()[this.cursor()];
+    this.openClass(Number(selected.OID), className, false);
   }
 
   onDataSourceChanged(): void {
@@ -313,12 +351,14 @@ export class FileStructureExplorerComponent
       });
   }
 
-  private openClass(oid: number, className: string, pushHistory: boolean): void {
+  private openClass(oid: number, className: string, pushHistory: boolean, showLoader = true): void {
     if (!className) {
       return;
     }
 
-    this.isLoading.set(true);
+    if (showLoader) {
+      this.isLoading.set(true);
+    }
     this.subSink.sink = this.fseService.getStructure(oid, className).subscribe((result) => {
       this.isLoading.set(false);
       this.errorMessage.set(result.ErrorMessage ?? '');
