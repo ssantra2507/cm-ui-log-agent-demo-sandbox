@@ -105,19 +105,21 @@
             {{ validationErrors(theForm.get('Duration'), 'Duration', submittedInvalid) }}
           </div>
         </div>
-        <div class="col-md-3 form-icon-wrapper" formArrayName="AdverseReactions">
-          <ng-container [formGroupName]="0">
-            <label class="pb-1" for="Reaction">Adverse Reaction</label>
-            <cm-dictionary
+        <div class="col-md-3">
+          <div class="multiline-frame multi-height multi-margin">
+            <label class="pb-1">Adverse Reaction</label>
+            <cm-dictionarymultr
               dictionary="MedicationReaction"
+              fgName="AdverseReactions"
+              [parentArray]="adverseReactionsData"
+              [templateItem]="{ Reaction: [''], ReactionName: '' }"
               fieldLabelText="Adverse Reaction"
-              formControlName="Reaction"
-              container="body"
               [functionCode]="functionCode"
               [dictEncounterOID]="encounterOID"
-              [readonly]="isInquiry"
-            ></cm-dictionary>
-          </ng-container>
+              [disabled]="isInquiry"
+              (changed)="onAdverseReactionsChanged()"
+            ></cm-dictionarymultr>
+          </div>
         </div>
       </div>
     </div>

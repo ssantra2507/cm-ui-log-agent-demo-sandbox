@@ -16,7 +16,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { AccessLogAction, DictFilter, DrugTherapy, MidasFunctions } from 'projects/cm-midas-api';
+import { AccessLogAction, DictFilter, DrugTherapy, MidasFunctions, UIUXLockStatus } from 'projects/cm-midas-api';
 import { Subscription } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -24,6 +24,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
+import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import {
   DrugTherapyStorageEntity,
   DrugTherapyTabHeaders,
@@ -106,6 +107,8 @@ export class DrugTherapyComponent
   public isSaveBtnClicked: boolean;
   /** Subscription for lockID cleanup */
   public lockIdSubscription: Subscription;
+  /** Subscription for the "Record is Locked" message modal, torn down once the user responds. */
+  public dtLockSubscription: Subscription;
   /** Metadata passed to the tools-bar Generate documents component */
   public moduleInfo: ModuleInfo;
   /** Selected document-generation template, set by the Generate documents component */
@@ -279,7 +282,7 @@ export class DrugTherapyComponent
         Frequency: [''],
         Duration: ['', [Validators.maxLength(10), this.customValidators.noInvalidCacheCharacters()]],
         // AdverseReactions modelled as an array on the wire regardless of the single-lookup rendering (CF-016 / OQ #6).
-        AdverseReactions: this.fb.array([this.fb.group({ Reaction: [''] })]),
+        AdverseReactions: this.fb.array([this.fb.group({ Reaction: [''], ReactionName: [''] })]),
         // Order Information
         Physician: [''],
         Indication: [''],
@@ -511,19 +514,9 @@ export class DrugTherapyComponent
    */
   private hydrateAdverseReactions(): void {
     const reactions = this.drugTherapy?.AdverseReactions ?? [];
-    // Warn (data-loss guard) if the saved record has more reactions than the single-lookup UI exposes.
-    if (reactions.length > 1) {
-      // TODO(OQ#6): design renders a single Adverse Reaction lookup, but this record carries multiple.
-      // Only the first reaction is editable in the UI; the remainder ride through on save via the array.
-      this.toastService.genericToast(
-        'Multiple Adverse Reactions',
-        'This record has more than one adverse reaction. Only the first is shown for editing; the others are preserved on save.',
-        'warning'
-      );
-    }
     const arr = this.adverseReactions;
     while (arr.length < Math.max(reactions.length, 1)) {
-      arr.push(this.fb.group({ Reaction: [''] }));
+      arr.push(this.fb.group({ Reaction: [''], ReactionName: [''] }));
     }
   }
 
@@ -678,9 +671,10 @@ export class DrugTherapyComponent
   /** cleanUpForm removes empty adverse-reaction rows so blank lookups do not persist. */
   protected cleanUpForm(): void {
     if (this.drugTherapy?.AdverseReactions) {
-      this.drugTherapy.AdverseReactions = this.drugTherapy.AdverseReactions.filter(
-        (ar) => ar?.Reaction?.OID && ar.Reaction.OID > 0
-      );
+      this.drugTherapy.AdverseReactions = this.drugTherapy.AdverseReactions.filter((ar) => {
+        const reaction = ar?.Reaction;
+        return !!(reaction && (typeof reaction === 'string' || (reaction instanceof Object && (reaction as { OID?: number })?.OID > 0)));
+      });
     }
   }
 
@@ -859,7 +853,7 @@ export class DrugTherapyComponent
 
   /** Loads Help Documentation. */
   public loadHelpDocument(): void {
-    this.helpService.loadHelpDocument('DrugTherapy_QM');
+    this.helpService.loadHelpDocument('');
   }
 
   /** Opens the episode selection modal to view/load other drug therapy episodes. */
@@ -895,24 +889,10 @@ export class DrugTherapyComponent
               if (formResult && formResult !== 'NEW') {
                 const selectedEpisodeOID = typeof formResult === 'object' ? formResult.OID : formResult;
                 if (selectedEpisodeOID && selectedEpisodeOID !== this.episodeOID) {
-                  // Navigate to the selected episode
-                  this.router.navigate([
-                    '/qualitymanagement/drug-therapy',
-                    this.functionCode,
-                    this.patientOID,
-                    this.encounterOID,
-                    selectedEpisodeOID,
-                  ]);
+                  this.navigateToEpisode(selectedEpisodeOID);
                 }
               } else if (formResult === 'NEW') {
-                // Navigate to new episode (episodeOID = 0)
-                this.router.navigate([
-                  '/qualitymanagement/drug-therapy',
-                  this.functionCode,
-                  this.patientOID,
-                  this.encounterOID,
-                  0,
-                ]);
+                this.navigateToEpisode(0);
               }
             });
           } else {
@@ -924,6 +904,59 @@ export class DrugTherapyComponent
           this.toastService.genericToast('Unable to retrieve drug therapy episodes.', '', 'warning');
         },
       });
+  }
+
+  /** navigateToEpisode routes to the given episode, gating on a lock check when currently in
+   * Inquiry mode — mirrors Concurrent Review's getEpisode()/showRecordIsLockedMessage() pattern.
+   * @param selectedEpisodeOID the episode to open, or 0 for a new episode
+   */
+  private navigateToEpisode(selectedEpisodeOID: string | number): void {
+    const routeParams = [
+      '/qualitymanagement/drug-therapy',
+      this.functionCode,
+      this.patientOID,
+      this.encounterOID,
+      selectedEpisodeOID,
+    ];
+    if (this.isInquiryMode) {
+      this.subSink.sink = this.lockingService
+        .lockCheck('MIDDRUG', this.encounterOID, null, 18)
+        .subscribe((lockStatus) => {
+          if (lockStatus.Result === 'Locked') {
+            this.showRecordIsLockedMessage(lockStatus, routeParams);
+          } else {
+            this.router.navigate(routeParams);
+          }
+        });
+    } else {
+      this.router.navigate(routeParams);
+    }
+  }
+
+  /** showRecordIsLockedMessage opens the "Record is Locked" modal with Cancel / Open as Read-Only actions.
+   * @param lockStatus the lock status returned by LockingService.lockCheck
+   * @param routeParams the route to navigate to if the user chooses to open read-only
+   */
+  private showRecordIsLockedMessage(lockStatus: UIUXLockStatus, routeParams: (string | number)[]): void {
+    this.dtLockSubscription = this.openMessage(
+      'Record is Locked',
+      'The record is open in entry mode by ' + lockStatus.UserName + ' and cannot be edited.',
+      MessageIcon.warning,
+      [
+        { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        {
+          text: 'Open as Read-Only',
+          value: 'oaro',
+          buttonType: MessageButtonType.primary,
+          action: MessageAction.save,
+        },
+      ]
+    ).subscribe(() => {
+      this.dtLockSubscription?.unsubscribe();
+      if (this.messageRef.content.value === 'oaro') {
+        this.router.navigate(routeParams);
+      }
+    });
   }
 
   /** validateForm is invoked by cm-app-generate-documents once a document template is selected, then saves. */

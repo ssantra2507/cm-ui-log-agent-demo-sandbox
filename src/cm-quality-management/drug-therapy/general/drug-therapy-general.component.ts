@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnInit,
+  Output,
+  SimpleChanges,
+} from '@angular/core';
 import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictFilter } from 'projects/cm-midas-api';
@@ -15,7 +25,7 @@ import { AuthenticationService } from 'src/cm-services/public-api';
   styleUrls: ['./drug-therapy-general.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class DrugTherapyGeneralComponent extends MidasTabComponent<DrugTherapy> implements OnInit {
+export class DrugTherapyGeneralComponent extends MidasTabComponent<DrugTherapy> implements OnInit, OnChanges {
   /** SNOMED-hierarchy filter parameter for the Drug lookup (OID of the currently selected Drug). */
   @Input() drugSnomedParameter = '0';
   /** functionCode drives dictionary security context. */
@@ -28,6 +38,9 @@ export class DrugTherapyGeneralComponent extends MidasTabComponent<DrugTherapy> 
   @Output() drugChanged = new EventEmitter<void>();
   /** lookupID for dictionary lookups (sessionUID.encounterOID) */
   public lookupID: string;
+  /** stable snapshot of AdverseReactions data for cm-dictionarymultr's parentArray — set once per theModel change,
+   * never a live form-value getter (a fresh array reference every CD cycle makes the control rebuild on every check). */
+  public adverseReactionsData: unknown[] = [];
 
   /** dictionary enum reference for the template */
   public DictionaryEnum = DictionaryEnum;
@@ -39,7 +52,11 @@ export class DrugTherapyGeneralComponent extends MidasTabComponent<DrugTherapy> 
   public validationErrors = Utilities.validationError;
 
   /** constructor */
-  constructor(protected modalService: BsModalService, private authenticationService: AuthenticationService) {
+  constructor(
+    protected modalService: BsModalService,
+    private authenticationService: AuthenticationService,
+    private cdRef: ChangeDetectorRef
+  ) {
     super(modalService);
   }
 
@@ -59,8 +76,21 @@ export class DrugTherapyGeneralComponent extends MidasTabComponent<DrugTherapy> 
     return this.adverseReactions?.at(index) as UntypedFormGroup;
   }
 
+  /** ngOnChanges refreshes the stable adverseReactionsData snapshot only when theModel itself changes. */
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes.theModel) {
+      this.adverseReactionsData = this.theModel?.AdverseReactions ?? [];
+    }
+  }
+
   /** onDrugSelected notifies the parent that the SNOMED filter parameter must update. */
   public onDrugSelected(): void {
     this.drugChanged.emit();
+  }
+
+  /** onAdverseReactionsChanged marks this OnPush component for check so a modal multi-select
+   * (which updates several rows at once) reflects on screen without waiting for an unrelated event. */
+  public onAdverseReactionsChanged(): void {
+    this.cdRef.markForCheck();
   }
 }

@@ -4,9 +4,9 @@
     <!-- top tools bar -->
     <div class="container-fluid form-top-bar">
       <div class="row">
-        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 d-flex justify-content-between align-items-center">
+        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 d-flex justify-content-between align-items-center flex-wrap">
           <div class="page-title">Drug Therapy</div>
-          <div class="button-section ipad-button-section d-flex">
+          <div class="button-section d-flex flex-wrap">
             <cm-app-generate-documents
               [Inquiry]="isInquiryMode"
               (isFormValid)="validateForm($event)"
@@ -43,7 +43,10 @@
     <div #mainform class="container-fluid no-padding fill-available alloybody form-background ipad-container-padding">
       <div class="row h-100">
         @if (displayTabs) {
-        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 form-area">
+        <div
+          class="col-lg-11 col-md-11 col-sm-12 col-xs-12 form-area"
+          [ngClass]="patientService.expanded ? 'drug-therapy-form-area-expanded' : 'drug-therapy-form-area-collapsed'"
+        >
           <tabset type="pills" justified="true" #formTabs class="tabset-wrapper qmmidas-main">
             <tab
               heading="General"

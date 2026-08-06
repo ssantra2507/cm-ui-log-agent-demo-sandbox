@@ -6,15 +6,34 @@
   justify-content: center;
 }
 
+// module-form.scss fixes .form-top-bar at height: 40px, which clips the title/buttons row once the
+// buttons wrap to a second line on narrow screens. Let it grow with its content instead.
+.form-top-bar {
+  height: auto;
+  min-height: 40px;
+}
+
 .form-area {
-  margin-top: 16px;
+  // margin-top: 16px;
   border-radius: 4px !important;
   border: 0.0625rem solid var(--alloy-alias-color-border-subtle);
-  padding: 0 1rem 1.75rem;
-  height: calc(100dvh - 23rem);
+  padding: 1rem 0 1rem 1rem;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+:host ::ng-deep .form-area .container-fluid{
+  padding-left: 7px!important;
+}
+
+// Patient header (patheader) toggles patientService.expanded — the form area must shrink to make
+// room when the header expands, same pattern as encounter.component.scss new-encounter-expanded/collapsed.
+.drug-therapy-form-area-collapsed {
+  height: calc(100dvh - 18rem);
+}
+
+.drug-therapy-form-area-expanded {
+  height: calc(100dvh - 23.7rem);
 }
 
 :host ::ng-deep .qmmidas-main.tabset-wrapper {
@@ -39,11 +58,14 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding-right: 1.75rem;
+  overflow-x: hidden !important;
+  padding: 0 1.75rem 0 1rem;
+  box-sizing: border-box;
 }
 
 :host ::ng-deep .qmmidas-main > ul.nav {
-  padding-right: 1.75rem;
+  // padding: 0 1.75rem 0 1rem;
+  // margin: 0;
 }
 
 :host ::ng-deep .form-area .container-fluid {
@@ -55,10 +77,26 @@
   padding-top: 0 !important;
 }
 
-:host ::ng-deep .bhorizontal-wrapper {
-  padding: 0px !important;
+// Formly's field container is a plain Bootstrap .container (0.75rem left gutter, never overridden),
+// while the General tab's .container-fluid is overridden to 0 above — that mismatch pushed every
+// User Fields label/field 0.75rem right of the General tab content and the tab header text.
+:host ::ng-deep .userfields-tab-overflow .container {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  margin-left: 0;
+  margin-right: 0;
+  max-width: 100%;
 }
 
+:host ::ng-deep .bhorizontal-wrapper, :host ::ng-deep .horizontal-wrapper {
+  padding: 0px !important;
+  overflow-x: hidden !important;
+  box-sizing: border-box;
+  padding-left: 7px !important;
+}
+:host ::ng-deep .formly-field-datatable{
+  padding-left: 7px !important;
+}
 :host ::ng-deep {
   .ng-dropdown-panel.ng-select-multiple {
     display: none !important;
@@ -70,6 +108,10 @@
 
 .lower-button-bar {
   border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  // padding: 0.75rem 1rem;
+  margin: 0;
+  padding:0!important;
+  flex-shrink: 0;
 }
 
 .page-title {
@@ -78,7 +120,7 @@
 }
 
 .bottom-buttons-foo{
-    padding: .5rem 2rem!important;
+    padding: 0rem 3.5rem!important;
   }
 
 :host ::ng-deep .qmmidas-main {
