@@ -1,7 +1,8 @@
 import { CommonModule, Location } from '@angular/common';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { DictFilter, Dictionary } from 'projects/cm-midas-api';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TabsModule } from 'ngx-bootstrap/tabs';
@@ -85,7 +86,7 @@ import { AbstractActionsTabComponent } from './abstract-actions-tab/abstract-act
 })
 export class BloodBankComponent
   extends ModuleComponent<BloodBankEvent, BloodBankStorageEntity>
-  implements OnInit, OnDestroy {
+  implements OnInit, AfterViewInit, OnDestroy {
   /** Container for the episode user fields form */
   public extScreenData: UserFormForm = {};
   /** User Fields lazy-render gate — set true BEFORE assignFields() (see user-fields-pattern.md). */
@@ -199,8 +200,17 @@ export class BloodBankComponent
       }
     });
     this.initDocumentList();
-    this.registerForSidebarDocument();
-    this.registerForSidebarComments();
+  }
+
+  ngAfterViewInit(): void {
+    // Deferred like avoidable-denied.component.ts:270-277 — the comment sidebar's `showTemplateSelection`
+    // path measures the sidebar panel's rendered dimensions synchronously once its dictionary lookup
+    // resolves (comment.component.ts:417-427). Registering before the view has laid out lets that
+    // measurement land on a not-yet-sized panel, so the textarea renders with zero size on first load.
+    setTimeout(() => {
+      this.registerForSidebarDocument();
+      this.registerForSidebarComments();
+    }, 100);
   }
 
   ngOnDestroy(): void {
@@ -245,7 +255,11 @@ export class BloodBankComponent
           if (status) {
             const commentsData = this.theForm?.get('EpisodeComments')?.value as string;
             this.sidebarCommentService.setCommentDetails({
+              showTemplateSelection: true,
               isSecure: this.secureComments,
+              templateOrigin: Dictionary?.HCMCommentsTemplates531,
+              filterTemplates: DictFilter?.BloodBank,
+              templateFunction: 'BloodBank',
               commentsData,
               overrideSecure: this.secureOverride,
               id: 'sidebarComment',
