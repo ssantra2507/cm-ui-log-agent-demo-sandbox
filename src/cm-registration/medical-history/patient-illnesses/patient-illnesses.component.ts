@@ -52,12 +52,12 @@ export class MedicalHistoryPatientIllnessesComponent implements OnChanges {
   /** Collapsed-row column list. `StatusOfIllness` is deliberately absent - it is carry-through only. */
   public tableData: Array<customTable> = [
     {
-      tableHeader: { headerName: 'Patient Identified Illness', headerCssClass: 'mh-col-60', isMandatory: true },
+      tableHeader: { headerName: 'Patient Identified Illness', headerCssClass: 'mh-col-50', isMandatory: true },
       formControl: 'PatientIdentifiedIllness',
       rowCssClass: 'word-break-all',
     },
     {
-      tableHeader: { headerName: 'Date', headerCssClass: 'mh-col-40' },
+      tableHeader: { headerName: 'Date', headerCssClass: 'mh-col-50' },
       formControl: 'DateOfIllness',
     },
   ];
