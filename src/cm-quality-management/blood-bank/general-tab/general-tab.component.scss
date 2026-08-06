@@ -57,6 +57,17 @@
   }
 }
 
+// Components row-action strip (Component Criteria / Delete / Duplicate / Close) has one more button
+// than cm-app-grid's other consumers (Avoidable/Denied, Certification), so its `.custom-width` — a
+// plain Bootstrap `col-4` because this grid sets `tooltipEnable: true` — is too narrow: "Component
+// Criteria" doesn't fit in 33% width and wraps/overflows, forcing a horizontal scrollbar even though
+// the fields above have room. Widen just this grid's strip instead of touching the shared component.
+:host ::ng-deep #table-containerBloodComponents .custom-width {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: max-content;
+}
+
 // Checkbox columns bottom-align against the adjacent input's box rather than being nudged with a
 // literal `pt-4`, which drifted whenever a sibling label wrapped.
 .checkbox-cell {

@@ -394,7 +394,7 @@
     icon="si-file-text"
     text="Component Criteria"
     [disabled]="!grid?.get('Component')?.value?.OID"
-    (click)="openComponentCriteria(grid)"
+    (click)="$event.stopPropagation(); openComponentCriteria(grid)"
   ></sympl-tertiary-button>
 </ng-template>
 
