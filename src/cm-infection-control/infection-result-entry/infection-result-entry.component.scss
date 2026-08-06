@@ -47,7 +47,7 @@
       > a.nav-link {
         background-color: transparent !important;
         border-radius: 0 !important;
-        border-bottom: none;
+        border-bottom: 0.125rem solid var(--alloy-alias-color-border-subtle);
         padding: 5px 25px !important;
         @include typography-content('bodylg', --alloy-alias-color-text-default);
 

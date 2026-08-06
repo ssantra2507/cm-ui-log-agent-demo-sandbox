@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA, effect, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { UntypedFormGroup } from '@angular/forms';
-import { TableModule } from 'primeng/table';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm, MicrobiologyResults, MicrobiologyResultsOrganisms, MicrobiologyResultsOrganismsSusceptibilities } from 'projects/cm-midas-api';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
@@ -12,7 +11,7 @@ import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
   standalone: true,
   selector: 'cm-micro-organisms-tab',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, TableModule],
+  imports: [CommonModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './organisms-tab.component.html',
   styleUrls: ['./organisms-tab.component.scss'],

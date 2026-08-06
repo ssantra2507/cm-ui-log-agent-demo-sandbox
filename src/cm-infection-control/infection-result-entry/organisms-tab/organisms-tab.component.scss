@@ -1,3 +1,5 @@
+@use 'src/cm-app/commonmixins' as *;
+
 .tab-content-area {
   padding: 1rem;
 }
@@ -5,4 +7,16 @@
 .actions-col {
   width: 5rem;
   text-align: center;
+}
+
+.actions-col-cell {
+  min-width: 3.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.organisms-table,
+.susceptibilities-table {
+  @include border(--alloy-alias-color-border-subtle);
 }
