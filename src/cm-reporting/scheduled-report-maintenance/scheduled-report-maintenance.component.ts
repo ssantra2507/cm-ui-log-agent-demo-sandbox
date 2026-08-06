@@ -14,9 +14,9 @@ import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurren
 import { SidebarReportDetail } from 'src/cm-model/scheduled-reports';
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
 import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
+import { PatientService } from 'src/cm-services/core/patient.service';
 import { ScheduledReportTabComponent } from '../scheduled-report-tab/scheduled-report-tab.component';
 import { EditScheduleSidebarComponent, EditScheduleData } from '../scheduled-report-tab/edit-schedule-sidebar/edit-schedule-sidebar.component';
-
 export interface ScheduledReportMaintenancePillState extends PillEntity {
   functionCode: string;
   scheduledReports?: ScheduledReportsState | null;
@@ -38,6 +38,7 @@ export class ScheduledReportMaintenanceComponent
 
   private route = inject(ActivatedRoute);
   private helpService = inject(HelpService);
+  private patientService = inject(PatientService);
 
   functionCode = signal<string>('');
   showEditSidebar = signal(false);
@@ -66,6 +67,7 @@ export class ScheduledReportMaintenanceComponent
   ngOnInit(): void {
     this.functionCode.set(this.route.snapshot.params.FunctionCode || MidasFunctions.RSMAI);
     this.initializePill();
+    this.patientService.clearPatient();
   }
 
   private initializePill(): void {
