@@ -36,14 +36,21 @@
           formControlName="startMonth"
           [dpConfig]="monthYearConfig"
           [cmclass]="
-            reportForm.get('startMonth')?.invalid && submittedForm() ? 'form-icon-field-invalid' : 'form-icon-field'
+            (reportForm.get('startMonth')?.invalid && submittedForm()) ||
+            (reportForm?.hasError('invalidMonthRange') &&
+              reportForm.get('startMonth')?.value &&
+              reportForm.get('endMonth')?.value)
+              ? 'form-icon-field-invalid'
+              : 'form-icon-field'
           "
         ></cm-date>
         <div>
           @if (reportForm.get('startMonth')?.hasError('required') && submittedForm()) {
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
-          } @if (reportForm.get('startMonth')?.hasError('monthYearSyntax')) {
-            <span class="text-invalid"> Invalid month format. Use MM/YYYY </span>
+          } @if (reportForm.get('startMonth')?.hasError('invalidDate')) {
+            <span class="text-invalid"> Invalid date </span>
+          } @if (reportForm.get('startMonth')?.hasError('yearTooHigh')) {
+            <span class="text-invalid">Must be before 2700</span>
           }
         </div>
       </div>
@@ -67,8 +74,10 @@
         <div>
           @if (reportForm.get('endMonth')?.hasError('required') && submittedForm()) {
             <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0"> Required </span>
-          } @else if (reportForm.get('endMonth')?.hasError('monthYearSyntax')) {
-            <span class="text-invalid"> Invalid month format. Use MM/YYYY </span>
+          } @else if (reportForm.get('endMonth')?.hasError('invalidDate')) {
+            <span class="text-invalid"> Invalid date </span>
+          } @else if (reportForm.get('endMonth')?.hasError('yearTooHigh')) {
+            <span class="text-invalid">Must be before 2700</span>
           } @else if (reportForm?.hasError('invalidMonthRange') && reportForm.get('startMonth')?.value && reportForm.get('endMonth')?.value) {
             <div class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
               End month cannot be earlier than Start month.

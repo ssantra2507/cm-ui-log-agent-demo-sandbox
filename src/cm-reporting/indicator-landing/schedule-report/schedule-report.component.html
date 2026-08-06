@@ -302,7 +302,10 @@
                   <sympl-check-box
                     label="Monthly"
                     [value]="getMonthlyRelative(groupParamKey(group.reportOID, param))"
-                    [disabled]="!getRelativeToSelectedDate(groupParamKey(group.reportOID, param))"
+                    [disabled]="
+                      !getRelativeToSelectedDate(groupParamKey(group.reportOID, param)) ||
+                      getGroupDateSetting(group.reportOID, param) === 'auto'
+                    "
                     (symplvalue)="setMonthlyRelative(groupParamKey(group.reportOID, param), $event.detail)"
                   ></sympl-check-box>
                 </div>
@@ -367,7 +370,7 @@
                 <sympl-check-box
                   label="Monthly"
                   [value]="getMonthlyRelative(paramKey(param))"
-                  [disabled]="!getRelativeToSelectedDate(paramKey(param))"
+                  [disabled]="!getRelativeToSelectedDate(paramKey(param)) || getDateSetting(param) === 'auto'"
                   (symplvalue)="setMonthlyRelative(paramKey(param), $event.detail)"
                 ></sympl-check-box>
               </div>
@@ -539,6 +542,7 @@
                       <sympl-dropdown
                         [options]="monthlyWeekDropdownOptions"
                         [value]="monthly().week"
+                        [searchable]="false"
                         (symplvalue)="monthly.update(s => ({...s, week: $any($event.detail)}))"
                       ></sympl-dropdown>
                     </div>
@@ -546,6 +550,7 @@
                       <sympl-dropdown
                         [options]="weekDayDropdownOptions"
                         [value]="monthly().weekDay"
+                        [searchable]="false"
                         (symplvalue)="monthly.update(s => ({...s, weekDay: $any($event.detail)}))"
                       ></sympl-dropdown>
                     </div>
@@ -589,6 +594,7 @@
                       <sympl-dropdown
                         [options]="monthNameDropdownOptions"
                         [value]="yearly().month"
+                        [searchable]="false"
                         (symplvalue)="yearly.update(s => ({...s, month: $any($event.detail)}))"
                       ></sympl-dropdown>
                     </div>
@@ -622,6 +628,7 @@
                       <sympl-dropdown
                         [options]="monthlyWeekDropdownOptions"
                         [value]="yearly().week"
+                        [searchable]="false"
                         (symplvalue)="yearly.update(s => ({...s, week: $any($event.detail)}))"
                       ></sympl-dropdown>
                     </div>
@@ -629,6 +636,7 @@
                       <sympl-dropdown
                         [options]="weekDayDropdownOptions"
                         [value]="yearly().weekDay"
+                        [searchable]="false"
                         (symplvalue)="yearly.update(s => ({...s, weekDay: $any($event.detail)}))"
                       ></sympl-dropdown>
                     </div>
@@ -637,6 +645,7 @@
                       <sympl-dropdown
                         [options]="monthNameDropdownOptions"
                         [value]="yearly().weekMonth"
+                        [searchable]="false"
                         (symplvalue)="yearly.update(s => ({...s, weekMonth: $any($event.detail)}))"
                       ></sympl-dropdown>
                     </div>
