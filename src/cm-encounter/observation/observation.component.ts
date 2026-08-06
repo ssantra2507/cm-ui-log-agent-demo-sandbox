@@ -124,13 +124,22 @@ export class ObservationComponent
     const endDate = this.theForm?.get('EndDate')?.value;
     const endTime = this.theForm?.get('EndTime')?.value;
 
-    if (!startDate || !startTime) {
+    if (!startDate) {
       return '0:00';
     }
 
-    const start = moment(`${startDate} ${startTime}`, 'MM/DD/YYYY h:mm A');
-    const end =
-      endDate && endTime ? moment(`${endDate} ${endTime}`, 'MM/DD/YYYY h:mm A') : moment();
+    // Default Start Time to 00:00 if missing
+    const effectiveStartTime = startTime || '00:00';
+    const start = moment(`${startDate} ${effectiveStartTime}`, 'MM/DD/YYYY h:mm A');
+
+    // Default End Time to 23:59 if End Date is provided but End Time is missing
+    let end: moment.Moment;
+    if (endDate) {
+      const effectiveEndTime = endTime || '23:59';
+      end = moment(`${endDate} ${effectiveEndTime}`, 'MM/DD/YYYY h:mm A');
+    } else {
+      end = moment();
+    }
 
     if (!start.isValid() || !end.isValid()) {
       return '0:00';
@@ -306,9 +315,9 @@ export class ObservationComponent
         return null;
       }
 
-      // Parse dates
+      // Parse dates - default Start Time to 00:00, End Time to 23:59
       const start = moment(`${startDate} ${startTime || '00:00'}`, ['MM/DD/YYYY h:mm A', 'MM/DD/YYYY HH:mm']);
-      const end = moment(`${endDate} ${endTime || '00:00'}`, ['MM/DD/YYYY h:mm A', 'MM/DD/YYYY HH:mm']);
+      const end = moment(`${endDate} ${endTime || '23:59'}`, ['MM/DD/YYYY h:mm A', 'MM/DD/YYYY HH:mm']);
 
       if (!start.isValid() || !end.isValid()) {
         return null;
@@ -418,11 +427,15 @@ export class ObservationComponent
     this.updateModelFromForm();
     this.theForm.markAllAsTouched();
 
-    // Check if START TIME is missing and prompt user
+    // Check if START TIME or END TIME is missing and prompt user
     const startTime = this.theForm.get('StartTime')?.value;
-    if (!startTime || startTime.trim() === '') {
+    const endTime = this.theForm.get('EndTime')?.value;
+    const startTimeMissing = !startTime || startTime.trim() === '';
+    const endTimeMissing = !endTime || endTime.trim() === '';
+
+    if (startTimeMissing || endTimeMissing) {
       this.isSaving = false;
-      this.showStartTimeMissingModal(saveAndClose);
+      this.showTimeMissingModal(saveAndClose, startTimeMissing, endTimeMissing);
       return;
     }
 
@@ -650,12 +663,21 @@ export class ObservationComponent
     this.helpService.loadHelpDocument('Encounter_Encounter');
   }
 
-  /** Shows modal when START TIME is missing, asking user to confirm save. */
-  private showStartTimeMissingModal(saveAndClose: boolean): void {
+  /** Shows modal when START TIME, END TIME, or both are missing, asking user to confirm save. */
+  private showTimeMissingModal(saveAndClose: boolean, startTimeMissing: boolean, endTimeMissing: boolean): void {
+    let message = '';
+    if (startTimeMissing && endTimeMissing) {
+      message = 'Start time and End time are missing. Would you like to save as entered?';
+    } else if (startTimeMissing) {
+      message = 'Start time is missing. Would you like to save as entered?';
+    } else if (endTimeMissing) {
+      message = 'End time is missing. Would you like to save as entered?';
+    }
+
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: '',
-        message: 'Start Time is missing. Would you like to save as entered?',
+        message: message,
         icon: MessageIcon.warning,
         responseButtons: [
           { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
@@ -685,6 +707,11 @@ export class ObservationComponent
           }
           this.saveData();
         } else {
+          // Check for form group-level validation errors (e.g., endBeforeStart)
+          if (this.theForm.errors?.endBeforeStart) {
+            // Explicitly add GeneralTab to invalid tabs for group-level errors
+            this.invalidTabAndFields.set('GeneralTab', new Set(['EndDate']));
+          }
           this.processInvalidSave(ObservationTabs);
           this.documentGenerateSelected = null;
           this.isSaving = false;
