@@ -92,20 +92,40 @@ export class FileStructureExplorerComponent
   pickerData = signal<DictLookupAndLookupResults>({} as DictLookupAndLookupResults);
   selectedDataSource: DictTermItem = null;
 
+  /** The checkbox most recently CHECKED by the user (a false→true transition only — unchecking a
+   * box never changes this). Defaults to `'modules'`, matching its checked-by-default state
+   * (designer.vb:296-297): before any user interaction it is the only box that could plausibly be
+   * "last checked". Used only to disambiguate `determineSelectionOwner()` when BOTH boxes are
+   * checked at pick time — see there. */
+  private lastChecked: 'modules' | 'dictionaries' = 'modules';
+
+  /** Which single box "owns" the CURRENT selection — set at pick time (`onDataSourceChanged`/
+   * `restoreState`) and read by `clearSelectionIfUncovered()`. Exactly one box owns a selection, even
+   * when both are checked at pick time: if only Modules is checked, Modules owns it; if only
+   * Dictionaries is checked, Dictionaries owns it; if BOTH are checked, ownership is ambiguous from
+   * the checkbox state alone, so it falls to whichever was checked LAST — the same tie-break the
+   * reported bug needed (Module checked, then Dictionaries also checked, pick a record: unchecking
+   * Modules is a no-op, unchecking Dictionaries — the one that "closed" the combination — clears). */
+  private selectionOwner: 'modules' | 'dictionaries' | null = null;
+
   structureTitle = signal('');
   rows = signal<FileStructureRowVm[]>([]);
   collapsedPaths = signal<string[]>([]);
   isLoading = signal(false);
   errorMessage = signal('');
 
-  /** The `OIDhistory` / `CurrentI` / `MaxI` analogue (FileStructureExplorer.vb:25, :206-230). */
+  /** The `OIDhistory` / `CurrentI` analogue (FileStructureExplorer.vb:25, :206-230). `MaxI` /
+   * Forward are dropped — the redesign replaces the Back/Forward pair with a single Back control
+   * (D-10/D-11), so nothing here reads past `cursor`. */
   private history = signal<string[]>([]);
+  private historyTitles = signal<string[]>([]);
   private cursor = signal(-1);
 
   /** Legacy `CurrentI > 1` (:266-270). */
   readonly canGoBack = computed(() => this.cursor() > 0);
-  /** Legacy `CurrentI < MaxI` (:272-276). */
-  readonly canGoForward = computed(() => this.cursor() < this.history().length - 1);
+  /** The previous step's listing title — what Back's label reads, per the redesign (single
+   * breadcrumb-style control, not an icon pair). */
+  readonly backLabel = computed(() => (this.canGoBack() ? this.historyTitles()[this.cursor() - 1] ?? '' : ''));
   /** D-14 — legacy gating (`:262`) kept even though the design draws Download always enabled. */
   readonly canDownload = computed(() => this.rows().length > 0);
   readonly hasError = computed(() => !this.isLoading() && !!this.errorMessage());
@@ -142,7 +162,11 @@ export class FileStructureExplorerComponent
   }
 
   /** Re-reads the picker options. Legacy DictLookupFSELookup() (:112-132) — both flags false yields
-   * an empty picker, not "all". */
+   * an empty picker, not "all". Never itself touches the current selection — see
+   * `clearSelectionIfUncovered()`, called separately by the checkbox handlers below, since the
+   * option-list refresh and the selection-coverage check are independent concerns (a Dictionaries
+   * refresh must never reconcile a Module-sourced selection at all, not even by coincidentally
+   * matching its OID against the new Dictionaries-only list). */
   loadDataSources(): void {
     // Deliberately does NOT raise `isLoading`. Legacy populates the picker lazily inside the "..."
     // lookup and shows no wait state on load (FileStructureExplorer.vb:112-132) — the loader is
@@ -156,22 +180,76 @@ export class FileStructureExplorerComponent
       });
   }
 
+  /** Checking Modules never clears anything and always records it as `lastChecked`. Unchecking it
+   * only clears the selection if Modules is the current `selectionOwner`. */
   onIncludeModulesChange(event: Event | CustomEvent | boolean): void {
-    this.includeModules.set(this.readCheckboxValue(event));
-    this.onFilterChanged();
-  }
-
-  onIncludeDictionariesChange(event: Event | CustomEvent | boolean): void {
-    this.includeDictionaries.set(this.readCheckboxValue(event));
-    this.onFilterChanged();
-  }
-
-  /** A checkbox change re-fetches the option list and clears the selection + listing
-   * (FileStructureExplorer.vb:114-117). */
-  private onFilterChanged(): void {
-    this.selectedDataSource = null;
-    this.clearListing();
+    const isChecked = this.readCheckboxValue(event);
+    this.includeModules.set(isChecked);
+    if (isChecked) {
+      this.lastChecked = 'modules';
+    }
     this.loadDataSources();
+    this.clearSelectionIfUncovered();
+  }
+
+  /** See `onIncludeModulesChange` — same ownership rule, other box. */
+  onIncludeDictionariesChange(event: Event | CustomEvent | boolean): void {
+    const isChecked = this.readCheckboxValue(event);
+    this.includeDictionaries.set(isChecked);
+    if (isChecked) {
+      this.lastChecked = 'dictionaries';
+    }
+    this.loadDataSources();
+    this.clearSelectionIfUncovered();
+  }
+
+  /** Exactly one box owns a selection — see `selectionOwner`'s own doc comment for the tie-break
+   * when both are checked at pick time. Only that owning box being unchecked clears anything;
+   * the other box is free to toggle indefinitely with zero effect. */
+  private determineSelectionOwner(): 'modules' | 'dictionaries' | null {
+    const modulesChecked = this.includeModules();
+    const dictionariesChecked = this.includeDictionaries();
+    if (modulesChecked && dictionariesChecked) {
+      return this.lastChecked;
+    }
+    if (modulesChecked) {
+      return 'modules';
+    }
+    if (dictionariesChecked) {
+      return 'dictionaries';
+    }
+    return null;
+  }
+
+  private clearSelectionIfUncovered(): void {
+    if (!this.selectedDataSource?.OID) {
+      return;
+    }
+
+    const stillCovered =
+      this.selectionOwner === 'modules'
+        ? this.includeModules()
+        : this.selectionOwner === 'dictionaries'
+          ? this.includeDictionaries()
+          : false;
+    if (!stillCovered) {
+      this.clearSelectionAndListing();
+    }
+  }
+
+  /** Blanks the grid AND the picker's input field — no loader, there is no server call to wait on.
+   * `DictionaryLocalComponent.writeValue()` (dictionarylocal.component.ts:398-402) no-ops on a falsy
+   * value — `selectedDataSource = null` would clear this component's own grid/rows but leave the
+   * picker's displayed text exactly as it was. The truthy `{ OID: 0, Name: '', Code: null }` sentinel
+   * passes that guard and lands in the `value` setter's own `OID === 0` branch (:305-307), which is
+   * what actually resets `valueName` — same sentinel `onDataSourceChanged()`'s no-OID branch expects
+   * on the way in. */
+  private clearSelectionAndListing(): void {
+    this.selectedDataSource = { OID: 0, Name: '', Code: null } as DictTermItem;
+    this.selectionOwner = null;
+    this.clearListing();
+    this.saveDataToSessionStorage();
+    this.cdr.markForCheck();
   }
 
   onDataSourceChanged(): void {
@@ -182,11 +260,22 @@ export class FileStructureExplorerComponent
       return;
     }
 
+    // Which box owns this selection — see `determineSelectionOwner()` and `clearSelectionIfUncovered()`.
+    this.selectionOwner = this.determineSelectionOwner();
+
     // ClassName rides along as an extra column on the DictTerm (see the service's
     // toDictLookupResults); fall back to the in-memory list, then to the display name.
     const match = this.dataSources().find((item) => item.OID === Number(selected.OID));
     const className =
       (selected as DictTermItem & { ClassName?: string }).ClassName || match?.ClassName || selected.Name || '';
+
+    // A fresh picker selection starts a NEW drill-down chain, not a continuation of the last one —
+    // otherwise Back would offer to return to a class the user never navigated FROM in this chain.
+    // Clearing history first means `openClass`'s push below lands at cursor 0, so `canGoBack()` is
+    // false and the Back control stays hidden until the user actually drills into a pointer.
+    this.history.set([]);
+    this.historyTitles.set([]);
+    this.cursor.set(-1);
 
     // Picker path — OID is non-zero, so the server re-resolves the true class name exactly as
     // legacy OpenInWebBrowser() does at :233-251.
@@ -200,21 +289,13 @@ export class FileStructureExplorerComponent
     }
   }
 
-  /** Legacy tbtnBack (:490-502): moves the cursor and reloads WITHOUT pushing (`openOID = False`). */
+  /** Legacy tbtnBack (:490-502): moves the cursor and reloads WITHOUT pushing (`openOID = False`).
+   * Forward is dropped per the redesign (D-10/D-11) — there is no equivalent to restore. */
   back(): void {
     if (!this.canGoBack()) {
       return;
     }
     this.cursor.update((c) => c - 1);
-    this.openClass(0, this.history()[this.cursor()], false);
-  }
-
-  /** Legacy tbtnForward (:504-518). */
-  forward(): void {
-    if (!this.canGoForward()) {
-      return;
-    }
-    this.cursor.update((c) => c + 1);
     this.openClass(0, this.history()[this.cursor()], false);
   }
 
@@ -276,6 +357,7 @@ export class FileStructureExplorerComponent
       title: this.structureTitle(),
       rows: this.rows(),
       history: this.history(),
+      historyTitles: this.historyTitles(),
       historyCursor: this.cursor(),
       collapsedPaths: this.collapsedPaths(),
     };
@@ -288,6 +370,7 @@ export class FileStructureExplorerComponent
     this.rows.set(state.rows ?? []);
     this.collapsedPaths.set(state.collapsedPaths ?? []);
     this.history.set(state.history ?? []);
+    this.historyTitles.set(state.historyTitles ?? []);
     this.cursor.set(state.historyCursor ?? -1);
 
     // The option list is not persisted (it can be large and is cheap to re-read); re-fetch it and
@@ -301,6 +384,13 @@ export class FileStructureExplorerComponent
           const match = items.find((item) => item.DisplayName === state.selectedDisplayName);
           if (match) {
             this.selectedDataSource = { OID: match.OID, Name: match.DisplayName, Code: null };
+            // Restoring re-seats the selection under whatever coverage the pill was persisted
+            // with — same rule as a fresh pick, just sourced from the restored flags. There is no
+            // persisted `lastChecked` to fall back on for the both-checked tie-break case, but that
+            // is a reasonable default: `determineSelectionOwner()` resolves to `lastChecked`'s
+            // current value (`'modules'` unless a checkbox interaction already happened before the
+            // restore completed — an edge case not worth persisting a whole extra field for).
+            this.selectionOwner = this.determineSelectionOwner();
           }
         }
         this.cdr.markForCheck();
@@ -327,9 +417,12 @@ export class FileStructureExplorerComponent
 
         if (pushHistory) {
           // Drilling from mid-history truncates the forward tail — what browser history does, and
-          // the web equivalent of legacy shifting a slot into OIDhistory (:216-230).
+          // the web equivalent of legacy shifting a slot into OIDhistory (:216-230). Titles are
+          // pushed in lockstep so Back's label always reads the step it's about to return to.
           const next = [...this.history().slice(0, this.cursor() + 1), result.ClassName];
+          const nextTitles = [...this.historyTitles().slice(0, this.cursor() + 1), result.Title];
           this.history.set(next);
+          this.historyTitles.set(nextTitles);
           this.cursor.set(next.length - 1);
         }
       }
@@ -345,6 +438,7 @@ export class FileStructureExplorerComponent
     this.collapsedPaths.set([]);
     this.errorMessage.set('');
     this.history.set([]);
+    this.historyTitles.set([]);
     this.cursor.set(-1);
   }
 

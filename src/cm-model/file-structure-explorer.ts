@@ -60,6 +60,9 @@ export interface FileStructureExplorerState extends PillEntity {
   historyCursor?: number;
   /** Visited class names — the legacy `OIDhistory` analogue (FileStructureExplorer.vb:25). */
   history?: string[];
+  /** The listing title shown at each `history` step, parallel by index. Back's label is the
+   * previous step's title, not its class name (D-10/D-11 redesign). */
+  historyTitles?: string[];
   rows?: FileStructureRowVm[];
   selectedClassName?: string;
   selectedDisplayName?: string;
