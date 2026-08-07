@@ -1,8 +1,16 @@
-.tab-content-area {
-  padding: 1rem;
-}
 
-.section-heading {
-  font-weight: 600;
-  margin-bottom: 0.5rem;
+.container-fluid {
+  padding: 0;
+  margin: 0;
+  height: 100%;
+  width: 100%;
+}
+::ng-deep {
+  .note-comment-height {
+    min-height: 23.438rem !important;
+    min-width:83.5rem !important;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.875rem;
+    white-space: pre;
+  }
 }

@@ -1,10 +1,13 @@
-<div class="tab-content-area">
-  <h6 class="section-heading">Interface Transaction</h6>
-  <textarea
-    class="form-control bg-white"
-    [value]="theModel()?.InterfaceTransaction || ''"
-    readonly
-    rows="15"
-    style="font-family: monospace; white-space: pre; overflow: auto;">
-  </textarea>
+<div class="container-fluid" [formGroup]="interfaceForm">
+  <div class="row">
+    <div class="col-md-12 col-sm-12 col-12 pt-4">
+      <cm-comment
+        formControlName="InterfaceTransaction"
+        commentsCSS="note-comment-height text-break"
+        [id]="'InterfaceTransaction'"
+        [viewonly]="true"
+        [templateText]="'Interface Transaction'">
+      </cm-comment>
+    </div>
+  </div>
 </div>
