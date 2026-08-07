@@ -12,7 +12,7 @@
     <div class="row section-title">Encounter timing</div>
     <div class="row">
       <!-- Start Date -->
-      <div class="col-lg-4 col-md-12 py-0 ps-0 pe-3">
+      <div class="col py-0 ps-0 pe-3">
         <label class="pb-1 required" for="startdate">Start date</label>
         <div class="form-icon-wrapper">
           <cm-date
@@ -23,45 +23,12 @@
             [currentDateError]="validationError(theForm.get('StartDate'), 'Start Date')"
           ></cm-date>
         </div>
-        <div class="validation-row cm-validation-date">
-          @if (isInvalid('StartDate')) {
-          <span class="text-invalid">{{ validationError(theForm.get('StartDate'), 'Start Date') }}</span>
-          }
-        </div>
+        @if (isInvalid('StartDate')) {
+        <span class="text-invalid">{{ validationError(theForm.get('StartDate'), 'Start Date') }}</span>
+        }
       </div>
-      <!-- End Date -->
-      <div class="col-lg-4 col-md-12 py-0 ps-0 pe-3">
-        <label class="pb-1" for="enddate">End date</label>
-        <div class="form-icon-wrapper">
-          <cm-date
-            formControlName="EndDate"
-            (changed)="onEndDateChange()"
-            [readonly]="isInquiry"
-            [cmclass]="isInvalid('EndDate') || theForm.errors?.['endBeforeStart'] ? 'form-icon-field-invalid' : 'form-icon-field'"
-            [currentDateError]="validationError(theForm.get('EndDate'), 'End Date')"
-          ></cm-date>
-        </div>
-        <div class="validation-row cm-validation-date">
-          @if (isInvalid('EndDate')) {
-          <span class="text-invalid">{{ validationError(theForm.get('EndDate'), 'End Date') }}</span>
-          }
-          @if (theForm.errors?.['endBeforeStart'] && theForm.touched) {
-          <span class="text-invalid">End date/time cannot be before start date/time.</span>
-          }
-        </div>
-      </div>
-      <!-- Elapsed Time -->
-      <div class="col-lg-4 col-md-12 py-0 ps-0 pe-0">
-        <label class="pb-1" for="elapsedtime">Elapsed time</label>
-        <div class="form-icon-wrapper">
-          <cm-text [value]="elapsedTime" [readonly]="true"></cm-text>
-        </div>
-        <div class="validation-row"></div>
-      </div>
-    </div>
-    <div class="row">
       <!-- Start Time -->
-      <div class="col-lg-4 col-md-12 py-0 ps-0 pe-3">
+      <div class="col py-0 ps-0 pe-3">
         <label class="pb-1" for="starttime">Start time</label>
         <div class="form-icon-wrapper">
           <cm-time
@@ -78,8 +45,27 @@
           }
         </div>
       </div>
+      <!-- End Date -->
+      <div class="col py-0 ps-0 pe-3">
+        <label class="pb-1" for="enddate">End date</label>
+        <div class="form-icon-wrapper">
+          <cm-date
+            formControlName="EndDate"
+            (changed)="onEndDateChange()"
+            [readonly]="isInquiry"
+            [cmclass]="isInvalid('EndDate') || theForm.errors?.['endBeforeStart'] ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [currentDateError]="validationError(theForm.get('EndDate'), 'End Date')"
+          ></cm-date>
+        </div>
+        @if (isInvalid('EndDate')) {
+        <span class="text-invalid">{{ validationError(theForm.get('EndDate'), 'End Date') }}</span>
+        }
+        @if (theForm.errors?.['endBeforeStart'] && theForm.touched) {
+        <span class="text-invalid">Cannot be before start date/time.</span>
+        }
+      </div>
       <!-- End Time -->
-      <div class="col-lg-4 col-md-12 py-0 ps-0 pe-3">
+      <div class="col py-0 ps-0 pe-3">
         <label class="pb-1" for="endtime">End time</label>
         <div class="form-icon-wrapper">
           <cm-time
@@ -96,7 +82,14 @@
           }
         </div>
       </div>
-      <div class="col-lg-4 col-md-12 py-0 ps-0 pe-0"></div>
+      <!-- Elapsed Time -->
+      <div class="col py-0 ps-0 pe-0">
+        <label class="pb-1" for="elapsedtime">Elapsed time</label>
+        <div class="form-icon-wrapper">
+          <cm-text [value]="elapsedTime" [readonly]="true"></cm-text>
+        </div>
+        <div class="validation-row"></div>
+      </div>
     </div>
 
     <!-- Care & Disposition -->

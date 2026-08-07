@@ -36,7 +36,7 @@
                 placeholder="Search hint text"
                 [value]="searchTerm()"
                 (symplvalue)="onSearchChange($event)"        
-                  (search)="onSearchIconClick()"
+                (search)="onSearchIconClick()"
                 class="global-search-box">
               </sympl-search-box>
               <button type="button" class="fa fa-search form-icon" (click)="onSearchIconClick()" aria-label="Search"></button>
@@ -64,6 +64,7 @@
                   [nodeLoadingKeys]="nodeLoadingKeys()"
                   [nodeLoadErrors]="nodeLoadErrors()"
                   [selectedNode]="selectedNode()"
+                  [clearHighlightsTrigger]="clearHighlightsTrigger()"
                   [level]="1"
                   (nodeExpanded)="onNodeExpand($event)"
                   (nodeSelected)="onNodeSelect($event)">

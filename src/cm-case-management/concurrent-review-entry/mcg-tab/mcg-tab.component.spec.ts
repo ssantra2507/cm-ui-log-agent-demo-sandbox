@@ -4,7 +4,7 @@ import { MCGTabComponent } from './mcg-tab.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { ToastrModule } from 'ngx-toastr';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, UntypedFormArray } from '@angular/forms';
 import {
   AuthService as ApiAuthService,
   CoreService as ApiCoreService,
@@ -588,6 +588,32 @@ describe('MCGTabComponent', () => {
       component.ngOnDestroy();
       expect(spyMCG).toHaveBeenCalled();
       expect(spyFinished).toHaveBeenCalled();
+    });
+
+    it('should unsubscribe formValueSub when it exists', () => {
+      component['formValueSub'] = new Subscription();
+      const spy = spyOn(component['formValueSub'], 'unsubscribe');
+      component.ngOnDestroy();
+      expect(spy).toHaveBeenCalled();
+    });
+  });
+
+  describe('ngAfterViewInit', () => {
+    it('should subscribe to MillimanGuidelines form control valueChanges', () => {
+      component.ngAfterViewInit();
+      expect(component['formValueSub']).toBeDefined();
+      expect(component['formValueSub'] instanceof Subscription).toBeTrue();
+    });
+
+    it('should update mcgGuidelines when form values change', () => {
+      component.theData = null;
+      component.theModel = null;
+      component.ngAfterViewInit();
+
+      const formArray = component.theForm.get('MillimanGuidelines') as UntypedFormArray;
+      formArray.push(formBuilder.control({ id: 'new-guideline' }));
+
+      expect(component.mcgGuidelines).toEqual([{ id: 'new-guideline' }]);
     });
   });
 });

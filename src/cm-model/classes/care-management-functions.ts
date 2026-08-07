@@ -748,6 +748,7 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+
   public static IndicatorProfile: CMModuleFunction = {
     IDEdit: MidasFunctions.RIND,
     FeatureLevel: FeatureLevel.System,
@@ -1382,8 +1383,14 @@ export class CareManagementFunctions {
       DisplayName: 'HCM Maintenance',
       FunctionCode: MidasFunctions.URCES,
       ClickAction: 'openDefaultRouteFunction',
-      AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF, MidasFunctions.URSD],
-      inDevelopmentStatus: EnvironmentType.Development
+      AlternateFunctionCodes: [
+        MidasFunctions.URET,
+        MidasFunctions.URMDS,
+        MidasFunctions.CSA,
+        MidasFunctions.SRF,
+        MidasFunctions.URSD,
+      ],
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Scheduled Report Maintenance',
@@ -1546,16 +1553,16 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.DI,
           },
           {
-            FunctionCode: MidasFunctions.OBSVE,
-          },
-          {
-            FunctionCode: MidasFunctions.OBSVI,
-          },
-          {
             FunctionCode: MidasFunctions.ERE,
           },
           {
             FunctionCode: MidasFunctions.ERI,
+          },
+          {
+            FunctionCode: MidasFunctions.OBSVE,
+          },
+          {
+            FunctionCode: MidasFunctions.OBSVI,
           },
           {
             FunctionCode: MidasFunctions.NAV,
@@ -1679,7 +1686,7 @@ export class CareManagementFunctions {
       {
         FunctionCode: MidasFunctions.DVN,
         DisplayName: 'DataVision',
-        icon: 'si-file-bar-chart-2',
+        icon: 'si-disc',
         SubMenus: [
           {
             FunctionCode: MidasFunctions.DVN,
@@ -1778,7 +1785,13 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.URCES,
-            AlternateFunctionCodes: [MidasFunctions.URET,MidasFunctions.URMDS, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
+            AlternateFunctionCodes: [
+              MidasFunctions.URET,
+              MidasFunctions.URMDS,
+              MidasFunctions.URMDS,
+              MidasFunctions.CSA,
+              MidasFunctions.SRF,
+            ],
           },
         ],
       },

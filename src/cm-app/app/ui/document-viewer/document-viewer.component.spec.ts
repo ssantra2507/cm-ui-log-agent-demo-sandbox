@@ -1883,6 +1883,74 @@ describe('DocumentViewerComponent', () => {
       expect(reportServiceMock.apiReporTrackGetreportrackdocumentUserIdJobIdGet).toHaveBeenCalled();
     }));
 
+    it('should prevent duplicate execution on multiple Completed notifications using completionDone flag', fakeAsync(() => {
+      spyOn(component, 'openMessage');
+      const doc = {
+        Report: {
+          ReportStyle: 0,
+          ReportItems: [],
+          Message: '',
+          Name: 'test',
+        },
+      };
+      docViewerServiceMock.getDocument.and.returnValue(of(doc));
+      reportServiceMock.apiReporTrackCompilePost.and.returnValue(of('job-abc'));
+
+      component.ngOnInit();
+      tick();
+
+      // Verify completionDone is initially false
+      expect(component.completionDone).toBeFalsy();
+
+      // Send first completed notification
+      notificationsSubject.next({
+        percent: 100,
+        status: 'Completed',
+        type: 1,
+        message: 'Done',
+      } as any);
+
+      tick(100);
+
+      // Verify completionDone is now true (guard is set)
+      expect(component.completionDone).toBe(true);
+
+      // Complete the first notification's setTimeout (1000ms)
+      tick(1000);
+
+      // Verify first API call was made
+      expect(reportServiceMock.apiReporTrackGetreportrackdocumentUserIdJobIdGet).toHaveBeenCalledTimes(1);
+
+      // Reset API call spy to track subsequent calls
+      reportServiceMock.apiReporTrackGetreportrackdocumentUserIdJobIdGet.calls.reset();
+
+      // Send second completed notification (duplicate)
+      notificationsSubject.next({
+        percent: 100,
+        status: 'Completed',
+        type: 1,
+        message: 'Done',
+      } as any);
+
+      tick(1100);
+
+      // Verify API was NOT called again due to completionDone guard (early return)
+      expect(reportServiceMock.apiReporTrackGetreportrackdocumentUserIdJobIdGet).not.toHaveBeenCalled();
+
+      // Send third completed notification (another duplicate)
+      notificationsSubject.next({
+        percent: 100,
+        status: 'Completed',
+        type: 1,
+        message: 'Done',
+      } as any);
+
+      tick(1100);
+
+      // Verify API was still NOT called (guard still active)
+      expect(reportServiceMock.apiReporTrackGetreportrackdocumentUserIdJobIdGet).not.toHaveBeenCalled();
+    }));
+
     it('should handle SignalR Error notification with reload message (already reloaded)', fakeAsync(() => {
       spyOn(component, 'openMessage');
       const doc = {

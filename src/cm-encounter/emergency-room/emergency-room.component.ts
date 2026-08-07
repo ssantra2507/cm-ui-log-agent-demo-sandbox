@@ -232,20 +232,23 @@ export class EmergencyRoomComponent
   /** The single reactive form with per-tab sub-groups. */
   protected getReactiveForm(): FormGroup {
     return this.fb.group({
-      GeneralTab: this.fb.group({
-        StartDate: ['', [Validators.required, this.customValidators?.dateSyntaxValidator()]],
-        StartTime: ['', this.customValidators?.validateTime()],
-        EndDate: ['', this.customValidators?.dateSyntaxValidator()],
-        EndTime: ['', this.customValidators?.validateTime()],
-        ElapsedTime: [{ value: '0:00', disabled: true }],
-        AttendingPhysician: [this.emptyDictEntry],
-        TreatingPhysician: [this.emptyDictEntry],
-        Disposition: [this.emptyDictEntry],
-        AdmissionAcuity: ['', this.customValidators?.positiveInteger()],
-        DischargeAcuity: ['', this.customValidators?.positiveInteger()],
-        CodeArrest: [false],
-        AdmittingDiagnosis: ['', this.customValidators?.noInvalidCacheCharacters()],
-      }),
+      GeneralTab: this.fb.group(
+        {
+          StartDate: ['', [Validators.required, this.customValidators?.dateSyntaxValidator()]],
+          StartTime: ['', this.customValidators?.validateTime()],
+          EndDate: ['', this.customValidators?.dateSyntaxValidator()],
+          EndTime: ['', this.customValidators?.validateTime()],
+          ElapsedTime: [{ value: '0:00', disabled: true }],
+          AttendingPhysician: [this.emptyDictEntry],
+          TreatingPhysician: [this.emptyDictEntry],
+          Disposition: [this.emptyDictEntry],
+          AdmissionAcuity: ['', this.customValidators?.positiveInteger()],
+          DischargeAcuity: ['', this.customValidators?.positiveInteger()],
+          CodeArrest: [false],
+          AdmittingDiagnosis: ['', this.customValidators?.noInvalidCacheCharacters()],
+        },
+        { validators: this.endDateTimeNotBeforeStartValidator() }
+      ),
       DischargeDiagnosesTab: this.fb.group({
         // Managed by cm-dictionarymultr (single multiple-select dictionary), not a grid.
         DischargeDiagnosis: this.fb.array(
@@ -256,9 +259,41 @@ export class EmergencyRoomComponent
     });
   }
 
-  /** Bumps the tick signal that drives the elapsedTime computed(). */
+  /** Bumps the tick signal that drives the elapsedTime computed() and re-validates date/time. */
   recomputeElapsedTime(): void {
     this.dateTimeTick.update((n) => n + 1);
+    // Re-validate the GeneralTab form group to check date/time cross-validation
+    this.theForm.get('GeneralTab')?.updateValueAndValidity({ emitEvent: false });
+  }
+
+  /** Form group validator: End date/time must not precede start date/time. */
+  private endDateTimeNotBeforeStartValidator() {
+    return (group: FormGroup): { [key: string]: boolean } | null => {
+      const startDate = group.get('StartDate')?.value;
+      const startTime = group.get('StartTime')?.value;
+      const endDate = group.get('EndDate')?.value;
+      const endTime = group.get('EndTime')?.value;
+
+      // Skip validation if any required field is missing or if end date is not provided
+      if (!startDate || !endDate) {
+        return null;
+      }
+
+      // Parse dates - default Start Time to 00:00, End Time to 23:59
+      const start = moment(`${startDate} ${startTime || '00:00'}`, ['MM/DD/YYYY h:mm A', 'MM/DD/YYYY HH:mm']);
+      const end = moment(`${endDate} ${endTime || '23:59'}`, ['MM/DD/YYYY h:mm A', 'MM/DD/YYYY HH:mm']);
+
+      if (!start.isValid() || !end.isValid()) {
+        return null;
+      }
+
+      // End date/time must not be before start date/time
+      if (end.isBefore(start)) {
+        return { endBeforeStart: true };
+      }
+
+      return null;
+    };
   }
 
   /** Computes elapsed time (H:MM) from the General date/time controls. */
@@ -269,13 +304,22 @@ export class EmergencyRoomComponent
     const endDate = g?.get('EndDate')?.value;
     const endTime = g?.get('EndTime')?.value;
 
-    if (!startDate || !startTime) {
+    if (!startDate) {
       return '0:00';
     }
 
-    const start = moment(`${startDate} ${startTime}`, ['MM/DD/YYYY h:mm A', 'MM/DD/YYYY HH:mm']);
-    const end =
-      endDate && endTime ? moment(`${endDate} ${endTime}`, ['MM/DD/YYYY h:mm A', 'MM/DD/YYYY HH:mm']) : moment();
+    // Default Start Time to 00:00 if missing
+    const effectiveStartTime = startTime || '00:00';
+    const start = moment(`${startDate} ${effectiveStartTime}`, ['MM/DD/YYYY h:mm A', 'MM/DD/YYYY HH:mm']);
+
+    // Default End Time to 23:59 if End Date is provided but End Time is missing
+    let end: moment.Moment;
+    if (endDate) {
+      const effectiveEndTime = endTime || '23:59';
+      end = moment(`${endDate} ${effectiveEndTime}`, ['MM/DD/YYYY h:mm A', 'MM/DD/YYYY HH:mm']);
+    } else {
+      end = moment();
+    }
 
     if (!start.isValid() || !end.isValid()) {
       return '0:00';
@@ -332,8 +376,9 @@ export class EmergencyRoomComponent
   protected cleanUpForm(): void {
     // Drop empty rows and the cm-dictionarymultr display-only 'DischargeDiagnosisName' field so
     // the payload matches EmergencyRoom_DischargeDiagnosis ({ DischargeDiagnosis }).
-    this.theData.DischargeDiagnosis = (this.clearEmptyArrays(this.theData.DischargeDiagnosis, ['DischargeDiagnosisName']) ??
-      []) as EmergencyRoom['DischargeDiagnosis'];
+    this.theData.DischargeDiagnosis = (this.clearEmptyArrays(this.theData.DischargeDiagnosis, [
+      'DischargeDiagnosisName',
+    ]) ?? []) as EmergencyRoom['DischargeDiagnosis'];
   }
 
   public getDataToStore(): string | EmergencyRoomStorageEntity {
@@ -376,7 +421,8 @@ export class EmergencyRoomComponent
   /** Merge the form values back into theData for save/store. */
   private buildDataFromForm(): void {
     const general = this.theForm.get('GeneralTab')?.getRawValue() ?? {};
-    const diagnosisArray = (this.theForm.get('DischargeDiagnosesTab.DischargeDiagnosis') as UntypedFormArray)?.value ?? [];
+    const diagnosisArray =
+      (this.theForm.get('DischargeDiagnosesTab.DischargeDiagnosis') as UntypedFormArray)?.value ?? [];
     this.theData = {
       ...this.theData,
       ...general,
@@ -394,61 +440,57 @@ export class EmergencyRoomComponent
     this.saveClicked = true;
     this.theForm.markAllAsTouched();
 
-    // Hard stop: same date and start time later than end time.
-    if (this.isStartTimeAfterEndTime()) {
-      this.saveClicked = false;
-      this.toastService.genericToast(
-        'Cannot Save Form',
-        'Start Time must be before End Time on the same date.',
-        'error'
-      );
-      this.processInvalidSave(EmergencyRoomTabs);
-      return;
-    }
-
-    // Check if START TIME is missing and prompt user
+    // Check if START TIME or END TIME is missing and prompt user
     const startTime = this.theForm.get('GeneralTab.StartTime')?.value;
-    if (!startTime || startTime.trim() === '') {
+    const endTime = this.theForm.get('GeneralTab.EndTime')?.value;
+    const startTimeMissing = !startTime || startTime.trim() === '';
+    const endTimeMissing = !endTime || endTime.trim() === '';
+
+    if (startTimeMissing || endTimeMissing) {
       this.saveClicked = false;
-      this.showStartTimeMissingModal(saveAndClose);
+      this.showTimeMissingModal(saveAndClose, startTimeMissing, endTimeMissing);
       return;
     }
 
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
 
-    if (this.theForm.valid && (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) && !this.isLoading) {
+    if (
+      this.theForm.valid &&
+      (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
+      !this.isLoading
+    ) {
       this.buildDataFromForm();
       if (this.child) {
         this.extScreenData = this.child.userFieldsData();
       }
       this.saveData(saveAndClose);
     } else {
+      // Check for GeneralTab group-level validation errors (e.g., endBeforeStart)
+      const generalTab = this.theForm.get('GeneralTab');
+      if (generalTab?.errors?.endBeforeStart) {
+        // Explicitly add General tab to invalid tabs for group-level errors
+        this.invalidTabAndFields.set('General', new Set(['EndDate']));
+      }
       this.processInvalidSave(EmergencyRoomTabs);
       this.saveClicked = false;
     }
   }
 
-  /** Returns true when Start and End are on the same date but Start Time is later than End Time. */
-  private isStartTimeAfterEndTime(): boolean {
-    const g = this.theForm.get('GeneralTab');
-    const startDate = g?.get('StartDate')?.value;
-    const startTime = g?.get('StartTime')?.value;
-    const endDate = g?.get('EndDate')?.value;
-    const endTime = g?.get('EndTime')?.value;
-    if (!startDate || !endDate || !startTime || !endTime || startDate !== endDate) {
-      return false;
+  /** Shows modal when START TIME, END TIME, or both are missing, asking user to confirm save. */
+  private showTimeMissingModal(saveAndClose: boolean, startTimeMissing: boolean, endTimeMissing: boolean): void {
+    let message = '';
+    if (startTimeMissing && endTimeMissing) {
+      message = 'Start time and End time are missing. Would you like to save as entered?';
+    } else if (startTimeMissing) {
+      message = 'Start time is missing. Would you like to save as entered?';
+    } else if (endTimeMissing) {
+      message = 'End time is missing. Would you like to save as entered?';
     }
-    const start = moment(startTime, ['h:mm A', 'HH:mm']);
-    const end = moment(endTime, ['h:mm A', 'HH:mm']);
-    return start.isValid() && end.isValid() && start.isAfter(end);
-  }
 
-  /** Shows modal when START TIME is missing, asking user to confirm save. */
-  private showStartTimeMissingModal(saveAndClose: boolean): void {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: '',
-        message: 'Start Time is missing. Would you like to save as entered?',
+        message,
         icon: MessageIcon.warning,
         responseButtons: [
           { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
@@ -463,13 +505,23 @@ export class EmergencyRoomComponent
       if (modalRef?.content?.value === 'Yes') {
         this.saveClicked = true;
         const userFieldRulesPassed = await this.child?.processOnSaveRules();
-        if (this.theForm.valid && (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) && !this.isLoading) {
+        if (
+          this.theForm.valid &&
+          (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
+          !this.isLoading
+        ) {
           this.buildDataFromForm();
           if (this.child) {
             this.extScreenData = this.child.userFieldsData();
           }
           this.saveData(saveAndClose);
         } else {
+          // Check for GeneralTab group-level validation errors (e.g., endBeforeStart)
+          const generalTab = this.theForm.get('GeneralTab');
+          if (generalTab?.errors?.endBeforeStart) {
+            // Explicitly add General tab to invalid tabs for group-level errors
+            this.invalidTabAndFields.set('General', new Set(['EndDate']));
+          }
           this.processInvalidSave(EmergencyRoomTabs);
           this.saveClicked = false;
         }
@@ -487,41 +539,39 @@ export class EmergencyRoomComponent
       ExtScreenData: this.extScreenData,
       SaveOnly: saveOnly,
     };
-    this.subSink.sink = this.encounterService
-      .setEmergencyRoom(payload)
-      .subscribe({
-        next: (response) => {
-          if (response !== -1) {
-            if (this.theData.OID === 0 || this.theData.OID === undefined) {
-              this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
-            } else {
-              this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
-            }
-            this.AccessLogSaved = true;
-            this.theData.OID = response;
-            this.afterSuccessfulSave(true, !this.saveAndCloseStatus, false, this.documentGenerateSelected);
-            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-            this.theForm?.markAsPristine();
-            this.child?.theForm?.markAsPristine();
-            this.saveClicked = false;
-            if (this.documentGenerateSelected !== null) {
-              if (this.documentGenerateSelected === 'singleDocument') {
-                this.headerComponent?.generateDocumentsComponent?.loadSingleDocument();
-              } else if (this.documentGenerateSelected === 'groupDocument') {
-                this.headerComponent?.generateDocumentsComponent?.loadGroupDocument();
-              }
-              this.documentGenerateSelected = null;
-            }
+    this.subSink.sink = this.encounterService.setEmergencyRoom(payload).subscribe({
+      next: (response) => {
+        if (response !== -1) {
+          if (this.theData.OID === 0 || this.theData.OID === undefined) {
+            this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
           } else {
-            this.toastService.ErrorToast();
-            this.saveClicked = false;
+            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
           }
-        },
-        error: () => {
+          this.AccessLogSaved = true;
+          this.theData.OID = response;
+          this.afterSuccessfulSave(true, !this.saveAndCloseStatus, false, this.documentGenerateSelected);
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          this.theForm?.markAsPristine();
+          this.child?.theForm?.markAsPristine();
+          this.saveClicked = false;
+          if (this.documentGenerateSelected !== null) {
+            if (this.documentGenerateSelected === 'singleDocument') {
+              this.headerComponent?.generateDocumentsComponent?.loadSingleDocument();
+            } else if (this.documentGenerateSelected === 'groupDocument') {
+              this.headerComponent?.generateDocumentsComponent?.loadGroupDocument();
+            }
+            this.documentGenerateSelected = null;
+          }
+        } else {
           this.toastService.ErrorToast();
           this.saveClicked = false;
-        },
-      });
+        }
+      },
+      error: () => {
+        this.toastService.ErrorToast();
+        this.saveClicked = false;
+      },
+    });
   }
 
   /** User Fields lazy-load on tab select. */
