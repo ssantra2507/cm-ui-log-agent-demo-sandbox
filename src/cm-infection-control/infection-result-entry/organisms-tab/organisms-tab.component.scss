@@ -1,23 +1,5 @@
 @use 'src/cm-app/commonmixins' as *;
-@use '../tab-content-area' as tabcontent;
 
-.tab-content-area {
-  @include tabcontent.tab-content-area;
-}
-
-.actions-col {
-  width: 5rem;
-  text-align: center;
-}
-
-.actions-col-cell {
-  min-width: 3.75rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.organisms-table,
-.susceptibilities-table {
-  @include border(--alloy-alias-color-border-subtle);
+.heading-xsmall-grid {
+  @include typography-content('headingxs', --alloy-alias-color-text-default);
 }

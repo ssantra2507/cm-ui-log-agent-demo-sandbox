@@ -28,14 +28,6 @@
   overflow-y: auto;
 }
 
-.form-section-nonmodal {
-  min-height: calc(100vh - 17.4rem);
-}
-
-.form-section-nonmodal-expanded {
-  min-height: calc(100vh - 400px);
-}
-
 // Placeholder shown while the Organisms/Antibiotics tab's @defer block loads.
 .tab-defer-placeholder {
   min-height: 1px;

@@ -1,129 +1,124 @@
 <div class="tab-content-area">
   <!-- Organisms grid (master) -->
-  <div class="organisms-section mb-4">
-    <div class="d-flex align-items-center gap-3 pt-2 pb-1">
-      <header class="heading-xsmall mb-0">Organism</header>
-      @if (isEditable()) {
-        <sympl-secondary-button
-          size="sm"
-          type="button"
-          text="Add Organism"
-          icon="si-plus"
-          (click)="addOrganism()">
-        </sympl-secondary-button>
-      }
+  <div class="organisms-section mb-4 pt-3">
+    <div class="pb-3">
+      <span class="heading-xsmall-grid pr-3">Organism</span>
     </div>
-    <div class="common-grid">
-      <div class="organisms-table-overflow">
-        <div class="organisms-table organisms-table-minWidth">
-          <div class="row grid-table g-0">
-            <div class="col multiline-table-header p-0">
-              <div class="row g-0">
-                <div class="col grid-header py-2 px-2">Organism</div>
-                <div class="col grid-header py-2 px-2">Method</div>
-                @if (isEditable()) {
-                  <div class="col-auto grid-header py-2 px-2 actions-col-cell">Actions</div>
-                }
-              </div>
-            </div>
-            <div class="table-overflow">
-              @if (organisms().length > 0) {
-                @for (row of organisms(); track row; let rowIndex = $index) {
-                  <div
-                    class="row g-0 bg-fff"
-                    [ngClass]="selectedOrganism() === row ? 'grid-selected-row-border grid-selected-row-background' : 'grid-row-border'"
-                    (click)="selectOrganism(row)"
-                    id="OrganismsGrid{{ rowIndex }}">
-                    <div class="col py-2 px-2">{{ row.Organism?.Name }}</div>
-                    <div class="col py-2 px-2">{{ row.Method?.Name }}</div>
-                    @if (isEditable()) {
-                      <div class="col-auto py-1 px-2 actions-col-cell">
-                        <sympl-icon-button
-                          icon="si-trash-2"
-                          size="sm"
-                          type="button"
-                          aria-label="Delete organism"
-                          (click)="deleteOrganism(rowIndex, $event)">
-                        </sympl-icon-button>
-                      </div>
-                    }
-                  </div>
-                }
-              } @else {
-                <div class="row g-0 bg-fff grid-row-border">
-                  <div class="col text-center text-muted py-2 px-2">No organisms have been added.</div>
-                </div>
-              }
-            </div>
+    <cm-app-grid
+      [isInquiry]="isInquiry()"
+      [theForm]="organismsArray()"
+      [expandedRowTemplateRef]="organismExpand"
+      [tableInfo]="tableData"
+      [pTableParam]="tableParam"
+      [expandedRowIndex]="expandedRowIndex()"
+      [enableAddBtn]="true"
+      (getExpandedRowIndexFromStore)="setExpandedRow($event)"
+      (getDeletedRow)="getDeletedOrganism()"
+      (selectedRowIndex)="getSelectedRowIndex($event)"
+    ></cm-app-grid>
+  </div>
+
+  <ng-template #organismExpand let-grid="data" let-index="row">
+    @if (grid) {
+    <form [formGroup]="grid">
+      <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+        <div class="row">
+          <div class="form-group col-md form-icon-wrapper pr-3">
+            <label class="required">Organism</label>
+            <cm-dictionary
+              dictionary="InfCultOrganisms"
+              container="body"
+              fieldLabelText="Organism"
+              formControlName="Organism"
+              [readonly]="isInquiry()"
+              [id]="'cm_' + tableData[0]?.formControl + index"
+              [cmclass]="grid?.get('Organism')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-dictionary>
+            @if (grid?.get('Organism')?.invalid) {
+            <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('Organism')) }}</span>
+            }
+          </div>
+          <div class="form-group col-md form-icon-wrapper">
+            <label>Method</label>
+            <cm-dictionary
+              dictionary="InfOrganismMethod"
+              container="body"
+              fieldLabelText="Method"
+              formControlName="Method"
+              [readonly]="isInquiry()"
+              [id]="'cm_' + tableData[1]?.formControl + index"
+              cmclass="form-icon-field"
+            ></cm-dictionary>
           </div>
         </div>
       </div>
-    </div>
-  </div>
+    </form>
+    }
+  </ng-template>
 
   <!-- Susceptibilities / Lab Antimicrobial grid (detail) -->
   <div class="susceptibilities-section">
-    <div class="d-flex align-items-center gap-3 pt-2 pb-1">
-      <header class="heading-xsmall mb-0">Lab Antimicrobial</header>
-      @if (isEditable() && selectedOrganism()) {
-        <sympl-secondary-button
-          size="sm"
-          type="button"
-          text="Add Antimicrobial"
-          icon="si-plus"
-          (click)="addAntimicrobial()">
-        </sympl-secondary-button>
-      }
+    <div class="pb-3">
+      <span class="heading-xsmall-grid pr-3">Lab Antimicrobial</span>
     </div>
-    <div class="common-grid">
-      <div class="susceptibilities-table-overflow">
-        <div class="susceptibilities-table susceptibilities-table-minWidth">
-          <div class="row grid-table g-0">
-            <div class="col multiline-table-header p-0">
-              <div class="row g-0">
-                <div class="col grid-header py-2 px-2">Lab Antimicrobial</div>
-                <div class="col grid-header py-2 px-2">Result</div>
-                <div class="col grid-header py-2 px-2">Sensitivity</div>
-                @if (isEditable()) {
-                  <div class="col-auto grid-header py-2 px-2 actions-col-cell">Actions</div>
-                }
-              </div>
-            </div>
-            <div class="table-overflow">
-              @if (susceptibilities().length > 0) {
-                @for (row of susceptibilities(); track row; let rowIndex = $index) {
-                  <div class="row g-0 bg-fff grid-row-border" id="SusceptibilitiesGrid{{ rowIndex }}">
-                    <div class="col py-2 px-2">{{ row.LabAntimicrobial?.Name }}</div>
-                    <div class="col py-2 px-2">{{ row.ResultValue }}</div>
-                    <div class="col py-2 px-2">{{ row.Resistance?.Name }}</div>
-                    @if (isEditable()) {
-                      <div class="col-auto py-1 px-2 actions-col-cell">
-                        <sympl-icon-button
-                          icon="si-trash-2"
-                          size="sm"
-                          type="button"
-                          aria-label="Delete antimicrobial"
-                          (click)="deleteAntimicrobial(rowIndex)">
-                        </sympl-icon-button>
-                      </div>
-                    }
-                  </div>
-                }
-              } @else {
-                <div class="row g-0 bg-fff grid-row-border">
-                  <div class="col text-center text-muted py-2 px-2">
-                    @if (selectedOrganism()) {
-                      No antimicrobials have been added.
-                    } @else {
-                      Select an organism to view antimicrobials.
-                    }
-                  </div>
-                </div>
-              }
-            </div>
+    <cm-app-grid
+      [isInquiry]="isInquiry() || !isOrganismSelected()"
+      [theForm]="selectedSusceptibilitiesArray()"
+      [expandedRowTemplateRef]="susceptibilityExpand"
+      [tableInfo]="susceptibilityTableData"
+      [pTableParam]="susceptibilityTableParam"
+      [expandedRowIndex]="susceptibilityExpandedRowIndex()"
+      [enableAddBtn]="isOrganismSelected()"
+      (getExpandedRowIndexFromStore)="setSusceptibilityExpandedRow($event)"
+      (getDeletedRow)="getDeletedSusceptibility()"
+    ></cm-app-grid>
+  </div>
+
+  <ng-template #susceptibilityExpand let-grid="data" let-index="row">
+    @if (grid) {
+    <form [formGroup]="grid">
+      <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+        <div class="row">
+          <div class="form-group col-md form-icon-wrapper pr-3">
+            <label>Lab Antimicrobial</label>
+            <cm-dictionary
+              dictionary="InfLabAntimicrobials"
+              container="body"
+              fieldLabelText="Lab Antimicrobial"
+              formControlName="LabAntimicrobial"
+              [readonly]="isInquiry()"
+              [id]="'cm_' + susceptibilityTableData[0]?.formControl + index"
+              cmclass="form-icon-field"
+            ></cm-dictionary>
+          </div>
+          <div class="form-group col-md form-icon-wrapper pr-3">
+            <label>Result</label>
+            <cm-text
+              formControlName="ResultValue"
+              [readonly]="isInquiry()"
+              [id]="'cm_' + susceptibilityTableData[1]?.formControl + index"
+              [maxlength]="50"
+              [cmclass]="grid?.get('ResultValue')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            ></cm-text>
+            @if (grid?.get('ResultValue')?.invalid) {
+            <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('ResultValue')) }}</span>
+            }
+          </div>
+          <div class="form-group col-md form-icon-wrapper">
+            <label>Sensitivity</label>
+            <cm-dictionary
+              dictionary="InfSensitivities"
+              container="body"
+              fieldLabelText="Sensitivity"
+              formControlName="Resistance"
+              [readonly]="isInquiry()"
+              [id]="'cm_' + susceptibilityTableData[2]?.formControl + index"
+              cmclass="form-icon-field"
+            ></cm-dictionary>
           </div>
         </div>
       </div>
-    </div>
-  </div>
+    </form>
+    }
+  </ng-template>
 </div>

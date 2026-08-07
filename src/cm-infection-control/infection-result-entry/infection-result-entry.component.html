@@ -1,7 +1,8 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 @if (moduleInitialized()) {
 <div class="position-relative">
-  <div class="d-flex flex-column fill-available pt-4 pb-2 scrollbar form-section-nonmodal">
+  <div class="d-flex flex-column fill-available pt-4 pb-2 scrollbar"
+    [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'">
     <div class="flex-grow-1 d-flex flex-column">
       <!-- title + top button bar -->
       <div class="container-fluid no-padding height-auto ipad-container-padding">
@@ -90,7 +91,7 @@
                   disabled="false"
                   [icon]="isTabValid('General') ? '' : 'si-alert-triangle'"
                   selected="false">
-                  <div class="container-fluid p-0 over-flow-x-auto ps-0 pe-0">
+                  <div class="container-fluid p-0 ps-0 pe-0">
                     <cm-micro-general-tab
                       [theForm]="microResultForm.get('GeneralTab')"
                       [theModel]="selectedResult()"
@@ -106,11 +107,7 @@
                   disabled="false"
                   [icon]="isTabValid('Organisms') ? '' : 'si-alert-triangle'"
                   selected="false">
-                  <div class="container-fluid p-0 over-flow-x-auto"
-                    [ngClass]="{
-                      'form-section-nonmodal': !patientService.expanded,
-                      'form-section-nonmodal-expanded': patientService.expanded
-                    }">
+                  <div class="container-fluid p-0 over-flow-x-auto">
                     @defer (when hasSelectedOrganismsTab()) {
                       <cm-micro-organisms-tab
                         [theForm]="microResultForm.get('OrganismsTab')"
@@ -157,11 +154,7 @@
                     disabled="false"
                     [icon]="isTabValid('UserFields') ? '' : 'si-alert-triangle'"
                     selected="false">
-                    <div class="container-fluid p-0 over-flow-x-auto"
-                      [ngClass]="{
-                        'form-section-nonmodal': !patientService.expanded,
-                        'form-section-nonmodal-expanded': patientService.expanded
-                      }">
+                    <div class="container-fluid p-0 over-flow-x-auto">
                       @if (loadedUserFields()) {
                         <cm-tab-user-fields
                           [formRawData]="extScreenDataSig()"

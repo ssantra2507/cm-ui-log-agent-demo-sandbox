@@ -1,129 +1,255 @@
-import { ChangeDetectionStrategy, Component, computed, CUSTOM_ELEMENTS_SCHEMA, effect, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { UntypedFormGroup } from '@angular/forms';
-import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { DictTerm, MicrobiologyResults, MicrobiologyResultsOrganisms, MicrobiologyResultsOrganismsSusceptibilities } from 'projects/cm-midas-api';
-import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
+import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import {
+  MicrobiologyResults,
+  MicrobiologyResultsOrganisms,
+  MicrobiologyResultsOrganismsSusceptibilities,
+} from 'projects/cm-midas-api';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { customTable, expandRowDetail, pTableParameters } from 'src/cm-case-management/cm-case-management';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
+
+const ORGANISMS_TABLE_ID = 'Organisms';
+const SUSCEPTIBILITIES_TABLE_ID = 'Susceptibilities';
+const NO_ROW_EXPANDED: expandRowDetail = { ID: -1, Status: false };
 
 @Component({
   standalone: true,
   selector: 'cm-micro-organisms-tab',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule],
+  imports: [CommonModule, CmCoreModule, GridComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './organisms-tab.component.html',
   styleUrls: ['./organisms-tab.component.scss'],
 })
 export class OrganismsTabComponent {
-  theForm = input.required<UntypedFormGroup>();
+  theForm = input.required<FormGroup>();
   theModel = input<MicrobiologyResults>();
   isInquiry = input(false);
   isInterfaced = input(false);
 
   dataChanged = output<void>();
 
-  /** List of organisms from the model */
-  organisms = signal<MicrobiologyResultsOrganisms[]>([]);
+  private readonly fb = inject(UntypedFormBuilder);
+  private readonly customValidators = inject(CMValidators);
+  private readonly cmCaseManagementService = inject(CmCaseManagementService);
+  private readonly cdRef = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly emptyDictEntry = { OID: 0, Code: '', Name: '' };
 
-  /** Currently selected organism row */
-  selectedOrganism = signal<MicrobiologyResultsOrganisms | null>(null);
+  /** Table config for the Organism grid (master) */
+  readonly tableData: Array<customTable> = [
+    {
+      tableHeader: { headerName: 'Organism', headerCssClass: 'typeWidth', isMandatory: true },
+      formControl: 'Organism',
+    },
+    {
+      tableHeader: { headerName: 'Method', headerCssClass: 'typeWidth' },
+      formControl: 'Method',
+    },
+  ];
+  readonly tableParam: pTableParameters = {
+    cssClass: 'color-table',
+    id: ORGANISMS_TABLE_ID,
+    dataKey: 'value.FieldID',
+    scrollHeight: 240,
+    lazy: true,
+    responsiveLayout: 'scroll',
+    emptyGridMessage: 'No organisms have been added.',
+    actionsRowFrozen: false,
+    addText: 'Add organism',
+    editText: 'Edit organism',
+    deleteText: 'organism </br> and all its associated antimicrobials',
+    tableHeight: '200px',
+    heightPro: '200px',
+    deleteTitle: 'organism?',
+    SelectionRequired: true,
+    isExpandInError: true,
+  };
 
-  /** Susceptibilities/drugs for the selected organism */
-  susceptibilities = computed(() => this.selectedOrganism()?.Susceptibilities || []);
+  /** Table config for the Susceptibilities grid (detail, per selected organism) */
+  readonly susceptibilityTableData: Array<customTable> = [
+    {
+      tableHeader: { headerName: 'Lab Antimicrobial', headerCssClass: 'typeWidth' },
+      formControl: 'LabAntimicrobial',
+    },
+    {
+      tableHeader: { headerName: 'Result', headerCssClass: 'typeWidth' },
+      formControl: 'ResultValue',
+    },
+    {
+      tableHeader: { headerName: 'Sensitivity', headerCssClass: 'typeWidth' },
+      formControl: 'Resistance',
+    },
+  ];
+  readonly susceptibilityTableParam: pTableParameters = {
+    cssClass: 'color-table',
+    id: SUSCEPTIBILITIES_TABLE_ID,
+    dataKey: 'value.FieldID',
+    scrollHeight: 200,
+    lazy: true,
+    responsiveLayout: 'scroll',
+    emptyGridMessage: 'Select an organism to view antimicrobials.',
+    actionsRowFrozen: false,
+    addText: 'Add antimicrobial',
+    editText: 'Edit antimicrobial',
+    deleteText: 'antimicrobial',
+    tableHeight: '196px',
+    heightPro: '196px',
+    deleteTitle: 'antimicrobial?',
+    SelectionRequired: true,
+    isExpandInError: true,
+  };
 
-  isEditable = computed(() => !this.isInquiry() && !this.isInterfaced());
+  expandedRowIndex = signal<expandRowDetail>(NO_ROW_EXPANDED);
+  susceptibilityExpandedRowIndex = signal<expandRowDetail>(NO_ROW_EXPANDED);
+  selectedOrganismIndex = signal<number>(-1);
 
-  private modalRef: BsModalRef;
+  /** Live FormArray reference — re-read whenever theForm() changes identity. */
+  organismsArray = computed<UntypedFormArray>(() => this.theForm()?.get('Organisms') as UntypedFormArray);
 
-  constructor(private modalService: BsModalService) {
+  private readonly emptySusceptibilitiesArray = this.fb.array([]);
+
+  selectedSusceptibilitiesArray = computed<UntypedFormArray>(() => {
+    const index = this.selectedOrganismIndex();
+    if (index < 0) return this.emptySusceptibilitiesArray;
+    return (this.getOrganismGroupByIndex(index)?.get('Susceptibilities') as UntypedFormArray) || this.emptySusceptibilitiesArray;
+  });
+
+  isOrganismSelected = computed<boolean>(() => this.selectedOrganismIndex() >= 0);
+
+  constructor() {
     effect(() => {
-      const organisms = this.theModel()?.Organisms || [];
-      this.organisms.set(organisms);
-      this.selectedOrganism.set(organisms.length > 0 ? organisms[0] : null);
+      this.theModel();
+      this.theForm();
+      this.populateOrganisms();
+      this.applyFormEnabledState();
     });
-  }
 
-  selectOrganism(organism: MicrobiologyResultsOrganisms): void {
-    this.selectedOrganism.set(organism);
-  }
-
-  addOrganism(): void {
-    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
-      {
-        dictionary: DictionaryEnum.InfCultOrganisms,
-        title: 'Add Organism',
-        selectionMode: 'single',
-        searchSelectors: ['Code', 'Description'],
-      },
-      'dictionary-lookup-modal',
-      false
-    );
-    this.modalRef = this.modalService.show(DictLookupComponent, modalOptions);
-    const subscription = this.modalService.onHide.subscribe(() => {
-      subscription.unsubscribe();
-      if (this.modalRef.content.selectedData?.length) {
-        const item: DictTerm = this.modalRef.content.selectedData[0];
-        const newOrganism: MicrobiologyResultsOrganisms = {
-          Organism: item,
-          Susceptibilities: [],
-        };
-        const updated = [...this.organisms(), newOrganism];
-        this.organisms.set(updated);
-        this.theModel().Organisms = updated;
-        this.selectOrganism(newOrganism);
-        this.dataChanged.emit();
+    const newRowSub = this.cmCaseManagementService.getNewRow().subscribe((value: { pTableId: string }) => {
+      if (value?.pTableId === ORGANISMS_TABLE_ID) {
+        this.addNewOrganism();
+      } else if (value?.pTableId === SUSCEPTIBILITIES_TABLE_ID) {
+        this.addNewSusceptibility();
       }
     });
+    this.destroyRef.onDestroy(() => newRowSub.unsubscribe());
   }
 
-  deleteOrganism(index: number, event: Event): void {
-    event.stopPropagation();
-    const removed = this.organisms()[index];
-    const updated = this.organisms().filter((_, i) => i !== index);
-    this.organisms.set(updated);
-    this.theModel().Organisms = updated;
-    if (this.selectedOrganism() === removed) {
-      this.selectedOrganism.set(updated.length > 0 ? updated[0] : null);
+  private applyFormEnabledState(): void {
+    if (this.isInquiry() || this.isInterfaced()) {
+      this.theForm()?.disable();
+    } else {
+      this.theForm()?.enable();
     }
-    this.dataChanged.emit();
   }
 
-  addAntimicrobial(): void {
-    const selected = this.selectedOrganism();
-    if (!selected) return;
-    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
-      {
-        dictionary: DictionaryEnum.InfAntimicrobials,
-        title: 'Add Antimicrobial',
-        selectionMode: 'single',
-        searchSelectors: ['Code', 'Description'],
-      },
-      'dictionary-lookup-modal',
-      false
-    );
-    this.modalRef = this.modalService.show(DictLookupComponent, modalOptions);
-    const subscription = this.modalService.onHide.subscribe(() => {
-      subscription.unsubscribe();
-      if (this.modalRef.content.selectedData?.length) {
-        const item: DictTerm = this.modalRef.content.selectedData[0];
-        const newSusceptibility: MicrobiologyResultsOrganismsSusceptibilities = {
-          LabAntimicrobial: item,
-          ResultValue: '',
-        };
-        selected.Susceptibilities = [...(selected.Susceptibilities || []), newSusceptibility];
-        this.selectedOrganism.set({ ...selected });
-        this.dataChanged.emit();
-      }
+  private populateOrganisms(): void {
+    const organisms = this.organismsArray();
+    if (!organisms) return;
+    organisms.clear();
+    const data = this.theModel()?.Organisms || [];
+    data.forEach((organism, index) => {
+      organisms.push(this.buildOrganismGroup(organism, index));
     });
   }
 
-  deleteAntimicrobial(index: number): void {
-    const selected = this.selectedOrganism();
-    if (!selected) return;
-    selected.Susceptibilities = (selected.Susceptibilities || []).filter((_, i) => i !== index);
-    this.selectedOrganism.set({ ...selected });
+  private buildOrganismGroup(data?: Partial<MicrobiologyResultsOrganisms> & { isNew?: boolean }, index?: number): FormGroup {
+    return this.fb.group({
+      FieldID: [index ?? ''],
+      isNew: [data?.isNew ?? false],
+      Organism: [data?.Organism || this.emptyDictEntry, this.customValidators.dictionaryRequiredValidator()],
+      Method: [data?.Method || this.emptyDictEntry],
+      Susceptibilities: this.fb.array(
+        (data?.Susceptibilities || []).map((s, i: number) => this.buildSusceptibilityGroup(s, i))
+      ),
+    });
+  }
+
+  private buildSusceptibilityGroup(
+    data?: Partial<MicrobiologyResultsOrganismsSusceptibilities> & { isNew?: boolean },
+    index?: number
+  ): FormGroup {
+    return this.fb.group({
+      FieldID: [index ?? ''],
+      isNew: [data?.isNew ?? false],
+      LabAntimicrobial: [data?.LabAntimicrobial || this.emptyDictEntry],
+      ResultValue: [data?.ResultValue || '', this.customValidators.noInvalidCacheCharacters()],
+      Resistance: [data?.Resistance || this.emptyDictEntry],
+    });
+  }
+
+  private getOrganismGroupByIndex(index: number): UntypedFormGroup {
+    return this.organismsArray()?.at(index) as UntypedFormGroup;
+  }
+
+  private getFieldID(formArray: UntypedFormArray): number {
+    const values = formArray?.value?.map((v) => v?.FieldID) || [];
+    const max = values.length ? Math.max(...values) : -1;
+    return max + 1;
+  }
+
+  private addNewOrganism(): void {
+    const formArray = this.organismsArray();
+    if (!formArray) return;
+    formArray.push(this.buildOrganismGroup({ isNew: true }, this.getFieldID(formArray)));
+    this.markDirty();
+  }
+
+  private addNewSusceptibility(): void {
+    const susceptibilities = this.selectedSusceptibilitiesArray();
+    if (!susceptibilities) return;
+    susceptibilities.push(this.buildSusceptibilityGroup({ isNew: true }, this.getFieldID(susceptibilities)));
+    this.markDirty();
+  }
+
+  private markDirty(): void {
+    this.theForm()?.markAsTouched();
+    this.theForm()?.markAsDirty();
     this.dataChanged.emit();
+    this.cdRef.markForCheck();
+  }
+
+  getSelectedRowIndex(index: number): void {
+    this.selectedOrganismIndex.set(index);
+    this.susceptibilityExpandedRowIndex.set(NO_ROW_EXPANDED);
+  }
+
+  setExpandedRow(selectedObject: expandRowDetail): void {
+    this.expandedRowIndex.set(selectedObject);
+  }
+
+  setSusceptibilityExpandedRow(selectedObject: expandRowDetail): void {
+    this.susceptibilityExpandedRowIndex.set(selectedObject);
+  }
+
+  getDeletedOrganism(): void {
+    this.selectedOrganismIndex.set(-1);
+    this.susceptibilityExpandedRowIndex.set(NO_ROW_EXPANDED);
+    this.markDirty();
+  }
+
+  getDeletedSusceptibility(): void {
+    this.markDirty();
+  }
+
+  validationError(field: AbstractControl, fieldLabel: string = ''): string | boolean {
+    return Utilities.validationError(field, fieldLabel);
   }
 }

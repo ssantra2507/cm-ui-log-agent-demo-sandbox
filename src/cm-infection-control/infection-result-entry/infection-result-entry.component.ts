@@ -234,6 +234,7 @@ export class InfectionResultEntryComponent
   private buildData(): void {
     const general = this.microResultForm.get('GeneralTab').getRawValue();
     const comments = this.microResultForm.get('CommentsTab').value;
+    const organisms = this.microResultForm.get('OrganismsTab.Organisms').value;
 
     this.selectedResult.set({
       ...this.selectedResult(),
@@ -251,6 +252,7 @@ export class InfectionResultEntryComponent
       ReceivedTime: general.ReceivedTime,
       ResultReviewStatus: general.ResultReviewStatus,
       Comments: comments.Comments,
+      Organisms: organisms,
     });
   }
 
