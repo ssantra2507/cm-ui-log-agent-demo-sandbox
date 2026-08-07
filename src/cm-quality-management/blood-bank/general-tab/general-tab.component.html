@@ -211,7 +211,9 @@
               (getExpandedRowIndexFromStore)="onTestRowSelected($event?.ID)"
               (selectedRowIndex)="onTestRowSelected($event)"
               (collapseAttempted)="onChildCollapseAttempted(tests?.at(selectedTestIndex))"
-            ></cm-app-grid>
+            >
+              <label class="heading-xsmall align-middle">Blood Bank Test Results</label>
+            </cm-app-grid>
           </div>
         </div>
       </div>
@@ -248,7 +250,9 @@
               (getExpandedRowIndexFromStore)="onReviewRowSelected($event?.ID)"
               (selectedRowIndex)="onReviewRowSelected($event)"
               (collapseAttempted)="onChildCollapseAttempted(reviews?.at(selectedReviewIndex))"
-            ></cm-app-grid>
+            >
+              <label class="heading-xsmall align-middle">Review & Disposition</label>
+            </cm-app-grid>
           </div>
 
           <!-- Dependent Details Comments — one editor bound to the selected review row (CF-017) -->
@@ -418,7 +422,7 @@
           <label>Unit ID Number</label>
           <cm-text formControlName="IDNumber" [readonly]="isInquiry" [maxlength]="34"></cm-text>
         </div>
-        <div class="form-group col-md-4 d-flex align-items-end checkbox-cell">
+        <div class="col-md-4 d-flex align-items-end checkbox-cell">
           <sympl-check-box label="Confirmed" formControlName="Confirmed" [disabled]="isInquiry"></sympl-check-box>
         </div>
       </div>
