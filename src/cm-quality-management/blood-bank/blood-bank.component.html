@@ -1,10 +1,13 @@
 <!-- Spinner must exist in the template — ngOnInit calls this.spinner.show(); without it the load
      never shows and the form appears empty while getBlood is in flight. -->
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-<div class="d-flex flex-column pt-4 pb-1 scrollbar fill-available">
+<div
+  class="d-flex flex-column pt-4 pb-1 scrollbar"
+  [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
+>
   <div class="flex-grow-1 d-flex flex-column padding-content">
     <!-- top button bar -->
-    <div class="container-fluid form-top-bar">
+    <div class=" form-top-bar">
       <div class="row">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
           <div class="title title-container review-header float-start">
@@ -47,7 +50,7 @@
 
     <!-- main form pane — the alloybody/form-background container plus the form-area card is
          what gives the screen its white form surface and its height constraint (sibling shell parity). -->
-    <div #mainform class="container-fluid no-padding fill-available alloybody form-background">
+    <div #mainform class="no-padding fill-available alloybody form-background">
       <div class="row h-100 mx-0">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area form-pane-border">
           <!-- No `justified` — it makes ngx-bootstrap add `nav-justified` to the <ul>, which sets
@@ -60,24 +63,19 @@
               (selectTab)="onTabSelect($event)"
               [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
             >
-              <div
-                class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
-                <cm-app-blood-bank-general-tab
-                  [theForm]="theForm"
-                  [theModel]="theData"
-                  [isInquiry]="isInquiryMode"
-                  [functionCode]="functionCode"
-                  [submittedInvalid]="submittedInvalid"
-                  [selectedRowIndex]="selectedComponentIndex"
-                  [secureComponentComments]="secureComponentComments"
-                  [secureReviewComments]="secureReviewComments"
-                  [secureOverride]="secureOverride"
-                  (rowSelected)="onComponentSelected($event)"
-                  (collapseAttempted)="onCollapseAttempted()"
-                ></cm-app-blood-bank-general-tab>
-              </div>
+              <cm-app-blood-bank-general-tab
+                [theForm]="theForm"
+                [theModel]="theData"
+                [isInquiry]="isInquiryMode"
+                [functionCode]="functionCode"
+                [submittedInvalid]="submittedInvalid"
+                [selectedRowIndex]="selectedComponentIndex"
+                [secureComponentComments]="secureComponentComments"
+                [secureReviewComments]="secureReviewComments"
+                [secureOverride]="secureOverride"
+                (rowSelected)="onComponentSelected($event)"
+                (collapseAttempted)="onCollapseAttempted()"
+              ></cm-app-blood-bank-general-tab>
             </tab>
 
             <tab
@@ -85,18 +83,13 @@
               (selectTab)="onTabSelect($event)"
               [customClass]="isTabValid('Abstract') ? 'midastab' : 'midastab-invalid'"
             >
-              <div
-                class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
-                <cm-app-blood-bank-abstract-actions-tab
-                  [theForm]="theForm"
-                  [isInquiry]="isInquiryMode"
-                  [secureAbstract]="secureAbstract"
-                  [secureAction]="secureAction"
-                  [secureOverride]="secureOverride"
-                ></cm-app-blood-bank-abstract-actions-tab>
-              </div>
+              <cm-app-blood-bank-abstract-actions-tab
+                [theForm]="theForm"
+                [isInquiry]="isInquiryMode"
+                [secureAbstract]="secureAbstract"
+                [secureAction]="secureAction"
+                [secureOverride]="secureOverride"
+              ></cm-app-blood-bank-abstract-actions-tab>
             </tab>
 
             <tab
@@ -106,17 +99,12 @@
               [customClass]="!isTabValid('UserFields') || isInvalidUF ? 'midastab-invalid' : 'midastab'"
             >
               @if (loadedUserFields && extScreenData?.RootField) {
-              <div
-                class="container-fluid userfields-tab-overflow"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
-                <cm-tab-user-fields
-                  [formRawData]="extScreenData"
-                  [isInquiry]="isInquiryMode"
-                  [deferRenderUntilSelected]="true"
-                  [tabIsSelected]="activeTabHeading === 'User Fields'"
-                ></cm-tab-user-fields>
-              </div>
+              <cm-tab-user-fields
+                [formRawData]="extScreenData"
+                [isInquiry]="isInquiryMode"
+                [deferRenderUntilSelected]="true"
+                [tabIsSelected]="activeTabHeading === 'User Fields'"
+              ></cm-tab-user-fields>
               }
             </tab>
           </tabset>
