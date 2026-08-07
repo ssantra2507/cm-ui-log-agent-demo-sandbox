@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { CoreService, LockFunction, UIUXLockStatus } from 'projects/cm-midas-api';
+import { CoreService, LockFunction, QMService, UIUXLockStatus } from 'projects/cm-midas-api';
 import { Observable } from 'rxjs';
 
 /** Injectable declarator for the locking service */
@@ -10,7 +10,7 @@ import { Observable } from 'rxjs';
 /** Export class for the locking service */
 export class LockingService {
   /** Locking Service constructor */
-  constructor(private apiCoreService: CoreService) {}
+  constructor(private apiCoreService: CoreService, private apiQMService: QMService) {}
 
   /** setLock sets a lock in a given function to allow for direct sets
    * @param file is the file/table reference
@@ -47,6 +47,19 @@ export class LockingService {
     extfno: number | null = null
   ): Observable<UIUXLockStatus> {
     return this.apiCoreService.checkLockInfo(globref, oid, sublfn, extfno);
+  }
+
+  /** obstetricsLockCheck checks the MIDOB record lock for an encounter.
+   * The generic lockCheck cannot be used for Obstetrics: the MIDOB lock is keyed on the OB record OID
+   * (legacy mMomOID), NOT the encounterOID that navigation passes for FeatureLevel.Encounter forms — so
+   * the generic check queries the wrong node and never finds the lock. The WebAPI GetObstetricsLockStatus
+   * endpoint resolves the OB record OID from the encounter (inquiry-mode OBGet, no lock taken) and checks
+   * the MIDOB lock on that OID server-side, returning the same UIUXLockStatus shape.
+   * @param encounterOID the encounter whose OB record lock is being checked
+   * @return observable (UIUXLockStatus)
+   */
+  public obstetricsLockCheck(encounterOID: number): Observable<UIUXLockStatus> {
+    return this.apiQMService.getObstetricsLockStatus(encounterOID);
   }
 
   /** Transform lock title from .NET for Angular
