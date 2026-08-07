@@ -104,10 +104,10 @@
                 ></cm-tab-attribution>
               </div>
             </sympl-tab>
-            <!-- Department (tab 3) and Agency (tab 4) Referrals are the cm-app-grid tabs: a collapsed summary row
-                 per referral with the detail form in the expansion.  One component, driven entirely by its
-                 descriptor.  The binding must stay [referralTab] and never [tab] - ngx-bootstrap's TabDirective
-                 has the selector `tab, [tab]` and would match, throwing NG0201 (CF-028).
+            <!-- Department (tab 3), Agency (tab 4) and Provider (tab 5) Referrals are the cm-app-grid tabs: a
+                 collapsed summary row per referral with the detail form in the expansion.  One component, driven
+                 entirely by its descriptor.  The binding must stay [referralTab] and never [tab] - ngx-bootstrap's
+                 TabDirective has the selector `tab, [tab]` and would match, throwing NG0201 (CF-028).
                  selectedTabIndex is 1-based and this loop starts at Department, tab 3: gridIndex + 3. -->
             @for (refTab of gridReferralTabs; track refTab.arrayName; let gridIndex = $index) {
             <sympl-tab
@@ -135,40 +135,9 @@
               </div>
             </sympl-tab>
             }
-            <!-- selectedTabIndex is 1-based and this loop starts at Provider, which is tab 5: refIndex + 5. -->
-            @for (refTab of fixedRowReferralTabs; track refTab.arrayName; let refIndex = $index) {
-            <sympl-tab
-              [name]="refTab.heading"
-              disabled="false"
-              [selected]="selectedTabIndex === refIndex + 5"
-              [icon]="isTabValid(refTab.arrayName) ? '' : 'si-alert-triangle'"
-            >
-              <div
-                class="container-fluid over-flow-x-auto"
-                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-              >
-                <cm-tab-referrals
-                  [theForm]="memberRelationsForm"
-                  [theModel]="memberRelationsModel"
-                  [submittedInvalid]="submittedInvalid"
-                  [isInquiry]="isInquiryMode"
-                  [disableReferralsForm]="disableReferralsForm"
-                  formTitle="Member Relations"
-                  referralMode="MemberRelations"
-                  [arrayName]="refTab.arrayName"
-                  [keyFieldName]="refTab.keyFieldName"
-                  [keyDictionary]="refTab.keyDictionary"
-                  [keyColumnHeader]="refTab.keyColumnHeader"
-                  [fieldNames]="refTab.fieldNames"
-                  [secureOverride]="secureOverride"
-                  [secureReason]="secureReasonFor(refTab.arrayName)"
-                  [secureComments]="secureCommentsFor(refTab.arrayName)"
-                  [isReferralsDependentFieldExpanded]="isReferralsExpanded()"
-                  (referralsDependentFieldClicked)="referralsDependentFieldClicked($event)"
-                ></cm-tab-referrals>
-              </div>
-            </sympl-tab>
-            }
+            <!-- No fixed-row referral loop any more: Provider Referrals moved onto the cm-app-grid loop above, so
+                 fixedRowReferralTabs is empty and cm-tab-referrals is no longer instantiated by this form.  The
+                 component itself is untouched - Risk Event and Patient Relations still use it. -->
             <!-- User Fields is the last tab, as it is on every other form that has one.  The extended screen it
                  renders is the one the WebAPI fetched from MemberRelations.ExtScreenID (legacy
                  Registration/MemberRel.vb:2444, UserFieldsSetUp on the same ID); when the episode has no extended

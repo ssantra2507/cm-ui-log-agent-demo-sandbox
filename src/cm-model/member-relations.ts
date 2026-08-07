@@ -33,10 +33,10 @@ export enum MemberRelationsTabs {
 export enum MemberRelTabHeaders {
   General = 'General',
   Attribution = 'Attribution',
-  // Spelled out, per the Figma frames.  Provider keeps its abbreviation until its own tab is redone.
+  // All three spelled out, per the Figma frames (the legacy MTabPage captions were abbreviated).
   DepartmentReferrals = 'Department Referrals',
   AgencyReferrals = 'Agency Referrals',
-  ProviderReferrals = 'Provider Ref.',
+  ProviderReferrals = 'Provider Referrals',
   UserFields = 'User Fields',
 }
 
@@ -99,12 +99,11 @@ export interface MemberRelationsStorageEntity extends PillEntity {
   secureAgencyComments: boolean;
   secureProvReason: boolean;
   secureProvComments: boolean;
-  /** The cm-app-grid referral tabs (Department, Agency) store which row is expanded rather than a single
+  /** The cm-app-grid referral tabs (Department, Agency, Provider) store which row is expanded rather than a single
    * expand/collapse flag, keyed by the tab's arrayName - a pill restore re-opens the row the user was editing on
-   * each tab independently.
+   * each tab independently.  This is now every referral tab; there is no per-tab expand flag left.
    */
   referralsExpandedRows: Record<string, expandRowDetail>;
-  isProvReferralsDependentFieldExpanded: boolean;
   documentSidebarState?: boolean;
   /** The extended screen (User Fields) as last edited.  Stored so a pill restore does not lose unsaved User
    * Field edits - the GET is not re-issued on restore.

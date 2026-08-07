@@ -1,6 +1,10 @@
 /* Member Relations page shell.  Matches the canonical R2 form shell
  * (see common-layout-pattern.md section 6 - scroll/height contract). */
 
+.form-section-nonmodal-expanded {
+  height: calc(100dvh - 23rem);
+}
+
 .form-top-bar {
   height: auto;
   min-height: 2.5rem;
@@ -73,7 +77,7 @@
 }
 
 :host .patientdetails-expanded {
-  height: calc(100dvh - 20rem);
+  height: calc(100dvh - 14rem);
 }
 
 .lower-button-bar.global-actions {

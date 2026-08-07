@@ -19,14 +19,15 @@ import { MemberRelReferralTab } from '../member-relations.component';
  *
  * Member Relations stores the same nine referral members three times over, once per prefix (RefDept* / RefAgency* /
  * RefProv*), so this component is entirely descriptor-driven: every control name, heading and message comes from the
- * [referralTab] descriptor and nothing here is specific to one tab.  It is instantiated once per tab that has been
- * moved onto cm-app-grid - Department Referrals and Agency Referrals today, Provider Referrals when its turn comes -
- * exactly as the older fixed-row cm-tab-referrals is instantiated from the same descriptors.
+ * [referralTab] descriptor and nothing here is specific to one tab.  It is instantiated once per entry in the
+ * parent's gridReferralTabs - all three tabs (Department, Agency, Provider) as of the Provider Referrals pass -
+ * exactly as the older fixed-row cm-tab-referrals used to be instantiated from the same descriptors.
  *
  * Unlike cm-tab-referrals, this is the Discharge Planning / avoidable-denied grid family: a collapsed summary row
  * per referral, one row expanded at a time, and the full detail form inside the expansion.  The four collapsed
  * columns and the field grouping inside the expansion both come from the Figma frames
- * (engg-tasks/figma-reference-images/2.4-Registration-MemberRelations-{DeptReferrals,AgencyReferrals}-*.png).
+ * (engg-tasks/figma-reference-images/2.4-Registration-MemberRelations-{DeptReferrals,AgencyReferrals,ProviderReferrals}-*.png)
+ * - the three frame pairs are field-for-field identical apart from the entity noun.
  *
  * Three behaviours the tab owns, all driven from the parent:
  *  - the expanded row's {ID, Status} is round-tripped through the parent's session storage, so a pill restore
