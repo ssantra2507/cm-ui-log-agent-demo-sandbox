@@ -98,7 +98,7 @@ export class StandardReportTabComponent implements OnInit {
   /** Help topic for the current selection — read by parent to route help. */
   readonly helpTopic = computed<string>(() => {
     const sub = this.helpSubReportName();
-    if (sub) return `${this.formatHelpTopic(sub)}_Sub-report`;
+    if (sub) return `${this.formatHelpTopic(sub)}_Sub-Report`;
     const rpt = this.helpReportName();
     if (rpt) return this.formatHelpTopic(rpt);
     return 'Standard_reports';
