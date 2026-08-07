@@ -2419,10 +2419,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                   this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
                 }
               } else if (
-                this.functionDefn.AllowSelectEpisode &&
+                (this.functionDefn.AllowSelectEpisode &&
                 (this.functionDefn?.InquireMode ||
                   this.cmFunction.FunctionCode.endsWith('I') ||
-                  this.cmFunction.LookupOptions?.RequireEpisode)
+                  this.cmFunction.LookupOptions?.RequireEpisode))
+                  && (this.functionDefn?.EpisodeLURef)
               ) {
                 if (this.cmFunction.FunctionCode === 'URSI') {
                   let Newepisode;
