@@ -1,8 +1,5 @@
-.tab-content-area {
-  padding: 1rem;
-}
+@use '../tab-content-area' as tabcontent;
 
-.section-heading {
-  font-weight: 600;
-  margin-bottom: 0.5rem;
+.tab-content-area {
+  @include tabcontent.tab-content-area;
 }

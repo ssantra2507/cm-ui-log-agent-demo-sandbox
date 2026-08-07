@@ -90,7 +90,7 @@
                   disabled="false"
                   [icon]="isTabValid('General') ? '' : 'si-alert-triangle'"
                   selected="false">
-                  <div class="container-fluid over-flow-x-auto ps-0 pe-0">
+                  <div class="container-fluid p-0 over-flow-x-auto ps-0 pe-0">
                     <cm-micro-general-tab
                       [theForm]="microResultForm.get('GeneralTab')"
                       [theModel]="selectedResult()"
@@ -106,7 +106,7 @@
                   disabled="false"
                   [icon]="isTabValid('Organisms') ? '' : 'si-alert-triangle'"
                   selected="false">
-                  <div class="container-fluid over-flow-x-auto"
+                  <div class="container-fluid p-0 over-flow-x-auto"
                     [ngClass]="{
                       'form-section-nonmodal': !patientService.expanded,
                       'form-section-nonmodal-expanded': patientService.expanded
@@ -130,7 +130,7 @@
                     name="Interface Transaction"
                     disabled="false"
                     selected="false">
-                    <div class="container-fluid over-flow-x-auto">
+                    <div class="container-fluid p-0 over-flow-x-auto">
                       <cm-micro-interface-tab
                         [theModel]="selectedResult()">
                       </cm-micro-interface-tab>
@@ -143,7 +143,7 @@
                     name="Responses"
                     disabled="false"
                     selected="false">
-                    <div class="container-fluid over-flow-x-auto">
+                    <div class="container-fluid p-0 over-flow-x-auto">
                       <cm-micro-responses-tab
                         [theModel]="selectedResult()">
                       </cm-micro-responses-tab>
@@ -157,7 +157,7 @@
                     disabled="false"
                     [icon]="isTabValid('UserFields') ? '' : 'si-alert-triangle'"
                     selected="false">
-                    <div class="container-fluid over-flow-x-auto"
+                    <div class="container-fluid p-0 over-flow-x-auto"
                       [ngClass]="{
                         'form-section-nonmodal': !patientService.expanded,
                         'form-section-nonmodal-expanded': patientService.expanded
