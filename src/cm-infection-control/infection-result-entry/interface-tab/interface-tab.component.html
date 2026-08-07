@@ -1,13 +1,9 @@
-<div class="container-fluid" [formGroup]="interfaceForm">
-  <div class="row">
-    <div class="col-md-12 col-sm-12 col-12 pt-4">
-      <cm-comment
-        formControlName="InterfaceTransaction"
-        commentsCSS="note-comment-height text-break"
-        [id]="'InterfaceTransaction'"
-        [viewonly]="true"
-        [templateText]="'Interface Transaction'">
-      </cm-comment>
-    </div>
-  </div>
+<div class="interface-tab-container" [formGroup]="interfaceForm">
+  <cm-comment
+    formControlName="InterfaceTransaction"
+    commentsCSS="note-comment-height text-break"
+    [id]="'InterfaceTransaction'"
+    [viewonly]="true"
+    [templateText]="'Interface Transaction'">
+  </cm-comment>
 </div>
