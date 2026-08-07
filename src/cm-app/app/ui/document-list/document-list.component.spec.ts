@@ -2175,6 +2175,34 @@ describe('DocumentListComponent', () => {
       );
       expect(savedArg.expandedDocumentOID).toEqual([-1, -1]);
     });
+
+    it('should not write to sessionStorage when discardCleanupFromUtility is true', () => {
+      component.discardCleanupFromUtility = true;
+      component.theForm = new FormArray([
+        fb.group({
+          DocumentComment: ['test'],
+          DocumentOID: [1],
+          DocumentName: ['Doc1'],
+          Files: fb.array([]),
+        }),
+      ]) as unknown as FormGroup;
+      component['storeCurrentPageData']();
+      expect(sessionStorage.setItem).not.toHaveBeenCalled();
+    });
+
+    it('should write to sessionStorage when discardCleanupFromUtility is false', () => {
+      component.discardCleanupFromUtility = false;
+      component.theForm = new FormArray([
+        fb.group({
+          DocumentComment: ['test'],
+          DocumentOID: [1],
+          DocumentName: ['Doc1'],
+          Files: fb.array([]),
+        }),
+      ]) as unknown as FormGroup;
+      component['storeCurrentPageData']();
+      expect(sessionStorage.setItem).toHaveBeenCalled();
+    });
   });
 
   // ─── saveDocumentList ────────────────────────────────────────────

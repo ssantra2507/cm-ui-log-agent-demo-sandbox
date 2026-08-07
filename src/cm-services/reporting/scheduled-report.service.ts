@@ -1,12 +1,15 @@
 import { Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
+import { Observable, Subscriber, forkJoin, of } from 'rxjs';
 import { catchError, map, shareReplay } from 'rxjs/operators';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { SchedReportsRequest } from 'projects/cm-midas-api/model/schedReportsRequest';
 import { SchedReports } from 'projects/cm-midas-api/model/schedReports';
+import { SchedReportes } from 'projects/cm-midas-api/model/schedReportes';
 import { SchedReport } from 'projects/cm-midas-api/model/schedReport';
+import { SchedReportMaintRequest } from 'projects/cm-midas-api/model/schedReportMaintRequest';
 import { ReportRecurrenceSet } from 'projects/cm-midas-api/model/reportRecurrenceSet';
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
 import { SchedReportParams } from 'projects/cm-midas-api/model/schedReportParams';
@@ -26,6 +29,7 @@ import {
   RecurrenceScopeMode,
 } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { LockingService } from 'src/cm-services/core/locking.service';
 
 export interface SchedReportGroupItem {
   Index: number;
@@ -53,6 +57,26 @@ export interface ScheduledReport {
   isSchedReportInFuture: boolean;
   resultDataFile: string;
   recipientList: RecipientDetail[];
+  message: string;
+}
+
+/**
+ * Minimal shape a report row/card must satisfy to feed the maintenance-mode delete flow.
+ * Both the table's ReportItem and the sidebar's SidebarReportDetail are assignable to it.
+ */
+export interface MaintenanceDeleteReport {
+  compress: boolean;
+  lockID: number;
+  processingStarted: Date | null;
+  recurrencePatternOID: string;
+  reportName: string;
+  reportType: string;
+  reportStyle: number;
+  scheduledStart: Date;
+  userReportName: string;
+  reportGroupComplete: boolean;
+  reportGroupIdentifier: string;
+  isSchedReportInFuture: boolean;
 }
 
 /** One recipient picked in the schedule sidebar (mirrors RecipientMultiselectComponent.Recipient). */
@@ -78,6 +102,8 @@ export interface ScheduleReportRequest {
   recurrence?: RecurrencePatternDefn;
   /** Pre-computed run dates (legacy Recurrence.ScheduleDates → mblist). M/D/YYYY strings. */
   scheduleDates?: string[];
+  /** 1 = update existing pattern in-place (maintenance edit). Omit for new schedules. */
+  returnType?: number;
 }
 
 @Injectable({
@@ -95,7 +121,9 @@ export class ScheduledReportService {
   constructor(
     private scheduleReportingService: ScheduleReportingService,
     private commonPropertiesService: CommonPropertiesService,
-    private modalService: BsModalService
+    private modalService: BsModalService,
+    private lockingService: LockingService,
+    private toastService: ToastNotificationService
   ) {}
 
   /**
@@ -256,6 +284,7 @@ export class ScheduledReportService {
       GroupReportNames: { Strings: request.groupReportNames ?? [] },
       SessionId: this.commonPropertiesService.getMidasUser()?.SessionID ?? 0,
       Params: request.params ?? [],
+      ...(request.returnType !== undefined ? { ReturnType: request.returnType } : {}),
     };
 
     return this.scheduleReportingService.reportRecurrenceSet(body) as Observable<number>;
@@ -339,25 +368,42 @@ export class ScheduledReportService {
 
   /**
    * Orchestrates the full edit flow for a scheduled report:
-   * 1. SchedReportGet — if ProcessingStarted length >= 2, report is compiling: show info popup, stop.
+   * 1. SchedReportGet(lock=true) — evaluates ProcessingStarted and LockID:
+   *    - ProcessingStarted >= 2 chars → compiling: release lock if held, show info popup, emit null.
+   *    - LockID === 0 → could not acquire lock: show "locked" popup, emit null.
+   *    - LockID > 0 and not compiling → proceed to recurrence check.
    * 2. ReportRecurrenceGet(RecurrencePatternOID from step 1):
-   *    - EndAfterOccurences === 1 → one-time report, emit { mode: 'this-occurrence', recurrencePattern }
-   *    - EndAfterOccurences > 1 or EndDate set → show recurrence modal, emit chosen mode with recurrencePattern
+   *    - EndAfterOccurences === 1 or (0 and no EndDate) → one-time: emit { mode: 'this-occurrence', recurrencePattern }
+   *    - Otherwise → show recurrence scope modal, emit chosen mode with recurrencePattern.
    * Emits null if the flow is blocked or the modal is dismissed without continuing.
    */
   initiateEditFlow(
     oid: string,
     reportName: string
-  ): Observable<{ mode: RecurrenceScopeMode; recurrencePattern: RecurrencePatternDefn; recipientList: RecipientDetail[] } | null> {
-    return new Observable<{ mode: RecurrenceScopeMode; recurrencePattern: RecurrencePatternDefn; recipientList: RecipientDetail[] } | null>((observer) => {
+  ): Observable<{
+    mode: RecurrenceScopeMode;
+    recurrencePattern: RecurrencePatternDefn;
+    recipientList: RecipientDetail[];
+  } | null> {
+    return new Observable<{
+      mode: RecurrenceScopeMode;
+      recurrencePattern: RecurrencePatternDefn;
+      recipientList: RecipientDetail[];
+    } | null>((observer) => {
       this.scheduleReportingService.schedReportGet(oid, true).subscribe({
         next: (report: SchedReport) => {
           const processingStarted = report?.ProcessingStarted ?? '';
+          const lockID = report?.LockID ?? 0;
+
           if (processingStarted.length >= 2) {
+            // Report is compiling — release lock if held, then block editing
+            if (lockID > 0) {
+              this.lockingService.removeLock(lockID);
+            }
             const modalOptions = Utilities.getModalOptions<MessageComponent>(
               {
-                title: 'Midas',
-                message: 'This Scheduled Report has started compiling and can no longer be edited.',
+                title: 'Compiling Report',
+                message: 'The report is currently being compiled and can no longer be edited.',
                 icon: MessageIcon.info,
                 responseButtons: [
                   { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
@@ -371,9 +417,33 @@ export class ScheduledReportService {
             return;
           }
 
-          const recipientList: RecipientDetail[] = report?.RecipientList ?? [];
+          if (lockID === 0) {
+            // Could not acquire lock — report is being edited by someone else
+            const modalOptions = Utilities.getModalOptions<MessageComponent>(
+              {
+                title: 'Report locked',
+                message: 'Scheduled Report is locked and cannot be edited at this time.',
+                icon: MessageIcon.info,
+                responseButtons: [
+                  { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.close },
+                ],
+              },
+              'message-dialog'
+            );
+            this.modalService.show(MessageComponent, modalOptions);
+            observer.next(null);
+            observer.complete();
+            return;
+          }
+
+          const recipientList: RecipientDetail[] = report?.Recipient
+            ? [{ Recipient: report.Recipient, MailAlert: false }]
+            : [];
           const recurrencePatternOID = report?.RecurrencePatternOID;
           if (!recurrencePatternOID) {
+            if (lockID > 0) {
+              this.lockingService.removeLock(lockID);
+            }
             observer.next(null);
             observer.complete();
             return;
@@ -383,7 +453,7 @@ export class ScheduledReportService {
             next: (recurrencePattern: RecurrencePatternDefn) => {
               const occurrences = recurrencePattern?.EndAfterOccurences ?? 0;
               const hasEndDate = !!recurrencePattern?.EndDate;
-              const isOneTime = occurrences === 1 && !hasEndDate;
+              const isOneTime = occurrences === 1 || (occurrences === 0 && !hasEndDate);
 
               if (isOneTime) {
                 observer.next({ mode: 'this-occurrence', recurrencePattern, recipientList });
@@ -441,6 +511,233 @@ export class ScheduledReportService {
     });
   }
 
+  /* Fetch the future occurrences for a scheduled report (legacy SchedReportsInFuture).
+   * Used prior to deleting a report that is in maintenance mode: the caller shows a
+   * modal offering to delete only this occurrence or all future occurrences, then feeds
+   * the appropriate slice of the returned SchedReport array into schedReportMaint.
+   *
+   * @param schedReport the row being deleted, describing the target occurrence.
+   * @returns the future occurrences (index 0 is this occurrence; the rest are future).
+   */
+  getSchedReportParams(schedReportOID: string): Observable<SchedReportParams[]> {
+    return (this.scheduleReportingService.schedReportParamGet(schedReportOID) as Observable<SchedReportParams[]>).pipe(
+      map((params) => params ?? [])
+    );
+  }
+
+  getSchedReportsInFuture(schedReport: SchedReport): Observable<SchedReport[]> {
+    const body: SchedReportes = { SchedReport: [schedReport] };
+    return (this.scheduleReportingService.schedReportsInFuture(body) as Observable<SchedReportes>).pipe(
+      map((response) => response?.SchedReport ?? [])
+    );
+  }
+
+  /**
+   * Shared maintenance-mode delete flow used by the table, calendar and timeline views.
+   *
+   * Looks up future occurrences via schedReportsInFuture for each selected recipient
+   * instance, aggregates them, then branches on how many came back:
+   *  - A single occurrence → skip the scope modal and confirm the delete directly; that lone
+   *    occurrence is the schedReportMaint payload.
+   *  - Multiple occurrences → open the scope modal so the user can choose this occurrence
+   *    only (first index of each instance) or all future occurrences (the whole set).
+   *
+   * The returned Observable emits the successfully-deleted OIDs once the schedReportMaint
+   * call completes (an empty array on failure). It completes without emitting when the user
+   * cancels a confirmation/scope modal. Callers subscribe to run their own view-specific
+   * cleanup (refresh, card removal, etc.); success/failure toasts are raised here.
+   *
+   * @param report the row/card being deleted.
+   * @param selectedOids the recipient-instance OIDs chosen in the recipient-selection step.
+   */
+  startMaintenanceDelete(report: MaintenanceDeleteReport, selectedOids: string[]): Observable<string[]> {
+    return new Observable<string[]>((observer) => {
+      const lookups = selectedOids.map((oid) =>
+        this.getSchedReportsInFuture(this.toSchedReportPayload(report, oid)).pipe(
+          // Fall back to the instance itself when a lookup returns nothing or fails.
+          map((occurrences) => (occurrences.length ? occurrences : [this.toSchedReportPayload(report, oid)])),
+          catchError((err: unknown) => {
+            console.error('Failed to load future occurrences:', err);
+            return of([this.toSchedReportPayload(report, oid)]);
+          })
+        )
+      );
+
+      const sub = forkJoin(lookups).subscribe((perInstance) => {
+        const resolved = perInstance.flat();
+        if (resolved.length === 1) {
+          this.confirmSingleMaintenanceDelete(report, resolved[0], observer);
+        } else {
+          this.openFutureDeleteOverlay(report, perInstance, observer);
+        }
+      });
+
+      return () => sub.unsubscribe();
+    });
+  }
+
+  /**
+   * Single future occurrence: confirm via the standard delete dialog, then delete just it.
+   */
+  private confirmSingleMaintenanceDelete(
+    report: MaintenanceDeleteReport,
+    occurrence: SchedReport,
+    observer: Subscriber<string[]>
+  ): void {
+    const reportName = report?.userReportName || report?.reportName;
+    const confirmationMessage = 'Are you sure you want to delete this scheduled report?';
+    const reportDate = report?.scheduledStart
+      ? new Date(report.scheduledStart)
+          .toLocaleString('en-US', {
+            month: '2-digit',
+            day: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true,
+          })
+          .replace(',', '')
+      : '';
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Delete Scheduled Report',
+        message: `${confirmationMessage}<br><span class="sidebar-delete-label">Report Name :</span> ${reportName} &nbsp;&nbsp; <span class="sidebar-delete-label">Date :</span> ${reportDate}<br>This action cannot be undone.`,
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Delete', value: 'Delete', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+
+    const messageRef = this.modalService.show(MessageComponent, modalOptions);
+    const sub = messageRef.onHidden?.subscribe(() => {
+      sub?.unsubscribe();
+      if (messageRef?.content?.value === 'Delete') {
+        this.deleteSchedReports(report, [occurrence], observer);
+      } else {
+        observer.complete();
+      }
+    });
+  }
+
+  /**
+   * Multiple future occurrences: open the recurrence-scope modal. The modal's radio
+   * selection decides whether schedReportMaint receives just the current occurrence of
+   * each selected instance ('this-occurrence') or every future occurrence ('all-future').
+   *
+   * @param occurrencesByInstance future occurrences grouped per selected recipient
+   *   instance; index 0 within each group is that instance's current occurrence.
+   */
+  private openFutureDeleteOverlay(
+    report: MaintenanceDeleteReport,
+    occurrencesByInstance: SchedReport[][],
+    observer: Subscriber<string[]>
+  ): void {
+    const reportName = report.userReportName || report.reportName;
+    const modalRef = this.modalService.show(RecurrenceScopeModalComponent, {
+      class: 'recurrence-scope-modal',
+      backdrop: true,
+      keyboard: true,
+      initialState: {
+        modalData: {
+          titleLabel: 'Delete Scheduled Report',
+          itemName: reportName,
+          thisOccurrenceLabel: 'Delete existing occurrence only',
+          thisOccurrenceDescription: 'Delete this single scheduled report. Future occurrences will remain unchanged.',
+          allFutureLabel: 'Delete all future occurrences',
+          allFutureDescription: 'Delete this and all future occurrences of the scheduled report.',
+        },
+      },
+    });
+
+    const sub = modalRef.content?.continueClicked.subscribe((mode: RecurrenceScopeMode) => {
+      sub?.unsubscribe();
+      const toDelete =
+        mode === 'all-future' ? occurrencesByInstance.flat() : occurrencesByInstance.map((group) => group[0]);
+      this.deleteSchedReports(report, toDelete, observer);
+    });
+  }
+
+  /** Delete a set of SchedReport occurrences via schedReportMaint and report the outcome. */
+  private deleteSchedReports(
+    report: MaintenanceDeleteReport,
+    occurrences: SchedReport[],
+    observer: Subscriber<string[]>
+  ): void {
+    // Keep index-aligned with `occurrences` (and therefore `response.Items`) — do NOT
+    // filter, or a missing OID would shift subsequent indices and misattribute results.
+    const oidsToDelete = occurrences.map((o) => o.OID ?? '');
+    const payload: SchedReportMaintRequest = {
+      MOption: 2,
+      SchobjList: occurrences.map((occurrence) => ({ SchedReport: [occurrence] })),
+    };
+
+    this.scheduleReportingService.schedReportMaint(payload).subscribe({
+      next: (response) => {
+        const successfulOids: string[] = [];
+        let hasFailure = false;
+
+        response?.Items?.forEach((item, index) => {
+          if (item.Result?.MessageError || item.Result?.MessageWarning) {
+            hasFailure = true;
+          } else if (oidsToDelete[index]) {
+            successfulOids.push(oidsToDelete[index]);
+          }
+        });
+
+        const reportName = report.userReportName || report.reportName;
+        if (!hasFailure && successfulOids.length > 0) {
+          this.toastService.genericToast('Delete Success', `Report "${reportName}" deleted successfully`, 'success');
+        } else if (hasFailure) {
+          this.toastService.genericToast('Delete Failed', `Couldn't delete "${reportName}". Please try again`, 'error');
+        }
+
+        observer.next(successfulOids);
+        observer.complete();
+      },
+      error: (err: unknown) => {
+        console.error('Failed to delete report occurrences:', err);
+        const reportName = report.userReportName || report.reportName;
+        this.toastService.genericToast('Delete Failed', `Couldn't delete "${reportName}". Please try again`, 'error');
+        observer.next([]);
+        observer.complete();
+      },
+    });
+  }
+
+  /** Build the SchedReport payload describing a row/instance — the input to schedReportsInFuture. */
+  private toSchedReportPayload(report: MaintenanceDeleteReport, oid: string): SchedReport {
+    return {
+      Compress: report.compress,
+      LockID: report.lockID,
+      OID: oid,
+      ProcessingStarted: report.processingStarted ? this.formatApiDate(report.processingStarted) : undefined,
+      RecurrencePatternOID: Number(report.recurrencePatternOID) || 0,
+      ReportName: report.reportName,
+      ReportType: report.reportType,
+      ReportStyle: report.reportStyle,
+      ScheduledStart: this.formatApiDate(report.scheduledStart),
+      UserReportName: report.userReportName || report.reportName,
+      ReportGroupComplete: report.reportGroupComplete,
+      ReportGroupIdentifier: report.reportGroupIdentifier,
+      IsSchedReportInFuture: report.isSchedReportInFuture,
+    };
+  }
+
+  private formatApiDate(d: Date | null): string {
+    if (!d) return '';
+    const month = d.getMonth() + 1;
+    const day = d.getDate();
+    const year = d.getFullYear();
+    const hours = d.getHours();
+    const minutes = d.getMinutes();
+    const isPm = hours >= 12;
+    const h12 = hours % 12 || 12;
+    return `${month}/${day}/${year},${h12}:${String(minutes).padStart(2, '0')} ${isPm ? 'PM' : 'AM'}`;
+  }
+
   private mapResponse(response: SchedReports): ScheduledReport[] {
     const reportsArray = response?.SchedReport || [];
     return reportsArray.map((r: SchedReport) => ({
@@ -461,6 +758,7 @@ export class ScheduledReportService {
       isSchedReportInFuture: r.IsSchedReportInFuture ?? false,
       resultDataFile: r.ResultDataFile || '',
       recipientList: r.RecipientList || [],
+      message: r.Message || '',
     }));
   }
 

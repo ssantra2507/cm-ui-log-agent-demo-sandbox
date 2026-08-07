@@ -748,6 +748,7 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+
   public static IndicatorProfile: CMModuleFunction = {
     IDEdit: MidasFunctions.RIND,
     FeatureLevel: FeatureLevel.System,
@@ -1663,7 +1664,7 @@ export class CareManagementFunctions {
       {
         FunctionCode: MidasFunctions.DVN,
         DisplayName: 'DataVision',
-        icon: 'si-file-bar-chart-2',
+        icon: 'si-disc',
         SubMenus: [
           {
             FunctionCode: MidasFunctions.DVN,

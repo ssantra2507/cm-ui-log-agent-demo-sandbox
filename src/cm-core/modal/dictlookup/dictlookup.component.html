@@ -167,12 +167,12 @@
     </div>
     <!-- bottom bar for paging -->
     <div class="row mx-0 mb-3">
-      <div class="col-12 px-0 mt-3" [hidden]="paging.TotalBatches <= 1 || paging.TotalBatches === null">
+      <div class="col-12 px-0 mt-3">
         <div class="btn-group bg-transparent" role="group" aria-label="Paging control">
           <button
             type="button"
             class="btn paging-button"
-            [disabled]="paging?.BatchNumber === 1"
+            [disabled]="pageTotalBatchNUllorOne() || paging?.BatchNumber === 1"
             #firstPage="bs-tooltip"
             (hideTooltip)="firstPage.hide()"
             (clickOutside)="firstPage.hide()"
@@ -187,7 +187,7 @@
           <button
             type="button"
             class="btn paging-button"
-            [disabled]="paging?.BatchNumber === 1"
+            [disabled]="pageTotalBatchNUllorOne() || paging?.BatchNumber === 1"
             #previousPage="bs-tooltip"
             (hideTooltip)="previousPage.hide()"
             (clickOutside)="previousPage.hide()"
@@ -203,20 +203,21 @@
             id="pager"
             type="number"
             class="form-control-inline paging-input"
-            [(ngModel)]="paging.BatchNumber"
+            [(ngModel)]="batchNumber"
             min="1"
             [max]="paging.TotalBatches"
+            [disabled]="pageTotalBatchNUllorOne()"
             (ngModelChange)="loadBatch('page', $event)"
             autocomplete="off"
             autocorrect="off"
             autocapitalize="off"
             spellcheck="false"
           />
-          <label for="pager" class="paging-text">of {{ paging.TotalBatches }}</label>
+          <label for="pager" class="paging-text">of {{  this.pageTotalBatchNUllorOne() ? 1 : this.paging.TotalBatches }}</label>
           <button
             type="button"
             class="btn paging-button"
-            [disabled]="paging?.BatchNumber === paging?.TotalBatches"
+            [disabled]="pageTotalBatchNUllorOne() || paging?.BatchNumber === paging?.TotalBatches"
             #nextPage="bs-tooltip"
             (hideTooltip)="nextPage.hide()"
             (clickOutside)="nextPage.hide()"
@@ -231,7 +232,7 @@
           <button
             type="button"
             class="btn paging-button"
-            [disabled]="paging?.BatchNumber === paging?.TotalBatches"
+            [disabled]="pageTotalBatchNUllorOne() || paging?.BatchNumber === paging?.TotalBatches"
             #lastPage="bs-tooltip"
             (hideTooltip)="lastPage.hide()"
             (clickOutside)="lastPage.hide()"

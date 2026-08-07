@@ -16,6 +16,7 @@ import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { SubSink } from 'subsink';
 import { Observable } from 'rxjs';
+import { take } from 'rxjs/operators';
 import { hasValue, isEmpty, Utilities } from '../../classes/utilities';
 import { CommonDictionaryComponent } from '../commondictionary.component';
 import { UIControlComponentService } from '../../../cm-services/core/UIControlComponent.service';
@@ -628,6 +629,8 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
     const filter = this.filter && this.filterParameter ? this.filter : null;
     const filterParameter = this.filter && this.filterParameter ? this.filterParameter : null;
 
+    const CODE_FIRST_INDICES = new Set(['Code', 'CodeName', 'CodeOtherNosName']);
+    const initialSearchBy = CODE_FIRST_INDICES.has(this.searchIndices as string) ? 'Code' : 'Description';
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
       {
         dictionary: this.dictionaryList[this.dictionary],
@@ -636,6 +639,7 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
         selectionMode: index === this.fa.length - 1 ? 'multiple' : 'single',
         ignoreList: this.generateIgnoreList(this.fa, index),
         searchSelectors: ['Code', 'Description'],
+        dictSearchBy: initialSearchBy,
         addlParams: this.addPayerAndContext({}),
         fieldLabelText: this.fieldLabelText,
         filter,
@@ -648,29 +652,32 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
     );
     this.bsModalRef = this.modalService.show(DictLookupComponent, modalOptions);
 
-    const finishedSubscriber = this.modalService.onHide.subscribe(() => {
-      finishedSubscriber.unsubscribe();
-
-      if (this.bsModalRef.content.selectedData.length === 1) {
+    const openedModalRef = this.bsModalRef;
+    openedModalRef.onHide.pipe(take(1)).subscribe(() => {
+      const selectedData = openedModalRef.content?.selectedData;
+      if (!selectedData) {
+        return;
+      }
+      if (selectedData.length === 1) {
         if (item) {
           const composedValue = this.composeDisplayValue(this.bsModalRef.content.selectedData[0]);
           item.get(this.dictKeyValue).setValue(this.bsModalRef.content.selectedData[0]);
           item.value[this.dictDisplayValue] = this.displayBoth
             ? composedValue
-            : this.bsModalRef.content.selectedData[0]?.Name;
+            : selectedData[0]?.Name;
           item.controls[this.dictDisplayValue].value = item.value[this.dictDisplayValue];
         }
         this.fillLastItem();
         this.fa.markAsDirty();
-      } else if (this.bsModalRef.content.selectedData.length > 1) {
-        for (let i = 0; i < this.bsModalRef.content.selectedData.length; i++) {
+      } else if (selectedData.length > 1) {
+        for (let i = 0; i < selectedData.length; i++) {
           // Using spread operator to make sure we create a copy of the template
           const composedValue = this.composeDisplayValue(this.bsModalRef.content.selectedData[i]);
           this.fa.insert(index + i, this.fb.group({ ...this.templateItem }));
-          this.fa.controls[index + i].get(this.dictKeyValue).setValue(this.bsModalRef.content.selectedData[i]);
+          this.fa.controls[index + i].get(this.dictKeyValue).setValue(selectedData[i]);
           this.fa.controls[index + i].value[this.dictDisplayValue] = this.displayBoth
             ? composedValue
-            : this.bsModalRef.content.selectedData[i]?.Name;
+            : selectedData[i]?.Name;
         }
         this.fa.markAsDirty();
       }

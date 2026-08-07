@@ -87,7 +87,7 @@ export class HeaderComponent {
    * Loads Help Documentation
    */
   public loadHelpDocument(): void {
-    this.helpService?.loadHelpDocument('HCMSupportServices');
+    this.helpService?.loadHelpDocument('HCMSupportServices_HCMSupport');
   }
   public sendEpisode(episode) {
     this.supportServicesHistory();
