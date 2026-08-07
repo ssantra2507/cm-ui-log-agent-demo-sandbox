@@ -103,6 +103,8 @@ export class InfectionResultEntryComponent
   microResultForm: UntypedFormGroup;
   moduleInfo: ModuleInfo;
   documentGenerateSelected: string = null;
+  /** Entry function code (MICE) even in Inquiry mode — documents are registered under MICE, not MICI */
+  functionCodeDocumentList: MidasFunctions;
 
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
 
@@ -172,6 +174,12 @@ export class InfectionResultEntryComponent
       PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     };
     await this.beforeOnInit();
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode?.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
   }
 
   ngAfterViewInit(): void {
@@ -665,7 +673,7 @@ export class InfectionResultEntryComponent
       ProviderOID: 0,
       OrgOID: 0,
       CommitteeOID: 0,
-      FunctionCode: this.functionCode,
+      FunctionCode: this.functionCodeDocumentList,
       PatientOID: this.patientOID,
       EpisodeOID: this.selectedResult()?.OID || null,
       EncounterOID: this.encounterOID,
@@ -712,8 +720,6 @@ export class InfectionResultEntryComponent
 
           // Handle document generation (similar to registration module pattern)
           if (this.documentGenerateSelected !== null) {
-            this.toastService.successToast();
-
             // Update moduleInfo with the latest episode OID if we have it
             if (this.selectedResult()?.OID && this.moduleInfo) {
               this.moduleInfo.EpisodeOID = this.selectedResult()!.OID!.toString();
@@ -998,7 +1004,7 @@ export class InfectionResultEntryComponent
               formOID: null,
               episodeOID: this.selectedResult()?.OID || null,
               documentLength: this.documentLength,
-              functionCode: this.functionCode,
+              functionCode: this.functionCodeDocumentList,
               isInquiryMode: this.isInquiryMode,
               id: 'sidebarDocument',
             });
