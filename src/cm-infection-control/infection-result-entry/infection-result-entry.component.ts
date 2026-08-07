@@ -184,6 +184,10 @@ export class InfectionResultEntryComponent
   }
 
   ngOnDestroy(): void {
+    // Close the comment sidebar when the form is closed
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+    }
     // Close the document sidebar when the form is closed
     if (this.documentSidebarEnabled) {
       this.sidebarCommentService.setDocumentSidebarStatus(false);
@@ -736,6 +740,10 @@ export class InfectionResultEntryComponent
           if (this.documentSidebarEnabled) {
             this.sidebarCommentService.setDocumentSidebarStatus(false);
           }
+          // Close the comment sidebar on save
+          if (this.sidebarEnabled) {
+            this.sidebarCommentService.setCommentSidebarStatus(false);
+          }
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
           this.microResultForm.markAsPristine();
           this.child?.theForm?.markAsPristine();
@@ -812,6 +820,14 @@ export class InfectionResultEntryComponent
         if (success) {
           this.isDirty = false;
           this.toastService.successToast();
+          // Close the comment sidebar on save & close
+          if (this.sidebarEnabled) {
+            this.sidebarCommentService.setCommentSidebarStatus(false);
+          }
+          // Close the document sidebar on save & close
+          if (this.documentSidebarEnabled) {
+            this.sidebarCommentService.setDocumentSidebarStatus(false);
+          }
           this.microResultForm.markAsPristine();
           this.child?.theForm?.markAsPristine();
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
@@ -895,6 +911,14 @@ export class InfectionResultEntryComponent
   }
 
   cancelResult(): void {
+    // Close the comment sidebar on cancel
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+    }
+    // Close the document sidebar on cancel
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
+    }
     this.cancelForm(this.theForm, this.theData);
   }
 
@@ -923,6 +947,10 @@ export class InfectionResultEntryComponent
       (this.sidebarEnabled && commentsCtrl?.valid) ||
       this.isInquiryMode
     ) {
+      // Close document sidebar if it's open (mutual exclusion)
+      if (!this.sidebarEnabled && this.documentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(false);
+      }
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
   }
@@ -991,6 +1019,10 @@ export class InfectionResultEntryComponent
       (this.documentSidebarEnabled && this.theForm?.get('documentList')?.valid) ||
       this.isInquiryMode
     ) {
+      // Close comment sidebar if it's open (mutual exclusion)
+      if (!this.documentSidebarEnabled && this.sidebarEnabled) {
+        this.sidebarCommentService.setCommentSidebarStatus(false);
+      }
       this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
     }
   }
