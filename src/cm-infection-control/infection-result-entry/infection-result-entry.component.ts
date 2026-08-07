@@ -12,7 +12,6 @@ import { CommonModule } from '@angular/common';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { TabDirective, TabsetComponent } from 'ngx-bootstrap/tabs';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import {
@@ -47,6 +46,7 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { InfectionControlService } from 'src/cm-services/infection-control/infection-control.service';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { forkJoin } from 'rxjs';
@@ -64,8 +64,6 @@ import { GeneralTabComponent } from './general-tab/general-tab.component';
   selector: 'cm-app-infection-result-entry',
   imports: [
     CommonModule,
-    TabsetComponent,
-    TabDirective,
     NgxSpinnerModule,
     CmCoreModule,
     GenerateDocumentsComponent,
@@ -100,6 +98,8 @@ export class InfectionResultEntryComponent
   loadedUserFields = signal(false);
   /** Local signal mirror of the inherited (plain-field) extScreenData, so the template can react to it. */
   extScreenDataSig = signal<UserFormForm | null>(null);
+  /** Name of the currently active sympl-tab, updated from (selectedTabWithInfo) */
+  activeTabName: string;
   microResultForm: UntypedFormGroup;
   moduleInfo: ModuleInfo;
   documentGenerateSelected: string = null;
@@ -130,6 +130,7 @@ export class InfectionResultEntryComponent
     protected encounterService: EncounterService,
     protected rulesService: RulesService,
     protected toastService: ToastNotificationService,
+    protected uiControlComponentService: UIControlComponentService,
   ) {
     super(
       authenticationService,
@@ -152,6 +153,8 @@ export class InfectionResultEntryComponent
       CMFunctionsTree.InfectionResult,
       helpService,
       toastService,
+      undefined,
+      uiControlComponentService,
     );
     this.microResultForm = this.theForm;
   }
@@ -304,6 +307,7 @@ export class InfectionResultEntryComponent
         CollectTime: MicrobiologyTabs.General,
         ReceivedDate: MicrobiologyTabs.General,
         ReceivedTime: MicrobiologyTabs.General,
+        StatusDate: MicrobiologyTabs.General,
       },
     };
   }
@@ -358,9 +362,9 @@ export class InfectionResultEntryComponent
           ],
         ],
         ResultReviewStatus: [null],
-        ResultStatus: [{ value: '', disabled: true }],
-        StatusDate: [{ value: '', disabled: true }],
-        StatusTime: [{ value: '', disabled: true }],
+        ResultStatus: [''],
+        StatusDate: ['', [this.customValidators?.dateSyntaxValidator('Status date')]],
+        StatusTime: [''],
       }),
       OrganismsTab: this.fb.group({
         Organisms: this.fb.array([]),
@@ -557,9 +561,13 @@ export class InfectionResultEntryComponent
     this.initDocumentCount();
 
     if (response?.ExtScreenData) {
+      const isReload = this.loadedUserFields();
       this.extScreenDataSig.set(response.ExtScreenData);
       this.extScreenData = response.ExtScreenData;
       this.loadedUserFields.set(true);
+      if (isReload) {
+        this.uiControlComponentService.setRetrigger('microUserFields');
+      }
     }
   }
 
@@ -609,9 +617,6 @@ export class InfectionResultEntryComponent
       commentsTab.enable();
     } else {
       generalTab.enable();
-      generalTab.get('ResultStatus').disable();
-      generalTab.get('StatusDate').disable();
-      generalTab.get('StatusTime').disable();
     }
 
     if (!this.isInterfaced() && !this.isInquiryMode) {
@@ -932,12 +937,12 @@ export class InfectionResultEntryComponent
     this.saveResult();
   }
 
-  onTabSelect(event: any): void {
-    super.onTabSelect(event);
-    if (event?.heading === 'Organisms / Antibiotics') {
+  selectedTabWithInfo(event: any): void {
+    this.activeTabName = event?.detail?.name;
+    if (this.activeTabName === 'Organisms / Antibiotics') {
       this.hasSelectedOrganismsTab.set(true);
     }
-    if (event?.heading === 'User Fields' && !this.loadedUserFields() && this.extScreenDataSig()) {
+    if (this.activeTabName === 'User Fields' && !this.loadedUserFields() && this.extScreenDataSig()) {
       this.loadedUserFields.set(true);
       this.cd.detectChanges();
     }

@@ -78,12 +78,19 @@
           <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area">
             <!-- Detail View -->
             @if (showDetailView()) {
-              <tabset type="pills" justified="true" #formTabs class="microbiology-tabs">
-                <tab
-                  heading="General"
-                  (selectTab)="onTabSelect($event)"
-                  [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'">
-                  <div class="container-fluid p-0 over-flow-x-auto">
+              <sympl-tabs
+                has-separator="true"
+                active-index="0"
+                has-extended-separator="false"
+                #cmAlloyTabs
+                class="microbiology-tabs"
+                (selectedTabWithInfo)="selectedTabWithInfo($event)">
+                <sympl-tab
+                  name="General"
+                  disabled="false"
+                  [icon]="isTabValid('General') ? '' : 'si-alert-triangle'"
+                  selected="false">
+                  <div class="container-fluid p-0 over-flow-x-auto ps-0 pe-0">
                     <cm-micro-general-tab
                       [theForm]="microResultForm.get('GeneralTab')"
                       [theModel]="selectedResult()"
@@ -92,12 +99,13 @@
                       [submittedInvalid]="submittedInvalid">
                     </cm-micro-general-tab>
                   </div>
-                </tab>
+                </sympl-tab>
 
-                <tab
-                  heading="Organisms / Antibiotics"
-                  (selectTab)="onTabSelect($event)"
-                  [customClass]="isTabValid('Organisms') ? 'midastab' : 'midastab-invalid'">
+                <sympl-tab
+                  name="Organisms / Antibiotics"
+                  disabled="false"
+                  [icon]="isTabValid('Organisms') ? '' : 'si-alert-triangle'"
+                  selected="false">
                   <div class="container-fluid p-0 over-flow-x-auto"
                     [ngClass]="{
                       'form-section-nonmodal': !patientService.expanded,
@@ -115,39 +123,40 @@
                       <div class="tab-defer-placeholder"></div>
                     }
                   </div>
-                </tab>
+                </sympl-tab>
 
                 @if (showInterfaceTab()) {
-                  <tab
-                    heading="Interface Transaction"
-                    (selectTab)="onTabSelect($event)"
-                    [customClass]="'midastab'">
+                  <sympl-tab
+                    name="Interface Transaction"
+                    disabled="false"
+                    selected="false">
                     <div class="container-fluid p-0 over-flow-x-auto">
                       <cm-micro-interface-tab
                         [theModel]="selectedResult()">
                       </cm-micro-interface-tab>
                     </div>
-                  </tab>
+                  </sympl-tab>
                 }
 
                 @if (showResponsesTab()) {
-                  <tab
-                    heading="Responses"
-                    (selectTab)="onTabSelect($event)"
-                    [customClass]="'midastab'">
+                  <sympl-tab
+                    name="Responses"
+                    disabled="false"
+                    selected="false">
                     <div class="container-fluid p-0 over-flow-x-auto">
                       <cm-micro-responses-tab
                         [theModel]="selectedResult()">
                       </cm-micro-responses-tab>
                     </div>
-                  </tab>
+                  </sympl-tab>
                 }
 
                 @if (moduleInitialized()) {
-                  <tab
-                    heading="User Fields"
-                    (selectTab)="onTabSelect($event)"
-                    [customClass]="'midastab'">
+                  <sympl-tab
+                    name="User Fields"
+                    disabled="false"
+                    [icon]="isTabValid('UserFields') ? '' : 'si-alert-triangle'"
+                    selected="false">
                     <div class="container-fluid p-0 tab-content-area over-flow-x-auto"
                       [ngClass]="{
                         'form-section-nonmodal': !patientService.expanded,
@@ -158,13 +167,14 @@
                           [formRawData]="extScreenDataSig()"
                           [isInquiry]="isInquiryMode"
                           [deferRenderUntilSelected]="true"
-                          [tabIsSelected]="activeTabHeading === 'User Fields'">
+                          [tabIsSelected]="activeTabName === 'User Fields'"
+                          [userFieldsID]="'microUserFields'">
                         </cm-tab-user-fields>
                       }
                     </div>
-                  </tab>
+                  </sympl-tab>
                 }
-              </tabset>
+              </sympl-tabs>
             }
           </div>
           <div class="col d-sm-none d-xs-none d-md-flex"></div>

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { AbstractControl, ReactiveFormsModule, UntypedFormGroup } from '@angular/forms';
 import { MicrobiologyResults } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { constantRDE } from 'src/cm-core/classes/constant';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 
 @Component({
@@ -19,6 +20,8 @@ export class GeneralTabComponent {
   isInquiry = input(false);
   isInterfaced = input(false);
   submittedInvalid = input(false);
+
+  public asterisksMessage = constantRDE?.asterisksMessage;
 
   /** Dictionary IDs for the lookup controls */
   readonly DICT_COLLECTION_LOCATION = 'Locations';

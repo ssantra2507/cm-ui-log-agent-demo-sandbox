@@ -48,29 +48,3 @@
   min-height: 1px;
 }
 
-// Match the design's underline tab style while reusing the existing pill tabset/logic.
-::ng-deep .microbiology-tabs {
-  > ul.nav {
-    border-bottom: none;
-
-    > li.nav-item {
-      background: none !important;
-      max-width: 45%;
-      flex-grow: 0 !important;
-      padding: 0 !important;
-
-      > a.nav-link {
-        background-color: transparent !important;
-        border-radius: 0 !important;
-        border-bottom: 0.125rem solid var(--alloy-alias-color-border-subtle);
-        padding: 5px 25px !important;
-        @include typography-content('bodylg', --alloy-alias-color-text-default);
-
-        &.active {
-          border-bottom: 0.125rem solid var(--alloy-alias-color-text-strong);
-          @include typography-content('bodylgbold', --alloy-alias-color-text-strong);
-        }
-      }
-    }
-  }
-}
