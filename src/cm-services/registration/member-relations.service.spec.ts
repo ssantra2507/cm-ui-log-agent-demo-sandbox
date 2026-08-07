@@ -52,17 +52,30 @@ describe('MemberRelationsService', () => {
   });
 
   describe('setMemberRelations', () => {
-    // The legacy setter is MemberRelSet(obj, SessionID) - no SaveOnly, and this form renders no extended screen,
-    // so the request body must carry Data and nothing else.
-    it('should wrap the payload in Data only', () => {
+    // The legacy setter is MemberRelSet(obj, SessionID) - no SaveOnly.  ExtScreenData carries the User Fields tab
+    // and is always present on the request body, defaulting to null when the form has no extended screen (or the
+    // tab was never rendered) rather than being omitted.
+    it('should wrap the payload in Data and default ExtScreenData to null when none is given', () => {
       mockApi.setMemberRelations.and.returnValue(of(7) as never);
       const payload = { OID: 3 } as MemberRelations;
 
       service.setMemberRelations(payload).subscribe();
 
-      expect(mockApi.setMemberRelations).toHaveBeenCalledWith({ Data: payload });
+      expect(mockApi.setMemberRelations).toHaveBeenCalledWith({ Data: payload, ExtScreenData: null } as never);
       const body = mockApi.setMemberRelations.calls.mostRecent().args[0] as Record<string, unknown>;
-      expect(Object.keys(body)).toEqual(['Data']);
+      expect(Object.keys(body)).toEqual(['Data', 'ExtScreenData']);
+    });
+
+    // A rendered User Fields tab supplies its own extended-screen payload, which must be posted alongside Data
+    // rather than dropped - legacy validates it before assembling MemberRelSet's payload.
+    it('should pass a supplied ExtScreenData through unchanged', () => {
+      mockApi.setMemberRelations.and.returnValue(of(7) as never);
+      const payload = { OID: 3 } as MemberRelations;
+      const extScreenData = { RootField: { Fields: [] } } as never;
+
+      service.setMemberRelations(payload, extScreenData).subscribe();
+
+      expect(mockApi.setMemberRelations).toHaveBeenCalledWith({ Data: payload, ExtScreenData: extScreenData } as never);
     });
 
     it('should return the new OID from the API', () => {
