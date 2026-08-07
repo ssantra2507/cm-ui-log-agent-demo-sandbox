@@ -720,6 +720,22 @@ export class MemberRelationsComponent
       }
     }
 
+    // After rows are pushed, force each cm-app-grid tab to re-honour its stored expanded row.
+    // The grid's ngOnChanges runs the rowExpand call 100 ms after each input change, but the
+    // [expandedRowIndex] binding points at a slot in referralsExpandedRows.  When data is restored
+    // from session storage (pill restore), the slot is populated in initializePageTracking BEFORE
+    // the FormArray gets its rows - so ngOnChanges fires against an empty grid and rowExpand finds
+    // nothing to expand.  Replacing the slot with a fresh copy of the same value after the rows
+    // exist gives Angular a new object reference to detect, triggering ngOnChanges on the grid
+    // at the point the rows are actually there to be expanded.  This only matters on a pill restore
+    // (Status true), but spreading unconditionally is harmless.
+    for (const tab of this.gridReferralTabs) {
+      const stored = this.referralsExpandedRows[tab.arrayName];
+      if (stored) {
+        this.referralsExpandedRows = { ...this.referralsExpandedRows, [tab.arrayName]: { ...stored } };
+      }
+    }
+
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { documentList, ...eventCopy } = this.memberRelationsEvent as MemberRelationsEvent & {
       documentList?: unknown;
