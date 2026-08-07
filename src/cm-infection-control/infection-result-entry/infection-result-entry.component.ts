@@ -284,6 +284,8 @@ export class InfectionResultEntryComponent
   /** Get tab references for validation mapping */
   getTabReferences(): { ByField: {}; ByTab?: {} } {
     return {
+      // Values must be the numeric tab index — processInvalidSave() maps them back through
+      // MicrobiologyTabs to get the tab heading used by isTabValid().
       ByField: {
         ResultID: MicrobiologyTabs.General,
         CollectDate: MicrobiologyTabs.General,
@@ -298,8 +300,25 @@ export class InfectionResultEntryComponent
     return this.fb.group({
       GeneralTab: this.fb.group({
         ResultID: [''],
-        CollectDate: [''],
-        CollectTime: [''],
+        CollectDate: [
+          '',
+          [
+            this.customValidators?.dateSyntaxValidator('Collection date'),
+            this.customValidators?.notAfterOtherDateValidator('ReceivedDate', 'received date', 'Collection date'),
+          ],
+        ],
+        CollectTime: [
+          '',
+          [
+            this.customValidators?.validateTime(),
+            this.customValidators?.notBeforeTimeValidater(
+              'CollectDate',
+              'ReceivedTime',
+              'ReceivedDate',
+              'Collection time cannot be after received time'
+            ),
+          ],
+        ],
         CollectLocation: [null],
         CollectRoom: [''],
         CultureSite: [''],
@@ -307,8 +326,25 @@ export class InfectionResultEntryComponent
         DiagnosticTest: [null],
         OrderingProvider: [null],
         OrderNumber: [''],
-        ReceivedDate: [''],
-        ReceivedTime: [''],
+        ReceivedDate: [
+          '',
+          [
+            this.customValidators?.dateSyntaxValidator('Received date'),
+            this.customValidators?.notBeforeOtherDateValidator('CollectDate', 'collection date', 'Received date'),
+          ],
+        ],
+        ReceivedTime: [
+          '',
+          [
+            this.customValidators?.validateTime(),
+            this.customValidators?.notAfterTimeValidater(
+              'CollectDate',
+              'CollectTime',
+              'ReceivedDate',
+              'Received time cannot be before collection time'
+            ),
+          ],
+        ],
         ResultReviewStatus: [null],
         ResultStatus: [{ value: '', disabled: true }],
         StatusDate: [{ value: '', disabled: true }],
@@ -643,6 +679,8 @@ export class InfectionResultEntryComponent
 
   saveResult(): void {
     // Clear invalid tabs and fields prior to save attempt, then re-run group validators.
+    // The collect/received date and time validators compare against sibling controls, so Angular
+    // only re-runs them for the control that changed — the whole form needs revalidating here.
     this.invalidTabAndFields.clear();
     this.updateFormValidity(this.microResultForm);
 
@@ -654,7 +692,7 @@ export class InfectionResultEntryComponent
 
     // Validate user fields form
     if (this.child && (!this.child.canSave || this.child.theForm?.invalid)) {
-      this.submittedInvalid = true;
+      this.processInvalidSave(MicrobiologyTabs);
       this.documentGenerateSelected = null; // Reset on validation failure
       return;
     }
@@ -761,7 +799,7 @@ export class InfectionResultEntryComponent
 
     // Validate user fields form
     if (this.child && (!this.child.canSave || this.child.theForm?.invalid)) {
-      this.submittedInvalid = true;
+      this.processInvalidSave(MicrobiologyTabs);
       return;
     }
 
