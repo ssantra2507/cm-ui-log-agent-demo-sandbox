@@ -47,10 +47,11 @@ export class MemberRelationsService {
    * @param memberRelations is the MemberRelations JSON object containing all data for the episode to be saved.
    * @param extScreenData is the extended-screen (User Fields) payload, or null when the form has none
    */
-  public setMemberRelations(memberRelations: MemberRelations, extScreenData?: UserFormForm): Observable<number> {
+  public setMemberRelations(memberRelations: MemberRelations, extScreenData?: UserFormForm, saveOnly?: number): Observable<number> {
     return this.apiRegistrationService.setMemberRelations({
       Data: memberRelations,
       ExtScreenData: extScreenData ?? null,
+      SaveOnly: saveOnly,
     } as MemberRelationsRequest);
   }
 

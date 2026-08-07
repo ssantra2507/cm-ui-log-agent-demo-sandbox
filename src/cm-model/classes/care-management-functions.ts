@@ -113,12 +113,13 @@ export class CMFunctionsTree {
     // PatientRelations_36, QualityManagement_47, HCMConcurrentReview_34, EncounterPayer_80, HCMAvoidDeniedDays_58,
     // HCMDischPlanning_59, HCMSupport_60, WorkersCompensation_26.
     MidFMNumber: 50,
-    GlobalReference: ['MIDMRE', 'MIDMR'],
-    // TODO(2.4 MemberRel): GlobalReference is still unknown.  No member-relations globref appears anywhere in the
-    // legacy tree (MemberRel.vb defers to the server via HandleLockInfo, and PatDelete.vb's per-module switch has no
-    // case for it), so it has to come from the Cache function definition - GET /api/Core/getFunctionDefn/MRELE
-    // returns it as `SourceFile`.  Until it is supplied, navigation.ts:200-206 rejects every launch path with
-    // "Available in desktop application only", because it requires a non-null globref.
+    // [base, extended], matching every other entry's convention (and this file's own "Extended screen definitions"
+    // comment block below: "19050 --> MEMBER RELATIONS EXTENDED (MIDMRE) --> 50 (MIDMR)"). The array was previously
+    // reversed as ['MIDMRE', 'MIDMR'] - since navigation.ts always reads GlobalReference[0] as the globref used for
+    // lockCheck() and the MIDMR-specific routeparams branch, the reversed order meant every Member Relations launch
+    // queried the wrong global reference, so the lock check silently no-opped and the locked/read-only modal never
+    // appeared.
+    GlobalReference: ['MIDMR', 'MIDMRE'],
     GetPillKey: (functionCode: MidasFunctions, patientOID: number, _encounterOID: number, episodeOID: number) => {
       return functionCode + '|' + patientOID + '|' + episodeOID;
     },
@@ -1550,9 +1551,6 @@ export class CareManagementFunctions {
           },
           // Both Member Relations codes, entry first - MenuService keeps the entry item and drops the inquiry one
           // when the user has both, so this pair renders as a single 'Member Relations' link.
-          // TODO(2.4 MemberRel): still blocked on the globref (see CMFunctionsTree.MemberRelations - MidFMNumber is
-          // set to 50, GlobalReference is not).  Until it is supplied this link shows the "Available in desktop
-          // application only" toast instead of navigating.
           {
             FunctionCode: MidasFunctions.MRELE,
           },

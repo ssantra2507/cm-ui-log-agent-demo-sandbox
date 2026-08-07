@@ -912,7 +912,7 @@ export class MemberRelationsComponent
     const wasNew = this.memberRelationsEvent.OID === 0;
     this.memberRelationsEvent.OID = this.episodeOID;
     this.memberRelationsEvent.PatientOID = this.patientOID;
-
+    let saveOnly = !saveAndClose ? 1 : 0;
     this.processSessionStorageData();
     this.documentListSave();
 
@@ -923,7 +923,7 @@ export class MemberRelationsComponent
     }
 
     this.subSink.sink = this.memberRelationsService
-      .setMemberRelations(this.memberRelationsEvent, this.extScreenData?.RootField ? this.extScreenData : null)
+      .setMemberRelations(this.memberRelationsEvent, this.extScreenData?.RootField ? this.extScreenData : null,saveOnly)
       .subscribe(
         (response) => {
           // MemberRelSet returns the new OID; a negative return is a server-side failure, not a success.
