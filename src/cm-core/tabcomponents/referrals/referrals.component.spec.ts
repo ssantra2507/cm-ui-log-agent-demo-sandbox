@@ -23,7 +23,7 @@ import { Utilities } from '../../classes/utilities';
 import { HomeService } from 'src/cm-services/app/home.service';
 import { HomeService as ApiHomeService, AuthService as ApiAuthService, CoreService as ApiCoreService } from 'projects/cm-midas-api';
 
-fdescribe('ReferralsComponent', () => {
+describe('ReferralsComponent', () => {
   let component: ReferralsComponent;
   let fixture: ComponentFixture<ReferralsComponent>;
   const formBuilder: UntypedFormBuilder = new UntypedFormBuilder();
