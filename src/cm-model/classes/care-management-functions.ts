@@ -1518,14 +1518,19 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.QARI,
           },
-          // Obstetrics — under the existing Quality Management group (D-7). A SINGLE menu entry keyed on the
-          // edit code OBE, with OBI as an AlternateFunctionCode so an inquiry-only user (who lacks OBE) still
-          // sees the one item via menu.service traverseCMFunctionForAccess's alternate-access branch. Edit vs.
-          // inquiry is resolved at launch via the patient lookup + functionCode / getViewFromEdit — exactly how
-          // AvoidableDeniedDays presents one entry, not two. Both codes remain in functionList (Favorites reads it).
+          // Obstetrics — under the existing Quality Management group. TWO separate SubMenus (edit OBE + inquiry
+          // OBI), matching every sibling that launches via patient lookup: Quality Review (QAR/QARI), Discharge
+          // (DC/DI) and Avoidable/Denied Days (URAD/URADI) all list both codes. An inquiry-only user (who lacks
+          // OBE) clicks the OBI entry directly; OBI's functionList entry carries LookupOptions.ReadOnly = true,
+          // which is the unconditional signal that survives every patientlookup branch and forces the read-only
+          // OBI route (→ obstetrics.component isInquiryMode). A single OBE + AlternateFunctionCodes entry only
+          // kept the item VISIBLE for an OBI-only user but still fired OBE (openPatientLookup does not resolve
+          // alternates the way openDefaultRouteFunction does), so OB opened in edit mode — the bug this fixes.
           {
             FunctionCode: MidasFunctions.OBE,
-            AlternateFunctionCodes: [MidasFunctions.OBI],
+          },
+          {
+            FunctionCode: MidasFunctions.OBI,
           },
         ],
         columnSection: 1,
