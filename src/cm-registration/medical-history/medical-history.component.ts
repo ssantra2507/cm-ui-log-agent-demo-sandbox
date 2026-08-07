@@ -200,6 +200,7 @@ export class MedicalHistoryComponent
     await this.beforeOnInit();
     this.rulesService.setValidationDisplayStatus(this.submittedInvalid);
     this.rulesService.setclikedsaveformStatus(false);
+    this.rulesService.setValidationDisplayStatus(false);
     this.addNewEntry();
   }
 
@@ -630,6 +631,7 @@ export class MedicalHistoryComponent
     this.updateModelFromForm();
     this.theForm.markAllAsTouched();
     this.rulesService.setclikedsaveformStatus(true);
+    this.rulesService.setValidationDisplayStatus(true);
 
     const userFieldsValid = await this.isUserFieldsValid();
     if (this.theForm.valid && userFieldsValid && !this.isLoading) {
