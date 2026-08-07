@@ -624,6 +624,39 @@ describe('MemberRelationsComponent', () => {
     });
   });
 
+  describe(`saveForm - Comments sidebar validation gating`, () => {
+    beforeEach(() => {
+      spyOn(component, 'finishSave').and.callFake(() => null);
+      component.memberRelationsForm.patchValue({
+        DateReceived: '01/01/2020',
+        DateOfEvent: '01/01/2020',
+        EventNo: 'MR-001',
+      });
+      component.child = null;
+      component.extScreenData = null;
+    });
+
+    it(`should block the save when the Comments sidebar field contains an invalid cache character`, async () => {
+      component.memberRelationsForm.get('Comments').setValue('bad ^ comment');
+      const processInvalidSaveSpy = spyOn(component, 'processInvalidSave').and.callFake(() => null);
+
+      await component.saveForm();
+
+      expect(component.memberRelationsForm.get('Comments').invalid).toEqual(true);
+      expect(component.invalidTabAndFields.has('Comments')).toEqual(true);
+      expect(processInvalidSaveSpy).toHaveBeenCalled();
+    });
+
+    it(`should not block the save when the Comments sidebar field is clean`, async () => {
+      component.memberRelationsForm.get('Comments').setValue('a clean comment');
+      spyOn(component, 'processInvalidSave').and.callFake(() => null);
+
+      await component.saveForm();
+
+      expect(component.invalidTabAndFields.has('Comments')).toEqual(false);
+    });
+  });
+
   describe(`finishSave`, () => {
     beforeEach(() => {
       spyOn(component as any, 'processSessionStorageData').and.callFake(() => null);

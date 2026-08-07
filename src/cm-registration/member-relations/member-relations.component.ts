@@ -847,6 +847,14 @@ export class MemberRelationsComponent
     };
     const hasDocumentCommentError = documentValidation.hasError;
 
+    // The Comments sidebar has no tab of its own (D-15), so its invalid state has to be recorded explicitly under
+    // a key with no matching tab icon - the same 'Comments' key Discharge Planning's saveForm() records under for
+    // DischargePlanningComments - so invalidTabAndFields.size still trips the "Cannot Save Form" toast without
+    // putting a spurious alert-triangle on an unrelated tab.
+    if (this.memberRelationsForm.get('Comments')?.invalid) {
+      this.addInvalidTab('Comments');
+    }
+
     // If the User Fields tab is read-only there is nothing of ours to validate on it.  The `this.child` guard is
     // load-bearing here and is not in patient-relations: an episode whose ExtScreenID is empty renders no
     // cm-tab-user-fields at all, so an unguarded `!this.child?.theForm?.valid` would read as invalid and block
@@ -1270,7 +1278,10 @@ export class MemberRelationsComponent
         DepartmentReferrals: this.fb.array([]),
         AgencyReferrals: this.fb.array([]),
         ProviderReferrals: this.fb.array([]),
-        Comments: [''],
+        // The Comments sidebar is the only editing surface for this field (D-15); it still needs the same invalid-
+        // character guard every other comment field on the form carries, so Save can be blocked exactly like
+        // Discharge Planning's DischargePlanningComments.
+        Comments: ['', this.customValidators.noInvalidCacheCharacters()],
         LastUpdate: '',
         UpdateBy: this.emptyDictEntry,
         Extended: this.emptyDictEntry,
