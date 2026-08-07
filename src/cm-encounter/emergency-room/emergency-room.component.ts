@@ -376,8 +376,9 @@ export class EmergencyRoomComponent
   protected cleanUpForm(): void {
     // Drop empty rows and the cm-dictionarymultr display-only 'DischargeDiagnosisName' field so
     // the payload matches EmergencyRoom_DischargeDiagnosis ({ DischargeDiagnosis }).
-    this.theData.DischargeDiagnosis = (this.clearEmptyArrays(this.theData.DischargeDiagnosis, ['DischargeDiagnosisName']) ??
-      []) as EmergencyRoom['DischargeDiagnosis'];
+    this.theData.DischargeDiagnosis = (this.clearEmptyArrays(this.theData.DischargeDiagnosis, [
+      'DischargeDiagnosisName',
+    ]) ?? []) as EmergencyRoom['DischargeDiagnosis'];
   }
 
   public getDataToStore(): string | EmergencyRoomStorageEntity {
@@ -420,7 +421,8 @@ export class EmergencyRoomComponent
   /** Merge the form values back into theData for save/store. */
   private buildDataFromForm(): void {
     const general = this.theForm.get('GeneralTab')?.getRawValue() ?? {};
-    const diagnosisArray = (this.theForm.get('DischargeDiagnosesTab.DischargeDiagnosis') as UntypedFormArray)?.value ?? [];
+    const diagnosisArray =
+      (this.theForm.get('DischargeDiagnosesTab.DischargeDiagnosis') as UntypedFormArray)?.value ?? [];
     this.theData = {
       ...this.theData,
       ...general,
@@ -452,7 +454,11 @@ export class EmergencyRoomComponent
 
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
 
-    if (this.theForm.valid && (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) && !this.isLoading) {
+    if (
+      this.theForm.valid &&
+      (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
+      !this.isLoading
+    ) {
       this.buildDataFromForm();
       if (this.child) {
         this.extScreenData = this.child.userFieldsData();
@@ -484,7 +490,7 @@ export class EmergencyRoomComponent
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: '',
-        message: message,
+        message,
         icon: MessageIcon.warning,
         responseButtons: [
           { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
@@ -499,7 +505,11 @@ export class EmergencyRoomComponent
       if (modalRef?.content?.value === 'Yes') {
         this.saveClicked = true;
         const userFieldRulesPassed = await this.child?.processOnSaveRules();
-        if (this.theForm.valid && (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) && !this.isLoading) {
+        if (
+          this.theForm.valid &&
+          (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
+          !this.isLoading
+        ) {
           this.buildDataFromForm();
           if (this.child) {
             this.extScreenData = this.child.userFieldsData();
@@ -529,41 +539,39 @@ export class EmergencyRoomComponent
       ExtScreenData: this.extScreenData,
       SaveOnly: saveOnly,
     };
-    this.subSink.sink = this.encounterService
-      .setEmergencyRoom(payload)
-      .subscribe({
-        next: (response) => {
-          if (response !== -1) {
-            if (this.theData.OID === 0 || this.theData.OID === undefined) {
-              this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
-            } else {
-              this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
-            }
-            this.AccessLogSaved = true;
-            this.theData.OID = response;
-            this.afterSuccessfulSave(true, !this.saveAndCloseStatus, false, this.documentGenerateSelected);
-            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-            this.theForm?.markAsPristine();
-            this.child?.theForm?.markAsPristine();
-            this.saveClicked = false;
-            if (this.documentGenerateSelected !== null) {
-              if (this.documentGenerateSelected === 'singleDocument') {
-                this.headerComponent?.generateDocumentsComponent?.loadSingleDocument();
-              } else if (this.documentGenerateSelected === 'groupDocument') {
-                this.headerComponent?.generateDocumentsComponent?.loadGroupDocument();
-              }
-              this.documentGenerateSelected = null;
-            }
+    this.subSink.sink = this.encounterService.setEmergencyRoom(payload).subscribe({
+      next: (response) => {
+        if (response !== -1) {
+          if (this.theData.OID === 0 || this.theData.OID === undefined) {
+            this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
           } else {
-            this.toastService.ErrorToast();
-            this.saveClicked = false;
+            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
           }
-        },
-        error: () => {
+          this.AccessLogSaved = true;
+          this.theData.OID = response;
+          this.afterSuccessfulSave(true, !this.saveAndCloseStatus, false, this.documentGenerateSelected);
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          this.theForm?.markAsPristine();
+          this.child?.theForm?.markAsPristine();
+          this.saveClicked = false;
+          if (this.documentGenerateSelected !== null) {
+            if (this.documentGenerateSelected === 'singleDocument') {
+              this.headerComponent?.generateDocumentsComponent?.loadSingleDocument();
+            } else if (this.documentGenerateSelected === 'groupDocument') {
+              this.headerComponent?.generateDocumentsComponent?.loadGroupDocument();
+            }
+            this.documentGenerateSelected = null;
+          }
+        } else {
           this.toastService.ErrorToast();
           this.saveClicked = false;
-        },
-      });
+        }
+      },
+      error: () => {
+        this.toastService.ErrorToast();
+        this.saveClicked = false;
+      },
+    });
   }
 
   /** User Fields lazy-load on tab select. */
