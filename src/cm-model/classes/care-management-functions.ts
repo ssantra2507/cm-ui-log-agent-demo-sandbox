@@ -1518,13 +1518,23 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.QARI,
           },
-          // Obstetrics — under the existing Quality Management group. TWO separate SubMenus (edit OBE + inquiry
-          // OBI), matching every sibling that launches via patient lookup: Quality Review (QAR/QARI), Discharge
-          // (DC/DI) and Avoidable/Denied Days (URAD/URADI) all list both codes. An inquiry-only user (who lacks
-          // OBE) clicks the OBI entry directly; OBI's functionList entry carries LookupOptions.ReadOnly = true,
-          // which is the unconditional signal that survives every patientlookup branch and forces the read-only
-          // OBI route (→ obstetrics.component isInquiryMode). A single OBE + AlternateFunctionCodes entry only
-          // kept the item VISIBLE for an OBI-only user but still fired OBE (openPatientLookup does not resolve
+        ],
+        columnSection: 1,
+      },
+      {
+        FunctionCode: MidasFunctions.OBE,
+        DisplayName: 'Clinical Management',
+        icon: 'si-clipboard-list',
+        // Clinical Management group — stacks below Quality Management by sharing columnSection 1
+        // (the same way Reporting shares Focus Study's columnSection 4 to render beneath it).
+        SubMenus: [
+          // Obstetrics. TWO separate SubMenus (edit OBE + inquiry OBI), matching every sibling that launches
+          // via patient lookup: Quality Review (QAR/QARI), Discharge (DC/DI) and Avoidable/Denied Days
+          // (URAD/URADI) all list both codes. An inquiry-only user (who lacks OBE) clicks the OBI entry
+          // directly; OBI's functionList entry carries LookupOptions.ReadOnly = true, which is the
+          // unconditional signal that survives every patientlookup branch and forces the read-only OBI route
+          // (→ obstetrics.component isInquiryMode). A single OBE + AlternateFunctionCodes entry only kept the
+          // item VISIBLE for an OBI-only user but still fired OBE (openPatientLookup does not resolve
           // alternates the way openDefaultRouteFunction does), so OB opened in edit mode — the bug this fixes.
           {
             FunctionCode: MidasFunctions.OBE,
