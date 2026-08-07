@@ -73,8 +73,12 @@
 .checkbox-cell {
   min-height: 3.75rem;
 
+  ::ng-deep .sympl-checkbox {
+    align-items: center;
+  }
+
   sympl-check-box {
-    padding-bottom: 0.5rem;
+    padding-bottom: 0;
   }
 
   .checkbox-gap {
@@ -83,12 +87,15 @@
 }
 
 .accordion-icon {
-  bottom: 0.25rem !important;
+  bottom: 0 !important;
 }
 
 .accordion-title {
   cursor: pointer;
   outline: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 
   &:focus-visible {
     border-color: var(--alloy-comp-color-action-tertiarycta-border-focus);
