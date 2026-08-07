@@ -103,6 +103,8 @@ export class InfectionResultEntryComponent
   microResultForm: UntypedFormGroup;
   moduleInfo: ModuleInfo;
   documentGenerateSelected: string = null;
+  /** Entry function code (MICE) even in Inquiry mode — documents are registered under MICE, not MICI */
+  functionCodeDocumentList: MidasFunctions;
 
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
 
@@ -172,6 +174,12 @@ export class InfectionResultEntryComponent
       PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     };
     await this.beforeOnInit();
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode?.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
   }
 
   ngAfterViewInit(): void {
@@ -184,6 +192,10 @@ export class InfectionResultEntryComponent
   }
 
   ngOnDestroy(): void {
+    // Close the comment sidebar when the form is closed
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+    }
     // Close the document sidebar when the form is closed
     if (this.documentSidebarEnabled) {
       this.sidebarCommentService.setDocumentSidebarStatus(false);
@@ -284,6 +296,8 @@ export class InfectionResultEntryComponent
   /** Get tab references for validation mapping */
   getTabReferences(): { ByField: {}; ByTab?: {} } {
     return {
+      // Values must be the numeric tab index — processInvalidSave() maps them back through
+      // MicrobiologyTabs to get the tab heading used by isTabValid().
       ByField: {
         ResultID: MicrobiologyTabs.General,
         CollectDate: MicrobiologyTabs.General,
@@ -298,8 +312,25 @@ export class InfectionResultEntryComponent
     return this.fb.group({
       GeneralTab: this.fb.group({
         ResultID: [''],
-        CollectDate: [''],
-        CollectTime: [''],
+        CollectDate: [
+          '',
+          [
+            this.customValidators?.dateSyntaxValidator('Collection date'),
+            this.customValidators?.notAfterOtherDateValidator('ReceivedDate', 'received date', 'Collection date'),
+          ],
+        ],
+        CollectTime: [
+          '',
+          [
+            this.customValidators?.validateTime(),
+            this.customValidators?.notBeforeTimeValidater(
+              'CollectDate',
+              'ReceivedTime',
+              'ReceivedDate',
+              'Collection time cannot be after received time'
+            ),
+          ],
+        ],
         CollectLocation: [null],
         CollectRoom: [''],
         CultureSite: [''],
@@ -307,8 +338,25 @@ export class InfectionResultEntryComponent
         DiagnosticTest: [null],
         OrderingProvider: [null],
         OrderNumber: [''],
-        ReceivedDate: [''],
-        ReceivedTime: [''],
+        ReceivedDate: [
+          '',
+          [
+            this.customValidators?.dateSyntaxValidator('Received date'),
+            this.customValidators?.notBeforeOtherDateValidator('CollectDate', 'collection date', 'Received date'),
+          ],
+        ],
+        ReceivedTime: [
+          '',
+          [
+            this.customValidators?.validateTime(),
+            this.customValidators?.notAfterTimeValidater(
+              'CollectDate',
+              'CollectTime',
+              'ReceivedDate',
+              'Received time cannot be before collection time'
+            ),
+          ],
+        ],
         ResultReviewStatus: [null],
         ResultStatus: [{ value: '', disabled: true }],
         StatusDate: [{ value: '', disabled: true }],
@@ -625,7 +673,7 @@ export class InfectionResultEntryComponent
       ProviderOID: 0,
       OrgOID: 0,
       CommitteeOID: 0,
-      FunctionCode: this.functionCode,
+      FunctionCode: this.functionCodeDocumentList,
       PatientOID: this.patientOID,
       EpisodeOID: this.selectedResult()?.OID || null,
       EncounterOID: this.encounterOID,
@@ -643,6 +691,8 @@ export class InfectionResultEntryComponent
 
   saveResult(): void {
     // Clear invalid tabs and fields prior to save attempt, then re-run group validators.
+    // The collect/received date and time validators compare against sibling controls, so Angular
+    // only re-runs them for the control that changed — the whole form needs revalidating here.
     this.invalidTabAndFields.clear();
     this.updateFormValidity(this.microResultForm);
 
@@ -654,7 +704,7 @@ export class InfectionResultEntryComponent
 
     // Validate user fields form
     if (this.child && (!this.child.canSave || this.child.theForm?.invalid)) {
-      this.submittedInvalid = true;
+      this.processInvalidSave(MicrobiologyTabs);
       this.documentGenerateSelected = null; // Reset on validation failure
       return;
     }
@@ -670,8 +720,6 @@ export class InfectionResultEntryComponent
 
           // Handle document generation (similar to registration module pattern)
           if (this.documentGenerateSelected !== null) {
-            this.toastService.successToast();
-
             // Update moduleInfo with the latest episode OID if we have it
             if (this.selectedResult()?.OID && this.moduleInfo) {
               this.moduleInfo.EpisodeOID = this.selectedResult()!.OID!.toString();
@@ -697,6 +745,10 @@ export class InfectionResultEntryComponent
           // Close the document sidebar on save
           if (this.documentSidebarEnabled) {
             this.sidebarCommentService.setDocumentSidebarStatus(false);
+          }
+          // Close the comment sidebar on save
+          if (this.sidebarEnabled) {
+            this.sidebarCommentService.setCommentSidebarStatus(false);
           }
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
           this.microResultForm.markAsPristine();
@@ -761,7 +813,7 @@ export class InfectionResultEntryComponent
 
     // Validate user fields form
     if (this.child && (!this.child.canSave || this.child.theForm?.invalid)) {
-      this.submittedInvalid = true;
+      this.processInvalidSave(MicrobiologyTabs);
       return;
     }
 
@@ -774,6 +826,14 @@ export class InfectionResultEntryComponent
         if (success) {
           this.isDirty = false;
           this.toastService.successToast();
+          // Close the comment sidebar on save & close
+          if (this.sidebarEnabled) {
+            this.sidebarCommentService.setCommentSidebarStatus(false);
+          }
+          // Close the document sidebar on save & close
+          if (this.documentSidebarEnabled) {
+            this.sidebarCommentService.setDocumentSidebarStatus(false);
+          }
           this.microResultForm.markAsPristine();
           this.child?.theForm?.markAsPristine();
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
@@ -857,6 +917,14 @@ export class InfectionResultEntryComponent
   }
 
   cancelResult(): void {
+    // Close the comment sidebar on cancel
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+    }
+    // Close the document sidebar on cancel
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
+    }
     this.cancelForm(this.theForm, this.theData);
   }
 
@@ -885,6 +953,10 @@ export class InfectionResultEntryComponent
       (this.sidebarEnabled && commentsCtrl?.valid) ||
       this.isInquiryMode
     ) {
+      // Close document sidebar if it's open (mutual exclusion)
+      if (!this.sidebarEnabled && this.documentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(false);
+      }
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
   }
@@ -932,7 +1004,7 @@ export class InfectionResultEntryComponent
               formOID: null,
               episodeOID: this.selectedResult()?.OID || null,
               documentLength: this.documentLength,
-              functionCode: this.functionCode,
+              functionCode: this.functionCodeDocumentList,
               isInquiryMode: this.isInquiryMode,
               id: 'sidebarDocument',
             });
@@ -953,6 +1025,10 @@ export class InfectionResultEntryComponent
       (this.documentSidebarEnabled && this.theForm?.get('documentList')?.valid) ||
       this.isInquiryMode
     ) {
+      // Close comment sidebar if it's open (mutual exclusion)
+      if (!this.documentSidebarEnabled && this.sidebarEnabled) {
+        this.sidebarCommentService.setCommentSidebarStatus(false);
+      }
       this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
     }
   }

@@ -29,6 +29,19 @@ export class GeneralTabComponent {
 
   isResultIDMandatory = computed(() => !this.isInterfaced() && !this.isInquiry());
 
+  /** The specimen timing controls that validate against each other. */
+  private readonly SPECIMEN_TIMING_FIELDS = ['CollectDate', 'CollectTime', 'ReceivedDate', 'ReceivedTime'];
+
+  /** revalidateSpecimenTiming re-runs the collect/received date and time validators.
+   * The cross-field validators sit on individual controls, so changing one date or time
+   * leaves the sibling's error state stale until it is revalidated too.
+   */
+  revalidateSpecimenTiming(): void {
+    for (const field of this.SPECIMEN_TIMING_FIELDS) {
+      this.theForm().get(field)?.updateValueAndValidity({ emitEvent: false });
+    }
+  }
+
   /** hasError determines if the field has an error. */
   hasError(field: AbstractControl): boolean {
     return Utilities.hasError(field, this.submittedInvalid());

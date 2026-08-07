@@ -62,29 +62,49 @@
         <label class="pb-1">Collection Date</label>
         <cm-date
           formControlName="CollectDate"
-          [readonly]="isInquiry() || isInterfaced()">
+          [readonly]="isInquiry() || isInterfaced()"
+          (changed)="revalidateSpecimenTiming()"
+          [cmclass]="hasError(theForm().get('CollectDate')) ? 'form-icon-field-invalid' : 'form-icon-field'">
         </cm-date>
+        @if (hasError(theForm().get('CollectDate'))) {
+          <span class="text-invalid mb-2">{{ validationError(theForm().get('CollectDate'), 'Collection Date') }}</span>
+        }
       </div>
       <div class="col-md-3 form-icon-wrapper">
         <label class="pb-1">Time</label>
         <cm-time
           formControlName="CollectTime"
-          [readonly]="isInquiry() || isInterfaced()">
+          [readonly]="isInquiry() || isInterfaced()"
+          (changed)="revalidateSpecimenTiming()"
+          [cmclass]="hasError(theForm().get('CollectTime')) ? 'form-icon-field-invalid' : 'form-icon-field'">
         </cm-time>
+        @if (hasError(theForm().get('CollectTime'))) {
+          <span class="text-invalid mb-2">{{ validationError(theForm().get('CollectTime'), 'Collection Time') }}</span>
+        }
       </div>
       <div class="col-md-3 form-icon-wrapper">
         <label class="pb-1">Received Date</label>
         <cm-date
           formControlName="ReceivedDate"
-          [readonly]="isInquiry() || isInterfaced()">
+          [readonly]="isInquiry() || isInterfaced()"
+          (changed)="revalidateSpecimenTiming()"
+          [cmclass]="hasError(theForm().get('ReceivedDate')) ? 'form-icon-field-invalid' : 'form-icon-field'">
         </cm-date>
+        @if (hasError(theForm().get('ReceivedDate'))) {
+          <span class="text-invalid mb-2">{{ validationError(theForm().get('ReceivedDate'), 'Received Date') }}</span>
+        }
       </div>
       <div class="col-md-3 form-icon-wrapper">
         <label class="pb-1">Time</label>
         <cm-time
           formControlName="ReceivedTime"
-          [readonly]="isInquiry() || isInterfaced()">
+          [readonly]="isInquiry() || isInterfaced()"
+          (changed)="revalidateSpecimenTiming()"
+          [cmclass]="hasError(theForm().get('ReceivedTime')) ? 'form-icon-field-invalid' : 'form-icon-field'">
         </cm-time>
+        @if (hasError(theForm().get('ReceivedTime'))) {
+          <span class="text-invalid mb-2">{{ validationError(theForm().get('ReceivedTime'), 'Received Time') }}</span>
+        }
       </div>
     </div>
   </div>
