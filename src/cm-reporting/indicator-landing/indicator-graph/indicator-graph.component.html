@@ -13,7 +13,11 @@
           formControlName="startMonth"
           [dpConfig]="monthYearConfig"
           [cmclass]="
-            graphForm.get('startMonth')?.invalid && submittedIGForm ? 'form-icon-field-invalid' : 'form-icon-field'
+            (graphForm.get('startMonth')?.hasError('required') && submittedIGForm) ||
+            graphForm.get('startMonth')?.hasError('invalidDate') ||
+            graphForm.get('startMonth')?.hasError('yearTooHigh')
+              ? 'form-icon-field-invalid'
+              : 'form-icon-field'
           "
         ></cm-date>
         <div>
@@ -35,8 +39,11 @@
           formControlName="endMonth"
           [dpConfig]="monthYearConfig"
           [cmclass]="
-            (graphForm.get('endMonth')?.invalid && submittedIGForm) ||
+            (graphForm.get('endMonth')?.hasError('required') && submittedIGForm) ||
+            graphForm.get('endMonth')?.hasError('invalidDate') ||
+            graphForm.get('endMonth')?.hasError('yearTooHigh') ||
             ((graphForm?.hasError('invalidMonthRange') || graphForm?.hasError('maxRangeExceededWithComparison')) &&
+              !graphForm.get('startMonth')?.hasError('invalidDate') &&
               graphForm.get('startMonth')?.value &&
               graphForm.get('endMonth')?.value)
               ? 'form-icon-field-invalid'
@@ -50,12 +57,16 @@
           <span class="text-invalid"> Invalid date </span>
           } @else if (graphForm.get('endMonth')?.hasError('yearTooHigh') ) {
           <span class="text-invalid">Must be before 2700</span>
-          } @else if (graphForm?.hasError('invalidMonthRange') && ( (graphForm.get('startMonth')?.value &&
+          } @else if (graphForm?.hasError('invalidMonthRange') &&
+          !graphForm.get('startMonth')?.hasError('invalidDate') &&
+          ( (graphForm.get('startMonth')?.value &&
           graphForm.get('endMonth')?.value))) {
           <div class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
             End month cannot be earlier than Start month.
           </div>
-          } @else if (graphForm?.hasError('maxRangeExceededWithComparison') && ( (graphForm.get('startMonth')?.value &&
+          } @else if (graphForm?.hasError('maxRangeExceededWithComparison') &&
+          !graphForm.get('startMonth')?.hasError('invalidDate') &&
+          ( (graphForm.get('startMonth')?.value &&
           graphForm.get('endMonth')?.value))) {
           <div class="text-invalid d-block">Date range cannot exceed 12 months when comparing years.</div>
           }
