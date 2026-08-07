@@ -1,13 +1,11 @@
 <div class="tab-content-area" [formGroup]="theForm()">
-  <div class="row">
-    <div class="col-md-12 basic-info-helper">
-      <div class="required-legend"><span class="required-asterisk">*</span> Asterisks indicate required fields.</div>
-    </div>
-  </div>
+  <p class="required pt-1 pb-3 asterisk-text">
+    {{ asterisksMessage }}
+  </p>
 
   <div class="row mb-2">
     <div class="col-md-6 form-icon-wrapper">
-      <label [class.required]="isResultIDMandatory()" class="pb-1">Result ID</label>
+      <label class="pb-1 required">Result ID</label>
       <cm-text
         formControlName="ResultID"
         [readonly]="isInquiry() || isInterfaced()"
@@ -145,22 +143,26 @@
         <label class="pb-1">Results Status</label>
         <cm-text
           formControlName="ResultStatus"
-          [readonly]="true">
+          [readonly]="isInquiry()">
         </cm-text>
       </div>
       <div class="col-md-3 form-icon-wrapper">
         <label class="pb-1">Time</label>
         <cm-time
           formControlName="StatusTime"
-          [readonly]="true">
+          [readonly]="isInquiry()">
         </cm-time>
       </div>
       <div class="col-md-3 form-icon-wrapper">
         <label class="pb-1">Status Date</label>
         <cm-date
           formControlName="StatusDate"
-          [readonly]="true">
+          [readonly]="isInquiry()"
+          [cmclass]="hasError(theForm().get('StatusDate')) ? 'form-icon-field-invalid' : 'form-icon-field'">
         </cm-date>
+        @if (hasError(theForm().get('StatusDate'))) {
+          <span class="text-invalid mb-2">{{ validationError(theForm().get('StatusDate'), 'Status Date') }}</span>
+        }
       </div>
       <div class="col-md-3 form-icon-wrapper">
         <label class="pb-1">Result Review Status</label>
