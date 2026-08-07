@@ -40,6 +40,7 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
+import { NgxSpinnerService } from 'ngx-spinner';
 import { ReportingService } from 'src/cm-services/reporting/reporting.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { DocumentListComponent } from './document-list/document-list.component';
@@ -76,6 +77,9 @@ export class GroupSheetComponent {
   private reportingService = inject(ReportingService);
   private modalService = inject(BsModalService);
   private toastService = inject(ToastNotificationService);
+  // The overlay `<ngx-spinner>` element lives in the parent list template, but the service is
+  // root-provided, so the Sheet raises the same full-screen mask rather than owning a second one.
+  private spinner = inject(NgxSpinnerService);
 
   // Every subscribe below fires from an event handler, outside the injection context, so the
   // `DestroyRef` is captured here and passed to `takeUntilDestroyed` explicitly.
@@ -620,6 +624,12 @@ export class GroupSheetComponent {
     };
 
     this.isSaving.set(true);
+    // `isSaving` only disables the Save button — on its own the save round-trip ran with the page still
+    // unmasked, and the loader did not appear until the parent's post-save `loadGroups()`, a full
+    // round-trip after the click. Mask from the moment the save is ISSUED. The success branch does NOT
+    // hide: it hands off to the parent's `loadGroups()` (via `saved`), which shows the spinner again in
+    // the same tick and owns the final `hide`. Hiding here first would flash the page between the two.
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     this.reportingService
       .saveDocumentGroup(payload, this.mode() === 'create')
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -627,6 +637,7 @@ export class GroupSheetComponent {
         next: (ok) => {
           this.isSaving.set(false);
           if (ok === false) {
+            this.spinner.hide();
             this.toastService.ErrorToast(`Unable to save ${groupName}`);
             return;
           }
@@ -634,6 +645,7 @@ export class GroupSheetComponent {
         },
         error: () => {
           this.isSaving.set(false);
+          this.spinner.hide();
           this.toastService.ErrorToast(`Unable to save ${groupName}`);
         },
       });

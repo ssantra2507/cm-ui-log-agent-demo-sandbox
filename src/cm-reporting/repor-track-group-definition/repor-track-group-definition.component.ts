@@ -397,12 +397,20 @@ export class ReporTrackGroupDefinitionComponent
   }
 
   private deleteGroup(row: DocumentGroupRow): void {
+    // Masked from the moment the delete is ISSUED, not from the reload that follows it. The only
+    // `showBusy` used to be the one inside `loadGroups`, which does not run until the delete's `next` —
+    // so the whole delete round-trip happened on an unmasked, interactive page and the loader appeared
+    // a full round-trip after the click. Every branch below either hides it or hands off to
+    // `loadGroups`, which shows it again in the same tick (no repaint between, so no flicker) and owns
+    // the final `hide`.
+    this.showBusy();
     this.reportingService
       .deleteDocumentGroup(row.groupName)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (deleted) => {
           if (deleted === false) {
+            this.spinner.hide();
             this.toastService.ErrorToast(`Unable to delete ${row.groupName}`);
             return;
           }
@@ -415,7 +423,10 @@ export class ReporTrackGroupDefinitionComponent
           }
           this.loadGroups();
         },
-        error: () => this.toastService.ErrorToast(`Unable to delete ${row.groupName}`),
+        error: () => {
+          this.spinner.hide();
+          this.toastService.ErrorToast(`Unable to delete ${row.groupName}`);
+        },
       });
   }
 
