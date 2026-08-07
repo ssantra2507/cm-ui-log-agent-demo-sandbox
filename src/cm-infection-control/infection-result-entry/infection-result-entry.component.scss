@@ -1,12 +1,19 @@
 @use 'src/cm-app/commonmixins' as *;
+@use './tab-content-area' as tabcontent;
 
 .form-area {
   padding: 1rem;
 }
 
+.tab-content-area {
+  @include tabcontent.tab-content-area;
+}
+
 .main-title-container {
   justify-content: space-between;
   display: flex;
+  padding-left: 0rem !important;
+  padding-right: 0rem !important;
 }
 
 .title-container {

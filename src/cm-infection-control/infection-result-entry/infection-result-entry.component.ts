@@ -310,6 +310,7 @@ export class InfectionResultEntryComponent
         ReceivedDate: MicrobiologyTabs.General,
         ReceivedTime: MicrobiologyTabs.General,
         StatusDate: MicrobiologyTabs.General,
+        StatusTime: MicrobiologyTabs.General,
       },
     };
   }
@@ -366,7 +367,7 @@ export class InfectionResultEntryComponent
         ResultReviewStatus: [null],
         ResultStatus: [''],
         StatusDate: ['', [this.customValidators?.dateSyntaxValidator('Status date')]],
-        StatusTime: [''],
+        StatusTime: ['', [this.customValidators?.validateTime()]],
       }),
       OrganismsTab: this.fb.group({
         Organisms: this.fb.array([]),

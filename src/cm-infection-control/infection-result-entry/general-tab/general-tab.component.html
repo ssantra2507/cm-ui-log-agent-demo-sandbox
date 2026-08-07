@@ -12,7 +12,7 @@
         [cmclass]="hasError(theForm().get('ResultID')) ? 'form-icon-field-invalid' : 'form-icon-field'">
       </cm-text>
       @if (hasError(theForm().get('ResultID'))) {
-        <span class="text-invalid mb-2">{{ validationError(theForm().get('ResultID'), 'Result ID') }}</span>
+        <span class="text-invalid mb-2">{{ validationError(theForm().get('ResultID'), '') }}</span>
       }
     </div>
   </div>
@@ -150,8 +150,12 @@
         <label class="pb-1">Time</label>
         <cm-time
           formControlName="StatusTime"
-          [readonly]="isInquiry()">
+          [readonly]="isInquiry()"
+          [cmclass]="hasError(theForm().get('StatusTime')) ? 'form-icon-field-invalid' : 'form-icon-field'">
         </cm-time>
+        @if (hasError(theForm().get('StatusTime'))) {
+          <span class="text-invalid mb-2">{{ validationError(theForm().get('StatusTime'), 'Status Time') }}</span>
+        }
       </div>
       <div class="col-md-3 form-icon-wrapper">
         <label class="pb-1">Status Date</label>
