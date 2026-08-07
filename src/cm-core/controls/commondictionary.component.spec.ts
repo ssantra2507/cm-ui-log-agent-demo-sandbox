@@ -222,6 +222,16 @@ describe('CommonDictionaryComponent', () => {
     it('should default sortColumnDirection to null', () => {
       expect(component.sortColumnDirection).toBeNull();
     });
+
+    it('should set and get dictDisplayFields', () => {
+      const fields = 'Name' as any;
+      component.dictDisplayFields = fields;
+      expect(component.dictDisplayFields).toBe(fields);
+    });
+
+    it('should default dictDisplayFields to null', () => {
+      expect(component.dictDisplayFields).toBeNull();
+    });
   });
 
   describe('registerOnTouched', () => {
@@ -498,6 +508,32 @@ describe('CommonDictionaryComponent', () => {
       const result = (component as any).addPayerAndContext(params);
 
       expect(result).toBe(params);
+    });
+
+    it('should add dictDisplayFields when set and addlParams has none', () => {
+      component.dictDisplayFields = 'Name' as any;
+      const params = {} as DictLookupParameters;
+
+      const result = (component as any).addPayerAndContext(params);
+
+      expect(result.DisplayFields).toBe('Name' as any);
+    });
+
+    it('should not add dictDisplayFields when not set', () => {
+      const params = {} as DictLookupParameters;
+
+      const result = (component as any).addPayerAndContext(params);
+
+      expect(result.DisplayFields).toBeUndefined();
+    });
+
+    it('should not override DisplayFields already set on addlParams (e.g. by removeCode)', () => {
+      component.dictDisplayFields = 'Name' as any;
+      const params = { DisplayFields: 'ReporTrackNameTracer' as any } as DictLookupParameters;
+
+      const result = (component as any).addPayerAndContext(params);
+
+      expect(result.DisplayFields).toBe('ReporTrackNameTracer' as any);
     });
   });
 

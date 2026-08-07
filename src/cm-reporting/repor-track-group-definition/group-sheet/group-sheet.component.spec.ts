@@ -166,6 +166,60 @@ describe('GroupSheetComponent', () => {
       expect(component.primaryButtonText()).toBe('Save');
       expect(component.sheetTitle()).toBe('Alpha Group');
     });
+
+    it('should not re-seed when the same data() object is re-emitted', () => {
+      const sameData = component.data();
+      component.documents.set([]);
+      // Re-emitting the SAME data() reference (not a fresh literal) must not re-trigger the seed —
+      // seededFrom compares identity, since the parent hands a fresh object per open.
+      fixture.componentRef.setInput('data', sameData);
+      fixture.detectChanges();
+      expect(component.documents()).toEqual([]);
+    });
+
+    it('should leave functionTerm null when the group has no FunctionName', () => {
+      // The outer beforeEach already seeded from existingGroup (which has a FunctionName), calling the
+      // lookup once — reset before asserting this second seed's own behaviour.
+      mockReportingService.setCareManagementDocsLookup.calls.reset();
+      const noFunction: ReporTrackGroupItemList = { GroupName: 'Beta', FunctionName: '', FocusName: '', FocusOID: 0, Items: [] };
+      fixture.componentRef.setInput('data', { mode: 'edit', group: noFunction });
+      fixture.detectChanges();
+      // `cm-dictionary` is rendered here and its CVA normalizes a null write into its empty term
+      // (`dictionary.component.ts`:129-134), so assert "no term selected", not literal null.
+      expect(Number((component.theForm.get('functionTerm')?.value as { OID?: number })?.OID ?? 0)).toBe(0);
+      expect(mockReportingService.setCareManagementDocsLookup).not.toHaveBeenCalled();
+    });
+
+    it('should seed focusTerm when the group carries a FocusOID', () => {
+      const focusGroup: ReporTrackGroupItemList = {
+        GroupName: 'Gamma',
+        FunctionName: 'Employee Focus',
+        FocusName: 'Falls',
+        FocusOID: 55,
+        Items: [{ GroupName: 'Gamma', ReportName: 'Doc', ReportOID: 1, FunctionCode: 'FEE' as never }],
+      };
+      mockReportingService.getFunctionCode.and.returnValue(of('FEE'));
+      fixture.componentRef.setInput('data', { mode: 'edit', group: focusGroup });
+      fixture.detectChanges();
+      expect(component.theForm.get('focusTerm')?.value?.Name).toBe('Falls');
+      expect(component.theForm.get('focusTerm')?.value?.OID).toBe(55);
+    });
+
+    it('should fall back to the row-level FocusName/FocusOID when the parent has none', () => {
+      const rowFocusGroup: ReporTrackGroupItemList = {
+        GroupName: 'Delta',
+        FunctionName: 'Employee Focus',
+        FocusName: '',
+        FocusOID: 0,
+        Items: [
+          { GroupName: 'Delta', ReportName: 'Doc', ReportOID: 1, FunctionCode: 'FEE' as never, FocusName: 'Falls', FocusOID: 55 } as never,
+        ],
+      };
+      fixture.componentRef.setInput('data', { mode: 'edit', group: rowFocusGroup });
+      fixture.detectChanges();
+      expect(component.theForm.get('focusTerm')?.value?.Name).toBe('Falls');
+      expect(component.theForm.get('focusTerm')?.value?.OID).toBe(55);
+    });
   });
 
   describe('function change', () => {
@@ -181,7 +235,14 @@ describe('GroupSheetComponent', () => {
     });
 
     it('should clear the code when the Function is cleared', () => {
-      component.functionCode.set('RE');
+      // Select through the real flow first so knownFunctionName tracks 'Risk Entry' — forcing
+      // functionCode directly leaves knownFunctionName at its initial '', which equals the incoming
+      // '' from the clear and makes the replay guard swallow the clear before it reaches functionCode.
+      component.theForm.get('functionTerm')?.setValue({ OID: 0, Name: 'Risk Entry', Code: '' });
+      component.onFunctionChanged();
+      expect(component.functionCode()).toBe('RE');
+      mockReportingService.getFunctionCode.calls.reset();
+
       component.theForm.get('functionTerm')?.setValue(null);
       component.onFunctionChanged();
       expect(component.functionCode()).toBe('');
@@ -215,6 +276,24 @@ describe('GroupSheetComponent', () => {
       component.theForm.get('functionTerm')?.setValue({ OID: 0, Name: 'Risk Entry', Code: '' });
       component.onFunctionChanged();
       expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Unable to resolve the selected Function');
+    });
+
+    it('should ignore a changed emission that replays the value this component already wrote', () => {
+      component.theForm.get('functionTerm')?.setValue({ OID: 0, Name: 'Risk Entry', Code: '' });
+      component.onFunctionChanged();
+      mockReportingService.getFunctionCode.calls.reset();
+      // Same Name as already recorded — a replayed writeValue, not a user pick.
+      component.onFunctionChanged();
+      expect(mockReportingService.getFunctionCode).not.toHaveBeenCalled();
+    });
+
+    it('should restore to null when cancelling and the loaded group had no FunctionName', () => {
+      component.documents.set([{ ReportName: 'Doc One', ReportOID: 11 }]);
+      const hidden = modalRefWith('Cancel');
+      component.theForm.get('functionTerm')?.setValue({ OID: 0, Name: 'Risk Entry', Code: '' });
+      component.onFunctionChanged();
+      hidden.next(null);
+      expect(component.theForm.get('functionTerm')?.value).toBeNull();
     });
   });
 
@@ -253,6 +332,15 @@ describe('GroupSheetComponent', () => {
     it('should pass the legacy filter parameter for the Focus lookup', () => {
       component.functionCode.set('FPE');
       expect(component.focusFilterParameter()).toBe('P^');
+    });
+
+    it('should ignore a changed emission that replays the OID this component already wrote', () => {
+      component.functionCode.set('FEE');
+      component.theForm.get('focusTerm')?.setValue({ OID: 55, Name: 'Falls', Code: '' });
+      component.onFocusChanged();
+      mockReportingService.setCareManagementDocsLookup.calls.reset();
+      component.onFocusChanged();
+      expect(mockReportingService.setCareManagementDocsLookup).not.toHaveBeenCalled();
     });
   });
 
@@ -469,6 +557,37 @@ describe('GroupSheetComponent', () => {
       component.documentsError.set('At least one document must be chosen for the group.');
       component.onDocumentsChanged([]);
       expect(component.documentsError()).not.toBe('');
+    });
+  });
+
+  describe('hasError', () => {
+    beforeEach(() => setData({ mode: 'create', group: null }));
+
+    it('should be false for a null field', () => {
+      expect(component.hasError(null)).toBeFalse();
+    });
+
+    it('should be false for a valid field', () => {
+      const field = component.theForm.get('groupName');
+      field?.setValue('Ok Name');
+      expect(component.hasError(field)).toBeFalse();
+    });
+
+    it('should be false for an untouched required field before submit', () => {
+      const field = component.theForm.get('groupName');
+      expect(component.hasError(field)).toBeFalsy();
+    });
+
+    it('should be true for a required field once submitted invalid', () => {
+      component.submittedInvalid.set(true);
+      const field = component.theForm.get('groupName');
+      expect(component.hasError(field)).toBeTrue();
+    });
+
+    it('should be true for a non-required error regardless of submittedInvalid', () => {
+      const field = component.theForm.get('groupName');
+      field?.setValue('Bad^Name');
+      expect(component.hasError(field)).toBeTrue();
     });
   });
 });
