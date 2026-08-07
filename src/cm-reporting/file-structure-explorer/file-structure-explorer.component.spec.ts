@@ -295,6 +295,98 @@ describe('FileStructureExplorerComponent', () => {
     });
   });
 
+  describe('restoreState()', () => {
+    it('should apply defaults when state values are undefined', () => {
+      mockFseService.getDataSources.and.returnValue(of([]));
+      (component as any).restoreState({});
+      expect(component.includeModules()).toBeTrue();
+      expect(component.includeDictionaries()).toBeFalse();
+      expect(component.structureTitle()).toBe('');
+      expect(component.rows()).toEqual([]);
+      expect(component.collapsedPaths()).toEqual([]);
+    }); 
+
+    it('should assign selectionOwner when restored item matches', () => {
+      mockFseService.getDataSources.and.returnValue(
+        of([{ OID: 1, DisplayName: 'Foo', ClassName: 'CSQL.Foo' }] as any)
+      );
+
+      (component as any).restoreState({
+        selectedDisplayName: 'Foo'
+      } as any);
+
+      expect(component.selectedDataSource).toEqual({
+        OID: 1,
+        Name: 'Foo',
+        Code: null
+      } as any);
+    });
+
+    it('should skip re-seating the selection when selectedDisplayName is not provided', () => {
+      mockFseService.getDataSources.and.returnValue(of([
+        { OID: 1, DisplayName: 'Foo', ClassName: 'CSQL.Foo' }
+      ] as any));
+
+      (component as any).restoreState({
+        includeModules: true,
+        includeDictionaries: false
+      } as any);
+
+      expect(component.selectedDataSource).toBeNull();
+    });
+
+    it('should not attempt to restore a selection when selectedDisplayName is not provided', () => {
+      mockFseService.getDataSources.and.returnValue(of([
+        {
+          OID: 1,
+          DisplayName: 'Foo',
+          ClassName: 'CSQL.Foo'
+        } as any
+      ]));
+
+      (component as any).restoreState({
+        includeModules: true,
+        includeDictionaries: false
+      } as any);
+
+      expect(component.selectedDataSource).toBeNull();
+    });
+
+    it('should not attempt to restore a selection when selectedDisplayName is not provided', () => {
+      mockFseService.getDataSources.and.returnValue(of([]));
+
+      (component as any).restoreState({} as any);
+
+        expect(component.selectedDataSource).toBeNull();
+    });
+
+    it('should not restore a selection when the datasource list is empty', () => {
+      mockFseService.getDataSources.and.returnValue(of([]));
+
+      (component as any).restoreState({
+        selectedDisplayName: 'Foo'
+      } as any);
+
+      expect(component.selectedDataSource).toBeNull();
+    });
+
+    it('should not restore a selection when selectedDisplayName is undefined', () => {
+      mockFseService.getDataSources.and.returnValue(
+        of([
+          {
+            OID: 1,
+            DisplayName: 'Foo',
+            ClassName: 'CSQL.Foo'
+          } as any
+        ])
+      );
+
+      (component as any).restoreState({} as any);
+
+      expect(component.selectedDataSource).toBeNull();
+    });
+  });
+
   describe('ngOnDestroy()', () => {
     // Verifies the component saves its state to session storage on destroy.
     it('should save state to session storage on destroy', () => {
@@ -455,6 +547,12 @@ describe('FileStructureExplorerComponent', () => {
 
       expect(component.includeModules()).toBeTrue();
     });
+
+    it('should return false when a plain Event has no target', () => {
+      component.onIncludeModulesChange(new Event('change'));
+      expect(component.includeModules()).toBeFalse();
+    });
+
   });
 
   describe('onIncludeDictionariesChange()', () => {
@@ -588,6 +686,80 @@ describe('FileStructureExplorerComponent', () => {
 
       expect(component.includeDictionaries()).toBeTrue();
     });
+
+    it('should fall back to reading target.checked from a plain Event', () => {
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.checked = true;
+
+      const event = new Event('change');
+      Object.defineProperty(event, 'target', { value: input });
+
+      component.onIncludeDictionariesChange(event);
+      expect(component.includeDictionaries()).toBeTrue();
+    });
+
+    it('should return false when a plain Event has no target', () => {
+      component.onIncludeDictionariesChange(new Event('change'));
+      expect(component.includeDictionaries()).toBeFalse();
+      });
+
+    });
+
+    describe('clearSelectionIfUncovered()', () => {
+      it('should return immediately when no selection exists', () => {
+        component['selectedDataSource'] = null;
+
+        expect(() =>
+          (component as any).clearSelectionIfUncovered()
+        ).not.toThrow();
+      });
+
+      it('should clear when selectionOwner is null', () => {
+        component.selectedDataSource = {
+          OID: 1,
+          Name: 'Foo'
+        } as any;
+
+        component['selectionOwner'] = null;
+        (component as any).clearSelectionIfUncovered();
+
+        expect(component.selectedDataSource).toEqual({
+            OID: 0,
+            Name: '',
+            Code: null
+          } as any);
+        });
+
+        it('should not clear the selection when modules owner is still covered', () => {
+          component.selectedDataSource = {
+            OID: 1,
+            Name: 'Foo'
+          } as any;
+
+          component['selectionOwner'] = 'modules';
+          component.includeModules.set(true);
+
+          (component as any).clearSelectionIfUncovered();
+          expect(component.selectedDataSource).toEqual({
+            OID: 1,
+            Name: 'Foo'
+          } as any);
+        });
+
+    it('should not clear the selection when dictionaries owner is still covered', () => {
+      component.selectedDataSource = {
+        OID: 1,
+        Name: 'Foo'
+      } as any;
+      component['selectionOwner'] = 'dictionaries';
+      component.includeDictionaries.set(true);
+      (component as any).clearSelectionIfUncovered();
+      expect(component.selectedDataSource).toEqual({
+        OID: 1,
+        Name: 'Foo'
+      } as any);
+    });
   });
 
   describe('onDataSourceChanged()', () => {
@@ -655,6 +827,59 @@ describe('FileStructureExplorerComponent', () => {
     });
   });
 
+  describe('openClass()', () => {
+    it('should push history when pushHistory is true', () => {
+      mockFseService.getStructure.and.returnValue(
+        of(
+          mockStructure({
+            ClassName: 'CSQL.Test',
+            Title: 'Test Title',
+          })
+        )
+      );
+      (component as any).openClass(
+        0,
+        'CSQL.Test',
+        true
+      );
+      expect((component as any).history()).toEqual([
+        'CSQL.Test',
+      ]);
+      expect((component as any).historyTitles()).toEqual([
+        'Test Title',
+      ]);
+      expect((component as any).cursor()).toBe(0);
+    });
+
+    it('should not change history when pushHistory is false', () => {
+      mockFseService.getStructure.and.returnValue(
+        of(
+          mockStructure({
+            ClassName: 'CSQL.Test',
+            Title: 'Test Title',
+          })
+          )  
+        );
+
+      (component as any).history.set(['Existing']);
+      (component as any).historyTitles.set(['Existing Title']);
+      (component as any).cursor.set(0);
+
+      (component as any).openClass(
+        0,
+        'CSQL.Test',
+        false
+      );
+      expect((component as any).history()).toEqual([
+        'Existing',
+      ]);
+      expect((component as any).historyTitles()).toEqual([
+        'Existing Title',
+      ]);
+      expect((component as any).cursor()).toBe(0);
+    });
+  });
+
   describe('onPointerSelected()', () => {
     // Verifies a pointer drill-down opens the target class with oid 0 and pushes history.
     it('should open the target class with oid 0', () => {
@@ -667,6 +892,56 @@ describe('FileStructureExplorerComponent', () => {
     it('should do nothing for a falsy class name', () => {
       component.onPointerSelected('');
       expect(mockFseService.getStructure).not.toHaveBeenCalled();
+    });
+
+    it('should clear rows and title when structure returns an error message', () => {
+      mockFseService.getStructure.and.returnValue(
+        of(
+          mockStructure({
+            ErrorMessage: 'Boom',
+            Title: 'Bad Title',
+            Rows: [{ ReporTrackObjectName: 'Foo' } as any],
+          })
+        )
+      );
+
+      component.onPointerSelected('CSQL.Test');
+      expect(component.errorMessage()).toBe('Boom');
+      expect(component.structureTitle()).toBe('');
+      expect(component.rows()).toEqual([]);
+    });
+
+    it('should clear title and rows when the structure call returns an error', () => {
+      mockFseService.getStructure.and.returnValue(
+        of(
+          mockStructure({
+            ErrorMessage: 'Boom',
+            Title: 'Bad Title',
+            Rows: [{ ReporTrackObjectName: 'Foo' } as any],
+          })
+        )
+      );
+
+      component.onPointerSelected('CSQL.Test');
+      expect(component.errorMessage()).toBe('Boom');
+      expect(component.structureTitle()).toBe('');
+      expect(component.rows()).toEqual([]);
+    });
+
+    it('should clear rows and title when structure returns an error message', () => {
+      mockFseService.getStructure.and.returnValue(
+        of(
+          mockStructure({
+            ErrorMessage: 'Boom',
+            Title: 'Bad Title',
+            Rows: [{ ReporTrackObjectName: 'Foo' } as any],
+          })
+        )
+      );
+      component.onPointerSelected('CSQL.Test');
+      expect(component.errorMessage()).toBe('Boom');
+      expect(component.structureTitle()).toBe('');
+      expect(component.rows()).toEqual([]);
     });
   });
 
@@ -752,6 +1027,103 @@ describe('FileStructureExplorerComponent', () => {
 
       expect(exportSpy).toHaveBeenCalledWith(jasmine.any(String), 'FileStructure.HTM');
     });
+
+    it('should escape HTML special characters in generated html', () => {
+      component.rows.set([
+        {
+          ReporTrackObjectName: '<Foo>',
+          SqlObjectName: '&Bar'
+        } as any
+      ]);
+      const html = (component as any).buildDownloadHtml();
+      expect(html).toContain('&lt;');
+    });
+
+    it('should export html when rows are present', () => {
+      component.rows.set([
+        {
+          ReporTrackObjectName: 'Foo',
+          SqlObjectName: 'CSQL.Foo',
+        } as any,
+      ]);
+      component.structureTitle.set('Test');
+      component.download();
+      expect(exportSpy).toHaveBeenCalled();
+    });
+
+    it('should call exportTextDelimitedFile when rows are available', () => {
+      component.rows.set([
+        {
+          ReporTrackObjectName: 'Foo',
+          SqlObjectName: 'CSQL.Foo',
+        } as any,
+      ]);
+      component.structureTitle.set('Test');
+      component.download();
+      expect(exportSpy).toHaveBeenCalled();
+    });
+    
+    it('should build html content before exporting', () => {
+      component.rows.set([
+        {
+          ReporTrackObjectName: 'Foo',
+          SqlObjectName: 'CSQL.Foo',
+          IndentLevel: 0,
+          IsPointer: false,
+          IsClass: false,
+        } as any,
+    ]);
+
+      component.structureTitle.set('Test');
+      const html = (component as any).buildDownloadHtml();
+      expect(html).toContain('Foo');
+      expect(html).toContain('CSQL.Foo');
+    });
+    
+    it('should use structureTitle before selectedDataSource name', () => {
+      component.rows.set([
+        { ReporTrackObjectName: 'Foo' } as any,
+      ]);
+      component.structureTitle.set('StructureTitle');
+      component.selectedDataSource = {
+        OID: 1,
+        Name: 'PickerName',
+      } as any;
+      component.download();
+      expect(exportSpy).toHaveBeenCalledWith(
+        jasmine.any(String),
+        'StructureTitle.HTM'
+      );
+    });
+
+    it('should use selectedDataSource name when structureTitle is empty', () => {
+      component.rows.set([
+        { ReporTrackObjectName: 'Foo' } as any,
+      ]);
+      component.structureTitle.set('');
+      component.selectedDataSource = {
+        OID: 1,
+        Name: 'PickerName',
+      } as any;
+      component.download();
+      expect(exportSpy).toHaveBeenCalledWith(
+        jasmine.any(String),
+        'PickerName.HTM'
+      );
+    });
+
+    it('should use FileStructure when both title and selection are missing', () => {
+      component.rows.set([
+        { ReporTrackObjectName: 'Foo' } as any,
+      ]);
+      component.structureTitle.set('');
+      component.selectedDataSource = null;
+      component.download();
+      expect(exportSpy).toHaveBeenCalledWith(
+        jasmine.any(String),
+        'FileStructure.HTM'
+      );
+    });
   });
 
   describe('close()', () => {
@@ -792,6 +1164,20 @@ describe('FileStructureExplorerComponent', () => {
       component.retry();
       // Called once from the fallback path (no ngOnInit call in this spec since fixture.detectChanges
       // was not invoked before this assertion).
+      expect(mockFseService.getDataSources).toHaveBeenCalled();
+    });
+
+    it('should reload data sources when current history entry is empty', () => {
+      component['history'].set(['']);
+      component['cursor'].set(0);
+      component.retry();
+      expect(mockFseService.getDataSources).toHaveBeenCalled();
+    });
+
+    it('should reload data sources when history item is empty string', () => {
+      component['history'].set(['']);
+      component['cursor'].set(0);
+      component.retry();
       expect(mockFseService.getDataSources).toHaveBeenCalled();
     });
   });

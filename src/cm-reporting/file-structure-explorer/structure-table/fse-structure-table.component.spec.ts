@@ -159,6 +159,25 @@ describe('FseStructureTableComponent', () => {
       component.toggleClass(parent);
       expect(component.isHidden(parent)).toBeFalse();
     });
+
+    it('should hide a deeply nested descendant', () => {
+      component.collapsed = ['/0'];
+      expect(
+        component.isHidden(
+          makeRow({ Path: '/0/1/2/3' })
+        )
+      ).toBeTrue();
+    });
+
+    it('should return false for an unrelated path when another path is collapsed', () => {
+      component.collapsed = ['/0'];
+      expect(
+        component.isHidden(
+          makeRow({ Path: '/1/2' })
+        )
+      ).toBeFalse();
+    });
+  
   });
 
   describe('toggleClass()', () => {
@@ -202,6 +221,23 @@ describe('FseStructureTableComponent', () => {
       expect(component.isCollapsed(row)).toBeFalse();
       expect(emitCount).toBe(0);
     });
+
+    it('should support collapsing multiple class rows independently', () => {
+      const row1 = makeRow({
+        IsClass: true,
+        Path: '/0'
+      });
+      const row2 = makeRow({
+        IsClass: true,
+        Path: '/1'
+      });
+
+      component.toggleClass(row1);
+      component.toggleClass(row2);
+
+      expect(component.isCollapsed(row1)).toBeTrue();
+      expect(component.isCollapsed(row2)).toBeTrue();
+    });
   });
 
   describe('onPointerClick()', () => {
@@ -237,6 +273,21 @@ describe('FseStructureTableComponent', () => {
       component.onPointerClick(row);
 
       expect(emitCount).toBe(0);
+    });
+
+    it('should not emit when ForeignKeyTarget is empty string', () => {
+      const row = makeRow({
+        IsPointer: true,
+        ForeignKeyTarget: ''
+      });
+
+      let emitted = false;
+
+      component.pointerSelected.subscribe(() => {
+        emitted = true;
+      });
+      component.onPointerClick(row);
+      expect(emitted).toBeFalse();
     });
   });
 });
