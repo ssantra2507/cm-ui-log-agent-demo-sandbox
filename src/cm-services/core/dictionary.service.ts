@@ -262,7 +262,6 @@ export class DictionaryService {
               }
               item[code] = MidasFunctions.GIND;
             }
-
             return true;
           } else if (isView) {
             // Get corresponding ENTRY function

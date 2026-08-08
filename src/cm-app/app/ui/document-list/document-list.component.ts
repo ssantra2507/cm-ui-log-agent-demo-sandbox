@@ -80,6 +80,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   // will be removed once we integrate actual api based on document, group document , function, patient and encounter
   @Input() docListUtilityPayload: ReporTrackDocumentListQuery;
   @Input() isDocListUtility: boolean = false;
+  discardCleanupFromUtility: boolean = false;
   @Input() styleGrid: boolean = false;
   @Input() typeOfSelection: string;
   @HostBinding('class.style-grid') get isStyleGrid() {
@@ -872,10 +873,10 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       delete existingData.invalidPage;
       delete existingData.invalidDocumentOID;
     }
-
-    sessionStorage.setItem(this.storageKey, JSON.stringify(existingData));
+    if (!this.discardCleanupFromUtility) {
+      sessionStorage.setItem(this.storageKey, JSON.stringify(existingData));
+    }
   }
-
   public saveDocumentList() {
     if (!this.storageKey) {
       return of(null);

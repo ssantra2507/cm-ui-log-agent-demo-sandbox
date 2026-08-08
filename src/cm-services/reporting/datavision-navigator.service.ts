@@ -88,12 +88,13 @@ export class DatavisionNavigatorService {
         DocumentCode: node.DocumentCode,
         DocumentName: node.DocumentName,
         Anchor: node.Anchor,
-        // Only include Indicator if the API returned it with a non-zero OID
-        // Container nodes (Profile, ExtendedTopic) have no Indicator
-        Indicator: node.Indicator?.OID ? {
-          Code: node.Indicator.Code || '',
+        // Only include Indicator if the API returned a Code. OID can legitimately be 0
+        // for system-defined measures (e.g. "CMEI:080302"), so OID must not gate this.
+        // Container nodes (Profile, ExtendedTopic) have no Indicator object at all.
+        Indicator: node.Indicator?.Code ? {
+          Code: node.Indicator.Code,
           Name: node.Indicator.Name || '',
-          OID: node.Indicator.OID
+          OID: node.Indicator.OID ?? 0
         } : undefined,
         children: []
       };

@@ -42,8 +42,8 @@ export interface ScheduleReportState {
   recipients?: Array<{ id: number; name: string; sendEmail: boolean; hasEmail: boolean }>;
   recipientsInitialized?: boolean;
   setupRecurrence?: boolean;
-  relativeToSelectedDate?: boolean;
-  monthlyRelative?: boolean;
+  relativeToSelectedDateMap?: Record<string, boolean>;
+  monthlyRelativeMap?: Record<string, boolean>;
   recurrenceTab?: 'daily' | 'weekly' | 'monthly' | 'yearly';
   daily?: { type: 'every' | 'weekday' | 'weekend'; every: number };
   weekly?: { every: number; days: string[] };
@@ -69,9 +69,14 @@ export interface IndicatorStorageEntity extends PillEntity {
     mbSingleFacility: boolean;
     mbHasSecurityForAllFacilities: boolean;
   };
+  restrictionDataManualEntry?: {
+    mbSingleFacility: boolean;
+    mbHasSecurityForAllFacilities: boolean;
+  };
   spHasValue?: boolean;
   siteParametersLoaded?: boolean;
   facilityRestrictionsLoaded?: boolean;
+  facilityRestrictionsLoadedManualEntry?: boolean;
   disableLookupMap?: TabBooleanMap;
   facilityCheckStatus?: {
     value: boolean;
@@ -85,8 +90,10 @@ export interface IndicatorStorageEntity extends PillEntity {
   profileScheduleComponentState?: ScheduleReportState;
   /** Display-only Profile field text from a DVN hand-off when no confirmed IndicatorProfiles record was resolved. */
   profileNameHint?: string;
-  /** Rate-level Indicator.OID from a DVN hand-off when no confirmed IndicatorProfiles record was resolved. */
-  dvnFallbackIndicatorOID?: number;
+  /** Indicator(s) from a DVN hand-off (the profile container's Rate children, or a directly-selected
+   * indicator node) when no confirmed IndicatorProfiles record was resolved - used to build the
+   * Indicators payload directly, skipping SmarTrackCompileIndicatorsGet. */
+  dvnFallbackIndicators?: DictItem[];
 }
 export interface DisplayGraphStorageEntity extends PillEntity {
   Title: string;

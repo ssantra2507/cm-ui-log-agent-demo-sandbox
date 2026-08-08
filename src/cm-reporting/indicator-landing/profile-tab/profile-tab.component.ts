@@ -81,6 +81,8 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
   };
   @Input() disableAllFacilityCheck: boolean = false;
   @Input() submittedIPForm: boolean = false;
+  /** True when the Profile field shows a display-only DVN hand-off hint (no confirmed IndicatorProfiles OID) - locks the field read-only since there is nothing for the lookup to resolve against. */
+  @Input() isProfileReadOnly: boolean = false;
 
   @Input() labelTrend!: SymplLabelData;
   @Input() restrictionData: {
@@ -182,11 +184,8 @@ export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
     const target = event.target as HTMLInputElement | null;
     if (Type === 'facility' && target?.checked) {
       const control = this.theForm.get('facilities');
-      // Remove only 'required' error, keep others like 'duplicates'
-      const errors = { ...control?.errors };
-      delete errors.required;
-
-      control?.setErrors(Object.keys(errors).length ? errors : null);
+      // Clear all errors when "Select all facilities" is checked
+      control?.setErrors(null);
     }
     this.selectAllToggle.emit({
       checked: !!target?.checked,

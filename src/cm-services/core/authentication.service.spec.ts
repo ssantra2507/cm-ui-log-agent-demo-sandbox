@@ -1324,15 +1324,21 @@ describe('AuthenticationService', () => {
 
   // ─── idle.onTimeout subscription ────────────────────────────────────────────
 
-  describe('idle.onTimeout subscription (constructor)', () => {
-    it('should call toastService and idleReset when there are dirty items', () => {
+  describe('idle.onTimeout subscription (constructor) - Line 188 condition', () => {
+    it('should call toastService and idleReset when there are dirty items and idleCloseForms=false', () => {
+      service.idleCloseForms = false; // GUI TIMEOUT CLOSE FORMS = N
       mocks.openItemsMock.getDirtyItemsCount.and.returnValue(1);
       spyOn(service, 'idleReset');
       mocks.authServiceMock.logout.and.returnValue(of(null));
 
       mocks.onTimeoutSubject.next();
 
-      expect(mocks.toastServiceMock.genericToast).toHaveBeenCalled();
+      // Line 188: Both conditions true (dirtyItemsCount > 0 && !idleCloseForms)
+      expect(mocks.toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'Unsaved Changes',
+        'A page has unsaved changes.',
+        'warning'
+      );
       expect(service.idleReset).toHaveBeenCalled();
     });
 
@@ -1345,6 +1351,55 @@ describe('AuthenticationService', () => {
 
       expect(service.logout).toHaveBeenCalledWith(LogoutReason.Timeout);
     });
+
+    it('should force logout when there are dirty items and idleCloseForms=true (line 188 condition false)', () => {
+      service.idleCloseForms = true; // GUI TIMEOUT CLOSE FORMS = Y
+      mocks.openItemsMock.getDirtyItemsCount.and.returnValue(3);
+      spyOn(service, 'logout');
+      spyOn(service, 'idleReset');
+      mocks.authServiceMock.logout.and.returnValue(of(null));
+
+      mocks.onTimeoutSubject.next();
+
+      // Line 188: First condition true but second false (!idleCloseForms = false), goes to else block
+      expect(service.logout).toHaveBeenCalledWith(LogoutReason.Timeout);
+      expect(service.idleReset).not.toHaveBeenCalled();
+      expect(mocks.toastServiceMock.genericToast).not.toHaveBeenCalled();
+    });
+
+    it('should reset timer with multiple dirty items when idleCloseForms=false (line 188 both conditions true)', () => {
+      service.idleCloseForms = false; // GUI TIMEOUT CLOSE FORMS = N
+      mocks.openItemsMock.getDirtyItemsCount.and.returnValue(5);
+      spyOn(service, 'idleReset');
+      spyOn(service, 'logout');
+      mocks.authServiceMock.logout.and.returnValue(of(null));
+
+      mocks.onTimeoutSubject.next();
+
+      // Line 188: Both conditions true (dirtyItemsCount=5 > 0 && !idleCloseForms=true)
+      expect(mocks.toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'Unsaved Changes',
+        'A page has unsaved changes.',
+        'warning'
+      );
+      expect(service.idleReset).toHaveBeenCalled();
+      expect(service.logout).not.toHaveBeenCalled();
+    });
+
+    it('should force logout with single dirty item when idleCloseForms=true (line 188 second condition false)', () => {
+      service.idleCloseForms = true; // GUI TIMEOUT CLOSE FORMS = Y
+      mocks.openItemsMock.getDirtyItemsCount.and.returnValue(1);
+      spyOn(service, 'logout');
+      spyOn(service, 'idleReset');
+      mocks.authServiceMock.logout.and.returnValue(of(null));
+
+      mocks.onTimeoutSubject.next();
+
+      // Line 188: First condition true but second false (!idleCloseForms = false), goes to else block
+      expect(service.logout).toHaveBeenCalledWith(LogoutReason.Timeout);
+      expect(service.idleReset).not.toHaveBeenCalled();
+      expect(mocks.toastServiceMock.genericToast).not.toHaveBeenCalled();
+    });
   });
 
   // ─── idle.onIdleEnd subscription ────────────────────────────────────────────
@@ -1354,6 +1409,92 @@ describe('AuthenticationService', () => {
       spyOn(service, 'idleReset');
       mocks.onIdleEndSubject.next();
       expect(service.idleReset).toHaveBeenCalled();
+    });
+  });
+
+  // ─── idleModal onHidden - Modal Timeout Handler ─────────────────────────────
+
+  describe('idleModal onHidden - Modal Timeout with idleCloseForms flag (lines 251-259)', () => {
+    beforeEach(() => {
+      spyOn(service, 'closeAllModals');
+      spyOn(service, 'logout');
+      spyOn(service, 'logoutCheck');
+      // Setup modal by calling idleModal
+      service.idleModal();
+    });
+
+    it('should force logout when modal times out, timedOut=false, and idleCloseForms=true', () => {
+      service.idleCloseForms = true;
+      service.timedOut = false; // User activity reset the timer
+      service.idleModalRef.content.formsaved = false;
+      service.idleModalRef.content.timedOut = true; // Modal timed out
+
+      mocks.onHiddenSubject.next();
+
+      // Lines 252-255: Force logout immediately when idleCloseForms=true
+      expect(service.closeAllModals).toHaveBeenCalled();
+      expect(service.logout).toHaveBeenCalledWith(LogoutReason.Timeout);
+      expect(service.logoutCheck).not.toHaveBeenCalled();
+    });
+
+    it('should call logoutCheck when modal times out, timedOut=false, and idleCloseForms=false', () => {
+      service.idleCloseForms = false;
+      service.timedOut = false; // User activity reset the timer
+      service.idleModalRef.content.formsaved = false;
+      service.idleModalRef.content.timedOut = true; // Modal timed out
+
+      mocks.onHiddenSubject.next();
+
+      // Lines 256-258: Call logoutCheck (respects dirty items) when idleCloseForms=false
+      expect(service.logoutCheck).toHaveBeenCalled();
+      expect(service.closeAllModals).not.toHaveBeenCalled();
+      expect(service.logout).not.toHaveBeenCalled();
+    });
+
+    it('should NOT call logout or logoutCheck when modal times out and timedOut=true (idle.onTimeout will handle)', () => {
+      service.idleCloseForms = true;
+      service.timedOut = true; // Idle timeout handler will handle logout
+      service.idleModalRef.content.formsaved = false;
+      service.idleModalRef.content.timedOut = true;
+
+      mocks.onHiddenSubject.next();
+
+      // Line 251: if (!this.timedOut) is false, so no action taken
+      expect(service.closeAllModals).not.toHaveBeenCalled();
+      expect(service.logout).not.toHaveBeenCalled();
+      expect(service.logoutCheck).not.toHaveBeenCalled();
+    });
+
+    it('should force logout with dirty items when modal times out and idleCloseForms=true', () => {
+      service.idleCloseForms = true;
+      service.timedOut = false;
+      service.idleModalRef.content.formsaved = false;
+      service.idleModalRef.content.timedOut = true;
+      // Simulate dirty items (but should still force logout)
+      mocks.openItemsMock.getDirtyItemsCount.and.returnValue(3);
+
+      mocks.onHiddenSubject.next();
+
+      // Lines 252-255: Force logout even with dirty items when idleCloseForms=true
+      expect(service.closeAllModals).toHaveBeenCalled();
+      expect(service.logout).toHaveBeenCalledWith(LogoutReason.Timeout);
+      expect(service.logoutCheck).not.toHaveBeenCalled();
+    });
+
+    it('should call logoutCheck (which respects dirty items) when modal times out and idleCloseForms=false', () => {
+      service.idleCloseForms = false;
+      service.timedOut = false;
+      service.idleModalRef.content.formsaved = false;
+      service.idleModalRef.content.timedOut = true;
+      // Simulate dirty items
+      mocks.openItemsMock.getDirtyItemsCount.and.returnValue(2);
+
+      mocks.onHiddenSubject.next();
+
+      // Lines 256-258: logoutCheck will respect dirty items and reset timer
+      expect(service.logoutCheck).toHaveBeenCalled();
+      expect(service.closeAllModals).not.toHaveBeenCalled();
+      expect(service.logout).not.toHaveBeenCalled();
     });
   });
 

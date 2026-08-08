@@ -66,7 +66,7 @@ export class ReportTimelineComponent {
   readonly includeAllReports = input<boolean>(false);
   readonly reportsData = input<ReportItem[]>([]);
   @Output() reportDeleted = new EventEmitter<SidebarReportDetail>();
-  @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[] }>();
+  @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[]; selectedOids: string[] }>();
   @Output() closeEditRequest = new EventEmitter<void>();
   @Output() stateChanged = new EventEmitter<TimelineStateSnapshot>();
 

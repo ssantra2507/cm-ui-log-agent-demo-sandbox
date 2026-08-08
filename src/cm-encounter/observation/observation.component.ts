@@ -124,13 +124,22 @@ export class ObservationComponent
     const endDate = this.theForm?.get('EndDate')?.value;
     const endTime = this.theForm?.get('EndTime')?.value;
 
-    if (!startDate || !startTime) {
+    if (!startDate) {
       return '0:00';
     }
 
-    const start = moment(`${startDate} ${startTime}`, 'MM/DD/YYYY h:mm A');
-    const end =
-      endDate && endTime ? moment(`${endDate} ${endTime}`, 'MM/DD/YYYY h:mm A') : moment();
+    // Default Start Time to 00:00 if missing
+    const effectiveStartTime = startTime || '00:00';
+    const start = moment(`${startDate} ${effectiveStartTime}`, 'MM/DD/YYYY h:mm A');
+
+    // Default End Time to 23:59 if End Date is provided but End Time is missing
+    let end: moment.Moment;
+    if (endDate) {
+      const effectiveEndTime = endTime || '23:59';
+      end = moment(`${endDate} ${effectiveEndTime}`, 'MM/DD/YYYY h:mm A');
+    } else {
+      end = moment();
+    }
 
     if (!start.isValid() || !end.isValid()) {
       return '0:00';
@@ -262,43 +271,72 @@ export class ObservationComponent
 
   /** Reactive form definition */
   protected getReactiveForm(): FormGroup {
-    return this.fb.group({
-      OID: [0],
-      LockID: [0],
-      ExtScreenID: [''],
-      EncounterOID: [0],
-      PatientOID: [0],
-      StartDate: ['', [Validators.required, this.customValidators.dateSyntaxValidator()]],
-      StartTime: ['', [this.customValidators.validateTime()]],
-      EndDate: [
-        '',
-        [
-          this.customValidators.dateSyntaxValidator(),
-          this.customValidators.notBeforeOtherDateValidator('StartDate', 'Start Date'),
-        ],
-      ],
-      EndTime: ['', [this.customValidators.validateTime()]],
-      ElapsedTime: [{ value: '0:00', disabled: true }],
-      AttendingPhysician: [this.emptyDictEntry],
-      AdmittingPhysician: [this.emptyDictEntry],
-      Disposition: [this.emptyDictEntry],
-      Location: [this.emptyDictEntry],
-      Room: ['', [this.customValidators.noInvalidCacheCharacters()]],
-      PrincipalPayer: [{ value: this.emptyDictEntry, disabled: true }],
-      SecondaryPayer: [{ value: this.emptyDictEntry, disabled: true }],
-      Complaint: ['', [this.customValidators.noInvalidCacheCharacters()]],
-      DischargeDiagnosis: this.fb.array([]),
-      Procedures: this.fb.array([]),
-    });
+    return this.fb.group(
+      {
+        OID: [0],
+        LockID: [0],
+        ExtScreenID: [''],
+        EncounterOID: [0],
+        PatientOID: [0],
+        StartDate: ['', [Validators.required, this.customValidators.dateSyntaxValidator()]],
+        StartTime: ['', [this.customValidators.validateTime()]],
+        EndDate: ['', [this.customValidators.dateSyntaxValidator()]],
+        EndTime: ['', [this.customValidators.validateTime()]],
+        ElapsedTime: [{ value: '0:00', disabled: true }],
+        AttendingPhysician: [this.emptyDictEntry],
+        AdmittingPhysician: [this.emptyDictEntry],
+        Disposition: [this.emptyDictEntry],
+        Location: [this.emptyDictEntry],
+        Room: ['', [this.customValidators.noInvalidCacheCharacters()]],
+        PrincipalPayer: [{ value: this.emptyDictEntry, disabled: true }],
+        SecondaryPayer: [{ value: this.emptyDictEntry, disabled: true }],
+        Complaint: ['', [this.customValidators.noInvalidCacheCharacters()]],
+        DischargeDiagnosis: this.fb.array([]),
+        Procedures: this.fb.array([]),
+      },
+      { validators: this.endDateTimeNotBeforeStartValidator() }
+    );
   }
 
   protected getTabReferences(): { ByField; ByTab? } {
     return GetObservationTabReference();
   }
 
-  /** Notified by child General tab when a date/time value changes - recompute elapsed time */
+  /** Form group validator: End date/time must not precede start date/time. */
+  private endDateTimeNotBeforeStartValidator() {
+    return (group: FormGroup): { [key: string]: boolean } | null => {
+      const startDate = group.get('StartDate')?.value;
+      const startTime = group.get('StartTime')?.value;
+      const endDate = group.get('EndDate')?.value;
+      const endTime = group.get('EndTime')?.value;
+
+      // Skip validation if any required field is missing or if end date is not provided
+      if (!startDate || !endDate) {
+        return null;
+      }
+
+      // Parse dates - default Start Time to 00:00, End Time to 23:59
+      const start = moment(`${startDate} ${startTime || '00:00'}`, ['MM/DD/YYYY h:mm A', 'MM/DD/YYYY HH:mm']);
+      const end = moment(`${endDate} ${endTime || '23:59'}`, ['MM/DD/YYYY h:mm A', 'MM/DD/YYYY HH:mm']);
+
+      if (!start.isValid() || !end.isValid()) {
+        return null;
+      }
+
+      // End date/time must not be before start date/time
+      if (end.isBefore(start)) {
+        return { endBeforeStart: true };
+      }
+
+      return null;
+    };
+  }
+
+  /** Notified by child General tab when a date/time value changes - recompute elapsed time and re-validate */
   public onDateTimeChanged(): void {
     this.elapsedTick.update((v) => v + 1);
+    // Re-validate the form to check date/time cross-validation
+    this.theForm?.updateValueAndValidity({ emitEvent: false });
   }
 
   /** Load observation from the database */
@@ -327,12 +365,7 @@ export class ObservationComponent
   protected onAssignedField(fromStorage?: boolean): void {
     this.theForm.patchValue(this.theData);
 
-    this.setInquiryMode(
-      this.theData,
-      this.moduleFunction?.IDView,
-      this.moduleFunction?.IDEdit,
-      this.theForm
-    );
+    this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
 
     // Principal/Secondary payer are always read-only (prefilled from encounter context)
     this.theForm.get('PrincipalPayer')?.disable();
@@ -389,11 +422,15 @@ export class ObservationComponent
     this.updateModelFromForm();
     this.theForm.markAllAsTouched();
 
-    // Check if START TIME is missing and prompt user
+    // Check if START TIME or END TIME is missing and prompt user
     const startTime = this.theForm.get('StartTime')?.value;
-    if (!startTime || startTime.trim() === '') {
+    const endTime = this.theForm.get('EndTime')?.value;
+    const startTimeMissing = !startTime || startTime.trim() === '';
+    const endTimeMissing = !endTime || endTime.trim() === '';
+
+    if (startTimeMissing || endTimeMissing) {
       this.isSaving = false;
-      this.showStartTimeMissingModal(saveAndClose);
+      this.showTimeMissingModal(saveAndClose, startTimeMissing, endTimeMissing);
       return;
     }
 
@@ -415,6 +452,11 @@ export class ObservationComponent
       }
       this.saveData();
     } else {
+      // Check for form group-level validation errors (e.g., endBeforeStart)
+      if (this.theForm.errors?.endBeforeStart) {
+        // Explicitly add GeneralTab to invalid tabs for group-level errors
+        this.invalidTabAndFields.set('GeneralTab', new Set(['EndDate']));
+      }
       this.processInvalidSave(ObservationTabs);
       this.documentGenerateSelected = null;
       this.isSaving = false;
@@ -422,40 +464,38 @@ export class ObservationComponent
   }
 
   private saveData() {
-    this.subSink.sink = this.observationService
-      .setObservation(this.theData, this.extScreenData)
-      .subscribe(
-        (response) => {
-          this.isSaving = false;
-          if (response !== -1) {
-            if (response > 0) {
-              this.theData.OID = response;
-            }
-            this.afterSuccessfulSave(true, !this.saveAndCloseStatus);
-            this.AccessLogSaved = true;
-            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-            this.theForm?.markAsPristine();
-            this.child?.theForm?.markAsPristine();
-            // Generate document button click execution block
-            if (this.documentGenerateSelected !== null) {
-              if (this.documentGenerateSelected === 'singleDocument') {
-                this.headerComponent?.generateDocumentsComponent?.loadSingleDocument();
-              } else if (this.documentGenerateSelected === 'groupDocument') {
-                this.headerComponent?.generateDocumentsComponent?.loadGroupDocument();
-              }
-              this.documentGenerateSelected = null;
-              return;
-            }
-            this.toastService.successToast();
-          } else {
-            this.toastService.ErrorToast();
+    this.subSink.sink = this.observationService.setObservation(this.theData, this.extScreenData).subscribe(
+      (response) => {
+        this.isSaving = false;
+        if (response !== -1) {
+          if (response > 0) {
+            this.theData.OID = response;
           }
-        },
-        (err) => {
-          this.isSaving = false;
-          this.handleError(err, 'Unable to save the form');
+          this.afterSuccessfulSave(true, !this.saveAndCloseStatus);
+          this.AccessLogSaved = true;
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          this.theForm?.markAsPristine();
+          this.child?.theForm?.markAsPristine();
+          // Generate document button click execution block
+          if (this.documentGenerateSelected !== null) {
+            if (this.documentGenerateSelected === 'singleDocument') {
+              this.headerComponent?.generateDocumentsComponent?.loadSingleDocument();
+            } else if (this.documentGenerateSelected === 'groupDocument') {
+              this.headerComponent?.generateDocumentsComponent?.loadGroupDocument();
+            }
+            this.documentGenerateSelected = null;
+            return;
+          }
+          this.toastService.successToast();
+        } else {
+          this.toastService.ErrorToast();
         }
-      );
+      },
+      (err) => {
+        this.isSaving = false;
+        this.handleError(err, 'Unable to save the form');
+      }
+    );
   }
 
   /** Clean up empty multi-select arrays before save (strip display-only fields) */
@@ -616,12 +656,21 @@ export class ObservationComponent
     this.helpService.loadHelpDocument('Encounter_Encounter');
   }
 
-  /** Shows modal when START TIME is missing, asking user to confirm save. */
-  private showStartTimeMissingModal(saveAndClose: boolean): void {
+  /** Shows modal when START TIME, END TIME, or both are missing, asking user to confirm save. */
+  private showTimeMissingModal(saveAndClose: boolean, startTimeMissing: boolean, endTimeMissing: boolean): void {
+    let message = '';
+    if (startTimeMissing && endTimeMissing) {
+      message = 'Start time and End time are missing. Would you like to save as entered?';
+    } else if (startTimeMissing) {
+      message = 'Start time is missing. Would you like to save as entered?';
+    } else if (endTimeMissing) {
+      message = 'End time is missing. Would you like to save as entered?';
+    }
+
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
         title: '',
-        message: 'Start Time is missing. Would you like to save as entered?',
+        message,
         icon: MessageIcon.warning,
         responseButtons: [
           { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
@@ -651,6 +700,11 @@ export class ObservationComponent
           }
           this.saveData();
         } else {
+          // Check for form group-level validation errors (e.g., endBeforeStart)
+          if (this.theForm.errors?.endBeforeStart) {
+            // Explicitly add GeneralTab to invalid tabs for group-level errors
+            this.invalidTabAndFields.set('GeneralTab', new Set(['EndDate']));
+          }
           this.processInvalidSave(ObservationTabs);
           this.documentGenerateSelected = null;
           this.isSaving = false;
