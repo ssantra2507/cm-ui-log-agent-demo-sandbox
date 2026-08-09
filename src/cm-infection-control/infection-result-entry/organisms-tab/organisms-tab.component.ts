@@ -86,7 +86,7 @@ export class OrganismsTabComponent {
   /** Table config for the Susceptibilities grid (detail, per selected organism) */
   readonly susceptibilityTableData: Array<customTable> = [
     {
-      tableHeader: { headerName: 'Lab Antimicrobial', headerCssClass: 'typeWidth' },
+      tableHeader: { headerName: 'Lab antimicrobial', headerCssClass: 'typeWidth' },
       formControl: 'LabAntimicrobial',
     },
     {

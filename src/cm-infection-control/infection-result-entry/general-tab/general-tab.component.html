@@ -18,10 +18,10 @@
   </div>
 
   <div class="microbiology-section">
-    <div class="microbiology-section-title">Specimen Collection</div>
+    <div class="microbiology-section-title">Specimen collection</div>
     <div class="row">
       <div class="col-md-3 form-icon-wrapper">
-        <label class="pb-1 pt-0">Culture Source</label>
+        <label class="pb-1 pt-0">Culture source</label>
         <cm-dictionary
           formControlName="CultureSource"
           [dictionary]="DICT_CULTURE_SOURCE"
@@ -29,14 +29,14 @@
         </cm-dictionary>
       </div>
       <div class="col-md-3 form-icon-wrapper">
-        <label class="pb-1 pt-0">Culture Site</label>
+        <label class="pb-1 pt-0">Culture site</label>
         <cm-text
           formControlName="CultureSite"
           [readonly]="isInquiry() || isInterfaced()">
         </cm-text>
       </div>
       <div class="col-md-3 form-icon-wrapper">
-        <label class="pb-1 pt-0">Collection Location</label>
+        <label class="pb-1 pt-0">Collection location</label>
         <cm-dictionary
           formControlName="CollectLocation"
           [dictionary]="DICT_COLLECTION_LOCATION"
@@ -54,10 +54,10 @@
   </div>
 
   <div class="microbiology-section">
-    <div class="microbiology-section-title">Specimen Timing</div>
+    <div class="microbiology-section-title">Specimen timing</div>
     <div class="row">
       <div class="col-md-3 form-icon-wrapper">
-        <label class="pb-1 pt-0">Collection Date</label>
+        <label class="pb-1 pt-0">Collection date</label>
         <cm-date
           formControlName="CollectDate"
           [readonly]="isInquiry() || isInterfaced()"
@@ -65,7 +65,7 @@
           [cmclass]="hasError(theForm().get('CollectDate')) ? 'form-icon-field-invalid' : 'form-icon-field'">
         </cm-date>
         @if (hasError(theForm().get('CollectDate'))) {
-          <span class="text-invalid mb-2">{{ validationError(theForm().get('CollectDate'), 'Collection Date') }}</span>
+          <span class="text-invalid mb-2">{{ validationError(theForm().get('CollectDate'), 'Collection date') }}</span>
         }
       </div>
       <div class="col-md-3 form-icon-wrapper">
@@ -77,11 +77,11 @@
           [cmclass]="hasError(theForm().get('CollectTime')) ? 'form-icon-field-invalid' : 'form-icon-field'">
         </cm-time>
         @if (hasError(theForm().get('CollectTime'))) {
-          <span class="text-invalid mb-2">{{ validationError(theForm().get('CollectTime'), 'Collection Time') }}</span>
+          <span class="text-invalid mb-2">{{ validationError(theForm().get('CollectTime'), 'Collection time') }}</span>
         }
       </div>
       <div class="col-md-3 form-icon-wrapper">
-        <label class="pb-1 pt-0">Received Date</label>
+        <label class="pb-1 pt-0">Received date</label>
         <cm-date
           formControlName="ReceivedDate"
           [readonly]="isInquiry() || isInterfaced()"
@@ -89,7 +89,7 @@
           [cmclass]="hasError(theForm().get('ReceivedDate')) ? 'form-icon-field-invalid' : 'form-icon-field'">
         </cm-date>
         @if (hasError(theForm().get('ReceivedDate'))) {
-          <span class="text-invalid mb-2">{{ validationError(theForm().get('ReceivedDate'), 'Received Date') }}</span>
+          <span class="text-invalid mb-2">{{ validationError(theForm().get('ReceivedDate'), 'Received date') }}</span>
         }
       </div>
       <div class="col-md-3 form-icon-wrapper">
@@ -101,17 +101,17 @@
           [cmclass]="hasError(theForm().get('ReceivedTime')) ? 'form-icon-field-invalid' : 'form-icon-field'">
         </cm-time>
         @if (hasError(theForm().get('ReceivedTime'))) {
-          <span class="text-invalid mb-2">{{ validationError(theForm().get('ReceivedTime'), 'Received Time') }}</span>
+          <span class="text-invalid mb-2">{{ validationError(theForm().get('ReceivedTime'), 'Received time') }}</span>
         }
       </div>
     </div>
   </div>
 
   <div class="microbiology-section">
-    <div class="microbiology-section-title">Order Details</div>
+    <div class="microbiology-section-title">Order details</div>
     <div class="row">
       <div class="col-md-4 form-icon-wrapper">
-        <label class="pb-1 pt-0">Ordering Provider</label>
+        <label class="pb-1 pt-0">Ordering provider</label>
         <cm-dictionary
           formControlName="OrderingProvider"
           [dictionary]="DICT_PROVIDER"
@@ -119,7 +119,7 @@
         </cm-dictionary>
       </div>
       <div class="col-md-4 form-icon-wrapper">
-        <label class="pb-1 pt-0">Diagnostic Test</label>
+        <label class="pb-1 pt-0">Diagnostic test</label>
         <cm-dictionary
           formControlName="DiagnosticTest"
           [dictionary]="DICT_DIAGNOSTIC_TEST"
@@ -127,7 +127,7 @@
         </cm-dictionary>
       </div>
       <div class="col-md-4 form-icon-wrapper">
-        <label class="pb-1 pt-0">Order Number</label>
+        <label class="pb-1 pt-0">Order number</label>
         <cm-text
           formControlName="OrderNumber"
           [readonly]="isInquiry() || isInterfaced()">
@@ -137,10 +137,10 @@
   </div>
 
   <div class="microbiology-section">
-    <div class="microbiology-section-title">Result Status &amp; Review</div>
+    <div class="microbiology-section-title">Result status &amp; review</div>
     <div class="row">
       <div class="col-md-3 form-icon-wrapper">
-        <label class="pb-1 pt-0">Results Status</label>
+        <label class="pb-1 pt-0">Results status</label>
         <cm-text
           formControlName="ResultStatus"
           [readonly]="isInquiry()">
@@ -154,22 +154,22 @@
           [cmclass]="hasError(theForm().get('StatusTime')) ? 'form-icon-field-invalid' : 'form-icon-field'">
         </cm-time>
         @if (hasError(theForm().get('StatusTime'))) {
-          <span class="text-invalid mb-2">{{ validationError(theForm().get('StatusTime'), 'Status Time') }}</span>
+          <span class="text-invalid mb-2">{{ validationError(theForm().get('StatusTime'), 'Status time') }}</span>
         }
       </div>
       <div class="col-md-3 form-icon-wrapper">
-        <label class="pb-1 pt-0">Status Date</label>
+        <label class="pb-1 pt-0">Status date</label>
         <cm-date
           formControlName="StatusDate"
           [readonly]="isInquiry()"
           [cmclass]="hasError(theForm().get('StatusDate')) ? 'form-icon-field-invalid' : 'form-icon-field'">
         </cm-date>
         @if (hasError(theForm().get('StatusDate'))) {
-          <span class="text-invalid mb-2">{{ validationError(theForm().get('StatusDate'), 'Status Date') }}</span>
+          <span class="text-invalid mb-2">{{ validationError(theForm().get('StatusDate'), 'Status date') }}</span>
         }
       </div>
       <div class="col-md-3 form-icon-wrapper">
-        <label class="pb-1 pt-0">Result Review Status</label>
+        <label class="pb-1 pt-0">Result review status</label>
         <cm-dictionary
           formControlName="ResultReviewStatus"
           [dictionary]="DICT_REVIEW_STATUS"

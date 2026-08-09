@@ -418,8 +418,8 @@ export class InfectionResultEntryComponent
       FunctionCode: this.functionCode,
       PatientOID: Number(this.route.snapshot.paramMap.get('PatientOID')),
       EncounterOID: Number(this.route.snapshot.paramMap.get('EncounterOID')),
-      Caption: 'Microbiology Results',
-      ColumnHeaders: ['Collect Date/Time', 'Test', 'Culture Source', 'Organism', 'Status', 'Last Update', 'Review Status'],
+      Caption: 'Microbiology results',
+      ColumnHeaders: ['Collect date/time', 'Test', 'Culture source', 'Organism', 'Status', 'Last update', 'Review status'],
       Episodes: this.resultsList().map((r) => ({
         OID: r.OID,
         Fields: [

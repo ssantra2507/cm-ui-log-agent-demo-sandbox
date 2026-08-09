@@ -1,6 +1,6 @@
 <div class="selection-grid-container">
   <div class="grid-header d-flex justify-content-between align-items-center mb-3">
-    <h6 class="mb-0">Microbiology Results - {{ results()?.length || 0 }}</h6>
+    <h6 class="mb-0">Microbiology results - {{ results()?.length || 0 }}</h6>
     <div class="d-flex gap-2">
       <sympl-secondary-button
         text="Select"
@@ -33,13 +33,13 @@
     styleClass="p-datatable-sm p-datatable-striped">
     <ng-template pTemplate="header">
       <tr>
-        <th pSortableColumn="CollectDate">Collect Date/Time <p-sortIcon field="CollectDate"></p-sortIcon></th>
+        <th pSortableColumn="CollectDate">Collect date/time <p-sortIcon field="CollectDate"></p-sortIcon></th>
         <th pSortableColumn="DiagnosticTest.Name">Test <p-sortIcon field="DiagnosticTest.Name"></p-sortIcon></th>
-        <th>Culture Source</th>
+        <th>Culture source</th>
         <th>Organism</th>
         <th>Status</th>
-        <th pSortableColumn="LastUpdateDate">Last Update <p-sortIcon field="LastUpdateDate"></p-sortIcon></th>
-        <th>Review Status</th>
+        <th pSortableColumn="LastUpdateDate">Last update <p-sortIcon field="LastUpdateDate"></p-sortIcon></th>
+        <th>Review status</th>
         <th>Flag</th>
       </tr>
     </ng-template>
