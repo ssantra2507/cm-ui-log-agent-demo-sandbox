@@ -871,6 +871,33 @@ describe('ScheduledReportsSidebarComponent', () => {
       expect(emitted.recipientList.length).toBe(1);
       expect(emitted.recipientList[0]).toEqual(jasmine.objectContaining({ Recipient: jasmine.objectContaining({ OID: 42, Name: 'Alice' }), MailAlert: true }));
     });
+
+    it('should use MailAlert from schedReportGet result when not present in allReports recipientList', () => {
+      // allReports has no recipientList entry — MailAlert comes from schedReportGet result
+      const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [{ Recipient: { OID: 42, Name: 'Alice' }, MailAlert: true }] };
+      mockScheduledReportWrapperService.initiateEditFlow.and.returnValue(of(fakeResult));
+      spyOn(component.editReportClicked, 'emit');
+      component.allReports = [
+        { ...mockReports[0], oid: '1001', recipientOID: '42', recipientName: 'Alice', recipientList: [] },
+      ];
+      const report = makeDetail({ oid: '1001', items: [{ oid: '1001', recipientName: 'Alice' }] });
+      component.editReport(report);
+      const emitted = (component.editReportClicked.emit as jasmine.Spy).calls.mostRecent().args[0];
+      expect(emitted.recipientList[0].MailAlert).toBeTrue();
+    });
+
+    it('should default MailAlert to false when absent from both allReports and schedReportGet result', () => {
+      const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [] };
+      mockScheduledReportWrapperService.initiateEditFlow.and.returnValue(of(fakeResult));
+      spyOn(component.editReportClicked, 'emit');
+      component.allReports = [
+        { ...mockReports[0], oid: '1001', recipientOID: '42', recipientName: 'Alice', recipientList: [] },
+      ];
+      const report = makeDetail({ oid: '1001', items: [{ oid: '1001', recipientName: 'Alice' }] });
+      component.editReport(report);
+      const emitted = (component.editReportClicked.emit as jasmine.Spy).calls.mostRecent().args[0];
+      expect(emitted.recipientList[0].MailAlert).toBeFalse();
+    });
   });
 
   // ── confirmDelete ────────────────────────────────────────────────────────

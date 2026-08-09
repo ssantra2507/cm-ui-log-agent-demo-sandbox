@@ -535,8 +535,8 @@ describe('ScheduledReportService', () => {
       expect(mockModalService.show).toHaveBeenCalled();
     });
 
-    it('should build recipientList from report.Recipient', () => {
-      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport()) as any);
+    it('should build recipientList from report.Recipient with MailAlert true', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport({ MailAlert: true })) as any);
       mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 1 })) as any);
 
       let result: any;
@@ -545,6 +545,27 @@ describe('ScheduledReportService', () => {
       expect(result?.recipientList.length).toBe(1);
       expect(result?.recipientList[0].Recipient?.OID).toBe(1603);
       expect(result?.recipientList[0].Recipient?.Name).toBe('Dinesh,V');
+      expect(result?.recipientList[0].MailAlert).toBeTrue();
+    });
+
+    it('should set MailAlert false when report.MailAlert is false', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport({ MailAlert: false })) as any);
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 1 })) as any);
+
+      let result: any;
+      service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
+
+      expect(result?.recipientList[0].MailAlert).toBeFalse();
+    });
+
+    it('should default MailAlert to false when not present on report', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport()) as any);
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 1 })) as any);
+
+      let result: any;
+      service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
+
+      expect(result?.recipientList[0].MailAlert).toBeFalse();
     });
 
     it('should build empty recipientList when report.Recipient is null', () => {
