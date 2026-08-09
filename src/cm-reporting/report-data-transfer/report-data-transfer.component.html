@@ -36,7 +36,11 @@
           formControlName="startMonth"
           [dpConfig]="monthYearConfig"
           [cmclass]="
-            reportForm.get('startMonth')?.invalid && submittedForm() ? 'form-icon-field-invalid' : 'form-icon-field'
+            (reportForm.get('startMonth')?.hasError('required') && submittedForm()) ||
+            reportForm.get('startMonth')?.hasError('invalidDate') ||
+            reportForm.get('startMonth')?.hasError('yearTooHigh')
+              ? 'form-icon-field-invalid'
+              : 'form-icon-field'
           "
         ></cm-date>
         <div>
@@ -58,10 +62,12 @@
           formControlName="endMonth"
           [dpConfig]="monthYearConfig"
           [cmclass]="
-            (reportForm.get('endMonth')?.invalid && submittedForm()) ||
+            (reportForm.get('endMonth')?.hasError('required') && submittedForm()) ||
+            reportForm.get('endMonth')?.hasError('invalidDate') ||
+            reportForm.get('endMonth')?.hasError('yearTooHigh') ||
             (reportForm?.hasError('invalidMonthRange') &&
-              reportForm.get('startMonth')?.value &&
-              reportForm.get('endMonth')?.value)
+              !reportForm.get('startMonth')?.hasError('invalidDate') &&
+              (submittedForm() || (reportForm.get('startMonth')?.value && reportForm.get('endMonth')?.value)))
               ? 'form-icon-field-invalid'
               : 'form-icon-field'
           "
@@ -73,7 +79,9 @@
             <span class="text-invalid"> Invalid date </span>
           } @else if (reportForm.get('endMonth')?.hasError('yearTooHigh')) {
             <span class="text-invalid">Must be before 2700</span>
-          } @else if (reportForm?.hasError('invalidMonthRange') && reportForm.get('startMonth')?.value && reportForm.get('endMonth')?.value) {
+          } @else if (reportForm?.hasError('invalidMonthRange') &&
+            !reportForm.get('startMonth')?.hasError('invalidDate') &&
+            reportForm.get('startMonth')?.value && reportForm.get('endMonth')?.value) {
             <div class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">
               End month cannot be earlier than Start month.
             </div>
