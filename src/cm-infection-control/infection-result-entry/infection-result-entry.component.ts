@@ -940,6 +940,11 @@ export class InfectionResultEntryComponent
     this.saveResult();
   }
 
+  /** Opens the same Online Help page as the Help icon in the application header */
+  loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('');
+  }
+
   selectedTabWithInfo(event: any): void {
     this.activeTabName = event?.detail?.name;
     if (this.activeTabName === 'Organisms / Antibiotics') {

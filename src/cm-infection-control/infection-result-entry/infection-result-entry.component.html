@@ -180,37 +180,43 @@
 <!-- bottom bar (save) -->
 @if (showDetailView()) {
   <div class="container-fluid bottom-buttons lower-button-bar global-actions">
-    <div class="col-md-12 lower-btn-row row form-lower-button-row">
-      <div class="button-section float-end lower-btn-section padding-right">
-        <sympl-primary-button
-          type="button"
-          text="Save & close"
-          class="text-nowrap button-pad float-end"
-          (click)="saveAndClose()"
-          [hidden]="isInquiryMode">
-        </sympl-primary-button>
-        <sympl-secondary-button
-          type="button"
-          text="Save"
-          class="text-nowrap button-pad float-end"
-          (click)="saveResult()"
-          [hidden]="isInquiryMode">
-        </sympl-secondary-button>
-        <sympl-tertiary-button
-          type="button"
-          text="Cancel"
-          (click)="cancelResult()"
-          class="text-nowrap button-pad float-end"
-          [hidden]="isInquiryMode">
-        </sympl-tertiary-button>
-        <sympl-secondary-button
-          type="button"
-          text="Close"
-          (click)="cancelResult()"
-          class="text-nowrap button-pad float-end"
-          [hidden]="!isInquiryMode">
-        </sympl-secondary-button>
+    <div class="row">
+      <div class="col d-sm-none d-xs-none d-md-flex"></div>
+      <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12">
+        <div class="lower-btn-row row form-lower-button-row">
+          <div class="button-section float-end lower-btn-section">
+            <sympl-primary-button
+              type="button"
+              text="Save & close"
+              class="text-nowrap button-pad float-end"
+              (click)="saveAndClose()"
+              [hidden]="isInquiryMode">
+            </sympl-primary-button>
+            <sympl-secondary-button
+              type="button"
+              text="Save"
+              class="text-nowrap button-pad float-end"
+              (click)="saveResult()"
+              [hidden]="isInquiryMode">
+            </sympl-secondary-button>
+            <sympl-tertiary-button
+              type="button"
+              text="Cancel"
+              (click)="cancelResult()"
+              class="text-nowrap button-pad float-end"
+              [hidden]="isInquiryMode">
+            </sympl-tertiary-button>
+            <sympl-secondary-button
+              type="button"
+              text="Close"
+              (click)="cancelResult()"
+              class="text-nowrap button-pad float-end"
+              [hidden]="!isInquiryMode">
+            </sympl-secondary-button>
+          </div>
+        </div>
       </div>
+      <div class="col d-sm-none d-xs-none d-md-flex"></div>
     </div>
   </div>
 }
