@@ -1,0 +1,154 @@
+import { UntypedFormBuilder } from '@angular/forms';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import {
+  BloodBankComponents,
+  BloodBankComponentsReactions,
+  BloodBankComponentsReviews,
+  BloodBankComponentsTests,
+} from 'projects/cm-midas-api';
+
+import { buildComponentRow, buildReactionRow, buildReviewRow, buildTestRow } from './blood-bank-row-builders';
+
+describe('blood-bank-row-builders', () => {
+  let fb: UntypedFormBuilder;
+  let cv: CMValidators;
+
+  beforeEach(() => {
+    fb = new UntypedFormBuilder();
+    cv = new CMValidators();
+  });
+
+  const emptyDict = { OID: 0, Code: '', Name: '' };
+
+  // === buildComponentRow ===
+  describe('buildComponentRow', () => {
+    it('should build an empty new row with isNew true and every child array present', () => {
+      const row = buildComponentRow(fb, cv);
+      expect(row.get('isNew').value).toBeTrue();
+      expect(row.get('FieldID').value).toBe(0);
+      expect(row.get('Component').value).toEqual(emptyDict);
+      expect(row.get('Justified').value).toBe('');
+      expect(row.get('Autologous').value).toBeFalse();
+      expect(row.get('Reactions')).toBeTruthy();
+      expect(row.get('Reviews')).toBeTruthy();
+      expect(row.get('Tests')).toBeTruthy();
+    });
+
+    it('should be invalid when the mandatory Component is the empty-dictionary sentinel', () => {
+      const row = buildComponentRow(fb, cv);
+      expect(row.get('Component').valid).toBeFalse();
+    });
+
+    it('should become valid once a real Component is selected', () => {
+      const row = buildComponentRow(fb, cv);
+      row.get('Component').setValue({ OID: 32, Code: 'RBC', Name: 'Red Blood Cells' });
+      expect(row.get('Component').valid).toBeTrue();
+    });
+
+    it('should hydrate from an existing row with isNew false', () => {
+      const existing = {
+        Component: { OID: 32, Code: 'RBC', Name: 'Red Blood Cells' },
+        UnitsTransfused: '2',
+        Justified: 'Y',
+        Autologous: true,
+        ComponentComments: 'note',
+      } as BloodBankComponents;
+      const row = buildComponentRow(fb, cv, existing, 5);
+      expect(row.get('isNew').value).toBeFalse();
+      expect(row.get('FieldID').value).toBe(5);
+      expect(row.get('UnitsTransfused').value).toBe('2');
+      expect(row.get('Justified').value).toBe('Y');
+      expect(row.get('Autologous').value).toBeTrue();
+      expect(row.get('ComponentComments').value).toBe('note');
+    });
+
+    it('should flag UnitsTransfused over the 6-char max length', () => {
+      const row = buildComponentRow(fb, cv);
+      row.get('UnitsTransfused').setValue('1234567');
+      expect(row.get('UnitsTransfused').valid).toBeFalse();
+    });
+  });
+
+  // === buildReactionRow ===
+  describe('buildReactionRow', () => {
+    it('should build an empty new row with a mandatory Reaction', () => {
+      const row = buildReactionRow(fb, cv);
+      expect(row.get('isNew').value).toBeTrue();
+      expect(row.get('Reaction').valid).toBeFalse();
+      expect(row.get('Confirmed').value).toBeFalse();
+    });
+
+    it('should hydrate from an existing reaction with isNew false', () => {
+      const existing = {
+        Reaction: { OID: 3, Code: 'F', Name: 'Fever' },
+        Confirmed: true,
+        IDNumber: 'U1',
+      } as BloodBankComponentsReactions;
+      const row = buildReactionRow(fb, cv, existing, 2);
+      expect(row.get('isNew').value).toBeFalse();
+      expect(row.get('FieldID').value).toBe(2);
+      expect(row.get('Confirmed').value).toBeTrue();
+      expect(row.get('IDNumber').value).toBe('U1');
+    });
+
+    it('should flag IDNumber over the 34-char max length', () => {
+      const row = buildReactionRow(fb, cv);
+      row.get('IDNumber').setValue('x'.repeat(35));
+      expect(row.get('IDNumber').valid).toBeFalse();
+    });
+  });
+
+  // === buildReviewRow ===
+  describe('buildReviewRow', () => {
+    it('should require the Review Date on a new row', () => {
+      const row = buildReviewRow(fb, cv);
+      expect(row.get('isNew').value).toBeTrue();
+      expect(row.get('DateOfReview').hasError('required')).toBeTrue();
+    });
+
+    it('should NOT make ReviewComments mandatory (BloodMore.vb:697)', () => {
+      const row = buildReviewRow(fb, cv);
+      expect(row.get('ReviewComments').valid).toBeTrue();
+    });
+
+    it('should hydrate from an existing review with isNew false', () => {
+      const existing = {
+        DateOfReview: '01/03/2026',
+        ReviewComments: 'review comment',
+      } as BloodBankComponentsReviews;
+      const row = buildReviewRow(fb, cv, existing, 4);
+      expect(row.get('isNew').value).toBeFalse();
+      expect(row.get('FieldID').value).toBe(4);
+      expect(row.get('DateOfReview').value).toBe('01/03/2026');
+      expect(row.get('DateOfReview').valid).toBeTrue();
+    });
+  });
+
+  // === buildTestRow ===
+  describe('buildTestRow', () => {
+    it('should build an empty new row with a mandatory Test', () => {
+      const row = buildTestRow(fb, cv);
+      expect(row.get('isNew').value).toBeTrue();
+      expect(row.get('Test').valid).toBeFalse();
+    });
+
+    it('should hydrate from an existing test with isNew false', () => {
+      const existing = {
+        DateOfTest: '01/04/2026',
+        Test: { OID: 7, Code: 'CBC', Name: 'CBC' },
+        Result: 'Normal',
+      } as BloodBankComponentsTests;
+      const row = buildTestRow(fb, cv, existing, 1);
+      expect(row.get('isNew').value).toBeFalse();
+      expect(row.get('FieldID').value).toBe(1);
+      expect(row.get('Result').value).toBe('Normal');
+      expect(row.get('Test').valid).toBeTrue();
+    });
+
+    it('should flag Result over the 30-char max length', () => {
+      const row = buildTestRow(fb, cv);
+      row.get('Result').setValue('x'.repeat(31));
+      expect(row.get('Result').valid).toBeFalse();
+    });
+  });
+});
