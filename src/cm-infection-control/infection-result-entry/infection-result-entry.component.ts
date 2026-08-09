@@ -5,8 +5,8 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   OnDestroy,
   OnInit,
-  ViewChild,
   signal,
+  viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
@@ -106,7 +106,7 @@ export class InfectionResultEntryComponent
   /** Entry function code (MICE) even in Inquiry mode — documents are registered under MICE, not MICI */
   functionCodeDocumentList: MidasFunctions;
 
-  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+  generateDocumentsComponent = viewChild(GenerateDocumentsComponent);
 
   constructor(
     protected authenticationService: AuthenticationService,
@@ -735,9 +735,9 @@ export class InfectionResultEntryComponent
 
             // Trigger the appropriate document generation
             if (this.documentGenerateSelected === 'singleDocument') {
-              this.generateDocumentsComponent.loadSingleDocument();
+              this.generateDocumentsComponent()?.loadSingleDocument();
             } else if (this.documentGenerateSelected === 'groupDocument') {
-              this.generateDocumentsComponent.loadGroupDocument();
+              this.generateDocumentsComponent()?.loadGroupDocument();
             }
 
             this.documentGenerateSelected = null; // Reset after triggering

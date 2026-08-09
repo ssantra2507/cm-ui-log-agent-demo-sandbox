@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { TableModule } from 'primeng/table';
@@ -33,7 +33,7 @@ export class InfectionAttachedDialogComponent implements OnInit {
   selectedRow = signal<AttachedEpisodeRow | null>(null);
   selectedEpisodeOID = 0;
 
-  constructor(private bsModalRef: BsModalRef) {}
+  private readonly bsModalRef = inject(BsModalRef);
 
   ngOnInit(): void {
     const importedOIDs = new Set(this.importedEpisodes?.map(e => e.OID) ?? []);
