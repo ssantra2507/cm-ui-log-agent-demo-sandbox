@@ -16,8 +16,10 @@ import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { NeonatalComponent } from './neonatal.component';
 import { NeonatalTabs } from 'src/cm-model/quality-management';
+import { CMFunctionsTree, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
 import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
 import {
   AccessLogService,
@@ -127,8 +129,15 @@ describe('NeonatalComponent', () => {
   beforeEach(async () => {
     mockAuthService = jasmine.createSpyObj('AuthenticationService', [
       'hasFunctionOrWorklistFunctionSecurity',
+      // ModuleComponent.ngOnDestroy / canDeactivate call this on every teardown.
+      'isUserLoggedIn',
+      // Navigation.routeToPage gates the traverse on this.
+      'isFunctionSupported',
     ]);
     mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+    mockAuthService.isUserLoggedIn.and.returnValue(true);
+    mockAuthService.isFunctionSupported.and.returnValue(true);
+    (mockAuthService as any).loggedIn = true;
     (mockAuthService as any).cmFunctions = {
       getEditFromView: jasmine.createSpy('getEditFromView').and.returnValue('NNE'),
     };
@@ -147,12 +156,38 @@ describe('NeonatalComponent', () => {
       'getItemList',
       'setItemIsDirty',
       'markTraversal',
+      // Pill-lifecycle surface OpenComponent / Navigation reach for.
+      'getItemByProp',
+      'getItemIndexByProp',
+      'getItemProp',
+      'getTraversalIndex',
+      'registerItem',
+      'selectItem',
+      'removeItem',
+      'setItemRoute',
+      'setItemName',
+      'setItemDescription',
+      'cameFromWorklist',
     ]);
+    mockOpenItemsService.cameFromWorklist.and.returnValue(false);
     mockOpenItemsService.getItemList.and.returnValue([]);
+    mockOpenItemsService.getItemByProp.and.returnValue(null);
+    mockOpenItemsService.getItemIndexByProp.and.returnValue(-1);
+    mockOpenItemsService.getItemProp.and.returnValue('/home');
+    mockOpenItemsService.getTraversalIndex.and.returnValue(-1);
+    mockOpenItemsService.registerItem.and.returnValue(0);
+    (mockOpenItemsService as any).accessArray = [];
     (mockOpenItemsService as any).lockIdEvent = new Subject();
     (mockOpenItemsService as any).pillCloseEvent = new Subject();
 
-    mockLockingService = jasmine.createSpyObj('LockingService', ['lockCheck', 'removeLock']);
+    mockLockingService = jasmine.createSpyObj('LockingService', [
+      'lockCheck',
+      'removeLock',
+      // Navigation uses the OB-specific check when traversing to Obstetrics.
+      'obstetricsLockCheck',
+    ]);
+    mockLockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked', LockID: 1 } as any));
+    mockLockingService.obstetricsLockCheck.and.returnValue(of({ Result: 'Not Locked', LockID: 1 } as any));
 
     mockCoreService = jasmine.createSpyObj('CoreService', ['setCommonCodes', 'documentCMDocListSet']);
     mockCoreService.countOfDocument = signal(false);
@@ -164,8 +199,10 @@ describe('NeonatalComponent', () => {
 
     mockHelpService = jasmine.createSpyObj('HelpService', ['loadHelpDocument']);
 
-    mockFieldRulesService = jasmine.createSpyObj('FieldRulesService', ['getRules']);
+    mockFieldRulesService = jasmine.createSpyObj('FieldRulesService', ['getRules', 'setShowRules']);
     (mockFieldRulesService as any).userFieldLoaded$ = new BehaviorSubject(false);
+    // OpenComponent's constructor subscribes to showRules$ unconditionally when the service exists.
+    (mockFieldRulesService as any).showRules$ = new BehaviorSubject(false);
 
     mockLoaderService = jasmine.createSpyObj('LoaderService', ['setLoading']);
     (mockLoaderService as any).isLoading = new BehaviorSubject(false);
@@ -174,8 +211,11 @@ describe('NeonatalComponent', () => {
       'setValidationDisplayStatus',
       'setclikedsaveformStatus',
       'hasMandatoryField',
+      'getInterQualValue',
     ]);
     mockRulesService.hasMandatoryField.and.returnValue(false);
+    // ModuleComponent's constructor pipes this into appVarOnChange.
+    mockRulesService.getInterQualValue.and.returnValue(new BehaviorSubject<any>(null) as any);
 
     mockToastService = jasmine.createSpyObj('ToastNotificationService', ['successToast', 'ErrorToast', 'genericToast']);
 
@@ -186,6 +226,8 @@ describe('NeonatalComponent', () => {
       GenericUF: new BehaviorSubject(false),
       saveOrTabDeferGeneric: new BehaviorSubject(false),
       formPatchCompleted: signal(false),
+      // Called from ModuleComponent.ngOnDestroy.
+      clearUIControlList: jasmine.createSpy('clearUIControlList'),
     };
 
     mockDocumentService = {
@@ -333,8 +375,21 @@ describe('NeonatalComponent', () => {
       expect(component.feedingMethodOptions[0].key).toBe('Breast');
     });
 
-    it('should fix featureLevel', () => {
-      expect(component.featureLevel).toBeDefined();
+    it('should fix featureLevel to Encounter', () => {
+      expect(component.featureLevel).toBe(FeatureLevel.Encounter);
+    });
+
+    it('should default the User Fields / mandatory flags to false', () => {
+      expect(component.loadedUserFields).toBeFalse();
+      expect(component.renderedUF).toBeFalse();
+      expect(component.isInvalidUF).toBeFalse();
+      expect(component.hasMandatory).toBeFalse();
+      expect(component.hasMandatoryUserFields).toBeFalse();
+      expect(component.documentGenerateSelected).toBeNull();
+      expect(component.momLinked).toBeFalse();
+      expect(component.momEncounterOID).toBe(0);
+      expect(component.momPatientOID).toBe(0);
+      expect(component.babyGender).toBe('');
     });
   });
 
@@ -380,6 +435,14 @@ describe('NeonatalComponent', () => {
       expect(component.momObstetricsOID()).toBe(0);
     });
 
+    // Covers the `|| 0` fallback: the state key is truthy (so the guard passes) but not numeric,
+    // which Number() turns into NaN - the signal must not be poisoned with NaN.
+    it('should fall back to 0 when the router state OID is not numeric', async () => {
+      mockLocation.getState.and.returnValue({ navParams: { momObstetricsOID: 'abc' } });
+      await component.ngOnInit();
+      expect(component.momObstetricsOID()).toBe(0);
+    });
+
     it('should derive edit function code for an inquiry launch', async () => {
       const route = TestBed.inject(ActivatedRoute) as any;
       spyOn(route.snapshot.paramMap, 'get').and.callFake((k: string) => {
@@ -420,6 +483,35 @@ describe('NeonatalComponent', () => {
       (component as any).cd = { detectChanges: jasmine.createSpy('detectChanges') };
       component.countOfList();
       expect(mockDocumentService.documentCount).toHaveBeenCalledWith({ PatientOID: 300 });
+    });
+
+    it('should reset the countOfDocument trigger after counting', () => {
+      mockDocumentService.documentCount.and.returnValue(of(2));
+      (component as any).cd = { detectChanges: jasmine.createSpy('detectChanges') };
+      mockCoreService.countOfDocument.set(true);
+      component.countOfList({ FocusOID: null });
+      expect(mockCoreService.countOfDocument()).toBeFalse();
+    });
+  });
+
+  // ======== document-count effect (constructor) ========
+  describe('document-count effect', () => {
+    // The constructor's effect() re-counts whenever coreService.countOfDocument() flips truthy.
+    it('should re-count when the trigger signal is set', () => {
+      const countSpy = spyOn(component, 'countOfList');
+      (component as any).valueData = { PatientOID: 300 };
+      mockCoreService.countOfDocument.set(true);
+      fixture.detectChanges();
+      expect(countSpy).toHaveBeenCalledWith({ PatientOID: 300 });
+    });
+
+    // A falsy trigger must not re-count.
+    it('should not re-count while the trigger is false', () => {
+      fixture.detectChanges();
+      const countSpy = spyOn(component, 'countOfList');
+      mockCoreService.countOfDocument.set(false);
+      fixture.detectChanges();
+      expect(countSpy).not.toHaveBeenCalled();
     });
   });
 
@@ -540,6 +632,22 @@ describe('NeonatalComponent', () => {
         isInquiryMode: false,
       } as any);
       expect(component.theForm.disabled).toBeFalse();
+    });
+
+    // Covers every `??` fallback on the restore path: a stored entry written before a field existed
+    // (or with a Gender-less record) must restore to the documented defaults, not undefined.
+    it('should fall back to defaults when the stored entry omits fields', () => {
+      (component as any).assignDataFromStorage({
+        theData: { OID: 12 },
+        patient: {},
+      } as any);
+      expect((component as any).babyGender).toBe('');
+      expect((component as any).babyDOB).toBe('');
+      expect(component.isInquiryMode).toBeFalse();
+      expect(component.theForm.disabled).toBeFalse();
+      expect(component.momObstetricsOID()).toBe(0);
+      expect(component.momLinked).toBeFalse();
+      expect((component as any).documentLength).toBe(0);
     });
   });
 
@@ -667,6 +775,15 @@ describe('NeonatalComponent', () => {
       (component as any).updateBirthDateTime();
       expect(component.theForm.get('DateTimeBirth').value).toBe('10:30');
     });
+
+    // Covers the `?? ''` fallback on the TimeOfBirth read - a never-touched control holds null,
+    // which must not end up concatenated into the hidden DateTimeBirth as "02/02/2024 null".
+    it('should treat a null TimeOfBirth as empty', () => {
+      (component as any).babyDOB = '02/02/2024';
+      component.theForm.get('TimeOfBirth').setValue(null);
+      (component as any).updateBirthDateTime();
+      expect(component.theForm.get('DateTimeBirth').value).toBe('02/02/2024');
+    });
   });
 
   // ======== canLinkMother / canViewMother / canClearMother ========
@@ -752,6 +869,28 @@ describe('NeonatalComponent', () => {
       (mockPatientService as any).patientLookupDetails.next({ OID: 200, Name: 'X' });
       expect(resolveSpy).not.toHaveBeenCalled();
     });
+
+    // Covers the filter's `d?.Name` arm (OID absent) and the `details?.OID ?? 0` fallback: a
+    // name-only lookup emission still resolves, with patient OID 0.
+    it('should resolve with patient OID 0 when only a name came back', () => {
+      component.isInquiryMode = false;
+      mockModalService.show.and.returnValue({} as any);
+      const resolveSpy = spyOn(component as any, 'resolveMother');
+      component.linkMother();
+      (mockPatientService as any).patientLookupDetails.next({ Name: 'Doe, Jane', SelectedEncounter: { OID: 100 } });
+      expect(resolveSpy).toHaveBeenCalledWith(0, 100);
+    });
+
+    // Covers the filter rejecting an emission entirely (neither OID nor Name) - e.g. the modal
+    // closing without a selection, which must not reach resolveMother.
+    it('should ignore an emission with neither OID nor name', () => {
+      component.isInquiryMode = false;
+      mockModalService.show.and.returnValue({} as any);
+      const resolveSpy = spyOn(component as any, 'resolveMother');
+      component.linkMother();
+      (mockPatientService as any).patientLookupDetails.next({ SelectedEncounter: { OID: 100 } });
+      expect(resolveSpy).not.toHaveBeenCalled();
+    });
   });
 
   // ======== resolveMother ========
@@ -780,6 +919,18 @@ describe('NeonatalComponent', () => {
       mockNeonatalService.neonatalLookupMom.and.returnValue(throwError(() => new Error('x')));
       (component as any).resolveMother(200, 100);
       expect((component as any).handleError).toHaveBeenCalled();
+    });
+
+    // Covers all four `?? ''`/`?? 0` fallbacks on the success path: a mother record with no
+    // ErrorMessage but sparse fields must land as empty strings / 0, never "undefined" in the form.
+    it('should fall back to empty values when the mother record is sparse', () => {
+      mockNeonatalService.neonatalLookupMom.and.returnValue(of({} as any));
+      (component as any).resolveMother(200, 100);
+      expect(component.momObstetricsOID()).toBe(0);
+      expect(component.momEncounterIdName()).toBe('');
+      expect(component.theForm.get('MomName').value).toBe('');
+      expect(component.theForm.get('MomEncounterId').value).toBe('');
+      expect(component.momLinked).toBeTrue();
     });
   });
 
@@ -810,7 +961,7 @@ describe('NeonatalComponent', () => {
       component.theForm.markAsDirty();
       const msgSpy = spyOn(component as any, 'openMessage').and.returnValue(of('Save'));
       const saveSpy = spyOn(component, 'saveForm');
-      (component as any).messageRef = { content: { value: 'Save' } };
+      (component as any).messageRef = { content: { value: 'Save' }, hide: jasmine.createSpy('hide') };
       component.viewMother();
       expect(msgSpy).toHaveBeenCalled();
       expect(saveSpy).toHaveBeenCalledWith(false);
@@ -828,29 +979,85 @@ describe('NeonatalComponent', () => {
 
   // ======== traverseToOB ========
   describe('traverseToOB', () => {
-    it('should mark traversal and navigate', () => {
+    it('should mark traversal and navigate on OBE in entry mode', () => {
       component.isInquiryMode = false;
       component.momPatientOID = 200;
       component.momEncounterOID = 100;
       (component as any).traverseToOB();
       expect((component as any).markTraversal).toHaveBeenCalled();
+      expect(mockRouter.navigate).toHaveBeenCalled();
+    });
+
+    // Legacy btnOBFile_Click: OBI when read-only. The inquiry code takes no lock, so the traverse
+    // routes straight through instead of running the lock check.
+    it('should traverse on OBI in inquiry mode', () => {
+      component.isInquiryMode = true;
+      component.momPatientOID = 200;
+      component.momEncounterOID = 100;
+      (component as any).traverseToOB();
+      expect((component as any).markTraversal).toHaveBeenCalled();
+      expect(mockRouter.navigate).toHaveBeenCalled();
+    });
+
+    // A function the desktop app owns exclusively must warn rather than route to a blank page.
+    it('should warn instead of navigating when OB is unsupported', () => {
+      mockAuthService.isFunctionSupported.and.returnValue(false);
+      component.isInquiryMode = true;
+      (component as any).traverseToOB();
+      expect(mockToastService.genericToast).toHaveBeenCalled();
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
     });
   });
 
   // ======== showRecordIsLockedMessage ========
   describe('showRecordIsLockedMessage', () => {
+    // The subscribe callback closes over `lockSubscription`, so the emission MUST be async
+    // (as onHide genuinely is) - a synchronous of(...) hits the const's temporal dead zone.
     it('should re-navigate on the inquiry code when opening read-only', () => {
-      spyOn(component as any, 'openMessage').and.returnValue(of('oaro'));
-      (component as any).messageRef = { content: { value: 'oaro' } };
+      const onHide = new Subject<void>();
+      spyOn(component as any, 'openMessage').and.returnValue(onHide);
+      (component as any).messageRef = { content: { value: 'oaro' }, hide: jasmine.createSpy('hide') };
       component.showRecordIsLockedMessage('locked');
-      expect(mockRouter.navigate).toHaveBeenCalled();
+      onHide.next();
+      expect(mockRouter.navigate).toHaveBeenCalledWith([
+        CMFunctionsTree.Neonatal.DefaultRoute,
+        CMFunctionsTree.Neonatal.IDView,
+        300,
+        400,
+      ]);
     });
 
     it('should cancel the form otherwise', () => {
-      spyOn(component as any, 'openMessage').and.returnValue(of('Cancel'));
-      (component as any).messageRef = { content: { value: 'Cancel' } };
+      const onHide = new Subject<void>();
+      spyOn(component as any, 'openMessage').and.returnValue(onHide);
+      (component as any).messageRef = { content: { value: 'Cancel' }, hide: jasmine.createSpy('hide') };
       component.showRecordIsLockedMessage();
+      onHide.next();
       expect((component as any).cancelForm).toHaveBeenCalled();
+    });
+
+    // Default message when the server sent no LockMessage.
+    it('should fall back to the default lock message', () => {
+      const msgSpy = spyOn(component as any, 'openMessage').and.returnValue(new Subject<void>());
+      component.showRecordIsLockedMessage();
+      expect(msgSpy).toHaveBeenCalledWith(
+        'Record is Locked',
+        'The record is open in entry mode by another user and cannot be edited.',
+        jasmine.anything(),
+        jasmine.any(Array)
+      );
+    });
+
+    // A supplied LockMessage is surfaced verbatim.
+    it('should surface the server LockMessage when present', () => {
+      const msgSpy = spyOn(component as any, 'openMessage').and.returnValue(new Subject<void>());
+      component.showRecordIsLockedMessage('Locked by JDOE');
+      expect(msgSpy).toHaveBeenCalledWith(
+        'Record is Locked',
+        'Locked by JDOE',
+        jasmine.anything(),
+        jasmine.any(Array)
+      );
     });
   });
 
@@ -862,25 +1069,94 @@ describe('NeonatalComponent', () => {
       component.momLinked = false;
     });
 
+    // Covers the `saveAndClose = false` default parameter - the tools-bar Save button calls
+    // saveForm() with no argument, so the record must save without closing.
+    it('should default saveAndClose to false when called with no argument', async () => {
+      mockRulesService.hasMandatoryField.and.returnValue(false);
+      spyOn(component as any, 'hasVisibleMandatoryUserFields').and.returnValue(false);
+      await component.saveForm();
+      expect(mockNeonatalService.setNeonatal).toHaveBeenCalled();
+      expect((component as any).saveAndCloseStatus).toBeFalse();
+    });
+
     it('should gate to the User Fields tab when a mandatory UF is unvisited', async () => {
       mockRulesService.hasMandatoryField.and.returnValue(true);
       component.renderedUF = false;
       spyOn(component as any, 'hasVisibleMandatoryUserFields').and.returnValue(true);
       const navSpy = spyOn(component as any, 'navigateToUserFieldsTab');
-      (component as any).child = { processOnSaveRules: jasmine.createSpy('p').and.returnValue(Promise.resolve()) };
+      (component as any).child = {
+        processOnSaveRules: jasmine.createSpy('p').and.returnValue(Promise.resolve()),
+        userFieldsData: jasmine.createSpy('userFieldsData').and.returnValue({}),
+      };
       await component.saveForm(false);
       expect(component.isInvalidUF).toBeTrue();
       expect(navSpy).toHaveBeenCalled();
       expect(mockNeonatalService.setNeonatal).not.toHaveBeenCalled();
     });
 
+    // Invalid form => the save is refused and the invalid-tab surfacing runs instead.
     it('should call checkInvalidSave when the form is invalid', async () => {
-      component.theForm.get('Weight').setValue('bad,,value');
-      component.theForm.get('TimeOfBirth').setValue('nonsense');
+      // '12' is neither `nnn`-`nnnnn` grams nor `lbs,oz`, so weightValidator() flags it. Set a real
+      // invalid value rather than setErrors(), since saveForm() calls updateFormValidity() which
+      // re-runs the validators and would wipe a manually-planted error.
+      component.theForm.get('Weight').setValue('12');
       const checkSpy = spyOn(component as any, 'checkInvalidSave');
+      const saveSpy = spyOn(component as any, 'saveData');
       await component.saveForm(false);
-      // If validators didn't flag it, saveData runs; either way checkInvalidSave OR setNeonatal is exercised.
-      expect(checkSpy.calls.any() || mockNeonatalService.setNeonatal.calls.any()).toBeTrue();
+      expect(checkSpy).toHaveBeenCalled();
+      expect(saveSpy).not.toHaveBeenCalled();
+      expect(component.documentGenerateSelected).toBeNull();
+    });
+
+    // isLoading blocks the save even on a valid form.
+    it('should refuse the save while isLoading', async () => {
+      (component as any).isLoading = true;
+      const checkSpy = spyOn(component as any, 'checkInvalidSave');
+      const saveSpy = spyOn(component as any, 'saveData');
+      await component.saveForm(false);
+      expect(checkSpy).toHaveBeenCalled();
+      expect(saveSpy).not.toHaveBeenCalled();
+    });
+
+    // The mandatory-UF gate must NOT fire when nothing mandatory is actually visible.
+    it('should not gate to User Fields when no mandatory field is visible', async () => {
+      mockRulesService.hasMandatoryField.and.returnValue(true);
+      component.renderedUF = false;
+      spyOn(component as any, 'hasVisibleMandatoryUserFields').and.returnValue(false);
+      const navSpy = spyOn(component as any, 'navigateToUserFieldsTab');
+      const saveSpy = spyOn(component as any, 'saveData');
+      await component.saveForm(false);
+      expect(navSpy).not.toHaveBeenCalled();
+      expect(component.isInvalidUF).toBeFalse();
+      expect(saveSpy).toHaveBeenCalled();
+    });
+
+    // The gate is skipped once the UF tab has been visited, even with mandatory fields present.
+    it('should skip the gate when the User Fields tab was already rendered', async () => {
+      mockRulesService.hasMandatoryField.and.returnValue(true);
+      component.renderedUF = true;
+      const navSpy = spyOn(component as any, 'navigateToUserFieldsTab');
+      const saveSpy = spyOn(component as any, 'saveData');
+      await component.saveForm(false);
+      expect(navSpy).not.toHaveBeenCalled();
+      expect(saveSpy).toHaveBeenCalled();
+    });
+
+    // The stale-mother re-check is skipped when the user linked the mother in this session.
+    it('should skip the stale-mother re-check when momLinked is true', async () => {
+      component.momObstetricsOID.set(55);
+      component.momLinked = true;
+      const saveSpy = spyOn(component as any, 'saveData');
+      await component.saveForm(false);
+      expect(mockNeonatalService.neonatalIsMom).not.toHaveBeenCalled();
+      expect(saveSpy).toHaveBeenCalledWith(false);
+    });
+
+    // saveAndCloseStatus is what saveData() later reads to decide the pill close.
+    it('should record saveAndCloseStatus for Save & close', async () => {
+      spyOn(component as any, 'saveData');
+      await component.saveForm(true);
+      expect((component as any).saveAndCloseStatus).toBeTrue();
     });
 
     it('should save directly when valid and no stale mother', async () => {
@@ -1019,6 +1295,112 @@ describe('NeonatalComponent', () => {
       (component as any).saveData(false);
       expect((component as any).handleError).toHaveBeenCalled();
     });
+
+    // A save with no pending document generation must not touch the generate-documents component.
+    it('should not fire a document flow when nothing is pending', () => {
+      component.documentGenerateSelected = null;
+      component.generateDocumentsComponent = {
+        loadSingleDocument: jasmine.createSpy('s'),
+        loadGroupDocument: jasmine.createSpy('g'),
+      } as any;
+      mockNeonatalService.setNeonatal.and.returnValue(of(77));
+      (component as any).saveData(false);
+      expect(component.generateDocumentsComponent.loadSingleDocument).not.toHaveBeenCalled();
+      expect(component.generateDocumentsComponent.loadGroupDocument).not.toHaveBeenCalled();
+      expect((component as any).AccessLogSaved).toBeFalsy();
+    });
+
+    // formState flips to Modify on the create path so a second save updates rather than inserts.
+    it('should flip formState to Modify on a create', () => {
+      component.theData = { ...mockNeonatal, OID: 0 };
+      mockNeonatalService.setNeonatal.and.returnValue(of(88));
+      (component as any).saveData(false);
+      expect((component as any).formState).toBe('Modify');
+      expect(component.theData.OID).toBe(88);
+    });
+
+    // A save on an existing record must not log a Create.
+    it('should not access-log a create when the record already has an OID', () => {
+      component.theData = { ...mockNeonatal, OID: 77 };
+      mockNeonatalService.setNeonatal.and.returnValue(of(77));
+      (component as any).saveData(false);
+      expect((component as any).accessLogAdd).not.toHaveBeenCalledWith(
+        AccessLogAction.Create,
+        jasmine.anything(),
+        jasmine.anything(),
+        jasmine.anything()
+      );
+    });
+
+    // momLinked is a one-shot session flag: cleared once the link has been persisted.
+    it('should clear momLinked and mark the form pristine after a successful save', () => {
+      component.momLinked = true;
+      component.theForm.markAsDirty();
+      (component as any).child = {
+        theForm: { markAsPristine: jasmine.createSpy('mp') },
+        userFieldsData: jasmine.createSpy('userFieldsData').and.returnValue({}),
+      };
+      mockNeonatalService.setNeonatal.and.returnValue(of(77));
+      (component as any).saveData(false);
+      expect(component.momLinked).toBeFalse();
+      expect(component.theForm.pristine).toBeTrue();
+      expect(component.submittedInvalid).toBeFalse();
+      expect(mockOpenItemsService.setItemIsDirty).toHaveBeenCalledWith((component as any).footerItemIndex, false);
+    });
+
+    // A document generation on an existing record logs a Modify and marks the access log saved.
+    it('should access-log a Modify for the document flow', () => {
+      component.documentGenerateSelected = 'groupDocument';
+      component.generateDocumentsComponent = {
+        loadSingleDocument: jasmine.createSpy('s'),
+        loadGroupDocument: jasmine.createSpy('g'),
+      } as any;
+      mockNeonatalService.setNeonatal.and.returnValue(of(77));
+      (component as any).saveData(false);
+      expect((component as any).accessLogAdd).toHaveBeenCalledWith(
+        AccessLogAction.Modify,
+        jasmine.anything(),
+        jasmine.anything(),
+        jasmine.anything()
+      );
+      expect((component as any).AccessLogSaved).toBeTrue();
+      expect(component.documentGenerateSelected).toBeNull();
+    });
+
+    // An unrecognised document-generate token must fall through both branches harmlessly.
+    it('should ignore an unknown document-generate token', () => {
+      component.documentGenerateSelected = 'somethingElse';
+      component.generateDocumentsComponent = {
+        loadSingleDocument: jasmine.createSpy('s'),
+        loadGroupDocument: jasmine.createSpy('g'),
+      } as any;
+      mockNeonatalService.setNeonatal.and.returnValue(of(77));
+      (component as any).saveData(false);
+      expect(component.generateDocumentsComponent.loadSingleDocument).not.toHaveBeenCalled();
+      expect(component.generateDocumentsComponent.loadGroupDocument).not.toHaveBeenCalled();
+      expect(component.documentGenerateSelected).toBeNull();
+    });
+
+    // The document flow must survive a missing GenerateDocumentsComponent (optional-chained).
+    it('should not throw when the generate-documents component is absent', () => {
+      component.documentGenerateSelected = 'singleDocument';
+      component.generateDocumentsComponent = undefined;
+      mockNeonatalService.setNeonatal.and.returnValue(of(77));
+      expect(() => (component as any).saveData(false)).not.toThrow();
+    });
+
+    // afterSuccessfulSave keeps the pill open on Save and closes it on Save & close.
+    it('should keep the form open on Save and close it on Save & close', () => {
+      mockNeonatalService.setNeonatal.and.returnValue(of(77));
+      (component as any).saveAndCloseStatus = false;
+      (component as any).saveData(false);
+      expect((component as any).afterSuccessfulSave).toHaveBeenCalledWith(true, true, false, null);
+
+      ((component as any).afterSuccessfulSave as jasmine.Spy).calls.reset();
+      (component as any).saveAndCloseStatus = true;
+      (component as any).saveData(true);
+      expect((component as any).afterSuccessfulSave).toHaveBeenCalledWith(true, false, false, null);
+    });
   });
 
   // ======== getPayload ========
@@ -1042,6 +1424,57 @@ describe('NeonatalComponent', () => {
       (component as any).child = { userFieldsData: jasmine.createSpy('u').and.returnValue({ RootField: {} }) };
       (component as any).getPayload();
       expect((component as any).child.userFieldsData).toHaveBeenCalled();
+    });
+
+    // No child => extScreenData is left as-is rather than nulled.
+    it('should leave extScreenData untouched when there is no child', () => {
+      component.theData = { OID: 0 } as any;
+      (component as any).child = undefined;
+      component.extScreenData = { RootField: { Fields: [] } } as any;
+      (component as any).getPayload();
+      expect(component.extScreenData).toEqual({ RootField: { Fields: [] } } as any);
+    });
+
+    // OID/LockID/ExtScreenID fall back safely when theData is absent (a brand-new record).
+    it('should default OID to 0 when theData is absent', () => {
+      component.theData = null;
+      const payload = (component as any).getPayload();
+      expect(payload.OID).toBe(0);
+      expect(payload.LockID).toBeUndefined();
+      expect(payload.ExtScreenID).toBeUndefined();
+    });
+
+    // getRawValue(), not theForm.value: a DISABLED Circumcision must still reach the payload,
+    // otherwise the legacy WinForms client reads back a blanked field (silent data loss).
+    it('should include disabled controls in the payload', () => {
+      component.theData = { ...mockNeonatal, OID: 77 };
+      component.theForm.get('Circumcision').setValue(true);
+      component.theForm.get('Circumcision').disable();
+      component.theForm.get('MomName').setValue('Doe, Jane');
+      component.theForm.get('MomName').disable();
+      const payload = (component as any).getPayload() as any;
+      expect(payload.Circumcision).toBeTrue();
+      expect(payload.MomName).toBe('Doe, Jane');
+    });
+
+    // The grams normalisation is re-applied here as a guard for programmatic setValue paths.
+    it('should normalise a lbs,oz Weight on the way into the payload', () => {
+      component.theData = { ...mockNeonatal, OID: 77 };
+      component.theForm.get('Weight').setValue('7,4');
+      const payload = (component as any).getPayload() as any;
+      expect(payload.Weight).toBe('3288');
+    });
+
+    // Legacy re-assigns the three mom OIDs AFTER the control mapping, so no stale form value wins.
+    it('should apply the mom OIDs after the form mapping', () => {
+      component.theData = { ...mockNeonatal, MomObstetricsOID: 999, MomEncounterOID: 999, MomPatientOID: 999 };
+      component.momObstetricsOID.set(55);
+      component.momEncounterOID = 100;
+      component.momPatientOID = 200;
+      const payload = (component as any).getPayload();
+      expect(payload.MomObstetricsOID).toBe(55);
+      expect(payload.MomEncounterOID).toBe(100);
+      expect(payload.MomPatientOID).toBe(200);
     });
   });
 
@@ -1153,6 +1586,50 @@ describe('NeonatalComponent', () => {
       (component as any).updateMandatoryFlags();
       expect((component as any).child.userFieldsData).toHaveBeenCalled();
     });
+
+    // With no mandatory field left anywhere, a previously-raised UF invalid flag is cleared.
+    it('should clear isInvalidUF when nothing is mandatory any more', () => {
+      component.extScreenData = { RootField: { Fields: [] } } as any;
+      (component as any).child = { userFieldsData: jasmine.createSpy('u').and.returnValue({}) };
+      component.hasMandatory = false;
+      component.isInvalidUF = true;
+      spyOn(MandatoryFieldChecker, 'checkMandatoryFromRawData').and.returnValue(false);
+      (component as any).updateMandatoryFlags();
+      expect(component.hasMandatoryUserFields).toBeFalse();
+      expect(component.isInvalidUF).toBeFalse();
+    });
+
+    // A still-mandatory field must leave the invalid flag standing.
+    it('should keep isInvalidUF when a mandatory User Field remains', () => {
+      component.extScreenData = { RootField: { Fields: [] } } as any;
+      (component as any).child = { userFieldsData: jasmine.createSpy('u').and.returnValue({}) };
+      component.hasMandatory = false;
+      component.isInvalidUF = true;
+      spyOn(MandatoryFieldChecker, 'checkMandatoryFromRawData').and.returnValue(true);
+      (component as any).updateMandatoryFlags();
+      expect(component.hasMandatoryUserFields).toBeTrue();
+      expect(component.isInvalidUF).toBeTrue();
+    });
+
+    // hasMandatory (from the raw definition) alone is enough to keep the flag raised.
+    it('should keep isInvalidUF when the raw definition has a mandatory field', () => {
+      component.extScreenData = { RootField: { Fields: [] } } as any;
+      (component as any).child = { userFieldsData: jasmine.createSpy('u').and.returnValue({}) };
+      component.hasMandatory = true;
+      component.isInvalidUF = true;
+      spyOn(MandatoryFieldChecker, 'checkMandatoryFromRawData').and.returnValue(false);
+      (component as any).updateMandatoryFlags();
+      expect(component.isInvalidUF).toBeTrue();
+    });
+
+    // extScreenData present but no child yet => nothing to read, flags untouched.
+    it('should do nothing when there is no child', () => {
+      component.extScreenData = { RootField: { Fields: [] } } as any;
+      (component as any).child = undefined;
+      component.hasMandatoryUserFields = true;
+      (component as any).updateMandatoryFlags();
+      expect(component.hasMandatoryUserFields).toBeTrue();
+    });
   });
 
   // ======== hasVisibleMandatoryUserFields ========
@@ -1165,8 +1642,22 @@ describe('NeonatalComponent', () => {
     it('should delegate to the mandatory-field checker', () => {
       component.extScreenData = { RootField: { Fields: [] } } as any;
       (component as any).child = { userFieldsData: jasmine.createSpy('u').and.returnValue({}) };
-      const result = (component as any).hasVisibleMandatoryUserFields();
-      expect(typeof result).toBe('boolean');
+      const checkSpy = spyOn(MandatoryFieldChecker, 'hasVisibleMandatoryFields').and.returnValue(true);
+      expect((component as any).hasVisibleMandatoryUserFields()).toBeTrue();
+      expect(checkSpy).toHaveBeenCalled();
+    });
+
+    it('should return the checker false verdict', () => {
+      component.extScreenData = { RootField: { Fields: [] } } as any;
+      (component as any).child = { userFieldsData: jasmine.createSpy('u').and.returnValue({}) };
+      spyOn(MandatoryFieldChecker, 'hasVisibleMandatoryFields').and.returnValue(false);
+      expect((component as any).hasVisibleMandatoryUserFields()).toBeFalse();
+    });
+
+    it('should be false when there is no child', () => {
+      component.extScreenData = { RootField: { Fields: [] } } as any;
+      (component as any).child = undefined;
+      expect((component as any).hasVisibleMandatoryUserFields()).toBeFalse();
     });
   });
 
