@@ -65,6 +65,16 @@
   }
 }
 
+// User Fields sub-tabs render the shared formly `.tab-body`, which caps its height with an inline
+// max-height ([ngStyle], formly-tabs.component.ts) + overflow-y:auto (formly-tabs.component.scss) —
+// a nested scrollbar inside the outer .scrollbar page-scroll. Neutralize it HERE ONLY (:host-scoped,
+// Emulated encapsulation) so the content flows to full height and only the page scrolls. The shared
+// component is left untouched so focus/RDE/risk keep their intentional fixed-height sub-tab scroll.
+:host ::ng-deep .tab-body {
+  max-height: none !important;
+  overflow-y: visible !important;
+}
+
 // Not globally defined — matches Avoidable/Denied's `.padding-content` (avoidable-denied.component.html),
 // wrapping both the top bar and the main pane in one shot rather than each carrying its own
 // `.ipad-container-padding`.
