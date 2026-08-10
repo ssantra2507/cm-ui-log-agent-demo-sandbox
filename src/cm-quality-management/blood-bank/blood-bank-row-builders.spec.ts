@@ -67,6 +67,27 @@ describe('blood-bank-row-builders', () => {
       row.get('UnitsTransfused').setValue('1234567');
       expect(row.get('UnitsTransfused').valid).toBeFalse();
     });
+
+    it('should reject DateOfTransfusion if it is in the future', () => {
+      const row = buildComponentRow(fb, cv);
+      const futureDate = new Date();
+      futureDate.setDate(futureDate.getDate() + 1);
+      const futureDateStr = (futureDate.getMonth() + 1).toString().padStart(2, '0') + '/' +
+                            futureDate.getDate().toString().padStart(2, '0') + '/' +
+                            futureDate.getFullYear();
+      row.get('DateOfTransfusion').setValue(futureDateStr);
+      expect(row.get('DateOfTransfusion').hasError('futureDate')).toBeTrue();
+    });
+
+    it('should accept DateOfTransfusion if it is today or in the past', () => {
+      const row = buildComponentRow(fb, cv);
+      const today = new Date();
+      const todayStr = (today.getMonth() + 1).toString().padStart(2, '0') + '/' +
+                       today.getDate().toString().padStart(2, '0') + '/' +
+                       today.getFullYear();
+      row.get('DateOfTransfusion').setValue(todayStr);
+      expect(row.get('DateOfTransfusion').hasError('futureDate')).toBeFalsy();
+    });
   });
 
   // === buildReactionRow ===

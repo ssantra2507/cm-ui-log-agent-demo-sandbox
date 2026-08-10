@@ -35,7 +35,7 @@ export const buildComponentRow = (
     Component: [row?.Component ?? emptyDictTerm(), [cv.dictionaryRequiredValidator()]],
     OrderType: [row?.OrderType ?? emptyDictTerm()],
     UnitsTransfused: [row?.UnitsTransfused ?? '', [Validators.maxLength(6), cv.noInvalidCacheCharacters()]], // D-11
-    DateOfTransfusion: [row?.DateOfTransfusion ?? '', [cv.dateSyntaxValidator('Date')]], // D-12
+    DateOfTransfusion: [row?.DateOfTransfusion ?? '', [cv.dateSyntaxValidator('Date'), cv.noFutureDateValidator()]], // D-12
     // validateTime() is required by every Time control (validators.ts:854) — without it the field
     // silently accepted characters and saved them.
     TimeOfTransfusion: [row?.TimeOfTransfusion ?? '', [cv.validateTime()]],
