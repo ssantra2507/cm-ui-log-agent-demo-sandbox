@@ -278,6 +278,11 @@ sympl-overlay-panel {
       outline: none !important;
     }
 
+    &.dx-state-focused.future-date-disabled,
+    &.dx-state-active.future-date-disabled {
+      background-color: var(--alloy-alias-color-background-subtle) !important;
+    }
+
     &::after {
       content: none !important;
     }
@@ -386,6 +391,17 @@ sympl-overlay-panel {
   .dx-scheduler-date-table-row:last-child:not(:has(.dx-scheduler-date-table-cell:not(.dx-scheduler-date-table-other-month))) {
     display: none !important;
   }
+
+  // Months with a real 6th row (e.g. Aug) keep all 6 rows visible, so the fixed
+  // 140vh container height gets split 6 ways instead of 5, shrinking each row and
+  // breaking the "n more" alignment. Scale the container height up proportionally
+  // (140vh * 6/5) whenever a populated 6th row is present.
+}
+
+.report-calendar-container:has(
+  .dx-scheduler-date-table-row:nth-child(6) .dx-scheduler-date-table-cell:not(.dx-scheduler-date-table-other-month)
+) {
+  height: 168vh;
 }
 
 // ========================================
@@ -480,6 +496,11 @@ sympl-overlay-panel {
       background-color: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
       opacity: 1 !important;
     }
+    // Retain grey when DevExtreme applies focus/active state after clicking away
+    &.dx-state-focused:not(.selected-date),
+    &.dx-state-active:not(.selected-date) {
+      background-color: var(--alloy-alias-color-background-subtle) !important;
+    }
   }
 
   // Override: Hover works on current month cells with appointments (only if not disabled)
@@ -515,6 +536,12 @@ sympl-overlay-panel {
     &.selected-date {
       background-color: var(--alloy-comp-color-table-background-light, #e6f7fb) !important;
       opacity: 1 !important;
+    }
+
+    // Retain grey when DevExtreme applies focus/active state after clicking away
+    &.dx-state-focused:not(.selected-date),
+    &.dx-state-active:not(.selected-date) {
+      background-color: var(--alloy-alias-color-background-subtle) !important;
     }
   }
 }

@@ -14,12 +14,18 @@ import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurren
 import { SidebarReportDetail } from 'src/cm-model/scheduled-reports';
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
 import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
+import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { PatientService } from 'src/cm-services/core/patient.service';
 import { ScheduledReportTabComponent } from '../scheduled-report-tab/scheduled-report-tab.component';
 import { EditScheduleSidebarComponent, EditScheduleData } from '../scheduled-report-tab/edit-schedule-sidebar/edit-schedule-sidebar.component';
 
 export interface ScheduledReportMaintenancePillState extends PillEntity {
   functionCode: string;
   scheduledReports?: ScheduledReportsState | null;
+  editSidebarOpen?: boolean;
+  editSidebarData?: EditScheduleData | null;
+  editComponentState?: ScheduleReportState | null;
 }
 
 @Component({
@@ -35,13 +41,17 @@ export class ScheduledReportMaintenanceComponent
   implements OnInit, OnDestroy
 {
   @ViewChild('scheduledReportTab') scheduledReportTab?: ScheduledReportTabComponent;
+  @ViewChild('editSidebar') editSidebar?: EditScheduleSidebarComponent;
 
   private route = inject(ActivatedRoute);
   private helpService = inject(HelpService);
+  private sidebarService = inject(SidebarCommentsService);
+  private patientService = inject(PatientService);
 
   functionCode = signal<string>('');
   showEditSidebar = signal(false);
   editSidebarData = signal<EditScheduleData | null>(null);
+  editRestoredState = signal<ScheduleReportState | null>(null);
   private cachedScheduledReportsState: ScheduledReportsState | null = null;
   private restoreTimerId: ReturnType<typeof setTimeout> | null = null;
 
@@ -66,6 +76,12 @@ export class ScheduledReportMaintenanceComponent
   ngOnInit(): void {
     this.functionCode.set(this.route.snapshot.params.FunctionCode || MidasFunctions.RSMAI);
     this.initializePill();
+    this.patientService.clearPatient();
+    this.subSink.sink = this.sidebarService.scheduleCloseRequest$.subscribe(() => {
+      if (this.showEditSidebar()) {
+        this.closeEditSidebar();
+      }
+    });
   }
 
   private initializePill(): void {
@@ -107,6 +123,11 @@ export class ScheduledReportMaintenanceComponent
         this.scheduledReportTab?.restoreState(this.cachedScheduledReportsState);
       });
     }
+    if (data?.editSidebarOpen && data?.editSidebarData) {
+      this.editSidebarData.set(data.editSidebarData);
+      this.editRestoredState.set(data.editComponentState ?? null);
+      this.showEditSidebar.set(true);
+    }
   }
 
   loadHelpDocument(): void {
@@ -114,13 +135,18 @@ export class ScheduledReportMaintenanceComponent
   }
 
   onEditReport(event: { report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[]; selectedOids: string[] }): void {
+    // Clear any stored state so fresh API data always patches when opening a new edit
+    this.editRestoredState.set(null);
     this.editSidebarData.set({ report: event.report, editMode: event.editMode, recurrenceData: event.recurrenceData, recipientList: event.recipientList, selectedOids: event.selectedOids });
     this.showEditSidebar.set(true);
+    this.sidebarService.setScheduleSidebarStatus(true);
   }
 
   closeEditSidebar(): void {
-    this.showEditSidebar.set(false);
     this.editSidebarData.set(null);
+    this.editRestoredState.set(null);
+    this.showEditSidebar.set(false);
+    this.sidebarService.setScheduleSidebarStatus(false);
   }
 
   onEditSaved(): void {
@@ -147,6 +173,9 @@ export class ScheduledReportMaintenanceComponent
     return {
       functionCode: this.functionCode(),
       scheduledReports: tabState ?? this.cachedScheduledReportsState,
+      editSidebarOpen: this.showEditSidebar(),
+      editSidebarData: this.editSidebarData(),
+      editComponentState: this.editSidebar?.getScheduleComponentState() ?? this.editRestoredState(),
     };
   }
 }

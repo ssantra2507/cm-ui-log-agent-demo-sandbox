@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { By } from '@angular/platform-browser';
 import { of, throwError } from 'rxjs';
@@ -2263,6 +2263,112 @@ describe('ScheduleReportComponent', () => {
     });
   });
 
+  // ─── patchFromEditData skipped when restoredState is present ─────────────
+
+  describe('patchFromEditData skipped when restoredState is set (maintenance pill restore)', () => {
+    const makeSidebarReport = (overrides: object = {}) => ({
+      oid: '1001',
+      reportName: 'TEST_REPORT',
+      userReportName: 'Test Report',
+      recurrencePatternOID: '6837',
+      scheduledStart: new Date('2026-07-25T05:01:00'),
+      processingStarted: null,
+      compiledServerDate: null,
+      compiledLocalDate: null,
+      recipientName: 'Dinesh,V',
+      recipientOID: '1603',
+      reportType: 'IndGraph',
+      reportStyle: 9,
+      compress: false,
+      lockID: 42,
+      reportGroupComplete: false,
+      reportGroupIdentifier: '',
+      isSchedReportInFuture: false,
+      resultDataFile: '',
+      items: [{ oid: '1001', recipientName: 'Dinesh,V' }],
+      ...overrides,
+    });
+
+    const makeRecurrence = (overrides: object = {}) => ({
+      EndAfterOccurences: 5,
+      EndDate: null,
+      StartDate: '7/25/2026',
+      StartTime: '5:01 AM',
+      RecurrencePattern: 'Daily',
+      ...overrides,
+    });
+
+    beforeEach(() => {
+      fixture.componentRef.setInput('scheduleType', 'maintenance');
+    });
+
+    it('should skip patchFromEditData when restoredState is provided', () => {
+      const patchSpy = spyOn<any>(component, 'patchFromEditData').and.callThrough();
+
+      fixture.componentRef.setInput('restoredState', {
+        startDate: '08/01/2026',
+        startTime: '09:00 AM',
+        currentView: 'settings' as const,
+      });
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence());
+      fixture.detectChanges();
+
+      expect(patchSpy).not.toHaveBeenCalled();
+    });
+
+    it('should use restoredState startDate instead of API recurrenceData StartDate', () => {
+      fixture.componentRef.setInput('restoredState', {
+        startDate: '08/10/2026',
+        startTime: '10:00 AM',
+        currentView: 'settings' as const,
+      });
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ StartDate: '7/25/2026' }));
+      fixture.detectChanges();
+
+      expect(component.startDateCtrl.value).toBe('08/10/2026');
+    });
+
+    it('should use restoredState recurrenceTab instead of API recurrenceData pattern', () => {
+      fixture.componentRef.setInput('restoredState', {
+        setupRecurrence: true,
+        recurrenceTab: 'monthly' as const,
+        currentView: 'settings' as const,
+      });
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ RecurrencePattern: 'Daily', EndAfterOccurences: 5 }));
+      fixture.detectChanges();
+
+      expect(component.recurrenceTab()).toBe('monthly');
+    });
+
+    it('should still call patchFromEditData when restoredState is null', () => {
+      const patchSpy = spyOn<any>(component, 'patchFromEditData').and.callThrough();
+
+      fixture.componentRef.setInput('restoredState', null);
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence());
+      fixture.detectChanges();
+
+      expect(patchSpy).toHaveBeenCalled();
+    });
+
+    it('should restore recipients from restoredState and not overwrite with API data', () => {
+      const restoredRecipients = [{ id: 99, name: 'Restored User', sendEmail: true, hasEmail: true }];
+      fixture.componentRef.setInput('restoredState', {
+        recipients: restoredRecipients,
+        recipientsInitialized: true,
+        currentView: 'settings' as const,
+      });
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ EndAfterOccurences: 5 }));
+      fixture.detectChanges();
+
+      expect(component.recipients()).toEqual(restoredRecipients);
+    });
+  });
+
   // ─── stdReportStart API call ──────────────────────────────────────────────
 
   describe('stdReportStart (standard-report scheduling)', () => {
@@ -3858,6 +3964,57 @@ describe('ScheduleReportComponent', () => {
       expect(r[1]).toEqual(jasmine.objectContaining({ id: 99, name: 'Carol', sendEmail: false }));
     });
 
+    it('patchFromEditData maps MailAlert: false correctly onto sendEmail', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', { EndAfterOccurences: 1, EndDate: null, StartDate: '7/25/2026', StartTime: '05:01:00', RecurrencePattern: 'Daily' });
+      fixture.componentRef.setInput('editRecipientList', [
+        { Recipient: { OID: 10, Name: 'Dave' }, MailAlert: false },
+      ]);
+      fixture.detectChanges();
+      expect(component.recipients()[0]).toEqual(jasmine.objectContaining({ id: 10, name: 'Dave', sendEmail: false }));
+    });
+
+    it('patchFromEditData calls userDefnCheckMailID for each recipient and patches hasEmail', fakeAsync(() => {
+      mockScheduleReportingService.userDefnCheckMailID.and.callFake((oid: number) =>
+        oid === 42 ? of(true) : of(false)
+      );
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', { EndAfterOccurences: 1, EndDate: null, StartDate: '7/25/2026', StartTime: '05:01:00', RecurrencePattern: 'Daily' });
+      fixture.componentRef.setInput('editRecipientList', [
+        { Recipient: { OID: 42, Name: 'Bob' }, MailAlert: false },
+        { Recipient: { OID: 99, Name: 'Carol' }, MailAlert: false },
+      ]);
+      fixture.detectChanges();
+      tick();
+      const r = component.recipients();
+      expect(mockScheduleReportingService.userDefnCheckMailID).toHaveBeenCalledWith(42);
+      expect(mockScheduleReportingService.userDefnCheckMailID).toHaveBeenCalledWith(99);
+      expect(r.find(rec => rec.id === 42)?.hasEmail).toBeTrue();
+      expect(r.find(rec => rec.id === 99)?.hasEmail).toBeFalse();
+    }));
+
+    it('patchFromEditData does not call userDefnCheckMailID when recipient OID is missing', fakeAsync(() => {
+      mockScheduleReportingService.userDefnCheckMailID.calls.reset();
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', { EndAfterOccurences: 1, EndDate: null, StartDate: '7/25/2026', StartTime: '05:01:00', RecurrencePattern: 'Daily' });
+      fixture.componentRef.setInput('editRecipientList', [
+        { Recipient: { OID: 0, Name: 'Unknown' }, MailAlert: false },
+      ]);
+      fixture.detectChanges();
+      tick();
+      expect(mockScheduleReportingService.userDefnCheckMailID).not.toHaveBeenCalled();
+    }));
+
+    it('patchFromEditData sets recipientsHaveBeenSet to true when editRecipientList is non-empty', () => {
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', { EndAfterOccurences: 1, EndDate: null, StartDate: '7/25/2026', StartTime: '05:01:00', RecurrencePattern: 'Daily' });
+      fixture.componentRef.setInput('editRecipientList', [
+        { Recipient: { OID: 42, Name: 'Bob' }, MailAlert: true },
+      ]);
+      fixture.detectChanges();
+      expect((component as any).recipientsHaveBeenSet()).toBeTrue();
+    });
+
     it('patchFromEditData sets view to settings and marks entryRedirectDone', () => {
       fixture.componentRef.setInput('editData', makeSidebarReport());
       fixture.componentRef.setInput('recurrenceData', {
@@ -4420,6 +4577,54 @@ describe('ScheduleReportComponent', () => {
       fixture.componentRef.setInput('scheduleType', 'maintenance');
       fixture.detectChanges();
       expect(component.scheduleButtonText()).toBe('Save changes');
+    });
+  });
+
+  // ─── patchFromEditData skipped when restoredState is set ──────────────────
+
+  describe('patchFromEditData skipped when restoredState is set', () => {
+    const makeSidebarReport = (overrides: object = {}) => ({
+      oid: '1001',
+      reportName: 'TEST_REPORT',
+      userReportName: 'TEST_REPORT',
+      reportType: 'ReporTrack',
+      reportStyle: 2,
+      scheduledStart: new Date('2026-07-25T05:01:00'),
+      recurrencePatternOID: '6837',
+      compress: false,
+      lockID: 42,
+      processingStarted: null,
+      items: [],
+      recipientOID: '1603',
+      recipientName: 'Dinesh,V',
+      reportGroupComplete: false,
+      reportGroupIdentifier: '',
+      isSchedReportInFuture: false,
+      resultDataFile: '',
+      ...overrides,
+    });
+
+    it('should skip patchFromEditData when restoredState is already set', () => {
+      fixture.componentRef.setInput('scheduleType', 'maintenance');
+      fixture.componentRef.setInput('restoredState', { reportName: 'Restored Name', startDate: '08/01/2026', startTime: '06:00', currentView: 'settings' as const });
+      fixture.componentRef.setInput('recurrenceData', { EndAfterOccurences: 1, EndDate: null, StartDate: '7/25/2026', StartTime: '05:01:00', RecurrencePattern: 'Daily' });
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.detectChanges();
+
+      // restoredState was set — patchFromEditData must not overwrite it
+      expect(component.startDateCtrl.value).toBe('08/01/2026');
+      expect(component.reportNameCtrl.value).toBe('Restored Name');
+    });
+
+    it('should run patchFromEditData when restoredState is null', () => {
+      fixture.componentRef.setInput('scheduleType', 'maintenance');
+      fixture.componentRef.setInput('restoredState', null);
+      fixture.componentRef.setInput('recurrenceData', { EndAfterOccurences: 1, EndDate: null, StartDate: '7/25/2026', StartTime: '05:01:00', RecurrencePattern: 'Daily' });
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.detectChanges();
+
+      // no restoredState — patchFromEditData should patch from recurrenceData
+      expect(component.startDateCtrl.value).toBe('7/25/2026');
     });
   });
 });

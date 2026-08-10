@@ -288,7 +288,10 @@ export class ScheduleReportComponent {
     effect(() => {
       const data = this.editData();
       if (data && this.isMaintenanceEdit()) {
-        untracked(() => this.patchFromEditData(data));
+        untracked(() => {
+          if (this.restoredState()) return;
+          this.patchFromEditData(data);
+        });
       }
     });
   }
@@ -333,6 +336,19 @@ export class ScheduleReportComponent {
         }))
       );
       this.recipientsHaveBeenSet.set(true);
+
+      // Resolve hasEmail for each recipient from the API (same as onRecipientSelected)
+      recipientList.forEach((r) => {
+        const oid = r.Recipient?.OID;
+        if (!oid) return;
+        this.scheduleReportingService.userDefnCheckMailID(oid)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe((hasEmail: boolean) => {
+            this.recipients.update((current) =>
+              current.map((rec) => rec.id === oid ? { ...rec, hasEmail } : rec)
+            );
+          });
+      });
     }
 
     this.isRestoringState = false;
@@ -604,6 +620,7 @@ export class ScheduleReportComponent {
 
   public setDateSetting(p: ReporTrackReportParameter, value: 'keep' | 'auto' | 'monthly'): void {
     this.dateSettingsMap.update((m) => ({ ...m, [this.paramKey(p)]: value }));
+    if (value === 'auto') this.setMonthlyRelative(this.paramKey(p), false);
   }
 
   public groupParamKey(reportOID: number, p: ReporTrackReportParameter): string {
@@ -620,6 +637,7 @@ export class ScheduleReportComponent {
     value: 'keep' | 'auto' | 'monthly'
   ): void {
     this.dateSettingsMap.update((m) => ({ ...m, [this.groupParamKey(reportOID, p)]: value }));
+    if (value === 'auto') this.setMonthlyRelative(this.groupParamKey(reportOID, p), false);
   }
 
   public toggleParamAccordion(key: string): void {
@@ -1319,6 +1337,10 @@ export class ScheduleReportComponent {
   }
 
   public onBack(): void {
+    if (this.isMaintenanceEdit()) {
+      this.closeSidebar();
+      return;
+    }
     if (this.isUserReport()) {
       // Settings -> back to criteria (date settings now render inline on the settings screen).
       if (this.hasSelectionCriteria()) this.currentView.set('criteria');

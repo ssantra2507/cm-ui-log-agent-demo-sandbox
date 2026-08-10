@@ -6,9 +6,13 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { Subject } from 'rxjs';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { PatientService } from 'src/cm-services/core/patient.service';
 import { ScheduledReportsState } from 'src/cm-model/scheduled-reports';
 import { ScheduledReportMaintenanceComponent, ScheduledReportMaintenancePillState } from './scheduled-report-maintenance.component';
 import { ScheduledReportTabComponent } from '../scheduled-report-tab/scheduled-report-tab.component';
+import { EditScheduleSidebarComponent, EditScheduleData } from '../scheduled-report-tab/edit-schedule-sidebar/edit-schedule-sidebar.component';
+import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
+import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
 
 describe('ScheduledReportMaintenanceComponent', () => {
   let component: ScheduledReportMaintenanceComponent;
@@ -17,6 +21,7 @@ describe('ScheduledReportMaintenanceComponent', () => {
   let mockRouter: jasmine.SpyObj<Router>;
   let mockModalService: jasmine.SpyObj<BsModalService>;
   let mockHelpService: jasmine.SpyObj<HelpService>;
+  let mockPatientService: jasmine.SpyObj<PatientService>;
 
   const mockScheduledReportsState: ScheduledReportsState = {
     formValues: {
@@ -60,6 +65,7 @@ describe('ScheduledReportMaintenanceComponent', () => {
     mockRouter = jasmine.createSpyObj('Router', ['navigate']);
     mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
     mockHelpService = jasmine.createSpyObj('HelpService', ['loadHelpDocument']);
+    mockPatientService = jasmine.createSpyObj('PatientService', ['clearPatient']);
 
     await TestBed.configureTestingModule({
       imports: [ScheduledReportMaintenanceComponent],
@@ -69,6 +75,7 @@ describe('ScheduledReportMaintenanceComponent', () => {
         { provide: BsModalService, useValue: mockModalService },
         { provide: Router, useValue: mockRouter },
         { provide: HelpService, useValue: mockHelpService },
+        { provide: PatientService, useValue: mockPatientService },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { params: { FunctionCode: 'RSMAI' } } },
@@ -108,6 +115,7 @@ describe('ScheduledReportMaintenanceComponent', () => {
           { provide: BsModalService, useValue: mockModalService },
           { provide: Router, useValue: mockRouter },
           { provide: HelpService, useValue: mockHelpService },
+          { provide: PatientService, useValue: mockPatientService },
           {
             provide: ActivatedRoute,
             useValue: { snapshot: { params: {} } },
@@ -126,6 +134,11 @@ describe('ScheduledReportMaintenanceComponent', () => {
 
       expect(localComponent.functionCode()).toBe('RSMAI');
       localFixture.destroy();
+    });
+
+    it('should clear the active patient context on init', () => {
+      fixture.detectChanges();
+      expect(mockPatientService.clearPatient).toHaveBeenCalled();
     });
 
     it('should register a new pill when no existing pill is found', () => {
@@ -311,5 +324,197 @@ describe('ScheduledReportMaintenanceComponent', () => {
       component.loadHelpDocument();
       expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('Scheduled_Report_Maintenance');
     });
+  });
+
+  // ─── edit sidebar state management ───────────────────────────────────────
+
+  const mockEditSidebarData: EditScheduleData = {
+    report: {
+      oid: '1001',
+      reportName: 'TEST_REPORT',
+      userReportName: 'Test Report',
+      recurrencePatternOID: '6837',
+      scheduledStart: new Date('2026-07-25T05:01:00'),
+      processingStarted: null,
+      compiledServerDate: null,
+      compiledLocalDate: null,
+      recipientName: 'Dinesh,V',
+      recipientOID: '1603',
+      reportType: 'IndGraph',
+      reportStyle: 9,
+      compress: false,
+      lockID: 42,
+      reportGroupComplete: false,
+      reportGroupIdentifier: '',
+      isSchedReportInFuture: false,
+      resultDataFile: '',
+      items: [{ oid: '1001', recipientName: 'Dinesh,V' }],
+    },
+    editMode: 'all-future' as RecurrenceScopeMode,
+    recurrenceData: null,
+    recipientList: [],
+    selectedOids: ['1001'],
+  };
+
+  const mockScheduleReportState: ScheduleReportState = {
+    startDate: '08/10/2026',
+    startTime: '10:00 AM',
+    setupRecurrence: true,
+    recurrenceTab: 'weekly',
+    currentView: 'settings',
+  } as any;
+
+  describe('onEditReport', () => {
+    it('should set editSidebarData and show the edit sidebar', () => {
+      fixture.detectChanges();
+      component.onEditReport({
+        report: mockEditSidebarData.report,
+        editMode: 'all-future' as RecurrenceScopeMode,
+        recurrenceData: null,
+        recipientList: [],
+        selectedOids: ['1001'],
+      });
+
+      expect(component.editSidebarData()).toEqual(mockEditSidebarData);
+      expect(component.showEditSidebar()).toBe(true);
+    });
+  });
+
+  describe('closeEditSidebar', () => {
+    it('should hide sidebar and clear editSidebarData and editRestoredState', () => {
+      fixture.detectChanges();
+      component.showEditSidebar.set(true);
+      component.editSidebarData.set(mockEditSidebarData);
+      component.editRestoredState.set(mockScheduleReportState);
+
+      component.closeEditSidebar();
+
+      expect(component.showEditSidebar()).toBe(false);
+      expect(component.editSidebarData()).toBeNull();
+    });
+  });
+
+  describe('getDataToStore — edit sidebar fields', () => {
+    it('should include editSidebarOpen=true when sidebar is open', () => {
+      fixture.detectChanges();
+      component.showEditSidebar.set(true);
+      component.editSidebarData.set(mockEditSidebarData);
+
+      const state = (component as any).getDataToStore();
+
+      expect(state.editSidebarOpen).toBe(true);
+      expect(state.editSidebarData).toEqual(mockEditSidebarData);
+    });
+
+    it('should include editSidebarOpen=false when sidebar is closed', () => {
+      fixture.detectChanges();
+      component.showEditSidebar.set(false);
+      component.editSidebarData.set(null);
+
+      const state = (component as any).getDataToStore();
+
+      expect(state.editSidebarOpen).toBe(false);
+      expect(state.editSidebarData).toBeNull();
+    });
+
+    it('should capture live form state from editSidebar.getScheduleComponentState when sidebar is mounted', () => {
+      fixture.detectChanges();
+      component.showEditSidebar.set(true);
+      component.editSidebarData.set(mockEditSidebarData);
+
+      const mockEditSidebar = { getScheduleComponentState: jasmine.createSpy('getScheduleComponentState').and.returnValue(mockScheduleReportState) };
+      (component as any).editSidebar = mockEditSidebar;
+
+      const state = (component as any).getDataToStore();
+
+      expect(mockEditSidebar.getScheduleComponentState).toHaveBeenCalled();
+      expect(state.editComponentState).toEqual(mockScheduleReportState);
+    });
+
+    it('should fall back to editRestoredState when editSidebar is not mounted', () => {
+      fixture.detectChanges();
+      (component as any).editSidebar = undefined;
+      component.editRestoredState.set(mockScheduleReportState);
+
+      const state = (component as any).getDataToStore();
+
+      expect(state.editComponentState).toEqual(mockScheduleReportState);
+    });
+
+    it('should store null editComponentState when sidebar is not mounted and no restored state', () => {
+      fixture.detectChanges();
+      (component as any).editSidebar = undefined;
+      component.editRestoredState.set(null);
+
+      const state = (component as any).getDataToStore();
+
+      expect(state.editComponentState).toBeNull();
+    });
+  });
+
+  describe('assignDataFromStorage — edit sidebar restore', () => {
+    it('should reopen sidebar and set editSidebarData when editSidebarOpen is true', fakeAsync(() => {
+      mockOpenitemsService.getItemIndexByProp.and.returnValue(2);
+      const storedState: ScheduledReportMaintenancePillState = {
+        functionCode: 'RSMAI',
+        editSidebarOpen: true,
+        editSidebarData: mockEditSidebarData,
+        editComponentState: mockScheduleReportState,
+      };
+      spyOn(component, 'getStoredData').and.returnValue(storedState);
+
+      fixture.detectChanges();
+      tick(0);
+
+      expect(component.showEditSidebar()).toBe(true);
+      expect(component.editSidebarData()).toEqual(mockEditSidebarData);
+      expect(component.editRestoredState()).toEqual(mockScheduleReportState);
+    }));
+
+    it('should not reopen sidebar when editSidebarOpen is false', fakeAsync(() => {
+      mockOpenitemsService.getItemIndexByProp.and.returnValue(2);
+      const storedState: ScheduledReportMaintenancePillState = {
+        functionCode: 'RSMAI',
+        editSidebarOpen: false,
+        editSidebarData: null,
+      };
+      spyOn(component, 'getStoredData').and.returnValue(storedState);
+
+      fixture.detectChanges();
+      tick(0);
+
+      expect(component.showEditSidebar()).toBe(false);
+      expect(component.editSidebarData()).toBeNull();
+    }));
+
+    it('should not reopen sidebar when editSidebarData is missing even if open flag is true', fakeAsync(() => {
+      mockOpenitemsService.getItemIndexByProp.and.returnValue(2);
+      const storedState: ScheduledReportMaintenancePillState = {
+        functionCode: 'RSMAI',
+        editSidebarOpen: true,
+        editSidebarData: null,
+      };
+      spyOn(component, 'getStoredData').and.returnValue(storedState);
+
+      fixture.detectChanges();
+      tick(0);
+
+      expect(component.showEditSidebar()).toBe(false);
+    }));
+
+    it('should set editRestoredState to null when no editComponentState in stored data', fakeAsync(() => {
+      mockOpenitemsService.getItemIndexByProp.and.returnValue(2);
+      const storedState: ScheduledReportMaintenancePillState = {
+        functionCode: 'RSMAI',
+        editSidebarOpen: true,
+        editSidebarData: mockEditSidebarData,
+      };
+      spyOn(component, 'getStoredData').and.returnValue(storedState);
+
+      fixture.detectChanges();
+      tick(0);
+
+      expect(component.editRestoredState()).toBeNull();
+    }));
   });
 });

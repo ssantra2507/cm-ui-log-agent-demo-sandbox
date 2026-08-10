@@ -809,6 +809,95 @@ describe('ScheduledReportsSidebarComponent', () => {
         done();
       });
     });
+
+    it('should build recipientList from allReports for each selected OID', (done) => {
+      const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [] };
+      mockScheduledReportWrapperService.initiateEditFlow.and.returnValue(of(fakeResult));
+      spyOn(component.editReportClicked, 'emit');
+      const mockModalRef = { content: { submitClicked: of(['1001', '1002']) }, onHidden: of(null) };
+      const bsModalService = TestBed.inject(BsModalService) as jasmine.SpyObj<BsModalService>;
+      bsModalService.show.and.returnValue(mockModalRef as any);
+      component.allReports = [
+        { ...mockReports[0], oid: '1001', recipientOID: '42', recipientName: 'Alice', recipientList: [{ SchedReportID: '1001', Recipient: { OID: 42, Name: 'Alice' }, MailAlert: true }] },
+        { ...mockReports[1], oid: '1002', recipientOID: '99', recipientName: 'Bob', recipientList: [{ SchedReportID: '1002', Recipient: { OID: 99, Name: 'Bob' }, MailAlert: false }] },
+      ];
+      const report = makeDetail({
+        oid: '1001',
+        items: [{ oid: '1001', recipientName: 'Alice' }, { oid: '1002', recipientName: 'Bob' }],
+      });
+      component.editReport(report);
+      fixture.whenStable().then(() => {
+        const emitted = (component.editReportClicked.emit as jasmine.Spy).calls.mostRecent().args[0];
+        expect(emitted.recipientList.length).toBe(2);
+        expect(emitted.recipientList[0]).toEqual(jasmine.objectContaining({ Recipient: jasmine.objectContaining({ OID: 42, Name: 'Alice' }), MailAlert: true }));
+        expect(emitted.recipientList[1]).toEqual(jasmine.objectContaining({ Recipient: jasmine.objectContaining({ OID: 99, Name: 'Bob' }), MailAlert: false }));
+        done();
+      });
+    });
+
+    it('should carry MailAlert from allReports recipientList into emitted recipientList', (done) => {
+      const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [] };
+      mockScheduledReportWrapperService.initiateEditFlow.and.returnValue(of(fakeResult));
+      spyOn(component.editReportClicked, 'emit');
+      const mockModalRef = { content: { submitClicked: of(['1001']) }, onHidden: of(null) };
+      const bsModalService = TestBed.inject(BsModalService) as jasmine.SpyObj<BsModalService>;
+      bsModalService.show.and.returnValue(mockModalRef as any);
+      component.allReports = [
+        { ...mockReports[0], oid: '1001', recipientOID: '42', recipientList: [{ SchedReportID: '1001', Recipient: { OID: 42, Name: 'Alice' }, MailAlert: true }] },
+        { ...mockReports[1], oid: '1002', recipientOID: '99', recipientList: [{ SchedReportID: '1002', Recipient: { OID: 99, Name: 'Bob' }, MailAlert: false }] },
+      ];
+      const report = makeDetail({
+        oid: '1001',
+        items: [{ oid: '1001', recipientName: 'Alice' }, { oid: '1002', recipientName: 'Bob' }],
+      });
+      component.editReport(report);
+      fixture.whenStable().then(() => {
+        const emitted = (component.editReportClicked.emit as jasmine.Spy).calls.mostRecent().args[0];
+        expect(emitted.recipientList[0].MailAlert).toBeTrue();
+        done();
+      });
+    });
+
+    it('should build single-item recipientList from allReports for single-recipient report', () => {
+      const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [] };
+      mockScheduledReportWrapperService.initiateEditFlow.and.returnValue(of(fakeResult));
+      spyOn(component.editReportClicked, 'emit');
+      component.allReports = [
+        { ...mockReports[0], oid: '1001', recipientOID: '42', recipientList: [{ SchedReportID: '1001', Recipient: { OID: 42, Name: 'Alice' }, MailAlert: true }] },
+      ];
+      const report = makeDetail({ oid: '1001', items: [{ oid: '1001', recipientName: 'Alice' }] });
+      component.editReport(report);
+      const emitted = (component.editReportClicked.emit as jasmine.Spy).calls.mostRecent().args[0];
+      expect(emitted.recipientList.length).toBe(1);
+      expect(emitted.recipientList[0]).toEqual(jasmine.objectContaining({ Recipient: jasmine.objectContaining({ OID: 42, Name: 'Alice' }), MailAlert: true }));
+    });
+
+    it('should use MailAlert from schedReportGet result when not present in allReports recipientList', () => {
+      // allReports has no recipientList entry — MailAlert comes from schedReportGet result
+      const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [{ Recipient: { OID: 42, Name: 'Alice' }, MailAlert: true }] };
+      mockScheduledReportWrapperService.initiateEditFlow.and.returnValue(of(fakeResult));
+      spyOn(component.editReportClicked, 'emit');
+      component.allReports = [
+        { ...mockReports[0], oid: '1001', recipientOID: '42', recipientName: 'Alice', recipientList: [] },
+      ];
+      const report = makeDetail({ oid: '1001', items: [{ oid: '1001', recipientName: 'Alice' }] });
+      component.editReport(report);
+      const emitted = (component.editReportClicked.emit as jasmine.Spy).calls.mostRecent().args[0];
+      expect(emitted.recipientList[0].MailAlert).toBeTrue();
+    });
+
+    it('should default MailAlert to false when absent from both allReports and schedReportGet result', () => {
+      const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [] };
+      mockScheduledReportWrapperService.initiateEditFlow.and.returnValue(of(fakeResult));
+      spyOn(component.editReportClicked, 'emit');
+      component.allReports = [
+        { ...mockReports[0], oid: '1001', recipientOID: '42', recipientName: 'Alice', recipientList: [] },
+      ];
+      const report = makeDetail({ oid: '1001', items: [{ oid: '1001', recipientName: 'Alice' }] });
+      component.editReport(report);
+      const emitted = (component.editReportClicked.emit as jasmine.Spy).calls.mostRecent().args[0];
+      expect(emitted.recipientList[0].MailAlert).toBeFalse();
+    });
   });
 
   // ── confirmDelete ────────────────────────────────────────────────────────
