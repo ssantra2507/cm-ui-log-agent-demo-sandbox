@@ -1401,11 +1401,16 @@ export class UserReportProcessComponent
         criteriaFields,
       };
 
-      if (reports.length <= 1) {
+      if (reports.length === 0) {
+        this.toastService.showError('No report names are defined for this Crystal report.');
+        return;
+      }
+
+      if (reports.length === 1) {
         const instance = this.nextCrystalInstance();
         this.sessionStorage.setItem(
           `user-report-parameters|${instance}`,
-          JSON.stringify({ ...commonPayload, name: reports[0]?.Name })
+          JSON.stringify({ ...commonPayload, name: reports[0].Name })
         );
         this.router.navigate(['/reporting/crystalviewer', instance]);
         return;
