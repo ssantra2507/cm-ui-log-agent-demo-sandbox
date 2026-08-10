@@ -38,8 +38,39 @@ export class EmergencyRoomGeneralComponent extends MidasTabComponent<EmergencyRo
     super(modalService);
   }
 
-  /** Emits the dateTimeChanged event so the parent recomputes Elapsed Time. */
-  onDateTimeChanged(): void {
+  /** Called when Start Date changes. Clears/disables Start Time when Start Date is empty. */
+  onStartDateChange(): void {
+    const startDate = this.theForm.get('StartDate')?.value;
+    const startTime = this.theForm.get('StartTime');
+    if (!startDate) {
+      startTime?.setValue('');
+      if (!this.isInquiry) {
+        startTime?.disable();
+      }
+    } else if (!this.isInquiry) {
+      startTime?.enable();
+    }
+    this.theForm.get('EndDate')?.updateValueAndValidity();
+    this.dateTimeChanged.emit();
+  }
+
+  /** Called when End Date changes. Clears/disables End Time when End Date is empty. */
+  onEndDateChange(): void {
+    const endDate = this.theForm.get('EndDate')?.value;
+    const endTime = this.theForm.get('EndTime');
+    if (!endDate) {
+      endTime?.setValue('');
+      if (!this.isInquiry) {
+        endTime?.disable();
+      }
+    } else if (!this.isInquiry) {
+      endTime?.enable();
+    }
+    this.dateTimeChanged.emit();
+  }
+
+  /** Called when a time control changes */
+  onTimeChange(): void {
     this.dateTimeChanged.emit();
   }
 }

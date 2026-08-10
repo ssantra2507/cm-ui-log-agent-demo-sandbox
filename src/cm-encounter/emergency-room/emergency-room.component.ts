@@ -177,7 +177,11 @@ export class EmergencyRoomComponent
       const value = this.elapsedTime();
       const control = this.theForm?.get('GeneralTab.ElapsedTime');
       if (control && control.value !== value) {
+        const wasPristine = control.pristine;
         control.setValue(value, { emitEvent: false });
+        if (wasPristine) {
+          control.markAsPristine();
+        }
       }
     });
   }
@@ -361,6 +365,9 @@ export class EmergencyRoomComponent
     this.theForm.get('GeneralTab')?.patchValue(this.theData);
     this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
 
+    // recompute elapsed time from loaded values
+    this.recomputeElapsedTime();
+
     if (!fromStorage && this.theData?.OID !== 0 && this.theData?.OID !== undefined) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
       this.theForm.markAsUntouched();
@@ -441,10 +448,12 @@ export class EmergencyRoomComponent
     this.theForm.markAllAsTouched();
 
     // Check if START TIME or END TIME is missing and prompt user
+    const startDate = this.theForm.get('GeneralTab.StartDate')?.value;
     const startTime = this.theForm.get('GeneralTab.StartTime')?.value;
+    const endDate = this.theForm.get('GeneralTab.EndDate')?.value;
     const endTime = this.theForm.get('GeneralTab.EndTime')?.value;
-    const startTimeMissing = !startTime || startTime.trim() === '';
-    const endTimeMissing = !endTime || endTime.trim() === '';
+    const startTimeMissing = startDate && (!startTime || startTime.trim() === '');
+    const endTimeMissing = endDate && (!endTime || endTime.trim() === '');
 
     if (startTimeMissing || endTimeMissing) {
       this.saveClicked = false;
