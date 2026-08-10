@@ -168,7 +168,9 @@ export class PatHeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     const fromPatHeader = true;
     let eoid = this.patient.Info.EpisodeOID;
     let functioncode = '';
-    if (this.router.url.split('/')[1] === 'registration') {
+    if (this.router.url.split('/')[2] === 'medical-history') {
+      functioncode = this.router.url.split('/')[3];
+    } else if (this.router.url.split('/')[1] === 'registration') {
       functioncode = this.router.url.split('/')[2];
     } else {
       functioncode = this.router.url.split('/')[3];

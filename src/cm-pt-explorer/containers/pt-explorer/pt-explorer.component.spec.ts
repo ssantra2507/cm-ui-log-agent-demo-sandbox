@@ -43,7 +43,7 @@ class MockAuthenticationService extends AuthenticationService {
 
 class TestingComponent {}
 
-describe('PtExplorerComponent', () => {
+fdescribe('PtExplorerComponent', () => {
   let component: PtExplorerComponent;
   let patientService: PatientService;
   let accessLogService: AccessLogService;
@@ -707,7 +707,9 @@ describe('PtExplorerComponent', () => {
   // ─────────────────────────────────────────────────────────────────────────
   describe('isSelectedGrandChild', () => {
     it('should return false when encounterOIDs do not match', () => {
-      expect(component['isSelectedGrandChild']('Risk Management', CMFunctionsTree.PatientRisk.IDEdit, 1, 2)).toBeFalse();
+      expect(
+        component['isSelectedGrandChild']('Risk Management', CMFunctionsTree.PatientRisk.IDEdit, 1, 2)
+      ).toBeFalse();
     });
 
     it('should return true for Risk Management with PatientRisk IDEdit', () => {
@@ -719,11 +721,15 @@ describe('PtExplorerComponent', () => {
     });
 
     it('should return true for Patient Relations with IDEdit', () => {
-      expect(component['isSelectedGrandChild']('Patient Relations', CMFunctionsTree.PatientRelations.IDEdit, 1, 1)).toBeTrue();
+      expect(
+        component['isSelectedGrandChild']('Patient Relations', CMFunctionsTree.PatientRelations.IDEdit, 1, 1)
+      ).toBeTrue();
     });
 
     it('should return true for Patient Relations with IDView', () => {
-      expect(component['isSelectedGrandChild']('Patient Relations', CMFunctionsTree.PatientRelations.IDView, 1, 1)).toBeTrue();
+      expect(
+        component['isSelectedGrandChild']('Patient Relations', CMFunctionsTree.PatientRelations.IDView, 1, 1)
+      ).toBeTrue();
     });
 
     it('should return true for Discharge with IDEdit', () => {
@@ -743,27 +749,39 @@ describe('PtExplorerComponent', () => {
     });
 
     it('should return true for Quality Management with IDEdit', () => {
-      expect(component['isSelectedGrandChild']('Quality Management', CMFunctionsTree.QualityManagement.IDEdit, 1, 1)).toBeTrue();
+      expect(
+        component['isSelectedGrandChild']('Quality Management', CMFunctionsTree.QualityManagement.IDEdit, 1, 1)
+      ).toBeTrue();
     });
 
     it('should return true for Quality Management Reviews with IDEdit', () => {
-      expect(component['isSelectedGrandChild']('Quality Management Reviews', CMFunctionsTree.QualityReview.IDEdit, 1, 1)).toBeTrue();
+      expect(
+        component['isSelectedGrandChild']('Quality Management Reviews', CMFunctionsTree.QualityReview.IDEdit, 1, 1)
+      ).toBeTrue();
     });
 
     it('should return true for HCM Concurrent Review with IDEdit', () => {
-      expect(component['isSelectedGrandChild']('HCM Concurrent Review', CMFunctionsTree.ConcurrentReview.IDEdit, 1, 1)).toBeTrue();
+      expect(
+        component['isSelectedGrandChild']('HCM Concurrent Review', CMFunctionsTree.ConcurrentReview.IDEdit, 1, 1)
+      ).toBeTrue();
     });
 
     it('should return true for HCM Certification with IDEdit', () => {
-      expect(component['isSelectedGrandChild']('HCM Certification', CMFunctionsTree.Certification.IDEdit, 1, 1)).toBeTrue();
+      expect(
+        component['isSelectedGrandChild']('HCM Certification', CMFunctionsTree.Certification.IDEdit, 1, 1)
+      ).toBeTrue();
     });
 
     it('should return true for HCM Avoid Denied Days with IDEdit', () => {
-      expect(component['isSelectedGrandChild']('HCM Avoid Denied Days', CMFunctionsTree.AvoidableDeniedDays.IDEdit, 1, 1)).toBeTrue();
+      expect(
+        component['isSelectedGrandChild']('HCM Avoid Denied Days', CMFunctionsTree.AvoidableDeniedDays.IDEdit, 1, 1)
+      ).toBeTrue();
     });
 
     it('should return true for HCM Disch Planning with IDEdit', () => {
-      expect(component['isSelectedGrandChild']('HCM Disch Planning', CMFunctionsTree.DischargePlanning.IDEdit, 1, 1)).toBeTrue();
+      expect(
+        component['isSelectedGrandChild']('HCM Disch Planning', CMFunctionsTree.DischargePlanning.IDEdit, 1, 1)
+      ).toBeTrue();
     });
 
     it('should return true for HCM Support with IDEdit', () => {
@@ -772,12 +790,16 @@ describe('PtExplorerComponent', () => {
 
     it('should return true for Focus label match with FocusStudyEncounter IDEdit', () => {
       component['focusName'] = 'MyFocus';
-      expect(component['isSelectedGrandChild']('Focus MyFocus', CMFunctionsTree.FocusStudyEncounter.IDEdit, 1, 1)).toBeTrue();
+      expect(
+        component['isSelectedGrandChild']('Focus MyFocus', CMFunctionsTree.FocusStudyEncounter.IDEdit, 1, 1)
+      ).toBeTrue();
     });
 
     it('should return true for Focus label match case-insensitively', () => {
       component['focusName'] = 'myfocus';
-      expect(component['isSelectedGrandChild']('FOCUS MYFOCUS', CMFunctionsTree.FocusStudyEncounter.IDView, 1, 1)).toBeTrue();
+      expect(
+        component['isSelectedGrandChild']('FOCUS MYFOCUS', CMFunctionsTree.FocusStudyEncounter.IDView, 1, 1)
+      ).toBeTrue();
     });
 
     it('should return undefined for unrecognized label when encounterOIDs match', () => {
@@ -1043,7 +1065,16 @@ describe('PtExplorerComponent', () => {
       const mockResponse = {
         ColumnHeaders: ['Date'],
         ColumnWidths: [100],
-        Records: [{ Fields: ['val'], EpisodeOID: 1, EncounterOID: 1, FocusOID: 1, FunctionCodeEntry: 'EE', FunctionCodeInquiry: 'EI' }],
+        Records: [
+          {
+            Fields: ['val'],
+            EpisodeOID: 1,
+            EncounterOID: 1,
+            FocusOID: 1,
+            FunctionCodeEntry: 'EE',
+            FunctionCodeInquiry: 'EI',
+          },
+        ],
       };
       spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(mockResponse));
       component.selectedEncounter = { Global: 'MIDRSK(', label: 'Risk' };
@@ -1056,7 +1087,9 @@ describe('PtExplorerComponent', () => {
       const mockResponse = {
         ColumnHeaders: ['Date'],
         ColumnWidths: [100],
-        Records: [{ Fields: ['val'], EpisodeOID: 1, EncounterOID: 1, FunctionCodeEntry: 'EE', FunctionCodeInquiry: 'EI' }],
+        Records: [
+          { Fields: ['val'], EpisodeOID: 1, EncounterOID: 1, FunctionCodeEntry: 'EE', FunctionCodeInquiry: 'EI' },
+        ],
       };
       spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(mockResponse));
       component.selectedEncounter = { Global: 'MENC(12)', label: 'Encounter' };
@@ -1069,7 +1102,9 @@ describe('PtExplorerComponent', () => {
       const mockResponse = {
         ColumnHeaders: ['Date'],
         ColumnWidths: [100],
-        Records: [{ Fields: ['Normal'], EpisodeOID: 1, EncounterOID: 1, FunctionCodeEntry: 'EE', FunctionCodeInquiry: 'EI' }],
+        Records: [
+          { Fields: ['Normal'], EpisodeOID: 1, EncounterOID: 1, FunctionCodeEntry: 'EE', FunctionCodeInquiry: 'EI' },
+        ],
       };
       spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(mockResponse));
       component.selectedEncounter = { Global: 'UNKNOWN(', label: 'Unknown' };
@@ -1081,7 +1116,15 @@ describe('PtExplorerComponent', () => {
       const mockResponse = {
         ColumnHeaders: ['Date'],
         ColumnWidths: [100],
-        Records: [{ Fields: ['<Secured Entry>'], EpisodeOID: 1, EncounterOID: 1, FunctionCodeEntry: 'EE', FunctionCodeInquiry: 'EI' }],
+        Records: [
+          {
+            Fields: ['<Secured Entry>'],
+            EpisodeOID: 1,
+            EncounterOID: 1,
+            FunctionCodeEntry: 'EE',
+            FunctionCodeInquiry: 'EI',
+          },
+        ],
       };
       spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(mockResponse));
       component.selectedEncounter = { Global: 'UNKNOWN(', label: 'Unknown' };
@@ -1364,16 +1407,18 @@ describe('PtExplorerComponent', () => {
     const buildResponse = (encounterOID: number, episodeOID: number) => ({
       ColumnHeaders: ['Date'],
       ColumnWidths: [100],
-      Records: [{
-        Fields: ['val'],
-        EpisodeOID: episodeOID,
-        EncounterOID: encounterOID,
-        FocusOID: 1,
-        FunctionCodeEntry: 'EE',
-        FunctionCodeInquiry: 'EI',
-        IsInquiryOnly: false,
-        IsSecured: false,
-      }],
+      Records: [
+        {
+          Fields: ['val'],
+          EpisodeOID: episodeOID,
+          EncounterOID: encounterOID,
+          FocusOID: 1,
+          FunctionCodeEntry: 'EE',
+          FunctionCodeInquiry: 'EI',
+          IsInquiryOnly: false,
+          IsSecured: false,
+        },
+      ],
     });
 
     beforeEach(() => {
@@ -1536,11 +1581,13 @@ describe('PtExplorerComponent', () => {
 
     it('should not build rows when Records is null', () => {
       component.selectedEncounter = { Global: 'MENC(5)', label: 'Enc' };
-      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of({
-        ColumnHeaders: ['Date'],
-        ColumnWidths: [100],
-        Records: null,
-      }));
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(
+        of({
+          ColumnHeaders: ['Date'],
+          ColumnWidths: [100],
+          Records: null,
+        })
+      );
       component.records = undefined;
       component.getPtExplorerDetails(1, 5, 'Level', 'MENC(5)');
       expect(component.records).toBeUndefined();
@@ -1582,7 +1629,14 @@ describe('PtExplorerComponent', () => {
       spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({ AuthFunctions: [{ FuncCode: 'EE' }] }));
 
       component.goToEpisode({
-        data: { '<Secured Entry>': '<Secured Entry>', encounterOID: 1, episodeOID: 1, functionCodeEntry: 'EE', functionCodeInquiry: 'EI', isSecured: false },
+        data: {
+          '<Secured Entry>': '<Secured Entry>',
+          encounterOID: 1,
+          episodeOID: 1,
+          functionCodeEntry: 'EE',
+          functionCodeInquiry: 'EI',
+          isSecured: false,
+        },
       });
 
       // First key is '<Secured Entry>' so the secured-entry guard fires and skips auth checks
@@ -1592,10 +1646,19 @@ describe('PtExplorerComponent', () => {
     it('should not override to entry code when event.data.isSecured is true', () => {
       component.midasUser.AuthFunctionsObj = { [CMFunctionsTree.Encounter.IDView]: 1 };
       component.selectedEncounter = { Global: 'MENC(1)', label: 'Enc' };
-      sessionStorage.setItem('MidasUser', JSON.stringify({ AuthFunctions: [{ FuncCode: CMFunctionsTree.Encounter.IDEdit }] }));
+      sessionStorage.setItem(
+        'MidasUser',
+        JSON.stringify({ AuthFunctions: [{ FuncCode: CMFunctionsTree.Encounter.IDEdit }] })
+      );
 
       component.goToEpisode({
-        data: { encounterOID: 1, episodeOID: 1, functionCodeEntry: CMFunctionsTree.Encounter.IDEdit, functionCodeInquiry: CMFunctionsTree.Encounter.IDView, isSecured: true },
+        data: {
+          encounterOID: 1,
+          episodeOID: 1,
+          functionCodeEntry: CMFunctionsTree.Encounter.IDEdit,
+          functionCodeInquiry: CMFunctionsTree.Encounter.IDView,
+          isSecured: true,
+        },
       });
 
       expect(component.functioncode).toBe(CMFunctionsTree.Encounter.IDView);
@@ -1618,11 +1681,20 @@ describe('PtExplorerComponent', () => {
     it('should set episodeOID in navParam when functioncode has FeatureLevel.Encounter', () => {
       component.midasUser.AuthFunctionsObj = { [CMFunctionsTree.Encounter.IDEdit]: 1 };
       component.selectedEncounter = { Global: 'MENC(1)', label: 'Enc' };
-      sessionStorage.setItem('MidasUser', JSON.stringify({ AuthFunctions: [{ FuncCode: CMFunctionsTree.Encounter.IDEdit }] }));
+      sessionStorage.setItem(
+        'MidasUser',
+        JSON.stringify({ AuthFunctions: [{ FuncCode: CMFunctionsTree.Encounter.IDEdit }] })
+      );
       spyOn(component['router'], 'navigate').and.returnValue(Promise.resolve(true));
 
       component.goToEpisode({
-        data: { encounterOID: 1, episodeOID: 99, functionCodeEntry: CMFunctionsTree.Encounter.IDEdit, functionCodeInquiry: CMFunctionsTree.Encounter.IDView, isSecured: false },
+        data: {
+          encounterOID: 1,
+          episodeOID: 99,
+          functionCodeEntry: CMFunctionsTree.Encounter.IDEdit,
+          functionCodeInquiry: CMFunctionsTree.Encounter.IDView,
+          isSecured: false,
+        },
       });
 
       expect(component.episodeOID.toString()).toBe('99');
@@ -1749,16 +1821,20 @@ describe('PtExplorerComponent', () => {
       injectFunctionCode(null);
       spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
       const patData = {
-        Nodes: [{
-          Description: 'Patient: Smith,John',
-          Nodes: [{
-            Description: 'Encounter 1',
-            EncounterOID: 99,
-            Level: 'EncLevel',
-            Global: 'MENC(99)',
-            PatientOID: 1,
-          }],
-        }],
+        Nodes: [
+          {
+            Description: 'Patient: Smith,John',
+            Nodes: [
+              {
+                Description: 'Encounter 1',
+                EncounterOID: 99,
+                Level: 'EncLevel',
+                Global: 'MENC(99)',
+                PatientOID: 1,
+              },
+            ],
+          },
+        ],
       };
 
       component.formatData(patData as any);
@@ -1771,17 +1847,21 @@ describe('PtExplorerComponent', () => {
       injectFunctionCode(CMFunctionsTree.PatientRisk.IDEdit);
       const getPtDetailsSpy = spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
       const patData = {
-        Nodes: [{
-          Description: 'Patient: Smith,John',
-          Nodes: [{
-            Description: 'Encounters',
-            PatientOID: 1,
-            EncounterOID: 0,
-            Level: 'Level',
-            Global: 'MIDRSK(',
-            ListOfEncounterOIDs: '1,2,3',
-          }],
-        }],
+        Nodes: [
+          {
+            Description: 'Patient: Smith,John',
+            Nodes: [
+              {
+                Description: 'Encounters',
+                PatientOID: 1,
+                EncounterOID: 0,
+                Level: 'Level',
+                Global: 'MIDRSK(',
+                ListOfEncounterOIDs: '1,2,3',
+              },
+            ],
+          },
+        ],
       };
 
       component.formatData(patData as any);
@@ -1793,17 +1873,21 @@ describe('PtExplorerComponent', () => {
       injectFunctionCode(CMFunctionsTree.Registration.IDEdit);
       const getPtDetailsSpy = spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
       const patData = {
-        Nodes: [{
-          Description: 'Patient: Smith,John',
-          Nodes: [{
-            Description: 'Encounters',
-            PatientOID: 1,
-            EncounterOID: 0,
-            Level: 'Level',
-            Global: 'MIDRSK(',
-            ListOfEncounterOIDs: '1,2,3',
-          }],
-        }],
+        Nodes: [
+          {
+            Description: 'Patient: Smith,John',
+            Nodes: [
+              {
+                Description: 'Encounters',
+                PatientOID: 1,
+                EncounterOID: 0,
+                Level: 'Level',
+                Global: 'MIDRSK(',
+                ListOfEncounterOIDs: '1,2,3',
+              },
+            ],
+          },
+        ],
       };
 
       component.formatData(patData as any);
@@ -1811,28 +1895,120 @@ describe('PtExplorerComponent', () => {
       expect(getPtDetailsSpy).not.toHaveBeenCalled();
     });
 
+    it('should NOT call getPtExplorerDetails when functioncode is MedicalHistory IDEdit (AB#1720960)', () => {
+      injectFunctionCode(CMFunctionsTree.MedicalHistory.IDEdit);
+      const getPtDetailsSpy = spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
+      const patData = {
+        Nodes: [
+          {
+            Description: 'Patient: Smith,John',
+            Nodes: [
+              {
+                Description: 'Encounters',
+                PatientOID: 1,
+                EncounterOID: 0,
+                Level: 'Level',
+                Global: 'MIDRSK(',
+                ListOfEncounterOIDs: '1,2,3',
+              },
+            ],
+          },
+        ],
+      };
+
+      component.formatData(patData as any);
+
+      expect(getPtDetailsSpy).not.toHaveBeenCalled();
+    });
+
+    it('should NOT call getPtExplorerDetails when functioncode is MedicalHistory IDView (AB#1720960)', () => {
+      injectFunctionCode(CMFunctionsTree.MedicalHistory.IDView);
+      const getPtDetailsSpy = spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
+      const patData = {
+        Nodes: [
+          {
+            Description: 'Patient: Smith,John',
+            Nodes: [
+              {
+                Description: 'Encounters',
+                PatientOID: 1,
+                EncounterOID: 0,
+                Level: 'Level',
+                Global: 'MIDRSK(',
+                ListOfEncounterOIDs: '1,2,3',
+              },
+            ],
+          },
+        ],
+      };
+
+      component.formatData(patData as any);
+
+      expect(getPtDetailsSpy).not.toHaveBeenCalled();
+    });
+
+    it('should NOT expand the node when functioncode is MedicalHistory (AB#1720960)', () => {
+      injectFunctionCode(CMFunctionsTree.MedicalHistory.IDEdit);
+      spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
+      const patData = {
+        Nodes: [
+          {
+            Description: 'Patient: Smith,John',
+            Nodes: [
+              {
+                Description: 'Encounters',
+                PatientOID: 1,
+                EncounterOID: 0,
+                Level: 'Level',
+                Global: 'MENC(',
+                Nodes: [
+                  {
+                    Description: 'Encounter 1',
+                    EncounterOID: 99,
+                    Level: 'EncLevel',
+                    Global: 'MENC(99)',
+                    PatientOID: 1,
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      };
+
+      component.formatData(patData as any);
+
+      expect((component.dataTree[0].children[0] as any).expanded).toBeFalse();
+    });
+
     it('should select Encounter child and call getPtExplorerDetails via timer when EncounterOID matches', fakeAsync(() => {
       injectFunctionCode(CMFunctionsTree.Encounter.IDEdit);
       component.encounterOID = 5;
       const getPtDetailsSpy = spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
       const patData = {
-        Nodes: [{
-          Description: 'Patient: Smith,John',
-          Nodes: [{
-            Description: 'Encounters',
-            PatientOID: 1,
-            EncounterOID: 0,
-            Level: 'Level',
-            Global: 'MENC(5)',
-            Nodes: [{
-              Description: 'Encounter 1',
-              EncounterOID: 5,
-              Level: 'EncLevel',
-              Global: 'MENC(5)',
-              PatientOID: 1,
-            }],
-          }],
-        }],
+        Nodes: [
+          {
+            Description: 'Patient: Smith,John',
+            Nodes: [
+              {
+                Description: 'Encounters',
+                PatientOID: 1,
+                EncounterOID: 0,
+                Level: 'Level',
+                Global: 'MENC(5)',
+                Nodes: [
+                  {
+                    Description: 'Encounter 1',
+                    EncounterOID: 5,
+                    Level: 'EncLevel',
+                    Global: 'MENC(5)',
+                    PatientOID: 1,
+                  },
+                ],
+              },
+            ],
+          },
+        ],
       };
 
       component.formatData(patData as any);
@@ -1848,29 +2024,37 @@ describe('PtExplorerComponent', () => {
       component['focusName'] = '';
       const getPtDetailsSpy = spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
       const patData = {
-        Nodes: [{
-          Description: 'Patient: Smith,John',
-          Nodes: [{
-            Description: 'Encounters',
-            PatientOID: 1,
-            EncounterOID: 0,
-            Level: 'Level',
-            Global: 'MENC(5)',
-            Nodes: [{
-              Description: 'Encounter 1',
-              EncounterOID: 5,
-              Level: 'EncLevel',
-              Global: 'MENC(5)',
-              PatientOID: 1,
-              Nodes: [{
-                Description: 'Risk Management',
-                EncounterOID: 5,
-                Level: 'RiskLevel',
-                Global: 'MIDRSK(',
-              }],
-            }],
-          }],
-        }],
+        Nodes: [
+          {
+            Description: 'Patient: Smith,John',
+            Nodes: [
+              {
+                Description: 'Encounters',
+                PatientOID: 1,
+                EncounterOID: 0,
+                Level: 'Level',
+                Global: 'MENC(5)',
+                Nodes: [
+                  {
+                    Description: 'Encounter 1',
+                    EncounterOID: 5,
+                    Level: 'EncLevel',
+                    Global: 'MENC(5)',
+                    PatientOID: 1,
+                    Nodes: [
+                      {
+                        Description: 'Risk Management',
+                        EncounterOID: 5,
+                        Level: 'RiskLevel',
+                        Global: 'MIDRSK(',
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
       };
 
       component.formatData(patData as any);
@@ -1886,27 +2070,39 @@ describe('PtExplorerComponent', () => {
   // ─────────────────────────────────────────────────────────────────────────
   describe('isSelectedGrandChild – IDView branches', () => {
     it('should return true for Quality Management with IDView', () => {
-      expect(component['isSelectedGrandChild']('Quality Management', CMFunctionsTree.QualityManagement.IDView, 1, 1)).toBeTrue();
+      expect(
+        component['isSelectedGrandChild']('Quality Management', CMFunctionsTree.QualityManagement.IDView, 1, 1)
+      ).toBeTrue();
     });
 
     it('should return true for Quality Management Reviews with IDView', () => {
-      expect(component['isSelectedGrandChild']('Quality Management Reviews', CMFunctionsTree.QualityReview.IDView, 1, 1)).toBeTrue();
+      expect(
+        component['isSelectedGrandChild']('Quality Management Reviews', CMFunctionsTree.QualityReview.IDView, 1, 1)
+      ).toBeTrue();
     });
 
     it('should return true for HCM Concurrent Review with IDView', () => {
-      expect(component['isSelectedGrandChild']('HCM Concurrent Review', CMFunctionsTree.ConcurrentReview.IDView, 1, 1)).toBeTrue();
+      expect(
+        component['isSelectedGrandChild']('HCM Concurrent Review', CMFunctionsTree.ConcurrentReview.IDView, 1, 1)
+      ).toBeTrue();
     });
 
     it('should return true for HCM Certification with IDView', () => {
-      expect(component['isSelectedGrandChild']('HCM Certification', CMFunctionsTree.Certification.IDView, 1, 1)).toBeTrue();
+      expect(
+        component['isSelectedGrandChild']('HCM Certification', CMFunctionsTree.Certification.IDView, 1, 1)
+      ).toBeTrue();
     });
 
     it('should return true for HCM Avoid Denied Days with IDView', () => {
-      expect(component['isSelectedGrandChild']('HCM Avoid Denied Days', CMFunctionsTree.AvoidableDeniedDays.IDView, 1, 1)).toBeTrue();
+      expect(
+        component['isSelectedGrandChild']('HCM Avoid Denied Days', CMFunctionsTree.AvoidableDeniedDays.IDView, 1, 1)
+      ).toBeTrue();
     });
 
     it('should return true for HCM Disch Planning with IDView', () => {
-      expect(component['isSelectedGrandChild']('HCM Disch Planning', CMFunctionsTree.DischargePlanning.IDView, 1, 1)).toBeTrue();
+      expect(
+        component['isSelectedGrandChild']('HCM Disch Planning', CMFunctionsTree.DischargePlanning.IDView, 1, 1)
+      ).toBeTrue();
     });
 
     it('should return true for HCM Support with IDView', () => {

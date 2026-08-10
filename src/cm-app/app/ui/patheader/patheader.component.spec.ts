@@ -237,7 +237,7 @@ describe('PatHeaderComponent', () => {
 
     it('should handle dotted field path (nested property)', () => {
       const result = component.fieldMarkup('EncFacility.Name');
-      expect(result).toBe('');  // '<Blocked>' becomes ''
+      expect(result).toBe(''); // '<Blocked>' becomes ''
     });
 
     it('should handle dotted field path with null intermediate value', () => {

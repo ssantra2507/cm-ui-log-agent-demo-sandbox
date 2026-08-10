@@ -514,7 +514,9 @@ export class PtExplorerComponent
             this.functioncode &&
             !(
               this.functioncode === CMFunctionsTree.Registration.IDEdit ||
-              this.functioncode === CMFunctionsTree.Registration.IDView
+              this.functioncode === CMFunctionsTree.Registration.IDView ||
+              this.functioncode === CMFunctionsTree.MedicalHistory.IDEdit ||
+              this.functioncode === CMFunctionsTree.MedicalHistory.IDView
             )
           ) {
             this.getPtExplorerDetails(
@@ -532,7 +534,10 @@ export class PtExplorerComponent
             treeNode.collapsedIcon = 'si-plus-square ps-1';
             treeNode.expandedIcon = 'si-minus-square ps-1';
             treeNode.styleClass = 'text-dark font-weight-bold';
-            treeNode.expanded = true;
+            treeNode.expanded = !(
+              this.functioncode === CMFunctionsTree.MedicalHistory.IDEdit ||
+              this.functioncode === CMFunctionsTree.MedicalHistory.IDView
+            );
             for (const eachChild of eachNode.Nodes) {
               let childTreeNode = eachChild as TreeNode;
               // Select Encounter
