@@ -59,6 +59,21 @@ describe('AttributionComponent', () => {
     expect(component.physicianTemplatePR).toEqual({ Physician: [''], PhysicianName: '' });
   });
 
+  // Member Relations uses its own field names (AttDepartment/AttAgency/AttProvider) and cannot reuse either the
+  // Risk Management or Patient Relations templates above - these three assert that shape explicitly, since line
+  // coverage on the field initializers alone (they run on every instantiation) doesn't confirm their values.
+  it('should have default departmentTemplateMR', () => {
+    expect(component.departmentTemplateMR).toEqual({ AttDepartment: [''], AttDepartmentName: '' });
+  });
+
+  it('should have default agencyTemplateMR', () => {
+    expect(component.agencyTemplateMR).toEqual({ AttAgency: [''], AttAgencyName: '' });
+  });
+
+  it('should have default providerTemplateMR', () => {
+    expect(component.providerTemplateMR).toEqual({ AttProvider: [''], AttProviderName: '' });
+  });
+
   it('should have dictionaryDropdownLeftAlignment from Utilities', () => {
     expect(component.dictionaryDropdownLeftAlignment).toBe(Utilities.dictionaryDropdownLeftAlignment);
   });
