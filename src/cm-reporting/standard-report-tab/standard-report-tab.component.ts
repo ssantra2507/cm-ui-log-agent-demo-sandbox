@@ -26,6 +26,7 @@ import { ReportService, SubReportField } from 'src/cm-services/reporting/report.
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/schedule-report/schedule-report.component';
 import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 
@@ -66,6 +67,7 @@ export class StandardReportTabComponent implements OnInit {
   private reportService = inject(ReportService);
   private authService = inject(AuthenticationService);
   private sidebarService = inject(SidebarCommentsService);
+  private toastService = inject(ToastNotificationService);
   private destroyRef = inject(DestroyRef);
   private fb = inject(FormBuilder);
   private cdr = inject(ChangeDetectorRef);
@@ -247,13 +249,22 @@ export class StandardReportTabComponent implements OnInit {
   onCompile(): void {
     this.compileAttempted.set(true);
     this.criteriaForm.markAllAsTouched();
-    if (!this.selectedReport() || !this.definitionLoaded()) return;
+    this.cdr.detectChanges();
+    if (!this.selectedReport() || !this.definitionLoaded()) {
+      this.toastService.ErrorToast('Please fill all required fields');
+      return;
+    }
 
     const outputVal = this.criteriaForm.get('output')?.value as string | null;
-    if (!outputVal) return;
+    if (!outputVal) {
+      this.toastService.ErrorToast('Please fill all required fields');
+      return;
+    }
 
-    if (!this.validateMandatoryFields()) return;
-    if (!this.validateDateFields()) return;
+    if (!this.validateMandatoryFields() || !this.validateDateFields()) {
+      this.toastService.ErrorToast('Please fill all required fields');
+      return;
+    }
 
     const payload = this.buildCompilePayload(outputVal);
     console.log('StandardReportTabComponent: compile payload', payload);
@@ -416,13 +427,22 @@ export class StandardReportTabComponent implements OnInit {
   onSchedule(): void {
     this.compileAttempted.set(true);
     this.criteriaForm.markAllAsTouched();
-    if (!this.selectedReport() || !this.definitionLoaded()) return;
+    this.cdr.detectChanges();
+    if (!this.selectedReport() || !this.definitionLoaded()) {
+      this.toastService.ErrorToast('Please fill all required fields');
+      return;
+    }
 
     const outputVal = this.criteriaForm.get('output')?.value as string | null;
-    if (!outputVal) return;
+    if (!outputVal) {
+      this.toastService.ErrorToast('Please fill all required fields');
+      return;
+    }
 
-    if (!this.validateMandatoryFields()) return;
-    if (!this.validateDateFields()) return;
+    if (!this.validateMandatoryFields() || !this.validateDateFields()) {
+      this.toastService.ErrorToast('Please fill all required fields');
+      return;
+    }
 
     const payload = this.buildCompilePayload(outputVal);
     if (!payload) return;
@@ -754,7 +774,7 @@ export class StandardReportTabComponent implements OnInit {
       }
       return true;
     }
-    if (fieldType === 'SelectSingleFromLookup') {
+    if (fieldType === 'SelectSingleFromLookup' || fieldType === 'Encounter') {
       if (typeof value === 'object' && value !== null) {
         const term = value as { OID?: unknown; Name?: string; Code?: string };
         return !Number(term.OID ?? 0) && !term.Name?.trim() && !term.Code?.trim();

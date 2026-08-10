@@ -15,6 +15,7 @@ import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { FormlyFieldConfig } from '@ngx-formly/core';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
@@ -59,6 +60,7 @@ describe('StandardReportTabComponent', () => {
   let reportSpy: jasmine.SpyObj<ReportService>;
   let scheduleCloseRequestSubject: Subject<void>;
   let sidebarServiceSpy: any;
+  let toastServiceSpy: jasmine.SpyObj<ToastNotificationService>;
 
   beforeEach(async () => {
     reportSpy = jasmine.createSpyObj('ReportService', [
@@ -95,6 +97,7 @@ describe('StandardReportTabComponent', () => {
     scheduledReportServiceSpy.insertIndicatorProfileData.and.returnValue(ret(123));
     const dictionaryServiceSpy = jasmine.createSpyObj('DictionaryService', ['getDictionaryItems']);
     dictionaryServiceSpy.getDictionaryItems.and.returnValue(ret([]));
+    toastServiceSpy = jasmine.createSpyObj('ToastNotificationService', ['ErrorToast']);
 
     await TestBed.configureTestingModule({
       imports: [StandardReportTabComponent, ReactiveFormsModule],
@@ -108,6 +111,7 @@ describe('StandardReportTabComponent', () => {
         { provide: CoreService, useValue: coreServiceSpy },
         { provide: ScheduledReportService, useValue: scheduledReportServiceSpy },
         { provide: DictionaryService, useValue: dictionaryServiceSpy },
+        { provide: ToastNotificationService, useValue: toastServiceSpy },
         CMValidators,
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -683,6 +687,12 @@ describe('StandardReportTabComponent', () => {
       expect(emitted).toBeFalse();
     });
 
+    it('should show error toast when no report is selected', () => {
+      toastServiceSpy.ErrorToast.calls.reset();
+      component.onCompile();
+      expect(toastServiceSpy.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
+    });
+
     it('should not emit compile when definitionLoaded is false', () => {
       component.selectedReport.set('508');
       component.definitionLoaded.set(false);
@@ -719,6 +729,14 @@ describe('StandardReportTabComponent', () => {
       expect(emitted).toBeFalse();
     });
 
+    it('should show error toast when output is not selected', () => {
+      component.selectedReport.set('508');
+      component.definitionLoaded.set(true);
+      toastServiceSpy.ErrorToast.calls.reset();
+      component.onCompile();
+      expect(toastServiceSpy.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
+    });
+
     it('should not emit compile when rawStdReport is null', () => {
       component.selectedReport.set('508');
       component.definitionLoaded.set(true);
@@ -748,6 +766,19 @@ describe('StandardReportTabComponent', () => {
       expect(emitted).toBeFalse();
     });
 
+    it('should show error toast when mandatory field has no value', () => {
+      component.selectedReport.set('508');
+      component.definitionLoaded.set(true);
+      component.onOutputChange('gen');
+      component['rawStdReport'] = {
+        Name: 'ACCESS LOG - CM', OID: 508,
+        Fields: [{ FieldID: '3', Mandatory: true, Values: [], SelectItems: [] }],
+      } as any;
+      toastServiceSpy.ErrorToast.calls.reset();
+      component.onCompile();
+      expect(toastServiceSpy.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
+    });
+
     it('should emit compile payload with correct stdReport, reportName, output', () => {
       component.selectedReport.set('508');
       component.definitionLoaded.set(true);
@@ -768,7 +799,8 @@ describe('StandardReportTabComponent', () => {
       component.definitionLoaded.set(true);
       component.onOutputChange('gen');
       component['rawStdReport'] = { Name: 'ACCESS LOG - CM', Fields: [], OID: 508 } as any;
-      component.criteriaForm.get('output')?.setErrors({ dateSyntax: true });
+      component.criteriaForm.addControl('f_dateField', component['fb'].control(null, { validators: [], updateOn: 'blur' }));
+      component.criteriaForm.get('f_dateField')?.setErrors({ dateSyntax: true });
       let emitted = false;
       component.compile.subscribe(() => (emitted = true));
 
@@ -782,7 +814,8 @@ describe('StandardReportTabComponent', () => {
       component.definitionLoaded.set(true);
       component.onOutputChange('gen');
       component['rawStdReport'] = { Name: 'ACCESS LOG - CM', Fields: [], OID: 508 } as any;
-      component.criteriaForm.get('output')?.setErrors({ dateBeforeEvent: true });
+      component.criteriaForm.addControl('f_dateField', component['fb'].control(null, { validators: [], updateOn: 'blur' }));
+      component.criteriaForm.get('f_dateField')?.setErrors({ dateBeforeEvent: true });
       let emitted = false;
       component.compile.subscribe(() => (emitted = true));
 
@@ -816,6 +849,13 @@ describe('StandardReportTabComponent', () => {
       expect(component.showScheduleSidebar()).toBeFalse();
     });
 
+    it('should show error toast when no report is selected', () => {
+      component.selectedReport.set(null);
+      toastServiceSpy.ErrorToast.calls.reset();
+      component.onSchedule();
+      expect(toastServiceSpy.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
+    });
+
     it('should not open sidebar when definition is not loaded', () => {
       component.definitionLoaded.set(false);
       component.onSchedule();
@@ -828,6 +868,13 @@ describe('StandardReportTabComponent', () => {
       expect(component.showScheduleSidebar()).toBeFalse();
     });
 
+    it('should show error toast when output is not selected', () => {
+      component.criteriaForm.get('output')?.setValue(null);
+      toastServiceSpy.ErrorToast.calls.reset();
+      component.onSchedule();
+      expect(toastServiceSpy.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
+    });
+
     it('should not open sidebar when mandatory fields are missing', () => {
       component['rawStdReport'] = {
         Name: 'ACCESS LOG - CM', OID: 508,
@@ -836,6 +883,16 @@ describe('StandardReportTabComponent', () => {
       // No value set for f_3 — validateMandatoryFields returns false
       component.onSchedule();
       expect(component.showScheduleSidebar()).toBeFalse();
+    });
+
+    it('should show error toast when mandatory fields are missing', () => {
+      component['rawStdReport'] = {
+        Name: 'ACCESS LOG - CM', OID: 508,
+        Fields: [{ FieldID: '3', Mandatory: true, Values: [], SelectItems: [] }],
+      } as any;
+      toastServiceSpy.ErrorToast.calls.reset();
+      component.onSchedule();
+      expect(toastServiceSpy.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
     });
 
     it('should not open sidebar when rawStdReport is null (buildCompilePayload returns null)', () => {
@@ -2487,7 +2544,7 @@ describe('StandardReportTabComponent', () => {
       reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: null }));
       component.onSubReportSelect('1');
       tick();
-      expect(component.helpTopic()).toBe('User_Access_Sub-report');
+      expect(component.helpTopic()).toBe('User_Access_Sub-Report');
     }));
 
     it('should strip special characters and replace spaces with underscores', () => {
@@ -2498,7 +2555,7 @@ describe('StandardReportTabComponent', () => {
     it('should prefer sub-report name over report name', () => {
       component['helpReportName'].set('Report Name');
       component['helpSubReportName'].set('Sub Name');
-      expect(component.helpTopic()).toBe('Sub_Name_Sub-report');
+      expect(component.helpTopic()).toBe('Sub_Name_Sub-Report');
     });
   });
 
