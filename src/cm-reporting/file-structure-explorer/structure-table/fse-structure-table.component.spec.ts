@@ -240,6 +240,72 @@ describe('FseStructureTableComponent', () => {
     });
   });
 
+  describe('hasChildren()', () => {
+    // Verifies a non-class row always returns false, regardless of what follows.
+    it('should return false for a non-class row', () => {
+      const row = makeRow({ IsClass: false, IndentLevel: 0 });
+      component.rows = [row];
+      expect(component.hasChildren(row, 0)).toBeFalse();
+    });
+
+    // Verifies a class row returns true when the next row has a higher indent level (is a child).
+    it('should return true when the next row has a higher indent level', () => {
+      const parent = makeRow({ IsClass: true, IndentLevel: 0, Path: '/0' });
+      const child = makeRow({ IsClass: false, IndentLevel: 1, Path: '/0/1' });
+      component.rows = [parent, child];
+      expect(component.hasChildren(parent, 0)).toBeTrue();
+    });
+
+    // Verifies a class row returns false when the next row has the same indent level (is a sibling).
+    it('should return false when the next row has the same indent level', () => {
+      const row1 = makeRow({ IsClass: true, IndentLevel: 0, Path: '/0' });
+      const row2 = makeRow({ IsClass: true, IndentLevel: 0, Path: '/1' });
+      component.rows = [row1, row2];
+      expect(component.hasChildren(row1, 0)).toBeFalse();
+    });
+
+    // Verifies a class row returns false when the next row has a lower indent level (is a parent-level sibling).
+    it('should return false when the next row has a lower indent level', () => {
+      const parent = makeRow({ IsClass: true, IndentLevel: 1, Path: '/0/1' });
+      const uncle = makeRow({ IsClass: true, IndentLevel: 0, Path: '/2' });
+      component.rows = [parent, uncle];
+      expect(component.hasChildren(parent, 0)).toBeFalse();
+    });
+
+    // Verifies the last row in the list returns false (no next row to check).
+    it('should return false when the row is the last in the list', () => {
+      const row = makeRow({ IsClass: true, IndentLevel: 0, Path: '/0' });
+      component.rows = [row];
+      expect(component.hasChildren(row, 0)).toBeFalse();
+    });
+
+    // Verifies a class row with multiple children at the same level is detected correctly.
+    it('should return true when the class has multiple children', () => {
+      const parent = makeRow({ IsClass: true, IndentLevel: 0, Path: '/0' });
+      const child1 = makeRow({ IsClass: false, IndentLevel: 1, Path: '/0/1' });
+      const child2 = makeRow({ IsClass: false, IndentLevel: 1, Path: '/0/2' });
+      component.rows = [parent, child1, child2];
+      expect(component.hasChildren(parent, 0)).toBeTrue();
+    });
+
+    // Verifies that even a class row without IsClass=true but with proper indent returns correctly.
+    it('should return false for a child-less class at the end of its section', () => {
+      const grandparent = makeRow({ IsClass: true, IndentLevel: 0, Path: '/0' });
+      const parent = makeRow({ IsClass: true, IndentLevel: 1, Path: '/0/1' });
+      const child = makeRow({ IsClass: true, IndentLevel: 2, Path: '/0/1/2' });
+      const uncle = makeRow({ IsClass: true, IndentLevel: 1, Path: '/0/3' });
+      component.rows = [grandparent, parent, child, uncle];
+      expect(component.hasChildren(child, 2)).toBeFalse();
+    });
+
+    // Verifies an out-of-bounds index is handled safely.
+    it('should return false when index is beyond the array bounds', () => {
+      const row = makeRow({ IsClass: true, IndentLevel: 0, Path: '/0' });
+      component.rows = [row];
+      expect(component.hasChildren(row, 10)).toBeFalse();
+    });
+  });
+
   describe('onPointerClick()', () => {
     // Verifies a pointer row with a foreign-key target emits that target class name.
     it('should emit the foreign-key target for a pointer row', () => {
