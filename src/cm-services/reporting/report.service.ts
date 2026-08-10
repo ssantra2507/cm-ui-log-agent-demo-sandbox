@@ -41,6 +41,13 @@ export interface SubReportField {
   spacerAbove?: boolean;
 }
 
+export const WORKSHEET_LOOKUP_CODES: Record<string, string> = {
+  AUW: 'AUE', // Authorization worksheet
+  CMGW: 'CMGRE', // CCM worksheet
+  BRW: 'BE', // Blood bank worksheet
+  QRW: 'QAE', // QM worksheet
+};
+
 // Extended interface for mock data that includes Code property
 interface ReportListItemWithCode extends ReportListItem {
   Code?: string;
@@ -170,7 +177,10 @@ export class ReportService {
   }
 
   /** Same as getSubReportDefinition but also returns the raw StdReport for compile. */
-  getSubReportDefinitionRaw(reportOid: string, subOid: string): Observable<{ fields: SubReportField[]; raw: StdReport } | null> {
+  getSubReportDefinitionRaw(
+    reportOid: string,
+    subOid: string
+  ): Observable<{ fields: SubReportField[]; raw: StdReport } | null> {
     const oid = parseInt(reportOid, 10);
     const subOidNum = parseInt(subOid, 10);
     if (isNaN(oid) || isNaN(subOidNum)) return of(null);
@@ -184,6 +194,13 @@ export class ReportService {
         return of(null);
       })
     );
+  }
+
+  /** Returns the report-specific patient-lookup function code for a worksheet report
+   *  (e.g. AUW→AUE), or null for a normal report that uses the plain encounter lookup. */
+  getWorksheetLookupCode(code: string | null | undefined): string | null {
+    if (!code) return null;
+    return WORKSHEET_LOOKUP_CODES[code.toUpperCase()] ?? null;
   }
 
   private mapBaseFields(fields: StdReport['Fields'] & {}): SubReportField[] {
@@ -210,7 +227,11 @@ export class ReportService {
 
       if (dictFilter) {
         // MUMPS expressions (start with $$ or $P or contain ^ or ( ) → use BaseFieldFilter
-        const isMumpsExpression = dictFilter.startsWith('$$') || dictFilter.startsWith('$') || dictFilter.includes('^') || dictFilter.includes('(');
+        const isMumpsExpression =
+          dictFilter.startsWith('$$') ||
+          dictFilter.startsWith('$P') ||
+          dictFilter.includes('^') ||
+          dictFilter.includes('(');
         if (isMumpsExpression) {
           filter = 'BaseFieldFilter';
           filterParameter = dictFilter;
