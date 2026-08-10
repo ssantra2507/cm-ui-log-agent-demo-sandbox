@@ -12,6 +12,7 @@ import { NgSelectModule } from '@ng-select/ng-select';
 import { NgxDatatableModule } from '@swimlane/ngx-datatable';
 import { TableModule } from 'primeng/table';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { ReportQuickMenuComponent } from 'src/cm-app/app/ui/report-quick-menu/report-quick-menu.component';
 import { QualityManagementRoutingModule } from './cm-quality-management-routing.module';
 import { NeonatalComponent } from './neonatal/neonatal.component';
 import { GeneralComponent } from './quality-management/general/general.component';
@@ -51,6 +52,7 @@ import { NewbornGridComponent } from './obstetrics/newborn-grid/newborn-grid.com
     NgxDatatableModule,
     TableModule,
     GenerateDocumentsComponent,
+    ReportQuickMenuComponent,
     // NeonatalComponent is standalone, so it is imported rather than declared.
     NeonatalComponent,
   ],

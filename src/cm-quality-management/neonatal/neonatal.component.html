@@ -125,8 +125,8 @@
                         </div>
                         <!-- 3/4/5. View mother (link) - Clear Mother - Link Mother.
                              "View mother" is gated on canViewMother(), which requires a linked
-                             mother AND a resolvable target function; OBE/OBI are not migrated
-                             (task 7.6 is out of scope), so it stays hidden today. -->
+                             mother AND the mode-matched OB permission (OBI read-only / OBE otherwise).
+                             Obstetrics is migrated, so the link traverses to the mother's OB record. -->
                         <div class="row border-top pt-3 mt-3">
                           <div class="col-12 d-flex align-items-center justify-content-end">
                             @if (canViewMother()) {
@@ -287,7 +287,7 @@
                             formControlName="Tracer"
                             [readonly]="isInquiryMode"
                             [maxlength]="100"
-                            [cmclass]="hasError(theForm.get('Tracer')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                          [cmclass]="hasError(theForm.get('Tracer')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                           ></cm-text>
                           @if (hasError(theForm.get('Tracer'))) {
                           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{

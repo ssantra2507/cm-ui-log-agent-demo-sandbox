@@ -10,6 +10,7 @@ import { Obstetrics, ObstetricsChild } from 'projects/cm-midas-api';
  * Rows are created/edited ONLY in Neonatal; OB shows them and can traverse to one via the per-row action.
  * A plain PrimeNG p-table over the `Children` FormArray. Never editable; never mutates Obstetrics.Children.
  * Name (163px/60) and Pediatrician (228px/30) overflow → text-ellipsis + tooltip (CF-022).
+ * The per-row action is a single "View Baby" button that traverses to the selected newborn's Neonatal record.
  */
 @Component({
   standalone: false,
@@ -41,6 +42,7 @@ export class NewbornGridComponent extends MidasTabComponent<Obstetrics> {
     this.addNewborn.emit();
   }
 
+  /** View Baby → traverse to the selected newborn's Neonatal record (mode-matched, CF-026). */
   public onViewBaby(row: ObstetricsChild): void {
     this.babySelected.emit(row);
   }

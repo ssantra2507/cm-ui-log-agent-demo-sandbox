@@ -73,6 +73,7 @@ export interface NeonatalLookupMom {
 export interface NeonatalExtendedScreenTuple {
   Data?: Neonatal;
   ExtScreenData?: UserFormForm;
-  /** Unused by NeonatalSet (which takes only obj + SessionID) - present for contract parity. */
+  /** 1 => Save (keep the record lock), 0 => Save & close (release the ^MIDNEO lock). Forwarded through
+   * SetNeonatal to NeonatalSet, mirroring the risk-event / QM save pattern. */
   SaveOnly?: number;
 }

@@ -23,6 +23,13 @@
   margin-bottom: 1rem;
 }
 
+// Duplicate-entries message sits below the bordered card. Pull it up under the card's
+// 1rem margin so it hugs the multi-select instead of floating with a large gap.
+.obstetrics-multr-error {
+  display: block;
+  margin-top: -0.75rem;
+}
+
 .basic-info-helper {
   // space - 300 (Alloy Foundations) = 24px between helper text and Section 1
   padding-bottom: 24px;

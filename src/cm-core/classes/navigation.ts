@@ -6,6 +6,7 @@ import { CareManagementFunctions, CMFunctionsTree, FeatureLevel } from 'src/cm-m
 import { MidasFunctions, UIUXLockStatus } from 'projects/cm-midas-api';
 import { Utilities, ModalResponseButton } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { QMService } from 'src/cm-services/qm/qm.service';
 import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from '../modal/message/message.component';
 
 /** Navigation class used for centralizing navigation functionality. */
@@ -49,7 +50,11 @@ export class Navigation {
     private modalService: BsModalService,
     private openitemsService: OpenitemsService,
     private lockingService: LockingService,
-    private encounterService: EncounterService
+    private encounterService: EncounterService,
+    // Optional so the ~16 existing call sites that don't pass it keep compiling. When supplied (the
+    // patient-lookup launch path), it enables the Obstetrics male/baby eligibility gate to run BEFORE
+    // navigation so an ineligible patient is refused at the lookup and the OB form never opens.
+    private qmService?: QMService
   ) {
     // Populate the cmFunctions property with the Care Management function list
     this.cmFunctions = new CareManagementFunctions();
@@ -254,22 +259,29 @@ export class Navigation {
         }
       }
     } else if (globref === 'MIDOB') {
-      // Obstetrics record lock. The MIDOB lock is keyed on the OB record OID (legacy mMomOID), NOT the
-      // encounterOID that renavigate() supplies as lockCheckID for FeatureLevel.Encounter forms — so the
-      // generic lockCheck below would query the wrong node and never surface the lock. obstetricsLockCheck
-      // resolves the OB record OID from the encounter server-side (inquiry OBGet, no lock taken) and checks
-      // the MIDOB lock there. The Locked / Not-Locked handling is otherwise identical: on 'Locked' the same
-      // Cancel / Open-as-Read-Only modal fires, and openMessage's 'oaro' path re-navigates OBE -> OBI.
-      this.lockingService.obstetricsLockCheck(this.encounterOID).subscribe((lockStatus) => {
-        if (lockStatus.Result === 'Not Locked') {
-          this.router.navigate(routeparams, { state: { navParams: this.navParams } });
-          this.close();
-        } else if (lockStatus.Result === 'Locked') {
-          this.showRecordIsLockedMessage(lockStatus);
-        } else {
-          this.showFormIsLockedMessage(lockStatus);
-        }
-      });
+      // Obstetrics male/baby eligibility gate (legacy OB.vb OBIsPatMaleOrBaby). Run it BEFORE the lock
+      // check / navigation so a male or newborn patient is refused at the patient lookup itself — the OB
+      // form is never opened and then immediately torn down. A non-empty string is the verbatim refusal.
+      // If qmService wasn't provided (non-lookup launch paths) fall through to the pre-existing behavior.
+      // The lock handling that follows (obstetricsLockCheckAndNavigate) is unchanged: the MIDOB lock is
+      // keyed on the OB record OID (legacy mMomOID), so obstetricsLockCheck resolves it from the encounter
+      // server-side; on 'Locked' the Cancel / Open-as-Read-Only modal fires and 'oaro' re-navigates OBE→OBI.
+      if (this.qmService) {
+        this.qmService.isPatMaleOrBaby(this.patientOID, this.encounterOID).subscribe(
+          (message) => {
+            if (message) {
+              this.openMessage('Obstetrics', message, MessageIcon.warning, [
+                { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+              ]);
+              return;
+            }
+            this.obstetricsLockCheckAndNavigate(routeparams);
+          },
+          () => this.obstetricsLockCheckAndNavigate(routeparams)
+        );
+      } else {
+        this.obstetricsLockCheckAndNavigate(routeparams);
+      }
     } else {
       this.lockingService.lockCheck(globref, lockCheckID, null, FMDictNo).subscribe((lockStatus) => {
         if (lockStatus.Result === 'Not Locked') {
@@ -282,6 +294,24 @@ export class Navigation {
         }
       });
     }
+  }
+
+  /** obstetricsLockCheckAndNavigate - runs the MIDOB record-lock check and, if unlocked, navigates to the
+   * Obstetrics form. Extracted from routeToPage so it can run either directly or after the male/baby
+   * eligibility gate resolves. Behavior is unchanged from the original inline block.
+   * @param routeparams the router navigation parameters resolved by renavigate()
+   */
+  private obstetricsLockCheckAndNavigate(routeparams: (string | number)[]): void {
+    this.lockingService.obstetricsLockCheck(this.encounterOID).subscribe((lockStatus) => {
+      if (lockStatus.Result === 'Not Locked') {
+        this.router.navigate(routeparams, { state: { navParams: this.navParams } });
+        this.close();
+      } else if (lockStatus.Result === 'Locked') {
+        this.showRecordIsLockedMessage(lockStatus);
+      } else {
+        this.showFormIsLockedMessage(lockStatus);
+      }
+    });
   }
 
   /** showDischargeIsOutpatient - opens up a modal informing user that encounter is oupatient type and can't be opened. */

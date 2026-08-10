@@ -697,11 +697,11 @@ export class NeonatalComponent
   /** View mother - traverse to the mother's OB record in the mode that matches this form
    * (legacy btnOBFile_Click: OBI when read-only, OBE otherwise).
    *
-   * KNOWN GAP: CMFunctionsTree has no Obstetrics member yet (form 7.6 is out of scope), so
-   * Navigation.getFunctionFromFunctionCode('OBE'/'OBI') resolves to undefined and
-   * Navigation.routeToPage() surfaces "Available in desktop application only". The traverse is
-   * wired here so it starts working the moment Obstetrics is registered; the affordance stays
-   * gated on a linked mother AND the mode-matched permission either way.
+   * Obstetrics is now migrated (CMFunctionsTree.Obstetrics, IDEdit OBE / IDView OBI), so
+   * Navigation resolves the code to the /qualitymanagement/obstetrics route and - exactly like
+   * legacy TraverseToForm("OB") - brings an already-open OB pill for the same mother forward
+   * rather than opening a duplicate. The affordance is gated on a linked mother AND the
+   * mode-matched OB permission (canViewMother()).
    */
   public viewMother(): void {
     if (this.momObstetricsOID() === 0) {
@@ -747,17 +747,11 @@ export class NeonatalComponent
     // markTraversal so the OB pill knows it can come back here (legacy TraverseToForm /
     // ReturnFromTraverse, which brings the Neonatal form back to the front).
     this.markTraversal();
-    nv.navigate(
-      targetCode,
-      this.momPatientOID,
-      this.momEncounterOID,
-      0,
-      null,
-      this.messageRef,
-      null,
-      // Link back: OB is opened on the Obstetrics entry this baby is linked to.
-      { obstetricsOID: this.momObstetricsOID() }
-    );
+    // OB is encounter-keyed and resolves its own obstetricsOID from the loaded record
+    // (obstetrics.component.ts) - it reads no linkback nav param, and legacy btnOBFile_Click
+    // likewise passes only the three mom OIDs, so nothing is threaded through here. Mirrors OB's
+    // symmetric viewBaby() traverse, which passes no extra state either.
+    nv.navigate(targetCode, this.momPatientOID, this.momEncounterOID, 0, null, this.messageRef);
   }
 
   // ---------------------------------------------------------------------------
@@ -853,7 +847,10 @@ export class NeonatalComponent
 
   /** Builds the DTO from the form and posts it. */
   private saveData(saveAndClose: boolean): void {
-    this.saveOnly = !saveAndClose ? 1 : null;
+    // SaveOnly (mirrors risk-event.finishSave): 1 keeps the record + lock (Save, or any save followed
+    // by a document generation); 0 releases it (Save & close). Server NeonatalSet uses this to decide
+    // whether to unlock ^MIDNEO.
+    this.saveOnly = !saveAndClose || this.documentGenerateSelected ? 1 : 0;
     const payload = this.getPayload();
 
     if (!this.theData?.OID) {

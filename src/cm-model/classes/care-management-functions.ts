@@ -1556,12 +1556,6 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.QARI,
           },
-          // D-8: a SINGLE Neonatal item (not separate Entry/Inquiry). applyFunctionProperty strips
-          // the ' Entry' suffix from the functionList DisplayName, so this renders as 'Neonatal';
-          // inquiry is reached via permission + the reflective view-from-edit map.
-          {
-            FunctionCode: MidasFunctions.NNE,
-          },
         ],
         columnSection: 1,
       },
@@ -1585,6 +1579,12 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.OBI,
+          },
+          // D-8: a SINGLE Neonatal item (not separate Entry/Inquiry). applyFunctionProperty strips
+          // the ' Entry' suffix from the functionList DisplayName, so this renders as 'Neonatal';
+          // inquiry is reached via permission + the reflective view-from-edit map.
+          {
+            FunctionCode: MidasFunctions.NNE,
           },
         ],
         columnSection: 1,

@@ -47,6 +47,7 @@ import {
 } from 'src/cm-services/public-api';
 import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { QMService } from 'src/cm-services/qm/qm.service';
 import { DictionaryEnum } from '../../classes/dictionaries';
 import { fieldMarkupText, Utilities } from '../../classes/utilities';
 import { EpisodeselectComponent } from '../episodeselect/episodeselect.component';
@@ -287,7 +288,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     protected route: ActivatedRoute,
     private dictService: DictionaryService,
     private hcmApiService: HCMService,
-    protected toastService: ToastNotificationService
+    protected toastService: ToastNotificationService,
+    // Passed into Navigation so the Obstetrics male/baby eligibility gate runs at the lookup, before
+    // the OB form is opened (blocks navigation for a male/newborn patient instead of opening + refusing).
+    private qmService: QMService
   ) {
     super();
   }
@@ -1159,7 +1163,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     this.modalService,
                     this.openitemsService,
                     this.lockingService,
-                    this.encounterService
+                    this.encounterService,
+                    this.qmService
                   );
                   // Check sub-level securities
                   if (finalResponse.IsSecured) {
@@ -2719,7 +2724,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.modalService,
       this.openitemsService,
       this.lockingService,
-      this.encounterService
+      this.encounterService,
+      this.qmService
     );
 
     if (this.focusDefn) {
@@ -3045,7 +3051,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.modalService,
           this.openitemsService,
           this.lockingService,
-          this.encounterService
+          this.encounterService,
+          this.qmService
         );
 
         this.navParams = episodeModal.content.formResult;

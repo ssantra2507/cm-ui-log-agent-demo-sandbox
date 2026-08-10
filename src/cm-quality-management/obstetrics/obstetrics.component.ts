@@ -31,6 +31,7 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { CoreService } from 'src/cm-services/core/core.service';
 import { LockingService } from 'src/cm-services/core/locking.service';
 import { QMService } from 'src/cm-services/qm/qm.service';
+import { NeonatalService } from 'src/cm-services/qm/neonatal.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -119,6 +120,10 @@ export class ObstetricsComponent
    * carries the picker's choice into finishSave so the plain-save toast is suppressed when a doc is generated. */
   public moduleInfo: ModuleInfo;
   public documentGenerateSelected: string = null;
+  /** SaveOnly flag forwarded to OBSet (mirrors risk-event.finishSave): 1 => Save (stay on the form,
+   * keep the record lock), 0 => Save & close (release the lock). A pending document generation also
+   * forces 1 so the lock survives the doc flow. */
+  public saveOnly: number;
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
 
   /** Document-list count wiring (CF-010). The edit-mode function code the document API keys on, the
@@ -163,6 +168,7 @@ export class ObstetricsComponent
     protected override spinner: NgxSpinnerService,
     protected override helpService: HelpService,
     protected qmService: QMService,
+    protected neonatalService: NeonatalService,
     protected override toastService: ToastNotificationService,
     protected override uiControlComponentService: UIControlComponentService,
     public commonPropertiesService: CommonPropertiesService
@@ -279,6 +285,19 @@ export class ObstetricsComponent
     // Register/restore the FOOTER PILL. getOrInitializePill sets footerItemIndex and returns fromStorage.
     // On a pill revisit (fromStorage) we restore from storage and DO NOT re-run the male/baby gate or re-fetch.
     this.initializePageTracking();
+
+    // Legacy FormsCollection.OpenFormsOfSameNameFind("OB") + UpdateNewborns(): when a sibling
+    // Neonatal form saves, it broadcasts the mother's OB OID on newbornsChanged so this form
+    // can refresh its Children grid (CF-026).
+    // No skip(1): newbornsChanged is a BehaviorSubject whose current value IS the signal when OB
+    // is recreated after a pill navigate-away. shouldReuseRoute=false destroys OB on every
+    // navigation, so by the time OB is recreated this subscription the BehaviorSubject already
+    // holds the OID emitted by the Neonatal save. skip(1) would drop that replay and leave the
+    // grid stale. initializePageTracking() runs before this line so obstetricsOID is already
+    // correctly restored from session storage — the filter is safe to evaluate immediately.
+    this.subSink.sink = this.neonatalService.newbornsChanged
+      .pipe(filter((momOID: number) => momOID > 0 && momOID === this.obstetricsOID))
+      .subscribe(() => this.refreshNewbornsGrid());
   }
 
   /**
@@ -422,6 +441,28 @@ export class ObstetricsComponent
   }
 
   /**
+   * Re-fetches only the Children array from the server and patches it into the form, mirroring
+   * legacy OB.UpdateNewborns(). Called when a sibling Neonatal form broadcasts newbornsChanged.
+   */
+  private refreshNewbornsGrid(): void {
+    this.subSink.sink = this.qmService.getObstetrics(this.encounterOID, this.isInquiryMode).subscribe(
+      (response: ObstetricsExtendedScreenTuple) => {
+        // The persisted Children from the DB are the single source for the read-only Newborn grid.
+        // A newborn appears here only after its Neonatal entry is saved (which broadcasts
+        // newbornsChanged → this re-fetch); OB never adds an optimistic pre-save placeholder row.
+        const children = response?.Data?.Children ?? [];
+        this.growChildArray('Children', children.length, () => this.newbornRow());
+        this.obstetricsForm.get('Children').patchValue(children);
+        this.obstetricsForm.get('Children').markAsPristine();
+        this.obstetrics = { ...this.obstetrics, Children: children };
+        this.theData = this.obstetrics;
+        this.cd.markForCheck();
+      },
+      (err) => this.handleCriticalError('load', err)
+    );
+  }
+
+  /**
    * Hydrate the form. CF-016: grow EVERY child FormArray to the saved count BEFORE patchValue,
    * or extra rows are silently dropped (and for `Children` the loss is invisible in the OB UI).
    */
@@ -540,10 +581,13 @@ export class ObstetricsComponent
       LaborLength: ['', [cv.nonNegativeNumeric(), cv.noInvalidCacheCharacters(), Validators.maxLength(5)]],
       Comments: [''],
       // Five child collections — declared here, grown to the saved count in applyLoad (CF-016).
-      MaternalRiskFactors: this.fb.array([]),
-      LaborRiskFactors: this.fb.array([]),
-      AnesthesiaTypes: this.fb.array([]),
-      DeliveryParameters: this.fb.array([]),
+      // The four dictionary multi-selects reject duplicate picks (noDuplicateValidator, keyed by each
+      // template's first member — same pattern as support-services SupportServices). "Duplicate entries
+      // found" is surfaced per card in general.component.html.
+      MaternalRiskFactors: this.fb.array([], [cv.noDuplicateValidator('MaternalRiskFactor')]),
+      LaborRiskFactors: this.fb.array([], [cv.noDuplicateValidator('LaborRiskFactor')]),
+      AnesthesiaTypes: this.fb.array([], [cv.noDuplicateValidator('Type')]),
+      DeliveryParameters: this.fb.array([], [cv.noDuplicateValidator('Parameter')]),
       Children: this.fb.array([]),
     });
   }
@@ -723,6 +767,11 @@ export class ObstetricsComponent
   }
 
   private finishSave(saveAndClose: boolean): void {
+    // SaveOnly (mirrors risk-event.finishSave): 1 keeps the record + lock (Save, or any save that is
+    // followed by a document generation); 0 releases it (Save & close). Server OBSet uses this to
+    // decide whether to unlock ^MIDOB.
+    this.saveOnly = !saveAndClose || this.documentGenerateSelected ? 1 : 0;
+
     // Strip the $C(4) secure-comment mask before POST (secure-comments-pattern.md save-side).
     this.cleanUpSecureCommentBeforeSave();
 
@@ -738,6 +787,7 @@ export class ObstetricsComponent
     const tuple: ObstetricsExtendedScreenTuple = {
       Data: this.obstetrics,
       ExtScreenData: this.extScreenData as UserFormForm,
+      SaveOnly: this.saveOnly,
     };
 
     this.subSink.sink = this.qmService.setObstetrics(tuple).subscribe(
@@ -800,15 +850,14 @@ export class ObstetricsComponent
   // --- Add Baby / View Baby traverse to Neonatal (CF-026) ---------------------------------------
   /**
    * Add Baby — save-before-traverse gate (legacy OB.vb:1595-1610), gated on NEONATAL security (NNE),
-   * not OB's own. The Neonatal feature (7.7) owns the patient lookup + IsBabyAMother check + the
-   * MomObstetricsOID link-back on its save. This raises the legacy prompt when the OB record is new/dirty.
+   * not OB's own. Opens patient lookup for the baby, then navigates to NNE carrying this OB OID as
+   * momObstetricsOID so Neonatal can link them. Mirrors legacy TraverseToForm("NNE", OBEtoNNE).
    */
   public addBaby(): void {
     if (this.isInquiryMode) {
       return;
     }
     if (this.obstetricsForm.dirty || !this.obstetricsOID) {
-      // legacy YesNo: "You must save this new OB entry prior to opening a Neonatal entry."
       this.toastService.genericToast(
         'Save Required',
         'You must save this OB entry before opening a Neonatal entry.',
@@ -819,27 +868,20 @@ export class ObstetricsComponent
     if (!this.canUseNeonatal(MidasFunctions.NNE)) {
       return;
     }
-    // Open the patient lookup so the user can select/add the BABY, exactly as legacy
-    // OB.vb btnAddBaby_Click does (DoPatientLookup with FunctionInfo("NNE") at Encounter level,
-    // AllowAdd* = true, no current patient so the mom isn't pre-selected). The Neonatal page (7.7)
-    // isn't built yet, so instead of navigating we use the report-style lookup that RETURNS the
-    // selection via patientService.patientLookupDetails (ClickAction 'reportEncounterLookup') and
-    // console.log the data that will later be passed to Neonatal (baby PatientOID/EncounterOID +
-    // MomOID = obstetricsOID for the MomObstetricsOID link-back). Pattern:
-    // report-selection-criteria.component.ts openGroupEpisodeLookup. When 7.7 lands this becomes a
-    // router.navigate to Neonatal carrying the same values (CF-026).
     this.openNeonatalLookup(MidasFunctions.NNE);
   }
 
   /**
-   * Opens the Neonatal patient lookup for the baby and logs the handoff payload on selection.
-   * Temporary stand-in for the Neonatal traverse until 7.7 exists — see addBaby().
+   * Opens the patient lookup so the user can select or add the BABY's encounter, then navigates
+   * to the Neonatal entry form carrying the mother's OB OID in router state. Mirrors legacy
+   * OB.vb btnAddBaby_Click: DoPatientLookup(NNE at Encounter level, AllowAdd* = true, no current
+   * patient so the mom is not pre-selected) → TraverseToForm("NNE", OBEtoNNE{MomOID=mMomOID}).
+   * 'reportEncounterLookup' returns the selection via patientLookupDetails instead of navigating,
+   * giving us the baby OIDs before we navigate ourselves.
    */
   private openNeonatalLookup(functionCode: MidasFunctions): void {
     const cmFunction: CMFunction = {
       FunctionCode: functionCode,
-      // 'reportEncounterLookup' makes the modal emit the selection through patientLookupDetails
-      // instead of navigating to a module route (there is no Neonatal route yet).
       ClickAction: 'reportEncounterLookup',
       DisplayName: 'Neonatal',
       LookupOptions: {
@@ -857,30 +899,36 @@ export class ObstetricsComponent
         take(1)
       )
       .subscribe((details) => {
-        // Data that WILL be passed to the Neonatal entry once 7.7 is ready. Legacy OB.vb builds a
-        // BabyPatientInfo (PatientOID/EncounterOID/EpisodeOID) and a Traverse.OBEtoNNE with
-        // MomOID = mMomOID (the OB record OID).
-        const neonatalHandoff = {
-          babyPatientOID: details?.OID,
-          babyPatientName: details?.Name,
-          babyEncounterOID: details?.SelectedEncounter?.OID,
-          babyEncounterStartDate: details?.SelectedEncounter?.StartDate,
-          momOID: this.obstetricsOID,
-          momPatientOID: this.patientOID,
-          momEncounterOID: this.encounterOID,
-          functionCode,
-        };
-        // eslint-disable-next-line no-console
-        console.log('Neonatal handoff (Add Baby):', neonatalHandoff);
-        // When Neonatal (7.7) is ready, replace the log with:
-        // this.router.navigate(['/qualitymanagement/neonatal/', functionCode,
-        //   neonatalHandoff.babyPatientOID, neonatalHandoff.babyEncounterOID],
-        //   { queryParams: { momObstetricsOID: this.obstetricsOID } });
+        const babyPatientOID = details?.OID;
+        const babyEncounterOID = details?.SelectedEncounter?.OID;
+        if (!babyPatientOID || !babyEncounterOID) {
+          return;
+        }
+        // Do NOT add the baby to the read-only Newborn grid here. The row must appear ONLY after the
+        // baby's Neonatal entry is saved: the Neonatal save broadcasts newbornsChanged, which drives
+        // refreshNewbornsGrid() to re-fetch the persisted Children and populate the grid. Adding an
+        // optimistic placeholder on traverse showed unsaved data in the grid (the reported bug), so
+        // we navigate straight to Neonatal and let the post-save re-fetch be the single source.
+        this.navigateToNeonatal(functionCode, babyPatientOID, babyEncounterOID);
       });
 
     this.subSink.sink = modalRef.onHidden?.pipe(take(1)).subscribe(() => {
       this.cd.markForCheck();
     });
+  }
+
+  /**
+   * Navigates to the Neonatal entry form for the selected baby, carrying the mother's OB OID in
+   * router state so Neonatal can link them via NeonatalGet(babyEncounterOID, momObstetricsOID).
+   * Mirrors the OBEtoNNE.MomOID traverse object from legacy TraverseToForm("NNE"). This destroys the
+   * OB component (shouldReuseRoute=false); the newborn row surfaces on return via the post-save
+   * newbornsChanged → refreshNewbornsGrid() re-fetch, not from any pre-navigation placeholder.
+   */
+  private navigateToNeonatal(functionCode: MidasFunctions, babyPatientOID: number, babyEncounterOID: number): void {
+    this.router.navigate(
+      ['/qualitymanagement/neonatal/', functionCode, babyPatientOID, babyEncounterOID],
+      { state: { navParams: { momObstetricsOID: this.obstetricsOID } } }
+    );
   }
 
   /**
@@ -900,8 +948,12 @@ export class ObstetricsComponent
     if (!this.canUseNeonatal(targetCode)) {
       return;
     }
+    // momObstetricsOID travels in router state, not query params — NeonatalComponent reads it from
+    // locationUrl.getState()?.navParams?.momObstetricsOID (same channel as DischargeComponent's
+    // outpatientCheck and Neonatal's own traverseToOB). queryParams would land in the URL and be
+    // ignored by the Neonatal component (CF-026).
     this.router.navigate(['/qualitymanagement/neonatal/', targetCode, child.PatientOID, child.EncounterOID], {
-      queryParams: { momObstetricsOID: this.obstetricsOID },
+      state: { navParams: { momObstetricsOID: this.obstetricsOID } },
     });
   }
 

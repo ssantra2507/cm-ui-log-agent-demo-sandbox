@@ -12,7 +12,10 @@
     ></sympl-secondary-button>
   </div>
 
-  <p-table [value]="rows" styleClass="p-datatable-sm" [scrollable]="true">
+  <!-- No [scrollable]: it wraps the body in an overflow:auto container that clips the per-row
+       contextual menu to zero (the "..." appeared to do nothing). Matches cm-report-table, which
+       is not scrollable and whose menu opens correctly. -->
+  <p-table [value]="rows" styleClass="p-datatable-sm">
     <ng-template pTemplate="header">
       <tr>
         <th>Name</th>
@@ -49,18 +52,12 @@
           {{ row?.Physician?.Name }}
         </td>
         <td class="newborn-actions-col">
-          <sympl-icon
-            name="si-more-horizontal"
-            class="action-button-dropdown"
-            [attr.aria-label]="'Show/Hide Quick Action Menu'"
-            data-bs-toggle="dropdown"
-            aria-haspopup="true"
-            aria-expanded="false"
-          ></sympl-icon>
-          <ul class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu">
-            <li class="dropdown-header text-body">Row Actions</li>
-            <li class="dropdown-item horizontal-dropdown-item" (click)="onViewBaby(row)">View Baby</li>
-          </ul>
+          <sympl-tertiary-button
+            size="sm"
+            icon="si-eye"
+            text="View Baby"
+            (click)="onViewBaby(row)"
+          ></sympl-tertiary-button>
         </td>
       </tr>
     </ng-template>
