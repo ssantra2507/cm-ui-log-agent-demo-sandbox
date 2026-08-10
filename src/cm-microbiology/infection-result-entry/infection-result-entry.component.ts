@@ -1,0 +1,1166 @@
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  OnDestroy,
+  OnInit,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
+import { ToastrService } from 'ngx-toastr';
+import {
+  DictFilter,
+  Dictionary,
+  EpisodeLUResults,
+  EpisodeLUResultsEpisode,
+  MidasFunctions,
+  MicrobiologyResults,
+  MicrobiologyResultsExtendedScreenTuple,
+  MicroResultsList,
+  PatLUResultsEncounter,
+  PatLUResultsPatient,
+  UserFormForm,
+} from 'projects/cm-midas-api';
+import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { Filefunctions } from 'src/cm-core/classes/filefunctions';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { MicrobiologyStorageEntity, MicrobiologyTabs } from 'src/cm-model/microbiology';
+import { CoreService } from 'src/cm-services/core/core.service';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import {
+  AccessLogService,
+  AuthenticationService,
+  EncounterService,
+  LockingService,
+  OpenitemsService,
+  PatientService,
+} from 'src/cm-services/public-api';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { MicrobiologyService } from 'src/cm-services/microbiology/microbiology.service';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { forkJoin } from 'rxjs';
+import { filter, map } from 'rxjs/operators';
+import { CommentsObj } from 'src/cm-model/sidebarComments';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { InfectionAttachedDialogComponent } from '../infection-attached-dialog/infection-attached-dialog.component';
+import { ResponsesTabComponent } from './responses-tab/responses-tab.component';
+import { InterfaceTabComponent } from './interface-tab/interface-tab.component';
+import { OrganismsTabComponent } from './organisms-tab/organisms-tab.component';
+import { GeneralTabComponent } from './general-tab/general-tab.component';
+
+@Component({
+  standalone: true,
+  selector: 'cm-app-infection-result-entry',
+  imports: [
+    CommonModule,
+    NgxSpinnerModule,
+    CmCoreModule,
+    GenerateDocumentsComponent,
+    GeneralTabComponent,
+    OrganismsTabComponent,
+    InterfaceTabComponent,
+    ResponsesTabComponent,
+  ],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './infection-result-entry.component.html',
+  styleUrls: ['./infection-result-entry.component.scss'],
+})
+export class InfectionResultEntryComponent
+  extends ModuleComponent<MicrobiologyResults, MicrobiologyStorageEntity>
+  implements OnInit, OnDestroy, AfterViewInit
+{
+  override documentLength: number = 0;
+  public documentSidebarEnabled: boolean = false;
+  public storageKey: string;
+  moduleInitialized = signal(false);
+  showDetailView = signal(false);
+  resultsList = signal<MicrobiologyResults[]>([]);
+  selectedResult = signal<MicrobiologyResults | null>(null);
+  isInterfaced = signal(false);
+  showInterfaceTab = signal(false);
+  showResponsesTab = signal(false);
+  canCreateInfection = signal(false);
+  canViewAttached = signal(false);
+  /** True once the Organisms/Antibiotics tab has been selected at least once — gates its @defer block. */
+  hasSelectedOrganismsTab = signal(false);
+  MicrobiologyTabs = MicrobiologyTabs;
+  loadedUserFields = signal(false);
+  /** True when the form has been fully loaded and populated */
+  isFormLoaded = signal(false);
+  /** Local signal mirror of the inherited (plain-field) extScreenData, so the template can react to it. */
+  extScreenDataSig = signal<UserFormForm | null>(null);
+  /** Name of the currently active sympl-tab, updated from (selectedTabWithInfo) */
+  activeTabName: string;
+  microResultForm: UntypedFormGroup;
+  moduleInfo: ModuleInfo;
+  documentGenerateSelected: string = null;
+  /** Entry function code (MICE) even in Inquiry mode — documents are registered under MICE, not MICI */
+  functionCodeDocumentList: MidasFunctions;
+  /** Track sidebar states for persistence across pill navigation (similar to discharge planning pattern) */
+  public lastCommentStatus: boolean = false;
+  public lastDocumentStatus: boolean = false;
+  public isInvalidDocSidebar: boolean = false;
+  /** Secure comment flags */
+  public secureComments: boolean = false;
+  public secureOverride: boolean = false;
+  /** Track whether old comments exist for proper sidebar initialization */
+  private hasOldComments: boolean = false;
+
+  generateDocumentsComponent = viewChild(GenerateDocumentsComponent);
+
+  constructor(
+    protected authenticationService: AuthenticationService,
+    public patientService: PatientService,
+    protected fb: UntypedFormBuilder,
+    private microbiologyService: MicrobiologyService,
+    protected router: Router,
+    protected route: ActivatedRoute,
+    protected toastr: ToastrService,
+    protected modalService: BsModalService,
+    protected openItemsService: OpenitemsService,
+    protected customValidators: CMValidators,
+    protected lockingService: LockingService,
+    protected cd: ChangeDetectorRef,
+    protected coreService: CoreService,
+    protected accesslogService: AccessLogService,
+    protected spinner: NgxSpinnerService,
+    protected helpService: HelpService,
+    protected fieldRulesService: FieldRulesService,
+    protected loaderService: LoaderService,
+    protected encounterService: EncounterService,
+    protected rulesService: RulesService,
+    protected toastService: ToastNotificationService,
+    protected uiControlComponentService: UIControlComponentService,
+  ) {
+    super(
+      authenticationService,
+      patientService,
+      fb,
+      router,
+      route,
+      toastr,
+      modalService,
+      openItemsService,
+      customValidators,
+      lockingService,
+      cd,
+      coreService,
+      accesslogService,
+      fieldRulesService,
+      loaderService,
+      rulesService,
+      spinner,
+      CMFunctionsTree.InfectionResult,
+      helpService,
+      toastService,
+      undefined,
+      uiControlComponentService,
+    );
+    this.microResultForm = this.theForm;
+  }
+
+  protected getReactiveForm(): UntypedFormGroup {
+    return this.createForm();
+  }
+
+  async ngOnInit(): Promise<void> {
+    this.isInquiryMode = this.route.snapshot.paramMap.get('FunctionCode') === MidasFunctions.MICI;
+    this.canCreateInfection.set(
+      this.authenticationService.hasFunctionOrWorklistFunctionSecurity('IE', true, false, true, false)
+    );
+    this.moduleInfo = {
+      functionCode: this.route.snapshot.paramMap.get('FunctionCode'),
+      EncounterOID: this.route.snapshot.paramMap.get('EncounterOID'),
+      EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
+      UserOID: Number(this.route.snapshot.paramMap.get('UserOID')),
+      PageSize: 5,
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
+    };
+    await this.beforeOnInit();
+    this.getSecureComments(); // Initialize secure comment settings
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode?.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
+  }
+
+  ngAfterViewInit(): void {
+    super.ngAfterViewInit();
+
+    // Reopen sidebars if they were open before (similar to discharge planning pattern)
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(true);
+      this.registerForSidebarComments();
+    }
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService.setDocumentSidebarStatus(true);
+    }
+    this.registerForSidebarDocument();
+  }
+
+  ngOnDestroy(): void {
+    // Save sidebar states before closing (for persistence when switching pills)
+    this.lastCommentStatus = this.sidebarEnabled;
+    this.lastDocumentStatus = this.documentSidebarEnabled;
+
+    // Close the comment sidebar when the form is closed
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+    }
+    // Close the document sidebar when the form is closed
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
+    }
+    super.ngOnDestroy();
+  }
+
+  /** Required abstract implementation: save the form */
+  public saveForm(): void {
+    this.saveResult();
+  }
+
+  /** Required abstract implementation: clean up form on close */
+  protected cleanUpForm(): void {
+    this.showDetailView.set(false);
+    this.selectedResult.set(null);
+    this.resultsList.set([]);
+  }
+
+  /** Required abstract implementation: get data for session storage */
+  protected getDataToStore(): MicrobiologyStorageEntity | string {
+    if (this.selectedResult()) {
+      this.buildData();
+    }
+    return {
+      theData: this.selectedResult(),
+      extScreenData: this.extScreenDataSig(),
+      patient: this.patient,
+      isInquiryMode: this.isInquiryMode,
+      commentSidebarState: this.lastCommentStatus,
+      documentSidebarState: this.lastDocumentStatus,
+      isInvalidDocSidebar: this.isInvalidDocSidebar,
+    } as MicrobiologyStorageEntity;
+  }
+
+  /** Merges the current (possibly unsaved) form values into selectedResult() so navigating away and back retains in-progress edits. */
+  private buildData(): void {
+    const general = this.microResultForm.get('GeneralTab').getRawValue();
+    const comments = this.microResultForm.get('CommentsTab').value;
+    const organisms = this.microResultForm.get('OrganismsTab.Organisms').value;
+
+    this.selectedResult.set({
+      ...this.selectedResult(),
+      ResultID: general.ResultID,
+      CollectDate: general.CollectDate,
+      CollectTime: general.CollectTime,
+      CollectLocation: general.CollectLocation,
+      CollectRoom: general.CollectRoom,
+      CultureSite: general.CultureSite,
+      CultureSource: general.CultureSource,
+      DiagnosticTest: general.DiagnosticTest,
+      OrderingProvider: general.OrderingProvider,
+      OrderNumber: general.OrderNumber,
+      ReceivedDate: general.ReceivedDate,
+      ReceivedTime: general.ReceivedTime,
+      ResultReviewStatus: general.ResultReviewStatus,
+      ResultStatus: general.ResultStatus,
+      ResultStatusDate: general.StatusDate,
+      ResultStatusTime: general.StatusTime,
+      Comments: comments.Comments,
+      Organisms: organisms,
+    });
+  }
+
+  /** Restore component state from pill session storage */
+  protected assignDataFromStorage(storedData: MicrobiologyStorageEntity): void {
+    if (!storedData) return;
+    this.moduleInitialized.set(true);
+    this.patient = storedData.patient;
+    this.patientService?.setPatient(this.patient);
+    this.selectedResult.set(storedData.theData);
+    this.theData = this.selectedResult();
+
+    // Restore inquiry mode state (similar to risk module pattern)
+    if (storedData.isInquiryMode !== undefined) {
+      this.isInquiryMode = storedData.isInquiryMode;
+    }
+
+    // Restore sidebar states (similar to discharge planning pattern)
+    this.sidebarEnabled = storedData?.commentSidebarState ?? false;
+    this.documentSidebarEnabled = storedData?.documentSidebarState ?? false;
+    this.isInvalidDocSidebar = storedData?.isInvalidDocSidebar ?? false;
+
+    if (storedData.extScreenData) {
+      this.extScreenDataSig.set(storedData.extScreenData);
+      this.extScreenData = storedData.extScreenData;
+      this.loadedUserFields.set(true);
+    }
+
+    const result = this.selectedResult();
+    if (result) {
+      this.isInterfaced.set(!!result.InterfaceTransaction);
+      this.showInterfaceTab.set(this.isInterfaced());
+      this.showResponsesTab.set(!!(result.Response && result.Response.length > 0));
+      this.canViewAttached.set(this.canCreateInfection() && !!result.AttachImportFlag);
+
+      // Re-apply inquiry mode to form only when actually in inquiry mode (similar to risk module pattern)
+      if (this.isInquiryMode) {
+        super.setInquiryMode(result, MidasFunctions.MICI, MidasFunctions.MICE, this.microResultForm, 'Microbiology Result Entry - Read-Only');
+      }
+
+      this.populateForm();
+      this.initDocumentCount(); // Initialize document list before marking pristine
+      this.microResultForm.markAsPristine();
+      this.isDirty = false;
+      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+      this.showDetailView.set(true);
+      this.isFormLoaded.set(true); // Enable generate document button
+    }
+    this.isLoading = false;
+    this.spinner.hide();
+  }
+
+  /** Override: load data after patient lookup — shows episode selection popup */
+  protected loadTheData(): void {
+    const episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID')) || 0;
+
+    if (episodeOID > 0) {
+      this.loadResultByOID(episodeOID);
+    } else {
+      // No episode selected — create new result (episode selection is handled by patient lookup)
+      this.addNewResult();
+    }
+  }
+
+  /** Get tab references for validation mapping */
+  getTabReferences(): { ByField: {}; ByTab?: {} } {
+    return {
+      // Values must be the numeric tab index — processInvalidSave() maps them back through
+      // MicrobiologyTabs to get the tab heading used by isTabValid().
+      ByField: {
+        ResultID: MicrobiologyTabs.General,
+        CollectDate: MicrobiologyTabs.General,
+        CollectTime: MicrobiologyTabs.General,
+        ReceivedDate: MicrobiologyTabs.General,
+        ReceivedTime: MicrobiologyTabs.General,
+        StatusDate: MicrobiologyTabs.General,
+        StatusTime: MicrobiologyTabs.General,
+      },
+    };
+  }
+
+  private createForm(): UntypedFormGroup {
+    return this.fb.group({
+      GeneralTab: this.fb.group({
+        ResultID: [''],
+        CollectDate: [
+          '',
+          [
+            this.customValidators?.dateSyntaxValidator('Collection date'),
+            this.customValidators?.notAfterOtherDateValidator('ReceivedDate', 'received date', 'Collection date'),
+          ],
+        ],
+        CollectTime: [
+          '',
+          [
+            this.customValidators?.validateTime(),
+            this.customValidators?.notBeforeTimeValidater(
+              'CollectDate',
+              'ReceivedTime',
+              'ReceivedDate',
+              'Collection time cannot be after received time'
+            ),
+          ],
+        ],
+        CollectLocation: [null],
+        CollectRoom: [''],
+        CultureSite: [''],
+        CultureSource: [null],
+        DiagnosticTest: [null],
+        OrderingProvider: [null],
+        OrderNumber: [''],
+        ReceivedDate: [
+          '',
+          [
+            this.customValidators?.dateSyntaxValidator('Received date'),
+            this.customValidators?.notBeforeOtherDateValidator('CollectDate', 'collection date', 'Received date'),
+          ],
+        ],
+        ReceivedTime: [
+          '',
+          [
+            this.customValidators?.validateTime(),
+            this.customValidators?.notAfterTimeValidater(
+              'CollectDate',
+              'CollectTime',
+              'ReceivedDate',
+              'Received time cannot be before collection time'
+            ),
+          ],
+        ],
+        ResultReviewStatus: [null],
+        ResultStatus: [''],
+        StatusDate: ['', [this.customValidators?.dateSyntaxValidator('Status date')]],
+        StatusTime: ['', [this.customValidators?.validateTime()]],
+      }),
+      OrganismsTab: this.fb.group({
+        Organisms: this.fb.array([]),
+      }),
+      CommentsTab: this.fb.group({
+        Comments: [''],
+      }),
+      Files: this.fb.array([{ File: { OID: 0, Code: '', Name: '' } }]),
+    });
+  }
+
+  loadSelectionGrid(): void {
+    this.isLoading = true;
+    this.showDetailView.set(false);
+    const encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
+
+    if (!encounterOID || encounterOID <= 0) {
+      this.isLoading = false;
+      if (!this.isInquiryMode) {
+        this.addNewResult();
+      }
+      return;
+    }
+
+    this.subSink.sink = this.microbiologyService.getMicroResults(encounterOID).subscribe({
+      next: (response) => {
+        this.resultsList.set(response?.Results || []);
+        if (this.resultsList().length > 0) {
+          this.openEpisodeSelection(this.buildEpisodeLUResults());
+        } else {
+          this.isLoading = false;
+          if (!this.isInquiryMode) {
+            this.addNewResult();
+          }
+        }
+      },
+      error: () => {
+        this.isLoading = false;
+        if (!this.isInquiryMode) {
+          this.addNewResult();
+        }
+      },
+    });
+  }
+
+  private buildEpisodeLUResults(): EpisodeLUResults {
+    return {
+      FunctionCode: this.functionCode,
+      PatientOID: Number(this.route.snapshot.paramMap.get('PatientOID')),
+      EncounterOID: Number(this.route.snapshot.paramMap.get('EncounterOID')),
+      Caption: 'Microbiology results',
+      ColumnHeaders: ['Collect date/time', 'Test', 'Culture source', 'Organism', 'Status', 'Last update', 'Review status'],
+      Episodes: this.resultsList().map((r) => ({
+        OID: r.OID,
+        Fields: [
+          r.CollectDate ? `${r.CollectDate} ${r.CollectTime || ''}`.trim() : '',
+          r.DiagnosticTest?.Name || '',
+          r.CultureSource?.Name || '',
+          r.Organisms?.map((o) => o.Organism?.Name).filter(Boolean).join(', ') || '',
+          r.ResultStatus || '',
+          r.ResultStatusDate ? `${r.ResultStatusDate} ${r.ResultStatusTime || ''}`.trim() : '',
+          r.ResultReviewStatus?.Name || '',
+        ],
+        IsSecured: false,
+      } as EpisodeLUResultsEpisode)),
+    };
+  }
+
+  /** Opens the standard episode selection popup */
+  private openEpisodeSelection(episodeResults: EpisodeLUResults): void {
+    const modalOptions = Utilities.getModalOptions<EpisodeselectComponent>(
+      {
+        episoderesult: episodeResults,
+        encounter: this.patient?.Info
+          ? ({ OID: this.patient.Info.EncounterOID, StartDate: this.patient.Info.EncStartDate } as PatLUResultsEncounter)
+          : null,
+        patient: this.patient?.Info
+          ? ({ Name: this.patient.Info.Name, OID: this.patient.Info.PatientOID } as PatLUResultsPatient)
+          : null,
+        nonpatient: null,
+        toggleformsflag: false,
+        isSearchyByQMNo: false,
+      },
+      'episode-search-form'
+    );
+
+    this.isLoading = false;
+    this.spinner.hide();
+    const episodeModal = this.modalService.show(EpisodeselectComponent, modalOptions);
+
+    const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
+      finishedSubscriber.unsubscribe();
+      if (episodeModal.content.formResult) {
+        if (episodeModal.content.formResult === 'NEW') {
+          this.addNewResult();
+        } else {
+          const selectedOID = (episodeModal.content.formResult as EpisodeLUResultsEpisode)?.OID;
+          if (selectedOID) {
+            this.loadResultByOID(selectedOID);
+          }
+        }
+      } else {
+        // User cancelled episode selection — close the module (same as existing modules)
+        this.cancelForm(this.theForm, this.theData);
+      }
+    });
+  }
+
+  loadResultByOID(oid: number): void {
+    this.fetchResultWithExtScreen(oid, this.isInquiryMode);
+  }
+
+  onResultSelected(result: MicrobiologyResults): void {
+    if (!result?.OID) return;
+    this.fetchResultWithExtScreen(result.OID, this.isInquiryMode);
+  }
+
+  /**
+   * Fetches both ExtScreen (lock/structural info) and full result data in parallel,
+   * then merges them for the detail view.
+   */
+  private fetchResultWithExtScreen(oid: number, inquiryMode: boolean): void {
+    this.isLoading = true;
+    this.isFormLoaded.set(false); // Disable generate document button while loading
+    const encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
+
+    this.subSink.sink = forkJoin({
+      extScreen: this.microbiologyService.getMicroResult(encounterOID, oid, inquiryMode),
+      resultsList: this.microbiologyService.getMicroResults(encounterOID),
+    }).subscribe({
+      next: ({ extScreen, resultsList }) => {
+        this.onResultLoaded(extScreen, resultsList, oid);
+        this.isLoading = false;
+      },
+      error: () => {
+        this.isLoading = false;
+      },
+    });
+  }
+
+  private onResultLoaded(response: MicrobiologyResultsExtendedScreenTuple, resultsList?: MicroResultsList, oid?: number): void {
+    let result = response?.Data;
+
+    // Merge: use full field data from MicroResultsGet, preserve lock/ExtScreen info from ExtScreen response
+    if (resultsList?.Results?.length && oid) {
+      const fullData = resultsList.Results.find((r) => r.OID === oid);
+      if (fullData) {
+        result = {
+          ...fullData,
+          // Override with ExtScreen-specific fields
+          LockID: response?.Data?.LockID,
+          LockMessage: response?.Data?.LockMessage,
+          ExtScreenID: response?.Data?.ExtScreenID,
+        };
+      }
+    }
+
+    this.selectedResult.set(result);
+    this.theData = result;
+
+    if (!result) {
+      this.isLoading = false;
+      return;
+    }
+
+    this.initializeDetailView(response);
+  }
+
+
+  private initializeDetailView(response: MicrobiologyResultsExtendedScreenTuple): void {
+    const result = this.selectedResult();
+    this.moduleInitialized.set(true);
+    this.isInterfaced.set(!!result.InterfaceTransaction);
+    this.showInterfaceTab.set(this.isInterfaced());
+    this.showResponsesTab.set(!!(result.Response && result.Response.length > 0));
+    this.canViewAttached.set(this.canCreateInfection() && !!result.AttachImportFlag);
+
+    this.showDetailView.set(true);
+    this.cd.detectChanges();
+
+    if (this.isInquiryMode) {
+      super.setInquiryMode(result, MidasFunctions.MICI, MidasFunctions.MICE, this.microResultForm, 'Microbiology Result Entry - Read-Only');
+    }
+
+    this.populateForm();
+    this.initDocumentCount(); // Initialize document list before marking pristine
+    this.microResultForm.markAsPristine();
+    this.isDirty = false;
+    this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+    this.isFormLoaded.set(true); // Enable generate document button
+    this.cd.detectChanges();
+    this.spinner.hide();
+    this.registerForSidebarComments();
+
+    if (response?.ExtScreenData) {
+      const isReload = this.loadedUserFields();
+      this.extScreenDataSig.set(response.ExtScreenData);
+      this.extScreenData = response.ExtScreenData;
+      this.loadedUserFields.set(true);
+      if (isReload) {
+        this.uiControlComponentService.setRetrigger('microUserFields');
+      }
+    }
+  }
+
+  /**
+   * Override base class onAssignedField to prevent the base setInquiryMode from
+   * force-disabling the form on pill restore. The base class triggers forceInquiry
+   * when LockID === 0 and no ItemIndex route param exists (which is the case on
+   * pill switch). This component manages its own enable/disable state in populateForm().
+   */
+  protected override onAssignedField(fromStorage?: boolean): void {
+    if (fromStorage) {
+      // Skip the base class logic — assignDataFromStorage already handled form state
+      return;
+    }
+    super.onAssignedField(fromStorage);
+  }
+
+  private populateForm(): void {
+    const result = this.selectedResult();
+    if (!result) return;
+
+    const generalTab = this.microResultForm.get('GeneralTab');
+    generalTab.patchValue({
+      ResultID: result.ResultID || '',
+      CollectDate: result.CollectDate || '',
+      CollectTime: result.CollectTime || '',
+      CollectLocation: result.CollectLocation || null,
+      CollectRoom: result.CollectRoom || '',
+      CultureSite: result.CultureSite || '',
+      CultureSource: result.CultureSource || null,
+      DiagnosticTest: result.DiagnosticTest || null,
+      OrderingProvider: result.OrderingProvider || null,
+      OrderNumber: result.OrderNumber || '',
+      ReceivedDate: result.ReceivedDate || '',
+      ReceivedTime: result.ReceivedTime || '',
+      ResultReviewStatus: result.ResultReviewStatus || null,
+      ResultStatus: result.ResultStatus || '',
+      StatusDate: result.ResultStatusDate || '',
+      StatusTime: result.ResultStatusTime || '',
+    });
+
+    const commentsTab = this.microResultForm.get('CommentsTab');
+    commentsTab.patchValue({
+      Comments: result.Comments || '',
+    });
+
+    // Make enough placeholders for the Files array, then patch the values.
+    const files = this.microResultForm.get('Files') as UntypedFormArray;
+    files.clear();
+    if (result.Files?.length) {
+      for (const file of result.Files) {
+        files.push(this.fb.control({ File: file.File || { OID: 0, Code: '', Name: '' } }));
+      }
+    } else {
+      files.push(this.fb.control({ File: { OID: 0, Code: '', Name: '' } }));
+    }
+
+    if (this.isInquiryMode) {
+      this.microResultForm.disable();
+    } else if (this.isInterfaced()) {
+      generalTab.disable();
+      generalTab.get('ResultReviewStatus').enable();
+      commentsTab.enable();
+    } else {
+      generalTab.enable();
+      commentsTab.enable();
+    }
+
+    if (!this.isInterfaced() && !this.isInquiryMode) {
+      generalTab.get('ResultID').setValidators([Validators.required]);
+    } else {
+      generalTab.get('ResultID').clearValidators();
+    }
+    generalTab.get('ResultID').updateValueAndValidity();
+  }
+
+  addNewResult(): void {
+    this.isLoading = true;
+    this.isFormLoaded.set(false); // Disable generate document button while loading
+    this.subSink.sink = this.microbiologyService.getNextMicroResultID().subscribe({
+      next: (nextId) => {
+        this.initNewResult(nextId || '');
+      },
+      error: () => {
+        // API may not be deployed yet — still show the form with empty ID
+        this.initNewResult('');
+      },
+    });
+  }
+
+  private initNewResult(resultId: string): void {
+    const newResult: MicrobiologyResults = {
+      OID: 0,
+      PatientOID: Number(this.route.snapshot.paramMap.get('PatientOID')),
+      EncounterOID: Number(this.route.snapshot.paramMap.get('EncounterOID')),
+      ResultID: resultId,
+      Organisms: [],
+      Response: [],
+      AttachedEpisodes: [],
+      ImportedEpisodes: [],
+    };
+    this.selectedResult.set(newResult);
+
+    this.theData = newResult;
+    this.moduleInitialized.set(true);
+    this.isInterfaced.set(false);
+    this.showInterfaceTab.set(false);
+    this.showResponsesTab.set(false);
+    this.canViewAttached.set(false);
+
+    // Update moduleInfo with the current episode OID (0 for new results)
+    if (this.moduleInfo) {
+      this.moduleInfo.EpisodeOID = '0';
+    }
+
+    this.populateForm();
+    this.initDocumentCount(); // Initialize document list before marking pristine
+    this.microResultForm.markAsPristine();
+    this.isDirty = false;
+    this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+    this.showDetailView.set(true);
+    this.isFormLoaded.set(true); // Enable generate document button
+    this.registerForSidebarComments();
+    this.isLoading = false;
+  }
+
+  private initDocumentCount(): void {
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      FunctionCode: this.functionCodeDocumentList,
+      PatientOID: this.patientOID,
+      EpisodeOID: this.selectedResult()?.OID || null,
+      EncounterOID: this.encounterOID,
+      FocusOID: null,
+    };
+
+    // Add documentList FormArray to the form if it doesn't exist
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
+    }
+
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.selectedResult()?.OID || 0}`;
+    this.countOfList();
+  }
+
+  saveResult(): void {
+    // Clear invalid tabs and fields prior to save attempt, then re-run group validators.
+    // The collect/received date and time validators compare against sibling controls, so Angular
+    // only re-runs them for the control that changed — the whole form needs revalidating here.
+    this.invalidTabAndFields.clear();
+    this.updateFormValidity(this.microResultForm);
+
+    if (this.microResultForm.invalid) {
+      this.processInvalidSave(MicrobiologyTabs);
+      this.documentGenerateSelected = null; // Reset on validation failure
+      return;
+    }
+
+    // Validate user fields form
+    if (this.child && (!this.child.canSave || this.child.theForm?.invalid)) {
+      this.processInvalidSave(MicrobiologyTabs);
+      this.documentGenerateSelected = null; // Reset on validation failure
+      return;
+    }
+
+    this.submittedInvalid = false;
+    this.isLoading = true;
+    const formData = this.buildSavePayload();
+
+    this.subSink.sink = this.microbiologyService.setMicroResult(formData).subscribe({
+      next: (success) => {
+        if (success) {
+          this.isDirty = false;
+
+          // Handle document generation (similar to registration module pattern)
+          if (this.documentGenerateSelected !== null) {
+            // Update moduleInfo with the latest episode OID if we have it
+            const resultOID = this.selectedResult()?.OID;
+            if (resultOID && this.moduleInfo) {
+              this.moduleInfo.EpisodeOID = resultOID.toString();
+            }
+
+            // Trigger the appropriate document generation
+            if (this.documentGenerateSelected === 'singleDocument') {
+              this.generateDocumentsComponent()?.loadSingleDocument();
+            } else if (this.documentGenerateSelected === 'groupDocument') {
+              this.generateDocumentsComponent()?.loadGroupDocument();
+            }
+
+            this.documentGenerateSelected = null; // Reset after triggering
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            this.microResultForm.markAsPristine();
+            this.child?.theForm?.markAsPristine();
+            this.isLoading = false;
+            return; // Don't reload the grid when generating documents
+          }
+
+          // Normal save flow (no document generation)
+          this.toastService.successToast();
+          // Close the document sidebar on save
+          if (this.documentSidebarEnabled) {
+            this.sidebarCommentService.setDocumentSidebarStatus(false);
+          }
+          // Keep comment sidebar open after save (user may want to continue editing comments)
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          this.microResultForm.markAsPristine();
+          this.child?.theForm?.markAsPristine();
+          this.refreshCurrentResult();
+          return;
+        }
+        this.isLoading = false;
+      },
+      error: () => {
+        this.documentGenerateSelected = null; // Reset on error
+        this.isLoading = false;
+      },
+    });
+  }
+
+  /**
+   * Re-fetches the saved result in place after Save, without re-showing the
+   * episode-selection popup (which loadSelectionGrid triggers whenever the
+   * encounter has more than one result) or closing the pill.
+   */
+  private refreshCurrentResult(): void {
+    const oid = this.selectedResult()?.OID;
+    const resultId = this.selectedResult()?.ResultID;
+
+    if (oid) {
+      this.fetchResultWithExtScreen(oid, this.isInquiryMode);
+      return;
+    }
+
+    if (resultId) {
+      this.subSink.sink = this.microbiologyService.getMicroResultByID(resultId).subscribe({
+        next: (result) => {
+          if (result?.OID) {
+            this.fetchResultWithExtScreen(result.OID, this.isInquiryMode);
+          } else {
+            this.isLoading = false;
+          }
+        },
+        error: () => {
+          this.isLoading = false;
+        },
+      });
+      return;
+    }
+
+    this.isLoading = false;
+  }
+
+  saveAndClose(): void {
+    // Don't trigger document generation when using save and close
+    this.documentGenerateSelected = null;
+
+    // Clear invalid tabs and fields prior to save attempt, then re-run group validators.
+    this.invalidTabAndFields.clear();
+    this.updateFormValidity(this.microResultForm);
+
+    if (this.microResultForm.invalid) {
+      this.processInvalidSave(MicrobiologyTabs);
+      return;
+    }
+
+    // Validate user fields form
+    if (this.child && (!this.child.canSave || this.child.theForm?.invalid)) {
+      this.processInvalidSave(MicrobiologyTabs);
+      return;
+    }
+
+    this.submittedInvalid = false;
+    this.isLoading = true;
+    const formData = this.buildSavePayload();
+
+    this.subSink.sink = this.microbiologyService.setMicroResult(formData).subscribe({
+      next: (success) => {
+        if (success) {
+          this.isDirty = false;
+          this.toastService.successToast();
+          // Close the comment sidebar on save & close
+          if (this.sidebarEnabled) {
+            this.sidebarCommentService.setCommentSidebarStatus(false);
+          }
+          // Close the document sidebar on save & close
+          if (this.documentSidebarEnabled) {
+            this.sidebarCommentService.setDocumentSidebarStatus(false);
+          }
+          this.microResultForm.markAsPristine();
+          this.child?.theForm?.markAsPristine();
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          this.cancelForm(this.theForm, this.theData);
+        }
+        this.isLoading = false;
+      },
+      error: () => {
+        this.isLoading = false;
+      },
+    });
+  }
+
+  validateForm(event: string): void {
+    // Store which document type was selected (similar to registration module)
+    this.documentGenerateSelected = event;
+    // Save the form - document generation will happen after successful save
+    this.saveResult();
+  }
+
+  private buildSavePayload(): MicrobiologyResultsExtendedScreenTuple {
+    const files = (this.microResultForm.get('Files') as UntypedFormArray).value
+      .filter((f) => f?.File?.OID > 0)
+      .map((f) => ({ File: { OID: f.File.OID, Name: f.File.Name, Code: f.File.Code || '' } }));
+
+    this.buildData();
+    const data: MicrobiologyResults = {
+      ...this.selectedResult(),
+      Files: files,
+    };
+
+    // Collect user fields data from the child component
+    let extScreen: UserFormForm = null;
+    if (this.child) {
+      extScreen = this.child.userFieldsData();
+    }
+
+    return { Data: data, ExtScreenData: extScreen };
+  }
+
+  /** Handle click on paperclip-button (Attach File) */
+  public AttachFiles(): void {
+    const f = new Filefunctions();
+    f.AttachFile(this.microResultForm, this.attachModalRef, this.isInquiryMode, 'Microbiology', this.modalService);
+  }
+
+  /** Count the number of files attached to the current result */
+  public CountFiles(): number {
+    const f = new Filefunctions();
+    return this.microResultForm ? f.CountFiles(this.microResultForm) : 0;
+  }
+
+  viewAttachedEpisodes(): void {
+    const result = this.selectedResult();
+    if (!result?.AttachedEpisodes?.length) return;
+
+    const initialState = {
+      attachedEpisodes: result.AttachedEpisodes,
+      importedEpisodes: result.ImportedEpisodes ?? [],
+      patientInfo: this.patient?.Info?.Name ?? '',
+    };
+
+    const modalRef = this.modalService.show(InfectionAttachedDialogComponent, {
+      initialState,
+      class: 'modal-md',
+    });
+
+    const subscription = this.modalService.onHidden.subscribe(() => {
+      subscription.unsubscribe();
+      const episodeOID = modalRef.content?.selectedEpisodeOID;
+      if (episodeOID > 0) {
+        this.router.navigate([
+          '/InfectionControl',
+          'II',
+          this.patient?.Info?.PatientOID || 0,
+          this.patient?.Info?.EncounterOID || 0,
+          episodeOID,
+        ]);
+      }
+    });
+  }
+
+  cancelResult(): void {
+    // Close the comment sidebar on cancel
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+    }
+    // Close the document sidebar on cancel
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
+    }
+    this.cancelForm(this.theForm, this.theData);
+  }
+
+  createInfectionEpisode(): void {
+    this.saveResult();
+  }
+
+  /** Opens the same Online Help page as the Help icon in the application header */
+  loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('');
+  }
+
+  selectedTabWithInfo(event: { detail?: { name: string } }): void {
+    this.activeTabName = event?.detail?.name;
+    if (this.activeTabName === 'Organisms / Antibiotics') {
+      this.hasSelectedOrganismsTab.set(true);
+    }
+    if (this.activeTabName === 'User Fields' && !this.loadedUserFields() && this.extScreenDataSig()) {
+      this.loadedUserFields.set(true);
+      this.cd.detectChanges();
+    }
+  }
+
+  toggleCommentSidebar(): void {
+    const docCtrl = this.microResultForm?.get('documentList');
+
+    // If comment sidebar is already open, do nothing (don't close it)
+    if (this.sidebarEnabled) {
+      return;
+    }
+
+    // Prevent opening if there are validation errors in document sidebar
+    if (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) {
+      return;
+    }
+
+    // Open the comment sidebar only if it's not already open
+    if (!this.sidebarEnabled) {
+      // Close document sidebar (mutual exclusion)
+      if (this.documentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(false);
+        this.documentSidebarEnabled = false;
+      }
+      // Open comment sidebar
+      this.sidebarCommentService.setCommentSidebarStatus(true);
+    }
+  }
+
+  registerForSidebarComments(): void {
+    // Set hasOldComments flag based on existing comment value
+    if (this.microResultForm?.get('CommentsTab.Comments')?.value) {
+      this.hasOldComments = true;
+    }
+
+    this.subSink.sink = this.sidebarCommentService
+      .getCommentSidebarStatus()
+      .pipe(
+        map((status: boolean) => {
+          this.sidebarEnabled = status;
+          if (this.sidebarEnabled) {
+            this.sidebarCommentService.setCommentDetails({
+              showTemplateSelection: true,
+              isSecure: this.secureComments,
+              templateOrigin: Dictionary?.HCMCommentsTemplates531,
+              filterTemplates: DictFilter?.MicrobiologyResults,
+              templateFunction: 'MicrobiologyResults',
+              commentsData: this.microResultForm?.get('CommentsTab.Comments')?.value,
+              overrideSecure: this.secureOverride,
+              id: 'sidebarComment',
+              inSidebar: true,
+              showNewCommentLabel: true,
+              isInquiryMode: this.isInquiryMode,
+              hasOldComments: this.hasOldComments,
+              label: 'Comments',
+              encounterOID: this.encounterOID,
+              functionCode: this.functionCode,
+              patientOID: this.patientOID,
+              episodeOID: this.selectedResult()?.OID?.toString(),
+            });
+          }
+        })
+      )
+      .subscribe();
+
+    this.subSink.sink = this.sidebarCommentService
+      ?.getCommentDetails()
+      ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
+      .subscribe((commentsData: string) => {
+        this.microResultForm?.get('CommentsTab.Comments')?.patchValue(commentsData);
+        this.microResultForm?.updateValueAndValidity();
+        this.microResultForm?.get('CommentsTab.Comments')?.markAsDirty();
+      });
+  }
+
+  registerForSidebarDocument(): void {
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        map((status: boolean) => {
+          this.documentSidebarEnabled = status;
+          if (status) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.theForm.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              formOID: null,
+              episodeOID: this.selectedResult()?.OID || null,
+              documentLength: this.documentLength,
+              functionCode: this.functionCodeDocumentList,
+              isInquiryMode: this.isInquiryMode,
+              id: 'sidebarDocument',
+            });
+          }
+        })
+      )
+      .subscribe();
+  }
+
+  /** Get the various flags that indicate whether comments are secured */
+  getSecureComments(): void {
+    // Check if user has permission to override secure comments (ESCM = Edit Secure Care Management)
+    this.secureOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
+
+    // Get secure comment setting for the MICRORESULT.COMMENTS field
+    this.subSink.sink = this.coreService?.getSecureComment('MICRORESULT.COMMENTS').subscribe({
+      next: (response) => {
+        this.secureComments = response?.Secured;
+      },
+      error: (err) => console.log(err),
+    });
+  }
+
+  override toggleDocumentSidebar(): void {
+    const commentsCtrl = this.microResultForm?.get('CommentsTab.Comments');
+    const docCtrl = this.microResultForm?.get('documentList');
+
+    // Prevent closing if there are validation errors (similar to risk module pattern)
+    if (
+      (this.sidebarEnabled && commentsCtrl?.enabled && commentsCtrl?.invalid) ||
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid)
+    ) {
+      // Track invalid document sidebar state for persistence
+      if (this.documentSidebarEnabled && docCtrl?.invalid) {
+        this.isInvalidDocSidebar = true;
+      }
+      return;
+    }
+
+    // Clear invalid flag when sidebar can be closed
+    this.isInvalidDocSidebar = false;
+
+    // Close comment sidebar (mutual exclusion)
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarEnabled = false;
+    this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
+  }
+}

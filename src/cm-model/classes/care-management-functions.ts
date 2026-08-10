@@ -221,6 +221,28 @@ export class CMFunctionsTree {
     },
   };
 
+  // INFECTION CONTROL
+  public static InfectionResult: CMModuleFunction = {
+    IDEdit: MidasFunctions.MICE,
+    IDView: MidasFunctions.MICI,
+    FeatureLevel: FeatureLevel.Encounter,
+    DefaultRoute: '/microbiology/microresult/',
+    MidFMNumber: 241,
+    GlobalReference: ['MIDIC', 'MIDICE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number
+    ) => {
+      return [baseRoute, functionCode, encounterOID, patientOID, episodeOID];
+    },
+  };
+
   public static DrugTherapy: CMModuleFunction = {
     IDEdit: MidasFunctions.DTE,
     IDView: MidasFunctions.DTI,
@@ -1364,6 +1386,25 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.DVR,
       ClickAction: 'openSmartReport',
     },
+    {
+      DisplayName: 'Microbiology Entry',
+      FunctionCode: MidasFunctions.MICE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        EventLabel: 'Result',
+      },
+    },
+    {
+      DisplayName: 'Microbiology Inquiry',
+      FunctionCode: MidasFunctions.MICI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        ReadOnly: true,
+        FormLevel: 'Encounter',
+        EventLabel: 'Result',
+      },
+    },
   ];
 
   /** Care Management Functions class constructor */
@@ -1532,6 +1573,20 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.DTI,
+          },
+        ],
+        columnSection: 1,
+      },
+      {
+        FunctionCode: MidasFunctions.MICE,
+        DisplayName: 'Infection Control',
+        icon: 'si-shield',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.MICE,
+          },
+          {
+            FunctionCode: MidasFunctions.MICI,
           },
         ],
         columnSection: 1,

@@ -1,0 +1,242 @@
+import { TestBed } from '@angular/core/testing';
+import { InfectionControlService as ApiInfectionControlService } from 'projects/cm-midas-api/api/infectionControl.service';
+import {
+  MicrobiologyResults,
+  MicrobiologyResultsExtendedScreenTuple,
+  MicroResultsList,
+} from 'projects/cm-midas-api';
+import { of } from 'rxjs';
+import { MicrobiologyService } from './microbiology.service';
+
+describe('MicrobiologyService', () => {
+  let service: MicrobiologyService;
+
+  // Every method is a pass-through to the generated API client, so the client is fully spied
+  const apiServiceMock = {
+    getMicroResults: jasmine.createSpy('getMicroResults'),
+    getMicroResult: jasmine.createSpy('getMicroResult'),
+    getMicroResultByID: jasmine.createSpy('getMicroResultByID'),
+    getMicroResultByOID: jasmine.createSpy('getMicroResultByOID'),
+    setMicroResult: jasmine.createSpy('setMicroResult'),
+    getNextMicroResultID: jasmine.createSpy('getNextMicroResultID'),
+  };
+
+  beforeEach(() => {
+    // Reset call history and restore synchronous emissions between tests
+    apiServiceMock.getMicroResults.calls.reset();
+    apiServiceMock.getMicroResult.calls.reset();
+    apiServiceMock.getMicroResultByID.calls.reset();
+    apiServiceMock.getMicroResultByOID.calls.reset();
+    apiServiceMock.setMicroResult.calls.reset();
+    apiServiceMock.getNextMicroResultID.calls.reset();
+
+    apiServiceMock.getMicroResults.and.returnValue(of({ Results: [] } as MicroResultsList));
+    apiServiceMock.getMicroResult.and.returnValue(of({} as MicrobiologyResultsExtendedScreenTuple));
+    apiServiceMock.getMicroResultByID.and.returnValue(of({} as MicrobiologyResults));
+    apiServiceMock.getMicroResultByOID.and.returnValue(of({ Results: [] } as MicroResultsList));
+    apiServiceMock.setMicroResult.and.returnValue(of(true));
+    apiServiceMock.getNextMicroResultID.and.returnValue(of('MR100'));
+
+    TestBed.configureTestingModule({
+      providers: [
+        MicrobiologyService,
+        { provide: ApiInfectionControlService, useValue: apiServiceMock },
+      ],
+    });
+
+    service = TestBed.inject(MicrobiologyService);
+  });
+
+  // INITIAL STATE
+  describe('INITIAL STATE', () => {
+    // Verifies the root-provided service resolves from the injector
+    it('should be created', () => {
+      expect(service).toBeTruthy();
+    });
+  });
+
+  describe('getMicroResults()', () => {
+    // Verifies the encounter OID is forwarded to the API client (selection grid load)
+    it('should call the API with the encounter OID', () => {
+      service.getMicroResults(4242).subscribe();
+      expect(apiServiceMock.getMicroResults).toHaveBeenCalledOnceWith(4242);
+    });
+
+    // Verifies the API's result list is passed straight through to the caller
+    it('should emit the result list returned by the API', () => {
+      const list = {
+        Results: [{ OID: 1, ResultID: 'MR001' }],
+        ErrorMessage: '',
+      } as unknown as MicroResultsList;
+      apiServiceMock.getMicroResults.and.returnValue(of(list));
+
+      let emitted: MicroResultsList | undefined;
+      service.getMicroResults(1).subscribe((r) => (emitted = r));
+
+      expect(emitted).toBe(list);
+    });
+
+    // Verifies an empty encounter (boundary: OID 0) is still forwarded, not swallowed
+    it('should forward an encounter OID of 0', () => {
+      service.getMicroResults(0).subscribe();
+      expect(apiServiceMock.getMicroResults).toHaveBeenCalledOnceWith(0);
+    });
+  });
+
+  describe('getMicroResult()', () => {
+    // Verifies all three args reach the API for the ext-screen + lock fetch
+    it('should call the API with encounter OID, OID and inquiry mode', () => {
+      service.getMicroResult(10, 20, true).subscribe();
+      expect(apiServiceMock.getMicroResult).toHaveBeenCalledOnceWith(10, 20, true);
+    });
+
+    // Verifies the optional inquiryMode arg is passed as undefined when omitted
+    // (entry mode MICE — the API client applies its own default)
+    it('should pass undefined inquiry mode when omitted', () => {
+      service.getMicroResult(10, 20).subscribe();
+      expect(apiServiceMock.getMicroResult).toHaveBeenCalledOnceWith(10, 20, undefined);
+    });
+
+    // Verifies explicit entry mode (false) is forwarded rather than dropped
+    it('should forward inquiry mode false', () => {
+      service.getMicroResult(10, 20, false).subscribe();
+      expect(apiServiceMock.getMicroResult).toHaveBeenCalledOnceWith(10, 20, false);
+    });
+
+    // Verifies OID 0 (a brand-new, unsaved result) is forwarded — 0 must not be treated as absent
+    it('should forward an OID of 0 for a new result', () => {
+      service.getMicroResult(10, 0, false).subscribe();
+      expect(apiServiceMock.getMicroResult).toHaveBeenCalledOnceWith(10, 0, false);
+    });
+
+    // Verifies the extended-screen tuple (entity + user fields + lock) passes through intact
+    it('should emit the extended screen tuple returned by the API', () => {
+      const tuple = {
+        Entity: { OID: 20, ResultID: 'MR020', LockID: 77 },
+      } as unknown as MicrobiologyResultsExtendedScreenTuple;
+      apiServiceMock.getMicroResult.and.returnValue(of(tuple));
+
+      let emitted: MicrobiologyResultsExtendedScreenTuple | undefined;
+      service.getMicroResult(10, 20).subscribe((r) => (emitted = r));
+
+      expect(emitted).toBe(tuple);
+    });
+  });
+
+  describe('getMicroResultByID()', () => {
+    // Verifies the string Result ID is forwarded (uniqueness check on ID entry)
+    it('should call the API with the result id', () => {
+      service.getMicroResultByID('MR001').subscribe();
+      expect(apiServiceMock.getMicroResultByID).toHaveBeenCalledOnceWith('MR001');
+    });
+
+    // Verifies an empty id is still forwarded rather than short-circuited
+    it('should forward an empty result id', () => {
+      service.getMicroResultByID('').subscribe();
+      expect(apiServiceMock.getMicroResultByID).toHaveBeenCalledOnceWith('');
+    });
+
+    // Verifies the located result passes through to the caller
+    it('should emit the result returned by the API', () => {
+      const result = { OID: 5, ResultID: 'MR001' } as unknown as MicrobiologyResults;
+      apiServiceMock.getMicroResultByID.and.returnValue(of(result));
+
+      let emitted: MicrobiologyResults | undefined;
+      service.getMicroResultByID('MR001').subscribe((r) => (emitted = r));
+
+      expect(emitted).toBe(result);
+    });
+  });
+
+  describe('getMicroResultByOID()', () => {
+    // Verifies both args are forwarded for the traverse-by-OID lookup
+    it('should call the API with encounter OID and OID', () => {
+      service.getMicroResultByOID(11, 22).subscribe();
+      expect(apiServiceMock.getMicroResultByOID).toHaveBeenCalledOnceWith(11, 22);
+    });
+
+    // Verifies the returned list passes through
+    it('should emit the result list returned by the API', () => {
+      const list = { Results: [{ OID: 22 }] } as unknown as MicroResultsList;
+      apiServiceMock.getMicroResultByOID.and.returnValue(of(list));
+
+      let emitted: MicroResultsList | undefined;
+      service.getMicroResultByOID(11, 22).subscribe((r) => (emitted = r));
+
+      expect(emitted).toBe(list);
+    });
+  });
+
+  describe('setMicroResult()', () => {
+    // Verifies the save payload (entity + user fields) is forwarded unchanged
+    it('should call the API with the payload', () => {
+      const payload = {
+        Entity: { OID: 1, ResultID: 'MR001' },
+      } as unknown as MicrobiologyResultsExtendedScreenTuple;
+
+      service.setMicroResult(payload).subscribe();
+
+      expect(apiServiceMock.setMicroResult).toHaveBeenCalledOnceWith(payload);
+    });
+
+    // Verifies a successful save result is propagated
+    it('should emit true when the save succeeds', () => {
+      apiServiceMock.setMicroResult.and.returnValue(of(true));
+
+      let emitted: boolean | undefined;
+      service.setMicroResult({} as MicrobiologyResultsExtendedScreenTuple).subscribe((r) => (emitted = r));
+
+      expect(emitted).toBeTrue();
+    });
+
+    // Verifies a failed save is propagated as false rather than being masked
+    it('should emit false when the save fails', () => {
+      apiServiceMock.setMicroResult.and.returnValue(of(false));
+
+      let emitted: boolean | undefined;
+      service.setMicroResult({} as MicrobiologyResultsExtendedScreenTuple).subscribe((r) => (emitted = r));
+
+      expect(emitted).toBeFalse();
+    });
+  });
+
+  describe('getNextMicroResultID()', () => {
+    // Verifies the no-arg call reaches the API (auto-generated ID for a new result)
+    it('should call the API with no arguments', () => {
+      service.getNextMicroResultID().subscribe();
+      expect(apiServiceMock.getNextMicroResultID).toHaveBeenCalledTimes(1);
+      expect(apiServiceMock.getNextMicroResultID).toHaveBeenCalledWith();
+    });
+
+    // Verifies the generated ID is passed through
+    it('should emit the generated id', () => {
+      apiServiceMock.getNextMicroResultID.and.returnValue(of('MR999'));
+
+      let emitted: string | undefined;
+      service.getNextMicroResultID().subscribe((r) => (emitted = r));
+
+      expect(emitted).toBe('MR999');
+    });
+  });
+
+  // ERROR HANDLING
+  describe('ERROR HANDLING', () => {
+    // Verifies API errors are not swallowed by the wrapper — the caller still sees them
+    it('should propagate an API error to the subscriber', () => {
+      const failure = new Error('API down');
+      apiServiceMock.getMicroResults.and.returnValue(
+        new (class {
+          subscribe(observer: { error: (e: unknown) => void }) {
+            observer.error(failure);
+            return { unsubscribe: () => undefined };
+          }
+        })() as never,
+      );
+
+      let caught: unknown;
+      service.getMicroResults(1).subscribe({ error: (e) => (caught = e) });
+
+      expect(caught).toBe(failure);
+    });
+  });
+});

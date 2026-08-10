@@ -1,4 +1,4 @@
-import { InfectionControl, MicrobiologyResults, UserFormForm } from 'projects/cm-midas-api';
+import { InfectionControl, UserFormForm } from 'projects/cm-midas-api';
 import { PillEntity } from './core';
 import { Patient } from './patient';
 
@@ -15,19 +15,5 @@ export enum InfectionControlTabs {
   priorConditions,
   Comments,
   Microbiology,
-  UserFields,
-}
-
-export interface MicrobiologyStorageEntity extends PillEntity {
-  theData: MicrobiologyResults;
-  extScreenData: UserFormForm;
-  patient: Patient;
-}
-
-export enum MicrobiologyTabs {
-  General,
-  Organisms,
-  Comments,
-  Interface,
   UserFields,
 }
