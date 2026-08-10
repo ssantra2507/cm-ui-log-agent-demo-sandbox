@@ -229,7 +229,7 @@ export class ReportService {
         // MUMPS expressions (start with $$ or $P or contain ^ or ( ) → use BaseFieldFilter
         const isMumpsExpression =
           dictFilter.startsWith('$$') ||
-          dictFilter.startsWith('$') ||
+          dictFilter.startsWith('$P') ||
           dictFilter.includes('^') ||
           dictFilter.includes('(');
         if (isMumpsExpression) {
