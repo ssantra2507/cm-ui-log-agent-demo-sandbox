@@ -288,7 +288,12 @@ export class ScheduleReportComponent {
     effect(() => {
       const data = this.editData();
       if (data && this.isMaintenanceEdit()) {
-        untracked(() => this.patchFromEditData(data));
+        untracked(() => {
+          // Skip patching from API data when restoring a previously saved form state —
+          // restoreState() already applied the user's in-progress edits.
+          if (this.restoredState()) return;
+          this.patchFromEditData(data);
+        });
       }
     });
   }

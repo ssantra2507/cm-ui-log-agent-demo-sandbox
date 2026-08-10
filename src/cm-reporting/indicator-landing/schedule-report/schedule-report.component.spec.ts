@@ -2263,6 +2263,112 @@ describe('ScheduleReportComponent', () => {
     });
   });
 
+  // ─── patchFromEditData skipped when restoredState is present ─────────────
+
+  describe('patchFromEditData skipped when restoredState is set (maintenance pill restore)', () => {
+    const makeSidebarReport = (overrides: object = {}) => ({
+      oid: '1001',
+      reportName: 'TEST_REPORT',
+      userReportName: 'Test Report',
+      recurrencePatternOID: '6837',
+      scheduledStart: new Date('2026-07-25T05:01:00'),
+      processingStarted: null,
+      compiledServerDate: null,
+      compiledLocalDate: null,
+      recipientName: 'Dinesh,V',
+      recipientOID: '1603',
+      reportType: 'IndGraph',
+      reportStyle: 9,
+      compress: false,
+      lockID: 42,
+      reportGroupComplete: false,
+      reportGroupIdentifier: '',
+      isSchedReportInFuture: false,
+      resultDataFile: '',
+      items: [{ oid: '1001', recipientName: 'Dinesh,V' }],
+      ...overrides,
+    });
+
+    const makeRecurrence = (overrides: object = {}) => ({
+      EndAfterOccurences: 5,
+      EndDate: null,
+      StartDate: '7/25/2026',
+      StartTime: '5:01 AM',
+      RecurrencePattern: 'Daily',
+      ...overrides,
+    });
+
+    beforeEach(() => {
+      fixture.componentRef.setInput('scheduleType', 'maintenance');
+    });
+
+    it('should skip patchFromEditData when restoredState is provided', () => {
+      const patchSpy = spyOn<any>(component, 'patchFromEditData').and.callThrough();
+
+      fixture.componentRef.setInput('restoredState', {
+        startDate: '08/01/2026',
+        startTime: '09:00 AM',
+        currentView: 'settings' as const,
+      });
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence());
+      fixture.detectChanges();
+
+      expect(patchSpy).not.toHaveBeenCalled();
+    });
+
+    it('should use restoredState startDate instead of API recurrenceData StartDate', () => {
+      fixture.componentRef.setInput('restoredState', {
+        startDate: '08/10/2026',
+        startTime: '10:00 AM',
+        currentView: 'settings' as const,
+      });
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ StartDate: '7/25/2026' }));
+      fixture.detectChanges();
+
+      expect(component.startDateCtrl.value).toBe('08/10/2026');
+    });
+
+    it('should use restoredState recurrenceTab instead of API recurrenceData pattern', () => {
+      fixture.componentRef.setInput('restoredState', {
+        setupRecurrence: true,
+        recurrenceTab: 'monthly' as const,
+        currentView: 'settings' as const,
+      });
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ RecurrencePattern: 'Daily', EndAfterOccurences: 5 }));
+      fixture.detectChanges();
+
+      expect(component.recurrenceTab()).toBe('monthly');
+    });
+
+    it('should still call patchFromEditData when restoredState is null', () => {
+      const patchSpy = spyOn<any>(component, 'patchFromEditData').and.callThrough();
+
+      fixture.componentRef.setInput('restoredState', null);
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence());
+      fixture.detectChanges();
+
+      expect(patchSpy).toHaveBeenCalled();
+    });
+
+    it('should restore recipients from restoredState and not overwrite with API data', () => {
+      const restoredRecipients = [{ id: 99, name: 'Restored User', sendEmail: true, hasEmail: true }];
+      fixture.componentRef.setInput('restoredState', {
+        recipients: restoredRecipients,
+        recipientsInitialized: true,
+        currentView: 'settings' as const,
+      });
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ EndAfterOccurences: 5 }));
+      fixture.detectChanges();
+
+      expect(component.recipients()).toEqual(restoredRecipients);
+    });
+  });
+
   // ─── stdReportStart API call ──────────────────────────────────────────────
 
   describe('stdReportStart (standard-report scheduling)', () => {

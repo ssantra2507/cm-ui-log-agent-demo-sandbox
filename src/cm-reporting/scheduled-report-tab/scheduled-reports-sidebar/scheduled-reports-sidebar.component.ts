@@ -330,12 +330,14 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
             const item = report.items.find((i) => i.oid === oid);
             const sourceReport = this.allReports.find((r) => r.oid === oid);
             const detail = (sourceReport?.recipientList ?? []).find((r) => r.SchedReportID === oid);
+            const recipientOID = detail?.Recipient?.OID ?? (sourceReport?.recipientOID ? parseInt(sourceReport.recipientOID, 10) : 0);
+            const fallbackFromApi = result.recipientList.find((r) => r.Recipient?.OID === recipientOID);
             return {
               Recipient: {
-                OID: detail?.Recipient?.OID ?? (sourceReport?.recipientOID ? parseInt(sourceReport.recipientOID, 10) : 0),
+                OID: recipientOID,
                 Name: detail?.Recipient?.Name ?? item?.recipientName ?? sourceReport?.recipientName ?? '',
               },
-              MailAlert: detail?.MailAlert ?? false,
+              MailAlert: detail?.MailAlert ?? fallbackFromApi?.MailAlert ?? false,
             };
           });
           this.editReportClicked.emit({ report, editMode: result.mode, recurrenceData: result.recurrencePattern, recipientList, selectedOids });
