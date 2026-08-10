@@ -534,10 +534,7 @@ export class PtExplorerComponent
             treeNode.collapsedIcon = 'si-plus-square ps-1';
             treeNode.expandedIcon = 'si-minus-square ps-1';
             treeNode.styleClass = 'text-dark font-weight-bold';
-            treeNode.expanded = !(
-              this.functioncode === CMFunctionsTree.MedicalHistory.IDEdit ||
-              this.functioncode === CMFunctionsTree.MedicalHistory.IDView
-            );
+            treeNode.expanded = true;
             for (const eachChild of eachNode.Nodes) {
               let childTreeNode = eachChild as TreeNode;
               // Select Encounter
