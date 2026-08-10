@@ -13,6 +13,8 @@ import { NgxDatatableModule } from '@swimlane/ngx-datatable';
 import { TableModule } from 'primeng/table';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { QualityManagementRoutingModule } from './cm-quality-management-routing.module';
+import { DrugTherapyComponent } from './drug-therapy/drug-therapy.component';
+import { DrugTherapyGeneralComponent } from './drug-therapy/general/drug-therapy-general.component';
 import { GeneralComponent } from './quality-management/general/general.component';
 import { QualityManagementComponent } from './quality-management/quality-management.component';
 import { ProcessComentsComponent } from './quality-review/process-comments/process-comments.component';
@@ -24,6 +26,8 @@ import { SummaryActionsComponent } from './quality-review/summary-actions/summar
   declarations: [
     QualityManagementComponent,
     GeneralComponent,
+    DrugTherapyComponent,
+    DrugTherapyGeneralComponent,
     QualityReviewComponent,
     ProcessComentsComponent,
     SummaryActionsComponent,

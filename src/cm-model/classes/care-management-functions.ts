@@ -221,6 +221,33 @@ export class CMFunctionsTree {
     },
   };
 
+  public static DrugTherapy: CMModuleFunction = {
+    IDEdit: MidasFunctions.DTE,
+    IDView: MidasFunctions.DTI,
+    FeatureLevel: FeatureLevel.Episode,
+    // Parent route 'qualitymanagement' (app-routing) + child route 'drug-therapy' (QM module routing)
+    DefaultRoute: '/qualitymanagement/drug-therapy/',
+    // FileMan file DrugTherapy_18 (ServerClasses.vb). Authoritative lock rides the GET payload
+    // (LockID/LockMessage) — there is no client-side setLock — so this value only feeds the pre-nav
+    // lockCheck and rule-access/worklist paths.
+    // Confirmed against the extended-screen table in this file: "19018 --> DRUG THERAPY EXTENDED
+    // (MIDDRUGE) --> 18 (MIDDRUG)" — globals are MIDDRUG / MIDDRUGE, not MIDDT / MIDDTE.
+    MidFMNumber: 18,
+    GlobalReference: ['MIDDRUG', 'MIDDRUGE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
+    },
+  };
+
   // CASE MANAGEMENT
   public static ConcurrentReview: CMModuleFunction = {
     IDEdit: MidasFunctions.URE,
@@ -978,6 +1005,26 @@ export class CareManagementFunctions {
       },
     },
     {
+      DisplayName: 'Drug Therapy Entry',
+      FunctionCode: MidasFunctions.DTE,
+      ClickAction: 'openPatientLookup',
+      // One record per encounter (legacy DrugTherapyGet(EncOID, EpOID); component fetches by encounter).
+      // No RequireEpisode — matching sibling QAE. RequireEpisode would force the episode-select branch
+      // (patientlookup.component.ts:2421) which dead-ends on "No entries found" since there is no episode list.
+      LookupOptions: {
+        FormLevel: 'Encounter',
+      },
+    },
+    {
+      DisplayName: 'Drug Therapy Inquiry',
+      FunctionCode: MidasFunctions.DTI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        ReadOnly: true,
+        FormLevel: 'Encounter',
+      },
+    },
+    {
       DisplayName: 'Quality Review Entry',
       FunctionCode: MidasFunctions.QAR,
       ClickAction: 'openPatientLookup',
@@ -1479,6 +1526,12 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.QARI,
+          },
+          {
+            FunctionCode: MidasFunctions.DTE,
+          },
+          {
+            FunctionCode: MidasFunctions.DTI,
           },
         ],
         columnSection: 1,
