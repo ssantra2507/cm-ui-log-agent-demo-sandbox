@@ -43,7 +43,7 @@ class MockAuthenticationService extends AuthenticationService {
 
 class TestingComponent {}
 
-fdescribe('PtExplorerComponent', () => {
+describe('PtExplorerComponent', () => {
   let component: PtExplorerComponent;
   let patientService: PatientService;
   let accessLogService: AccessLogService;
