@@ -560,6 +560,18 @@ describe('ObstetricsComponent', () => {
       expect((component.obstetricsForm.get('Children') as UntypedFormArray).length).toBe(1);
     });
 
+    it('should seed EncounterOID/PatientOID from the route on a new (zeroed) record so the save round-trips', () => {
+      (component as any).encounterOID = 100;
+      (component as any).patientOID = 200;
+      // OBGet returns a zeroed Data for a brand-new record.
+      mockQMService.getObstetrics.and.returnValue(
+        of({ Data: { OID: 0, EncounterOID: 0, PatientOID: 0 }, ExtScreenData: null } as any)
+      );
+      component.getObstetricsFromDB();
+      expect(component.obstetricsForm.get('EncounterOID').value).toBe(100);
+      expect(component.obstetricsForm.get('PatientOID').value).toBe(200);
+    });
+
     it('should set loadedUserFields when RootField exists', () => {
       mockQMService.getObstetrics.and.returnValue(
         of({ Data: { ...mockObstetrics }, ExtScreenData: { RootField: { Fields: [] } } } as any)
@@ -740,83 +752,107 @@ describe('ObstetricsComponent', () => {
       component.obstetricsForm.get('DeliveryType').setValue({ OID: 1, Code: 'D1', Name: 'V' });
     });
 
-    it('should process invalid save when the form is invalid', () => {
+    it('should process invalid save when the form is invalid', async () => {
       component.obstetricsForm.get('DateOfDelivery').setValue('');
-      component.saveForm(false);
+      await (component as any).performSaveValidation(false);
       expect((component as any).processInvalidSave).toHaveBeenCalled();
       expect(mockQMService.setObstetrics).not.toHaveBeenCalled();
     });
 
-    it('should finish save when valid', () => {
-      component.saveForm(false);
+    it('should finish save when valid', async () => {
+      await (component as any).performSaveValidation(false);
       expect(mockQMService.setObstetrics).toHaveBeenCalled();
       expect(mockToastService.successToast).toHaveBeenCalled();
     });
 
-    it('should pass SaveOnly=1 on a plain save', () => {
-      component.saveForm(false);
+    it('should pass SaveOnly=1 on a plain save', async () => {
+      await (component as any).performSaveValidation(false);
       expect(mockQMService.setObstetrics).toHaveBeenCalledWith(
         jasmine.objectContaining({ SaveOnly: 1 })
       );
     });
 
-    it('should pass SaveOnly=0 on save & close', () => {
-      component.saveForm(true);
+    it('should pass SaveOnly=0 on save & close', async () => {
+      await (component as any).performSaveValidation(true);
       expect(mockQMService.setObstetrics).toHaveBeenCalledWith(
         jasmine.objectContaining({ SaveOnly: 0 })
       );
     });
 
-    it('should force SaveOnly=1 when a document generation is pending on save & close', () => {
+    it('should force SaveOnly=1 when a document generation is pending on save & close', async () => {
       component.documentGenerateSelected = 'singleDocument';
       component.generateDocumentsComponent = { loadSingleDocument: jasmine.createSpy('s'), loadGroupDocument: jasmine.createSpy('g') } as any;
-      component.saveForm(true);
+      await (component as any).performSaveValidation(true);
       expect(mockQMService.setObstetrics).toHaveBeenCalledWith(
         jasmine.objectContaining({ SaveOnly: 1 })
       );
     });
 
-    it('should gate on mandatory user fields not yet rendered', () => {
+    it('should gate on mandatory user fields not yet rendered', async () => {
       mockRulesService.hasMandatoryField.and.returnValue(true);
       component.renderedUF = false;
       component.disableUserFieldsForm = false;
       const navSpy = spyOn(component as any, 'navigateToUserFieldsTab');
-      component.saveForm(false);
+      await (component as any).performSaveValidation(false);
       expect(component.isInvalidUF).toBeTrue();
       expect(navSpy).toHaveBeenCalled();
       expect(mockQMService.setObstetrics).not.toHaveBeenCalled();
     });
 
-    it('should navigate away on save & close', () => {
-      component.saveForm(true);
+    it('should block the save when the User Fields child is invalid', async () => {
+      component.disableUserFieldsForm = false;
+      (component as any).child = {
+        theForm: { valid: false },
+        processOnSaveRules: jasmine.createSpy('processOnSaveRules').and.resolveTo(true),
+        userFieldsData: jasmine.createSpy('userFieldsData').and.returnValue({}),
+      };
+      await (component as any).performSaveValidation(false);
+      expect((component as any).child.processOnSaveRules).toHaveBeenCalled();
+      expect((component as any).processInvalidSave).toHaveBeenCalled();
+      expect(mockQMService.setObstetrics).not.toHaveBeenCalled();
+    });
+
+    it('should block the save when User Fields on-save rules fail (e.g. duplicate multi-dict)', async () => {
+      component.disableUserFieldsForm = false;
+      (component as any).child = {
+        theForm: { valid: true },
+        processOnSaveRules: jasmine.createSpy('processOnSaveRules').and.resolveTo(false),
+        userFieldsData: jasmine.createSpy('userFieldsData').and.returnValue({}),
+      };
+      await (component as any).performSaveValidation(false);
+      expect(mockQMService.setObstetrics).not.toHaveBeenCalled();
+    });
+
+    it('should navigate away on save & close', async () => {
+      await (component as any).performSaveValidation(true);
       expect((component as any).cleanupPage).toHaveBeenCalled();
       expect(mockRouter.navigate).toHaveBeenCalled();
     });
 
-    it('should show error toast when save returns a negative OID', () => {
+    it('should show error toast when save returns a negative OID', async () => {
       mockQMService.setObstetrics.and.returnValue(of(-1));
-      component.saveForm(false);
+      await (component as any).performSaveValidation(false);
       expect(mockToastService.ErrorToast).toHaveBeenCalled();
     });
 
-    it('should show error toast when the save errors', () => {
+    it('should show error toast when the save errors', async () => {
       mockQMService.setObstetrics.and.returnValue(throwError(() => new Error('x')));
-      component.saveForm(false);
+      await (component as any).performSaveValidation(false);
       expect(mockToastService.ErrorToast).toHaveBeenCalled();
     });
 
-    it('should open single-document flow when documentGenerateSelected set', () => {
+    it('should open single-document flow when documentGenerateSelected set', async () => {
       component.documentGenerateSelected = 'singleDocument';
       component.generateDocumentsComponent = { loadSingleDocument: jasmine.createSpy('s'), loadGroupDocument: jasmine.createSpy('g') } as any;
-      component.saveForm(false);
+      await (component as any).performSaveValidation(false);
       expect(component.generateDocumentsComponent.loadSingleDocument).toHaveBeenCalled();
       expect(mockToastService.successToast).not.toHaveBeenCalled();
     });
 
-    it('should open group-document flow when documentGenerateSelected is groupDocument', () => {
+    it('should open group-document flow when documentGenerateSelected is groupDocument', async () => {
       component.documentGenerateSelected = 'groupDocument';
       component.generateDocumentsComponent = { loadSingleDocument: jasmine.createSpy('s'), loadGroupDocument: jasmine.createSpy('g') } as any;
-      component.saveForm(false);
+      await (component as any).performSaveValidation(false);
       expect(component.generateDocumentsComponent.loadGroupDocument).toHaveBeenCalled();
     });
   });
