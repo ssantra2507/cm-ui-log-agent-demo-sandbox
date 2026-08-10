@@ -1056,6 +1056,138 @@ describe('BloodBankComponent', () => {
     });
   });
 
+  // === Branch-coverage top-ups: child-present save paths ===
+  describe('saveForm with child', () => {
+    let mockChild: any;
+
+    beforeEach(() => {
+      spyOn(component as any, 'beforeSave');
+      spyOn(component as any, 'updateModelFromForm');
+      spyOn(component as any, 'updateFormValidity');
+      spyOn(component as any, 'processInvalidSave');
+      spyOn(component as any, 'saveData');
+      (component as any).formTabs = { tabs: [{ active: false }, { active: false }, { active: false }] };
+      (component as any).growComponentArrays(mockBlood.Components);
+      component.theData = { ...mockBlood };
+
+      const childFb = TestBed.inject(UntypedFormBuilder);
+      mockChild = {
+        theForm: childFb.group({ test: [''] }),
+        processOnSaveRules: jasmine.createSpy('processOnSaveRules').and.resolveTo(true),
+      };
+      (component as any).child = mockChild;
+    });
+
+    it('should call updateFormValidity on child.theForm and reach saveData when child is valid', async () => {
+      await component.saveForm(false);
+      expect((component as any).updateFormValidity).toHaveBeenCalledWith(mockChild.theForm);
+      expect((component as any).saveData).toHaveBeenCalledWith(false);
+    });
+
+    it('should block save when child processOnSaveRules returns false', async () => {
+      mockChild.processOnSaveRules.and.resolveTo(false);
+      await component.saveForm(false);
+      expect((component as any).saveData).not.toHaveBeenCalled();
+    });
+
+    it('should block save when child theForm is invalid', async () => {
+      mockChild.theForm.setErrors({ invalid: true });
+      await component.saveForm(false);
+      expect((component as any).saveData).not.toHaveBeenCalled();
+    });
+
+    it('should block save when isLoading is true', async () => {
+      (component as any).isLoading = true;
+      await component.saveForm(false);
+      expect((component as any).saveData).not.toHaveBeenCalled();
+    });
+
+    it('should backfill PatientOID/EncounterOID on theData during valid save', async () => {
+      component.theData.PatientOID = 0;
+      component.theData.EncounterOID = 0;
+      (component as any).patientOID = 200;
+      (component as any).encounterOID = 100;
+      await component.saveForm(false);
+      expect(component.theData.PatientOID).toBe(200);
+      expect(component.theData.EncounterOID).toBe(100);
+    });
+  });
+
+  // === growComponentArrays — missing sub-arrays ===
+  describe('growComponentArrays with missing sub-arrays', () => {
+    it('should handle rows without Reactions/Reviews/Tests arrays', () => {
+      const rows = [{ Component: { OID: 1, Code: 'X', Name: 'X' } }] as any;
+      (component as any).growComponentArrays(rows);
+      expect(component.components.length).toBe(1);
+      const row = component.components.at(0);
+      expect((row.get('Reactions') as UntypedFormArray).length).toBe(0);
+      expect((row.get('Reviews') as UntypedFormArray).length).toBe(0);
+      expect((row.get('Tests') as UntypedFormArray).length).toBe(0);
+    });
+  });
+
+  // === onComponentSelected null fallback ===
+  describe('onComponentSelected null index', () => {
+    it('should default to 0 when index is null/undefined', () => {
+      component.selectedComponentIndex = 5;
+      component.onComponentSelected(null as any);
+      expect(component.selectedComponentIndex).toBe(0);
+    });
+  });
+
+  // === saveCommentData — component without Reviews ===
+  describe('saveCommentData component with no Reviews', () => {
+    it('should handle a component that has no Reviews array', () => {
+      component.theData = {
+        ...mockBlood,
+        _Abstract: 'a',
+        Action: 'b',
+        EpisodeComments: 'c',
+        Components: [{ ComponentComments: 'x', Reviews: undefined }],
+      } as any;
+      expect(() => (component as any).saveCommentData()).not.toThrow();
+    });
+  });
+
+  // === handleSaveResponse re-pristine with child ===
+  describe('handleSaveResponse re-pristine with child', () => {
+    it('should mark child.theForm pristine during a plain Save re-pristine', fakeAsync(() => {
+      const childFb = TestBed.inject(UntypedFormBuilder);
+      const childForm = childFb.group({ field: [''] });
+      childForm.markAsDirty();
+      (component as any).child = { theForm: childForm };
+      component.theData = { ...mockBlood, OID: 500 } as any;
+      component.accessLog = {} as any;
+      component.saveAndCloseStatus = false;
+      spyOn((component as any).cd, 'detectChanges').and.stub();
+      (component as any).growComponentArrays(mockBlood.Components);
+      (component as any).handleSaveResponse(500);
+      tick(20);
+      expect(childForm.pristine).toBeTrue();
+    }));
+  });
+
+  // === fetchSecure — null response ===
+  describe('fetchSecure null response', () => {
+    it('should default to false when getSecureComment returns null response', () => {
+      mockCoreService.getSecureComment.and.returnValue(of(null));
+      component.secureAbstract = true;
+      component.getSecureComments();
+      expect(component.secureAbstract).toBeFalse();
+    });
+  });
+
+  // === getDataToStore — updatedEpisodeOID truthy path ===
+  describe('getDataToStore updatedEpisodeOID set', () => {
+    it('should use updatedEpisodeOID for episodeOID in storage when set', () => {
+      component.theData = { ...mockBlood } as any;
+      component.updatedEpisodeOID = 999;
+      component.episodeOID = 500;
+      const stored = component.getDataToStore();
+      expect(stored.episodeOID).toBe(999);
+    });
+  });
+
   // === Branch-coverage top-ups (2026-08-10 round 2) ===
   // Covers optional-chain else-arms and ?? fallbacks Istanbul was counting as uncovered branches.
 
