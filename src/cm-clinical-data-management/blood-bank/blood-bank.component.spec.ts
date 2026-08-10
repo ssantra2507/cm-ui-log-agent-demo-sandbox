@@ -1188,6 +1188,53 @@ describe('BloodBankComponent', () => {
     });
   });
 
+  // === Branch-coverage top-ups: remaining 7 branches ===
+
+  // growComponentArrays `(rows ?? [])` — null rows input hits the fallback
+  describe('growComponentArrays null rows', () => {
+    it('should use empty array fallback when rows is null', () => {
+      (component as any).growComponentArrays(null);
+      expect(component.components.length).toBe(0);
+    });
+  });
+
+  // saveForm default parameter — called without argument triggers `saveAndClose = false`
+  describe('saveForm default parameter', () => {
+    it('should default saveAndClose to false when called with no argument', async () => {
+      spyOn(component as any, 'beforeSave');
+      spyOn(component as any, 'updateModelFromForm');
+      spyOn(component as any, 'updateFormValidity');
+      spyOn(component as any, 'processInvalidSave');
+      spyOn(component as any, 'saveData');
+      (component as any).formTabs = { tabs: [{ active: false }, { active: false }, { active: false }] };
+      (component as any).growComponentArrays(mockBlood.Components);
+      component.theData = { ...mockBlood };
+      await component.saveForm();
+      expect(component.saveAndCloseStatus).toBeFalse();
+      expect((component as any).saveData).toHaveBeenCalledWith(false);
+    });
+  });
+
+  // saveCommentData `|| ''` fallbacks — when prepCommentForSave returns null/undefined
+  describe('saveCommentData fallback to empty string', () => {
+    it('should set empty string when prepCommentForSave returns null', () => {
+      spyOn(component as any, 'prepCommentForSave').and.returnValue(null);
+      component.theData = {
+        ...mockBlood,
+        _Abstract: 'x',
+        Action: 'y',
+        EpisodeComments: 'z',
+        Components: [{ ComponentComments: 'c', Reviews: [{ ReviewComments: 'r' }] }],
+      } as any;
+      (component as any).saveCommentData();
+      expect(component.theData._Abstract).toBe('');
+      expect(component.theData.Action).toBe('');
+      expect(component.theData.EpisodeComments).toBe('');
+      expect(component.theData.Components[0].ComponentComments).toBe('');
+      expect(component.theData.Components[0].Reviews[0].ReviewComments).toBe('');
+    });
+  });
+
   // === Branch-coverage top-ups (2026-08-10 round 2) ===
   // Covers optional-chain else-arms and ?? fallbacks Istanbul was counting as uncovered branches.
 
