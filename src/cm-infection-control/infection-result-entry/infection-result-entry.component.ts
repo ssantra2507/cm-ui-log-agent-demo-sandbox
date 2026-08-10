@@ -47,7 +47,6 @@ import {
 } from 'src/cm-services/public-api';
 import { InfectionControlService } from 'src/cm-services/infection-control/infection-control.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
-import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { forkJoin } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
@@ -105,6 +104,10 @@ export class InfectionResultEntryComponent
   documentGenerateSelected: string = null;
   /** Entry function code (MICE) even in Inquiry mode — documents are registered under MICE, not MICI */
   functionCodeDocumentList: MidasFunctions;
+  /** Track sidebar states for persistence across pill navigation (similar to discharge planning pattern) */
+  public lastCommentStatus: boolean = false;
+  public lastDocumentStatus: boolean = false;
+  public isInvalidDocSidebar: boolean = false;
 
   generateDocumentsComponent = viewChild(GenerateDocumentsComponent);
 
@@ -188,13 +191,24 @@ export class InfectionResultEntryComponent
   ngAfterViewInit(): void {
     super.ngAfterViewInit();
 
-    // Register document list sidebar after a short delay
+    // Reopen sidebars if they were open before (similar to discharge planning pattern)
     setTimeout(() => {
+      if (this.sidebarEnabled) {
+        this.sidebarCommentService.setCommentSidebarStatus(true);
+        this.registerForSidebarComments();
+      }
+      if (this.documentSidebarEnabled) {
+        this.sidebarCommentService.setDocumentSidebarStatus(true);
+      }
       this.registerForSidebarDocument();
-    }, 100);
+    }, 0);
   }
 
   ngOnDestroy(): void {
+    // Save sidebar states before closing (for persistence when switching pills)
+    this.lastCommentStatus = this.sidebarEnabled;
+    this.lastDocumentStatus = this.documentSidebarEnabled;
+
     // Close the comment sidebar when the form is closed
     if (this.sidebarEnabled) {
       this.sidebarCommentService.setCommentSidebarStatus(false);
@@ -227,6 +241,10 @@ export class InfectionResultEntryComponent
       theData: this.selectedResult(),
       extScreenData: this.extScreenDataSig(),
       patient: this.patient,
+      isInquiryMode: this.isInquiryMode,
+      commentSidebarState: this.lastCommentStatus,
+      documentSidebarState: this.lastDocumentStatus,
+      isInvalidDocSidebar: this.isInvalidDocSidebar,
     } as MicrobiologyStorageEntity;
   }
 
@@ -265,6 +283,16 @@ export class InfectionResultEntryComponent
     this.selectedResult.set(storedData.theData);
     this.theData = this.selectedResult();
 
+    // Restore inquiry mode state (similar to risk module pattern)
+    if (storedData.isInquiryMode !== undefined) {
+      this.isInquiryMode = storedData.isInquiryMode;
+    }
+
+    // Restore sidebar states (similar to discharge planning pattern)
+    this.sidebarEnabled = storedData?.commentSidebarState ?? false;
+    this.documentSidebarEnabled = storedData?.documentSidebarState ?? false;
+    this.isInvalidDocSidebar = storedData?.isInvalidDocSidebar ?? false;
+
     if (storedData.extScreenData) {
       this.extScreenDataSig.set(storedData.extScreenData);
       this.extScreenData = storedData.extScreenData;
@@ -277,10 +305,18 @@ export class InfectionResultEntryComponent
       this.showInterfaceTab.set(this.isInterfaced());
       this.showResponsesTab.set(!!(result.Response && result.Response.length > 0));
       this.canViewAttached.set(this.canCreateInfection() && !!result.AttachImportFlag);
+
+      // Re-apply inquiry mode to form only when actually in inquiry mode (similar to risk module pattern)
+      if (this.isInquiryMode) {
+        super.setInquiryMode(result, MidasFunctions.MICI, MidasFunctions.MICE, this.microResultForm, 'Microbiology Result Entry - Read-Only');
+      }
+
       this.populateForm();
+      this.initDocumentCount(); // Initialize document list before marking pristine
+      this.microResultForm.markAsPristine();
+      this.isDirty = false;
+      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
       this.showDetailView.set(true);
-      this.registerForSidebarComments();
-      this.initDocumentCount();
     }
     this.isLoading = false;
     this.spinner.hide();
@@ -527,24 +563,14 @@ export class InfectionResultEntryComponent
     this.selectedResult.set(result);
     this.theData = result;
 
-    if (!result) return;
-
-    // Handle locked record — show message and reload in inquiry mode
-    if (result.LockMessage) {
-      const modalRef = this.modalService.show(MessageComponent, {
-        class: 'message-dialog',
-        ignoreBackdropClick: true,
-      });
-      modalRef.content.message = result.LockMessage;
-      this.isInquiryMode = true;
-
-      // Re-fetch in inquiry mode to get the actual data
-      this.fetchResultWithExtScreen(result.OID, true);
+    if (!result) {
+      this.isLoading = false;
       return;
     }
 
     this.initializeDetailView(response);
   }
+
 
   private initializeDetailView(response: MicrobiologyResultsExtendedScreenTuple): void {
     const result = this.selectedResult();
@@ -556,12 +582,19 @@ export class InfectionResultEntryComponent
 
     this.showDetailView.set(true);
     this.cd.detectChanges();
+
+    if (this.isInquiryMode) {
+      super.setInquiryMode(result, MidasFunctions.MICI, MidasFunctions.MICE, this.microResultForm, 'Microbiology Result Entry - Read-Only');
+    }
+
     this.populateForm();
+    this.initDocumentCount(); // Initialize document list before marking pristine
     this.microResultForm.markAsPristine();
+    this.isDirty = false;
+    this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
     this.cd.detectChanges();
     this.spinner.hide();
     this.registerForSidebarComments();
-    this.initDocumentCount();
 
     if (response?.ExtScreenData) {
       const isReload = this.loadedUserFields();
@@ -572,6 +605,20 @@ export class InfectionResultEntryComponent
         this.uiControlComponentService.setRetrigger('microUserFields');
       }
     }
+  }
+
+  /**
+   * Override base class onAssignedField to prevent the base setInquiryMode from
+   * force-disabling the form on pill restore. The base class triggers forceInquiry
+   * when LockID === 0 and no ItemIndex route param exists (which is the case on
+   * pill switch). This component manages its own enable/disable state in populateForm().
+   */
+  protected override onAssignedField(fromStorage?: boolean): void {
+    if (fromStorage) {
+      // Skip the base class logic — assignDataFromStorage already handled form state
+      return;
+    }
+    super.onAssignedField(fromStorage);
   }
 
   private populateForm(): void {
@@ -614,12 +661,15 @@ export class InfectionResultEntryComponent
       files.push(this.fb.control({ File: { OID: 0, Code: '', Name: '' } }));
     }
 
-    if (this.isInterfaced()) {
+    if (this.isInquiryMode) {
+      this.microResultForm.disable();
+    } else if (this.isInterfaced()) {
       generalTab.disable();
       generalTab.get('ResultReviewStatus').enable();
       commentsTab.enable();
     } else {
       generalTab.enable();
+      commentsTab.enable();
     }
 
     if (!this.isInterfaced() && !this.isInquiryMode) {
@@ -669,10 +719,12 @@ export class InfectionResultEntryComponent
     }
 
     this.populateForm();
+    this.initDocumentCount(); // Initialize document list before marking pristine
     this.microResultForm.markAsPristine();
+    this.isDirty = false;
+    this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
     this.showDetailView.set(true);
     this.registerForSidebarComments();
-    this.initDocumentCount();
     this.isLoading = false;
   }
 
@@ -958,17 +1010,26 @@ export class InfectionResultEntryComponent
 
   toggleCommentSidebar(): void {
     const commentsCtrl = this.microResultForm?.get('CommentsTab.Comments');
-    if (this.sidebarEnabled && commentsCtrl?.enabled && commentsCtrl?.invalid) {
+    const docCtrl = this.microResultForm?.get('documentList');
+
+    // Prevent closing if there are validation errors (similar to discharge planning pattern)
+    if (
+      (this.sidebarEnabled && commentsCtrl?.enabled && commentsCtrl?.invalid) ||
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid)
+    ) {
       return;
     }
+
+    // Additional check before toggling (matching discharge planning pattern)
     if (
       !this.sidebarEnabled ||
       (this.sidebarEnabled && commentsCtrl?.valid) ||
       this.isInquiryMode
     ) {
-      // Close document sidebar if it's open (mutual exclusion)
-      if (!this.sidebarEnabled && this.documentSidebarEnabled) {
+      // Close document sidebar (mutual exclusion)
+      if (this.documentSidebarEnabled) {
         this.sidebarCommentService.setDocumentSidebarStatus(false);
+        this.documentSidebarEnabled = false;
       }
       this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
     }
@@ -1028,21 +1089,27 @@ export class InfectionResultEntryComponent
   }
 
   override toggleDocumentSidebar(): void {
-    this.subSink.sink = this.sidebarCommentService.getDocumentSidebarStatus().subscribe((state: boolean) => {
-      if (state) {
-        this.documentSidebarEnabled = state;
-      }
-    });
+    const commentsCtrl = this.microResultForm?.get('CommentsTab.Comments');
+    const docCtrl = this.microResultForm?.get('documentList');
+
+    // Prevent closing if there are validation errors (similar to risk module pattern)
     if (
-      !this.documentSidebarEnabled ||
-      (this.documentSidebarEnabled && this.theForm?.get('documentList')?.valid) ||
-      this.isInquiryMode
+      (this.sidebarEnabled && commentsCtrl?.enabled && commentsCtrl?.invalid) ||
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid)
     ) {
-      // Close comment sidebar if it's open (mutual exclusion)
-      if (!this.documentSidebarEnabled && this.sidebarEnabled) {
-        this.sidebarCommentService.setCommentSidebarStatus(false);
+      // Track invalid document sidebar state for persistence
+      if (this.documentSidebarEnabled && docCtrl?.invalid) {
+        this.isInvalidDocSidebar = true;
       }
-      this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
+      return;
     }
+
+    // Clear invalid flag when sidebar can be closed
+    this.isInvalidDocSidebar = false;
+
+    // Close comment sidebar (mutual exclusion)
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarEnabled = false;
+    this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
   }
 }

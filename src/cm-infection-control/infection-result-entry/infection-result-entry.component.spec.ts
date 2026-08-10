@@ -674,6 +674,81 @@ describe('InfectionResultEntryComponent', () => {
       expect(commentSpy).toHaveBeenCalledTimes(1);
       expect(docSpy).toHaveBeenCalledTimes(1);
     });
+
+    // Verifies that the form stays enabled in entry mode (MICE) after pill restore
+    it('should keep the form enabled in entry mode after restoring from storage', () => {
+      component.isInquiryMode = false;
+
+      component['assignDataFromStorage']({
+        theData: buildResult({ LockID: 0 }),
+        extScreenData: null,
+        patient: null,
+        isInquiryMode: false,
+      } as never);
+
+      const generalTab = component.microResultForm.get('GeneralTab');
+      expect(generalTab.enabled).toBeTrue();
+      expect(component.isInquiryMode).toBeFalse();
+    });
+
+    // Verifies that the form is disabled in inquiry mode after pill restore
+    it('should disable the form in inquiry mode after restoring from storage', () => {
+      component['assignDataFromStorage']({
+        theData: buildResult(),
+        extScreenData: null,
+        patient: null,
+        isInquiryMode: true,
+      } as never);
+
+      expect(component.microResultForm.disabled).toBeTrue();
+      expect(component.isInquiryMode).toBeTrue();
+    });
+
+    // Verifies that an interfaced result disables general tab but keeps comments enabled
+    it('should disable general tab but enable comments for an interfaced result after pill restore', () => {
+      component.isInquiryMode = false;
+
+      component['assignDataFromStorage']({
+        theData: buildResult({ InterfaceTransaction: 'MSH|TEST' }),
+        extScreenData: null,
+        patient: null,
+        isInquiryMode: false,
+      } as never);
+
+      const generalTab = component.microResultForm.get('GeneralTab');
+      const commentsTab = component.microResultForm.get('CommentsTab');
+      expect(generalTab.disabled).toBeTrue();
+      expect(generalTab.get('ResultReviewStatus').enabled).toBeTrue();
+      expect(commentsTab.enabled).toBeTrue();
+    });
+  });
+
+  // Verifies the onAssignedField override prevents base class from disabling the form on pill restore
+  describe('onAssignedField override', () => {
+    it('should skip base class logic when fromStorage is true', () => {
+      component.isInquiryMode = false;
+      component.microResultForm.enable();
+      const setInquirySpy = spyOn(
+        Object.getPrototypeOf(Object.getPrototypeOf(component)),
+        'setInquiryMode',
+      );
+
+      component['onAssignedField'](true);
+
+      expect(setInquirySpy).not.toHaveBeenCalled();
+      expect(component.microResultForm.enabled).toBeTrue();
+    });
+
+    it('should call base class logic when fromStorage is false', () => {
+      const superSpy = spyOn(
+        Object.getPrototypeOf(Object.getPrototypeOf(component)),
+        'onAssignedField',
+      );
+
+      component['onAssignedField'](false);
+
+      expect(superSpy).toHaveBeenCalledWith(false);
+    });
   });
 
   describe('loadTheData()', () => {
