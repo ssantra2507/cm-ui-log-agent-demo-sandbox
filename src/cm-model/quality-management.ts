@@ -1,8 +1,9 @@
-import { DrugTherapy, MidasFunctions, QualityManagement, UserFormForm } from 'projects/cm-midas-api';
+
 // Type-only import (erased at compile time, so no runtime dependency from cm-model on cm-services).
 // Points at the hand-written stand-in for the not-yet-generated Neonatal model; swap this line for
 // `Neonatal` from 'projects/cm-midas-api' once the client is regenerated. See neonatal.types.ts.
 import type { Neonatal } from 'src/cm-services/qm/neonatal.types';
+import { BloodBank, DrugTherapy, MidasFunctions, QualityManagement, UserFormForm } from 'projects/cm-midas-api';
 import { PillEntity } from './core';
 import { Patient } from './patient';
 
@@ -36,7 +37,6 @@ export enum SurgeryTabs {
 export enum BloodBankTabs {
   General,
   Abstract,
-  Comments,
   UserFields,
 }
 export enum NeonatalTabs {
@@ -103,8 +103,7 @@ export interface QMEventStorageEntity extends PillEntity {
   documentLength?: number;
   isInvalidDocSidebar: boolean;
   documentSidebarState?: boolean;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  formValue?: any;
+  formValue?: Partial<QMEvent>;
   formDirtyState?: boolean;
   formTouchedState?: boolean;
   functionCode: MidasFunctions;
@@ -259,4 +258,56 @@ export interface NeonatalStorageEntity extends PillEntity {
   formTouchedState?: boolean;
   isInvalidUf?: boolean;
   hasMandatoryUserFieldsRules?: boolean;
+}
+/** Blood Bank Entry Interface — the root BloodBank record plus its extended (User Fields) screen. */
+export interface BloodBankEvent extends BloodBank {
+  /** Extended Screen Data */
+  ExtScreen?: UserFormForm;
+}
+
+/** Pill-storage entity for the Blood Bank form. Mirrors QMEventStorageEntity, carrying the five
+ * secure-comment flags + secureOverride + the selected/expanded row index + updatedEpisodeOID. */
+export interface BloodBankStorageEntity extends PillEntity {
+  isDocumentSidebarOpen?: boolean;
+  documentLength?: number;
+  isInvalidDocSidebar: boolean;
+  documentSidebarState?: boolean;
+  formValue?: Partial<BloodBankEvent>;
+  formDirtyState?: boolean;
+  formTouchedState?: boolean;
+  functionCode: MidasFunctions;
+  isInquiryMode: boolean;
+  encounterOID: number;
+  patientOID: number;
+  episodeOID: number;
+  patient: Patient;
+  theData: BloodBankEvent;
+  extScreenData: UserFormForm;
+  updatedEpisodeOID: number;
+  expandedRowIndex: number;
+  secureOverride: boolean;
+  secureAbstract: boolean;
+  secureAction: boolean;
+  secureComments: boolean;
+  secureComponentComments: boolean;
+  secureReviewComments: boolean;
+  isInvalidUf: boolean;
+  hasMandatoryUserFieldsRules: boolean;
+}
+
+/** GetBloodBankTabReference returns the JSON object containing validation fields for tabs for Blood Bank.
+ * Only fields that participate in validation are listed. The mandatory data all lives on the General tab
+ * (the Components grid non-empty gate plus its per-row / child-grid mandatory columns); the Abstract /
+ * Actions tab carries only optional comment fields. */
+// eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+export function GetBloodBankTabReference() {
+  return {
+    ByField: {
+      // General Tab — the Components grid (and every mandatory column nested within it)
+      Components: BloodBankTabs.General,
+    },
+    ByTab: {
+      General: ['Components'],
+    },
+  };
 }

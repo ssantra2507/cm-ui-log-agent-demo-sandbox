@@ -59,6 +59,7 @@ import { NewbornGridComponent } from './obstetrics/newborn-grid/newborn-grid.com
     ReportQuickMenuComponent,
     // NeonatalComponent is standalone, so it is imported rather than declared.
     NeonatalComponent,
+    GenerateDocumentsComponent
   ],
   providers: [CMValidators],
   exports: [],
