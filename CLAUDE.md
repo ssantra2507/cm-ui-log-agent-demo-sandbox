@@ -206,7 +206,7 @@ Hooks location: `.git/hooks/`
 ### Module Structure
 Domain-driven modules organized by business capability:
 - `cm-app/` - Application shell and routing
-- `cm-core/` - Shared components, controls, guards, modals, directives, pipes
+- `cm-core/` - Shared components, controls, guards, modals, directives, pipes, layout (shared page chrome)
 - `cm-services/` - Centralized domain services (exported via `public-api.ts`)
 - `cm-model/` - Shared TypeScript models and types
 - `cm-{feature}/` - 15+ lazy-loaded feature modules (case-management, dashboard, encounter, quality-management, registration, risk-mgmt, worklist, pt-explorer, rde, focus, form-definition, etc.)
@@ -324,6 +324,14 @@ cd projects/cm-midas-api && ./build.bat
 - Component: `src/cm-{feature}/{component}/{component}.component.ts`
 - Control: `src/cm-core/controls/{name}/{name}.component.ts`
 - Modal: `src/cm-core/modal/{name}/{name}.component.ts`
+- Shared page chrome: `src/cm-core/layout/{name}/{name}.component.ts`
+
+**Shared form chrome**: new form modules use the standalone `cm-form-header` / `cm-form-footer`
+(`src/cm-core/layout/`) instead of copying a `cm-app-header`/`cm-app-footer` pair into the feature
+folder — six such copies exist (`cm-case-management/*`, `cm-dashboard`) and are being retired.
+`cm-core` must never import from `cm-app` or a feature module, so tools that live there
+(`cm-app-generate-documents`, `app-hcm-careport-launch`) are **projected** into the header's
+`[toolsStart]`/`[toolsMain]`/`[toolsEnd]`/`[titleAfter]` slots, not imported.
 
 ## Security & Configuration
 
