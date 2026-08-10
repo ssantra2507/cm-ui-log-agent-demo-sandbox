@@ -288,7 +288,10 @@ export class ScheduleReportComponent {
     effect(() => {
       const data = this.editData();
       if (data && this.isMaintenanceEdit()) {
-        untracked(() => this.patchFromEditData(data));
+        untracked(() => {
+          if (this.restoredState()) return;
+          this.patchFromEditData(data);
+        });
       }
     });
   }

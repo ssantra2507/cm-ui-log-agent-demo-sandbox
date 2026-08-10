@@ -10,6 +10,9 @@ import { PatientService } from 'src/cm-services/core/patient.service';
 import { ScheduledReportsState } from 'src/cm-model/scheduled-reports';
 import { ScheduledReportMaintenanceComponent, ScheduledReportMaintenancePillState } from './scheduled-report-maintenance.component';
 import { ScheduledReportTabComponent } from '../scheduled-report-tab/scheduled-report-tab.component';
+import { EditScheduleData } from '../scheduled-report-tab/edit-schedule-sidebar/edit-schedule-sidebar.component';
+import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
+import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
 
 describe('ScheduledReportMaintenanceComponent', () => {
   let component: ScheduledReportMaintenanceComponent;
@@ -320,6 +323,127 @@ describe('ScheduledReportMaintenanceComponent', () => {
       fixture.detectChanges();
       component.loadHelpDocument();
       expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('Scheduled_Report_Maintenance');
+    });
+  });
+
+  // ─── edit sidebar state management ───────────────────────────────────────
+
+  const makeEditEvent = (overrides: Partial<EditScheduleData> = {}): EditScheduleData => ({
+    report: { oid: '1001', reportName: 'TEST', userReportName: 'TEST', reportType: 'ReporTrack', reportStyle: 2, scheduledStart: new Date(), compiledServerDate: null, compiledLocalDate: null, recurrencePatternOID: '6837', compress: false, lockID: 42, processingStarted: null, items: [], recipientOID: '1', recipientName: 'Alice', reportGroupComplete: false, reportGroupIdentifier: '', isSchedReportInFuture: false, resultDataFile: '' },
+    editMode: 'this-occurrence' as RecurrenceScopeMode,
+    recurrenceData: null,
+    recipientList: [],
+    selectedOids: ['1001'],
+    ...overrides,
+  });
+
+  describe('onEditReport', () => {
+    it('should set editSidebarData and show sidebar', () => {
+      fixture.detectChanges();
+      component.onEditReport(makeEditEvent());
+      expect(component.editSidebarData()).not.toBeNull();
+      expect(component.showEditSidebar()).toBeTrue();
+    });
+
+    it('should clear editRestoredState when opening a new edit', () => {
+      fixture.detectChanges();
+      component.editRestoredState.set({ reportName: 'Old State', currentView: 'settings' });
+      component.onEditReport(makeEditEvent());
+      expect(component.editRestoredState()).toBeNull();
+    });
+  });
+
+  describe('closeEditSidebar', () => {
+    it('should hide sidebar and clear editSidebarData', () => {
+      fixture.detectChanges();
+      component.onEditReport(makeEditEvent());
+      component.closeEditSidebar();
+      expect(component.showEditSidebar()).toBeFalse();
+      expect(component.editSidebarData()).toBeNull();
+    });
+
+    it('should clear editRestoredState on close', () => {
+      fixture.detectChanges();
+      component.editRestoredState.set({ reportName: 'Stored', currentView: 'settings' });
+      component.closeEditSidebar();
+      expect(component.editRestoredState()).toBeNull();
+    });
+  });
+
+  describe('edit sidebar state persistence (pill switch)', () => {
+    it('should restore editSidebarData and show sidebar when stored data has editSidebarData', fakeAsync(() => {
+      mockOpenitemsService.getItemIndexByProp.and.returnValue(2);
+      const editData: EditScheduleData = makeEditEvent();
+      const storedState: ScheduledReportMaintenancePillState = {
+        functionCode: 'RSMAI',
+        editSidebarData: editData,
+      };
+      spyOn(component, 'getStoredData').and.returnValue(storedState);
+
+      fixture.detectChanges();
+      tick(0);
+
+      expect(component.editSidebarData()).toEqual(editData);
+      expect(component.showEditSidebar()).toBeTrue();
+    }));
+
+    it('should restore editRestoredState when stored data has editRestoredState', fakeAsync(() => {
+      mockOpenitemsService.getItemIndexByProp.and.returnValue(2);
+      const restoredState: ScheduleReportState = { reportName: 'My Changes', startDate: '08/01/2026', currentView: 'settings' };
+      const storedState: ScheduledReportMaintenancePillState = {
+        functionCode: 'RSMAI',
+        editSidebarData: makeEditEvent(),
+        editRestoredState: restoredState,
+      };
+      spyOn(component, 'getStoredData').and.returnValue(storedState);
+
+      fixture.detectChanges();
+      tick(0);
+
+      expect(component.editRestoredState()).toEqual(restoredState);
+    }));
+
+    it('should not show sidebar when stored data has no editSidebarData', fakeAsync(() => {
+      mockOpenitemsService.getItemIndexByProp.and.returnValue(2);
+      const storedState: ScheduledReportMaintenancePillState = {
+        functionCode: 'RSMAI',
+        scheduledReports: mockScheduledReportsState,
+      };
+      spyOn(component, 'getStoredData').and.returnValue(storedState);
+
+      fixture.detectChanges();
+      tick(0);
+
+      expect(component.showEditSidebar()).toBeFalse();
+      expect(component.editSidebarData()).toBeNull();
+    }));
+
+    it('should include editSidebarData in getDataToStore when sidebar is open', () => {
+      fixture.detectChanges();
+      const editData: EditScheduleData = makeEditEvent();
+      component.onEditReport(editData);
+      (component as any).editSidebar = undefined;
+
+      const state = (component as any).getDataToStore();
+      expect(state.editSidebarData).toEqual(editData);
+    });
+
+    it('should not include editSidebarData in getDataToStore when sidebar is closed', () => {
+      fixture.detectChanges();
+      component.closeEditSidebar();
+
+      const state = (component as any).getDataToStore();
+      expect(state.editSidebarData).toBeNull();
+    });
+
+    it('should capture editRestoredState from editSidebar.getScheduleComponentState in getDataToStore', () => {
+      fixture.detectChanges();
+      const capturedState: ScheduleReportState = { reportName: 'Live State', startDate: '08/05/2026', currentView: 'settings' };
+      component.onEditReport(makeEditEvent());
+      (component as any).editSidebar = { getScheduleComponentState: () => capturedState };
+
+      const state = (component as any).getDataToStore();
+      expect(state.editRestoredState).toEqual(capturedState);
     });
   });
 });
