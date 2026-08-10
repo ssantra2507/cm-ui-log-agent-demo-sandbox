@@ -57,10 +57,15 @@
   </ng-template>
 
   <!-- Susceptibilities / Lab Antimicrobial grid (detail) -->
-  <div class="susceptibilities-section">
+  <div class="susceptibilities-section position-relative">
     <div class="pb-3">
       <span class="heading-xsmall-grid pr-3">Lab antimicrobial</span>
     </div>
+    @if (susceptibilitiesLoading()) {
+    <div class="susceptibilities-loading-overlay">
+      <sympl-spinner aria-label="Loading antimicrobials"></sympl-spinner>
+    </div>
+    }
     <cm-app-grid
       [isInquiry]="isInquiry() || !isOrganismSelected()"
       [theForm]="selectedSusceptibilitiesArray()"
