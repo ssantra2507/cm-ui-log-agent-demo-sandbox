@@ -33,5 +33,6 @@ export interface SchedReport {
     ReportGroupComplete?: boolean;
     ReportGroupIdentifier?: string;
     IsSchedReportInFuture?: boolean;
+    MailAlert?: boolean;
     RecipientList?: Array<RecipientDetail>;
 }

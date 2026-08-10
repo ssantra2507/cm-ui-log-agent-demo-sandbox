@@ -453,8 +453,10 @@ export class ScheduledReportService {
             return;
           }
 
+          // schedReportGet returns MailAlert as a boolean on SchedReport (not typed in the model)
+          const mailAlert = (report as unknown as { MailAlert?: boolean }).MailAlert ?? false;
           const recipientList: RecipientDetail[] = report?.Recipient
-            ? [{ Recipient: report.Recipient, MailAlert: false }]
+            ? [{ Recipient: report.Recipient, MailAlert: mailAlert }]
             : [];
           const recurrencePatternOID = report?.RecurrencePatternOID;
           if (!recurrencePatternOID) {
