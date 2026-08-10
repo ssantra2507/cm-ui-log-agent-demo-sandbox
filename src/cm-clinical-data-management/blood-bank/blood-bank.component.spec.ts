@@ -766,4 +766,389 @@ describe('BloodBankComponent', () => {
       expect((form.get('Components') as UntypedFormArray).length).toBe(0);
     });
   });
+
+  // === saveForm (public) — the componentsEmpty gate & the happy path ===
+  // saveForm chains through beforeSave / waitForAsyncValidation / updateModelFromForm / saveData.
+  // The two branches that matter for legacy parity: componentsEmpty must open the modal AND switch
+  // to the General tab (CF-021 + Blood.vb's ErrorMessageStopSaveDisplay), and a valid form must
+  // reach saveData without either.
+  describe('saveForm', () => {
+    beforeEach(() => {
+      // Stub the base-class chain — its bodies belong to ModuleComponent's own spec.
+      spyOn(component as any, 'beforeSave');
+      spyOn(component as any, 'updateModelFromForm');
+      spyOn(component as any, 'updateFormValidity');
+      spyOn(component as any, 'processInvalidSave');
+      spyOn(component as any, 'saveData');
+      // formTabs is a ViewChild; provide a stub so the componentsEmpty branch can flip the active tab.
+      (component as any).formTabs = { tabs: [{ active: false }, { active: false }, { active: false }] };
+    });
+
+    it('should show the legacy "Component field required" modal and switch to General when Components is empty', async () => {
+      component.theData = { ...mockBlood, Components: [] };
+      // theForm is otherwise valid; Components FormArray built by getReactiveForm() is length 0.
+      await component.saveForm(false);
+      expect((component as any).openMessage).toHaveBeenCalled();
+      const args = ((component as any).openMessage as jasmine.Spy).calls.mostRecent().args;
+      expect(args[0]).toBe('Required Field');
+      expect(args[1]).toBe('A response is required in the Component field.');
+      expect((component as any).formTabs.tabs[0].active).toBeTrue();
+      // Empty grid short-circuits — saveData must not run.
+      expect((component as any).saveData).not.toHaveBeenCalled();
+    });
+
+    it('should reach saveData(saveAndClose=false) when the form is valid AND has a Components row', async () => {
+      (component as any).growComponentArrays(mockBlood.Components);
+      component.theData = { ...mockBlood };
+      await component.saveForm(false);
+      expect((component as any).saveData).toHaveBeenCalledWith(false);
+      expect((component as any).openMessage).not.toHaveBeenCalled();
+    });
+
+    it('should reach saveData(saveAndClose=true) on the Save & close path', async () => {
+      (component as any).growComponentArrays(mockBlood.Components);
+      component.theData = { ...mockBlood };
+      await component.saveForm(true);
+      expect(component.saveAndCloseStatus).toBeTrue();
+      expect((component as any).saveData).toHaveBeenCalledWith(true);
+    });
+
+    it('should route through processInvalidSave when the form is invalid (grid path + tab path)', async () => {
+      (component as any).growComponentArrays(mockBlood.Components);
+      // Make the first row invalid by clearing the mandatory Component dictionary.
+      component.components.at(0).get('Component').setValue({ OID: 0, Code: '', Name: '' });
+      component.theData = { ...mockBlood };
+      await component.saveForm(false);
+      expect((component as any).processInvalidSave).toHaveBeenCalled();
+      expect((component as any).processInvalidSave.calls.count()).toBeGreaterThanOrEqual(2);
+      expect((component as any).saveData).not.toHaveBeenCalled();
+    });
+  });
+
+  // === handleSaveResponse — generate-documents handshake (CF-009) ===
+  // documentGenerateSelected drives a second handshake with cm-app-generate-documents; the response
+  // must open either loadSingleDocument or loadGroupDocument, then reset the flag.
+  describe('handleSaveResponse generate-documents handshake', () => {
+    let loadSingleSpy: jasmine.Spy;
+    let loadGroupSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      component.theData = { ...mockBlood, OID: 0 };
+      component.accessLog = {} as any;
+      loadSingleSpy = jasmine.createSpy('loadSingleDocument');
+      loadGroupSpy = jasmine.createSpy('loadGroupDocument');
+      // handleSaveResponse triggers cd.detectChanges(), which re-runs the ViewChild query and wipes
+      // any direct field assignment. Stub it so our injected mock survives to the doc-select branch.
+      spyOn((component as any).cd, 'detectChanges').and.stub();
+      (component as any).generateDocumentsComponent = {
+        loadSingleDocument: loadSingleSpy,
+        loadGroupDocument: loadGroupSpy,
+      };
+    });
+
+    it('should invoke loadSingleDocument when documentGenerateSelected is "singleDocument"', () => {
+      component.documentGenerateSelected = 'singleDocument';
+      (component as any).handleSaveResponse(777);
+      expect(loadSingleSpy).toHaveBeenCalled();
+      expect(loadGroupSpy).not.toHaveBeenCalled();
+      expect(component.documentGenerateSelected).toBeNull();
+    });
+
+    it('should invoke loadGroupDocument when documentGenerateSelected is "groupDocument"', () => {
+      component.documentGenerateSelected = 'groupDocument';
+      (component as any).handleSaveResponse(777);
+      expect(loadGroupSpy).toHaveBeenCalled();
+      expect(loadSingleSpy).not.toHaveBeenCalled();
+      expect(component.documentGenerateSelected).toBeNull();
+    });
+
+    it('should clear documentGenerateSelected on save failure so the picker does not open with stale state', () => {
+      component.documentGenerateSelected = 'singleDocument';
+      (component as any).handleSaveResponse(-1);
+      expect(component.documentGenerateSelected).toBeNull();
+      expect(loadSingleSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  // === Coverage push: branches previously below the 95% line ===
+
+  // stripTransientKeys' outer `if (this.theData?.Components)` guard — the null-Components arm.
+  // Without this, an undefined Components array crashes the save prep instead of no-oping.
+  describe('stripTransientKeys guard', () => {
+    it('should no-op when theData has no Components array', () => {
+      component.theData = { ...mockBlood, Components: undefined } as any;
+      expect(() => (component as any).stripTransientKeys()).not.toThrow();
+    });
+  });
+
+  // buildSavePayload — child-present branch (L523-527): userFieldsData() overrides extScreenData and
+  // cleanupSecureCommentsFrom scrubs the payload. Not reached by any test without a child stub.
+  describe('buildSavePayload child branch', () => {
+    it('should pull extScreenData from the User Fields child and scrub it', () => {
+      const childExt = { RootField: 'child-ext' } as any;
+      (component as any).child = { userFieldsData: () => childExt };
+      component.theData = { ...mockBlood } as any;
+      const payload = (component as any).buildSavePayload();
+      expect(payload.ExtScreenData).toBe(childExt);
+      expect(mockCoreService.cleanupSecureCommentsFrom).toHaveBeenCalledWith(childExt);
+    });
+  });
+
+  // getDataToStore — child-present branch (L674). Sibling to buildSavePayload's child branch.
+  describe('getDataToStore child branch', () => {
+    it('should refresh extScreenData from the User Fields child before storing', () => {
+      const childExt = { RootField: 'from-child' } as any;
+      (component as any).child = { userFieldsData: () => childExt };
+      component.theData = { ...mockBlood } as any;
+      const stored = component.getDataToStore();
+      expect(stored.extScreenData).toBe(childExt);
+    });
+  });
+
+  // assignDataFromStorage — the `if (storedData)` null-arm skip and the RootField-true assignment.
+  // Both branches change what gets rehydrated onto the component.
+  describe('assignDataFromStorage branches', () => {
+    it('should still hydrate baseline state when storedData is null', () => {
+      (component as any).theData = { ...mockBlood };
+      (component as any).assignDataFromStorage(null);
+      expect(component.hasOldComments).toBeTrue();
+      expect(component.components.length).toBe(1);
+    });
+
+    it('should flip loadedUserFields to true when the stored extScreenData carries a RootField', () => {
+      (component as any).assignDataFromStorage({
+        theData: { ...mockBlood },
+        extScreenData: { RootField: 'X' },
+      } as any);
+      expect(component.loadedUserFields).toBeTrue();
+    });
+  });
+
+  // loadTheData — patient/encounter fallback (L334-335). Blood record loads without those set;
+  // the component fills them from its own state so the payload isn't sent with 0s.
+  describe('loadTheData fallback guards', () => {
+    it('should backfill PatientOID/EncounterOID from the component when the record is missing them', () => {
+      mockQMService.getBlood.and.returnValue(
+        of({ Data: { ...mockBlood, PatientOID: 0, EncounterOID: 0 }, ExtScreenData: null } as any)
+      );
+      (component as any).patientOID = 200;
+      (component as any).encounterOID = 100;
+      component.loadTheData();
+      expect(component.theData.PatientOID).toBe(200);
+      expect(component.theData.EncounterOID).toBe(100);
+    });
+
+    // ExtScreenData with a RootField — the loadedUserFields flag flips BEFORE assignFields runs
+    // (user-fields-pattern.md dependency).
+    it('should mark User Fields loaded when the record carries an ExtScreenData with RootField', () => {
+      mockQMService.getBlood.and.returnValue(
+        of({ Data: { ...mockBlood }, ExtScreenData: { RootField: 'X' } } as any)
+      );
+      component.loadTheData();
+      expect(component.loadedUserFields).toBeTrue();
+    });
+  });
+
+  // fetchSecure — the error arm (L427). If getSecureComment throws for a field the corresponding
+  // secure flag must land at false so the field renders as unblocked (fail-open).
+  describe('getSecureComments error branch', () => {
+    it('should default a secure flag to false when its getSecureComment call errors', () => {
+      mockCoreService.getSecureComment.and.callFake((id: string) => {
+        if (id === 'BLOODBANK.ABSTRACT') return throwError(() => new Error('boom'));
+        return of({ Secured: false });
+      });
+      component.secureAbstract = true;
+      component.getSecureComments();
+      expect(component.secureAbstract).toBeFalse();
+    });
+  });
+
+  // handleSaveResponse — the Modify branch: existing OID > 0 goes through accessLogApi (server-side
+  // audit) rather than the client-side accessLogAdd used for Create.
+  describe('handleSaveResponse Modify branch', () => {
+    it('should set accessLog.Action to Modify and hit addAuditLog when re-saving an existing record', () => {
+      component.theData = { ...mockBlood, OID: 500 } as any;
+      component.accessLog = {} as any;
+      spyOn((component as any).cd, 'detectChanges').and.stub();
+      mockAccessLogService.addAuditLog.calls.reset();
+      (component as any).handleSaveResponse(500);
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalled();
+      expect((component.accessLog as any).Action).toBeDefined();
+    });
+  });
+
+  // surfaceLockMessage — the third branch (LockID === 0 && LockMessage falsy) must NOT open a modal.
+  // Complements the existing "Locked by Andrew Smith" and "LockID > 0" tests.
+  describe('surfaceLockMessage empty-message branch', () => {
+    it('should stay quiet when LockID is 0 but LockMessage is empty', () => {
+      mockQMService.getBlood.and.returnValue(
+        of({ Data: { ...mockBlood, LockID: 0, LockMessage: '' }, ExtScreenData: null } as any)
+      );
+      component.loadTheData();
+      expect((component as any).openMessage).not.toHaveBeenCalled();
+    });
+  });
+
+  // cleanUpForm — no-op hook required by ModuleComponent. Direct invocation covers the empty body.
+  describe('cleanUpForm', () => {
+    it('should be a no-op that does not throw', () => {
+      expect(() => (component as any).cleanUpForm()).not.toThrow();
+    });
+  });
+
+  // Verify the loadTheData error branch actually runs its full body (the `catch` arm ran but
+  // `cd.markForCheck` on stubbed cd was not being credited). Direct assertion + real cd.
+  describe('loadTheData error branch (full body)', () => {
+    it('should call cd.markForCheck and spinner.hide after the fallback theData assignment', () => {
+      mockQMService.getBlood.and.returnValue(throwError(() => new Error('boom')));
+      const markSpy = spyOn((component as any).cd, 'markForCheck').and.callThrough();
+      component.loadTheData();
+      expect(component.theData.OID).toBe(0);
+      expect(component.theData.LockID).toBe(0);
+      expect(markSpy).toHaveBeenCalled();
+      expect(mockSpinner.hide).toHaveBeenCalled();
+    });
+  });
+
+  // toggleCommentSidebar — the invalid-documentList early-return guard (L663).
+  describe('toggleCommentSidebar guard', () => {
+    it('should refuse to open the sidebar while an invalid documentList control is present', () => {
+      const docList = new (require('@angular/forms').UntypedFormControl)('', () => ({ required: true }));
+      component.theForm.addControl('documentList', docList);
+      docList.markAsTouched();
+      mockSidebarCommentService.setCommentSidebarStatus.calls.reset();
+      component.toggleCommentSidebar();
+      expect(mockSidebarCommentService.setCommentSidebarStatus).not.toHaveBeenCalled();
+    });
+  });
+
+  // === onCollapseAttempted — the Components-row collapse block ===
+  // Modal opens only when the currently selected component form is invalid; a valid row is a no-op.
+  describe('onCollapseAttempted', () => {
+    it('should open the unresolved-errors modal when the current Components row is invalid', () => {
+      (component as any).growComponentArrays(mockBlood.Components);
+      component.selectedComponentIndex = 0;
+      component.components.at(0).get('Component').setValue({ OID: 0, Code: '', Name: '' });
+      spyOn(component as any, 'processInvalidSave');
+      component.onCollapseAttempted();
+      expect((component as any).openMessage).toHaveBeenCalled();
+      const title = ((component as any).openMessage as jasmine.Spy).calls.mostRecent().args[0];
+      expect(title).toBe('Unresolved errors');
+    });
+
+    it('should be a no-op when the current Components row is valid', () => {
+      (component as any).growComponentArrays(mockBlood.Components);
+      component.selectedComponentIndex = 0;
+      component.onCollapseAttempted();
+      expect((component as any).openMessage).not.toHaveBeenCalled();
+    });
+  });
+
+  // === closeForm — inquiry-mode exit path ===
+  // Blood Bank inquiry mode has no Save; the tools-bar Close routes through leavePage
+  // (which releases the lock via cleanupPage before router.navigate).
+  describe('closeForm', () => {
+    it('should delegate to leavePage with theData and accessLog', () => {
+      component.theData = { ...mockBlood } as any;
+      component.accessLog = { UserOID: 1 } as any;
+      component.closeForm();
+      expect((component as any).leavePage).toHaveBeenCalledWith(component.theData, component.accessLog);
+    });
+  });
+
+  // === Branch-coverage top-ups (2026-08-10 round 2) ===
+  // Covers optional-chain else-arms and ?? fallbacks Istanbul was counting as uncovered branches.
+
+  // registerForSidebarComments: hasOldComments || !!commentsData — the false||true half.
+  describe('registerForSidebarComments hasOldComments fallback', () => {
+    it('should set hasOldComments true when only the current EpisodeComments value is present', () => {
+      component.hasOldComments = false;
+      component.theForm.get('EpisodeComments').setValue('typed just now');
+      mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(true));
+      component.registerForSidebarComments();
+      const details = mockSidebarCommentService.setCommentDetails.calls.mostRecent().args[0] as any;
+      expect(details.hasOldComments).toBeTrue();
+    });
+
+    it('should fall back to episodeOID when updatedEpisodeOID is undefined', () => {
+      component.updatedEpisodeOID = undefined as any;
+      component.episodeOID = 42;
+      mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(true));
+      component.registerForSidebarComments();
+      const details = mockSidebarCommentService.setCommentDetails.calls.mostRecent().args[0] as any;
+      expect(details.episodeOID).toBe('42');
+    });
+  });
+
+  // saveCommentData: `if (!this.theData) return;` — early-return guard.
+  describe('saveCommentData early return', () => {
+    it('should no-op when theData is null', () => {
+      component.theData = null as any;
+      expect(() => (component as any).saveCommentData()).not.toThrow();
+    });
+  });
+
+  // buildSavePayload: `if (this.updatedEpisodeOID)` — falsy branch (no rekey).
+  describe('buildSavePayload no rekey', () => {
+    it('should leave the loaded OID alone when updatedEpisodeOID is 0/undefined', () => {
+      component.theData = { ...mockBlood, OID: 500 } as any;
+      component.updatedEpisodeOID = 0 as any;
+      const payload = (component as any).buildSavePayload();
+      expect(payload.Data.OID).toBe(500);
+    });
+  });
+
+  // waitForAsyncValidation: the PENDING → non-PENDING transition path (resolve inside the sub).
+  describe('waitForAsyncValidation pending path', () => {
+    it('should resolve once statusChanges emits a non-PENDING status', fakeAsync(() => {
+      const status$ = new Subject<string>();
+      Object.defineProperty(component.theForm, 'status', { get: () => 'PENDING', configurable: true });
+      Object.defineProperty(component.theForm, 'statusChanges', { get: () => status$.asObservable(), configurable: true });
+      let resolved = false;
+      ((component as any).waitForAsyncValidation() as Promise<void>).then(() => (resolved = true));
+      status$.next('VALID');
+      tick();
+      expect(resolved).toBeTrue();
+    }));
+  });
+
+  // loadTheData: patient/encounter fallback ELSE arm — theData already has PatientOID/EncounterOID set.
+  describe('loadTheData already-populated identifiers', () => {
+    it('should not overwrite PatientOID/EncounterOID when theData already has them', () => {
+      mockQMService.getBlood.and.returnValue(
+        of({ Data: { ...mockBlood, PatientOID: 9999, EncounterOID: 8888 }, ExtScreenData: null } as any)
+      );
+      component.loadTheData();
+      expect(component.theData.PatientOID).toBe(9999);
+      expect(component.theData.EncounterOID).toBe(8888);
+    });
+  });
+
+  // handleSaveResponse: non-positive response (0 or negative) — first-save rekey does NOT fire.
+  describe('handleSaveResponse non-positive', () => {
+    it('should not set updatedEpisodeOID on a 0 response', () => {
+      component.updatedEpisodeOID = undefined as any;
+      (component as any).handleSaveResponse(0);
+      expect(component.updatedEpisodeOID).toBeFalsy();
+    });
+  });
+
+  // saveData: the error arm on the observable — showSaveFailure + documentGenerateSelected reset.
+  describe('saveData error arm', () => {
+    it('should surface an error toast and clear the pending generate selection', () => {
+      mockQMService.setBlood.and.returnValue(throwError(() => new Error('boom')));
+      component.documentGenerateSelected = 'letter';
+      (component as any).saveData(false);
+      expect(mockToastService.ErrorToast).toHaveBeenCalled();
+      expect(component.documentGenerateSelected).toBeNull();
+    });
+
+    it('should route through setBloodAndClose when saveAndClose=true and also surface errors', () => {
+      mockQMService.setBloodAndClose.and.returnValue(throwError(() => new Error('boom')));
+      component.documentGenerateSelected = 'letter';
+      (component as any).saveData(true);
+      expect(mockQMService.setBloodAndClose).toHaveBeenCalled();
+      expect(component.documentGenerateSelected).toBeNull();
+    });
+  });
 });

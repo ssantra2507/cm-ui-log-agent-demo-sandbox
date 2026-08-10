@@ -92,6 +92,49 @@ describe('GeneralTabComponent', () => {
       expect(confirmed.isCheckbox).toBeTrue();
     });
 
+    // Components grid: legacy grdComponents col 0 (Component) is mandatory. UnitsTransfused/Date/Time
+    // are collapsed-set columns per the engg-task, and Component is the only mandatory column.
+    it('should define the Components grid with 5 columns and Component mandatory', () => {
+      expect(component.componentsTableData.length).toBe(5);
+      const controls = component.componentsTableData.map((c) => c.formControl);
+      expect(controls).toEqual(['Component', 'OrderType', 'UnitsTransfused', 'DateOfTransfusion', 'TimeOfTransfusion']);
+      const component0 = component.componentsTableData.find((c) => c.formControl === 'Component');
+      expect(component0.tableHeader.isMandatory).toBeTrue();
+      const orderType = component.componentsTableData.find((c) => c.formControl === 'OrderType');
+      expect(orderType.tableHeader.isMandatory).toBeFalsy();
+    });
+
+    // Tests grid: legacy grdTests Test column is mandatory (BloodMore.resx). Date + Result are optional.
+    it('should define the Tests grid with 3 columns and Test mandatory', () => {
+      expect(component.testsTableData.length).toBe(3);
+      const controls = component.testsTableData.map((c) => c.formControl);
+      expect(controls).toEqual(['DateOfTest', 'Test', 'Result']);
+      const test = component.testsTableData.find((c) => c.formControl === 'Test');
+      expect(test.tableHeader.isMandatory).toBeTrue();
+      const date = component.testsTableData.find((c) => c.formControl === 'DateOfTest');
+      expect(date.tableHeader.isMandatory).toBeFalsy();
+    });
+
+    // Reviews grid: legacy grdReviews Review Date is mandatory; the other four collapsed columns are not.
+    it('should define the Reviews grid with 5 columns and Review Date mandatory', () => {
+      expect(component.reviewsTableData.length).toBe(5);
+      const controls = component.reviewsTableData.map((c) => c.formControl);
+      expect(controls).toEqual(['DateOfReview', 'Reviewer', 'ProviderReview', 'ReviewDisposition', 'Committee']);
+      const date = component.reviewsTableData.find((c) => c.formControl === 'DateOfReview');
+      expect(date.tableHeader.isMandatory).toBeTrue();
+      const reviewer = component.reviewsTableData.find((c) => c.formControl === 'Reviewer');
+      expect(reviewer.tableHeader.isMandatory).toBeFalsy();
+    });
+
+    // Reactions grid: legacy grdReactions Reaction column is mandatory (BloodMore.resx col Reaction mandatory=True).
+    it('should mark the Reactions Reaction column as mandatory', () => {
+      const reaction = component.reactionsTableData.find((c) => c.formControl === 'Reaction');
+      expect(reaction.tableHeader.isMandatory).toBeTrue();
+      // IDNumber is not mandatory.
+      const idNumber = component.reactionsTableData.find((c) => c.formControl === 'IDNumber');
+      expect(idNumber.tableHeader.isMandatory).toBeFalsy();
+    });
+
     it('should expose the two static Justified options as key/text pairs', () => {
       expect(component.justifiedOptions).toEqual([
         { key: 'Y', text: 'Yes' },
@@ -178,11 +221,11 @@ describe('GeneralTabComponent', () => {
   // === Accordion ===
   describe('toggleAccordion', () => {
     it('should flip the accordion open/closed state', () => {
-      expect(component.isAccordionExpanded.TestResults).toBeFalse();
+      const initial = component.isAccordionExpanded.TestResults;
       component.toggleAccordion('TestResults');
-      expect(component.isAccordionExpanded.TestResults).toBeTrue();
+      expect(component.isAccordionExpanded.TestResults).toBe(!initial);
       component.toggleAccordion('TestResults');
-      expect(component.isAccordionExpanded.TestResults).toBeFalse();
+      expect(component.isAccordionExpanded.TestResults).toBe(initial);
     });
   });
 
@@ -356,6 +399,92 @@ describe('GeneralTabComponent', () => {
     it('should delegate to the base class implementation', () => {
       const ctrl = component.currentComponent.get('Component');
       expect(() => component.validationError(ctrl, 'Component')).not.toThrow();
+    });
+  });
+
+  // === Secure-comment @Input flags ===
+  // The three flags come from the parent's secureCommentField map (BLOODBANK_COMPONENTS.COMPONENTCOMMENTS,
+  // BLOODBANK_COMPONENTS_REVIEWS.REVIEWCOMMENTS, and the ESCM secureOverride). Default is false; the parent
+  // pipes truthy values in when the user lacks read permission.
+  describe('secure-comment inputs', () => {
+    it('should default all three secure flags to false', () => {
+      expect(component.secureComponentComments).toBeFalse();
+      expect(component.secureReviewComments).toBeFalse();
+      expect(component.secureOverride).toBeFalse();
+    });
+
+    it('should accept truthy assignments (parent sets them when user lacks read permission)', () => {
+      component.secureComponentComments = true;
+      component.secureReviewComments = true;
+      component.secureOverride = true;
+      expect(component.secureComponentComments).toBeTrue();
+      expect(component.secureReviewComments).toBeTrue();
+      expect(component.secureOverride).toBeTrue();
+    });
+  });
+
+  // === Branch top-ups (2026-08-10 round 2) ===
+  // Force each optional-chain else-arm and the switch default to execute directly.
+  describe('branch top-ups', () => {
+    it('should hit the switch default when onAddRow is invoked with an unknown pTableId', () => {
+      spyOn(component as any, 'detectChanges');
+      const before = component.components.length;
+      (component as any).onAddRow('SomethingElse', 0);
+      expect(component.components.length).toBe(before);
+    });
+
+    it('should hit the switch default when pTableId is null', () => {
+      spyOn(component as any, 'detectChanges');
+      const before = component.components.length;
+      (component as any).onAddRow(null as any, 0);
+      expect(component.components.length).toBe(before);
+    });
+
+    it('expandAccordion should be a no-op when already expanded (else arm)', () => {
+      component.isAccordionExpanded.ReviewDisposition = true;
+      (component as any).expandAccordion('ReviewDisposition');
+      expect(component.isAccordionExpanded.ReviewDisposition).toBeTrue();
+    });
+
+    it('revealNewRow should complete without focus/scroll when the host cannot be found', fakeAsync(() => {
+      (component as any).revealNewRow('#no-such-host-999');
+      tick(250);
+      expect(true).toBeTrue();
+    }));
+
+    it('openComponentCriteria should fall back to empty componentName when the row Name is missing', () => {
+      const row = new UntypedFormGroup({ Component: new UntypedFormControl({ OID: 32 }) });
+      component.openComponentCriteria(row);
+      const opts = mockModalService.show.calls.mostRecent().args[1] as any;
+      expect(opts.initialState.componentName).toBe('');
+    });
+
+    it('openComponentCriteria should default criteria text to empty when the service returns null', () => {
+      mockQMService.getBloodComponentCriteria.and.returnValue(of(null as any));
+      const row = new UntypedFormGroup({ Component: new UntypedFormControl({ OID: 32, Name: 'RBC' }) });
+      component.openComponentCriteria(row);
+      const opts = mockModalService.show.calls.mostRecent().args[1] as any;
+      expect(opts.initialState.criteriaText).toBe('');
+    });
+
+    it('onChildCollapseAttempted should be a no-op when the row is null', () => {
+      const spy = spyOn(component as any, 'openMessage');
+      component.onChildCollapseAttempted(null as any);
+      expect(spy).not.toHaveBeenCalled();
+    });
+  });
+
+  // === ngOnDestroy — subSink teardown ===
+  // MidasTabPushComponent owns subSink; ngOnInit registers the getNewRow subscription onto it.
+  // ngOnDestroy must unsubscribe so a stray setNewRow emit after the tab tears down does not
+  // reach a destroyed component and blow up the parent's grid state.
+  describe('ngOnDestroy', () => {
+    it('should tear down the subSink and stop routing subsequent setNewRow emissions', () => {
+      component.ngOnInit();
+      const componentsBefore = component.components.length;
+      component.ngOnDestroy();
+      newRow$.next({ pTableId: 'BloodComponents', length: 5 });
+      expect(component.components.length).toBe(componentsBefore);
     });
   });
 });

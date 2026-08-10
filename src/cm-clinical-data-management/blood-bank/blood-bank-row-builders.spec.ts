@@ -117,6 +117,13 @@ describe('blood-bank-row-builders', () => {
       row.get('IDNumber').setValue('x'.repeat(35));
       expect(row.get('IDNumber').valid).toBeFalse();
     });
+
+    // D-11: noInvalidCacheCharacters on IDNumber blocks the Cache reserved chars.
+    it('should flag IDNumber containing invalid Cache characters', () => {
+      const row = buildReactionRow(fb, cv);
+      row.get('IDNumber').setValue('unit^42');
+      expect(row.get('IDNumber').hasError('invalidCacheCharacters')).toBeTrue();
+    });
   });
 
   // === buildReviewRow ===
@@ -142,6 +149,20 @@ describe('blood-bank-row-builders', () => {
       expect(row.get('FieldID').value).toBe(4);
       expect(row.get('DateOfReview').value).toBe('01/03/2026');
       expect(row.get('DateOfReview').valid).toBeTrue();
+    });
+
+    // dateSyntaxValidator('Review Date') rejects gibberish even after the required check passes.
+    it('should flag DateOfReview with invalid date syntax', () => {
+      const row = buildReviewRow(fb, cv);
+      row.get('DateOfReview').setValue('not-a-date');
+      expect(row.get('DateOfReview').hasError('dateSyntax')).toBeTrue();
+    });
+
+    // ReviewComments carries noInvalidCacheCharacters even though it is not mandatory.
+    it('should flag ReviewComments containing invalid Cache characters', () => {
+      const row = buildReviewRow(fb, cv);
+      row.get('ReviewComments').setValue('bad ~ char');
+      expect(row.get('ReviewComments').hasError('invalidCacheCharacters')).toBeTrue();
     });
   });
 
@@ -170,6 +191,20 @@ describe('blood-bank-row-builders', () => {
       const row = buildTestRow(fb, cv);
       row.get('Result').setValue('x'.repeat(31));
       expect(row.get('Result').valid).toBeFalse();
+    });
+
+    // dateSyntaxValidator('Date') protects DateOfTest against gibberish.
+    it('should flag DateOfTest with invalid date syntax', () => {
+      const row = buildTestRow(fb, cv);
+      row.get('DateOfTest').setValue('not-a-date');
+      expect(row.get('DateOfTest').hasError('dateSyntax')).toBeTrue();
+    });
+
+    // D-11: noInvalidCacheCharacters on Result blocks the Cache reserved chars.
+    it('should flag Result containing invalid Cache characters', () => {
+      const row = buildTestRow(fb, cv);
+      row.get('Result').setValue('normal ~ish');
+      expect(row.get('Result').hasError('invalidCacheCharacters')).toBeTrue();
     });
   });
 });
