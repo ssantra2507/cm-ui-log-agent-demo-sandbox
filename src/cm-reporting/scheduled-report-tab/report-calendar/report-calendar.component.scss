@@ -391,6 +391,17 @@ sympl-overlay-panel {
   .dx-scheduler-date-table-row:last-child:not(:has(.dx-scheduler-date-table-cell:not(.dx-scheduler-date-table-other-month))) {
     display: none !important;
   }
+
+  // Months with a real 6th row (e.g. Aug) keep all 6 rows visible, so the fixed
+  // 140vh container height gets split 6 ways instead of 5, shrinking each row and
+  // breaking the "n more" alignment. Scale the container height up proportionally
+  // (140vh * 6/5) whenever a populated 6th row is present.
+}
+
+.report-calendar-container:has(
+  .dx-scheduler-date-table-row:nth-child(6) .dx-scheduler-date-table-cell:not(.dx-scheduler-date-table-other-month)
+) {
+  height: 168vh;
 }
 
 // ========================================
