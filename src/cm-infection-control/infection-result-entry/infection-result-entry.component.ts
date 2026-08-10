@@ -251,6 +251,9 @@ export class InfectionResultEntryComponent
       ReceivedDate: general.ReceivedDate,
       ReceivedTime: general.ReceivedTime,
       ResultReviewStatus: general.ResultReviewStatus,
+      ResultStatus: general.ResultStatus,
+      ResultStatusDate: general.StatusDate,
+      ResultStatusTime: general.StatusTime,
       Comments: comments.Comments,
       Organisms: organisms,
     });

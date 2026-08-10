@@ -409,6 +409,38 @@ describe('OrganismsTabComponent', () => {
 
       expect(component.susceptibilityExpandedRowIndex()).toEqual({ ID: -1, Status: false });
     });
+
+    // Verifies the loading overlay flag is set synchronously on selection, so the
+    // template can show the spinner as soon as the click is handled
+    it('should set susceptibilitiesLoading synchronously when an organism is selected', () => {
+      component.getSelectedRowIndex(0);
+      expect(component.susceptibilitiesLoading()).toBeTrue();
+    });
+
+    // Verifies the loading overlay clears once the zone stabilises (grid re-render
+    // for the newly selected organism has settled), not synchronously
+    it('should clear susceptibilitiesLoading once the zone stabilises', async () => {
+      component.getSelectedRowIndex(0);
+      expect(component.susceptibilitiesLoading()).toBeTrue();
+
+      await fixture.whenStable();
+
+      expect(component.susceptibilitiesLoading()).toBeFalse();
+    });
+
+    // Verifies each new selection re-arms the loading flag, so repeated organism
+    // switches each show the overlay rather than only the first one
+    it('should re-arm susceptibilitiesLoading on a subsequent selection', async () => {
+      component.getSelectedRowIndex(0);
+      await fixture.whenStable();
+      expect(component.susceptibilitiesLoading()).toBeFalse();
+
+      component.getSelectedRowIndex(1);
+      expect(component.susceptibilitiesLoading()).toBeTrue();
+
+      await fixture.whenStable();
+      expect(component.susceptibilitiesLoading()).toBeFalse();
+    });
   });
 
   describe('setExpandedRow() / setSusceptibilityExpandedRow()', () => {
@@ -662,6 +694,37 @@ describe('OrganismsTabComponent', () => {
       fixture.detectChanges();
       component.getSelectedRowIndex(0);
       expect(() => fixture.detectChanges()).not.toThrow();
+    });
+
+    // Verifies the loading overlay is present in the DOM while susceptibilitiesLoading is true
+    it('should show the loading overlay while susceptibilities are loading', () => {
+      fixture.componentRef.setInput(
+        'theModel',
+        buildModel([buildOrganism('E coli', ['Ampicillin'])]),
+      );
+      fixture.detectChanges();
+
+      component.getSelectedRowIndex(0);
+      fixture.detectChanges();
+
+      const overlay = fixture.nativeElement.querySelector('.susceptibilities-loading-overlay');
+      expect(overlay).toBeTruthy();
+    });
+
+    // Verifies the loading overlay is removed from the DOM once loading clears
+    it('should hide the loading overlay once susceptibilities finish loading', async () => {
+      fixture.componentRef.setInput(
+        'theModel',
+        buildModel([buildOrganism('E coli', ['Ampicillin'])]),
+      );
+      fixture.detectChanges();
+
+      component.getSelectedRowIndex(0);
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const overlay = fixture.nativeElement.querySelector('.susceptibilities-loading-overlay');
+      expect(overlay).toBeFalsy();
     });
   });
 });

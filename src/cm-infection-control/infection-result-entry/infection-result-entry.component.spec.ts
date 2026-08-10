@@ -495,6 +495,22 @@ describe('InfectionResultEntryComponent', () => {
       expect(stored.theData.OrderNumber).toBe('ORD-9');
     });
 
+    // Verifies the Result status field and its date/time (sourced from the StatusDate/StatusTime
+    // controls) round-trip into the stored result, so switching pills/re-saving doesn't drop them
+    it('should carry ResultStatus and its date/time into the stored result', () => {
+      component.microResultForm.get('GeneralTab').patchValue({
+        ResultStatus: 'Final',
+        StatusDate: '2026-03-01',
+        StatusTime: '09:00',
+      });
+
+      const stored = component['getDataToStore']() as { theData: MicrobiologyResults };
+
+      expect(stored.theData.ResultStatus).toBe('Final');
+      expect(stored.theData.ResultStatusDate).toBe('2026-03-01');
+      expect(stored.theData.ResultStatusTime).toBe('9:00 AM');
+    });
+
     // Verifies comments and organisms are picked up from their own tabs
     it('should carry the comments and organisms into the stored result', () => {
       component.microResultForm.get('CommentsTab').patchValue({ Comments: 'Contact isolation' });

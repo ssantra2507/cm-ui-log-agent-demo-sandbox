@@ -4,6 +4,7 @@ import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
+  NgZone,
   computed,
   effect,
   inject,
@@ -13,6 +14,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import { take } from 'rxjs';
 import {
   MicrobiologyResults,
   MicrobiologyResultsOrganisms,
@@ -51,6 +53,7 @@ export class OrganismsTabComponent {
   private readonly cmCaseManagementService = inject(CmCaseManagementService);
   private readonly cdRef = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly ngZone = inject(NgZone);
   private readonly emptyDictEntry = { OID: 0, Code: '', Name: '' };
 
   /** Table config for the Organism grid (master) */
@@ -120,6 +123,7 @@ export class OrganismsTabComponent {
   expandedRowIndex = signal<expandRowDetail>(NO_ROW_EXPANDED);
   susceptibilityExpandedRowIndex = signal<expandRowDetail>(NO_ROW_EXPANDED);
   selectedOrganismIndex = signal<number>(-1);
+  susceptibilitiesLoading = signal<boolean>(false);
 
   /** Live FormArray reference — re-read whenever theForm() changes identity. */
   organismsArray = computed<UntypedFormArray>(() => this.theForm()?.get('Organisms') as UntypedFormArray);
@@ -227,8 +231,10 @@ export class OrganismsTabComponent {
   }
 
   getSelectedRowIndex(index: number): void {
+    this.susceptibilitiesLoading.set(true);
     this.selectedOrganismIndex.set(index);
     this.susceptibilityExpandedRowIndex.set(NO_ROW_EXPANDED);
+    this.ngZone.onStable.pipe(take(1)).subscribe(() => this.susceptibilitiesLoading.set(false));
   }
 
   setExpandedRow(selectedObject: expandRowDetail): void {
