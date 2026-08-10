@@ -13,7 +13,7 @@
   @if (formMode === 'MemberRelations') {
   <div class="row top-row mt-md-2">
     <div class="col-md-4 attribution-mr-col">
-      <div class="border-rounded multiline-frame ">
+      <div class="multiline-frame py-2">
         <label for="inpAttributionDepartments" class="p-0 ps-2">Department</label>
         <div class="ps-2">
           <cm-dictionarymultr
@@ -31,7 +31,7 @@
       }
     </div>
     <div class="col-md-4 attribution-mr-col">
-      <div class="border-rounded multiline-frame ">
+      <div class="multiline-frame py-2">
         <label for="inpAttributionAgencies" class="p-0 ps-2">Agency</label>
         <div class="ps-2">
           <cm-dictionarymultr
@@ -49,7 +49,7 @@
       }
     </div>
     <div class="col-md-4 attribution-mr-col">
-      <div class="border-rounded multiline-frame ">
+      <div class="multiline-frame py-2">
         <label for="inpAttributionProviders" class="p-0 ps-2">Provider</label>
         <div class="ps-2">
           <cm-dictionarymultr
@@ -72,7 +72,7 @@
     <div class="col-sm-6">
       <div class="form-row row">
         <div class="col-lg-4 col-md-12 ps-0 pt-lg-2"><label for="inpDepartments">Department</label></div>
-        <div class="col-lg-8 col-md-12 border-rounded multiline-frame">
+        <div class="col-lg-8 col-md-12 multiline-frame py-2">
           <cm-dictionarymultr
             dictionary="Departments"
             [disabled]="isInquiry || disableAttributionForm"
@@ -94,7 +94,7 @@
     <div class="col-sm-6">
       <div class="form-row row">
         <div class="col-lg-4 col-md-12 ps-0 pt-lg-2"><label for="inpEmployees">Employee</label></div>
-        <div class="col-lg-8 col-md-12 border-rounded multiline-frame">
+        <div class="col-lg-8 col-md-12 multiline-frame py-2">
           <cm-dictionarymultr
             dictionary="Employees"
             [disabled]="isInquiry || disableAttributionForm"
@@ -119,7 +119,7 @@
       <div class="form-row row mt-md-2">
         <div class="col-lg-4 col-md-12 ps-0 pt-lg-2"><label for="inpAttributionPhysicians">Physician</label></div>
         @if (formMode === 'RiskManagement') {
-        <div class="col-lg-8 col-md-12 border-rounded multiline-frame">
+        <div class="col-lg-8 col-md-12 multiline-frame py-2">
           <cm-dictionarymultr
             dictionary="Providers"
             [disabled]="isInquiry || disableAttributionForm"
@@ -130,7 +130,7 @@
           ></cm-dictionarymultr>
         </div>
         } @if (formMode === 'PatientRelations') {
-        <div class="col-lg-8 col-md-12 border-rounded multiline-frame">
+        <div class="col-lg-8 col-md-12 multiline-frame py-2">
           <cm-dictionarymultr
             dictionary="Providers"
             [disabled]="isInquiry || disableAttributionForm"

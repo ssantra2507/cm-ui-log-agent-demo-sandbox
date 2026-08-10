@@ -69,7 +69,7 @@
               [icon]="isTabValid('General') ? '' : 'si-alert-triangle'"
             >
               <div
-                class="container-fluid over-flow-x-auto"
+                class="container-fluid over-flow-x-auto pb-3"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
                 <cm-member-relations-general
@@ -175,10 +175,10 @@
 </div>
 <!-- bottom bar (page actions) -->
 <div class="container-fluid bottom-buttons lower-button-bar global-actions">
-  <div class="row mx-0 pb-1">
+  <div class="row mx-0">
     <div class="col d-sm-none d-xs-none d-md-flex"></div>
     <div
-      class="col-lg-11 col-md-11 col-sm-12 col-xs-12 lower-btn-row form-lower-button-row bottom-buttons padding-right"
+      class="col-lg-11 col-md-11 col-sm-12 col-xs-12 lower-btn-row form-lower-button-row bottom-buttons padding-right pe-0"
     >
       <div class="button-section lower-btn-section d-flex float-end">
         <sympl-tertiary-button
@@ -200,14 +200,14 @@
         <sympl-primary-button
           type="button"
           text="Save &amp; close"
-          class="text-nowrap button-pad"
+          class="text-nowrap"
           [hidden]="functionCode === 'MRELI'"
           (click)="saveForm(true); onClosePillFromCancel(this.storageKey)"
         ></sympl-primary-button>
         <sympl-secondary-button
           type="button"
           text="Close"
-          class="text-nowrap button-pad"
+          class="text-nowrap"
           [hidden]="functionCode !== 'MRELI' || !isInquiryMode"
           (click)="
             cancelForm(memberRelationsForm, memberRelationsEvent, accessLog); onClosePillFromCancel(this.storageKey)
@@ -215,6 +215,6 @@
         ></sympl-secondary-button>
       </div>
     </div>
-    <div class="col d-sm-none d-xs-none d-md-flex"></div>
+    <div class="col d-sm-none d-xs-none d-md-flex ps-0"></div>
   </div>
 </div>

@@ -2,7 +2,11 @@
  * (see common-layout-pattern.md section 6 - scroll/height contract). */
 
 .form-section-nonmodal-expanded {
-  height: calc(100dvh - 23rem);
+  height: calc(100dvh - 21rem);
+}
+
+.form-section-nonmodal {
+  height: calc(100dvh - 19rem);
 }
 
 .form-top-bar {
@@ -81,8 +85,6 @@
 }
 
 .lower-button-bar.global-actions {
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
   background: var(--alloy-alias-color-background-default);
   border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
 }
