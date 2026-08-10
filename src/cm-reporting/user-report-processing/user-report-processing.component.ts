@@ -1402,7 +1402,9 @@ export class UserReportProcessComponent
       };
 
       if (reports.length === 0) {
-        this.toastService.showError('No report names are defined for this Crystal report.');
+        this.toastService.ErrorToast(
+          'No Crystal report names are defined for this report type. Please contact your system administrator.'
+        );
         return;
       }
 
