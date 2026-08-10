@@ -220,6 +220,27 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
     },
   };
+  // BLOOD BANK (Clinical Data Management group; QM arity/order — patientOID before encounterOID)
+  public static BloodBank: CMModuleFunction = {
+    IDEdit: MidasFunctions.BE,
+    IDView: MidasFunctions.BI,
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/clinicaldatamanagement/bloodbank/',
+    MidFMNumber: 15,
+    GlobalReference: ['MIDBB', 'MIDBBE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
+    },
+  };
 
   public static DrugTherapy: CMModuleFunction = {
     IDEdit: MidasFunctions.DTE,
@@ -1047,6 +1068,25 @@ export class CareManagementFunctions {
       },
     },
     {
+      DisplayName: 'Blood Bank Entry',
+      FunctionCode: MidasFunctions.BE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        EventLabel: 'Blood bank',
+      },
+    },
+    {
+      DisplayName: 'Blood Bank Inquiry',
+      FunctionCode: MidasFunctions.BI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        ReadOnly: true,
+        FormLevel: 'Encounter',
+        EventLabel: 'Blood bank',
+      },
+    },
+    {
       DisplayName: 'Concurrent Review Entry',
       FunctionCode: MidasFunctions.URE,
       ClickAction: 'openPatientLookup',
@@ -1639,6 +1679,20 @@ export class CareManagementFunctions {
           },
         ],
         columnSection: 4,
+      },
+      {
+        FunctionCode: MidasFunctions.BE,
+        DisplayName: 'Clinical Data Management',
+        icon: 'si-database',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.BE,
+          },
+          {
+            FunctionCode: MidasFunctions.BI,
+          },
+        ],
+        columnSection: 2,
       },
     ];
 

@@ -122,6 +122,14 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
   },
   {
+    path: 'clinicaldatamanagement',
+    loadChildren: () =>
+      import('src/cm-clinical-data-management/cm-clinical-data-management.module').then(
+        (m) => m.CmClinicalDataManagementModule
+      ),
+    canActivate: [AuthenticationGuard],
+  },
+  {
     path: 'remindernote/:action/:NoteIndex',
     component: AddReminderComponent,
     canActivate: [AuthenticationGuard],

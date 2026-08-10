@@ -1,0 +1,36 @@
+@if (theForm) {
+<form [formGroup]="theForm">
+  <div class="row">
+    <div class="col-md-12 col-sm-12 col-12 pt-3">
+      <!-- The heading is rendered by cm-comment itself (showNewCommentLabel + templateText); without
+           the flag the control falls back to its hardcoded "Add Comment" once a comment exists. -->
+      <cm-comment
+        formControlName="_Abstract"
+        [secure]="secureAbstract ?? true"
+        [override]="secureOverride ?? false"
+        commentsCSS="note-comment-height text-break"
+        [id]="'BloodBankAbstract'"
+        [viewonly]="isInquiry"
+        [showNewCommentLabel]="true"
+        [templateText]="'Episode abstract'"
+        (changed)="checkSpelling()"
+      ></cm-comment>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-md-12 col-sm-12 col-12 pt-4">
+      <cm-comment
+        formControlName="Action"
+        [secure]="secureAction ?? true"
+        [override]="secureOverride ?? false"
+        commentsCSS="note-comment-height text-break"
+        [id]="'BloodBankAction'"
+        [viewonly]="isInquiry"
+        [showNewCommentLabel]="true"
+        [templateText]="'Actions'"
+        (changed)="checkSpelling()"
+      ></cm-comment>
+    </div>
+  </div>
+</form>
+}
