@@ -136,6 +136,13 @@
   border-top: 0.05rem solid var(--alloy-alias-color-border-subtle);
 }
 
+/* Back button should align exactly with the Data Source label.
+   The filter row's col-md-12 has padding, and the Data Source wrapper is inside it.
+   The back button's column needs to match this exact alignment. */
+.fse-nav-buttons > .fse-nav-col {
+  padding-left: 0;
+}
+
 .fse-listing-title {
   /* Left-aligned in-card title (divergence D-15 — the design centres it). */
   display: block;
