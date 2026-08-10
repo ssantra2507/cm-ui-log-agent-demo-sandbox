@@ -99,11 +99,10 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
   },
   {
-    path: 'infection-control',
-    loadChildren: () => import('src/cm-infection-control/cm-infection-control.module').then((m) => m.CmInfectionControlModule),
+    path: 'microbiology',
+    loadChildren: () => import('src/cm-microbiology/cm-microbiology.module').then((m) => m.CmMicrobiologyModule),
     canActivate: [AuthenticationGuard],
   },
-
   {
     path: 'registration',
     loadChildren: () => import('src/cm-registration/cm-registration.module').then((m) => m.CmRegistrationModule),

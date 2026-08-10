@@ -35,7 +35,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { MicrobiologyStorageEntity, MicrobiologyTabs } from 'src/cm-model/infection-control';
+import { MicrobiologyStorageEntity, MicrobiologyTabs } from 'src/cm-model/microbiology';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';

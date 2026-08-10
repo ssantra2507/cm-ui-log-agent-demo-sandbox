@@ -17,21 +17,3 @@ export enum InfectionControlTabs {
   Microbiology,
   UserFields,
 }
-
-export interface MicrobiologyStorageEntity extends PillEntity {
-  theData: MicrobiologyResults;
-  extScreenData: UserFormForm;
-  patient: Patient;
-  isInquiryMode?: boolean;
-  commentSidebarState?: boolean;
-  documentSidebarState?: boolean;
-  isInvalidDocSidebar?: boolean;
-}
-
-export enum MicrobiologyTabs {
-  General,
-  Organisms,
-  Comments,
-  Interface,
-  UserFields,
-}

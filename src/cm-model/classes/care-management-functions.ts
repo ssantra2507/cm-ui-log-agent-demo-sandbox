@@ -226,7 +226,7 @@ export class CMFunctionsTree {
     IDEdit: MidasFunctions.MICE,
     IDView: MidasFunctions.MICI,
     FeatureLevel: FeatureLevel.Encounter,
-    DefaultRoute: '/infection-control/microresult/',
+    DefaultRoute: '/microbiology/microresult/',
     MidFMNumber: 241,
     GlobalReference: ['MIDIC', 'MIDICE'],
     GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
