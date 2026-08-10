@@ -2421,14 +2421,14 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies selecting the Organisms tab opens its @defer block
     it('should open the deferred Organisms block when its tab is selected', () => {
-      component.selectedTabWithInfo({ detail: { name: 'Organisms / antibiotics' } });
+      component.selectedTabWithInfo({ detail: { name: 'Organisms / Antibiotics' } });
 
       expect(component.hasSelectedOrganismsTab()).toBeTrue();
     });
 
     // Verifies the @defer gate stays latched once opened
     it('should keep the Organisms block open after switching away', () => {
-      component.selectedTabWithInfo({ detail: { name: 'Organisms / antibiotics' } });
+      component.selectedTabWithInfo({ detail: { name: 'Organisms / Antibiotics' } });
       component.selectedTabWithInfo({ detail: { name: 'General' } });
 
       expect(component.hasSelectedOrganismsTab()).toBeTrue();
