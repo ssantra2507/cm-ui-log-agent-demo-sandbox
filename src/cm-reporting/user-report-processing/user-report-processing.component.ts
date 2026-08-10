@@ -1389,13 +1389,8 @@ export class UserReportProcessComponent
     if (reportInfoType === 'Crystal') {
       // Launch Report Viewer
       const criteriaFields = this.cachedSelectionCriteriaFields?.map((field) => ({ key: field.key, type: field.type }));
-      const reportInstance =
-        sessionStorage.getItem('crystalReportInstance') === null
-          ? 1
-          : +sessionStorage.getItem('crystalReportInstance') + 1;
-      sessionStorage.setItem('crystalReportInstance', reportInstance.toString());
-      const parameters = JSON.stringify({
-        name: this.currentReportTypeInfo.CrystalReportNames[0].Name,
+      const reports = this.currentReportTypeInfo.CrystalReportNames ?? [];
+      const commonPayload = {
         OID: this.currentReportTypeInfo.OID,
         sessionID: this.midasUser?.SessionID?.toString() || '',
         version: require('../../../package.json').version,
@@ -1404,10 +1399,38 @@ export class UserReportProcessComponent
         questions: this.currentQuestions,
         selectionCriteria: this.buildCrystalSelectionCriteria(),
         criteriaFields,
-      });
-      // Per-instance key so concurrent viewers don't overwrite each other.
-      this.sessionStorage.setItem(`user-report-parameters|${reportInstance}`, parameters);
-      this.router.navigate(['/reporting/crystalviewer', reportInstance]);
+      };
+
+      if (reports.length <= 1) {
+        const instance = this.nextCrystalInstance();
+        this.sessionStorage.setItem(
+          `user-report-parameters|${instance}`,
+          JSON.stringify({ ...commonPayload, name: reports[0]?.Name })
+        );
+        this.router.navigate(['/reporting/crystalviewer', instance]);
+        return;
+      }
+
+      // If multiple Crystal reports are defined, open each in a separate tab and navigate to the first one.
+      let firstInstance = 0;
+      for (const rpt of reports) {
+        const instance = this.nextCrystalInstance();
+        if (!firstInstance) firstInstance = instance;
+        this.sessionStorage.setItem(
+          `user-report-parameters|${instance}`,
+          JSON.stringify({ ...commonPayload, name: rpt.Name })
+        );
+
+        this.openItemsService.registerItem(
+          `Crystal Viewer - ${rpt.Name}`,
+          rpt.Name,
+          `/reporting/crystalviewer/${instance}`,
+          `CRV|${this.currentReportTypeInfo.OID}|${instance}`
+        );
+      }
+
+      this.router.navigate(['/reporting/crystalviewer', firstInstance]);
+
       return;
     }
 
@@ -1515,6 +1538,12 @@ export class UserReportProcessComponent
     }
   }
 
+  // Monotonic per-tab instance id shared by all Crystal viewers.
+  private nextCrystalInstance(): number {
+    const next = (Number(sessionStorage.getItem('crystalReportInstance')) || 0) + 1;
+    sessionStorage.setItem('crystalReportInstance', next.toString());
+    return next;
+  }
   /**
    * Compile a Standard Report (M/MUMPS text → PDF). Emitted by the Standard reports tab with a
    * fully-built StdReport payload. Serializes the compile request and opens the shared compile
