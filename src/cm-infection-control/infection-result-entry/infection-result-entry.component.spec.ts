@@ -874,10 +874,10 @@ describe('InfectionResultEntryComponent', () => {
 
       const built = component['buildEpisodeLUResults']();
 
-      expect(built.Caption).toBe('Microbiology Results');
+      expect(built.Caption).toBe('Microbiology results');
       expect(built.ColumnHeaders.length).toBe(7);
-      expect(built.ColumnHeaders[0]).toBe('Collect Date/Time');
-      expect(built.ColumnHeaders[6]).toBe('Review Status');
+      expect(built.ColumnHeaders[0]).toBe('Collect date/time');
+      expect(built.ColumnHeaders[6]).toBe('Review status');
     });
 
     // Verifies patient/encounter identity comes from the route
@@ -2421,14 +2421,14 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies selecting the Organisms tab opens its @defer block
     it('should open the deferred Organisms block when its tab is selected', () => {
-      component.selectedTabWithInfo({ detail: { name: 'Organisms / Antibiotics' } });
+      component.selectedTabWithInfo({ detail: { name: 'Organisms / antibiotics' } });
 
       expect(component.hasSelectedOrganismsTab()).toBeTrue();
     });
 
     // Verifies the @defer gate stays latched once opened
     it('should keep the Organisms block open after switching away', () => {
-      component.selectedTabWithInfo({ detail: { name: 'Organisms / Antibiotics' } });
+      component.selectedTabWithInfo({ detail: { name: 'Organisms / antibiotics' } });
       component.selectedTabWithInfo({ detail: { name: 'General' } });
 
       expect(component.hasSelectedOrganismsTab()).toBeTrue();
@@ -2471,7 +2471,7 @@ describe('InfectionResultEntryComponent', () => {
     it('should leave the lazy gates alone for an unrelated tab', () => {
       component.extScreenDataSig.set({ FormOID: 1 } as never);
 
-      component.selectedTabWithInfo({ detail: { name: 'Interface Transaction' } });
+      component.selectedTabWithInfo({ detail: { name: 'Interface transaction' } });
 
       expect(component.hasSelectedOrganismsTab()).toBeFalse();
       expect(component.loadedUserFields()).toBeFalse();

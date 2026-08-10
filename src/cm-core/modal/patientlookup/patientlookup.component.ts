@@ -2382,8 +2382,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                 FunctionCode: this.cmFunction.FunctionCode,
                 PatientOID: this.selectedPatient.OID,
                 EncounterOID: encounterOID,
-                Caption: 'Microbiology Results',
-                ColumnHeaders: ['Collect Date/Time', 'Test', 'Culture Source', 'Organism', 'Status', 'Last Update', 'Review Status'],
+                Caption: 'Microbiology results',
+                ColumnHeaders: ['Collect date/time', 'Test', 'Culture source', 'Organism', 'Status', 'Last update', 'Review status'],
                 Episodes: results.map((r) => ({
                   OID: r.OID,
                   Fields: [
