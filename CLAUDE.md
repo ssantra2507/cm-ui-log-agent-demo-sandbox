@@ -151,6 +151,10 @@ export FIGMA_ACCESS_TOKEN=your_figma_pat_here
 | Implement user story | `/implement-it <ado-id>` | All three |
 | Fix ADO bug | `/bug-fix-skill <ado-id>` | `azure-devops` |
 | Raise PR | `/pr-raise` | `azure-devops` |
+| Document List Implementation | `/implement-document-list` | None |
+
+**Custom Project Skills:**
+- `/implement-document-list` - Adds document list functionality to form modules with sidebar integration, document count, and proper lifecycle management. See [.claude/skills/implement-document-list.md](../../.claude/skills/implement-document-list.md) for details.
 
 Skill files live in `.claude/skills/` — no extra install needed beyond the env
 vars above.

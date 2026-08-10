@@ -25,6 +25,7 @@
         <cm-dictionary
           formControlName="CultureSource"
           [dictionary]="DICT_CULTURE_SOURCE"
+          fieldLabelText="Culture source"
           [readonly]="isInquiry() || isInterfaced()">
         </cm-dictionary>
       </div>
@@ -39,6 +40,7 @@
         <label class="pb-1 pt-0">Collection location</label>
         <cm-dictionary
           formControlName="CollectLocation"
+          fieldLabelText="Collection location"
           [dictionary]="DICT_COLLECTION_LOCATION"
           [readonly]="isInquiry() || isInterfaced()">
         </cm-dictionary>
@@ -115,6 +117,7 @@
         <cm-dictionary
           formControlName="OrderingProvider"
           [dictionary]="DICT_PROVIDER"
+          fieldLabelText="Ordering provider"
           [readonly]="isInquiry() || isInterfaced()">
         </cm-dictionary>
       </div>
@@ -123,6 +126,7 @@
         <cm-dictionary
           formControlName="DiagnosticTest"
           [dictionary]="DICT_DIAGNOSTIC_TEST"
+          fieldLabelText="Diagnostic test"
           [readonly]="isInquiry() || isInterfaced()">
         </cm-dictionary>
       </div>
@@ -172,6 +176,7 @@
         <label class="pb-1 pt-0">Result review status</label>
         <cm-dictionary
           formControlName="ResultReviewStatus"
+          fieldLabelText="Result review status"
           [dictionary]="DICT_REVIEW_STATUS"
           [readonly]="isInquiry()">
         </cm-dictionary>
