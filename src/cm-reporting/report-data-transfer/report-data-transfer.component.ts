@@ -290,10 +290,18 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
       tap((result) => this.validateTsfrResponse(result)),
       switchMap((tsfResult) => this.checkReportStatus(tsfResult)),
       switchMap((tsfResult) => this.getFileFromDisk(tsfResult)),
-      switchMap(({ fileResult, tsfResult }) => this.downloadExcelFile(fileResult, tsfResult)),
-      tap(({ blob, dataFileName }) => this.processDownloadedFile(blob, dataFileName)),
+     //switchMap(({ fileResult, tsfResult }) => this.downloadExcelFile(fileResult, tsfResult)),
+      tap(() => this.processCompleted()),
       catchError((error) => this.handleError(error))
     );
+  }
+  private  processCompleted(): void {
+      if (this.isMacroMode()) {
+       this.progress.set(100);
+        this.isCompiling.set(false);
+        this.toastService.genericToast('Success', 'Macro ran successfully', 'success');
+      return;
+    }
   }
 
   private handlePreCheckResponse(result: PreCheckResponse): void {
