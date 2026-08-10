@@ -1,11 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { CoreService } from 'projects/cm-midas-api';
+import { CoreService, QMService } from 'projects/cm-midas-api';
 import { LockingService } from 'src/cm-services/public-api';
 
 describe('LockingService', () => {
   let service: LockingService;
   let apiCoreServiceSpy: jasmine.SpyObj<CoreService>;
+  let apiQMServiceSpy: jasmine.SpyObj<QMService>;
 
   beforeEach(() => {
     apiCoreServiceSpy = jasmine.createSpyObj<CoreService>('CoreService', [
@@ -13,15 +14,18 @@ describe('LockingService', () => {
       'unlockFunction',
       'checkLockInfo',
     ]);
+    apiQMServiceSpy = jasmine.createSpyObj<QMService>('QMService', ['getObstetricsLockStatus']);
 
     apiCoreServiceSpy.lock.and.returnValue(of(null) as any);
     apiCoreServiceSpy.unlockFunction.and.returnValue(of(null) as any);
     apiCoreServiceSpy.checkLockInfo.and.returnValue(of(null) as any);
+    apiQMServiceSpy.getObstetricsLockStatus.and.returnValue(of(null) as any);
 
     TestBed.configureTestingModule({
       providers: [
         LockingService,
         { provide: CoreService, useValue: apiCoreServiceSpy },
+        { provide: QMService, useValue: apiQMServiceSpy },
       ],
     });
 
@@ -120,6 +124,26 @@ describe('LockingService', () => {
       const mockObs = of({ IsLocked: true }) as any;
       apiCoreServiceSpy.checkLockInfo.and.returnValue(mockObs);
       expect(service.lockCheck('G', 1)).toBe(mockObs);
+    });
+  });
+
+  // ─── obstetricsLockCheck ──────────────────────────────────────────────────
+
+  describe('obstetricsLockCheck', () => {
+    it('should delegate to apiQMService.getObstetricsLockStatus', () => {
+      service.obstetricsLockCheck(42);
+      expect(apiQMServiceSpy.getObstetricsLockStatus).toHaveBeenCalled();
+    });
+
+    it('should call getObstetricsLockStatus with the encounterOID', () => {
+      service.obstetricsLockCheck(777);
+      expect(apiQMServiceSpy.getObstetricsLockStatus).toHaveBeenCalledWith(777);
+    });
+
+    it('should return the Observable from apiQMService.getObstetricsLockStatus', () => {
+      const mockObs = of({ Result: 'Locked' }) as any;
+      apiQMServiceSpy.getObstetricsLockStatus.and.returnValue(mockObs);
+      expect(service.obstetricsLockCheck(1)).toBe(mockObs);
     });
   });
 

@@ -253,6 +253,23 @@ export class Navigation {
           }
         }
       }
+    } else if (globref === 'MIDOB') {
+      // Obstetrics record lock. The MIDOB lock is keyed on the OB record OID (legacy mMomOID), NOT the
+      // encounterOID that renavigate() supplies as lockCheckID for FeatureLevel.Encounter forms — so the
+      // generic lockCheck below would query the wrong node and never surface the lock. obstetricsLockCheck
+      // resolves the OB record OID from the encounter server-side (inquiry OBGet, no lock taken) and checks
+      // the MIDOB lock there. The Locked / Not-Locked handling is otherwise identical: on 'Locked' the same
+      // Cancel / Open-as-Read-Only modal fires, and openMessage's 'oaro' path re-navigates OBE -> OBI.
+      this.lockingService.obstetricsLockCheck(this.encounterOID).subscribe((lockStatus) => {
+        if (lockStatus.Result === 'Not Locked') {
+          this.router.navigate(routeparams, { state: { navParams: this.navParams } });
+          this.close();
+        } else if (lockStatus.Result === 'Locked') {
+          this.showRecordIsLockedMessage(lockStatus);
+        } else {
+          this.showFormIsLockedMessage(lockStatus);
+        }
+      });
     } else {
       this.lockingService.lockCheck(globref, lockCheckID, null, FMDictNo).subscribe((lockStatus) => {
         if (lockStatus.Result === 'Not Locked') {

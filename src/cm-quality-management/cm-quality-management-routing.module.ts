@@ -6,9 +6,26 @@ import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 import { QualityManagementComponent } from './quality-management/quality-management.component';
 import { QualityReviewComponent } from './quality-review/quality-review.component';
 import { NeonatalComponent } from './neonatal/neonatal.component';
+import { ObstetricsComponent } from './obstetrics/obstetrics.component';
 
 /** Quality Management module routes */
 const routes: Routes = [
+  // Obstetrics — Encounter-level (OBGet keyed on encounter only, no EpisodeOID). Route params mirror
+  // the Certification 3-arg shape [baseRoute, functionCode, patientOID, encounterOID].
+  {
+    path: 'obstetrics/:FunctionCode/:PatientOID/:EncounterOID',
+    component: ObstetricsComponent,
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
+  {
+    path: 'obstetrics/:FunctionCode/:PatientOID/:EncounterOID/:LockID',
+    component: ObstetricsComponent,
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
   {
     path: 'qualitymanagement/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID',
     component: QualityManagementComponent,
