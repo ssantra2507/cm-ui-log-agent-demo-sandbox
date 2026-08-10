@@ -423,10 +423,12 @@ export class ObservationComponent
     this.theForm.markAllAsTouched();
 
     // Check if START TIME or END TIME is missing and prompt user
+    const startDate = this.theForm.get('StartDate')?.value;
     const startTime = this.theForm.get('StartTime')?.value;
+    const endDate = this.theForm.get('EndDate')?.value;
     const endTime = this.theForm.get('EndTime')?.value;
-    const startTimeMissing = !startTime || startTime.trim() === '';
-    const endTimeMissing = !endTime || endTime.trim() === '';
+    const startTimeMissing = startDate && (!startTime || startTime.trim() === '');
+    const endTimeMissing = endDate && (!endTime || endTime.trim() === '');
 
     if (startTimeMissing || endTimeMissing) {
       this.isSaving = false;
