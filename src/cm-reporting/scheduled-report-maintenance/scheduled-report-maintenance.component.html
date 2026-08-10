@@ -34,7 +34,9 @@
   <div class="edit-sidebar-area" [class.visible]="showEditSidebar()">
     @if (showEditSidebar()) {
       <cm-edit-schedule-sidebar
+        #editSidebar
         [data]="editSidebarData()"
+        [restoredState]="editRestoredState()"
         (closed)="closeEditSidebar()"
         (saved)="onEditSaved()"
       ></cm-edit-schedule-sidebar>

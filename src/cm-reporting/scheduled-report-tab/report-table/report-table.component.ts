@@ -368,12 +368,13 @@ export class ReportTableComponent implements OnDestroy {
         if (result) {
           const recipientList: RecipientDetail[] = selectedOids.map((oid) => {
             const detail = (report.recipientList ?? []).find((r) => r.SchedReportID === oid);
+            const fallbackFromApi = result.recipientList.find((r) => r.Recipient?.OID === (detail?.Recipient?.OID ?? (report.recipientOID ? parseInt(report.recipientOID, 10) : 0)));
             return {
               Recipient: {
-                OID: detail?.Recipient?.OID ?? 0,
-                Name: detail?.Recipient?.Name ?? '',
+                OID: detail?.Recipient?.OID ?? (report.recipientOID ? parseInt(report.recipientOID, 10) : 0),
+                Name: detail?.Recipient?.Name ?? report.recipientName ?? '',
               },
-              MailAlert: detail?.MailAlert ?? false,
+              MailAlert: detail?.MailAlert ?? fallbackFromApi?.MailAlert ?? false,
             };
           });
           this.editReportClicked.emit({ report: sidebarReport, editMode: result.mode, recurrenceData: result.recurrencePattern, recipientList, selectedOids });

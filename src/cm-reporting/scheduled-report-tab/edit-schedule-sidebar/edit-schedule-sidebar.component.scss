@@ -7,3 +7,9 @@ schedule-report {
   display: block;
   height: 100%;
 }
+
+// The standard sidebar needs 3.4rem bottom padding to clear the pill tray, but the
+// maintenance edit sidebar is already offset by the app shell — override to match top padding.
+::ng-deep schedule-report .footer-actions {
+  padding-bottom: 1rem !important;
+}
