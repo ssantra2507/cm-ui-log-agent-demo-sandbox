@@ -15,7 +15,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, UntypedFormControl } from '@angular/forms';
+import {
+  ReactiveFormsModule,
+  FormBuilder,
+  FormGroup,
+  UntypedFormArray,
+  UntypedFormGroup,
+  UntypedFormControl,
+} from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
@@ -95,9 +102,7 @@ export class StandardReportTabComponent implements OnInit {
   private helpReportName = signal<string | null>(null);
   private helpSubReportName = signal<string | null>(null);
   private formatHelpTopic(name: string): string {
-    return name
-      .replace(/\s*([^a-zA-Z0-9\s])\s*/g, '$1')
-      .replace(/\s+/g, '_');
+    return name.replace(/\s*([^a-zA-Z0-9\s])\s*/g, '$1').replace(/\s+/g, '_');
   }
   /** Help topic for the current selection — read by parent to route help. */
   readonly helpTopic = computed<string>(() => {
@@ -282,7 +287,12 @@ export class StandardReportTabComponent implements OnInit {
     for (const key of Object.keys(group.controls)) {
       const ctrl = group.get(key);
       if (!ctrl) continue;
-      if (ctrl.errors?.dateSyntax || ctrl.errors?.yearTooHigh || ctrl.errors?.dateBeforeEvent || ctrl.errors?.dateAfterEvent) {
+      if (
+        ctrl.errors?.dateSyntax ||
+        ctrl.errors?.yearTooHigh ||
+        ctrl.errors?.dateBeforeEvent ||
+        ctrl.errors?.dateAfterEvent
+      ) {
         return false;
       }
     }
@@ -332,6 +342,11 @@ export class StandardReportTabComponent implements OnInit {
 
       const chosenPatients = isPatientField ? this.collectChosenPatients(field) : field.ChosenPatients ?? [];
 
+      // Legacy FieldsGet always emits a single DictTerm for single-value field types, even when empty.
+      if (values.length === 0 && !isPatientField && this.isSingleValueField(field)) {
+        values = [{ OID: 0, Name: '', Code: '' }];
+      }
+
       return { ...field, Values: values, ChosenPatients: chosenPatients };
     });
 
@@ -349,6 +364,19 @@ export class StandardReportTabComponent implements OnInit {
 
     return fieldType === 'Encounter' || fieldType === 'Patient';
   }
+  /** Returns true if the field is a single-value type (DateField, MonthField, TimeField, TextSingle, CheckBox, SelectSingleFromList, SelectSingleFromLookup). */
+  private isSingleValueField(field: BaseField): boolean {
+    const singleValueTypes = new Set([
+      'DateField',
+      'MonthField',
+      'TimeField',
+      'TextSingle',
+      'CheckBox',
+      'SelectSingleFromList',
+      'SelectSingleFromLookup',
+    ]);
+    return singleValueTypes.has(field.FieldType as unknown as string);
+  }
   /** Extracts the DictTerm[] value list for a single field from its form control.
    *  formly registers each field's control under fkey(fieldId); the multi-select
    *  dictionary registers a FormArray under the same key (see toFormlyField). */
@@ -359,6 +387,11 @@ export class StandardReportTabComponent implements OnInit {
     if (!ctrl) return [];
 
     const value = ctrl.value;
+
+    // Legacy FieldsGet always emits a single DictTerm for single-value field types, even when empty.
+    if ((field.FieldType as string) === 'CheckBox') {
+      return [{ OID: 0, Name: value === true || value === 'Y' ? 'Y' : 'N', Code: '' }];
+    }
 
     if (value == null || value === '') {
       return [];
@@ -459,9 +492,7 @@ export class StandardReportTabComponent implements OnInit {
       if (Array.isArray(val)) {
         // Strip empty trailing rows that the multiselect control always appends
         fieldValues[key] = val.filter(
-          (row: unknown) =>
-            row && typeof row === 'object' &&
-            !!((row as { Name?: unknown }).Name)
+          (row: unknown) => row && typeof row === 'object' && !!(row as { Name?: unknown }).Name
         );
       } else {
         fieldValues[key] = val;
@@ -498,7 +529,7 @@ export class StandardReportTabComponent implements OnInit {
     this.selectionCriteriaFields.set(state.selectionCriteriaFields);
     this.rawStdReport = state.rawStdReport ?? null;
     this.definitionLoaded.set(state.definitionLoaded);
-    this.formKey.update(k => k + 1);
+    this.formKey.update((k) => k + 1);
 
     this.criteriaForm = this.fb.group({ output: [state.outputValue ?? null] });
     const clonedFields = this.cloneFieldsWithoutHooks(state.selectionCriteriaFields);
@@ -521,16 +552,12 @@ export class StandardReportTabComponent implements OnInit {
     return 'f_' + fieldId;
   }
 
-  private cloneFieldsWithoutHooks(
-    fields: ExtendedFormlyFieldConfig[]
-  ): ExtendedFormlyFieldConfig[] {
+  private cloneFieldsWithoutHooks(fields: ExtendedFormlyFieldConfig[]): ExtendedFormlyFieldConfig[] {
     return fields.map((field) => {
       const clone: ExtendedFormlyFieldConfig = { ...field };
       delete clone.hooks;
       if (clone.fieldGroup?.length) {
-        clone.fieldGroup = this.cloneFieldsWithoutHooks(
-          clone.fieldGroup as ExtendedFormlyFieldConfig[]
-        );
+        clone.fieldGroup = this.cloneFieldsWithoutHooks(clone.fieldGroup as ExtendedFormlyFieldConfig[]);
       }
       return clone;
     });
@@ -542,7 +569,7 @@ export class StandardReportTabComponent implements OnInit {
   ): void {
     const visit = (field: ExtendedFormlyFieldConfig) => {
       if (field.fieldGroup?.length) {
-        field.fieldGroup.forEach(f => visit(f as ExtendedFormlyFieldConfig));
+        field.fieldGroup.forEach((f) => visit(f as ExtendedFormlyFieldConfig));
         return;
       }
       if (field.type !== 'cm-formly-dictionarymultr') return;
@@ -571,7 +598,7 @@ export class StandardReportTabComponent implements OnInit {
         },
       };
     };
-    fields.forEach(f => visit(f));
+    fields.forEach((f) => visit(f));
   }
 
   private buildFormlyFields(rows: SubReportField[][]): ExtendedFormlyFieldConfig[] {
@@ -580,9 +607,7 @@ export class StandardReportTabComponent implements OnInit {
 
       // Wire cross-field validators for adjacent date pairs (From / To).
       const datePairTypes = new Set(['DateField', 'MonthField']);
-      const dateFieldIndices = row
-        .map((f, idx) => ({ f, idx }))
-        .filter(({ f }) => datePairTypes.has(f.fieldType));
+      const dateFieldIndices = row.map((f, idx) => ({ f, idx })).filter(({ f }) => datePairTypes.has(f.fieldType));
       if (dateFieldIndices.length === 2) {
         const fromIdx = dateFieldIndices[0].idx;
         const toIdx = dateFieldIndices[1].idx;
@@ -595,7 +620,7 @@ export class StandardReportTabComponent implements OnInit {
       // All other fields share the row equally so together they fill the full row width.
       // Exception: when all fields on a row are col-12 (e.g. multiple literals) they split evenly.
       const distributable = fieldConfigs.filter(
-        (f) => f.className && f.className !== 'col-12' && f.className !== 'col-auto',
+        (f) => f.className && f.className !== 'col-12' && f.className !== 'col-auto'
       );
       if (distributable.length > 0) {
         const colClass = this.computeColClass(distributable.length);
@@ -619,7 +644,8 @@ export class StandardReportTabComponent implements OnInit {
       const isSectionHeader = isLiteralRow && !!nextRow && nextRow.some((f) => f.fieldType !== 'Literal');
       const isBeginEndTitle = row.length === 1 && row[0].isBeginEndTitle;
       const prevRowHasControls = !!prevRow && prevRow.some((f) => f.fieldType !== 'Literal');
-      const prevRowHasNonCheckboxControls = !!prevRow && prevRow.some((f) => f.fieldType !== 'Literal' && f.fieldType !== 'CheckBox');
+      const prevRowHasNonCheckboxControls =
+        !!prevRow && prevRow.some((f) => f.fieldType !== 'Literal' && f.fieldType !== 'CheckBox');
       const literalAfterControls = isLiteralRow && !isBeginEndTitle && !isSectionHeader && prevRowHasControls;
       const sectionHeaderAfterControls = isSectionHeader && prevRowHasNonCheckboxControls;
       const rowHasSpacerAbove = row[0]?.spacerAbove === true;
@@ -627,15 +653,26 @@ export class StandardReportTabComponent implements OnInit {
       const prevRowIsCheckbox = !!prevRow && prevRow.some((f) => f.fieldType === 'CheckBox');
       const firstCheckboxInRun = isCheckboxRow && !prevRowIsCheckbox;
       const firstAfterCheckboxRun = !isCheckboxRow && !isLiteralRow && prevRowIsCheckbox;
-      const prevRowIsSectionHeader = !!prevRow && prevRow.every((f) => f.fieldType === 'Literal') && !prevRow[0]?.isBeginEndTitle;
+      const prevRowIsSectionHeader =
+        !!prevRow && prevRow.every((f) => f.fieldType === 'Literal') && !prevRow[0]?.isBeginEndTitle;
       const RANGE_TYPES = new Set(['DateField', 'MonthField', 'TimeField', 'TextSingle']);
       const nextRowIsRange = !!nextRow && nextRow.some((f) => RANGE_TYPES.has(f.fieldType));
-      const spacing = isBeginEndTitle ? 'mt-2'
-        : (literalAfterControls || (rowHasSpacerAbove && !isSectionHeader)) ? 'mb-2'
-        : sectionHeaderAfterControls ? (nextRowIsRange ? 'mt-1 mb-0' : 'mt-2 mb-0')
-        : firstCheckboxInRun ? (prevRowIsSectionHeader ? 'mb-1' : 'mt-2 mb-2')
-        : firstAfterCheckboxRun ? 'mb-2'
-        : isSectionHeader ? 'mb-0'
+      const spacing = isBeginEndTitle
+        ? 'mt-2'
+        : literalAfterControls || (rowHasSpacerAbove && !isSectionHeader)
+        ? 'mb-2'
+        : sectionHeaderAfterControls
+        ? nextRowIsRange
+          ? 'mt-1 mb-0'
+          : 'mt-2 mb-0'
+        : firstCheckboxInRun
+        ? prevRowIsSectionHeader
+          ? 'mb-1'
+          : 'mt-2 mb-2'
+        : firstAfterCheckboxRun
+        ? 'mb-2'
+        : isSectionHeader
+        ? 'mb-0'
         : 'mb-2';
       const gutter = prevRowIsSectionHeader ? 'gy-1 gx-3' : 'g-3';
       const alignment = distributable.length > 1 ? 'align-items-start' : 'align-items-end';
@@ -666,7 +703,7 @@ export class StandardReportTabComponent implements OnInit {
     fromConfig: ExtendedFormlyFieldConfig,
     toConfig: ExtendedFormlyFieldConfig,
     fromKey: string,
-    toKey: string,
+    toKey: string
   ): void {
     const fromInput = fromConfig.fieldGroup?.[1];
     const toInput = toConfig.fieldGroup?.[1];
@@ -678,12 +715,14 @@ export class StandardReportTabComponent implements OnInit {
       onInit: (f) => {
         origFromHooks.onInit?.(f);
         const toCtrl = () => this.criteriaForm.get(toKey);
-        f.formControl.addValidators([(ctrl) => {
-          const fromDate = this.parseDateValue(ctrl.value);
-          const toDate = this.parseDateValue(toCtrl()?.value);
-          if (!fromDate || !toDate) return null;
-          return fromDate > toDate ? { dateAfterEvent: 'to date', fieldDisplayName: undefined } : null;
-        }]);
+        f.formControl.addValidators([
+          (ctrl) => {
+            const fromDate = this.parseDateValue(ctrl.value);
+            const toDate = this.parseDateValue(toCtrl()?.value);
+            if (!fromDate || !toDate) return null;
+            return fromDate > toDate ? { dateAfterEvent: 'to date', fieldDisplayName: undefined } : null;
+          },
+        ]);
         f.formControl.updateValueAndValidity({ emitEvent: false });
         f.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
           this.criteriaForm.get(toKey)?.updateValueAndValidity({ emitEvent: false });
@@ -697,12 +736,14 @@ export class StandardReportTabComponent implements OnInit {
       onInit: (f) => {
         origToHooks.onInit?.(f);
         const fromCtrl = () => this.criteriaForm.get(fromKey);
-        f.formControl.addValidators([(ctrl) => {
-          const toDate = this.parseDateValue(ctrl.value);
-          const fromDate = this.parseDateValue(fromCtrl()?.value);
-          if (!toDate || !fromDate) return null;
-          return toDate < fromDate ? { dateBeforeEvent: 'from date', fieldDisplayName: undefined } : null;
-        }]);
+        f.formControl.addValidators([
+          (ctrl) => {
+            const toDate = this.parseDateValue(ctrl.value);
+            const fromDate = this.parseDateValue(fromCtrl()?.value);
+            if (!toDate || !fromDate) return null;
+            return toDate < fromDate ? { dateBeforeEvent: 'from date', fieldDisplayName: undefined } : null;
+          },
+        ]);
         f.formControl.updateValueAndValidity({ emitEvent: false });
         f.formControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
           this.criteriaForm.get(fromKey)?.updateValueAndValidity({ emitEvent: false });
@@ -721,21 +762,25 @@ export class StandardReportTabComponent implements OnInit {
    *  col class; expressions.className runs after buildFormlyFields sets it. */
   private errorClassExpressions(key: string, fieldType: string, baseClass: string): FormlyFieldConfig['expressions'] {
     const errorClass =
-      fieldType === 'DateField' || fieldType === 'MonthField' || fieldType === 'TimeField' ? 'date-error'
-      : fieldType === 'SelectSingleFromLookup' || fieldType === 'SelectMultipleFromLookup' ? 'dict-error'
-      : 'is-invalid';
+      fieldType === 'DateField' || fieldType === 'MonthField' || fieldType === 'TimeField'
+        ? 'date-error'
+        : fieldType === 'SelectSingleFromLookup' || fieldType === 'SelectMultipleFromLookup'
+        ? 'dict-error'
+        : 'is-invalid';
     // holder.colClass is updated by buildFormlyFields after redistribution
     const holder = { colClass: baseClass };
     const expressions: FormlyFieldConfig['expressions'] & { _colHolder?: { colClass: string } } = {
       className: () =>
-        `${holder.colClass}${this.compileAttempted() && this.isFieldValueEmpty(key, fieldType) ? ` ${errorClass}` : ''}`,
+        `${holder.colClass}${
+          this.compileAttempted() && this.isFieldValueEmpty(key, fieldType) ? ` ${errorClass}` : ''
+        }`,
     };
     expressions._colHolder = holder;
     return expressions;
   }
 
   private labelTemplate(label: string, mandatory: boolean, displayStar?: boolean): ExtendedFormlyFieldConfig {
-    const star = (mandatory || displayStar) ? ' <span class="text-danger">*</span>' : '';
+    const star = mandatory || displayStar ? ' <span class="text-danger">*</span>' : '';
     return { template: `<label class="form-label mb-1">${label}${star}</label>` } as ExtendedFormlyFieldConfig;
   }
 
@@ -835,22 +880,24 @@ export class StandardReportTabComponent implements OnInit {
               props: { label, required: false, dpConfig: { minMode: 'month', dateInputFormat: 'MM/YYYY' } },
               hooks: {
                 onInit: (f) => {
-                  f.formControl.addValidators([(ctrl) => {
-                    const val = ctrl.value;
-                    if (!val) return null;
-                    let d: Date;
-                    if (val instanceof Date) {
-                      d = val;
-                    } else {
-                      const mmYyyy = String(val).match(/^(\d{1,2})\/(\d{4})$/);
-                      d = mmYyyy ? new Date(+mmYyyy[2], +mmYyyy[1] - 1, 1) : new Date(val);
-                    }
-                    if (isNaN(d.getTime())) return { dateSyntax: true };
-                    const year = d.getFullYear();
-                    if (year >= 2700) return { yearTooHigh: true };
-                    if (year < 1800) return { dateSyntax: true };
-                    return null;
-                  }]);
+                  f.formControl.addValidators([
+                    (ctrl) => {
+                      const val = ctrl.value;
+                      if (!val) return null;
+                      let d: Date;
+                      if (val instanceof Date) {
+                        d = val;
+                      } else {
+                        const mmYyyy = String(val).match(/^(\d{1,2})\/(\d{4})$/);
+                        d = mmYyyy ? new Date(+mmYyyy[2], +mmYyyy[1] - 1, 1) : new Date(val);
+                      }
+                      if (isNaN(d.getTime())) return { dateSyntax: true };
+                      const year = d.getFullYear();
+                      if (year >= 2700) return { yearTooHigh: true };
+                      if (year < 1800) return { dateSyntax: true };
+                      return null;
+                    },
+                  ]);
                   f.formControl.updateValueAndValidity({ emitEvent: false });
                 },
               },
@@ -949,7 +996,13 @@ export class StandardReportTabComponent implements OnInit {
             this.inputField({
               key,
               type: 'cm-formly-encounter-lookup',
-              props: { label, required: field.mandatory, lookupType: 'Encounter' },
+              props: {
+                label,
+                required: field.mandatory,
+                lookupType: 'Encounter',
+                // The worksheetLookupCode is used to determine which worksheet to use for the encounter lookup.
+                worksheetLookupCode: this.reportService.getWorksheetLookupCode(this.rawStdReport?.Code) ?? undefined,
+              },
               data: {
                 fieldID: key,
                 fieldType: 'Encounter',
@@ -966,7 +1019,9 @@ export class StandardReportTabComponent implements OnInit {
       case 'TextMultiple':
         return {
           className: 'col-lg-6 col-md-6',
-          expressions: field.mandatory ? this.errorClassExpressions(key, 'TextMultiple', 'col-lg-6 col-md-6') : undefined,
+          expressions: field.mandatory
+            ? this.errorClassExpressions(key, 'TextMultiple', 'col-lg-6 col-md-6')
+            : undefined,
           fieldGroup: [
             this.labelTemplate(label, field.mandatory, field.displayStar),
             this.inputField({
@@ -994,7 +1049,9 @@ export class StandardReportTabComponent implements OnInit {
 
         return {
           className: 'col-lg-6 col-md-6',
-          expressions: field.mandatory ? this.errorClassExpressions(key, 'SelectSingleFromList', 'col-lg-6 col-md-6') : undefined,
+          expressions: field.mandatory
+            ? this.errorClassExpressions(key, 'SelectSingleFromList', 'col-lg-6 col-md-6')
+            : undefined,
           fieldGroup: [
             this.labelTemplate(label, field.mandatory, field.displayStar),
             this.inputField({
@@ -1028,7 +1085,9 @@ export class StandardReportTabComponent implements OnInit {
       case 'SelectSingleFromLookup':
         return {
           className: 'col-lg-6 col-md-6',
-          expressions: field.mandatory ? this.errorClassExpressions(key, 'SelectSingleFromLookup', 'col-lg-6 col-md-6') : undefined,
+          expressions: field.mandatory
+            ? this.errorClassExpressions(key, 'SelectSingleFromLookup', 'col-lg-6 col-md-6')
+            : undefined,
           fieldGroup: [
             this.labelTemplate(label, field.mandatory, field.displayStar),
             this.inputField({
@@ -1063,7 +1122,9 @@ export class StandardReportTabComponent implements OnInit {
       case 'SelectMultipleFromLookup':
         return {
           className: 'col-lg-6 col-md-6',
-          expressions: field.mandatory ? this.errorClassExpressions(key, 'SelectMultipleFromLookup', 'col-lg-6 col-md-6') : undefined,
+          expressions: field.mandatory
+            ? this.errorClassExpressions(key, 'SelectMultipleFromLookup', 'col-lg-6 col-md-6')
+            : undefined,
           fieldGroup: [
             this.labelTemplate(label, field.mandatory, field.displayStar),
             this.inputField({
@@ -1226,7 +1287,14 @@ export class StandardReportTabComponent implements OnInit {
       const beginEnd = this.parseBeginEndLiteral(field);
       if (beginEnd) {
         // Emit title literal (section header)
-        processed.push({ ...field, label: beginEnd.title, mandatory: false, fieldType: 'Literal', newLine: true, isBeginEndTitle: true });
+        processed.push({
+          ...field,
+          label: beginEnd.title,
+          mandatory: false,
+          fieldType: 'Literal',
+          newLine: true,
+          isBeginEndTitle: true,
+        });
         // Consume following TextSingle pairs (each pair = newLine:false + newLine:true)
         let j = i + 1;
         let isFirstPair = true;
@@ -1274,7 +1342,11 @@ export class StandardReportTabComponent implements OnInit {
 
       if (isEmptyLiteral) {
         if (processed[i + 1]) {
-          processed[i + 1] = { ...processed[i + 1], newLine: field.newLine || processed[i + 1].newLine, spacerAbove: true };
+          processed[i + 1] = {
+            ...processed[i + 1],
+            newLine: field.newLine || processed[i + 1].newLine,
+            spacerAbove: true,
+          };
         }
         continue;
       }
