@@ -98,8 +98,7 @@ export interface QMEventStorageEntity extends PillEntity {
   documentLength?: number;
   isInvalidDocSidebar: boolean;
   documentSidebarState?: boolean;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  formValue?: any;
+  formValue?: Partial<QMEvent>;
   formDirtyState?: boolean;
   formTouchedState?: boolean;
   functionCode: MidasFunctions;
@@ -145,8 +144,7 @@ export interface BloodBankStorageEntity extends PillEntity {
   documentLength?: number;
   isInvalidDocSidebar: boolean;
   documentSidebarState?: boolean;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  formValue?: any;
+  formValue?: Partial<BloodBankEvent>;
   formDirtyState?: boolean;
   formTouchedState?: boolean;
   functionCode: MidasFunctions;
