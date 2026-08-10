@@ -125,10 +125,57 @@ export interface QMEventStorageEntity extends PillEntity {
   hasMandatoryUserFieldsRules: boolean;
 }
 
+/** DrugTherapyTabs enum for validation checking and navigation */
+export enum DrugTherapyTabs {
+  General,
+  UserFields,
+}
+
+/** String enum for the Drug Therapy tab-headings used to find tab indices */
+export enum DrugTherapyTabHeaders {
+  General = 'General',
+  UserFields = 'User Fields',
+}
+
+/** GetDrugTherapyTabReference returns the JSON object containing validation fields for tabs for the Drug Therapy form.
+ * ByTab is only used for validation, so only fields that require validation are listed.
+ */
+// eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+export function GetDrugTherapyTabReference() {
+  return {
+    ByField: {
+      // General Tab
+      Drug: DrugTherapyTabs.General,
+      DateAdministered: DrugTherapyTabs.General,
+    },
+    ByTab: {
+      General: ['Drug', 'DateAdministered'],
+    },
+  };
+}
+
 export interface DrugTherapyStorageEntity extends PillEntity {
   theData: DrugTherapy;
   extScreenData: UserFormForm;
   patient: Patient;
+  functionCode: MidasFunctions;
+  isInquiryMode: boolean;
+  encounterOID: number;
+  patientOID: number;
+  episodeOID: number;
+  secureComments: boolean;
+  secureOverride: boolean;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  invalidTabAndFields: any;
+  isDirty: boolean;
+  submittedInvalid: boolean;
+  accessLogID: number;
+  commentSidebarState: boolean;
+  loadedUserFields: boolean;
+  renderedUf: boolean;
+  hasMandatoryField: boolean;
+  isInvalidUf: boolean;
+  hasMandatoryUserFieldsRules: boolean;
 }
 
 /** Blood Bank Entry Interface — the root BloodBank record plus its extended (User Fields) screen. */
