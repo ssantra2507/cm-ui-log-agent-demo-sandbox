@@ -221,14 +221,17 @@ describe('StandardReportTabComponent', () => {
   // ─── outputOptions ─────────────────────────────────────────────────────────
 
   describe('outputOptions', () => {
-    it('should expose 2 output options', () => {
-      expect(component.outputOptions.length).toBe(2);
-    });
-
-    it('should include generate and pdf options', () => {
-      const keys = component.outputOptions.map((o) => o.key);
+    it('should expose generate and pdf options for non-Crystal reports', () => {
+      component.reportType.set('Mumps');
+      const keys = component.outputOptions().map((o) => o.key);
       expect(keys).toContain('gen');
       expect(keys).toContain('pdf');
+    });
+
+    it('should expose only generate for Crystal reports', () => {
+      component.reportType.set('Crystal');
+      const keys = component.outputOptions().map((o) => o.key);
+      expect(keys).toEqual(['gen']);
     });
   });
 
