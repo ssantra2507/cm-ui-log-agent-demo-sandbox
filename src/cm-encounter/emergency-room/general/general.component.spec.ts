@@ -94,11 +94,25 @@ describe('EmergencyRoomGeneralComponent', () => {
     });
   });
 
-  describe('onDateTimeChanged', () => {
-    // Verifies the method emits the dateTimeChanged event so the parent recomputes Elapsed Time.
-    it('should emit dateTimeChanged when called', () => {
+  describe('date/time change event emissions', () => {
+    // Verifies onStartDateChange emits the dateTimeChanged event so the parent recomputes Elapsed Time.
+    it('should emit dateTimeChanged when onStartDateChange is called', () => {
       const emitSpy = spyOn(component.dateTimeChanged, 'emit');
-      component.onDateTimeChanged();
+      component.onStartDateChange();
+      expect(emitSpy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies onEndDateChange emits the dateTimeChanged event.
+    it('should emit dateTimeChanged when onEndDateChange is called', () => {
+      const emitSpy = spyOn(component.dateTimeChanged, 'emit');
+      component.onEndDateChange();
+      expect(emitSpy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies onTimeChange emits the dateTimeChanged event.
+    it('should emit dateTimeChanged when onTimeChange is called', () => {
+      const emitSpy = spyOn(component.dateTimeChanged, 'emit');
+      component.onTimeChange();
       expect(emitSpy).toHaveBeenCalledTimes(1);
     });
 
@@ -108,14 +122,13 @@ describe('EmergencyRoomGeneralComponent', () => {
         expect(true).toBeTrue();
         done();
       });
-      component.onDateTimeChanged();
+      component.onStartDateChange();
     });
   });
 
-  /** The date/time fields carry no activation rules: each one is independently editable and a
-   * value entered in one is never cleared by an edit to another. Only inquiry mode makes them
-   * read-only, exactly as it does for every other field on the tab. */
-  describe('DATE/TIME FIELD INDEPENDENCE', () => {
+  /** Date/time field dependencies: Start Time depends on Start Date, End Time depends on End Date.
+   * When a date is cleared, its corresponding time field is also cleared and disabled (unless in inquiry mode). */
+  describe('DATE/TIME FIELD DEPENDENCIES', () => {
     beforeEach(() => {
       component.theForm.patchValue({
         StartDate: '01/15/2026',
@@ -123,36 +136,64 @@ describe('EmergencyRoomGeneralComponent', () => {
         EndDate: '01/16/2026',
         EndTime: '10:30 AM',
       });
+      component.isInquiry = false;
     });
 
-    // Emptying Start Date must not disturb any other date/time value.
-    it('should keep the other date/time values when Start Date is emptied', () => {
+    // Emptying Start Date clears Start Time but leaves End Date/Time unchanged.
+    it('should clear Start Time and disable it when Start Date is emptied', () => {
       component.theForm.get('StartDate').setValue('');
-      component.onDateTimeChanged();
+      component.onStartDateChange();
 
-      expect(component.theForm.get('StartTime').value).toBe('08:00 AM');
+      expect(component.theForm.get('StartTime').value).toBe('');
+      expect(component.theForm.get('StartTime').disabled).toBeTrue();
       expect(component.theForm.get('EndDate').value).toBe('01/16/2026');
       expect(component.theForm.get('EndTime').value).toBe('10:30 AM');
     });
 
-    // Emptying End Date must not disturb any other date/time value either.
-    it('should keep the other date/time values when End Date is emptied', () => {
+    // Emptying End Date clears End Time but leaves Start Date/Time unchanged.
+    it('should clear End Time and disable it when End Date is emptied', () => {
       component.theForm.get('EndDate').setValue('');
-      component.onDateTimeChanged();
+      component.onEndDateChange();
 
       expect(component.theForm.get('StartDate').value).toBe('01/15/2026');
       expect(component.theForm.get('StartTime').value).toBe('08:00 AM');
-      expect(component.theForm.get('EndTime').value).toBe('10:30 AM');
+      expect(component.theForm.get('EndTime').value).toBe('');
+      expect(component.theForm.get('EndTime').disabled).toBeTrue();
     });
 
-    // A time can stand on its own — entering one with no date at all is allowed.
-    it('should allow a time to be entered with no dates present', () => {
-      component.theForm.patchValue({ StartDate: '', EndDate: '' });
-      component.theForm.get('StartTime').setValue('09:15 AM');
-      component.theForm.get('EndTime').setValue('11:45 AM');
+    // Populating Start Date enables Start Time.
+    it('should enable Start Time when Start Date has a value', () => {
+      component.theForm.get('StartDate').setValue('');
+      component.theForm.get('StartTime').disable();
+      component.theForm.get('StartDate').setValue('01/15/2026');
+      component.onStartDateChange();
 
-      expect(component.theForm.get('StartTime').value).toBe('09:15 AM');
-      expect(component.theForm.get('EndTime').value).toBe('11:45 AM');
+      expect(component.theForm.get('StartTime').enabled).toBeTrue();
+    });
+
+    // Populating End Date enables End Time.
+    it('should enable End Time when End Date has a value', () => {
+      component.theForm.get('EndDate').setValue('');
+      component.theForm.get('EndTime').disable();
+      component.theForm.get('EndDate').setValue('01/16/2026');
+      component.onEndDateChange();
+
+      expect(component.theForm.get('EndTime').enabled).toBeTrue();
+    });
+
+    // In inquiry mode, fields are not disabled even when dates are empty.
+    it('should not disable time fields in inquiry mode when dates are cleared', () => {
+      component.isInquiry = true;
+      component.theForm.get('StartDate').setValue('');
+      component.onStartDateChange();
+      component.theForm.get('EndDate').setValue('');
+      component.onEndDateChange();
+
+      expect(component.theForm.get('StartTime').value).toBe('');
+      expect(component.theForm.get('EndTime').value).toBe('');
+      // In inquiry mode, the disable() call is skipped, so they remain in their current state
+      expect(component.theForm.get('StartTime').disabled).toBeFalse();
+      expect(component.theForm.get('EndTime').disabled).toBeFalse();
     });
   });
 
