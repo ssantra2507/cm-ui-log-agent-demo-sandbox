@@ -38,38 +38,54 @@ export class FormlyEncounterLookupComponent extends FormlyBaseComponent implemen
 
   openLookup(): void {
     const isEncounter = (this.props.lookupType || this.to.lookupType || 'Encounter') !== 'Patient';
-    const cmFunction: CMFunction = {
-      FunctionCode: 'CMDL' as MidasFunctions,
-      ClickAction: 'reportEncounterLookup',
-      DisplayName: isEncounter ? 'Encounter' : 'Patient',
-      LookupOptions: {
-        FormLevel: isEncounter ? 'Encounter' : 'Patient',
-        ReadOnly: true,
-        HideOptionOnlyFieldsWithData: true,
-      },
-    };
+
+    // Worksheet reports (worksheetLookupCode set) are episode-driven: legacy's authorization-episode lookup (e.g. AUE) returns EncounterOID:0, and the MUMPS engine keys on the episode. Sending the encounter the episode happens to sit under makes the engine get an inconsistent episode+encounter pair and throw a Cache error — so zero it out here to match the legacy payload.
+    const worksheetLookupCode: string | undefined = this.props.worksheetLookupCode || this.to.worksheetLookupCode;
+    const cmFunction: CMFunction = worksheetLookupCode
+      ? {
+          FunctionCode: worksheetLookupCode as MidasFunctions,
+          ClickAction: 'reportEpisodeLookup',
+          DisplayName: isEncounter ? 'Encounter' : 'Patient',
+          LookupOptions: {
+            FormLevel: isEncounter ? 'Encounter' : 'Patient',
+            ReadOnly: true,
+            HideOptionOnlyFieldsWithData: true,
+          },
+        }
+      : {
+          FunctionCode: 'CMDL' as MidasFunctions,
+          ClickAction: 'reportEncounterLookup',
+          DisplayName: isEncounter ? 'Encounter' : 'Patient',
+          LookupOptions: {
+            FormLevel: isEncounter ? 'Encounter' : 'Patient',
+            ReadOnly: true,
+            HideOptionOnlyFieldsWithData: true,
+          },
+        };
 
     const modalOptions = Utilities.getModalOptions<PatientlookupComponent>({ cmFunction }, 'patient-lookup-modal');
-    this.modalService.show(PatientlookupComponent, modalOptions);
+    const modalRef = this.modalService.show(PatientlookupComponent, modalOptions);
 
     this.patientService.patientLookupDetails
       .pipe(
         skip(1),
         filter((d) => !!(d?.OID || d?.Name)),
-        takeUntil(this.modalService.onHidden),
+        // Only take the first result after the modal opens, then unsubscribe
+        takeUntil(modalRef.onHidden ?? this.modalService.onHidden),
         take(1)
       )
       .subscribe((details) => {
         this.displayName = details.Name || '';
         // Standard-report M engine requires the full patient context (PatientOID, EncounterOID, and EpisodeOID)
         //  in Report_ChosenPatient; without it, MUMPS reports such as ACCESS LOG never terminate._
+        const isWorksheetLookup = !!(this.props.worksheetLookupCode || this.to.worksheetLookupCode);
         this.formControl.setValue({
           OID: details.OID,
           Name: details.Name,
           Code: '',
           _chosenPatient: {
             PatientOID: details.OID ?? 0,
-            EncounterOID: details.SelectedEncounter?.OID ?? 0,
+            EncounterOID: isWorksheetLookup ? 0 : details.SelectedEncounter?.OID ?? 0,
             EpisodeOID: details.SelectedEpisodeOID ?? 0,
             IsNonPatient: false,
             NonPatientName: '',
