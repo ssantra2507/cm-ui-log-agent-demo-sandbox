@@ -14,16 +14,18 @@ import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurren
 import { SidebarReportDetail } from 'src/cm-model/scheduled-reports';
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
 import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
-import { PatientService } from 'src/cm-services/core/patient.service';
 import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { PatientService } from 'src/cm-services/core/patient.service';
 import { ScheduledReportTabComponent } from '../scheduled-report-tab/scheduled-report-tab.component';
 import { EditScheduleSidebarComponent, EditScheduleData } from '../scheduled-report-tab/edit-schedule-sidebar/edit-schedule-sidebar.component';
 
 export interface ScheduledReportMaintenancePillState extends PillEntity {
   functionCode: string;
   scheduledReports?: ScheduledReportsState | null;
+  editSidebarOpen?: boolean;
   editSidebarData?: EditScheduleData | null;
-  editRestoredState?: ScheduleReportState | null;
+  editComponentState?: ScheduleReportState | null;
 }
 
 @Component({
@@ -43,6 +45,7 @@ export class ScheduledReportMaintenanceComponent
 
   private route = inject(ActivatedRoute);
   private helpService = inject(HelpService);
+  private sidebarService = inject(SidebarCommentsService);
   private patientService = inject(PatientService);
 
   functionCode = signal<string>('');
@@ -74,6 +77,11 @@ export class ScheduledReportMaintenanceComponent
     this.functionCode.set(this.route.snapshot.params.FunctionCode || MidasFunctions.RSMAI);
     this.initializePill();
     this.patientService.clearPatient();
+    this.subSink.sink = this.sidebarService.scheduleCloseRequest$.subscribe(() => {
+      if (this.showEditSidebar()) {
+        this.closeEditSidebar();
+      }
+    });
   }
 
   private initializePill(): void {
@@ -115,12 +123,10 @@ export class ScheduledReportMaintenanceComponent
         this.scheduledReportTab?.restoreState(this.cachedScheduledReportsState);
       });
     }
-    if (data?.editSidebarData) {
+    if (data?.editSidebarOpen && data?.editSidebarData) {
       this.editSidebarData.set(data.editSidebarData);
+      this.editRestoredState.set(data.editComponentState ?? null);
       this.showEditSidebar.set(true);
-      if (data?.editRestoredState) {
-        this.editRestoredState.set(data.editRestoredState);
-      }
     }
   }
 
@@ -133,13 +139,14 @@ export class ScheduledReportMaintenanceComponent
     this.editRestoredState.set(null);
     this.editSidebarData.set({ report: event.report, editMode: event.editMode, recurrenceData: event.recurrenceData, recipientList: event.recipientList, selectedOids: event.selectedOids });
     this.showEditSidebar.set(true);
+    this.sidebarService.setScheduleSidebarStatus(true);
   }
 
   closeEditSidebar(): void {
-    // Clear stored edit state on explicit close/back so next edit always starts fresh
     this.editSidebarData.set(null);
     this.editRestoredState.set(null);
     this.showEditSidebar.set(false);
+    this.sidebarService.setScheduleSidebarStatus(false);
   }
 
   onEditSaved(): void {
@@ -166,8 +173,9 @@ export class ScheduledReportMaintenanceComponent
     return {
       functionCode: this.functionCode(),
       scheduledReports: tabState ?? this.cachedScheduledReportsState,
-      editSidebarData: this.showEditSidebar() ? this.editSidebarData() : null,
-      editRestoredState: this.showEditSidebar() ? (this.editSidebar?.getScheduleComponentState() ?? this.editRestoredState()) : null,
+      editSidebarOpen: this.showEditSidebar(),
+      editSidebarData: this.editSidebarData(),
+      editComponentState: this.editSidebar?.getScheduleComponentState() ?? this.editRestoredState(),
     };
   }
 }

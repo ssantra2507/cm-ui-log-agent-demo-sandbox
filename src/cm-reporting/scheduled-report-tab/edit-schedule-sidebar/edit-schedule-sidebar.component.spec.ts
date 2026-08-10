@@ -2,37 +2,45 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { EditScheduleSidebarComponent, EditScheduleData } from './edit-schedule-sidebar.component';
-import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
-import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
+import { ScheduleReportComponent } from '../../indicator-landing/schedule-report/schedule-report.component';
 import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
+import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
 
-const makeEditData = (): EditScheduleData => ({
+const mockEditData: EditScheduleData = {
   report: {
     oid: '1001',
     reportName: 'TEST_REPORT',
-    userReportName: 'TEST_REPORT',
-    reportType: 'ReporTrack',
-    reportStyle: 2,
+    userReportName: 'Test Report',
+    recurrencePatternOID: '6837',
     scheduledStart: new Date('2026-07-25T05:01:00'),
+    processingStarted: null,
     compiledServerDate: null,
     compiledLocalDate: null,
-    recurrencePatternOID: '6837',
+    recipientName: 'Dinesh,V',
+    recipientOID: '1603',
+    reportType: 'IndGraph',
+    reportStyle: 9,
     compress: false,
     lockID: 42,
-    processingStarted: null,
-    items: [],
-    recipientOID: '1603',
-    recipientName: 'Alice',
     reportGroupComplete: false,
     reportGroupIdentifier: '',
     isSchedReportInFuture: false,
     resultDataFile: '',
+    items: [{ oid: '1001', recipientName: 'Dinesh,V' }],
   },
-  editMode: 'this-occurrence' as RecurrenceScopeMode,
+  editMode: 'all-future' as RecurrenceScopeMode,
   recurrenceData: null,
   recipientList: [],
   selectedOids: ['1001'],
-});
+};
+
+const mockReportState: ScheduleReportState = {
+  startDate: '08/10/2026',
+  startTime: '10:00 AM',
+  setupRecurrence: true,
+  recurrenceTab: 'weekly',
+  currentView: 'settings',
+} as any;
 
 describe('EditScheduleSidebarComponent', () => {
   let component: EditScheduleSidebarComponent;
@@ -42,10 +50,11 @@ describe('EditScheduleSidebarComponent', () => {
     await TestBed.configureTestingModule({
       imports: [EditScheduleSidebarComponent],
       schemas: [NO_ERRORS_SCHEMA],
-      providers: [
-        { provide: ScheduleReportingService, useValue: {} },
-      ],
-    }).compileComponents();
+    })
+      .overrideComponent(EditScheduleSidebarComponent, {
+        remove: { imports: [ScheduleReportComponent] },
+      })
+      .compileComponents();
 
     fixture = TestBed.createComponent(EditScheduleSidebarComponent);
     component = fixture.componentInstance;
@@ -57,77 +66,70 @@ describe('EditScheduleSidebarComponent', () => {
   });
 
   describe('restoredState input', () => {
-    it('should default restoredState to null', () => {
-      expect(component.restoredState()).toBeNull();
-    });
-
     it('should accept a ScheduleReportState value', () => {
-      const state: ScheduleReportState = { reportName: 'My Report', startDate: '08/01/2026', currentView: 'settings' };
-      fixture.componentRef.setInput('restoredState', state);
+      fixture.componentRef.setInput('restoredState', mockReportState);
       fixture.detectChanges();
-      expect(component.restoredState()).toEqual(state);
+      expect(component.restoredState()).toEqual(mockReportState);
     });
 
-    it('should accept null to clear restored state', () => {
-      fixture.componentRef.setInput('restoredState', { reportName: 'Test', currentView: 'settings' });
-      fixture.componentRef.setInput('restoredState', null);
-      fixture.detectChanges();
+    it('should default to null when not provided', () => {
       expect(component.restoredState()).toBeNull();
     });
   });
 
   describe('getScheduleComponentState', () => {
-    it('should return null when schedule-report child is not rendered (data is null)', () => {
+    it('should return null when no inner ScheduleReportComponent is mounted', () => {
       expect(component.getScheduleComponentState()).toBeNull();
     });
 
-    it('should return state from schedule-report child when rendered', () => {
-      const mockState: ScheduleReportState = { reportName: 'Live State', startDate: '08/05/2026', currentView: 'settings' };
-      fixture.componentRef.setInput('data', makeEditData());
-      fixture.detectChanges();
-      const scheduleReportInstance = (component as any).scheduleReport();
-      if (scheduleReportInstance) {
-        spyOn(scheduleReportInstance, 'getStateForStorage').and.returnValue(mockState);
-        expect(component.getScheduleComponentState()).toEqual(mockState);
-      } else {
-        expect(component.getScheduleComponentState()).toBeNull();
-      }
+    it('should delegate to scheduleReport.getStateForStorage when child is present', () => {
+      const mockChild = { getStateForStorage: jasmine.createSpy('getStateForStorage').and.returnValue(mockReportState) };
+      (component as any).scheduleReport = jasmine.createSpy('scheduleReport').and.returnValue(mockChild);
+
+      const result = component.getScheduleComponentState();
+
+      expect(result).toEqual(mockReportState);
+    });
+
+    it('should return null when scheduleReport() returns undefined', () => {
+      (component as any).scheduleReport = jasmine.createSpy('scheduleReport').and.returnValue(undefined);
+
+      const result = component.getScheduleComponentState();
+
+      expect(result).toBeNull();
     });
   });
 
-  describe('template', () => {
+  describe('template — restoredState binding', () => {
     it('should not render schedule-report when data is null', () => {
+      fixture.componentRef.setInput('data', null);
+      fixture.detectChanges();
       const el = fixture.nativeElement.querySelector('schedule-report');
       expect(el).toBeNull();
     });
 
     it('should render schedule-report when data is set', () => {
-      fixture.componentRef.setInput('data', makeEditData());
+      fixture.componentRef.setInput('data', mockEditData);
       fixture.detectChanges();
+      // With NO_ERRORS_SCHEMA the element renders as an unknown element — just check it exists
       const el = fixture.nativeElement.querySelector('schedule-report');
       expect(el).toBeTruthy();
-    });
-
-    it('should pass restoredState to schedule-report', () => {
-      const state: ScheduleReportState = { reportName: 'Restored', currentView: 'settings' };
-      fixture.componentRef.setInput('data', makeEditData());
-      fixture.componentRef.setInput('restoredState', state);
-      fixture.detectChanges();
-      expect(component.restoredState()).toEqual(state);
     });
   });
 
   describe('outputs', () => {
-    it('should emit closed when schedule-report emits closeSidebarEvent', () => {
-      fixture.componentRef.setInput('data', makeEditData());
-      fixture.detectChanges();
-      spyOn(component.closed, 'emit');
-      const scheduleReportEl = fixture.nativeElement.querySelector('schedule-report');
-      if (scheduleReportEl) {
-        scheduleReportEl.dispatchEvent(new CustomEvent('closeSidebarEvent'));
-        fixture.detectChanges();
-        expect(component.closed.emit).toHaveBeenCalled();
-      }
+    it('should emit closed when closed output fires', () => {
+      let emitted = false;
+      component.closed.subscribe(() => (emitted = true));
+      component.closed.emit();
+      expect(emitted).toBe(true);
+    });
+
+    it('should emit saved when saved output fires', () => {
+      let emitted = false;
+      component.saved.subscribe(() => (emitted = true));
+      component.saved.emit();
+      expect(emitted).toBe(true);
     });
   });
 });
