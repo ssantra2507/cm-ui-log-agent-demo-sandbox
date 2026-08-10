@@ -20,10 +20,6 @@ import { QualityManagementComponent } from './quality-management/quality-managem
 import { ProcessComentsComponent } from './quality-review/process-comments/process-comments.component';
 import { QualityReviewComponent } from './quality-review/quality-review.component';
 import { SummaryActionsComponent } from './quality-review/summary-actions/summary-actions.component';
-import { BloodBankComponent } from './blood-bank/blood-bank.component';
-import { GeneralTabComponent } from './blood-bank/general-tab/general-tab.component';
-import { AbstractActionsTabComponent } from './blood-bank/abstract-actions-tab/abstract-actions-tab.component';
-import { ComponentCriteriaComponent } from './blood-bank/component-criteria/component-criteria.component';
 
 /** Quality Management Module used for the items in the Encounter menu in the application. */
 @NgModule({
@@ -52,11 +48,6 @@ import { ComponentCriteriaComponent } from './blood-bank/component-criteria/comp
     GenerateDocumentsComponent,
     AlloyFormsModule,
     GridComponent,
-    // Blood Bank feature — standalone components, imported (not declared) like GridComponent above.
-    BloodBankComponent,
-    GeneralTabComponent,
-    AbstractActionsTabComponent,
-    ComponentCriteriaComponent,
   ],
   providers: [CMValidators],
   exports: [],

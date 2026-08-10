@@ -225,7 +225,7 @@ export class CMFunctionsTree {
     IDEdit: MidasFunctions.BE,
     IDView: MidasFunctions.BI,
     FeatureLevel: FeatureLevel.Episode,
-    DefaultRoute: '/qualitymanagement/bloodbank/',
+    DefaultRoute: '/clinicaldatamanagement/bloodbank/',
     MidFMNumber: 15,
     GlobalReference: ['MIDBB', 'MIDBBE'],
     GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {

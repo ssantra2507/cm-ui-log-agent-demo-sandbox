@@ -202,7 +202,7 @@ describe('BloodBankComponent', () => {
     mockOpenItemsService.getItem.and.returnValue({
       componentKey: 'BE|200|100|500',
       id: 0,
-      route: '/qualitymanagement/bloodbank/BE/200/100/500',
+      route: '/clinicaldatamanagement/bloodbank/BE/200/100/500',
     } as any);
     mockOpenItemsService.getItemList.and.returnValue([]);
     mockOpenItemsService.getItemProp.and.returnValue(false);
