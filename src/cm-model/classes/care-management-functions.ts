@@ -847,6 +847,20 @@ export class CMFunctionsTree {
     },
   };
 
+  public static FileStructureExplorer: CMModuleFunction = {
+    IDEdit: MidasFunctions.FSE,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/reporting/file-structure-explorer/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.FSE],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
   public static DataVisionSmartReport: CMModuleFunction = {
     IDEdit: MidasFunctions.DVR,
     FeatureLevel: FeatureLevel.System,
@@ -1393,6 +1407,11 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.DVR,
       ClickAction: 'openSmartReport',
     },
+    {
+      DisplayName: 'File Structure Explorer',
+      FunctionCode: MidasFunctions.FSE,
+      ClickAction: 'openDefaultRouteFunction',
+    },
   ];
 
   /** Care Management Functions class constructor */
@@ -1657,6 +1676,9 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.GIND,
+          },
+          {
+            FunctionCode: MidasFunctions.FSE,
           },
         ],
         columnSection: 4,
@@ -2002,7 +2024,6 @@ FRRPRVS: 0
 FRRPS: 0
 FRRS: 0
 FSA: 0
-FSE: 0
 GIND: 0
 GINDD: 0
 GRPT: 0
