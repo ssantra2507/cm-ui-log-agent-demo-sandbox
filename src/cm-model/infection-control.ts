@@ -1,4 +1,4 @@
-import { InfectionControl, MicrobiologyResults, UserFormForm } from 'projects/cm-midas-api';
+import { InfectionControl, UserFormForm } from 'projects/cm-midas-api';
 import { PillEntity } from './core';
 import { Patient } from './patient';
 

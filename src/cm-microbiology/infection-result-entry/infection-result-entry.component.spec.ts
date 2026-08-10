@@ -29,7 +29,7 @@ import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { MicrobiologyTabs } from 'src/cm-model/infection-control';
+import { MicrobiologyTabs } from 'src/cm-model/microbiology';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
@@ -38,7 +38,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { AuthenticationService, CoreService, PatientService } from 'src/cm-services/public-api';
-import { InfectionControlService } from 'src/cm-services/infection-control/infection-control.service';
+import { MicrobiologyService } from 'src/cm-services/microbiology/microbiology.service';
 import { InfectionAttachedDialogComponent } from '../infection-attached-dialog/infection-attached-dialog.component';
 import { InfectionResultEntryComponent } from './infection-result-entry.component';
 
@@ -63,15 +63,14 @@ describe('InfectionResultEntryComponent', () => {
   let originalRegisterForSidebarDoc: () => void;
   let originalRegisterForSidebarComments: () => void;
 
-  /** Every InfectionControlService call is spied — no HTTP reaches the generated client. */
-  const infectionServiceMock = {
+  /** Every MicrobiologyService call is spied — no HTTP reaches the generated client. */
+  const microbiologyServiceMock = {
     getMicroResults: jasmine.createSpy('getMicroResults'),
     getMicroResult: jasmine.createSpy('getMicroResult'),
     getMicroResultByID: jasmine.createSpy('getMicroResultByID'),
     getMicroResultByOID: jasmine.createSpy('getMicroResultByOID'),
     setMicroResult: jasmine.createSpy('setMicroResult'),
     getNextMicroResultID: jasmine.createSpy('getNextMicroResultID'),
-    getInfectionComments: jasmine.createSpy('getInfectionComments'),
   };
 
   /** Minimal saved micro-result; override only what a test cares about. */
@@ -107,16 +106,15 @@ describe('InfectionResultEntryComponent', () => {
   };
 
   beforeEach(async () => {
-    Object.values(infectionServiceMock).forEach((spy) => spy.calls.reset());
-    infectionServiceMock.getMicroResults.and.returnValue(of({ Results: [] } as MicroResultsList));
-    infectionServiceMock.getMicroResult.and.returnValue(
+    Object.values(microbiologyServiceMock).forEach((spy) => spy.calls.reset());
+    microbiologyServiceMock.getMicroResults.and.returnValue(of({ Results: [] } as MicroResultsList));
+    microbiologyServiceMock.getMicroResult.and.returnValue(
       of({ Data: buildResult(), ExtScreenData: null } as MicrobiologyResultsExtendedScreenTuple),
     );
-    infectionServiceMock.getMicroResultByID.and.returnValue(of({} as MicrobiologyResults));
-    infectionServiceMock.getMicroResultByOID.and.returnValue(of({ Results: [] } as MicroResultsList));
-    infectionServiceMock.setMicroResult.and.returnValue(of(true));
-    infectionServiceMock.getNextMicroResultID.and.returnValue(of('MR100'));
-    infectionServiceMock.getInfectionComments.and.returnValue(of(''));
+    microbiologyServiceMock.getMicroResultByID.and.returnValue(of({} as MicrobiologyResults));
+    microbiologyServiceMock.getMicroResultByOID.and.returnValue(of({ Results: [] } as MicroResultsList));
+    microbiologyServiceMock.setMicroResult.and.returnValue(of(true));
+    microbiologyServiceMock.getNextMicroResultID.and.returnValue(of('MR100'));
 
     routeStub = {
       snapshot: {
@@ -156,7 +154,7 @@ describe('InfectionResultEntryComponent', () => {
         RulesService,
         HelpService,
         CMValidators,
-        { provide: InfectionControlService, useValue: infectionServiceMock },
+        { provide: MicrobiologyService, useValue: microbiologyServiceMock },
         provideNoopAnimations(),
       ],
       teardown: { destroyAfterEach: true, rethrowErrors: false },
@@ -834,7 +832,7 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(spy).toHaveBeenCalledTimes(1);
       expect(component.isLoading).toBeFalse();
-      expect(infectionServiceMock.getMicroResults).not.toHaveBeenCalled();
+      expect(microbiologyServiceMock.getMicroResults).not.toHaveBeenCalled();
     });
 
     // Verifies the same guard for a zero encounter OID
@@ -861,7 +859,7 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies existing results open the standard episode-selection popup
     it('should open episode selection when the encounter has results', () => {
-      infectionServiceMock.getMicroResults.and.returnValue(
+      microbiologyServiceMock.getMicroResults.and.returnValue(
         of({ Results: [buildResult()] } as MicroResultsList),
       );
       const spy = spyOn(component as never, 'openEpisodeSelection');
@@ -874,7 +872,7 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies an encounter with no results goes straight to a new result
     it('should add a new result when the encounter has no results', () => {
-      infectionServiceMock.getMicroResults.and.returnValue(of({ Results: [] } as MicroResultsList));
+      microbiologyServiceMock.getMicroResults.and.returnValue(of({ Results: [] } as MicroResultsList));
       const addSpy = spyOn(component, 'addNewResult');
       const modalSpy = spyOn(component as never, 'openEpisodeSelection');
 
@@ -887,7 +885,7 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies inquiry mode with no results leaves the form empty rather than creating one
     it('should not add a new result in inquiry mode when the encounter has no results', () => {
-      infectionServiceMock.getMicroResults.and.returnValue(of({ Results: [] } as MicroResultsList));
+      microbiologyServiceMock.getMicroResults.and.returnValue(of({ Results: [] } as MicroResultsList));
       component.isInquiryMode = true;
       const spy = spyOn(component, 'addNewResult');
 
@@ -898,7 +896,7 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies a null/empty response body is normalised to an empty list
     it('should normalise a missing Results collection to an empty list', () => {
-      infectionServiceMock.getMicroResults.and.returnValue(of(null as never));
+      microbiologyServiceMock.getMicroResults.and.returnValue(of(null as never));
       spyOn(component, 'addNewResult');
 
       component.loadSelectionGrid();
@@ -908,7 +906,7 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies the API error path still lets the user start a new result
     it('should add a new result when the results fetch fails', () => {
-      infectionServiceMock.getMicroResults.and.returnValue(throwError(() => new Error('down')));
+      microbiologyServiceMock.getMicroResults.and.returnValue(throwError(() => new Error('down')));
       const spy = spyOn(component, 'addNewResult');
 
       component.loadSelectionGrid();
@@ -919,7 +917,7 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies the error path respects inquiry mode
     it('should not add a new result in inquiry mode when the results fetch fails', () => {
-      infectionServiceMock.getMicroResults.and.returnValue(throwError(() => new Error('down')));
+      microbiologyServiceMock.getMicroResults.and.returnValue(throwError(() => new Error('down')));
       component.isInquiryMode = true;
       const spy = spyOn(component, 'addNewResult');
 
@@ -930,7 +928,7 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies the detail view is hidden while the grid loads
     it('should hide the detail view while loading', () => {
-      infectionServiceMock.getMicroResults.and.returnValue(
+      microbiologyServiceMock.getMicroResults.and.returnValue(
         of({ Results: [buildResult()] } as MicroResultsList),
       );
       spyOn(component as never, 'openEpisodeSelection');
@@ -1204,14 +1202,14 @@ describe('InfectionResultEntryComponent', () => {
     // Verifies the ext-screen and full-result calls are issued in parallel and merged
     it('should fetch the extended screen and results list together', () => {
       const spy = spyOn(component as never, 'onResultLoaded');
-      infectionServiceMock.getMicroResults.and.returnValue(
+      microbiologyServiceMock.getMicroResults.and.returnValue(
         of({ Results: [buildResult()] } as MicroResultsList),
       );
 
       component['fetchResultWithExtScreen'](10, false);
 
-      expect(infectionServiceMock.getMicroResult).toHaveBeenCalledWith(1, 10, false);
-      expect(infectionServiceMock.getMicroResults).toHaveBeenCalledWith(1);
+      expect(microbiologyServiceMock.getMicroResult).toHaveBeenCalledWith(1, 10, false);
+      expect(microbiologyServiceMock.getMicroResults).toHaveBeenCalledWith(1);
       expect(spy).toHaveBeenCalledTimes(1);
       expect(component.isLoading).toBeFalse();
     });
@@ -1222,12 +1220,12 @@ describe('InfectionResultEntryComponent', () => {
 
       component['fetchResultWithExtScreen'](10, true);
 
-      expect(infectionServiceMock.getMicroResult).toHaveBeenCalledWith(1, 10, true);
+      expect(microbiologyServiceMock.getMicroResult).toHaveBeenCalledWith(1, 10, true);
     });
 
     // Verifies a failed fetch clears the loading state instead of hanging the form
     it('should clear the loading state when the parallel fetch fails', () => {
-      infectionServiceMock.getMicroResult.and.returnValue(throwError(() => new Error('down')));
+      microbiologyServiceMock.getMicroResult.and.returnValue(throwError(() => new Error('down')));
       const spy = spyOn(component as never, 'onResultLoaded');
       component.isLoading = true;
 
@@ -1653,7 +1651,7 @@ describe('InfectionResultEntryComponent', () => {
   describe('addNewResult()', () => {
     // Verifies the next Result ID is pulled from the API and seeded into the new result
     it('should seed the new result with the generated Result ID', () => {
-      infectionServiceMock.getNextMicroResultID.and.returnValue(of('MR555'));
+      microbiologyServiceMock.getNextMicroResultID.and.returnValue(of('MR555'));
 
       component.addNewResult();
 
@@ -1662,7 +1660,7 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies a blank generated ID is normalised to an empty string
     it('should fall back to an empty Result ID when the API returns nothing', () => {
-      infectionServiceMock.getNextMicroResultID.and.returnValue(of(null));
+      microbiologyServiceMock.getNextMicroResultID.and.returnValue(of(null));
 
       component.addNewResult();
 
@@ -1671,7 +1669,7 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies the form still opens when the ID endpoint is unavailable
     it('should still open the form with an empty Result ID when the API fails', () => {
-      infectionServiceMock.getNextMicroResultID.and.returnValue(throwError(() => new Error('404')));
+      microbiologyServiceMock.getNextMicroResultID.and.returnValue(throwError(() => new Error('404')));
 
       component.addNewResult();
 
@@ -1834,7 +1832,7 @@ describe('InfectionResultEntryComponent', () => {
       component.saveResult();
 
       expect(processInvalidSaveSpy).toHaveBeenCalledOnceWith(MicrobiologyTabs);
-      expect(infectionServiceMock.setMicroResult).not.toHaveBeenCalled();
+      expect(microbiologyServiceMock.setMicroResult).not.toHaveBeenCalled();
     });
 
     // Verifies a queued document generation is dropped when validation fails
@@ -1864,7 +1862,7 @@ describe('InfectionResultEntryComponent', () => {
       component.saveResult();
 
       expect(processInvalidSaveSpy).toHaveBeenCalledOnceWith(MicrobiologyTabs);
-      expect(infectionServiceMock.setMicroResult).not.toHaveBeenCalled();
+      expect(microbiologyServiceMock.setMicroResult).not.toHaveBeenCalled();
     });
 
     // Verifies an invalid user-fields form blocks the save
@@ -1884,7 +1882,7 @@ describe('InfectionResultEntryComponent', () => {
 
       component.saveResult();
 
-      expect(infectionServiceMock.setMicroResult).toHaveBeenCalledTimes(1);
+      expect(microbiologyServiceMock.setMicroResult).toHaveBeenCalledTimes(1);
       expect(toastSpy).toHaveBeenCalledTimes(1);
       expect(component.isDirty).toBeFalse();
       expect(component.microResultForm.pristine).toBeTrue();
@@ -2003,7 +2001,7 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies a rejected save (API returned false) stops the spinner without a toast
     it('should stop loading without a toast when the API reports failure', () => {
-      infectionServiceMock.setMicroResult.and.returnValue(of(false));
+      microbiologyServiceMock.setMicroResult.and.returnValue(of(false));
       const toastSpy = spyOn(toastService, 'successToast');
 
       component.saveResult();
@@ -2015,7 +2013,7 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies an API error clears both the loading state and the queued document request
     it('should reset the document selection and stop loading on an API error', () => {
-      infectionServiceMock.setMicroResult.and.returnValue(throwError(() => new Error('500')));
+      microbiologyServiceMock.setMicroResult.and.returnValue(throwError(() => new Error('500')));
       component.documentGenerateSelected = 'singleDocument';
 
       component.saveResult();
@@ -2043,25 +2041,25 @@ describe('InfectionResultEntryComponent', () => {
       component['refreshCurrentResult']();
 
       expect(spy).toHaveBeenCalledOnceWith(44, false);
-      expect(infectionServiceMock.getMicroResultByID).not.toHaveBeenCalled();
+      expect(microbiologyServiceMock.getMicroResultByID).not.toHaveBeenCalled();
     });
 
     // Verifies a first save (no OID yet) locates the record by its Result ID
     it('should look the result up by Result ID when there is no OID yet', () => {
       const spy: jasmine.Spy = spyOn(component as never, 'fetchResultWithExtScreen');
-      infectionServiceMock.getMicroResultByID.and.returnValue(of({ OID: 66 }));
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of({ OID: 66 }));
       component.selectedResult.set(buildResult({ OID: 0, ResultID: 'MR066' }));
 
       component['refreshCurrentResult']();
 
-      expect(infectionServiceMock.getMicroResultByID).toHaveBeenCalledOnceWith('MR066');
+      expect(microbiologyServiceMock.getMicroResultByID).toHaveBeenCalledOnceWith('MR066');
       expect(spy).toHaveBeenCalledOnceWith(66, false);
     });
 
     // Verifies a lookup that finds nothing simply stops loading
     it('should stop loading when the Result ID lookup finds nothing', () => {
       const spy = spyOn(component as never, 'fetchResultWithExtScreen');
-      infectionServiceMock.getMicroResultByID.and.returnValue(of({}));
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of({}));
       component.selectedResult.set(buildResult({ OID: 0, ResultID: 'MR066' }));
       component.isLoading = true;
 
@@ -2073,7 +2071,7 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies a failed lookup stops loading rather than leaving the spinner up
     it('should stop loading when the Result ID lookup fails', () => {
-      infectionServiceMock.getMicroResultByID.and.returnValue(throwError(() => new Error('down')));
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(throwError(() => new Error('down')));
       component.selectedResult.set(buildResult({ OID: 0, ResultID: 'MR066' }));
       component.isLoading = true;
 
@@ -2091,7 +2089,7 @@ describe('InfectionResultEntryComponent', () => {
       component['refreshCurrentResult']();
 
       expect(spy).not.toHaveBeenCalled();
-      expect(infectionServiceMock.getMicroResultByID).not.toHaveBeenCalled();
+      expect(microbiologyServiceMock.getMicroResultByID).not.toHaveBeenCalled();
       expect(component.isLoading).toBeFalse();
     });
   });
@@ -2121,7 +2119,7 @@ describe('InfectionResultEntryComponent', () => {
       component.saveAndClose();
 
       expect(processInvalidSaveSpy).toHaveBeenCalledOnceWith(MicrobiologyTabs);
-      expect(infectionServiceMock.setMicroResult).not.toHaveBeenCalled();
+      expect(microbiologyServiceMock.setMicroResult).not.toHaveBeenCalled();
       expect(cancelFormSpy).not.toHaveBeenCalled();
     });
 
@@ -2150,7 +2148,7 @@ describe('InfectionResultEntryComponent', () => {
 
       component.saveAndClose();
 
-      expect(infectionServiceMock.setMicroResult).toHaveBeenCalledTimes(1);
+      expect(microbiologyServiceMock.setMicroResult).toHaveBeenCalledTimes(1);
       expect(toastSpy).toHaveBeenCalledTimes(1);
       expect(component.isDirty).toBeFalse();
       expect(cancelFormSpy).toHaveBeenCalledTimes(1);
@@ -2172,7 +2170,7 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies a rejected save keeps the form open so the user can retry
     it('should keep the form open when the API reports failure', () => {
-      infectionServiceMock.setMicroResult.and.returnValue(of(false));
+      microbiologyServiceMock.setMicroResult.and.returnValue(of(false));
 
       component.saveAndClose();
 
@@ -2182,7 +2180,7 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies an API error keeps the form open and stops the spinner
     it('should keep the form open and stop loading on an API error', () => {
-      infectionServiceMock.setMicroResult.and.returnValue(throwError(() => new Error('500')));
+      microbiologyServiceMock.setMicroResult.and.returnValue(throwError(() => new Error('500')));
 
       component.saveAndClose();
 

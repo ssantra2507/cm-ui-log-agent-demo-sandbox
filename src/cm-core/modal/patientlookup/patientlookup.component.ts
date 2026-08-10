@@ -48,7 +48,7 @@ import {
 } from 'src/cm-services/public-api';
 import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { InfectionControlService } from 'src/cm-services/infection-control/infection-control.service';
+import { MicrobiologyService } from 'src/cm-services/microbiology/microbiology.service';
 import { DictionaryEnum } from '../../classes/dictionaries';
 import { fieldMarkupText, Utilities } from '../../classes/utilities';
 import { EpisodeselectComponent } from '../episodeselect/episodeselect.component';
@@ -290,7 +290,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     private dictService: DictionaryService,
     private hcmApiService: HCMService,
     protected toastService: ToastNotificationService,
-    private infectionControlService: InfectionControlService
+    private microbiologyService: MicrobiologyService,
   ) {
     super();
   }
@@ -2374,7 +2374,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
 
       // Infection Control (MICE/MICI) - fetch micro results and show episode selection before navigating
       if ([MidasFunctions.MICE, MidasFunctions.MICI].includes(this.cmFunction.FunctionCode as MidasFunctions)) {
-        this.subSink.sink = this.infectionControlService.getMicroResults(encounterOID).subscribe({
+        this.subSink.sink = this.microbiologyService.getMicroResults(encounterOID).subscribe({
           next: (response) => {
             const results = response?.Results || [];
             if (results.length > 0) {
@@ -2665,7 +2665,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
 
           // Microbiology: check lock before navigation (only for entry mode with a selected episode)
           if (functionCode === MidasFunctions.MICE && selectedEpisodeOID) {
-            this.subSink.sink = this.infectionControlService.getMicroResult(selectedEncounterOID, selectedEpisodeOID, false).subscribe({
+            this.subSink.sink = this.microbiologyService.getMicroResult(selectedEncounterOID, selectedEpisodeOID, false).subscribe({
               next: (response) => {
                 if (response?.Data?.LockID === 0 && response?.Data?.LockMessage) {
                   this.showMicroLockMessage(response.Data.LockMessage, selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName);

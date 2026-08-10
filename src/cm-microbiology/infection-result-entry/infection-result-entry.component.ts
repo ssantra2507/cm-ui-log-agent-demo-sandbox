@@ -49,8 +49,8 @@ import {
   OpenitemsService,
   PatientService,
 } from 'src/cm-services/public-api';
-import { InfectionControlService } from 'src/cm-services/infection-control/infection-control.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { MicrobiologyService } from 'src/cm-services/microbiology/microbiology.service';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { forkJoin } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
@@ -126,7 +126,7 @@ export class InfectionResultEntryComponent
     protected authenticationService: AuthenticationService,
     public patientService: PatientService,
     protected fb: UntypedFormBuilder,
-    private infectionControlService: InfectionControlService,
+    private microbiologyService: MicrobiologyService,
     protected router: Router,
     protected route: ActivatedRoute,
     protected toastr: ToastrService,
@@ -442,7 +442,7 @@ export class InfectionResultEntryComponent
       return;
     }
 
-    this.subSink.sink = this.infectionControlService.getMicroResults(encounterOID).subscribe({
+    this.subSink.sink = this.microbiologyService.getMicroResults(encounterOID).subscribe({
       next: (response) => {
         this.resultsList.set(response?.Results || []);
         if (this.resultsList().length > 0) {
@@ -545,8 +545,8 @@ export class InfectionResultEntryComponent
     const encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
 
     this.subSink.sink = forkJoin({
-      extScreen: this.infectionControlService.getMicroResult(encounterOID, oid, inquiryMode),
-      resultsList: this.infectionControlService.getMicroResults(encounterOID),
+      extScreen: this.microbiologyService.getMicroResult(encounterOID, oid, inquiryMode),
+      resultsList: this.microbiologyService.getMicroResults(encounterOID),
     }).subscribe({
       next: ({ extScreen, resultsList }) => {
         this.onResultLoaded(extScreen, resultsList, oid);
@@ -699,7 +699,7 @@ export class InfectionResultEntryComponent
   addNewResult(): void {
     this.isLoading = true;
     this.isFormLoaded.set(false); // Disable generate document button while loading
-    this.subSink.sink = this.infectionControlService.getNextMicroResultID().subscribe({
+    this.subSink.sink = this.microbiologyService.getNextMicroResultID().subscribe({
       next: (nextId) => {
         this.initNewResult(nextId || '');
       },
@@ -791,7 +791,7 @@ export class InfectionResultEntryComponent
     this.isLoading = true;
     const formData = this.buildSavePayload();
 
-    this.subSink.sink = this.infectionControlService.setMicroResult(formData).subscribe({
+    this.subSink.sink = this.microbiologyService.setMicroResult(formData).subscribe({
       next: (success) => {
         if (success) {
           this.isDirty = false;
@@ -856,7 +856,7 @@ export class InfectionResultEntryComponent
     }
 
     if (resultId) {
-      this.subSink.sink = this.infectionControlService.getMicroResultByID(resultId).subscribe({
+      this.subSink.sink = this.microbiologyService.getMicroResultByID(resultId).subscribe({
         next: (result) => {
           if (result?.OID) {
             this.fetchResultWithExtScreen(result.OID, this.isInquiryMode);
@@ -897,7 +897,7 @@ export class InfectionResultEntryComponent
     this.isLoading = true;
     const formData = this.buildSavePayload();
 
-    this.subSink.sink = this.infectionControlService.setMicroResult(formData).subscribe({
+    this.subSink.sink = this.microbiologyService.setMicroResult(formData).subscribe({
       next: (success) => {
         if (success) {
           this.isDirty = false;

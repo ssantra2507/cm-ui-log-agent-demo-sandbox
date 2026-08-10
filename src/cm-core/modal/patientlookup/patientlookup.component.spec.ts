@@ -8078,11 +8078,11 @@ describe('PatientlookupComponent', () => {
 
   describe('openEpisodeSelection - Microbiology lock check', () => {
     let modalService: BsModalService;
-    let infectionControlService: any;
+    let microbiologyService: any;
 
     beforeEach(() => {
       modalService = TestBed.inject(BsModalService);
-      infectionControlService = component['infectionControlService'];
+      microbiologyService = component['microbiologyService'];
       component.cmFunction = { FunctionCode: 'MICE', LookupOptions: {} } as any;
       component.hasEntryAccess = true;
       component.selectedEncounter = { OID: 1 } as any;
@@ -8102,14 +8102,14 @@ describe('PatientlookupComponent', () => {
         },
       };
       spyOn(modalService, 'show').and.returnValue(episodeModalRef as any);
-      spyOn(infectionControlService, 'getMicroResult').and.returnValue(of({ Data: { LockID: 1, LockMessage: '' } }));
+      spyOn(microbiologyService, 'getMicroResult').and.returnValue(of({ Data: { LockID: 1, LockMessage: '' } }));
       const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
 
       component.openEpisodeSelection({ Episodes: [{ OID: 1 }] } as any);
       episodeModalRef.content.formResult = { OID: 99 };
       modalService.onHidden.emit();
 
-      expect(infectionControlService.getMicroResult).toHaveBeenCalledWith(5, 99, true);
+      expect(microbiologyService.getMicroResult).toHaveBeenCalledWith(5, 99, true);
       expect(openModuleSpy).toHaveBeenCalledWith(5, 6, 99, '0', 'MICE');
     });
 
@@ -8122,7 +8122,7 @@ describe('PatientlookupComponent', () => {
         },
       };
       spyOn(modalService, 'show').and.returnValue(episodeModalRef as any);
-      spyOn(infectionControlService, 'getMicroResult').and.returnValue(
+      spyOn(microbiologyService, 'getMicroResult').and.returnValue(
         of({ Data: { LockID: 0, LockMessage: 'Record currently being processed by John Smith.' } })
       );
       const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
@@ -8131,7 +8131,7 @@ describe('PatientlookupComponent', () => {
       episodeModalRef.content.formResult = { OID: 99 };
       modalService.onHidden.emit();
 
-      expect(infectionControlService.getMicroResult).toHaveBeenCalledWith(5, 99, true);
+      expect(microbiologyService.getMicroResult).toHaveBeenCalledWith(5, 99, true);
       expect(openModuleSpy).not.toHaveBeenCalled();
       // The lock message modal should have been shown (second show call)
       expect(modalService.show).toHaveBeenCalledTimes(2);
@@ -8154,7 +8154,7 @@ describe('PatientlookupComponent', () => {
         if (showCallCount === 1) return episodeModalRef as any;
         return lockMsgRef as any;
       });
-      spyOn(infectionControlService, 'getMicroResult').and.returnValue(
+      spyOn(microbiologyService, 'getMicroResult').and.returnValue(
         of({ Data: { LockID: 0, LockMessage: 'Record currently being processed by John Smith.' } })
       );
       const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
@@ -8186,7 +8186,7 @@ describe('PatientlookupComponent', () => {
         if (showCallCount === 1) return episodeModalRef as any;
         return lockMsgRef as any;
       });
-      spyOn(infectionControlService, 'getMicroResult').and.returnValue(
+      spyOn(microbiologyService, 'getMicroResult').and.returnValue(
         of({ Data: { LockID: 0, LockMessage: 'Record currently being processed by John Smith.' } })
       );
       const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
@@ -8210,7 +8210,7 @@ describe('PatientlookupComponent', () => {
         },
       };
       spyOn(modalService, 'show').and.returnValue(episodeModalRef as any);
-      spyOn(infectionControlService, 'getMicroResult').and.returnValue(
+      spyOn(microbiologyService, 'getMicroResult').and.returnValue(
         throwError(() => new Error('Service unavailable'))
       );
       const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
@@ -8231,14 +8231,14 @@ describe('PatientlookupComponent', () => {
         },
       };
       spyOn(modalService, 'show').and.returnValue(episodeModalRef as any);
-      spyOn(infectionControlService, 'getMicroResult');
+      spyOn(microbiologyService, 'getMicroResult');
       const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
 
       component.openEpisodeSelection({ Episodes: [{ OID: 1 }] } as any);
       episodeModalRef.content.formResult = 'NEW';
       modalService.onHidden.emit();
 
-      expect(infectionControlService.getMicroResult).not.toHaveBeenCalled();
+      expect(microbiologyService.getMicroResult).not.toHaveBeenCalled();
     });
 
     it('should skip lock check for inquiry mode (MICI)', () => {
@@ -8251,14 +8251,14 @@ describe('PatientlookupComponent', () => {
         },
       };
       spyOn(modalService, 'show').and.returnValue(episodeModalRef as any);
-      spyOn(infectionControlService, 'getMicroResult');
+      spyOn(microbiologyService, 'getMicroResult');
       const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
 
       component.openEpisodeSelection({ Episodes: [{ OID: 1 }] } as any);
       episodeModalRef.content.formResult = { OID: 99 };
       modalService.onHidden.emit();
 
-      expect(infectionControlService.getMicroResult).not.toHaveBeenCalled();
+      expect(microbiologyService.getMicroResult).not.toHaveBeenCalled();
       expect(openModuleSpy).toHaveBeenCalledWith(5, 6, 99, '0', 'MICI' as any);
     });
   });
