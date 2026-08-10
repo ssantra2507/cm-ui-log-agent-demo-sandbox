@@ -1005,7 +1005,7 @@ export class InfectionResultEntryComponent
 
   selectedTabWithInfo(event: { detail?: { name: string } }): void {
     this.activeTabName = event?.detail?.name;
-    if (this.activeTabName === 'Organisms / antibiotics') {
+    if (this.activeTabName === 'Organisms / Antibiotics') {
       this.hasSelectedOrganismsTab.set(true);
     }
     if (this.activeTabName === 'User Fields' && !this.loadedUserFields() && this.extScreenDataSig()) {
