@@ -1,21 +1,138 @@
-import { InfectionControl, MicrobiologyResults, UserFormForm } from 'projects/cm-midas-api';
+import {
+  InfectionControl,
+  InfectionControlSiteParameter,
+  MicrobiologyResults,
+  MidasFunctions,
+  UserFormForm,
+} from 'projects/cm-midas-api';
 import { PillEntity } from './core';
 import { Patient } from './patient';
 
+/**
+ * Session/pill storage entity for the Infection Control (IE/II) form.
+ * Everything the parent component needs to restore a pill without re-fetching.
+ */
 export interface InfectionControlStorageEntity extends PillEntity {
   theData: InfectionControl;
   extScreenData: UserFormForm;
   patient: Patient;
+  functionCode?: MidasFunctions;
+  isInquiryMode?: boolean;
+  encounterOID?: number;
+  patientOID?: number;
+  episodeOID?: number;
+  /** Site parameter driving the two-tier entry model (see engg-task §3h) */
+  siteParameter?: InfectionControlSiteParameter;
+  /** Linked surgery record OID (0 when no surgery is linked) */
+  surgeryOID?: number;
+  /** Lock held on the linked surgery record (must be released on every exit path) */
+  surgeryLockID?: number;
+  patientStatusOID?: number;
+  documentSidebarState?: boolean;
+  documentLength?: number;
+  secureComments?: boolean;
+  secureOverride?: boolean;
+  /** User Fields tab has been visited (extended-screen pattern) */
+  userfieldsClicked?: boolean;
+  hasMandatoryField?: boolean;
+  isInvalidUf?: boolean;
+  hasMandatoryUserFieldsRules?: boolean;
+  isDeletePermission?: boolean;
+  isInvalidDocSidebar?: boolean;
+  handleInlineOnSave?: boolean;
 }
 
+/** Tab indices used for validation checking and navigation */
 export enum InfectionControlTabs {
   General,
   Physician,
   Organisms,
-  priorConditions,
-  Comments,
+  PriorConditions,
   Microbiology,
   UserFields,
+}
+
+/** String enum for the tab-headings used to find tab indices */
+export enum InfectionControlTabHeaders {
+  General = 'General',
+  Physician = 'Physician/Surgery',
+  Organisms = 'Organisms',
+  PriorConditions = 'Prior Conditions',
+  Microbiology = 'Microbiology Results',
+  UserFields = 'User Fields',
+}
+
+/** String enum for user permission values to tab settings */
+export enum InfectionAuthFunctionsObjKey {
+  Entry = 'IE',
+  Inquiry = 'II',
+  EditSecureComment = 'ESCM',
+}
+
+/**
+ * GetInfectionControlTabReference returns the JSON object containing the
+ * field -> tab mapping used by `processInvalidSave` to route the user to the
+ * first tab holding an invalid control.
+ */
+// eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+export function GetInfectionControlTabReference() {
+  return {
+    ByField: {
+      // Header band
+      DateOfOnset: InfectionControlTabs.General,
+      Infection: InfectionControlTabs.General,
+      // General tab
+      InfectionType: InfectionControlTabs.General,
+      CultSource: InfectionControlTabs.General,
+      CultureSite: InfectionControlTabs.General,
+      Location: InfectionControlTabs.General,
+      Room: InfectionControlTabs.General,
+      Agency: InfectionControlTabs.General,
+      PredispTreatment: InfectionControlTabs.General,
+      Reportable: InfectionControlTabs.General,
+      // Physician / Surgery tab
+      Physician: InfectionControlTabs.Physician,
+      ORRoom: InfectionControlTabs.Physician,
+      AnesType: InfectionControlTabs.Physician,
+      AnesRisk: InfectionControlTabs.Physician,
+      Procedures: InfectionControlTabs.Physician,
+      EncounterProcedures: InfectionControlTabs.Physician,
+      SurgStartTime: InfectionControlTabs.Physician,
+      SurgClass: InfectionControlTabs.Physician,
+      SurgEndTime: InfectionControlTabs.Physician,
+      DateOfSurgery: InfectionControlTabs.Physician,
+      SurgTime: InfectionControlTabs.Physician,
+      // Organisms tab
+      Organisms: InfectionControlTabs.Organisms,
+      Antimicrobials: InfectionControlTabs.Organisms,
+      Isolations: InfectionControlTabs.Organisms,
+      Isolation: InfectionControlTabs.Organisms,
+      // Prior Conditions tab
+      Readmit: InfectionControlTabs.PriorConditions,
+      RiskFactors: InfectionControlTabs.PriorConditions,
+      Diagnostics: InfectionControlTabs.PriorConditions,
+      Implants: InfectionControlTabs.PriorConditions,
+      PreopAntimicrobials: InfectionControlTabs.PriorConditions,
+      InfoSource: InfectionControlTabs.PriorConditions,
+      Tracer: InfectionControlTabs.PriorConditions,
+    },
+    ByTab: {
+      General: [
+        'DateOfOnset',
+        'Infection',
+        'InfectionType',
+        'CultSource',
+        'CultureSite',
+        'Location',
+        'Room',
+        'Agency',
+        'PredispTreatment',
+      ],
+      Physician: ['Procedures', 'EncounterProcedures'],
+      Organisms: ['Organisms', 'Antimicrobials', 'Isolations'],
+      PriorConditions: ['PreopAntimicrobials'],
+    },
+  };
 }
 
 export interface MicrobiologyStorageEntity extends PillEntity {

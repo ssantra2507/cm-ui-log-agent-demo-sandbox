@@ -1,0 +1,175 @@
+import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { CMValidators } from 'src/cm-core/classes/validators';
+
+/**
+ * Row builders for every grid / collection form array on the Infection Control form.
+ *
+ * One builder per grid, mirroring `src/cm-case-management/avoidable-denied/avoidable-denied.component.ts`.
+ * Every row group carries the two controls `cm-app-grid` requires:
+ *   - `FieldID` — the grid `dataKey` (`value.FieldID`)
+ *   - `isNew`   — row lifecycle flag driving the add/delete button state
+ *
+ * Date pair ordering is enforced with the control-level `notBeforeOtherDateValidator`, which re-validates
+ * off the live sibling control value at check time — no group-level date-range validator exists in
+ * `CMValidators` today, and none of the other pairs on this form need one.
+ */
+export const EMPTY_DICT_ENTRY = { OID: 0, Code: '', Name: '' };
+
+export class InfectionCtrlRowBuilders {
+  constructor(
+    private fb: UntypedFormBuilder,
+    private cv: CMValidators
+  ) {}
+
+  /** Tab 1 — Reported To Agency grid */
+  public Agency(data?, index?: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: [index ?? ''],
+      isNew: [data?.isNew ?? ''],
+      ReportedAgency: [data?.ReportedAgency || EMPTY_DICT_ENTRY, [this.cv?.dictionaryRequiredValidator()]],
+      ReportedDate: [data?.ReportedDate || '', [this.cv?.dateSyntaxValidator('Reported Date')]],
+    });
+  }
+
+  /** Tab 1 — Predisposing Treatment grid */
+  public PredispTreatment(data?, index?: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: [index ?? ''],
+      isNew: [data?.isNew ?? ''],
+      Treatment: [data?.Treatment || EMPTY_DICT_ENTRY, [this.cv?.dictionaryRequiredValidator()]],
+      DateTreatmentStarts: [data?.DateTreatmentStarts || '', [this.cv?.dateSyntaxValidator('Start Date')]],
+      DateTreatmentStops: [
+        data?.DateTreatmentStops || '',
+        [this.cv?.dateSyntaxValidator('Stop Date'), this.cv?.notBeforeOtherDateValidator('DateTreatmentStarts', 'Start Date', 'Stop Date')],
+      ],
+      TreatmentTotalDays: [data?.TreatmentTotalDays ?? ''],
+    });
+  }
+
+  /** Tab 2 — Surgery Procedure grid (no add button; rows arrive from the linked surgery) */
+  public Procedures(data?, index?: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: [index ?? ''],
+      isNew: [data?.isNew ?? ''],
+      Procedure: [data?.Procedure || EMPTY_DICT_ENTRY, [this.cv?.dictionaryRequiredValidator()]],
+      NnisRiskFactor: [data?.NnisRiskFactor ?? ''],
+      InfectionAttribution: [data?.InfectionAttribution ?? ''],
+    });
+  }
+
+  /** Tab 2 — Encounter Procedure grid (no add button) */
+  public EncounterProcedures(data?, index?: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: [index ?? ''],
+      isNew: [data?.isNew ?? ''],
+      Procedure: [data?.Procedure || EMPTY_DICT_ENTRY, [this.cv?.dictionaryRequiredValidator()]],
+      NhsnScore: [data?.NhsnScore ?? ''],
+      ProcedureAttribution: [data?.ProcedureAttribution ?? ''],
+    });
+  }
+
+  /** Tab 3 — Organism master grid */
+  public Organisms(data?, index?: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: [index ?? ''],
+      isNew: [data?.isNew ?? ''],
+      Organism: [data?.Organism || EMPTY_DICT_ENTRY],
+      // `Results` is a hidden dictionary link (DictTerm), not free text — it carries the OID of the
+      // microbiology result row this organism was imported from. Never validate it as a string.
+      Results: [data?.Results || EMPTY_DICT_ENTRY],
+      Sensitivities: this.fb.array([]),
+    });
+  }
+
+  /** Tab 3 — Lab Antimicrobial / Sensitivity detail rows of the selected organism */
+  public Sensitivities(data?, index?: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: [index ?? ''],
+      isNew: [data?.isNew ?? ''],
+      LabAntimicrobial: [data?.LabAntimicrobial || EMPTY_DICT_ENTRY, [this.cv?.dictionaryRequiredValidator()]],
+      Sensitivity: [data?.Sensitivity || EMPTY_DICT_ENTRY],
+    });
+  }
+
+  /** Tab 3 — Antimicrobial grid */
+  public Antimicrobials(data?, index?: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: [index ?? ''],
+      isNew: [data?.isNew ?? ''],
+      Antimicrobial: [data?.Antimicrobial || EMPTY_DICT_ENTRY, [this.cv?.dictionaryRequiredValidator()]],
+      DateAntimicrobialStarts: [data?.DateAntimicrobialStarts || '', [this.cv?.dateSyntaxValidator('Start Date')]],
+      DateAntimicrobialStops: [
+        data?.DateAntimicrobialStops || '',
+        [
+          this.cv?.dateSyntaxValidator('Stop Date'),
+          this.cv?.notBeforeOtherDateValidator('DateAntimicrobialStarts', 'Start Date', 'Stop Date'),
+        ],
+      ],
+      AntimicrobialDose: [data?.AntimicrobialDose || '', [this.cv?.noInvalidCacheCharacters(), Validators.maxLength(80)]],
+      AntimicrobialRoute: [data?.AntimicrobialRoute || EMPTY_DICT_ENTRY],
+    });
+  }
+
+  /** Tab 3 — Isolation Type grid */
+  public Isolations(data?, index?: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: [index ?? ''],
+      isNew: [data?.isNew ?? ''],
+      IsolationType: [data?.IsolationType || EMPTY_DICT_ENTRY, [this.cv?.dictionaryRequiredValidator()]],
+      DateIsolationStarts: [data?.DateIsolationStarts || '', [this.cv?.dateSyntaxValidator('Start Date')]],
+      DateIsolationStops: [
+        data?.DateIsolationStops || '',
+        [
+          this.cv?.dateSyntaxValidator('Stop Date'),
+          this.cv?.notBeforeOtherDateValidator('DateIsolationStarts', 'Start Date', 'Stop Date'),
+        ],
+      ],
+    });
+  }
+
+  /** Tab 4 — Preoperative Antimicrobial grid */
+  public PreopAntimicrobials(data?, index?: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: [index ?? ''],
+      isNew: [data?.isNew ?? ''],
+      PreopAntimicrobial: [data?.PreopAntimicrobial || EMPTY_DICT_ENTRY, [this.cv?.dictionaryRequiredValidator()]],
+      PreopAntimicrobialDateGiven: [
+        data?.PreopAntimicrobialDateGiven || '',
+        [this.cv?.dateSyntaxValidator('Date Given')],
+      ],
+      PreopAntimicrobialTimeGiven: [data?.PreopAntimicrobialTimeGiven || ''],
+      PreopAntimicrobialDose: [
+        data?.PreopAntimicrobialDose || '',
+        [this.cv?.noInvalidCacheCharacters(), Validators.maxLength(80)],
+      ],
+      PreopAntimicrobialRoute: [data?.PreopAntimicrobialRoute || EMPTY_DICT_ENTRY],
+    });
+  }
+
+  /** Tab 4 — Risk Factor collection (single dictionary column) */
+  public RiskFactors(data?, index?: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: [index ?? ''],
+      isNew: [data?.isNew ?? ''],
+      Factor: [data?.Factor || EMPTY_DICT_ENTRY],
+    });
+  }
+
+  /** Tab 4 — Diagnostic collection (single dictionary column) */
+  public Diagnostics(data?, index?: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: [index ?? ''],
+      isNew: [data?.isNew ?? ''],
+      Diagnostic: [data?.Diagnostic || EMPTY_DICT_ENTRY],
+    });
+  }
+
+  /** Tab 4 — Implant collection (single dictionary column) */
+  public Implants(data?, index?: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: [index ?? ''],
+      isNew: [data?.isNew ?? ''],
+      Implant: [data?.Implant || EMPTY_DICT_ENTRY],
+    });
+  }
+}

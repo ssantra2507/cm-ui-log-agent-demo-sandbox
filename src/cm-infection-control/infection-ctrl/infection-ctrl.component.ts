@@ -1,0 +1,1279 @@
+import { AfterViewInit, ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import { ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import _cloneDeep from 'lodash/cloneDeep';
+import { CommonModule } from '@angular/common';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
+import { ToastrService } from 'ngx-toastr';
+import { TabsModule } from 'ngx-bootstrap/tabs';
+import { TypeaheadModule } from 'ngx-bootstrap/typeahead';
+import { BsDatepickerModule } from 'ngx-bootstrap/datepicker';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import {
+  AccessLogAction,
+  EpisodeLUResults,
+  FileDictTerm,
+  InfectionControl,
+  InfectionControlSiteParameter,
+  MidasFunctions,
+  Surgery,
+} from 'projects/cm-midas-api';
+import { filter, map } from 'rxjs';
+import { CommentsObj } from 'src/cm-model/sidebarComments';
+import { Filefunctions } from 'src/cm-core/classes/filefunctions';
+import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { Utilities, updateFormValidity } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
+import { MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
+import {
+  GetInfectionControlTabReference,
+  InfectionControlStorageEntity,
+  InfectionControlTabHeaders,
+  InfectionControlTabs,
+} from 'src/cm-model/infection-control';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { CoreService } from 'src/cm-services/core/core.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import {
+  AccessLogService,
+  AuthenticationService,
+  closePillEventData,
+  InfectionControlService,
+  LockingService,
+  OpenitemsService,
+  PatientService,
+} from 'src/cm-services/public-api';
+import { InfectionCommentsModalComponent } from './infection-comments-modal/infection-comments-modal.component';
+import { EMPTY_DICT_ENTRY, InfectionCtrlRowBuilders } from './infection-ctrl-row-builders';
+import { InfectionGeneralComponent } from './general/general.component';
+import { InfectionPhysicianComponent } from './physician/physician.component';
+import { InfectionOrganismsComponent } from './organisms/organisms.component';
+import { InfectionPriorConditionsComponent } from './prior-conditions/prior-conditions.component';
+
+/** Infection Control (IE / II) parent form component. */
+@Component({
+  standalone: true,
+  selector: 'cm-infection-ctrl',
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    CmCoreModule,
+    NgxSpinnerModule,
+    TabsModule,
+    TypeaheadModule,
+    BsDatepickerModule,
+    TooltipModule,
+    InfectionGeneralComponent,
+    InfectionPhysicianComponent,
+    InfectionOrganismsComponent,
+    InfectionPriorConditionsComponent,
+  ],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './infection-ctrl.component.html',
+  styleUrls: ['./infection-ctrl.component.scss'],
+})
+export class InfectionCtrlComponent
+  extends ModuleComponent<InfectionControl, InfectionControlStorageEntity>
+  implements OnInit, OnDestroy, AfterViewInit
+{
+  /** row builders shared with the tab children */
+  public rowBuilders: InfectionCtrlRowBuilders;
+  /** site parameter driving the two-tier entry model */
+  public siteParameter: InfectionControlSiteParameter = { IsEntryAllowedByInfection: true, SurgeryDaysBack: 0 };
+  /** linked surgery OID (0 = no surgery linked) */
+  public surgeryOID: number = 0;
+  /** hasProcs mirrors legacy `bHasProcs` — the encounter-procedure lookup returned at least one row.
+   *  A false value makes the encounter-procedure grid read-only even in Entry mode (InfectionCtrl.vb:3193). */
+  public hasProcs: boolean = false;
+  /** lock held on the linked surgery record — released on EVERY exit path */
+  public surgeryLockID: number = 0;
+  /** patient status OID copied from the linked surgery — an NNIS input */
+  public patientStatusOID: number = 0;
+  /** comments side panel */
+  public sidebarEnabled: boolean = false;
+  public hasOldComments: boolean = false;
+  public lastCommentStatus: boolean = false;
+  public activeTabHeadingLocal: string;
+  /** form-array reset guard */
+  public resettingForm = false;
+  /** utils — date/time helpers (ModuleComponent exposes Utilities statically only, so hold an instance). */
+  public utils: Utilities = new Utilities();
+  public saveAndClose: boolean;
+  public saveOnly: number;
+  /** attachments modal reference */
+  public attachModalRef;
+  /** modal reference for the Infection Comments read-only popup */
+  public infectionCommentsRef;
+  /** value cached when the Onset Date field takes focus — a failed cross-date check REVERTS to it */
+  private cachedOnsetDate: string = '';
+  /** value cached when the Surgery Date field takes focus */
+  private cachedSurgeryDate: string = '';
+  /** seed rows for the `cm-dictionarymultr` multi-selects — the control owns its own form array and
+   *  rebuilds it whenever `parentArray` changes (Q1 documented default). */
+  public multiSelectData: { RiskFactors; Diagnostics; Implants } = {
+    RiskFactors: [],
+    Diagnostics: [],
+    Implants: [],
+  };
+  /** dependent-grid registration used by setInquiryMode/enableDependantGrids */
+  public gridData = [
+    { tab: 'Organisms', grid: 'Organisms' },
+    { tab: 'Physician', grid: 'Procedures' },
+    { tab: 'Physician', grid: 'EncounterProcedures' },
+  ];
+  /** User Fields tab state (extended-screen pattern — mirrors risk-event.component.ts) */
+  public loadedUserFields: boolean = false;
+  public renderedUF: boolean = false;
+  public storedRenderedUf: boolean;
+  public hasMandatory: boolean;
+  public isInvalidUF: boolean = false;
+  public hasMandatoryUserFields: boolean;
+
+  /** Construct current instance. */
+  constructor(
+    protected authenticationService: AuthenticationService,
+    public patientService: PatientService,
+    protected fb: UntypedFormBuilder,
+    protected router: Router,
+    protected route: ActivatedRoute,
+    protected toastr: ToastrService,
+    protected modalService: BsModalService,
+    protected openItemsService: OpenitemsService,
+    protected customValidators: CMValidators,
+    protected lockingService: LockingService,
+    protected cd: ChangeDetectorRef,
+    protected coreService: CoreService,
+    protected accesslogService: AccessLogService,
+    protected loaderService: LoaderService,
+    protected rulesService: RulesService,
+    protected spinner: NgxSpinnerService,
+    protected helpService: HelpService,
+    protected toastService: ToastNotificationService,
+    public commonPropertiesService: CommonPropertiesService,
+    protected uiControlComponentService: UIControlComponentService,
+    private infectionService: InfectionControlService,
+    private cmCaseManagementService: CmCaseManagementService
+  ) {
+    super(
+      authenticationService,
+      patientService,
+      fb,
+      router,
+      route,
+      toastr,
+      modalService,
+      openItemsService,
+      customValidators,
+      lockingService,
+      cd,
+      coreService,
+      accesslogService,
+      null,
+      loaderService,
+      rulesService,
+      spinner,
+      null,
+      helpService,
+      toastService,
+      commonPropertiesService,
+      uiControlComponentService
+    );
+    this.rowBuilders = new InfectionCtrlRowBuilders(this.fb, this.customValidators);
+    this.navStartEventSubscribe();
+  }
+
+  /** ngOnInit — route params, form construction, pill tracking, data load. */
+  ngOnInit(): void {
+    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+    this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
+    this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
+    this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
+    this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
+    this.uiControlComponentService.GenericUF.next(true);
+    this.router.routeReuseStrategy.shouldReuseRoute = () => false;
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+
+    this.theForm = this.getDefaultForm();
+    this.addNewEntry();
+    this.addDeletedEntry();
+    this.initializePageTracking({
+      FunctionCode: this.route.snapshot.paramMap.get('FunctionCode'),
+      PatientOID: this.route.snapshot.paramMap.get('PatientOID'),
+      EncounterOID: this.route.snapshot.paramMap.get('EncounterOID'),
+      EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
+    });
+
+    if (!this.theData) {
+      this.getInfectionFromDB();
+    }
+  }
+
+  /** ngAfterViewInit — register the comments side panel. */
+  ngAfterViewInit(): void {
+    setTimeout(() => {
+      this.registerForSidebarComments();
+    }, 100);
+  }
+
+  /** ngOnDestroy — remember the panel state and release both locks. */
+  ngOnDestroy(): void {
+    this.lastCommentStatus = this.sidebarEnabled;
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    super.ngOnDestroy();
+  }
+
+  /** getTabReferences supplies the field->tab map used by processInvalidSave. */
+  protected getTabReferences(): { ByField; ByTab? } {
+    return GetInfectionControlTabReference();
+  }
+
+  /** getDefaultForm builds the whole reactive form: one group per tab plus form-level members. */
+  public getDefaultForm(): UntypedFormGroup {
+    return this.fb.group({
+      OID: [0],
+      LockID: [0],
+      ExtScreenID: [''],
+      PatientOID: [0],
+      EncounterOID: [0],
+      SurgeryOID: [0],
+      SurgeryLockID: [0],
+      // header band + comments (comments live in the side panel, not a tab)
+      DateOfOnset: [
+        '',
+        [Validators.required, this.customValidators.dateSyntaxValidator('Onset Date')],
+      ],
+      Infection: [EMPTY_DICT_ENTRY],
+      Comments: ['', [Validators.maxLength(32500)]],
+      Files: this.fb.array([]),
+      General: this.fb.group({
+        InfectionType: [EMPTY_DICT_ENTRY, [this.customValidators.dictionaryRequiredValidator()]],
+        CultSource: [EMPTY_DICT_ENTRY],
+        CultureSite: ['', [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(80)]],
+        Location: [EMPTY_DICT_ENTRY, [this.customValidators.dictionaryRequiredValidator()]],
+        Room: ['', [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(10)]],
+        Reportable: [false],
+        Agency: this.fb.array([]),
+        PredispTreatment: this.fb.array([]),
+      }),
+      Physician: this.fb.group({
+        Physician: [EMPTY_DICT_ENTRY],
+        ORRoom: [EMPTY_DICT_ENTRY],
+        AnesType: [EMPTY_DICT_ENTRY],
+        AnesRisk: [EMPTY_DICT_ENTRY],
+        SurgStartTime: [''],
+        SurgClass: [EMPTY_DICT_ENTRY],
+        SurgEndTime: [''],
+        DateOfSurgery: ['', [this.customValidators.dateSyntaxValidator('Surgery Date')]],
+        SurgTime: [''],
+        Procedures: this.fb.array([]),
+        EncounterProcedures: this.fb.array([]),
+      }),
+      Organisms: this.fb.group({
+        Isolation: [false],
+        Organisms: this.fb.array([]),
+        Antimicrobials: this.fb.array([]),
+        Isolations: this.fb.array([]),
+      }),
+      PriorConditions: this.fb.group({
+        Readmit: [false],
+        InfoSource: [EMPTY_DICT_ENTRY],
+        Tracer: ['', [this.customValidators.noInvalidCacheCharacters(), Validators.maxLength(100)]],
+        PreopAntimicrobials: this.fb.array([]),
+        // Risk Factor / Diagnostic / Implant are `cm-dictionarymultr` multi-selects (open question Q1
+        // documented default). The control REPLACES these arrays in the group on `parentArray` change,
+        // carrying over whatever validator is attached here — so the duplicate guard belongs here.
+        RiskFactors: this.fb.array([], [this.customValidators?.noDuplicateValidator('Factor')]),
+        Diagnostics: this.fb.array([], [this.customValidators?.noDuplicateValidator('Diagnostic')]),
+        Implants: this.fb.array([], [this.customValidators?.noDuplicateValidator('Implant')]),
+      }),
+    });
+  }
+
+  /** getReactiveForm is called by the base constructor before ngOnInit; the real form is built in ngOnInit. */
+  protected getReactiveForm(): UntypedFormGroup {
+    return this.fb.group({});
+  }
+
+  /** initializePageTracking wires the pill (restore path included). */
+  public initializePageTracking(parameters): void {
+    const componentKey =
+      parameters.FunctionCode +
+      '|' +
+      parameters.PatientOID +
+      '|' +
+      parameters.EncounterOID +
+      '|' +
+      parameters.EpisodeOID;
+    const route = '/infection-control/infection/' + componentKey.split('|').join('/');
+    const pillParams = { Name: 'Infection Control - Entry', Description: '', Route: route, componentKey };
+    const fromStorage = this.getOrInitializePill(pillParams);
+
+    if (fromStorage) {
+      const storedData = this.getStoredData();
+      if (storedData) {
+        this.functionCode = storedData.functionCode;
+        this.patientOID = storedData.patientOID;
+        this.encounterOID = storedData.encounterOID;
+        this.episodeOID = storedData.episodeOID;
+        this.patient = storedData.patient;
+        this.theData = storedData.theData;
+        this.extScreenData = storedData.extScreenData;
+        this.patientService.setPatient(this.patient);
+        this.siteParameter = storedData.siteParameter ?? this.siteParameter;
+        this.surgeryOID = storedData.surgeryOID ?? 0;
+        this.surgeryLockID = storedData.surgeryLockID ?? 0;
+        this.patientStatusOID = storedData.patientStatusOID ?? 0;
+        this.secureComments = storedData.secureComments;
+        this.secureOverride = storedData.secureOverride;
+        this.AccessLogID = storedData.accessLogID as number;
+        this.submittedInvalid = storedData.submittedInvalid;
+        this.invalidTabAndFields = storedData.invalidTabAndFields ?? this.invalidTabAndFields;
+        this.isDirty = storedData.isDirty;
+        this.storedRenderedUf = storedData.userfieldsClicked;
+        this.loadedUserFields = true;
+        this.hasMandatory = storedData.hasMandatoryField;
+        this.isInvalidUF = storedData.isInvalidUf;
+        this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
+        if (this.hasMandatoryUserFields) {
+          this.isInvalidUF = true;
+        }
+        let desc = '';
+        if (this.patient?.Info?.Name) {
+          desc += this.patient.Info.Name.replace(',', ', ');
+        }
+        if (this.patient?.Info?.SSN) {
+          desc += ' ' + this.patient.Info.SSN;
+        }
+        this.updateMyFooter({ description: desc });
+        setTimeout(() => {
+          if (this.theData) {
+            this.assignFields(fromStorage);
+          }
+        }, 10);
+      }
+    } else {
+      this.functionCode = parameters.FunctionCode;
+      this.patientOID = Number(parameters.PatientOID);
+      this.encounterOID = Number(parameters.EncounterOID);
+      this.episodeOID = Number(parameters.EpisodeOID);
+      // Fresh navigation (no pill in storage) — the patient banner (app-patheader) only renders
+      // once patientService.setPatient() has been called, so fetch demographics here (mirrors
+      // Encounter/Risk Event/Quality Management's getPatientFromDB pattern).
+      if (this.patientOID) {
+        this.patientService.clearPatient();
+        this.subSink.sink = this.patientService.getPatDemo(this.patientOID, this.encounterOID).subscribe((patient) => {
+          this.patient = patient;
+          this.patientService.setPatient(this.patient);
+          let desc = '';
+          if (this.patient?.Info?.Name) {
+            desc += this.patient.Info.Name.replace(',', ', ');
+          }
+          this.updateMyFooter({ description: desc });
+        });
+      }
+    }
+    this.updateMyFooter({
+      componentKey:
+        this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.episodeOID,
+    });
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
+      if (event?.id === this.footerItemIndex) {
+        this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
+      }
+    });
+  }
+
+  /** getInfectionFromDB loads the episode, extended screen data, site parameter and secure-comment flags. */
+  private getInfectionFromDB(): void {
+    this.subSink.sink = this.infectionService.getSiteParameter().subscribe((param) => {
+      if (param) {
+        this.siteParameter = param;
+      }
+    });
+    this.subSink.sink = this.coreService.getSecureComment('INFECTIONCONTROL.COMMENTS').subscribe((response) => {
+      this.secureComments = response?.Secured;
+    });
+    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
+    this.subSink.sink = this.infectionService
+      .getInfectionControl(this.encounterOID, this.episodeOID, this.functionCode)
+      .subscribe(
+        (response) => {
+          if (!response) {
+            this.spinner.hide();
+            return;
+          }
+          this.theData = response.Data ?? {};
+          this.surgeryOID = this.theData.SurgeryOID ?? 0;
+          this.surgeryLockID = this.theData.SurgeryLockID ?? 0;
+          if (response.ExtScreenData?.RootField) {
+            this.extScreenData = { ...response.ExtScreenData };
+            this.loadedUserFields = true;
+          }
+          this.cd.detectChanges();
+          // Legacy loads the procedure lookup BEFORE the procedure grids bind (FormDataLoad step 4).
+          if (this.surgeryOID) {
+            this.subSink.sink = this.infectionService
+              .buildProcedureLookup(this.encounterOID, this.surgeryOID)
+              .subscribe((found: boolean) => {
+                this.hasProcs = !!found;
+                this.assignFields(false);
+              });
+          } else {
+            this.assignFields(false);
+          }
+        },
+        () => {
+          this.spinner.hide();
+          this.toastService.ErrorToast('Unable to load the form');
+        }
+      );
+  }
+
+  /** onAssignedField patches the loaded data onto the form, sizing every form array first. */
+  protected onAssignedField(fromStorage?: boolean): void {
+    const forcedReadOnly = this.functionCode !== 'II' && this.theData?.LockID === 0;
+    this.setInquiryMode(this.theData, 'II', 'IE', this.theForm, 'Infection Control - Read-Only', this.gridData);
+    // setInquiryMode degrades to read-only silently when the episode is locked by another session (or by
+    // the legacy WinForms client over the same globref). Announce the contention rather than letting the
+    // user discover it by finding every field disabled.
+    if (forcedReadOnly && !fromStorage) {
+      this.openMessage(
+        'Midas',
+        (this.theData?.LockMessage || 'This infection record is in use by another user.') +
+          '\nThe record has been opened as read-only.',
+        MessageIcon.info
+      );
+    }
+
+    this.buildFilesArray(this.theData?.Files);
+    this.buildArray('General', 'Agency', this.theData?.Agency);
+    this.buildArray('General', 'PredispTreatment', this.theData?.PredispTreatment);
+    this.buildArray('Physician', 'Procedures', this.theData?.Procedures);
+    this.buildArray('Physician', 'EncounterProcedures', this.theData?.EncounterProcedures);
+    this.buildArray('Organisms', 'Antimicrobials', this.theData?.Antimicrobials);
+    this.buildArray('Organisms', 'Isolations', this.theData?.Isolations);
+    this.buildArray('PriorConditions', 'PreopAntimicrobials', this.theData?.PreopAntimicrobials);
+    // Risk Factor / Diagnostic / Implant are `cm-dictionarymultr`: the control OWNS its form array and
+    // replaces the placeholder in the group on every `parentArray` change, so seed it with the loaded
+    // rows rather than pushing row groups here.
+    this.multiSelectData.RiskFactors = this.theData?.RiskFactors ?? [];
+    this.multiSelectData.Diagnostics = this.theData?.Diagnostics ?? [];
+    this.multiSelectData.Implants = this.theData?.Implants ?? [];
+
+    // Organisms carry their own sensitivity detail rows (master-detail).
+    const organisms = this.theForm.get('Organisms').get('Organisms') as UntypedFormArray;
+    for (let i = 0; i < (this.theData?.Organisms?.length ?? 0); i++) {
+      const row = this.rowBuilders.Organisms(this.theData.Organisms[i], i);
+      const sens = row.get('Sensitivities') as UntypedFormArray;
+      for (let j = 0; j < (this.theData.Organisms[i]?.Sensitivities?.length ?? 0); j++) {
+        sens.push(this.rowBuilders.Sensitivities(this.theData.Organisms[i].Sensitivities[j], j));
+      }
+      organisms.push(row);
+    }
+
+    this.theForm.patchValue(this.theData ?? {});
+    this.theForm.get('General').patchValue(this.theData ?? {});
+    this.theForm.get('Physician').patchValue(this.theData ?? {});
+    this.theForm.get('Organisms').patchValue(this.theData ?? {});
+    this.theForm.get('PriorConditions').patchValue(this.theData ?? {});
+    this.theForm.get('Organisms').get('Organisms').patchValue(this.theData?.Organisms ?? []);
+
+    // Computed / server-owned fields are never user-editable.
+    this.theForm.get('Physician').get('SurgTime').disable();
+
+    this.applySurgeryEntryModel();
+    this.setFormStatus();
+    if (!fromStorage) {
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+    }
+    this.spinner.hide();
+  }
+
+  /** buildArray pushes one row group per loaded record so patchValue has somewhere to land. */
+  private buildArray(tab: string, name: string, data: unknown[]): void {
+    const arr = this.theForm.get(tab).get(name) as UntypedFormArray;
+    for (let i = 0; i < (data?.length ?? 0); i++) {
+      arr.push(this.rowBuilders[name](data[i], i));
+    }
+  }
+
+  /** buildFilesArray sizes the Files array to the loaded attachments (HCM avoidable-denied convention) —
+   *  without this a record with more than one attachment loses every attachment past the first,
+   *  since patchValue only ever writes onto existing rows and never grows the FormArray. */
+  private buildFilesArray(data: FileDictTerm[]): void {
+    const arr = this.theForm.get('Files') as UntypedFormArray;
+    const rows = data?.length ? data : [{ File: EMPTY_DICT_ENTRY }];
+    for (const file of rows) {
+      arr.push(this.fb.group({ File: [file.File ?? EMPTY_DICT_ENTRY] }));
+    }
+  }
+
+  /** applySurgeryEntryModel implements the legacy two-tier read-only rule for the procedure grids.
+   *  When `IsEntryAllowedByInfection` is false the surgery fields are read-only; a grid WITH rows keeps
+   *  its Attribution column editable while the procedure column and the add button are locked, and a grid
+   *  with NO rows is fully read-only. The encounter-procedure grid is additionally read-only whenever the
+   *  procedure lookup returned nothing (`bHasProcs` false), even in Entry mode.
+   */
+  public applySurgeryEntryModel(): void {
+    if (this.siteParameter?.IsEntryAllowedByInfection === false) {
+      const physician = this.theForm.get('Physician') as UntypedFormGroup;
+      ['Physician', 'ORRoom', 'AnesType', 'AnesRisk', 'SurgStartTime', 'SurgClass', 'SurgEndTime', 'DateOfSurgery'].forEach(
+        (field) => physician.get(field)?.disable()
+      );
+    }
+  }
+
+  /** surgeryFieldsReadOnly reports whether the surgery block is locked for editing. */
+  public get surgeryFieldsReadOnly(): boolean {
+    return this.isInquiryMode || this.siteParameter?.IsEntryAllowedByInfection === false;
+  }
+
+  /** procedureGridReadOnly implements tier 1/2 of the procedure grid rule.
+   * @param grid the form-array name (`Procedures` or `EncounterProcedures`)
+   */
+  public procedureGridReadOnly(grid: string): boolean {
+    if (this.isInquiryMode) {
+      return true;
+    }
+    // Entry mode: the encounter-procedure grid is still read-only when the lookup found no procedures
+    // (legacy `MakeControlReadOnly(grdEncounterProcedures, Not bHasProcs)` — InfectionCtrl.vb:3193).
+    if (this.siteParameter?.IsEntryAllowedByInfection !== false) {
+      return grid === 'EncounterProcedures' ? !this.hasProcs : false;
+    }
+    const arr = this.theForm?.get('Physician')?.get(grid) as UntypedFormArray;
+    // Tier 2 — an empty grid is fully read-only; a populated grid keeps Attribution editable.
+    // For EncounterProcedures legacy additionally requires bHasProcs.
+    if (grid === 'EncounterProcedures' && !this.hasProcs) {
+      return true;
+    }
+    return !arr?.length;
+  }
+
+  /** addNewEntry is the `cm-app-grid` add-row bridge: pTableParam.id === form-array name === builder name. */
+  private addNewEntry(): void {
+    this.subSink.sink = this.cmCaseManagementService.getNewRow().subscribe((value: { length; pTableId }) => {
+      const name = value?.pTableId;
+      const tab = this.tabOfArray(name);
+      if (!tab || !this.rowBuilders[name]) {
+        return;
+      }
+      const arr = this.theForm.get(tab).get(name) as UntypedFormArray;
+      arr.push(this.rowBuilders[name]({ isNew: true }, value?.length));
+      this.theForm.markAsDirty();
+    });
+  }
+
+  /** addDeletedEntry recomputes Reportable and clears stale organism links after a row delete. */
+  private addDeletedEntry(): void {
+    this.subSink.sink = this.cmCaseManagementService.getDeleteRow().subscribe(() => {
+      this.theForm.markAsDirty();
+    });
+  }
+
+  /** tabOfArray resolves which tab group owns a given form array. */
+  private tabOfArray(name: string): string {
+    const arrayToTab: Record<string, string> = {
+      Agency: 'General',
+      PredispTreatment: 'General',
+      Procedures: 'Physician',
+      EncounterProcedures: 'Physician',
+      Organisms: 'Organisms',
+      Antimicrobials: 'Organisms',
+      Isolations: 'Organisms',
+      PreopAntimicrobials: 'PriorConditions',
+      RiskFactors: 'PriorConditions',
+      Diagnostics: 'PriorConditions',
+      Implants: 'PriorConditions',
+    };
+    return arrayToTab[name];
+  }
+
+  /** ---------------------------------------------------------------- computed fields */
+
+  /** recalcTreatmentDays writes Total Days onto the SAVED control (legacy persists TreatmentTotalDays). */
+  public recalcTreatmentDays(row: UntypedFormGroup): void {
+    const days = this.utils.calculateDays(row.get('DateTreatmentStarts')?.value, row.get('DateTreatmentStops')?.value);
+    row.get('TreatmentTotalDays')?.setValue(days);
+  }
+
+  /** recalcSurgTime writes the elapsed surgery time onto the saved SurgTime control, then re-scores NNIS. */
+  public recalcSurgTime(): void {
+    const physician = this.theForm.get('Physician');
+    const elapsed = this.utils.elapsedTime(
+      physician.get('SurgStartTime')?.value,
+      physician.get('SurgEndTime')?.value,
+      true
+    );
+    physician.get('SurgTime')?.setValue(elapsed, { emitEvent: false });
+    this.calcNNIS();
+  }
+
+  /** calcNNIS rescores every procedure row.
+   *  When any input is missing the score is BLANKED (legacy `bNotEnoughInfo`), not left stale;
+   *  rows whose procedure OID is 0 are skipped entirely.
+   */
+  public calcNNIS(): void {
+    const physician = this.theForm.get('Physician');
+    const elapsed = physician.get('SurgTime')?.value as string;
+    const anesRisk = physician.get('AnesRisk')?.value?.OID ?? 0;
+    const surgClass = physician.get('SurgClass')?.value?.OID ?? 0;
+    const enoughInfo = !!elapsed && !!anesRisk && !!surgClass;
+
+    this.scoreGrid('Procedures', 'NnisRiskFactor', false, enoughInfo, elapsed, anesRisk, surgClass);
+    this.scoreGrid('EncounterProcedures', 'NhsnScore', true, enoughInfo, elapsed, anesRisk, surgClass);
+  }
+
+  /** scoreGrid recomputes (or blanks) the risk score column of one procedure grid. */
+  private scoreGrid(
+    gridName: string,
+    scoreControl: string,
+    isICD9: boolean,
+    enoughInfo: boolean,
+    elapsed: string,
+    anesRisk: number,
+    surgClass: number
+  ): void {
+    const arr = this.theForm.get('Physician').get(gridName) as UntypedFormArray;
+    for (let i = 0; i < (arr?.length ?? 0); i++) {
+      const row = arr.at(i) as UntypedFormGroup;
+      const procedureOID = row.get('Procedure')?.value?.OID ?? 0;
+      if (!procedureOID) {
+        continue; // legacy skips rows with CellOIDValue(0, iRow) = 0
+      }
+      if (!enoughInfo) {
+        row.get(scoreControl)?.setValue('');
+        continue;
+      }
+      this.subSink.sink = this.infectionService
+        .getNnis(elapsed, procedureOID, anesRisk, surgClass, this.patientStatusOID, isICD9)
+        .subscribe((score) => row.get(scoreControl)?.setValue(score ?? ''));
+    }
+  }
+
+  /** ---------------------------------------------------------------- cross-date validation */
+
+  /** cacheOnsetDate remembers the value on focus so a failed check can REVERT (not clear). */
+  public cacheOnsetDate(): void {
+    this.cachedOnsetDate = this.theForm.get('DateOfOnset')?.value;
+  }
+
+  /** cacheSurgeryDate remembers the value on focus so a failed check can REVERT (not clear). */
+  public cacheSurgeryDate(): void {
+    this.cachedSurgeryDate = this.theForm.get('Physician').get('DateOfSurgery')?.value;
+  }
+
+  /** validateOnsetDate — Onset may not be before the Surgery Date. */
+  public validateOnsetDate(): void {
+    const onset = this.theForm.get('DateOfOnset');
+    const surg = this.theForm.get('Physician').get('DateOfSurgery')?.value as string;
+    if (onset?.value && surg && new Date(onset.value) < new Date(surg)) {
+      this.openMessage(
+        'Midas',
+        'Infection Onset Date may not be before Surgery Date of ' + surg,
+        MessageIcon.warning
+      );
+      onset.setValue(this.cachedOnsetDate);
+    }
+  }
+
+  /** validateSurgeryDate — Surgery Date may not be after the Onset Date. */
+  public validateSurgeryDate(): void {
+    const surg = this.theForm.get('Physician').get('DateOfSurgery');
+    const onset = this.theForm.get('DateOfOnset')?.value as string;
+    if (surg?.value && onset && new Date(surg.value) > new Date(onset)) {
+      this.openMessage(
+        'Midas',
+        'Surgery Date may not be after infection Onset Date of ' + onset,
+        MessageIcon.warning
+      );
+      surg.setValue(this.cachedSurgeryDate);
+    }
+  }
+
+  /** ---------------------------------------------------------------- procedure grid guards */
+
+  /** enforceSingleAttribution allows at most one checked Attribution row per grid (block and tell). */
+  public enforceSingleAttribution(gridName: string, control: string, index: number): void {
+    const arr = this.theForm.get('Physician').get(gridName) as UntypedFormArray;
+    const row = arr.at(index) as UntypedFormGroup;
+    if (!row.get(control)?.value) {
+      return; // only guarded when CHECKING
+    }
+    for (let i = 0; i < arr.length; i++) {
+      if (i !== index && (arr.at(i) as UntypedFormGroup).get(control)?.value) {
+        row.get(control)?.setValue(false);
+        this.openMessage('Midas', 'You may only check one in the Attribution column.', MessageIcon.warning);
+        return;
+      }
+    }
+  }
+
+  /** enforceNoDuplicateProcedure rejects a duplicate procedure in a grid (block and tell). */
+  public enforceNoDuplicateProcedure(gridName: string, index: number): void {
+    const arr = this.theForm.get('Physician').get(gridName) as UntypedFormArray;
+    const row = arr.at(index) as UntypedFormGroup;
+    const oid = row.get('Procedure')?.value?.OID ?? 0;
+    if (!oid) {
+      return;
+    }
+    for (let i = 0; i < arr.length; i++) {
+      if (i !== index && ((arr.at(i) as UntypedFormGroup).get('Procedure')?.value?.OID ?? 0) === oid) {
+        row.get('Procedure')?.setValue(EMPTY_DICT_ENTRY);
+        this.openMessage('Midas', 'Duplicate procedures are not allowed.', MessageIcon.warning);
+        return;
+      }
+    }
+  }
+
+  /** removeRowAssociation clears the hidden microbiology-result link on an organism row.
+   *  Legacy clears it from TWO directions: changing the organism itself, and changing ANY of that
+   *  organism's sensitivity rows (which clears the PARENT organism's `Results`).
+   */
+  public removeRowAssociation(organismIndex: number): void {
+    const arr = this.theForm.get('Organisms').get('Organisms') as UntypedFormArray;
+    (arr.at(organismIndex) as UntypedFormGroup)?.get('Results')?.setValue(EMPTY_DICT_ENTRY);
+  }
+
+  /** ---------------------------------------------------------------- link / unlink surgery */
+
+  /** selectSurgeryEpisode is the "Link Surgery Data" entry point (legacy `ShowInfectionToSurgeryEpisodes`):
+   *  it lists the encounter's qualifying surgery episodes and hands the chosen OID to `linkSurgery`.
+   *  A single qualifying case is linked without prompting; none produces the legacy message.
+   */
+  public selectSurgeryEpisode(): void {
+    this.subSink.sink = this.coreService
+      .getEpisodes(
+        MidasFunctions.SE,
+        this.encounterOID,
+        this.patientOID,
+        this.authenticationService.getUser()?.OID,
+        0,
+        false
+      )
+      .subscribe((result: EpisodeLUResults) => {
+        const episodes = result?.Episodes ?? [];
+        if (!episodes.length) {
+          this.openMessage('Midas', 'No surgery cases qualify', MessageIcon.info);
+          return;
+        }
+        // A single UNSECURED case links straight through; a secured one must still go through the
+        // picker so its privacy/sub-level state is surfaced rather than silently bypassed.
+        if (episodes.length === 1 && !episodes[0]?.IsSecured) {
+          this.linkSurgery(episodes[0]?.OID ?? 0);
+          return;
+        }
+        const modalOptions = Utilities.getModalOptions<EpisodeselectComponent>(
+          {
+            episoderesult: result,
+            patient: { Name: this.patient?.Info?.Name, OID: this.patientOID },
+            isInquiryMode: false,
+          },
+          'episode-search-form'
+        );
+        const episodeModal = this.modalService.show(EpisodeselectComponent, modalOptions);
+        const finished = this.modalService.onHidden.subscribe(() => {
+          finished.unsubscribe();
+          const chosen = episodeModal?.content?.formResult;
+          if (chosen && typeof chosen !== 'string') {
+            this.linkSurgery(chosen.OID ?? 0);
+          }
+        });
+      });
+  }
+
+  /** linkSurgery loads a qualifying surgery episode and copies its data onto this infection record. */
+  public linkSurgery(episodeOID: number): void {
+    if (!episodeOID) {
+      this.openMessage('Midas', 'No surgery cases qualify', MessageIcon.info);
+      return;
+    }
+    // Release any lock we already hold and zero both fields BEFORE fetching (legacy btnLink_Click).
+    this.infectionService.removeLock(this.surgeryLockID);
+    this.surgeryLockID = 0;
+    this.surgeryOID = 0;
+
+    this.subSink.sink = this.infectionService
+      .getSurgery(this.encounterOID, episodeOID, this.functionCode)
+      .subscribe((surgery: Surgery) => {
+        if (!surgery) {
+          return;
+        }
+        if (surgery.LockMessage) {
+          this.openMessage(
+            'Midas',
+            surgery.LockMessage + '\nSurgery data may not be loaded at this time.',
+            MessageIcon.warning
+          );
+          return;
+        }
+        this.surgeryOID = surgery.OID ?? 0;
+        this.surgeryLockID = surgery.LockID ?? 0;
+        this.patientStatusOID = surgery.Status?.OID ?? 0;
+        const physician = this.theForm.get('Physician') as UntypedFormGroup;
+        physician.patchValue({
+          ORRoom: surgery.ORRoom ?? EMPTY_DICT_ENTRY,
+          AnesType: surgery.AnesType ?? EMPTY_DICT_ENTRY,
+          AnesRisk: surgery.AnesRisk ?? EMPTY_DICT_ENTRY,
+          SurgClass: surgery.SurgClass ?? EMPTY_DICT_ENTRY,
+          SurgStartTime: surgery.SurgStartTime ?? '',
+          SurgEndTime: surgery.SurgEndTime ?? '',
+          DateOfSurgery: surgery.DateOfSurgery ?? '',
+        });
+        // Surgeon fills Physician only when Physician is still empty.
+        if (!physician.get('Physician')?.value?.OID && surgery.Surgeon) {
+          physician.get('Physician').setValue(surgery.Surgeon);
+        }
+        this.recalcSurgTime();
+        this.subSink.sink = this.infectionService
+          .buildProcedureLookup(this.encounterOID, this.surgeryOID)
+          .subscribe((found: boolean) => {
+            this.hasProcs = !!found;
+            this.applySurgeryEntryModel();
+          });
+        this.subSink.sink = this.infectionService
+          .setFocusDate(String(this.theData?.OID ?? 0), physician.get('DateOfSurgery')?.value as string)
+          .subscribe();
+        this.theForm.markAsDirty();
+      });
+  }
+
+  /** unlinkSurgery clears every surgery-sourced value, empties both procedure grids and drops the lock. */
+  public unlinkSurgery(): void {
+    const physician = this.theForm.get('Physician') as UntypedFormGroup;
+    // The four dictionary controls are explicitly zeroed (not just blanked) so the save clears them.
+    ['ORRoom', 'AnesType', 'AnesRisk', 'SurgClass'].forEach((f) =>
+      physician.get(f)?.setValue(_cloneDeep(EMPTY_DICT_ENTRY))
+    );
+    physician.patchValue({ SurgStartTime: '', SurgEndTime: '', DateOfSurgery: '', SurgTime: '' });
+    (physician.get('Procedures') as UntypedFormArray).clear();
+    (physician.get('EncounterProcedures') as UntypedFormArray).clear();
+    this.patientStatusOID = 0;
+    this.infectionService.removeLock(this.surgeryLockID);
+    this.surgeryLockID = 0;
+    this.surgeryOID = 0;
+    this.subSink.sink = this.infectionService.setFocusDate(String(this.theData?.OID ?? 0), '').subscribe();
+    this.subSink.sink = this.infectionService
+      .buildProcedureLookup(this.encounterOID, 0)
+      .subscribe((found: boolean) => {
+        this.hasProcs = !!found;
+        this.applySurgeryEntryModel();
+      });
+    this.theForm.markAsDirty();
+  }
+
+  /** canLinkSurgery — Link is available only while no surgery is linked. */
+  public get canLinkSurgery(): boolean {
+    return !this.surgeryOID && !this.surgeryFieldsReadOnly;
+  }
+
+  /** canUnlinkSurgery — Unlink is DISABLED (never hidden) until a surgery is linked. */
+  public get canUnlinkSurgery(): boolean {
+    return !!this.surgeryOID && !this.surgeryFieldsReadOnly;
+  }
+
+  /** ---------------------------------------------------------------- save / cancel */
+
+  /** saveForm validates and saves. `saveOnly = 1` keeps the page (and the locks) open. */
+  public saveForm(saveAndClose?: boolean): void {
+    this.updateMandatoryFlags();
+    this.hasMandatory = this.hasMandatoryField(this.extScreenData?.RootField?.Fields || []);
+    if (this.theForm.valid && (this.hasMandatory || this.hasMandatoryUserFields) && !this.renderedUF) {
+      // Check if mandatory fields will be visible after OnLoad rules before forcing the tab open.
+      if (this.hasVisibleMandatoryUserFields()) {
+        this.isInvalidUF = true;
+        this.invalidTabAndFields.clear();
+        this.navigateToUserFieldsTab();
+        this.processInvalidSave(InfectionControlTabs, true, null, true);
+        return;
+      }
+    }
+    this.isInvalidUF = false;
+    this.saveAndClose = saveAndClose;
+    this.saveOnly = saveAndClose ? 0 : 1;
+    setTimeout(() => {
+      this.closeEvent = 'Save';
+      this.buildData();
+      this.invalidTabAndFields.clear();
+      updateFormValidity(this.theForm);
+      if (this.theForm.valid) {
+        this.submittedInvalid = false;
+        this.finishSave(saveAndClose);
+      } else {
+        // Organisms -> Sensitivities is a nested FormArray; without checkForFormArrays a failure
+        // there never routes the user to the Organisms tab.
+        this.processInvalidSave(InfectionControlTabs, true, null, true);
+      }
+    }, 10);
+  }
+
+  /** finishSave posts the payload and handles the legacy failure contract (OID < 0 == failure). */
+  public finishSave(saveAndClose: boolean): void {
+    this.subSink.sink = this.infectionService
+      .saveInfectionControl(this.theData, this.extScreenData, this.saveOnly)
+      .subscribe(
+        (response: number) => {
+          if (response < 0 || response === null || response === undefined) {
+            this.openMessage(
+              'Midas',
+              'There was a problem with the save.  Data was not saved.',
+              MessageIcon.error
+            );
+            this.toastService.ErrorToast();
+            return;
+          }
+          // Legacy stamps the new OID back onto the form's episode identity.
+          this.theData.OID = response;
+          this.episodeOID = response;
+          this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+          this.AccessLogSaved = true;
+          this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+          this.theForm?.markAsPristine();
+          this.child?.theForm?.markAsPristine();
+          if (saveAndClose) {
+            // BOTH locks are released on this exit path.
+            this.infectionService.removeLock(this.surgeryLockID);
+            this.surgeryLockID = 0;
+            this.cleanupPage(this.theData.LockID);
+            this.router.navigate([this.getReturnRoute()]);
+          }
+          this.toastService.successToast();
+        },
+        () => this.toastService.ErrorToast()
+      );
+  }
+
+  /** buildData folds every tab group onto theData and applies the save-time business rules in legacy order. */
+  public buildData(): void {
+    if (this.child) {
+      this.extScreenData = this.child.userFieldsData();
+    }
+    // Computed / disabled controls must contribute to the payload.
+    const surgTime = this.theForm.get('Physician').get('SurgTime');
+    const wasDisabled = surgTime.disabled;
+    if (wasDisabled) {
+      surgTime.enable({ emitEvent: false });
+    }
+
+    // Legacy runs CalcNNIS then forces Reportable before reading the controls.
+    this.calcNNIS();
+    const agency = this.theForm.get('General').get('Agency') as UntypedFormArray;
+    if (agency?.length) {
+      this.theForm.get('General').get('Reportable').setValue(true);
+    }
+
+    const value = this.theForm.value;
+    this.theData = {
+      ...this.theData,
+      ...value,
+      ...value.General,
+      ...value.Physician,
+      ...value.Organisms,
+      ...value.PriorConditions,
+    };
+    delete (this.theData as Record<string, unknown>).General;
+    delete (this.theData as Record<string, unknown>).Physician;
+    delete (this.theData as Record<string, unknown>).PriorConditions;
+
+    if (wasDisabled) {
+      surgTime.disable({ emitEvent: false });
+    }
+
+    // Identity + lock stamps legacy applies immediately before the save call.
+    this.theData.PatientOID = this.patientOID;
+    this.theData.EncounterOID = this.encounterOID;
+    this.theData.SurgeryOID = this.surgeryOID;
+    this.theData.SurgeryLockID = this.surgeryLockID;
+
+    // Secured comments arrive from IRIS with a leading $C(4) mask; strip it before posting or the
+    // save fails server-side (see secure-comments-pattern.md).
+    if (this.secureComments) {
+      this.theData.Comments = this.prepCommentForSave(this.theData.Comments);
+    }
+
+    this.cleanUpForm();
+  }
+
+  /** cleanUpForm drops fully-empty rows and strips the grid-only controls the DTOs do not carry. */
+  protected cleanUpForm(): void {
+    this.clearEmpty(this.theData.Agency);
+    this.clearEmpty(this.theData.PredispTreatment);
+    this.clearEmpty(this.theData.Procedures);
+    this.clearEmpty(this.theData.EncounterProcedures);
+    this.clearEmpty(this.theData.Organisms);
+    this.clearEmpty(this.theData.Antimicrobials);
+    this.clearEmpty(this.theData.Isolations);
+    this.clearEmpty(this.theData.PreopAntimicrobials);
+    this.clearEmpty(this.theData.RiskFactors);
+    this.clearEmpty(this.theData.Diagnostics);
+    this.clearEmpty(this.theData.Implants);
+    for (let i = 0; i < (this.theData.Organisms?.length ?? 0); i++) {
+      this.clearEmpty(this.theData.Organisms[i].Sensitivities);
+      this.stripGridControls(this.theData.Organisms[i].Sensitivities);
+    }
+    [
+      this.theData.Agency,
+      this.theData.PredispTreatment,
+      this.theData.Procedures,
+      this.theData.EncounterProcedures,
+      this.theData.Organisms,
+      this.theData.Antimicrobials,
+      this.theData.Isolations,
+      this.theData.PreopAntimicrobials,
+      this.theData.RiskFactors,
+      this.theData.Diagnostics,
+      this.theData.Implants,
+    ].forEach((rows) => this.stripGridControls(rows));
+  }
+
+  /** stripGridControls removes `FieldID`/`isNew` — grid-only controls absent from every row DTO. */
+  private stripGridControls(rows: unknown[]): void {
+    (rows ?? []).forEach((row: Record<string, unknown>) => {
+      delete row.FieldID;
+      delete row.isNew;
+    });
+  }
+
+  /** getDataToStore snapshots everything needed to restore the pill without a re-fetch. */
+  protected getDataToStore(): InfectionControlStorageEntity {
+    this.buildData();
+    if (this.child) {
+      this.extScreenData = this.child.userFieldsData();
+    }
+    return {
+      functionCode: this.functionCode,
+      patientOID: this.patientOID,
+      encounterOID: this.encounterOID,
+      episodeOID: this.episodeOID,
+      patient: this.patient,
+      theData: this.theData,
+      extScreenData: this.extScreenData,
+      siteParameter: this.siteParameter,
+      surgeryOID: this.surgeryOID,
+      surgeryLockID: this.surgeryLockID,
+      patientStatusOID: this.patientStatusOID,
+      secureComments: this.secureComments,
+      secureOverride: this.secureOverride,
+      accessLogID: this.AccessLogID,
+      isDirty: this.theForm?.dirty,
+      submittedInvalid: this.submittedInvalid,
+      invalidTabAndFields: this.invalidTabAndFields,
+      isInquiryMode: this.isInquiryMode,
+      documentSidebarState: this.lastCommentStatus,
+      userfieldsClicked: this.renderedUF,
+      hasMandatoryField: this.hasMandatory,
+      isInvalidUf: this.isInvalidUF,
+      hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
+    } as unknown as InfectionControlStorageEntity;
+  }
+
+  /** cancelForm releases the surgery lock in addition to the base cleanup. */
+  public cancelForm(theForm, theData, accessLog?, closeDirtyForm: boolean = false) {
+    this.infectionService.removeLock(this.surgeryLockID);
+    this.surgeryLockID = 0;
+    super.cancelForm(theForm, theData, accessLog, closeDirtyForm);
+  }
+
+  /** ---------------------------------------------------------------- tools bar */
+
+  /** CountFiles returns the number of attachments on this record. */
+  public CountFiles(): number {
+    const f = new Filefunctions();
+    return this.theForm ? f.CountFiles(this.theForm) : 0;
+  }
+
+  /** AttachFiles opens the attachments modal. */
+  public AttachFiles(): void {
+    const f = new Filefunctions();
+    f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Infection Control', this.modalService);
+  }
+
+  /** infectionSelected reports whether the header Infection dictionary has a value
+   *  (the Infection Details tool is enabled only then). */
+  public get infectionSelected(): boolean {
+    return !!this.theForm?.get('Infection')?.value?.OID;
+  }
+
+  /** openInfectionComments shows the read-only comment text held against the selected infection
+   *  *dictionary term*. The OID passed is `Infection.OID` from the header dictionary field — never
+   *  the episode or encounter OID; those would load some other term's text or none at all.
+   *  The modal fetches its own body, so nothing is pre-loaded here. */
+  public openInfectionComments(): void {
+    const infection = this.theForm?.get('Infection')?.value;
+    if (!infection?.OID) {
+      return;
+    }
+    const modalOptions = Utilities.getModalOptions<InfectionCommentsModalComponent>(
+      {
+        infectionOID: infection.OID,
+        infectionName: infection.Name ?? '',
+      },
+      // Must match a rule in cm-core/styles/modal.scss — an unstyled class (e.g. Bootstrap's
+      // undefined 'modal-md') leaves the dialog at the 500px default, top-aligned and with no
+      // height, which collapses the comment box and strands the OK button.
+      'infection-details-modal'
+    );
+    this.infectionCommentsRef = this.modalService.show(InfectionCommentsModalComponent, modalOptions);
+  }
+
+  /** registerForSidebarComments publishes the comment control into the shared side panel. */
+  public registerForSidebarComments(): void {
+    if (this.theForm?.get('Comments')?.value) {
+      this.hasOldComments = true;
+    }
+    this.subSink.sink = this.sidebarCommentService
+      .getCommentSidebarStatus()
+      .pipe(
+        map((status: boolean) => {
+          this.sidebarEnabled = status;
+          if (this.sidebarEnabled) {
+            this.sidebarCommentService.setCommentDetails({
+              isSecure: this.secureComments,
+              commentsData: this.theForm?.get('Comments')?.value,
+              overrideSecure: this.secureOverride,
+              id: 'sidebarComment',
+              inSidebar: true,
+              showNewCommentLabel: true,
+              isInquiryMode: this.isInquiryMode,
+              hasOldComments: this.hasOldComments,
+              label: 'Comments',
+            });
+          }
+        })
+      )
+      .subscribe();
+    // the sidebar echoes the edited comment back as a plain string (CommentsObj is the outbound shape)
+    this.subSink.sink = this.sidebarCommentService
+      ?.getCommentDetails()
+      ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
+      .subscribe((commentsData: string) => {
+        this.theForm?.get('Comments')?.patchValue(commentsData);
+        this.theForm?.get('Comments')?.markAsDirty();
+      });
+  }
+
+  /** toggleCommentSidebar opens/closes the comments panel, refusing to close over an invalid comment. */
+  public toggleCommentSidebar(): void {
+    const ctrl = this.theForm?.get('Comments');
+    if (this.sidebarEnabled && ctrl?.enabled && ctrl?.invalid) {
+      return;
+    }
+    this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+  }
+
+  /** loadHelpDocument opens this form's help topic. */
+  public loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('InfectionCtrl_InfectionControl');
+  }
+
+  /** ---------------------------------------------------------------- User Fields */
+
+  /** loadUFOnSelect defers rendering cm-tab-user-fields until the tab is actually clicked. */
+  public loadUFOnSelect(e?: boolean): void {
+    if (e && !this.renderedUF) {
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+      this.renderedUF = true;
+    } else if (e && this.storedRenderedUf) {
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
+    }
+  }
+
+  /** navigateToUserFieldsTab forces the tab active and marks it invalid when a save is blocked by a mandatory field. */
+  private navigateToUserFieldsTab(): void {
+    if (this.formTabs) {
+      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === InfectionControlTabHeaders.UserFields);
+      if (userFieldsTabIndex >= 0) {
+        this.formTabs.tabs[userFieldsTabIndex].active = true;
+        this.invalidTabAndFields.set(InfectionControlTabs.UserFields.toString(), new Set(['UserFields']));
+        if (!this.renderedUF) {
+          this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+          this.renderedUF = true;
+        }
+      }
+    }
+  }
+
+  /** updateMandatoryFlags recomputes hasMandatoryUserFields from the child's current raw data. */
+  private updateMandatoryFlags(): void {
+    if (this.extScreenData && this.child) {
+      const currentUserFieldData = this.child.userFieldsData();
+      this.hasMandatoryUserFields = MandatoryFieldChecker.checkMandatoryFromRawData(currentUserFieldData, this.theForm);
+      if (!this.hasMandatory && !this.hasMandatoryUserFields) {
+        this.isInvalidUF = false;
+      }
+    }
+  }
+
+  /** hasVisibleMandatoryUserFields avoids navigating to the User Fields tab when its mandatory fields would be hidden by OnLoad rules. */
+  private hasVisibleMandatoryUserFields(): boolean {
+    if (this.extScreenData && this.child) {
+      const currentUserFieldData = this.child.userFieldsData();
+      return MandatoryFieldChecker.hasVisibleMandatoryFields(currentUserFieldData, this.theForm);
+    }
+    return false;
+  }
+
+  /** hasMandatoryField walks the extended-screen field tree looking for an unfilled mandatory field. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private hasMandatoryField(fields: any[]): boolean {
+    if (!fields || !Array.isArray(fields)) return false;
+
+    return fields.some((field) => {
+      if (field.Mandatory === true) {
+        if (field.Type === 'Grid') {
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+          const childFieldIDs = field.Fields?.map((f) => f.FieldID) || [];
+          if (childFieldIDs.length === 0) {
+            return true;
+          }
+          const gridData = this.extScreenData?.Data?.filter((d) => childFieldIDs.includes(d.FieldID));
+          if (!gridData || gridData.length === 0) {
+            return true;
+          }
+          const hasAnyData = gridData.some((rowData) => {
+            const value = rowData.DisplayValue || rowData.LogicalValue;
+            return (
+              value &&
+              value !== '' &&
+              value !== '0' &&
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              !(typeof value === 'object' && value && (value as any).OID === 0)
+            );
+          });
+          if (!hasAnyData) {
+            return true;
+          }
+          return this.hasMandatoryField(field.Fields);
+        } else {
+          const fieldData = this.extScreenData?.Data?.find((d) => d.FieldID === field.FieldID);
+          if (!fieldData) return true;
+          const value = fieldData.DisplayValue || fieldData.LogicalValue;
+          const isEmpty =
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            !value || value === '' || value === '0' || (typeof value === 'object' && value && (value as any).OID === 0);
+          if (isEmpty) return true;
+        }
+      }
+
+      if (Array.isArray(field.Fields) && this.hasMandatoryField(field.Fields)) {
+        return true;
+      }
+
+      return false;
+    });
+  }
+}
