@@ -10,7 +10,7 @@
     </tr>
   </ng-template>
 
-  <ng-template pTemplate="body" let-row>
+  <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
     <tr class="fse-data-row" [class.fse-row-hidden]="isHidden(row)">
       <!-- The row separator starts at the indent, so it lives on .fse-cell-inner rather than the
            cell itself, and the leading indent gutter stays unruled (design 436:5090). -->
@@ -21,10 +21,11 @@
                is drawn in the indent gutter. The server keeps the flag, so it is rendered rather than
                silently dropped. -->
           <span class="fse-indent-marker" aria-hidden="true">I</span>
-          } @if (row.IsClass) {
+          } @if (row.IsClass && hasChildren(row, rowIndex)) {
           <!-- A bare glyph, per the design. `sympl-icon-button` draws button chrome (fill + inset
                border) around it, which the frames do not have; the repo twisty idiom is a plain
-               clickable host wrapping `sympl-icon` (cf. referrals.component.html:246-249). -->
+               clickable host wrapping `sympl-icon` (cf. referrals.component.html:246-249).
+               Only shown when the class actually has children — legacy behavior. -->
           <button
             type="button"
             class="fse-chevron"

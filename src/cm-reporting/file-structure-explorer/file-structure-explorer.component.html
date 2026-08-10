@@ -105,7 +105,7 @@
                  step (`canGoBack()`); on the first drill-down there is nothing to go back to. -->
             @if (canGoBack()) {
             <div class="row mt-2 fse-nav-buttons">
-              <div class="col-md-12">
+              <div class="col-md-12 fse-nav-col">
                 <sympl-tertiary-button
                   icon="si-chevron-left"
                   size="xs"
@@ -119,7 +119,7 @@
 
             <!-- Left-aligned in-card title (D-15). -->
             <div class="row mt-2">
-              <div class="col-md-12">
+              <div class="col-md-12 fse-title-col">
                 <span class="fse-listing-title">{{ structureTitle() }}</span>
               </div>
             </div>
@@ -157,7 +157,7 @@
                  from the flex chain (`.fse-page` → `.fse-content` → … → here), never a viewport
                  `calc()`, so it holds at any zoom. -->
             <div class="row mt-2 fse-listing-row">
-              <div class="col-md-12 px-0 fse-listing-scroll">
+              <div class="col-md-12 fse-listing-scroll fse-table-col">
                 <cm-app-fse-structure-table
                   [rows]="rows()"
                   [collapsed]="collapsedPaths()"

@@ -50,6 +50,20 @@ export class FseStructureTableComponent {
     return this.rowsSignal();
   }
 
+  /**
+   * Returns true if a class row actually has children. Since rows are depth-first, a class has
+   * children if the next row has a higher indent level. Legacy only shows the chevron when there
+   * are actual children to expand.
+   */
+  hasChildren(row: FileStructureRowVm, index: number): boolean {
+    if (!row.IsClass) {
+      return false;
+    }
+    const rows = this.rowsSignal();
+    const nextRow = rows[index + 1];
+    return !!nextRow && nextRow.IndentLevel > row.IndentLevel;
+  }
+
   /** Collapsed state to restore from the pill (D-12 survives a navigate-away). */
   @Input()
   set collapsed(value: string[]) {
