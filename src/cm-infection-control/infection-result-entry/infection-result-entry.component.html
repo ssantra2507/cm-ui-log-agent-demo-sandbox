@@ -37,7 +37,8 @@
                   [Inquiry]="isInquiryMode"
                   (isFormValid)="validateForm($event)"
                   [moduleInfo]="moduleInfo"
-                  [GenerateDocument]="!isInquiryMode">
+                  [GenerateDocument]="!isInquiryMode"
+                  [disabledGenerateDocument]="!isFormLoaded()">
                 </cm-app-generate-documents>
               }
               @if (showDetailView()) {

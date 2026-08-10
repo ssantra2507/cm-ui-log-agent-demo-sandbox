@@ -15,6 +15,8 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import {
+  DictFilter,
+  Dictionary,
   EpisodeLUResults,
   EpisodeLUResultsEpisode,
   MidasFunctions,
@@ -97,6 +99,8 @@ export class InfectionResultEntryComponent
   hasSelectedOrganismsTab = signal(false);
   MicrobiologyTabs = MicrobiologyTabs;
   loadedUserFields = signal(false);
+  /** True when the form has been fully loaded and populated */
+  isFormLoaded = signal(false);
   /** Local signal mirror of the inherited (plain-field) extScreenData, so the template can react to it. */
   extScreenDataSig = signal<UserFormForm | null>(null);
   /** Name of the currently active sympl-tab, updated from (selectedTabWithInfo) */
@@ -110,6 +114,11 @@ export class InfectionResultEntryComponent
   public lastCommentStatus: boolean = false;
   public lastDocumentStatus: boolean = false;
   public isInvalidDocSidebar: boolean = false;
+  /** Secure comment flags */
+  public secureComments: boolean = false;
+  public secureOverride: boolean = false;
+  /** Track whether old comments exist for proper sidebar initialization */
+  private hasOldComments: boolean = false;
 
   generateDocumentsComponent = viewChild(GenerateDocumentsComponent);
 
@@ -182,6 +191,7 @@ export class InfectionResultEntryComponent
       PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     };
     await this.beforeOnInit();
+    this.getSecureComments(); // Initialize secure comment settings
     this.functionCodeDocumentList = this.functionCode;
     if (this.functionCode?.endsWith('I')) {
       this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
@@ -194,16 +204,14 @@ export class InfectionResultEntryComponent
     super.ngAfterViewInit();
 
     // Reopen sidebars if they were open before (similar to discharge planning pattern)
-    setTimeout(() => {
-      if (this.sidebarEnabled) {
-        this.sidebarCommentService.setCommentSidebarStatus(true);
-        this.registerForSidebarComments();
-      }
-      if (this.documentSidebarEnabled) {
-        this.sidebarCommentService.setDocumentSidebarStatus(true);
-      }
-      this.registerForSidebarDocument();
-    }, 0);
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(true);
+      this.registerForSidebarComments();
+    }
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService.setDocumentSidebarStatus(true);
+    }
+    this.registerForSidebarDocument();
   }
 
   ngOnDestroy(): void {
@@ -322,6 +330,7 @@ export class InfectionResultEntryComponent
       this.isDirty = false;
       this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
       this.showDetailView.set(true);
+      this.isFormLoaded.set(true); // Enable generate document button
     }
     this.isLoading = false;
     this.spinner.hide();
@@ -532,6 +541,7 @@ export class InfectionResultEntryComponent
    */
   private fetchResultWithExtScreen(oid: number, inquiryMode: boolean): void {
     this.isLoading = true;
+    this.isFormLoaded.set(false); // Disable generate document button while loading
     const encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
 
     this.subSink.sink = forkJoin({
@@ -597,6 +607,7 @@ export class InfectionResultEntryComponent
     this.microResultForm.markAsPristine();
     this.isDirty = false;
     this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+    this.isFormLoaded.set(true); // Enable generate document button
     this.cd.detectChanges();
     this.spinner.hide();
     this.registerForSidebarComments();
@@ -687,6 +698,7 @@ export class InfectionResultEntryComponent
 
   addNewResult(): void {
     this.isLoading = true;
+    this.isFormLoaded.set(false); // Disable generate document button while loading
     this.subSink.sink = this.infectionControlService.getNextMicroResultID().subscribe({
       next: (nextId) => {
         this.initNewResult(nextId || '');
@@ -729,6 +741,7 @@ export class InfectionResultEntryComponent
     this.isDirty = false;
     this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
     this.showDetailView.set(true);
+    this.isFormLoaded.set(true); // Enable generate document button
     this.registerForSidebarComments();
     this.isLoading = false;
   }
@@ -812,10 +825,7 @@ export class InfectionResultEntryComponent
           if (this.documentSidebarEnabled) {
             this.sidebarCommentService.setDocumentSidebarStatus(false);
           }
-          // Close the comment sidebar on save
-          if (this.sidebarEnabled) {
-            this.sidebarCommentService.setCommentSidebarStatus(false);
-          }
+          // Keep comment sidebar open after save (user may want to continue editing comments)
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
           this.microResultForm.markAsPristine();
           this.child?.theForm?.markAsPristine();
@@ -1015,33 +1025,36 @@ export class InfectionResultEntryComponent
   }
 
   toggleCommentSidebar(): void {
-    const commentsCtrl = this.microResultForm?.get('CommentsTab.Comments');
     const docCtrl = this.microResultForm?.get('documentList');
 
-    // Prevent closing if there are validation errors (similar to discharge planning pattern)
-    if (
-      (this.sidebarEnabled && commentsCtrl?.enabled && commentsCtrl?.invalid) ||
-      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid)
-    ) {
+    // If comment sidebar is already open, do nothing (don't close it)
+    if (this.sidebarEnabled) {
       return;
     }
 
-    // Additional check before toggling (matching discharge planning pattern)
-    if (
-      !this.sidebarEnabled ||
-      (this.sidebarEnabled && commentsCtrl?.valid) ||
-      this.isInquiryMode
-    ) {
+    // Prevent opening if there are validation errors in document sidebar
+    if (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) {
+      return;
+    }
+
+    // Open the comment sidebar only if it's not already open
+    if (!this.sidebarEnabled) {
       // Close document sidebar (mutual exclusion)
       if (this.documentSidebarEnabled) {
         this.sidebarCommentService.setDocumentSidebarStatus(false);
         this.documentSidebarEnabled = false;
       }
-      this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+      // Open comment sidebar
+      this.sidebarCommentService.setCommentSidebarStatus(true);
     }
   }
 
   registerForSidebarComments(): void {
+    // Set hasOldComments flag based on existing comment value
+    if (this.microResultForm?.get('CommentsTab.Comments')?.value) {
+      this.hasOldComments = true;
+    }
+
     this.subSink.sink = this.sidebarCommentService
       .getCommentSidebarStatus()
       .pipe(
@@ -1049,12 +1062,23 @@ export class InfectionResultEntryComponent
           this.sidebarEnabled = status;
           if (this.sidebarEnabled) {
             this.sidebarCommentService.setCommentDetails({
+              showTemplateSelection: true,
+              isSecure: this.secureComments,
+              templateOrigin: Dictionary?.HCMCommentsTemplates531,
+              filterTemplates: DictFilter?.MicrobiologyResults,
+              templateFunction: 'MicrobiologyResults',
               commentsData: this.microResultForm?.get('CommentsTab.Comments')?.value,
+              overrideSecure: this.secureOverride,
               id: 'sidebarComment',
               inSidebar: true,
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
-              hasOldComments: !!this.microResultForm?.get('CommentsTab.Comments')?.value,
+              hasOldComments: this.hasOldComments,
+              label: 'Comments',
+              encounterOID: this.encounterOID,
+              functionCode: this.functionCode,
+              patientOID: this.patientOID,
+              episodeOID: this.selectedResult()?.OID?.toString(),
             });
           }
         })
@@ -1067,6 +1091,7 @@ export class InfectionResultEntryComponent
       .subscribe((commentsData: string) => {
         this.microResultForm?.get('CommentsTab.Comments')?.patchValue(commentsData);
         this.microResultForm?.updateValueAndValidity();
+        this.microResultForm?.get('CommentsTab.Comments')?.markAsDirty();
       });
   }
 
@@ -1092,6 +1117,26 @@ export class InfectionResultEntryComponent
         })
       )
       .subscribe();
+  }
+
+  /** Get the various flags that indicate whether comments are secured */
+  getSecureComments(): void {
+    // Check if user has permission to override secure comments (ESCM = Edit Secure Care Management)
+    this.secureOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
+
+    // Get secure comment setting for the MICRORESULT.COMMENTS field
+    this.subSink.sink = this.coreService?.getSecureComment('MICRORESULT.COMMENTS').subscribe({
+      next: (response) => {
+        this.secureComments = response?.Secured;
+      },
+      error: (err) => console.log(err),
+    });
   }
 
   override toggleDocumentSidebar(): void {
