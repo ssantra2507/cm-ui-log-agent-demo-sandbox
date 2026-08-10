@@ -81,7 +81,7 @@
           [label]="'Select the output'"
           required
           [value]="criteriaForm.get('output')?.value"
-          [options]="outputOptions"
+          [options]="outputOptions()"
           (symplvalue)="onOutputChange($event.detail)"
           [class.field-error]="compileAttempted() && !criteriaForm.get('output')?.value"
         >

@@ -157,10 +157,14 @@ export class StandardReportTabComponent implements OnInit {
     });
   }
 
-  readonly outputOptions: ISymplDropdownOption[] = [
-    { key: 'gen', text: 'Generate report' },
-    { key: 'pdf', text: 'Save as PDF' },
-  ];
+  // Crystal reports render in the viewer, so only "generate" applies — no PDF download.
+  readonly outputOptions = computed<ISymplDropdownOption[]>(() => {
+    const options: ISymplDropdownOption[] = [{ key: 'gen', text: 'Generate report' }];
+    if (this.reportType()?.trim().toLowerCase() !== 'crystal') {
+      options.push({ key: 'pdf', text: 'Save as PDF' });
+    }
+    return options;
+  });
 
   criteriaForm: FormGroup = this.fb.group({ output: [null] });
 
