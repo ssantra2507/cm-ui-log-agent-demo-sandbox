@@ -21,6 +21,8 @@ import {
   MicrobiologyResults,
   MicrobiologyResultsExtendedScreenTuple,
   MicroResultsList,
+  PatLUResultsEncounter,
+  PatLUResultsPatient,
   UserFormForm,
 } from 'projects/cm-midas-api';
 import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
@@ -478,10 +480,10 @@ export class InfectionResultEntryComponent
       {
         episoderesult: episodeResults,
         encounter: this.patient?.Info
-          ? { OID: this.patient.Info.EncounterOID, StartDate: this.patient.Info.EncStartDate } as any
+          ? ({ OID: this.patient.Info.EncounterOID, StartDate: this.patient.Info.EncStartDate } as PatLUResultsEncounter)
           : null,
         patient: this.patient?.Info
-          ? { Name: this.patient.Info.Name, OID: this.patient.Info.PatientOID } as any
+          ? ({ Name: this.patient.Info.Name, OID: this.patient.Info.PatientOID } as PatLUResultsPatient)
           : null,
         nonpatient: null,
         toggleformsflag: false,
@@ -781,8 +783,9 @@ export class InfectionResultEntryComponent
           // Handle document generation (similar to registration module pattern)
           if (this.documentGenerateSelected !== null) {
             // Update moduleInfo with the latest episode OID if we have it
-            if (this.selectedResult()?.OID && this.moduleInfo) {
-              this.moduleInfo.EpisodeOID = this.selectedResult()!.OID!.toString();
+            const resultOID = this.selectedResult()?.OID;
+            if (resultOID && this.moduleInfo) {
+              this.moduleInfo.EpisodeOID = resultOID.toString();
             }
 
             // Trigger the appropriate document generation
@@ -997,9 +1000,9 @@ export class InfectionResultEntryComponent
     this.helpService.loadHelpDocument('');
   }
 
-  selectedTabWithInfo(event: any): void {
+  selectedTabWithInfo(event: { detail?: { name: string } }): void {
     this.activeTabName = event?.detail?.name;
-    if (this.activeTabName === 'Organisms / Antibiotics') {
+    if (this.activeTabName === 'Organisms / antibiotics') {
       this.hasSelectedOrganismsTab.set(true);
     }
     if (this.activeTabName === 'User Fields' && !this.loadedUserFields() && this.extScreenDataSig()) {

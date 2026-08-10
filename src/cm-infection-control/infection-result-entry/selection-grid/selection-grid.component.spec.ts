@@ -180,10 +180,10 @@ describe('SelectionGridComponent', () => {
   });
 
   describe('closeForm()', () => {
-    // Verifies the Close button emits the void close output
-    it('should emit close', () => {
-      const spy = jasmine.createSpy('close');
-      component.close.subscribe(spy);
+    // Verifies the Close button emits the void closeGrid output
+    it('should emit closeGrid', () => {
+      const spy = jasmine.createSpy('closeGrid');
+      component.closeGrid.subscribe(spy);
 
       component.closeForm();
 

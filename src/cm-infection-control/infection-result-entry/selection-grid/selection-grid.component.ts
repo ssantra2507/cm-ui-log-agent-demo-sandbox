@@ -19,7 +19,7 @@ export class SelectionGridComponent {
 
   resultSelected = output<MicrobiologyResults>();
   addNew = output<void>();
-  close = output<void>();
+  closeGrid = output<void>();
 
   selectedRow = signal<MicrobiologyResults | null>(null);
 
@@ -43,7 +43,7 @@ export class SelectionGridComponent {
   }
 
   closeForm(): void {
-    this.close.emit();
+    this.closeGrid.emit();
   }
 
   getOrganismDisplay(result: MicrobiologyResults): string {

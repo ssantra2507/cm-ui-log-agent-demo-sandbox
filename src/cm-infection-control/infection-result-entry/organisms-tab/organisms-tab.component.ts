@@ -200,7 +200,7 @@ export class OrganismsTabComponent {
   }
 
   private getFieldID(formArray: UntypedFormArray): number {
-    const values = formArray?.value?.map((v) => v?.FieldID) || [];
+    const values: number[] = (formArray?.value || []).map((v: { FieldID?: number }) => v?.FieldID ?? -1);
     const max = values.length ? Math.max(...values) : -1;
     return max + 1;
   }
