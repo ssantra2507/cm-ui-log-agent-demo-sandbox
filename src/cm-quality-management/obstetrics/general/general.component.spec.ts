@@ -44,6 +44,10 @@ describe('GeneralComponent (Obstetrics)', () => {
 
     mockUIControlComponentService = {
       onUIControlValueChange: jasmine.createSpy('onUIControlValueChange'),
+      // MidasTabComponent.ngAfterViewInit / ngOnDestroy call these on the service;
+      // without them the component throws during fixture cleanup.
+      addUIControlNameToList: jasmine.createSpy('addUIControlNameToList'),
+      clearUIControlList: jasmine.createSpy('clearUIControlList'),
     };
 
     await TestBed.configureTestingModule({
