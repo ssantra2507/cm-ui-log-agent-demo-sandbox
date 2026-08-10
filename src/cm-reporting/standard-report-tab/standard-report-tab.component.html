@@ -105,7 +105,7 @@
         class="text-nowrap button-pad float-end"
         (click)="onCompile()"
       ></sympl-primary-button>
-      @if (reportType() === 'Mumps') {
+      @if (reportType() === 'Mumps' && canScheduleReport()) {
         <sympl-secondary-button
           type="button"
           text="Schedule"

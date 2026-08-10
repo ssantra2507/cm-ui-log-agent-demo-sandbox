@@ -129,6 +129,18 @@ export class StandardReportTabComponent implements OnInit {
     if (!key) return '';
     return this.standardReportList().find((r) => r.key === key)?.text ?? '';
   });
+
+  canScheduleReport = computed(() => {
+    const reportName = this.selectedReportName();
+    if (!reportName) return false;
+    // Exclude specific reports that cannot be scheduled (from StdReports.vb line 2403, 3696)
+    const excludedReports = ['CORE JOB PROCESSING', 'CORE HARVEST FILE UTILITY', 'CORE MEASURE SUMMARY'];
+    if (excludedReports.includes(reportName)) return false;
+    // Exclude reports with "DEFINITION LIST" in name (wildcard match)
+    if (reportName.includes('DEFINITION LIST')) return false;
+    return true;
+  });
+
   private scheduleReportRef = viewChild<ScheduleReportComponent>('stdScheduleReport');
   private sidebarWasOpen = false;
   private savedComponentState: ScheduleReportState | null = null;
@@ -416,6 +428,20 @@ export class StandardReportTabComponent implements OnInit {
       return value
         .map((item: unknown) => this.unwrapMultiDictRow(item))
         .filter((candidate): candidate is DictTerm => candidate !== null && this.hasDictTermValue(candidate));
+    }
+
+    // ng-select's SelectSingleFromList control stores the whole option ({ label, value }),
+    // not a DictTerm — map its selected `value` into the Name slot before validating.
+    if ((field.FieldType as string) === 'SelectSingleFromList' && typeof value === 'object' && value !== null && 'value' in value) {
+      const opt = value as { value?: unknown; label?: unknown };
+      const optValue = opt.value != null ? String(opt.value).trim() : '';
+      return optValue ? [{ OID: 0, Name: optValue, Code: '' }] : [];
+    }
+
+    // CheckBox control stores a boolean — the M engine expects the legacy "Y" sentinel,
+    // matching the defaultValue === 'Y' convention used when building the field.
+    if ((field.FieldType as string) === 'CheckBox') {
+      return value === true ? [{ OID: 0, Name: 'Y', Code: '' }] : [];
     }
 
     const singleTerm = this.toDictTerm(value);
@@ -827,6 +853,13 @@ export class StandardReportTabComponent implements OnInit {
       if (typeof value === 'object' && value !== null) {
         const term = value as { OID?: unknown; Name?: string; Code?: string };
         return !Number(term.OID ?? 0) && !term.Name?.trim() && !term.Code?.trim();
+      }
+      return !value;
+    }
+    if (fieldType === 'SelectSingleFromList') {
+      if (typeof value === 'object' && value !== null && 'value' in value) {
+        const opt = value as { value?: unknown };
+        return opt.value == null || String(opt.value).trim() === '';
       }
       return !value;
     }
