@@ -62,8 +62,8 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
   /** Accordion open/closed state — the More Data Entry stack. */
   public isAccordionExpanded = {
     TransfusionDetails: true,
-    TestResults: false,
-    ReviewDisposition: false,
+    TestResults: true,
+    ReviewDisposition: true,
   };
 
   /**
