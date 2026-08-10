@@ -10,10 +10,8 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { NgSelectModule } from '@ng-select/ng-select';
 import { NgxDatatableModule } from '@swimlane/ngx-datatable';
-import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { TableModule } from 'primeng/table';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
-import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { QualityManagementRoutingModule } from './cm-quality-management-routing.module';
 import { GeneralComponent } from './quality-management/general/general.component';
 import { QualityManagementComponent } from './quality-management/quality-management.component';
@@ -45,9 +43,7 @@ import { SummaryActionsComponent } from './quality-review/summary-actions/summar
     NgSelectModule,
     NgxDatatableModule,
     TableModule,
-    GenerateDocumentsComponent,
-    AlloyFormsModule,
-    GridComponent,
+    GenerateDocumentsComponent
   ],
   providers: [CMValidators],
   exports: [],
