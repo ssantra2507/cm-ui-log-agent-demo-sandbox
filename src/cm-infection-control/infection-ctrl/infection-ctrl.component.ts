@@ -889,7 +889,7 @@ export class InfectionCtrlComponent
   /** ---------------------------------------------------------------- save / cancel */
 
   /** saveForm validates and saves. `saveOnly = 1` keeps the page (and the locks) open. */
-  public saveForm(saveAndClose?: boolean): void {
+  public async saveForm(saveAndClose?: boolean): Promise<void> {
     this.updateMandatoryFlags();
     this.hasMandatory = this.hasMandatoryField(this.extScreenData?.RootField?.Fields || []);
     if (this.theForm.valid && (this.hasMandatory || this.hasMandatoryUserFields) && !this.renderedUF) {
@@ -903,6 +903,11 @@ export class InfectionCtrlComponent
       }
     }
     this.isInvalidUF = false;
+
+    // Run User Fields on-save rules (grid/multi-dict validation, setValue rules) before validating the tab.
+    const userFieldRulesPassed = await this.child?.processOnSaveRules();
+    const userFieldsValid = !this.child || (this.child?.theForm?.valid && userFieldRulesPassed);
+
     this.saveAndClose = saveAndClose;
     this.saveOnly = saveAndClose ? 0 : 1;
     setTimeout(() => {
@@ -910,12 +915,16 @@ export class InfectionCtrlComponent
       this.buildData();
       this.invalidTabAndFields.clear();
       updateFormValidity(this.theForm);
-      if (this.theForm.valid) {
+      if (this.theForm.valid && userFieldsValid) {
         this.submittedInvalid = false;
         this.finishSave(saveAndClose);
       } else {
         // Organisms -> Sensitivities is a nested FormArray; without checkForFormArrays a failure
         // there never routes the user to the Organisms tab.
+        if (!userFieldsValid) {
+          this.isInvalidUF = true;
+          this.navigateToUserFieldsTab();
+        }
         this.processInvalidSave(InfectionControlTabs, true, null, true);
       }
     }, 10);
