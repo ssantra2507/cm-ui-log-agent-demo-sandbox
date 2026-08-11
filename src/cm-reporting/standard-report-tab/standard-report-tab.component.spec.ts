@@ -67,10 +67,12 @@ describe('StandardReportTabComponent', () => {
       'getStandardReportList',
       'getStandardReportDefinition',
       'getSubReportDefinitionRaw',
+      'getWorksheetLookupCode',
     ]);
     reportSpy.getStandardReportList.and.returnValue(ret(REPORT_LIST));
     reportSpy.getStandardReportDefinition.and.returnValue(ret({ reportType: 'Mumps', subReports: SUB_REPORTS, fields: [] }));
     reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: null }));
+    reportSpy.getWorksheetLookupCode.and.returnValue(null);
 
     const authServiceSpy = jasmine.createSpyObj('AuthenticationService', ['getUser', 'getSessionId']);
     authServiceSpy.getUser.and.returnValue({ OID: 1829, Code: 'TEST' } as any);
@@ -408,6 +410,23 @@ describe('StandardReportTabComponent', () => {
     it('should call getSubReportDefinitionRaw with current report and sub OID', () => {
       component.onSubReportSelect('2');
       expect(reportSpy.getSubReportDefinitionRaw).toHaveBeenCalledWith('508', '2');
+    });
+
+    it('should close schedule sidebar when sidebar is open and the sub-report is changed/removed', () => {
+      component.selectedSubReport.set('1');
+      component.showScheduleSidebar.set(true);
+      document.body.classList.add('timeline-sidebar-open');
+      component.onSubReportSelect('2');
+      expect(component.showScheduleSidebar()).toBeFalse();
+      expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
+      expect(sidebarServiceSpy.setScheduleSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should not call closeScheduleSidebar when sidebar is already closed on sub-report select', () => {
+      component.showScheduleSidebar.set(false);
+      sidebarServiceSpy.setScheduleSidebarStatus.calls.reset();
+      component.onSubReportSelect('2');
+      expect(sidebarServiceSpy.setScheduleSidebarStatus).not.toHaveBeenCalled();
     });
 
     it('should not call getSubReportDefinitionRaw when selectedReport is null', () => {
@@ -2495,7 +2514,9 @@ describe('StandardReportTabComponent', () => {
       expect(values).toEqual([{ OID: 0, Name: 'optA', Code: '' }]);
     });
 
-    it('should return empty array for SelectSingleFromList when value is null or missing', () => {
+    it('should emit an empty single-value placeholder DictTerm for SelectSingleFromList when value is null or missing', () => {
+      // A SelectSingleFromList is a single-value field: legacy FieldsGet always emits one
+      // DictTerm even when empty (see buildCompilePayload), so the payload carries a blank term.
       component['rawStdReport'] = {
         Name: 'R', OID: 1,
         Fields: [{ FieldID: '9', FieldType: 'SelectSingleFromList', Values: [], SelectItems: [] }],
@@ -2508,7 +2529,7 @@ describe('StandardReportTabComponent', () => {
       component.compile.subscribe((p) => (payload = p));
       component.onCompile();
       const values = payload?.stdReport?.Fields[0]?.Values;
-      expect(values).toEqual([]);
+      expect(values).toEqual([{ OID: 0, Name: '', Code: '' }]);
     });
 
     it('should convert CheckBox true value to Y sentinel', () => {
@@ -2527,7 +2548,9 @@ describe('StandardReportTabComponent', () => {
       expect(values).toEqual([{ OID: 0, Name: 'Y', Code: '' }]);
     });
 
-    it('should return empty array for CheckBox false value', () => {
+    it('should convert CheckBox false value to N sentinel', () => {
+      // A CheckBox always emits a single DictTerm — Y for checked, N for unchecked —
+      // matching the legacy "Y"/"N" convention (see collectFieldValues).
       component['rawStdReport'] = {
         Name: 'R', OID: 1,
         Fields: [{ FieldID: '11', FieldType: 'CheckBox', Values: [], SelectItems: [] }],
@@ -2540,7 +2563,7 @@ describe('StandardReportTabComponent', () => {
       component.compile.subscribe((p) => (payload = p));
       component.onCompile();
       const values = payload?.stdReport?.Fields[0]?.Values;
-      expect(values).toEqual([]);
+      expect(values).toEqual([{ OID: 0, Name: 'N', Code: '' }]);
     });
   });
 
