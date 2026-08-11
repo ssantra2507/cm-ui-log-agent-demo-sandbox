@@ -1026,27 +1026,25 @@ export class InfectionResultEntryComponent
 
   toggleCommentSidebar(): void {
     const docCtrl = this.microResultForm?.get('documentList');
+    const commentsCtrl = this.microResultForm?.get('CommentsTab.Comments');
 
-    // If comment sidebar is already open, do nothing (don't close it)
-    if (this.sidebarEnabled) {
+    // Prevent closing while there's an unsaved invalid comment (nothing to block in inquiry mode)
+    if (this.sidebarEnabled && commentsCtrl?.enabled && commentsCtrl?.invalid && !this.isInquiryMode) {
       return;
     }
 
-    // Prevent opening if there are validation errors in document sidebar
-    if (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) {
+    // Prevent opening if there are validation errors in the document sidebar
+    if (!this.sidebarEnabled && this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) {
       return;
     }
 
-    // Open the comment sidebar only if it's not already open
-    if (!this.sidebarEnabled) {
-      // Close document sidebar (mutual exclusion)
-      if (this.documentSidebarEnabled) {
-        this.sidebarCommentService.setDocumentSidebarStatus(false);
-        this.documentSidebarEnabled = false;
-      }
-      // Open comment sidebar
-      this.sidebarCommentService.setCommentSidebarStatus(true);
+    // Close document sidebar when opening the comment sidebar (mutual exclusion)
+    if (!this.sidebarEnabled && this.documentSidebarEnabled) {
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
+      this.documentSidebarEnabled = false;
     }
+
+    this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
   }
 
   registerForSidebarComments(): void {

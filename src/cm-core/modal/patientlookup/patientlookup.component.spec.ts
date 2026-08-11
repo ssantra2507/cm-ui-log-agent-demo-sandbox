@@ -37,6 +37,7 @@ import {
   HomeService as ApiHomeService,
   HCMService as ApiHCMService,
 } from 'projects/cm-midas-api';
+import { InfectionControlService as ApiInfectionControlService } from 'projects/cm-midas-api/api/infectionControl.service';
 import { Utilities } from '../../classes/utilities';
 import { Navigation } from '../../classes/navigation';
 import { TableModule } from 'primeng/table';
@@ -96,6 +97,7 @@ describe('PatientlookupComponent', () => {
         ApiEncounterService,
         ApiHomeService,
         ApiHCMService,
+        ApiInfectionControlService,
         Utilities,
       ],
       teardown: { destroyAfterEach: false },
