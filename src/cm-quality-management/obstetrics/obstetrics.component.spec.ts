@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { FormsModule, ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -1021,13 +1021,25 @@ describe('ObstetricsComponent', () => {
       expect(Object.getPrototypeOf(Object.getPrototypeOf(component)).ngAfterViewInit).toHaveBeenCalled();
     });
 
-    it('should re-register the comment sidebar when enabled', () => {
+    it('should re-register the comment sidebar and re-push this record Comments when enabled', fakeAsync(() => {
       component.commentSidebarEnabled = true;
+      component.obstetrics = { ...mockObstetrics, Comments: 'this record comment' } as any;
       spyOn(component, 'registerForSidebarComments');
       component.ngAfterViewInit();
+      tick(100);
       expect(mockSidebarCommentService.setCommentSidebarStatus).toHaveBeenCalledWith(true);
+      // The singleton cm-comment must be re-seeded with THIS record's value, not the prior pill's.
+      expect(component.obstetricsForm.get('Comments')?.value).toBe('this record comment');
       expect(component.registerForSidebarComments).toHaveBeenCalled();
-    });
+    }));
+
+    it('should register the comment sidebar even when the panel is closed', fakeAsync(() => {
+      component.commentSidebarEnabled = false;
+      spyOn(component, 'registerForSidebarComments');
+      component.ngAfterViewInit();
+      tick(100);
+      expect(component.registerForSidebarComments).toHaveBeenCalled();
+    }));
   });
 
   // ======== ngOnDestroy ========

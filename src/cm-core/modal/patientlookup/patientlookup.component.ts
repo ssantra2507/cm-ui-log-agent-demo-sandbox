@@ -48,6 +48,7 @@ import {
 import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { QMService } from 'src/cm-services/qm/qm.service';
+import { NeonatalService } from 'src/cm-services/qm/neonatal.service';
 import { DictionaryEnum } from '../../classes/dictionaries';
 import { fieldMarkupText, Utilities } from '../../classes/utilities';
 import { EpisodeselectComponent } from '../episodeselect/episodeselect.component';
@@ -291,7 +292,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     protected toastService: ToastNotificationService,
     // Passed into Navigation so the Obstetrics male/baby eligibility gate runs at the lookup, before
     // the OB form is opened (blocks navigation for a male/newborn patient instead of opening + refusing).
-    private qmService: QMService
+    private qmService: QMService,
+    // Passed into Navigation so the Neonatal mother eligibility gate runs at the lookup, before the
+    // Neonatal form is opened (blocks navigation for a mother patient instead of opening + refusing).
+    private neonatalService: NeonatalService
   ) {
     super();
   }
@@ -1164,7 +1168,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     this.openitemsService,
                     this.lockingService,
                     this.encounterService,
-                    this.qmService
+                    this.qmService,
+                    this.neonatalService
                   );
                   // Check sub-level securities
                   if (finalResponse.IsSecured) {
@@ -2725,7 +2730,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.openitemsService,
       this.lockingService,
       this.encounterService,
-      this.qmService
+      this.qmService,
+      this.neonatalService
     );
 
     if (this.focusDefn) {
@@ -3052,7 +3058,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.openitemsService,
           this.lockingService,
           this.encounterService,
-          this.qmService
+          this.qmService,
+          this.neonatalService
         );
 
         this.navParams = episodeModal.content.formResult;
