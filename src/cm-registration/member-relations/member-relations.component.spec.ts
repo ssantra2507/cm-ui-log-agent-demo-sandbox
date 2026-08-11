@@ -666,13 +666,19 @@ describe('MemberRelationsComponent', () => {
     });
 
     it(`should post the child's live extended screen alongside the event`, () => {
+      // finishSave() with no argument defaults saveAndClose to false, so saveOnly (the third arg) is 1 - there
+      // is no SaveOnly flag on MemberRelSet (D-10) and setMemberRelations() always takes exactly this shape.
       const live = { RootField: { Fields: [] }, Data: [{ FieldID: 'F1', DisplayValue: 'edited' }] };
       component.extScreenData = { RootField: { Fields: [] }, Data: [] };
       component.child = stubChild({ userFieldsData: () => live });
 
       component.finishSave();
 
-      expect(memberRelationsService.setMemberRelations).toHaveBeenCalledWith(component.memberRelationsEvent, live);
+      expect(memberRelationsService.setMemberRelations).toHaveBeenCalledWith(
+        component.memberRelationsEvent,
+        live,
+        1
+      );
     });
 
     it(`should post null for ExtScreenData when there is no extended screen`, () => {
@@ -681,7 +687,11 @@ describe('MemberRelationsComponent', () => {
 
       component.finishSave();
 
-      expect(memberRelationsService.setMemberRelations).toHaveBeenCalledWith(component.memberRelationsEvent, null);
+      expect(memberRelationsService.setMemberRelations).toHaveBeenCalledWith(
+        component.memberRelationsEvent,
+        null,
+        1
+      );
     });
 
     it(`should mark the User Fields form pristine after a successful save`, () => {

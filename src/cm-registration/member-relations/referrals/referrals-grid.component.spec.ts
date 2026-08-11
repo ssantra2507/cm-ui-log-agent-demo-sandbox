@@ -76,20 +76,22 @@ describe('MemberRelationsReferralsGridComponent', () => {
       expect(component.tableData[3].formControl).toBe('RefDeptDateResponseExpected');
     });
 
-    it('should derive addText and editText from the keyColumnHeader', () => {
+    // Button/expansion-header copy is lowercased ("+ Add department", not "+ Add Department") per the design -
+    // the grid column header itself (tableData[0].tableHeader.headerName, asserted above) stays Title Case.
+    it('should derive a lowercased addText and editText from the keyColumnHeader', () => {
       component.ngOnInit();
 
-      expect(component.tableParam.addText).toBe('Add Department');
-      expect(component.tableParam.editText).toBe('Edit Department');
+      expect(component.tableParam.addText).toBe('Add department');
+      expect(component.tableParam.editText).toBe('Edit department');
     });
 
-    it('should derive addText/editText for a different tab from that tab keyColumnHeader', () => {
+    it('should derive lowercased addText/editText for a different tab from that tab keyColumnHeader', () => {
       component.referralTab = { ...referralTab, keyColumnHeader: 'Agency' };
 
       component.ngOnInit();
 
-      expect(component.tableParam.addText).toBe('Add Agency');
-      expect(component.tableParam.editText).toBe('Edit Agency');
+      expect(component.tableParam.addText).toBe('Add agency');
+      expect(component.tableParam.editText).toBe('Edit agency');
     });
 
     it('should carry the emptyGridMessage, deleteText and deleteTitle through unchanged', () => {
@@ -142,6 +144,33 @@ describe('MemberRelationsReferralsGridComponent', () => {
       component.disableReferralsForm = true;
 
       expect(component.readOnly).toBe(true);
+    });
+  });
+
+  describe('hasKeySelected', () => {
+    // Every detail field on the row stays disabled until the key (Department/Agency/Provider) is actually
+    // picked - an unselected cm-dictionary control holds the empty dictionary entry ({OID: 0, ...}), not null.
+    it('should return false when the row is null/undefined', () => {
+      expect(component.hasKeySelected(null)).toBe(false);
+      expect(component.hasKeySelected(undefined)).toBe(false);
+    });
+
+    it('should return false when the key control has no value', () => {
+      const row = buildRow();
+
+      expect(component.hasKeySelected(row)).toBe(false);
+    });
+
+    it('should return false when the key control holds the empty dictionary entry', () => {
+      const row = buildRow({ RefDepartment: { OID: 0, Code: '', Name: '' } });
+
+      expect(component.hasKeySelected(row)).toBe(false);
+    });
+
+    it('should return true once the key control holds a real dictionary selection', () => {
+      const row = buildRow({ RefDepartment: { OID: 12, Code: 'CARD', Name: 'Cardiology' } });
+
+      expect(component.hasKeySelected(row)).toBe(true);
     });
   });
 

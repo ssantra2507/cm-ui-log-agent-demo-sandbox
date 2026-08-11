@@ -37,15 +37,18 @@ export class MemberRelationsService {
   }
 
   /** setMemberRelations takes a memberRelations object and sends it to the database to be saved.
-   * `SaveOnly` is never sent - the legacy setter is MemberRelSet(obj, SessionID) with no SaveOnly parameter.
    * `ExtScreenData` carries the User Fields tab, which the WebAPI writes through ExtendedScreenSet before
    * MemberRelSet (legacy Registration/MemberRel.vb:2463 validates User Fields before assembling the payload).
+   * `SaveOnly` distinguishes the two footer actions on the same MemberRelSet call - Save vs. Save & Close -
+   * per finishSave()'s `!saveAndClose ? 1 : 0`.
    *
    * TODO regenerate `projects/cm-midas-api` (`build.bat`, needs Java + a live WebAPI) before merge: the
-   * generated `MemberRelationsRequest` predates the WebAPI's new `ExtScreenData` member, so the request is cast
-   * here rather than hand-editing the generated folder, which CLAUDE.md forbids. The cast can then be dropped.
+   * generated `MemberRelationsRequest` predates the WebAPI's new `ExtScreenData`/`SaveOnly` members, so the
+   * request is cast here rather than hand-editing the generated folder, which CLAUDE.md forbids. The cast can
+   * then be dropped.
    * @param memberRelations is the MemberRelations JSON object containing all data for the episode to be saved.
    * @param extScreenData is the extended-screen (User Fields) payload, or null when the form has none
+   * @param saveOnly is 1 for a plain Save, 0 for Save & Close
    */
   public setMemberRelations(memberRelations: MemberRelations, extScreenData?: UserFormForm, saveOnly?: number): Observable<number> {
     return this.apiRegistrationService.setMemberRelations({
