@@ -282,19 +282,42 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
 
   private performCompileFlow(): Observable<unknown> {
     const request = this.buildPreCheckRequest();
+  	const isDvn = this.route.snapshot.paramMap.get('FunctionCode') === 'DVN';
 
-    return of(undefined).pipe(
-      switchMap(() => this.service.preCheckReport(request)),
-      tap((result: PreCheckResponse) => this.handlePreCheckResponse(result)),
-      switchMap(() => this.service.reportDataTsfr(request)),
-      tap((result) => this.validateTsfrResponse(result)),
-      switchMap((tsfResult) => this.checkReportStatus(tsfResult)),
-      switchMap((tsfResult) => this.getFileFromDisk(tsfResult)),
-     //switchMap(({ fileResult, tsfResult }) => this.downloadExcelFile(fileResult, tsfResult)),
-      tap(() => this.processCompleted()),
-      catchError((error) => this.handleError(error))
+  return this.service.preCheckReport(request).pipe(
+    tap((result: PreCheckResponse) =>
+      this.handlePreCheckResponse(result)
+    ),
+    switchMap(() => this.service.reportDataTsfr(request)),
+    tap((result) => this.validateTsfrResponse(result)),
+    switchMap((tsfResult) => this.checkReportStatus(tsfResult)),
+    switchMap((tsfResult) =>
+      isDvn
+        ? this.performDvnFlow(tsfResult)
+        : this.performStandardFlow(tsfResult)
+    ),
+    catchError((error) => this.handleError(error))
+  );
+
+  }
+  private performDvnFlow(tsfResult: unknown): Observable<unknown> {
+    return this.applyMacro(tsfResult).pipe(
+      tap(() => this.processCompleted())
     );
   }
+
+  private performStandardFlow(tsfResult: unknown): Observable<unknown> {
+    return this.getFileFromDisk(tsfResult).pipe(
+      switchMap(({ fileResult, tsfResult }) =>
+        this.downloadExcelFile(fileResult, tsfResult)
+      ),
+      tap(({ blob, dataFileName }) =>
+        this.processDownloadedFile(blob, dataFileName)
+      )
+    );
+  }
+
+
   private  processCompleted(): void {
       if (this.isMacroMode()) {
        this.progress.set(100);
@@ -348,6 +371,15 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
       throw new Error('No filename available');
     }
     return this.service.fileGetFromDisk(tsfResult.Filename).pipe(
+      tap(() => this.progress.set(60)),
+      map((fileResult) => ({ fileResult, tsfResult }))
+    );
+  }
+  private applyMacro(tsfResult: { Filename?: string }): Observable<{ fileResult: FileGetFromDiskResponse; tsfResult: { Filename?: string } }> {
+    if (!tsfResult.Filename) {
+      throw new Error('No filename available');
+    }
+    return this.service.applyMacro(tsfResult.Filename).pipe(
       tap(() => this.progress.set(60)),
       map((fileResult) => ({ fileResult, tsfResult }))
     );
