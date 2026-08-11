@@ -1044,7 +1044,9 @@ export class InfectionResultEntryComponent
       this.documentSidebarEnabled = false;
     }
 
-    this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+    const newState = !this.sidebarEnabled;
+    this.sidebarEnabled = newState;
+    this.sidebarCommentService.setCommentSidebarStatus(newState);
   }
 
   registerForSidebarComments(): void {
