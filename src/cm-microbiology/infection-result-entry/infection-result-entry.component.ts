@@ -56,6 +56,12 @@ import { forkJoin } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { InfectionAttachedDialogComponent } from '../infection-attached-dialog/infection-attached-dialog.component';
 import { ResponsesTabComponent } from './responses-tab/responses-tab.component';
 import { InterfaceTabComponent } from './interface-tab/interface-tab.component';
@@ -1009,7 +1015,51 @@ export class InfectionResultEntryComponent
   }
 
   createInfectionEpisode(): void {
-    this.saveResult();
+    const result = this.selectedResult();
+    if (result?.AttachImportFlag) {
+      const message = result.AttachImportFlag.includes('A+')
+        ? 'This microbiology result is attached to multiple infection control episodes.<br><br>Continue?'
+        : 'This microbiology result is attached to an infection control episode.<br><br>Continue?';
+
+      const modalOptions = Utilities.getModalOptions<MessageComponent>(
+        {
+          title: 'Midas',
+          message,
+          icon: MessageIcon.warning,
+          responseButtons: [
+            { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+            { text: 'Review', value: 'Review', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+            { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          ],
+        },
+        'message-dialog'
+      );
+      const modalRef = this.modalService.show(MessageComponent, modalOptions);
+
+      const subscription = this.modalService.onHidden.subscribe(() => {
+        subscription.unsubscribe();
+        if (modalRef.content.value === 'Yes') {
+          this.navigateToNewInfectionEpisode();
+        } else if (modalRef.content.value === 'Review') {
+          this.viewAttachedEpisodes();
+        }
+        // 'No' (or dismissed) — abort, stay on the form
+      });
+      return;
+    }
+
+    this.navigateToNewInfectionEpisode();
+  }
+
+  /** Navigates to a blank Infection Control entry screen (EpisodeOID 0) to create a new episode */
+  private navigateToNewInfectionEpisode(): void {
+    this.router.navigate([
+      '/infection-control/infection',
+      MidasFunctions.IE,
+      this.patient?.Info?.PatientOID || 0,
+      this.patient?.Info?.EncounterOID || 0,
+      0,
+    ]);
   }
 
   /** Opens the same Online Help page as the Help icon in the application header */
