@@ -41,14 +41,14 @@
         <cm-date
           formControlName="DateOfEvent"
           [readonly]="isInquiry"
-          [currentDateError]="validationError(theForm.get('DateOfEvent'), 'Event Date')"
+          [currentDateError]="eventDateError()"
           [cmclass]="hasError(theForm.get('DateOfEvent')) ? 'form-icon-field-invalid' : 'form-icon-field'"
           (changed)="updateEventNumber()"
           (cleared)="onDateChange(theForm.get('DateReceived'))"
         ></cm-date>
         @if (hasError(theForm.get('DateOfEvent'))) {
         <span class="d-block text-invalid mb-2">
-          {{ validationError(theForm.get('DateOfEvent'), 'Event Date') }}
+          {{ eventDateError() }}
         </span>
         }
       </div>

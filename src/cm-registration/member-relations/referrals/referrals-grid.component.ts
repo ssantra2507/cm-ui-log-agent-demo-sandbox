@@ -82,6 +82,16 @@ export class MemberRelationsReferralsGridComponent implements OnInit {
     return this.isInquiry || this.disableReferralsForm;
   }
 
+  /** True once the row's key field (Department / Agency / Provider) has an actual selection - an unselected
+   * cm-dictionary control holds the empty dictionary entry ({OID: 0, ...}), not null.  Every other detail field
+   * on the row stays disabled until this is true, mirroring legacy MemberRel.vb's grdXxxRefs.DependentControls,
+   * which withholds the detail controls until the row's key is picked.
+   */
+  public hasKeySelected(grid: UntypedFormGroup): boolean {
+    const key = grid?.get(this.referralTab?.keyFieldName)?.value as { OID?: number };
+    return !!key?.OID;
+  }
+
   /** hasError - true only once the user has been near the control, or a save has been attempted.
    * This is the "no validation errors until the form is touched" contract: Utilities.hasError() on its own
    * reports a syntactically-invalid date the moment the control is built.
@@ -143,8 +153,10 @@ export class MemberRelationsReferralsGridComponent implements OnInit {
       // Figma empty state, worded for this tab's entity.
       emptyGridMessage: this.referralTab.emptyGridMessage,
       actionsRowFrozen: false,
-      addText: `Add ${this.referralTab.keyColumnHeader}`,
-      editText: `Edit ${this.referralTab.keyColumnHeader}`,
+      // Button copy is lowercased per the design ("+ Add department" not "+ Add Department") - the grid column
+      // header above stays Title Case, so this can't just reuse keyColumnHeader as-is.
+      addText: `Add ${this.referralTab.keyColumnHeader.toLowerCase()}`,
+      editText: `Edit ${this.referralTab.keyColumnHeader.toLowerCase()}`,
       deleteText: this.referralTab.deleteText,
       deleteTitle: this.referralTab.deleteTitle,
       tableHeight: '224px',

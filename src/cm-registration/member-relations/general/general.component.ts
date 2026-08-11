@@ -131,4 +131,16 @@ export class MemberRelationsGeneralComponent extends MidasTabComponent<MemberRel
       eventNo.setValue(value.toUpperCase());
     }
   }
+
+  /** Event Date's cross-field error, worded to match legacy's datIncidentDate_Validating message exactly
+   * ("Event Date may not be after Date Received.") rather than the shared Utilities "cannot be after" phrasing
+   * validationError() uses for every other dateAfterEvent field on the codebase.
+   */
+  public eventDateError(): string | boolean {
+    const dateOfEvent = this.theForm.get('DateOfEvent');
+    if (dateOfEvent?.hasError('dateAfterEvent')) {
+      return `Event Date may not be after ${dateOfEvent.errors.dateAfterEvent}.`;
+    }
+    return this.validationError(dateOfEvent, 'Event Date');
+  }
 }
