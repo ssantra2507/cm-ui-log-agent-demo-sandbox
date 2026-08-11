@@ -291,7 +291,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     private dictService: DictionaryService,
     private hcmApiService: HCMService,
     protected toastService: ToastNotificationService,
-    private microbiologyService: MicrobiologyService,,
+    private microbiologyService: MicrobiologyService,
     // Passed into Navigation so the Obstetrics male/baby eligibility gate runs at the lookup, before
     // the OB form is opened (blocks navigation for a male/newborn patient instead of opening + refusing).
     private qmService: QMService
