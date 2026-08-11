@@ -2151,7 +2151,7 @@ describe('ScheduleReportComponent', () => {
   // ─── patchFromEditData / recurrenceToggleDisabled ──────────────────────────
 
   describe('patchFromEditData (maintenance edit mode)', () => {
-    const makeSidebarReport = (overrides: object = {}) => ({
+    const makeSidebarReport = (overrides: Partial<SidebarReportDetail> = {}) => ({
       oid: '1001',
       reportName: 'TEST_REPORT',
       userReportName: 'Test Report',
@@ -2344,7 +2344,7 @@ describe('ScheduleReportComponent', () => {
   // ─── patchFromEditData skipped when restoredState is present ─────────────
 
   describe('patchFromEditData skipped when restoredState is set (maintenance pill restore)', () => {
-    const makeSidebarReport = (overrides: object = {}) => ({
+    const makeSidebarReport = (overrides: Partial<SidebarReportDetail> = {}) => ({
       oid: '1001',
       reportName: 'TEST_REPORT',
       userReportName: 'Test Report',
@@ -2529,7 +2529,7 @@ describe('ScheduleReportComponent', () => {
   // ─── patchRecurrenceFromData ──────────────────────────────────────────────
 
   describe('patchRecurrenceFromData (maintenance recurrence restore)', () => {
-    const makeSidebarReport = (overrides: object = {}) => ({
+    const makeSidebarReport = (overrides: Partial<SidebarReportDetail> = {}) => ({
       oid: '1001',
       reportName: 'TEST_REPORT',
       userReportName: 'Test Report',
@@ -2753,7 +2753,7 @@ describe('ScheduleReportComponent', () => {
   // ─── onMaintenanceSave flows ──────────────────────────────────────────────
 
   describe('onMaintenanceSave', () => {
-    const makeSidebarReport = (overrides: object = {}) => ({
+    const makeSidebarReport = (overrides: Partial<SidebarReportDetail> = {}) => ({
       oid: '1001',
       reportName: 'TEST_REPORT',
       userReportName: 'Test Report',
@@ -3926,7 +3926,7 @@ describe('ScheduleReportComponent', () => {
   // ─── Bug fix regression: patchFromEditData must not flip recurrenceEnd to 'by' via valueChanges ─
 
   describe('patchFromEditData isRestoringState guard (bug fix regression)', () => {
-    const makeSidebarReport = (overrides: object = {}) => ({
+    const makeSidebarReport = (overrides: Partial<SidebarReportDetail> = {}) => ({
       oid: '1001',
       reportName: 'TEST_REPORT',
       userReportName: 'Test Report',
@@ -4661,7 +4661,7 @@ describe('ScheduleReportComponent', () => {
   // ─── patchFromEditData skipped when restoredState is set ──────────────────
 
   describe('patchFromEditData skipped when restoredState is set', () => {
-    const makeSidebarReport = (overrides: object = {}) => ({
+    const makeSidebarReport = (overrides: Partial<SidebarReportDetail> = {}) => ({
       oid: '1001',
       reportName: 'TEST_REPORT',
       userReportName: 'TEST_REPORT',

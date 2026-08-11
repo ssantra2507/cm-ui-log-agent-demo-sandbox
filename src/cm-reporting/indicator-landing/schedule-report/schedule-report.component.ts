@@ -291,8 +291,16 @@ export class ScheduleReportComponent {
       if (data && this.isMaintenanceEdit()) {
         untracked(() => {
           if (this.restoredState()) return;
+          const isNewEdit = data !== this._lastPatchedData;
+          const offsetJustResolved = !this._patchedWithOffset && serverOffset !== null;
+          if (!isNewEdit && !offsetJustResolved) return;
+          this._lastPatchedData = data;
+          this._patchedWithOffset = serverOffset !== null;
           this.patchFromEditData(data, serverOffset);
         });
+      } else {
+        this._lastPatchedData = null;
+        this._patchedWithOffset = false;
       }
     });
   }
@@ -302,7 +310,7 @@ export class ScheduleReportComponent {
     const recurrence = this.recurrenceData();
 
     if (data.scheduledStart) {
-      const d = this.scheduledReportService.convertServerTimeToLocal(data.scheduledStart, serverOffset) ?? data.scheduledStart;
+      const d = this.scheduledReportService.convertServerTimeToLocal(data.scheduledStart, serverOffset) ?? new Date(data.scheduledStart);
       this.startDateCtrl.setValue(this.formatShortDate(d));
       this.startTimeCtrl.setValue(this.formatShortTime(d));
     }
@@ -590,6 +598,8 @@ export class ScheduleReportComponent {
   }
 
   private isRestoringState = false;
+  private _lastPatchedData: SidebarReportDetail | null = null;
+  private _patchedWithOffset = false;
 
   public reportNameCtrl = new FormControl<string>('', {
     nonNullable: true,
