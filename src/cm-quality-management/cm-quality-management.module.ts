@@ -15,8 +15,6 @@ import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents
 import { ReportQuickMenuComponent } from 'src/cm-app/app/ui/report-quick-menu/report-quick-menu.component';
 import { QualityManagementRoutingModule } from './cm-quality-management-routing.module';
 import { NeonatalComponent } from './neonatal/neonatal.component';
-import { DrugTherapyComponent } from './drug-therapy/drug-therapy.component';
-import { DrugTherapyGeneralComponent } from './drug-therapy/general/drug-therapy-general.component';
 import { GeneralComponent } from './quality-management/general/general.component';
 import { QualityManagementComponent } from './quality-management/quality-management.component';
 import { ProcessComentsComponent } from './quality-review/process-comments/process-comments.component';
@@ -31,8 +29,6 @@ import { NewbornGridComponent } from './obstetrics/newborn-grid/newborn-grid.com
   declarations: [
     QualityManagementComponent,
     GeneralComponent,
-    DrugTherapyComponent,
-    DrugTherapyGeneralComponent,
     QualityReviewComponent,
     ProcessComentsComponent,
     SummaryActionsComponent,

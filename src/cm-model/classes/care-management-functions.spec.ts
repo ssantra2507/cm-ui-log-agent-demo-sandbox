@@ -1054,6 +1054,24 @@ describe('CareManagementFunctions', () => {
       expect(cm.DisplayName).toBe('Clinical Management');
       expect(codes).toContain(MidasFunctions.OBE);
       expect(codes).toContain(MidasFunctions.OBI);
+    it('Quality Management category should NOT contain Drug Therapy sub-items', () => {
+      const qm = menu.find((m) => m.FunctionCode === MidasFunctions.QAE);
+      const codes = qm.SubMenus.map((s) => s.FunctionCode);
+      expect(codes).not.toContain(MidasFunctions.DTE);
+      expect(codes).not.toContain(MidasFunctions.DTI);
+    });
+
+    it('Clinical Data Management category should have sub-items (BE, BI, DTE, DTI)', () => {
+      const cdm = menu.find((m) => m.FunctionCode === MidasFunctions.BE);
+      const codes = cdm.SubMenus.map((s) => s.FunctionCode);
+      expect(codes).toContain(MidasFunctions.BE);
+      expect(codes).toContain(MidasFunctions.BI);
+      expect(codes).toContain(MidasFunctions.DTE);
+      expect(codes).toContain(MidasFunctions.DTI);
+    });
+
+    it('Drug Therapy default route should live under clinicaldatamanagement', () => {
+      expect(CMFunctionsTree.DrugTherapy.DefaultRoute).toBe('/clinicaldatamanagement/drug-therapy/');
     });
 
     it('Patient Information category should contain DC and DI sub-items', () => {
