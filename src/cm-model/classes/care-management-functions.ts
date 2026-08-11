@@ -1385,8 +1385,14 @@ export class CareManagementFunctions {
       DisplayName: 'HCM Maintenance',
       FunctionCode: MidasFunctions.URCES,
       ClickAction: 'openDefaultRouteFunction',
-      AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF, MidasFunctions.URSD],
-      inDevelopmentStatus: EnvironmentType.Development
+      AlternateFunctionCodes: [
+        MidasFunctions.URET,
+        MidasFunctions.URMDS,
+        MidasFunctions.CSA,
+        MidasFunctions.SRF,
+        MidasFunctions.URSD,
+      ],
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Scheduled Report Maintenance',
@@ -1532,12 +1538,6 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.REGI,
           },
           {
-            FunctionCode: MidasFunctions.PMHE,
-          },
-          {
-            FunctionCode: MidasFunctions.PMHI,
-          },
-          {
             FunctionCode: MidasFunctions.EE,
           },
           {
@@ -1548,6 +1548,12 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.DI,
+          },
+          {
+            FunctionCode: MidasFunctions.PMHE,
+          },
+          {
+            FunctionCode: MidasFunctions.PMHI,
           },
           // Both Member Relations codes, entry first - MenuService keeps the entry item and drops the inquiry one
           // when the user has both, so this pair renders as a single 'Member Relations' link.
@@ -1775,7 +1781,13 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.URCES,
-            AlternateFunctionCodes: [MidasFunctions.URET,MidasFunctions.URMDS, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
+            AlternateFunctionCodes: [
+              MidasFunctions.URET,
+              MidasFunctions.URMDS,
+              MidasFunctions.URMDS,
+              MidasFunctions.CSA,
+              MidasFunctions.SRF,
+            ],
           },
         ],
       },
