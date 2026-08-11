@@ -1412,35 +1412,11 @@ export class UserReportProcessComponent
         return;
       }
 
-      if (reports.length === 1) {
-        const instance = this.nextCrystalInstance();
-        this.sessionStorage.setItem(
-          `user-report-parameters|${instance}`,
-          JSON.stringify({ ...commonPayload, name: reports[0].Name })
-        );
-        this.router.navigate(['/reporting/crystalviewer', instance]);
-        return;
-      }
-
-      // If multiple Crystal reports are defined, open each in a separate tab and navigate to the first one.
-      let firstInstance = 0;
+      // Each Crystal report opens in its own browser tab, matching the other report viewers.
+      // The viewer tabs queue among themselves so only one compiles at a time.
       for (const rpt of reports) {
-        const instance = this.nextCrystalInstance();
-        if (!firstInstance) firstInstance = instance;
-        this.sessionStorage.setItem(
-          `user-report-parameters|${instance}`,
-          JSON.stringify({ ...commonPayload, name: rpt.Name })
-        );
-
-        this.openItemsService.registerItem(
-          `Crystal Viewer - ${rpt.Name}`,
-          rpt.Name,
-          `/reporting/crystalviewer/${instance}`,
-          `CRV|${this.currentReportTypeInfo.OID}|${instance}`
-        );
+        this.openCrystalViewerTab({ ...commonPayload, name: rpt.Name });
       }
-
-      this.router.navigate(['/reporting/crystalviewer', firstInstance]);
 
       return;
     }
@@ -1555,6 +1531,18 @@ export class UserReportProcessComponent
     sessionStorage.setItem('crystalReportInstance', next.toString());
     return next;
   }
+
+  /**
+   * Stores the Crystal payload under a fresh instance id and opens the viewer in a new browser tab.
+   * sessionStorage is shared with tabs opened from this one, so the viewer (and the Web Forms page
+   * it iframes) can read the payload back by instance.
+   */
+  private openCrystalViewerTab(payload: Record<string, unknown>): void {
+    const instance = this.nextCrystalInstance();
+    this.sessionStorage.setItem(`user-report-parameters|${instance}`, JSON.stringify(payload));
+    const baseHref = window.location.href.split('#')[0];
+    window.open(`${baseHref}#/crystal-viewer?instance=${instance}`, '_blank');
+  }
   /**
    * Compile a Standard Report (M/MUMPS text → PDF). Emitted by the Standard reports tab with a
    * fully-built StdReport payload. Serializes the compile request and opens the shared compile
@@ -1604,13 +1592,7 @@ export class UserReportProcessComponent
       return;
     }
 
-    const reportInstance =
-      sessionStorage.getItem('crystalReportInstance') === null
-        ? 1
-        : +sessionStorage.getItem('crystalReportInstance') + 1;
-    sessionStorage.setItem('crystalReportInstance', reportInstance.toString());
-
-    const parameters = JSON.stringify({
+    this.openCrystalViewerTab({
       name: reportName,
       OID: std.OID,
       sessionID: this.midasUser?.SessionID?.toString() || '',
@@ -1622,9 +1604,6 @@ export class UserReportProcessComponent
       userId: this.midasUser?.OID,
       fields: std.Fields ?? [],
     });
-
-    this.sessionStorage.setItem(`user-report-parameters|${reportInstance}`, parameters);
-    this.router.navigate(['/reporting/crystalviewer', reportInstance]);
   }
 
   private compileGroupReport(): void {

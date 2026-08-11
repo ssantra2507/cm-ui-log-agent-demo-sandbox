@@ -1,4 +1,7 @@
-<div class="container-fluid form-section text-wrap">
+<div class="crystal-viewer-container">
   <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium" />
-  <iframe id="crystalViewerFrame" style="position: absolute; left: 0%; top: 5%; width: 100%; height: 100%"></iframe>
+  @if (queueMessage) {
+  <div class="crystal-viewer-queued">{{ queueMessage }}</div>
+  }
+  <iframe id="crystalViewerFrame" class="crystal-viewer-frame"></iframe>
 </div>
