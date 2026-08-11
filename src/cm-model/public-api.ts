@@ -8,6 +8,7 @@ export * from './paging';
 export * from './patient';
 export * from './user';
 export * from './risk-event';
+export * from './infection-control';
 export * from './patient-relations';
 export * from './pt-explorer';
 export * from './encounter';

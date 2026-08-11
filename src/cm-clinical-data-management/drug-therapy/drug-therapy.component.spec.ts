@@ -188,7 +188,7 @@ describe('DrugTherapyComponent', () => {
     mockOpenItemsService.getItem.and.returnValue({
       componentKey: 'DTE|200|100|10',
       id: 0,
-      route: '/qualitymanagement/drug-therapy/DTE/200/100/10',
+      route: '/clinicaldatamanagement/drug-therapy/DTE/200/100/10',
     } as any);
     mockOpenItemsService.getItemList.and.returnValue([]);
     mockOpenItemsService.getItemProp.and.returnValue(false);
@@ -1788,7 +1788,7 @@ describe('DrugTherapyComponent', () => {
       modalRef.content.formResult = { OID: 11 };
       modalRef.onHidden.next();
       expect(router.navigate).toHaveBeenCalledWith([
-        '/qualitymanagement/drug-therapy',
+        '/clinicaldatamanagement/drug-therapy',
         MidasFunctions.DTE,
         200,
         100,
@@ -1801,7 +1801,7 @@ describe('DrugTherapyComponent', () => {
       modalRef.content.formResult = 12;
       modalRef.onHidden.next();
       expect(router.navigate).toHaveBeenCalledWith([
-        '/qualitymanagement/drug-therapy',
+        '/clinicaldatamanagement/drug-therapy',
         MidasFunctions.DTE,
         200,
         100,
@@ -1814,7 +1814,7 @@ describe('DrugTherapyComponent', () => {
       modalRef.content.formResult = 'NEW';
       modalRef.onHidden.next();
       expect(router.navigate).toHaveBeenCalledWith([
-        '/qualitymanagement/drug-therapy',
+        '/clinicaldatamanagement/drug-therapy',
         MidasFunctions.DTE,
         200,
         100,

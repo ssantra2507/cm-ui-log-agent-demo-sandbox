@@ -1,0 +1,44 @@
+// Figma spec: 24px top/bottom, 56px left/right around the main content area. The shared
+// `.ipad-container-padding` (module-form.scss) only sets left/right (20px, !important) and no
+// top/bottom, so override all four sides here rather than editing the shared class.
+.form-background {
+  padding: 1.5rem 3.5rem !important;
+}
+
+.bottom-buttons {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  background-color: var(--alloy-alias-color-background-default);
+}
+
+// `padding-right` is referenced as a template class (see html) but was never defined here, so it was
+// a no-op — Certification's own footer defines the same class with this value; match it.
+.padding-right {
+  padding-right: 2.35rem !important;
+}
+
+// The shared `.lower-button-bar` rule (styles.scss) sets `bottom: 2.38rem` deliberately — that ~38px
+// offset clears the global open-items pill bar (app-footer/.bottom-bar, itself fixed at bottom:0,
+// height 38px) so the two bars don't overlap. Only add what's missing: left/right/width, so the bar
+// spans full width instead of shrinking to its content's width.
+.lower-button-bar {
+  left: 0;
+  right: 0;
+  width: 100%;
+}
+
+.empty-grid-message {
+  color: var(--alloy-alias-color-text-subtle);
+  padding: 2rem 0;
+}
+
+// Taller than the shared `.form-section-nonmodal(-expanded)` default so the tab content has more
+// room to scroll, plus bottom padding so the last row/grid isn't flush against the fixed footer.
+.form-section-nonmodal {
+  height: calc(100dvh - 29rem);
+  padding-bottom: 3rem;
+}
+
+.form-section-nonmodal-expanded {
+  height: calc(100dvh - 34.725rem);
+  padding-bottom: 3rem;
+}

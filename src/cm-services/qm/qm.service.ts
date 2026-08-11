@@ -1,7 +1,9 @@
 import { Injectable } from '@angular/core';
 import {
+  BloodBankExtendedScreenTuple,
   Dictionary,
   DictItem,
+  ObstetricsExtendedScreenTuple,
   DrugTherapyExtendedScreenTuple,
   QMService as ApiQMService,
   QualityManagementExtendedScreenTuple,
@@ -54,6 +56,29 @@ export class QMService {
     return this.apiQMService.setQualityManagement(event);
   }
 
+  /** getBlood retrieves the encounter's blood-bank record + extended screen.
+   * NOTE: BloodGet keys off the encounter alone — no episodeID (Blood's OID is 0 until first save).
+   * @param encounterOID is the database OID for the encounter
+   * @param inquiryMode to avoid setting locks
+   */
+  public getBlood(encounterOID: number, inquiryMode?: boolean): Observable<BloodBankExtendedScreenTuple> {
+    return this.apiQMService.getBlood(encounterOID, inquiryMode);
+  }
+
+  /** setBlood saves the blood-bank record and keeps the form open (D-18). Returns the OID (< 0 = failure). */
+  public setBlood(blood: BloodBankExtendedScreenTuple): Observable<number> {
+    return this.apiQMService.setBlood(blood);
+  }
+
+  /** setBloodAndClose hits a distinct route (D-18) — same payload shape as setBlood, no SaveOnly flag. */
+  public setBloodAndClose(blood: BloodBankExtendedScreenTuple): Observable<number> {
+    return this.apiQMService.setBloodAndClose(blood);
+  }
+
+  /** getBloodComponentCriteria returns the read-only criteria text for a component OID. */
+  public getBloodComponentCriteria(componentOID: number): Observable<string> {
+    return this.apiQMService.getBloodComponentCriteria(componentOID);
+  }
   /** getDrugTherapy retrieves the Drug Therapy record (one per episode) for the encounter/episode.
    * @param encounterID is the database OID for the encounter
    * @param episodeID is the database OID for the episode
@@ -125,5 +150,31 @@ export class QMService {
   public getDefaultSignificance(dictionary: Dictionary, outcomeOID: number): Observable<DictItem> {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiQMService.getDefaultSignificance(dictionary, outcomeOID);
+  }
+
+  /** getObstetrics retrieves the OB record for an encounter. OBGet is keyed on the encounter only
+   * (no episodeOID), so unlike getQMEvent this passes just the encounterOID.
+   * @param encounterOID is the database OID for the encounter
+   * @param inquiryMode when true the server returns LockID 0 and does not lock the record
+   */
+  public getObstetrics(encounterOID: number, inquiryMode = false): Observable<ObstetricsExtendedScreenTuple> {
+    return this.apiQMService.getObstetrics(encounterOID, inquiryMode);
+  }
+
+  /** setObstetrics saves the OB record. Returns the OID of the saved episode (< 0 means the save failed).
+   * @param tuple the Obstetrics entity + extended-screen (User Fields) data
+   */
+  public setObstetrics(tuple: ObstetricsExtendedScreenTuple): Observable<number> {
+    return this.apiQMService.setObstetrics(tuple);
+  }
+
+  /** isPatMaleOrBaby is the pre-launch eligibility gate (legacy OB.vb OBIsPatMaleOrBaby).
+   * An EMPTY string means eligible (female on a valid non-newborn encounter); a NON-EMPTY string
+   * is the verbatim refusal message and the OB form must not open.
+   * @param patientOID the selected patient
+   * @param encounterOID the selected encounter
+   */
+  public isPatMaleOrBaby(patientOID: number, encounterOID: number): Observable<string> {
+    return this.apiQMService.isPatMaleOrBaby(patientOID, encounterOID);
   }
 }

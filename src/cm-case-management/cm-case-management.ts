@@ -13,6 +13,9 @@ export interface customTable {
   isFormArray?: boolean;
   formArray?: string;
   isMultyDictionary?: boolean;
+  /** Renders the collapsed-column cell as a sympl-check-box (e.g. Blood Bank's Reactions `Confirmed`
+   * column, legacy grid column type CheckBox). Requires AlloyFormsModule in the consuming module. */
+  isCheckbox?: boolean;
 }
 
 export interface customGridStateManagement {
@@ -74,6 +77,11 @@ export interface pTableParameters {
   documentList?: boolean;
   isPortrait?: boolean;
   isLoading?: boolean; // Flag to indicate data is being loaded
+  /** Whether the "+ Add" button disables when the whole FormArray is invalid (e.g. a freshly added row
+   * with a blank mandatory field). Defaults to true (existing behavior for every consumer). Blood Bank
+   * sets this false — its rows have mandatory fields, so array-level invalidity would permanently
+   * disable Add after the first row (blood-bank.component.ts:292-293 states this intent). */
+  disableAddOnInvalid?: boolean;
 }
 export interface expandRowDetail {
   ID: number;

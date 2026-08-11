@@ -57,6 +57,14 @@ import { CmCaseManagementService } from '../../cm-case-management.service';
 })
 export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, OnDestroy {
   @Input() expandedRowTemplateRef: TemplateRef<unknown> = null;
+  /**
+   * Optional consumer-supplied actions rendered in the expanded row's action strip, BEFORE
+   * Delete/Duplicate/Close. The strip itself is owned by this template, so a form that needs a
+   * per-row action there (e.g. Blood Bank's "Component Criteria") has no other way in. Defaults to
+   * null, so every existing consumer renders exactly as before.
+   * Context: { data: <row FormGroup>, row: <index> }.
+   */
+  @Input() rowActionsTemplateRef: TemplateRef<unknown> = null;
   @Input() tableInfo: Array<customTable> = [];
   @Input() pTableParam: pTableParameters;
   @Input() theForm: FormGroup;
@@ -131,7 +139,9 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
     );
   }
   private updateRouteFlags(): void {
-    this.isQualityManagementRoute = this.router.url.includes('qualitymanagement');
+    // Drug Therapy moved from /qualitymanagement to /clinicaldatamanagement — keep prior padding.
+    this.isQualityManagementRoute =
+      this.router.url.includes('qualitymanagement') || this.router.url.includes('drug-therapy');
     this.isQualityReviewRoute = this.router.url.includes('qualityreview');
   }
 

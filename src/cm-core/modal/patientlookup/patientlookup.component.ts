@@ -49,6 +49,7 @@ import {
 import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { MicrobiologyService } from 'src/cm-services/microbiology/microbiology.service';
+import { QMService } from 'src/cm-services/qm/qm.service';
 import { DictionaryEnum } from '../../classes/dictionaries';
 import { fieldMarkupText, Utilities } from '../../classes/utilities';
 import { EpisodeselectComponent } from '../episodeselect/episodeselect.component';
@@ -290,7 +291,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     private dictService: DictionaryService,
     private hcmApiService: HCMService,
     protected toastService: ToastNotificationService,
-    private microbiologyService: MicrobiologyService,
+    private microbiologyService: MicrobiologyService,,
+    // Passed into Navigation so the Obstetrics male/baby eligibility gate runs at the lookup, before
+    // the OB form is opened (blocks navigation for a male/newborn patient instead of opening + refusing).
+    private qmService: QMService
   ) {
     super();
   }
@@ -1162,7 +1166,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     this.modalService,
                     this.openitemsService,
                     this.lockingService,
-                    this.encounterService
+                    this.encounterService,
+                    this.qmService
                   );
                   // Check sub-level securities
                   if (finalResponse.IsSecured) {
@@ -2461,10 +2466,11 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                   this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
                 }
               } else if (
-                this.functionDefn.AllowSelectEpisode &&
+                (this.functionDefn.AllowSelectEpisode &&
                 (this.functionDefn?.InquireMode ||
                   this.cmFunction.FunctionCode.endsWith('I') ||
-                  this.cmFunction.LookupOptions?.RequireEpisode)
+                  this.cmFunction.LookupOptions?.RequireEpisode))
+                  && (this.functionDefn?.EpisodeLURef)
               ) {
                 if (this.cmFunction.FunctionCode === 'URSI') {
                   let Newepisode;
@@ -2802,7 +2808,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.modalService,
       this.openitemsService,
       this.lockingService,
-      this.encounterService
+      this.encounterService,
+      this.qmService
     );
 
     if (this.focusDefn) {
@@ -3128,7 +3135,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.modalService,
           this.openitemsService,
           this.lockingService,
-          this.encounterService
+          this.encounterService,
+          this.qmService
         );
 
         this.navParams = episodeModal.content.formResult;

@@ -126,6 +126,14 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
   },
   {
+    path: 'clinicaldatamanagement',
+    loadChildren: () =>
+      import('src/cm-clinical-data-management/cm-clinical-data-management.module').then(
+        (m) => m.CmClinicalDataManagementModule
+      ),
+    canActivate: [AuthenticationGuard],
+  },
+  {
     path: 'remindernote/:action/:NoteIndex',
     component: AddReminderComponent,
     canActivate: [AuthenticationGuard],
@@ -150,6 +158,12 @@ export const routes: Routes = [
   {
     path: 'casemanagement',
     loadChildren: () => import('src/cm-case-management/cm-case-management.module').then((m) => m.CmHCMModule),
+    canActivate: [AuthenticationGuard],
+  },
+  {
+    path: 'infection-control',
+    loadChildren: () =>
+      import('src/cm-infection-control/cm-infection-control.routes').then((m) => m.CM_INFECTION_CONTROL_ROUTES),
     canActivate: [AuthenticationGuard],
   },
   {
