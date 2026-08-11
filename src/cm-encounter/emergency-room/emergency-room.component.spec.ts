@@ -291,20 +291,52 @@ describe('EmergencyRoomComponent', () => {
   });
 
   describe('recomputeElapsedTime / elapsedTime computed', () => {
-    // Verifies '0:00' when start date or time is missing (early-return guard).
-    it('should return 0:00 when StartDate or StartTime is missing', () => {
+    // Verifies blank string when StartDate is missing.
+    it('should return blank string when StartDate is missing', () => {
       component.theForm.get('GeneralTab.StartDate').setValue('');
-      component.theForm.get('GeneralTab.StartTime').setValue('');
+      component.theForm.get('GeneralTab.StartTime').setValue('10:00');
+      component.theForm.get('GeneralTab.EndDate').setValue('01/01/2026');
+      component.theForm.get('GeneralTab.EndTime').setValue('12:00');
       component.recomputeElapsedTime();
-      expect(component.elapsedTime()).toBe('0:00');
+      expect(component.elapsedTime()).toBe('');
     });
 
-    // Verifies H:MM computation when both start and end date+time are present.
-    it('should compute H:MM when start and end are present', () => {
+    // Verifies blank string when StartTime is missing.
+    it('should return blank string when StartTime is missing', () => {
+      component.theForm.get('GeneralTab.StartDate').setValue('01/01/2026');
+      component.theForm.get('GeneralTab.StartTime').setValue('');
+      component.theForm.get('GeneralTab.EndDate').setValue('01/01/2026');
+      component.theForm.get('GeneralTab.EndTime').setValue('12:00');
+      component.recomputeElapsedTime();
+      expect(component.elapsedTime()).toBe('');
+    });
+
+    // Verifies blank string when EndDate is missing.
+    it('should return blank string when EndDate is missing', () => {
+      component.theForm.get('GeneralTab.StartDate').setValue('01/01/2026');
+      component.theForm.get('GeneralTab.StartTime').setValue('10:00');
+      component.theForm.get('GeneralTab.EndDate').setValue('');
+      component.theForm.get('GeneralTab.EndTime').setValue('12:00');
+      component.recomputeElapsedTime();
+      expect(component.elapsedTime()).toBe('');
+    });
+
+    // Verifies blank string when EndTime is missing.
+    it('should return blank string when EndTime is missing', () => {
       component.theForm.get('GeneralTab.StartDate').setValue('01/01/2026');
       component.theForm.get('GeneralTab.StartTime').setValue('10:00');
       component.theForm.get('GeneralTab.EndDate').setValue('01/01/2026');
-      component.theForm.get('GeneralTab.EndTime').setValue('12:30');
+      component.theForm.get('GeneralTab.EndTime').setValue('');
+      component.recomputeElapsedTime();
+      expect(component.elapsedTime()).toBe('');
+    });
+
+    // Verifies H:MM computation when all four fields are present.
+    it('should compute H:MM when all four date/time fields are present', () => {
+      component.theForm.get('GeneralTab.StartDate').setValue('01/01/2026');
+      component.theForm.get('GeneralTab.StartTime').setValue('10:00 AM');
+      component.theForm.get('GeneralTab.EndDate').setValue('01/01/2026');
+      component.theForm.get('GeneralTab.EndTime').setValue('12:30 PM');
       component.recomputeElapsedTime();
       expect(component.elapsedTime()).toBe('2:30');
     });
@@ -312,31 +344,21 @@ describe('EmergencyRoomComponent', () => {
     // Verifies negative elapsed (end before start) clamps to 0:00.
     it('should clamp a negative elapsed span to 0:00', () => {
       component.theForm.get('GeneralTab.StartDate').setValue('01/01/2026');
-      component.theForm.get('GeneralTab.StartTime').setValue('12:00');
+      component.theForm.get('GeneralTab.StartTime').setValue('12:00 PM');
       component.theForm.get('GeneralTab.EndDate').setValue('01/01/2026');
-      component.theForm.get('GeneralTab.EndTime').setValue('10:00');
+      component.theForm.get('GeneralTab.EndTime').setValue('10:00 AM');
       component.recomputeElapsedTime();
       expect(component.elapsedTime()).toBe('0:00');
     });
 
-    // Verifies the missing-end branch computes against "now" (returns a valid H:MM string, non-negative).
-    it('should compute against current time when end is missing', () => {
-      component.theForm.get('GeneralTab.StartDate').setValue('01/01/2026');
-      component.theForm.get('GeneralTab.StartTime').setValue('10:00');
-      component.theForm.get('GeneralTab.EndDate').setValue('');
-      component.theForm.get('GeneralTab.EndTime').setValue('');
-      component.recomputeElapsedTime();
-      expect(component.elapsedTime()).toMatch(/^\d+:\d{2}$/);
-    });
-
-    // Verifies an unparseable date returns 0:00 (invalid-moment guard).
-    it('should return 0:00 when the date/time is not parseable', () => {
+    // Verifies blank string when dates are unparseable.
+    it('should return blank string when the date/time is not parseable', () => {
       component.theForm.get('GeneralTab.StartDate').setValue('not-a-date');
       component.theForm.get('GeneralTab.StartTime').setValue('nonsense');
       component.theForm.get('GeneralTab.EndDate').setValue('not-a-date');
       component.theForm.get('GeneralTab.EndTime').setValue('nonsense');
       component.recomputeElapsedTime();
-      expect(component.elapsedTime()).toBe('0:00');
+      expect(component.elapsedTime()).toBe('');
     });
   });
 
