@@ -2,12 +2,12 @@ import { NgModule } from '@angular/core';
 import { Routes, RouterModule } from '@angular/router';
 import { AuthenticationGuard } from 'src/cm-core/guards/authentication.guard';
 import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
+import { DrugTherapyComponent } from 'src/cm-clinical-data-management/drug-therapy/drug-therapy.component';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 import { QualityManagementComponent } from './quality-management/quality-management.component';
 import { QualityReviewComponent } from './quality-review/quality-review.component';
 import { NeonatalComponent } from './neonatal/neonatal.component';
 import { ObstetricsComponent } from './obstetrics/obstetrics.component';
-import { DrugTherapyComponent } from 'src/cm-clinical-data-management/drug-therapy/drug-therapy.component';
 
 /** Quality Management module routes */
 const routes: Routes = [

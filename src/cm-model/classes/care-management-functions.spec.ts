@@ -1054,6 +1054,8 @@ describe('CareManagementFunctions', () => {
       expect(cm.DisplayName).toBe('Clinical Management');
       expect(codes).toContain(MidasFunctions.OBE);
       expect(codes).toContain(MidasFunctions.OBI);
+    });
+
     it('Quality Management category should NOT contain Drug Therapy sub-items', () => {
       const qm = menu.find((m) => m.FunctionCode === MidasFunctions.QAE);
       const codes = qm.SubMenus.map((s) => s.FunctionCode);
