@@ -32,6 +32,7 @@ describe('Navigation', () => {
     openItemsService = jasmine.createSpyObj('OpenitemsService', ['getItemByProp']);
     lockingService = jasmine.createSpyObj('LockingService', [
       'lockCheck',
+      'obstetricsLockCheck',
       'getFocusLockedTitle',
       'getFocusLockedMessage',
     ]);
@@ -388,6 +389,51 @@ describe('Navigation', () => {
       const navParams = {};
       navigation.navigate('FEE', 100, 200, 300, 'name', {} as BsModalRef, undefined, navParams, 50);
       expect(router.navigate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('routeToPage - MIDOB (Obstetrics) branch', () => {
+    beforeEach(() => {
+      authService.isFunctionSupported.and.returnValue(true);
+      openItemsService.getItemByProp.and.returnValue(null);
+    });
+
+    it('should use obstetricsLockCheck (not the generic lockCheck) with the encounterOID', () => {
+      // OBE = Obstetrics Edit, globref MIDOB, FeatureLevel Encounter. The MIDOB record lock is keyed on the
+      // OB record OID, not the encounterOID, so navigation must route through the OB-specific server check.
+      lockingService.obstetricsLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      navigation.navigate('OBE', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(lockingService.obstetricsLockCheck).toHaveBeenCalledWith(200);
+      expect(lockingService.lockCheck).not.toHaveBeenCalled();
+    });
+
+    it('should navigate when the OB record is Not Locked', () => {
+      lockingService.obstetricsLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      navigation.navigate('OBE', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(router.navigate).toHaveBeenCalled();
+    });
+
+    it('should show the record-locked message when the OB record is Locked', () => {
+      lockingService.obstetricsLockCheck.and.returnValue(
+        of({ Result: 'Locked', UserName: 'Jane' } as UIUXLockStatus)
+      );
+      spyOn(navigation, 'openMessage');
+      navigation.navigate('OBE', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(navigation.openMessage).toHaveBeenCalledWith(
+        'Record is Locked',
+        jasmine.stringContaining('Jane'),
+        MessageIcon.warning,
+        jasmine.any(Array)
+      );
+    });
+
+    it('should show the form-locked message for any other result', () => {
+      lockingService.obstetricsLockCheck.and.returnValue(
+        of({ Result: 'Form is locked by someone' } as UIUXLockStatus)
+      );
+      spyOn(navigation, 'showFormIsLockedMessage');
+      navigation.navigate('OBE', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(navigation.showFormIsLockedMessage).toHaveBeenCalled();
     });
   });
 

@@ -319,7 +319,7 @@ export class DrugTherapyComponent
       '|' +
       parameters.EpisodeOID;
 
-    const route = '/qualitymanagement/drug-therapy/' + componentKey?.split('|').join('/');
+    const route = '/clinicaldatamanagement/drug-therapy/' + componentKey?.split('|').join('/');
     const pillParams = { Name: 'Drug Therapy - Entry', Description: '', Route: route, componentKey };
     const fromStorage = this.getOrInitializePill(pillParams);
     if (fromStorage) {
@@ -912,7 +912,7 @@ export class DrugTherapyComponent
    */
   private navigateToEpisode(selectedEpisodeOID: string | number): void {
     const routeParams = [
-      '/qualitymanagement/drug-therapy',
+      '/clinicaldatamanagement/drug-therapy',
       this.functionCode,
       this.patientOID,
       this.encounterOID,

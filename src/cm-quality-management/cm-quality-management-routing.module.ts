@@ -3,12 +3,32 @@ import { Routes, RouterModule } from '@angular/router';
 import { AuthenticationGuard } from 'src/cm-core/guards/authentication.guard';
 import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
+import { DrugTherapyComponent } from 'src/cm-clinical-data-management/drug-therapy/drug-therapy.component';
 import { QualityManagementComponent } from './quality-management/quality-management.component';
 import { QualityReviewComponent } from './quality-review/quality-review.component';
-import { DrugTherapyComponent } from './drug-therapy/drug-therapy.component';
+import { NeonatalComponent } from './neonatal/neonatal.component';
+import { ObstetricsComponent } from './obstetrics/obstetrics.component';
 
 /** Quality Management module routes */
 const routes: Routes = [
+  // Obstetrics — Encounter-level (OBGet keyed on encounter only, no EpisodeOID). Route params mirror
+  // the Certification 3-arg shape [baseRoute, functionCode, patientOID, encounterOID].
+  {
+    path: 'obstetrics/:FunctionCode/:PatientOID/:EncounterOID',
+    component: ObstetricsComponent,
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
+  {
+    path: 'obstetrics/:FunctionCode/:PatientOID/:EncounterOID/:LockID',
+    component: ObstetricsComponent,
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
+
+
   // Drug Therapy routes MUST come first (more specific routes before generic ones)
   // Uses single prefix: /qualitymanagement/drug-therapy/...
   {
@@ -50,6 +70,23 @@ const routes: Routes = [
   {
     path: 'qualityreview/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID/:LockID',
     component: QualityReviewComponent,
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
+  // Neonatal is Encounter-scoped, so its route carries no :EpisodeOID - the segment count has to
+  // match CMFunctionsTree.Neonatal.GetRouteParams(), which emits
+  // [DefaultRoute, functionCode, patientOID, encounterOID] exactly like Certification's.
+  {
+    path: 'neonatal/:FunctionCode/:PatientOID/:EncounterOID',
+    component: NeonatalComponent,
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
+  {
+    path: 'neonatal/:FunctionCode/:PatientOID/:EncounterOID/:LockID',
+    component: NeonatalComponent,
     canActivate: [AuthenticationGuard, FeatureAccessGuard],
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],

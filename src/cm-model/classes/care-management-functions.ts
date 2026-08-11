@@ -178,6 +178,28 @@ export class CMFunctionsTree {
     },
   };
 
+  // INFECTION CONTROL
+  public static InfectionControl: CMModuleFunction = {
+    IDEdit: MidasFunctions.IE,
+    IDView: MidasFunctions.II,
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/infection-control/infection',
+    MidFMNumber: 14,
+    GlobalReference: ['MIDIC', 'MIDICE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
+    },
+  };
+
   // QUALITY MANAGEMENT
   public static QualityManagement: CMModuleFunction = {
     IDEdit: MidasFunctions.QAE,
@@ -220,6 +242,46 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
     },
   };
+  // BLOOD BANK (Clinical Data Management group; QM arity/order — patientOID before encounterOID)
+  public static BloodBank: CMModuleFunction = {
+    IDEdit: MidasFunctions.BE,
+    IDView: MidasFunctions.BI,
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/clinicaldatamanagement/bloodbank/',
+    MidFMNumber: 15,
+    GlobalReference: ['MIDBB', 'MIDBBE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
+    },
+  };
+
+  /** Neonatal - the baby side of the Obstetrics/Neonatal pair. Encounter-scoped (the record hangs
+   * off the newborn's encounter, not an episode), so it uses the 3-arg Certification shape.
+   * MidFMNumber 21 and globref MIDNEO/MIDNEOE come from legacy Quality/Neonatal.vb.
+   */
+  public static Neonatal: CMModuleFunction = {
+    IDEdit: MidasFunctions.NNE,
+    IDView: MidasFunctions.NNI,
+    FeatureLevel: FeatureLevel.Encounter,
+    DefaultRoute: '/qualitymanagement/neonatal/',
+    MidFMNumber: 21,
+    GlobalReference: ['MIDNEO', 'MIDNEOE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return [baseRoute, functionCode, patientOID, encounterOID];
+    },
+  };
 
   // INFECTION CONTROL
   public static InfectionResult: CMModuleFunction = {
@@ -247,8 +309,8 @@ export class CMFunctionsTree {
     IDEdit: MidasFunctions.DTE,
     IDView: MidasFunctions.DTI,
     FeatureLevel: FeatureLevel.Episode,
-    // Parent route 'qualitymanagement' (app-routing) + child route 'drug-therapy' (QM module routing)
-    DefaultRoute: '/qualitymanagement/drug-therapy/',
+    // Parent route 'clinicaldatamanagement' (app-routing) + child route 'drug-therapy' (CDM module routing)
+    DefaultRoute: '/clinicaldatamanagement/drug-therapy/',
     // FileMan file DrugTherapy_18 (ServerClasses.vb). Authoritative lock rides the GET payload
     // (LockID/LockMessage) — there is no client-side setLock — so this value only feeds the pre-nav
     // lockCheck and rule-access/worklist paths.
@@ -314,6 +376,25 @@ export class CMFunctionsTree {
     // Cache specific nodes (hardcoded)
     MidFMNumber: 58,
     GlobalReference: ['MURAD', 'MURADE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return [baseRoute, functionCode, patientOID, encounterOID];
+    },
+  };
+  // Obstetrics (QM module, legacy Quality/OB.vb). Encounter-level (OBGet is keyed on encounter only) — so
+  // renavigate() uses encounterOID for lockCheckID (non-zero even on new entry, avoiding the CF-024 OID-0 trap).
+  // 3-arg GetPillKey/GetRouteParams mirror Certification/AvoidableDeniedDays exactly. MidFMNumber 20 + globref
+  // ['MIDOB','MIDOBE'] from the extended-screen comment block (19020 --> OBSTETRICS EXTENDED (MIDOBE) --> 20 (MIDOB)).
+  public static Obstetrics: CMModuleFunction = {
+    IDEdit: MidasFunctions.OBE,
+    IDView: MidasFunctions.OBI,
+    FeatureLevel: FeatureLevel.Encounter,
+    DefaultRoute: '/qualitymanagement/obstetrics/',
+    // Cache specific nodes (hardcoded)
+    MidFMNumber: 20,
+    GlobalReference: ['MIDOB', 'MIDOBE'],
     GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
       return functionCode + '|' + patientOID + '|' + encounterOID;
     },
@@ -1008,6 +1089,23 @@ export class CareManagementFunctions {
       },
     },
     {
+      DisplayName: 'Infection Control Entry',
+      FunctionCode: MidasFunctions.IE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+      },
+    },
+    {
+      DisplayName: 'Infection Control Inquiry',
+      FunctionCode: MidasFunctions.II,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ReadOnly: true,
+      },
+    },
+    {
       DisplayName: 'Quality Management Entry',
       FunctionCode: MidasFunctions.QAE,
       ClickAction: 'openPatientLookup',
@@ -1024,6 +1122,25 @@ export class CareManagementFunctions {
         ReadOnly: true,
         FormLevel: 'Encounter',
         EventLabel: 'QM number',
+      },
+    },
+    // Obstetrics — both codes registered in functionList (Favorites reads functionList, not CMFunctionsTree).
+    // Only ONE surfaces as a mega-menu item (D-7); edit-vs-inquiry resolves at launch via permission/getViewFromEdit.
+    {
+      DisplayName: 'Obstetrics Entry',
+      FunctionCode: MidasFunctions.OBE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+      },
+    },
+    {
+      DisplayName: 'Obstetrics Inquiry',
+      FunctionCode: MidasFunctions.OBI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        ReadOnly: true,
+        FormLevel: 'Encounter',
       },
     },
     {
@@ -1066,6 +1183,44 @@ export class CareManagementFunctions {
         ReadOnly: true,
         SearchByQMNumber: true,
         EventLabel: 'QM number',
+      },
+    },
+    {
+      DisplayName: 'Neonatal Entry',
+      FunctionCode: MidasFunctions.NNE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        HideEventNumberField: true,
+      },
+    },
+    {
+      DisplayName: 'Neonatal Inquiry',
+      FunctionCode: MidasFunctions.NNI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        HideEventNumberField: true,
+        ReadOnly: true,
+      },
+    },
+    {
+      DisplayName: 'Blood Bank Entry',
+      FunctionCode: MidasFunctions.BE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        EventLabel: 'Blood bank',
+      },
+    },
+    {
+      DisplayName: 'Blood Bank Inquiry',
+      FunctionCode: MidasFunctions.BI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        ReadOnly: true,
+        FormLevel: 'Encounter',
+        EventLabel: 'Blood bank',
       },
     },
     {
@@ -1568,11 +1723,35 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.QARI,
           },
+        ],
+        columnSection: 1,
+      },
+      {
+        FunctionCode: MidasFunctions.OBE,
+        DisplayName: 'Clinical Management',
+        icon: 'si-clipboard-list',
+        // Clinical Management group — stacks below Quality Management by sharing columnSection 1
+        // (the same way Reporting shares Focus Study's columnSection 4 to render beneath it).
+        SubMenus: [
+          // Obstetrics. TWO separate SubMenus (edit OBE + inquiry OBI), matching every sibling that launches
+          // via patient lookup: Quality Review (QAR/QARI), Discharge (DC/DI) and Avoidable/Denied Days
+          // (URAD/URADI) all list both codes. An inquiry-only user (who lacks OBE) clicks the OBI entry
+          // directly; OBI's functionList entry carries LookupOptions.ReadOnly = true, which is the
+          // unconditional signal that survives every patientlookup branch and forces the read-only OBI route
+          // (→ obstetrics.component isInquiryMode). A single OBE + AlternateFunctionCodes entry only kept the
+          // item VISIBLE for an OBI-only user but still fired OBE (openPatientLookup does not resolve
+          // alternates the way openDefaultRouteFunction does), so OB opened in edit mode — the bug this fixes.
           {
-            FunctionCode: MidasFunctions.DTE,
+            FunctionCode: MidasFunctions.OBE,
           },
           {
-            FunctionCode: MidasFunctions.DTI,
+            FunctionCode: MidasFunctions.OBI,
+          },
+          // D-8: a SINGLE Neonatal item (not separate Entry/Inquiry). applyFunctionProperty strips
+          // the ' Entry' suffix from the functionList DisplayName, so this renders as 'Neonatal';
+          // inquiry is reached via permission + the reflective view-from-edit map.
+          {
+            FunctionCode: MidasFunctions.NNE,
           },
         ],
         columnSection: 1,
@@ -1650,6 +1829,20 @@ export class CareManagementFunctions {
         columnSection: 3,
       },
       {
+        FunctionCode: MidasFunctions.IE,
+        DisplayName: 'Clinical Data Management',
+        icon: 'si-activity',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.IE,
+          },
+          {
+            FunctionCode: MidasFunctions.II,
+          },
+        ],
+        columnSection: 3,
+      },
+      {
         FunctionCode: MidasFunctions.ANGFE,
         DisplayName: 'Focus Study',
         icon: 'si-disc',
@@ -1694,6 +1887,26 @@ export class CareManagementFunctions {
           },
         ],
         columnSection: 4,
+      },
+      {
+        FunctionCode: MidasFunctions.BE,
+        DisplayName: 'Clinical Data Management',
+        icon: 'si-database',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.BE,
+          },
+          {
+            FunctionCode: MidasFunctions.BI,
+          },
+          {
+            FunctionCode: MidasFunctions.DTE,
+          },
+          {
+            FunctionCode: MidasFunctions.DTI,
+          },
+        ],
+        columnSection: 2,
       },
     ];
 

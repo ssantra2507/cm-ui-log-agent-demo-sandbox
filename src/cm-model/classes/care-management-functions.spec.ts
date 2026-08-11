@@ -1048,6 +1048,32 @@ describe('CareManagementFunctions', () => {
       expect(codes).toContain(MidasFunctions.QARI);
     });
 
+    it('Clinical Management category should have Obstetrics sub-items (OBE, OBI)', () => {
+      const cm = menu.find((m) => m.FunctionCode === MidasFunctions.OBE);
+      const codes = cm.SubMenus.map((s) => s.FunctionCode);
+      expect(cm.DisplayName).toBe('Clinical Management');
+      expect(codes).toContain(MidasFunctions.OBE);
+      expect(codes).toContain(MidasFunctions.OBI);
+    it('Quality Management category should NOT contain Drug Therapy sub-items', () => {
+      const qm = menu.find((m) => m.FunctionCode === MidasFunctions.QAE);
+      const codes = qm.SubMenus.map((s) => s.FunctionCode);
+      expect(codes).not.toContain(MidasFunctions.DTE);
+      expect(codes).not.toContain(MidasFunctions.DTI);
+    });
+
+    it('Clinical Data Management category should have sub-items (BE, BI, DTE, DTI)', () => {
+      const cdm = menu.find((m) => m.FunctionCode === MidasFunctions.BE);
+      const codes = cdm.SubMenus.map((s) => s.FunctionCode);
+      expect(codes).toContain(MidasFunctions.BE);
+      expect(codes).toContain(MidasFunctions.BI);
+      expect(codes).toContain(MidasFunctions.DTE);
+      expect(codes).toContain(MidasFunctions.DTI);
+    });
+
+    it('Drug Therapy default route should live under clinicaldatamanagement', () => {
+      expect(CMFunctionsTree.DrugTherapy.DefaultRoute).toBe('/clinicaldatamanagement/drug-therapy/');
+    });
+
     it('Patient Information category should contain DC and DI sub-items', () => {
       const patInfo = menu.find((m) => m.FunctionCode === MidasFunctions.REG);
       const codes = patInfo.SubMenus.map((s) => s.FunctionCode);
@@ -1567,6 +1593,11 @@ describe('CareManagementFunctions', () => {
       expect(qm.columnSection).toBe(1);
     });
 
+    it('Clinical Management section should have columnSection 1 (stacks below Quality Management)', () => {
+      const cm = menu.find((m) => m.FunctionCode === MidasFunctions.OBE);
+      expect(cm.columnSection).toBe(1);
+    });
+
     it('Hospital Case Management section should have columnSection 2', () => {
       const cm = menu.find((m) => m.FunctionCode === MidasFunctions.URE);
       expect(cm.columnSection).toBe(2);
@@ -1780,5 +1811,6 @@ describe('CareManagementFunctions', () => {
       expect(navItem.ClickAction).toBe('openPatientLookup');
       expect(navItem.LookupOptions.HideOptionOnlyFieldsWithData).toBeTrue();
     });
+  });
   });
 });
