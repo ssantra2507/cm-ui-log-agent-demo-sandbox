@@ -1,0 +1,224 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+@if (moduleInitialized()) {
+<div class="position-relative">
+  <div class="d-flex flex-column fill-available pt-4 pb-2 scrollbar"
+    [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'">
+    <div class="flex-grow-1 d-flex flex-column">
+      <!-- title + top button bar -->
+      <div class="container-fluid no-padding height-auto ipad-container-padding">
+        <div class="row">
+          <div class="col d-sm-none d-xs-none d-md-flex"></div>
+          <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 main-title-container flex-wrap d-flex">
+            @if (showDetailView()) {
+              <div class="title title-container">
+                <h1 class="page-title mt-0">Microbiology</h1>
+              </div>
+            }
+            <div class="button-section float-end ipad-button-section d-flex flex-wrap">
+              @if (showDetailView() && canCreateInfection() && !isInquiryMode) {
+                <sympl-tertiary-button
+                  icon="si-plus"
+                  text="Create infection episode"
+                  class="mirror-sympl-tools-menu"
+                  (click)="createInfectionEpisode()">
+                </sympl-tertiary-button>
+              }
+              @if (showDetailView()) {
+                <sympl-tertiary-button
+                  icon="si-link"
+                  text="View attached & imported"
+                  class="mirror-sympl-tools-menu"
+                  [disabled]="!canViewAttached()"
+                  (click)="viewAttachedEpisodes()">
+                </sympl-tertiary-button>
+              }
+              @if (showDetailView()) {
+                <cm-app-generate-documents
+                  [Inquiry]="isInquiryMode"
+                  (isFormValid)="validateForm($event)"
+                  [moduleInfo]="moduleInfo"
+                  [GenerateDocument]="!isInquiryMode"
+                  [disabledGenerateDocument]="!isFormLoaded()">
+                </cm-app-generate-documents>
+              }
+              @if (showDetailView()) {
+                <sympl-tertiary-button
+                  icon="si-paperclip"
+                  [text]="'Attachments (' + CountFiles() + ')'"
+                  class="mirror-sympl-tools-menu"
+                  (click)="AttachFiles()">
+                </sympl-tertiary-button>
+                <sympl-tertiary-button
+                  icon="si-folder-open"
+                  [text]="'Document list (' + documentLength + ')'"
+                  class="mirror-sympl-tools-menu"
+                  (click)="documentListToast()">
+                </sympl-tertiary-button>
+                <sympl-tertiary-button
+                  icon="si-message-square"
+                  text="Comments"
+                  class="mirror-sympl-tools-menu"
+                  (click)="toggleCommentSidebar()">
+                </sympl-tertiary-button>
+                <sympl-tertiary-button
+                  icon="si-help-circle"
+                  text="Help"
+                  class="mirror-sympl-tools-menu"
+                  (click)="loadHelpDocument()">
+                </sympl-tertiary-button>
+              }
+            </div>
+          </div>
+          <div class="col d-sm-none d-xs-none d-md-flex"></div>
+        </div>
+      </div>
+
+      <!-- main form area -->
+      <div class="container-fluid no-padding fill-available alloybody ipad-container-padding">
+        <div class="row h-100">
+          <div class="col d-sm-none d-xs-none d-md-flex"></div>
+          <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area card-border">
+            <!-- Detail View -->
+            @if (showDetailView()) {
+              <sympl-tabs
+                has-separator="true"
+                active-index="0"
+                has-extended-separator="false"
+                #cmAlloyTabs
+                class="microbiology-tabs"
+                (selectedTabWithInfo)="selectedTabWithInfo($event)">
+                <sympl-tab
+                  name="General"
+                  disabled="false"
+                  [icon]="isTabValid('General') ? '' : 'si-alert-triangle'"
+                  selected="false">
+                  <div class="container-fluid p-0 ps-0 pe-0">
+                    <cm-micro-general-tab
+                      [theForm]="microResultForm.get('GeneralTab')"
+                      [theModel]="selectedResult()"
+                      [isInquiry]="isInquiryMode"
+                      [isInterfaced]="isInterfaced()"
+                      [submittedInvalid]="submittedInvalid">
+                    </cm-micro-general-tab>
+                  </div>
+                </sympl-tab>
+
+                <sympl-tab
+                  name="Organisms / Antibiotics"
+                  disabled="false"
+                  [icon]="isTabValid('Organisms') ? '' : 'si-alert-triangle'"
+                  selected="false">
+                  <div class="container-fluid p-0 over-flow-x-auto">
+                    @defer (when hasSelectedOrganismsTab()) {
+                      <cm-micro-organisms-tab
+                        [theForm]="microResultForm.get('OrganismsTab')"
+                        [theModel]="selectedResult()"
+                        [isInquiry]="isInquiryMode"
+                        [isInterfaced]="isInterfaced()"
+                        (dataChanged)="isDirty = true">
+                      </cm-micro-organisms-tab>
+                    } @placeholder {
+                      <div class="tab-defer-placeholder"></div>
+                    }
+                  </div>
+                </sympl-tab>
+
+                @if (showInterfaceTab()) {
+                  <sympl-tab
+                    name="Interface transaction"
+                    disabled="false"
+                    selected="false">
+                    <div class="container-fluid p-0 over-flow-x-auto">
+                      <cm-micro-interface-tab
+                        [theModel]="selectedResult()">
+                      </cm-micro-interface-tab>
+                    </div>
+                  </sympl-tab>
+                }
+
+                @if (showResponsesTab()) {
+                  <sympl-tab
+                    name="Responses"
+                    disabled="false"
+                    selected="false">
+                    <div class="container-fluid p-0 over-flow-x-auto">
+                      <cm-micro-responses-tab
+                        [theModel]="selectedResult()">
+                      </cm-micro-responses-tab>
+                    </div>
+                  </sympl-tab>
+                }
+
+                @if (moduleInitialized()) {
+                  <sympl-tab
+                    name="User Fields"
+                    disabled="false"
+                    [icon]="isTabValid('UserFields') ? '' : 'si-alert-triangle'"
+                    selected="false">
+                    <div class="container-fluid p-0 tab-content-area over-flow-x-auto">
+                      @if (loadedUserFields()) {
+                        <cm-tab-user-fields
+                          [formRawData]="extScreenDataSig()"
+                          [isInquiry]="isInquiryMode"
+                          [deferRenderUntilSelected]="true"
+                          [tabIsSelected]="activeTabName === 'User Fields'"
+                          [userFieldsID]="'microUserFields'">
+                        </cm-tab-user-fields>
+                      }
+                    </div>
+                  </sympl-tab>
+                }
+              </sympl-tabs>
+            }
+          </div>
+          <div class="col d-sm-none d-xs-none d-md-flex"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- bottom bar (save) -->
+@if (showDetailView()) {
+  <div class="container-fluid bottom-buttons lower-button-bar global-actions">
+    <div class="row">
+      <div class="col d-sm-none d-xs-none d-md-flex"></div>
+      <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12">
+        <div class="lower-btn-row row form-lower-button-row">
+          <div class="button-section float-end lower-btn-section">
+            <sympl-primary-button
+              type="button"
+              text="Save & close"
+              class="text-nowrap button-pad float-end"
+              (click)="saveAndClose()"
+              [hidden]="isInquiryMode">
+            </sympl-primary-button>
+            <sympl-secondary-button
+              type="button"
+              text="Save"
+              class="text-nowrap button-pad float-end"
+              (click)="saveResult()"
+              [hidden]="isInquiryMode">
+            </sympl-secondary-button>
+            <sympl-tertiary-button
+              type="button"
+              text="Cancel"
+              (click)="cancelResult()"
+              class="text-nowrap button-pad float-end"
+              [hidden]="isInquiryMode">
+            </sympl-tertiary-button>
+            <sympl-secondary-button
+              type="button"
+              text="Close"
+              (click)="cancelResult()"
+              class="text-nowrap button-pad float-end"
+              [hidden]="!isInquiryMode">
+            </sympl-secondary-button>
+          </div>
+        </div>
+      </div>
+      <div class="col d-sm-none d-xs-none d-md-flex"></div>
+    </div>
+  </div>
+}
+}

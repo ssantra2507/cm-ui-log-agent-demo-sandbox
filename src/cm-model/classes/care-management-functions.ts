@@ -283,6 +283,28 @@ export class CMFunctionsTree {
     },
   };
 
+  // INFECTION CONTROL
+  public static InfectionResult: CMModuleFunction = {
+    IDEdit: MidasFunctions.MICE,
+    IDView: MidasFunctions.MICI,
+    FeatureLevel: FeatureLevel.Encounter,
+    DefaultRoute: '/microbiology/microresult/',
+    MidFMNumber: 241,
+    GlobalReference: ['MIDIC', 'MIDICE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number
+    ) => {
+      return [baseRoute, functionCode, encounterOID, patientOID, episodeOID];
+    },
+  };
+
   public static DrugTherapy: CMModuleFunction = {
     IDEdit: MidasFunctions.DTE,
     IDView: MidasFunctions.DTI,
@@ -1519,6 +1541,25 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.DVR,
       ClickAction: 'openSmartReport',
     },
+    {
+      DisplayName: 'Microbiology Entry',
+      FunctionCode: MidasFunctions.MICE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        EventLabel: 'Result',
+      },
+    },
+    {
+      DisplayName: 'Microbiology Inquiry',
+      FunctionCode: MidasFunctions.MICI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        ReadOnly: true,
+        FormLevel: 'Encounter',
+        EventLabel: 'Result',
+      },
+    },
   ];
 
   /** Care Management Functions class constructor */
@@ -1774,20 +1815,6 @@ export class CareManagementFunctions {
         columnSection: 3,
       },
       {
-        FunctionCode: MidasFunctions.IE,
-        DisplayName: 'Clinical Data Management',
-        icon: 'si-activity',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.IE,
-          },
-          {
-            FunctionCode: MidasFunctions.II,
-          },
-        ],
-        columnSection: 3,
-      },
-      {
         FunctionCode: MidasFunctions.ANGFE,
         DisplayName: 'Focus Study',
         icon: 'si-disc',
@@ -1834,9 +1861,9 @@ export class CareManagementFunctions {
         columnSection: 4,
       },
       {
-        FunctionCode: MidasFunctions.BE,
+        FunctionCode: MidasFunctions.MICE,
         DisplayName: 'Clinical Data Management',
-        icon: 'si-database',
+        icon: 'si-activity',
         SubMenus: [
           {
             FunctionCode: MidasFunctions.BE,
@@ -1849,6 +1876,18 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.DTI,
+          },
+          {
+            FunctionCode: MidasFunctions.IE,
+          },
+          {
+            FunctionCode: MidasFunctions.II,
+          },
+          {
+            FunctionCode: MidasFunctions.MICE,
+          },
+          {
+            FunctionCode: MidasFunctions.MICI,
           },
         ],
         columnSection: 2,
@@ -1941,7 +1980,7 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.URCES,
-            AlternateFunctionCodes: [MidasFunctions.URET,MidasFunctions.URMDS, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
+            AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
           },
         ],
       },

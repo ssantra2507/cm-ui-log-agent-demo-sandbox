@@ -37,6 +37,7 @@ import {
   HomeService as ApiHomeService,
   HCMService as ApiHCMService,
 } from 'projects/cm-midas-api';
+import { InfectionControlService as ApiInfectionControlService } from 'projects/cm-midas-api/api/infectionControl.service';
 import { Utilities } from '../../classes/utilities';
 import { Navigation } from '../../classes/navigation';
 import { TableModule } from 'primeng/table';
@@ -96,6 +97,7 @@ describe('PatientlookupComponent', () => {
         ApiEncounterService,
         ApiHomeService,
         ApiHCMService,
+        ApiInfectionControlService,
         Utilities,
       ],
       teardown: { destroyAfterEach: false },
@@ -8073,6 +8075,193 @@ describe('PatientlookupComponent', () => {
         expect(console.error).toHaveBeenCalled();
         done();
       });
+    });
+  });
+
+  describe('openEpisodeSelection - Microbiology lock check', () => {
+    let modalService: BsModalService;
+    let microbiologyService: any;
+
+    beforeEach(() => {
+      modalService = TestBed.inject(BsModalService);
+      microbiologyService = component['microbiologyService'];
+      component.cmFunction = { FunctionCode: 'MICE', LookupOptions: {} } as any;
+      component.hasEntryAccess = true;
+      component.selectedEncounter = { OID: 1 } as any;
+      component.selectedPatient = { OID: 2 } as any;
+      component.existingNPName = { NonPatientName: '' };
+      component.toggleFormsFlag = false;
+      component.isSearchbyQMNo = false;
+      component.inquiryFunctionCode = 'MICI' as any;
+    });
+
+    it('should call getMicroResult and navigate normally when record is not locked', () => {
+      const episodeModalRef = {
+        content: {
+          episoderesult: { EncounterOID: 5, PatientOID: 6, FunctionCode: 'MICE' },
+          nonpatient: null,
+          formResult: null,
+        },
+      };
+      spyOn(modalService, 'show').and.returnValue(episodeModalRef as any);
+      spyOn(microbiologyService, 'getMicroResult').and.returnValue(of({ Data: { LockID: 1, LockMessage: '' } }));
+      const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
+
+      component.openEpisodeSelection({ Episodes: [{ OID: 1 }] } as any);
+      episodeModalRef.content.formResult = { OID: 99 };
+      modalService.onHidden.emit();
+
+      expect(microbiologyService.getMicroResult).toHaveBeenCalledWith(5, 99, true);
+      expect(openModuleSpy).toHaveBeenCalledWith(5, 6, 99, '0', 'MICE');
+    });
+
+    it('should show lock message when record is locked (LockID === 0)', () => {
+      const episodeModalRef = {
+        content: {
+          episoderesult: { EncounterOID: 5, PatientOID: 6, FunctionCode: 'MICE' },
+          nonpatient: null,
+          formResult: null,
+        },
+      };
+      spyOn(modalService, 'show').and.returnValue(episodeModalRef as any);
+      spyOn(microbiologyService, 'getMicroResult').and.returnValue(
+        of({ Data: { LockID: 0, LockMessage: 'Record currently being processed by John Smith.' } })
+      );
+      const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
+
+      component.openEpisodeSelection({ Episodes: [{ OID: 1 }] } as any);
+      episodeModalRef.content.formResult = { OID: 99 };
+      modalService.onHidden.emit();
+
+      expect(microbiologyService.getMicroResult).toHaveBeenCalledWith(5, 99, true);
+      expect(openModuleSpy).not.toHaveBeenCalled();
+      // The lock message modal should have been shown (second show call)
+      expect(modalService.show).toHaveBeenCalledTimes(2);
+    });
+
+    it('should navigate with inquiry code when user selects Open as Read-Only from lock message', () => {
+      const episodeModalRef = {
+        content: {
+          episoderesult: { EncounterOID: 5, PatientOID: 6, FunctionCode: 'MICE' },
+          nonpatient: null,
+          formResult: null,
+        },
+      };
+      const lockMsgRef = {
+        content: { formclosed: true, value: 'oaro' },
+      };
+      let showCallCount = 0;
+      spyOn(modalService, 'show').and.callFake(() => {
+        showCallCount++;
+        if (showCallCount === 1) return episodeModalRef as any;
+        return lockMsgRef as any;
+      });
+      spyOn(microbiologyService, 'getMicroResult').and.returnValue(
+        of({ Data: { LockID: 0, LockMessage: 'Record currently being processed by John Smith.' } })
+      );
+      const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
+
+      component.openEpisodeSelection({ Episodes: [{ OID: 1 }] } as any);
+      episodeModalRef.content.formResult = { OID: 99 };
+      modalService.onHidden.emit();
+
+      // Now simulate the lock message modal closing with 'oaro'
+      modalService.onHidden.emit();
+
+      expect(openModuleSpy).toHaveBeenCalledWith(5, 6, 99, '0', 'MICI' as any);
+    });
+
+    it('should not navigate when user cancels from lock message', () => {
+      const episodeModalRef = {
+        content: {
+          episoderesult: { EncounterOID: 5, PatientOID: 6, FunctionCode: 'MICE' },
+          nonpatient: null,
+          formResult: null,
+        },
+      };
+      const lockMsgRef = {
+        content: { formclosed: true, value: 'Cancel' },
+      };
+      let showCallCount = 0;
+      spyOn(modalService, 'show').and.callFake(() => {
+        showCallCount++;
+        if (showCallCount === 1) return episodeModalRef as any;
+        return lockMsgRef as any;
+      });
+      spyOn(microbiologyService, 'getMicroResult').and.returnValue(
+        of({ Data: { LockID: 0, LockMessage: 'Record currently being processed by John Smith.' } })
+      );
+      const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
+
+      component.openEpisodeSelection({ Episodes: [{ OID: 1 }] } as any);
+      episodeModalRef.content.formResult = { OID: 99 };
+      modalService.onHidden.emit();
+
+      // Simulate lock message modal closing with 'Cancel'
+      modalService.onHidden.emit();
+
+      expect(openModuleSpy).not.toHaveBeenCalled();
+    });
+
+    it('should navigate normally on getMicroResult error', () => {
+      const episodeModalRef = {
+        content: {
+          episoderesult: { EncounterOID: 5, PatientOID: 6, FunctionCode: 'MICE' },
+          nonpatient: null,
+          formResult: null,
+        },
+      };
+      spyOn(modalService, 'show').and.returnValue(episodeModalRef as any);
+      spyOn(microbiologyService, 'getMicroResult').and.returnValue(
+        throwError(() => new Error('Service unavailable'))
+      );
+      const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
+
+      component.openEpisodeSelection({ Episodes: [{ OID: 1 }] } as any);
+      episodeModalRef.content.formResult = { OID: 99 };
+      modalService.onHidden.emit();
+
+      expect(openModuleSpy).toHaveBeenCalledWith(5, 6, 99, '0', 'MICE');
+    });
+
+    it('should skip lock check when episodeOID is null (new episode)', () => {
+      const episodeModalRef = {
+        content: {
+          episoderesult: { EncounterOID: 5, PatientOID: 6, FunctionCode: 'MICE' },
+          nonpatient: null,
+          formResult: null,
+        },
+      };
+      spyOn(modalService, 'show').and.returnValue(episodeModalRef as any);
+      spyOn(microbiologyService, 'getMicroResult');
+      const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
+
+      component.openEpisodeSelection({ Episodes: [{ OID: 1 }] } as any);
+      episodeModalRef.content.formResult = 'NEW';
+      modalService.onHidden.emit();
+
+      expect(microbiologyService.getMicroResult).not.toHaveBeenCalled();
+    });
+
+    it('should skip lock check for inquiry mode (MICI)', () => {
+      component.cmFunction = { FunctionCode: 'MICI', LookupOptions: { ReadOnly: true } } as any;
+      const episodeModalRef = {
+        content: {
+          episoderesult: { EncounterOID: 5, PatientOID: 6, FunctionCode: 'MICI' },
+          nonpatient: null,
+          formResult: null,
+        },
+      };
+      spyOn(modalService, 'show').and.returnValue(episodeModalRef as any);
+      spyOn(microbiologyService, 'getMicroResult');
+      const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
+
+      component.openEpisodeSelection({ Episodes: [{ OID: 1 }] } as any);
+      episodeModalRef.content.formResult = { OID: 99 };
+      modalService.onHidden.emit();
+
+      expect(microbiologyService.getMicroResult).not.toHaveBeenCalled();
+      expect(openModuleSpy).toHaveBeenCalledWith(5, 6, 99, '0', 'MICI' as any);
     });
   });
 });
