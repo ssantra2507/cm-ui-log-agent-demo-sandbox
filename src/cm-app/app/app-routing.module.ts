@@ -157,6 +157,12 @@ export const routes: Routes = [
     canActivate: [AuthenticationGuard],
   },
   {
+    path: 'infection-control',
+    loadChildren: () =>
+      import('src/cm-infection-control/cm-infection-control.routes').then((m) => m.CM_INFECTION_CONTROL_ROUTES),
+    canActivate: [AuthenticationGuard],
+  },
+  {
     path: 'document-viewer',
     component: DocumentViewerComponent,
   },

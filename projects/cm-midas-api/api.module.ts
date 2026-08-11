@@ -16,6 +16,7 @@ import { HCMService } from './api/hCM.service';
 import { HelpService } from './api/help.service';
 import { HomeService } from './api/home.service';
 import { IndicatorProfileService } from './api/indicatorProfile.service';
+import { InfectionService } from './api/infection.service';
 import { IntegrationService } from './api/integration.service';
 import { InterQualIntegrationService } from './api/interQualIntegration.service';
 import { MCGIntegrationService } from './api/mCGIntegration.service';
@@ -48,6 +49,7 @@ import { WorklistService } from './api/worklist.service';
     HelpService,
     HomeService,
     IndicatorProfileService,
+    InfectionService,
     IntegrationService,
     InterQualIntegrationService,
     MCGIntegrationService,

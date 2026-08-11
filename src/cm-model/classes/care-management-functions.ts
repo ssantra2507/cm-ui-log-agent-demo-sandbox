@@ -178,6 +178,28 @@ export class CMFunctionsTree {
     },
   };
 
+  // INFECTION CONTROL
+  public static InfectionControl: CMModuleFunction = {
+    IDEdit: MidasFunctions.IE,
+    IDView: MidasFunctions.II,
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/infection-control/infection',
+    MidFMNumber: 14,
+    GlobalReference: ['MIDIC', 'MIDICE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
+    },
+  };
+
   // QUALITY MANAGEMENT
   public static QualityManagement: CMModuleFunction = {
     IDEdit: MidasFunctions.QAE,
@@ -1045,6 +1067,23 @@ export class CareManagementFunctions {
       },
     },
     {
+      DisplayName: 'Infection Control Entry',
+      FunctionCode: MidasFunctions.IE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+      },
+    },
+    {
+      DisplayName: 'Infection Control Inquiry',
+      FunctionCode: MidasFunctions.II,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ReadOnly: true,
+      },
+    },
+    {
       DisplayName: 'Quality Management Entry',
       FunctionCode: MidasFunctions.QAE,
       ClickAction: 'openPatientLookup',
@@ -1736,6 +1775,20 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.PRI,
+          },
+        ],
+        columnSection: 3,
+      },
+      {
+        FunctionCode: MidasFunctions.IE,
+        DisplayName: 'Clinical Data Management',
+        icon: 'si-activity',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.IE,
+          },
+          {
+            FunctionCode: MidasFunctions.II,
           },
         ],
         columnSection: 3,
