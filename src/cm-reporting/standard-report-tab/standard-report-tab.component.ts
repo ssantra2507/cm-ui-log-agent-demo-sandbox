@@ -229,6 +229,11 @@ export class StandardReportTabComponent implements OnInit {
 
   onSubReportSelect(key: string): void {
     if (key === this.selectedSubReport()) return;
+    // Changing/removing the sub-report invalidates the schedule definition, so close
+    // the schedule side panel if it is open (mirrors onReportSelect / onClear).
+    if (this.showScheduleSidebar()) {
+      this.closeScheduleSidebar();
+    }
     this.selectedSubReport.set(key);
     const subName = this.subReportList().find((s) => s.key === key)?.text ?? null;
     this.helpSubReportName.set(subName);
