@@ -1,0 +1,74 @@
+<!-- No `h-100` here (unlike cm-core/modal/gridcomment): `height: 100%` resolves against the
+     parent's content box and then `m-3` adds 32px of vertical margin on top, overflowing
+     .modal-content by exactly that much and raising its `overflow-y: auto` scrollbar beside the
+     close icon. Bootstrap's .modal-content is already `display: flex; flex-direction: column`,
+     so `flex-grow-1` alone fills the dialog — and does it inside the margins. -->
+<div class="d-flex flex-column flex-grow-1 m-3">
+  <div class="container-fluid form-section text-wrap message-header p-0">
+    <!-- mb-4 (24px) separates the heading from the comment box. That is the gap both read-only
+         peer modals land on: cm-core/modal/detailmessage nets it from header-container `p-3`
+         + row `mb-2`, and cm-core/modal/fieldrulesmessage from body-row `pt-4`. Expressed here as
+         margin on the header rather than padding on the comment row, because the row is the
+         flex child whose height the `::ng-deep ... height: 100%` rules resolve against —
+         padding there would push the box 24px past the dialog instead of shortening it. -->
+    <div class="row mx-0 mb-4">
+      <div class="col modal-header p-0" appDraggable>
+        {{ title() }}
+        <sympl-icon name="si-x" class="float-end" size="md" aria-label="Close" (click)="close()"></sympl-icon>
+      </div>
+    </div>
+  </div>
+  <!-- flex-grow-1 + min-h-0 lets the comment box absorb the modal's fixed height (set by
+       .infection-details-modal in cm-core/styles/modal.scss) instead of collapsing to
+       cm-comment's default `textarea { height: 80px }` and stranding the OK button below it. -->
+  <div class="row mx-0 flex-grow-1 comment-row">
+    <!-- Read-only via all three of cm-comment's independent mechanisms (CF-014): the disabled
+         FormControl alone is not enough, because the control gates its rendering on its own
+         `viewonly` / `disabled` inputs.
+         [inquire] drives the "No comments entered" empty state, which is suppressed when the
+         load failed so a failure never reads as "this term has no comments".
+
+         [secure]="false" / no [override] is a traced decision, not an omission (8.3 open
+         question 7). The securable id is *derived*, not read off the designer, so an empty
+         SecureCommentFieldName proves nothing on its own — legacy's securable episode comment
+         has one too (InfectionCtrl.vb:2595 wpComments.SecureCommentFieldName = ""), yet it is
+         securable here as INFECTIONCONTROL.COMMENTS (infection-ctrl.component.ts:383).
+         What actually decides it is MGrid/LoadFunctions.vb:1551 SecureCommentsNew(CurField As
+         FieldInfo, wp), which derives the name by reflection over the loaded ServerClasses
+         object's fields — CurField.DeclaringType.FullName & "." & CurField.Name, minus the
+         "MidasPlus.ServerClasses" prefix — and only then calls wp.CommentFieldSecurityGet().
+         It is reached solely for controls registered in the form's field→control hashtable
+         (ctrl = htControls(CurField.Name)). wpComments is registered there
+         (InfectionCtrl.vb:3665 mhtControls("Comments") = .wpComments) and backs the real field
+         ServerClasses.InfectionControl.Comments, so derivation yields InfectionControl.Comments.
+         This modal's wpInfCmnts has no such entry and no backing field: InfectionComments.vb is a
+         bare BaseForm that assigns wpInfCmnts.Text directly from InfectionCtrlCommentsLoad's
+         String return. No FieldInfo ⇒ no derivation ⇒ SecureCommentsNew never runs, and the
+         CommentStatusGet lookup in CommentFieldSecurityGet is never reached. This is the
+         "two Comments" trap in its security form: the securable id exists, but it belongs to the
+         *other* Comments — the episode-level side panel wired up in the 8.1 host, not this
+         dictionary-term text.
+         DictPrivacyProfile.vb likewise contains no infection or comment nodes; privacy profiles
+         gate patient data, and this text has no patient linkage.
+         If a future release adds a SecureCommentFieldName here, the WebAPI caching on
+         GetInfectionComments must be removed first — it is keyed by path, not by user. -->
+    <cm-comment
+      [formControl]="commentsControl"
+      id="cm_InfectionComments"
+      class="w-100 px-0"
+      fullheight="true"
+      [commentRows]="10"
+      [viewonly]="true"
+      [inquire]="!loadFailed()"
+      [disabled]="true"
+      [secure]="false"
+      [nospell]="true"
+      [showCounter]="false"
+    ></cm-comment>
+  </div>
+  <div class="row mb-3 mt-3 w-100">
+    <div class="col button-section lower-btn-section d-flex justify-content-center">
+      <sympl-primary-button type="button" text="OK" class="m-2" (click)="close()"></sympl-primary-button>
+    </div>
+  </div>
+</div>
