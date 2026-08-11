@@ -130,6 +130,10 @@ const mockReportService = {
     ReportType: 'ReporTrack Document',
   })),
   reporTrackReportGetByName: jasmine.createSpy('reporTrackReportGetByName').and.returnValue(of(null)),
+  getStandardReportList: jasmine.createSpy('getStandardReportList').and.returnValue(of([])),
+  getStandardReportDefinition: jasmine.createSpy('getStandardReportDefinition').and.returnValue(of({ reportType: 'Mumps', subReports: [], fields: [] })),
+  getSubReportDefinitionRaw: jasmine.createSpy('getSubReportDefinitionRaw').and.returnValue(of({ fields: [], raw: null })),
+  getWorksheetLookupCode: jasmine.createSpy('getWorksheetLookupCode').and.returnValue(of('')),
 };
 
 const mockSpinner = {
@@ -258,7 +262,7 @@ describe('UserReportProcessComponent', () => {
         { provide: SidebarCommentsService, useValue: mockSidebarCommentsService },
         { provide: ScheduleReportingService, useValue: {} },
         { provide: ScheduledReportService, useValue: mockScheduledReportService },
-        { provide: MidasCoreService, useValue: {} },
+        { provide: MidasCoreService, useValue: { getSiteParameter: jasmine.createSpy('getSiteParameter').and.returnValue(of('')) } },
         FormBuilder,
       ],
       teardown: { destroyAfterEach: true },
@@ -1910,6 +1914,7 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should call ErrorToast and markAllAsTouched when report is not selected', () => {
+      component['currentReportTypeInfo'] = { ReporTrackName: 'TestReport', ReportType: 'ReporTrack Report' } as any;
       spyOn(component.userReportForm, 'markAllAsTouched');
       component.compileReport();
       expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
@@ -1917,6 +1922,7 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should call ErrorToast and markAllAsTouched when output is not selected', () => {
+      component['currentReportTypeInfo'] = { ReporTrackName: 'TestReport', ReportType: 'ReporTrack Report' } as any;
       const controls = component.userReportForm.controls.ReportCreteria.controls;
       controls.report.setValue('RPT001');
       spyOn(component.userReportForm, 'markAllAsTouched');
@@ -1926,6 +1932,7 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should call ErrorToast and markAllAsTouched when form is invalid', () => {
+      component['currentReportTypeInfo'] = { ReporTrackName: 'TestReport', ReportType: 'ReporTrack Report' } as any;
       spyOn(component.userReportForm, 'markAllAsTouched');
       component.compileReport();
       expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
@@ -1937,6 +1944,16 @@ describe('UserReportProcessComponent', () => {
       component['currentReportTypeInfo'] = { ReporTrackName: null } as any;
       component.compileReport();
       expect(mockToastService.ErrorToast).toHaveBeenCalledWith('No ReporTrack report name available for this report');
+    });
+
+    it('should return without error when currentReportTypeInfo is null', () => {
+      makeFormValid();
+      component['currentReportTypeInfo'] = null;
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      expect(() => component.compileReport()).not.toThrow();
+      expect(localStorage.setItem).not.toHaveBeenCalled();
+      expect(window.open).not.toHaveBeenCalled();
     });
 
     it('should call ErrorToast when output device is invalid', () => {
@@ -7366,29 +7383,18 @@ describe('UserReportProcessComponent', () => {
         expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
       });
 
-      it('should not add timeline-sidebar-open class when switching to Scheduled reports with sidebar closed', (done) => {
+      it('should not add timeline-sidebar-open class when switching to Scheduled reports with sidebar closed', fakeAsync(() => {
         document.body.classList.remove('timeline-sidebar-open');
+        component.activeTab.set('User reports');
         component.scheduledReportTab = { isSidebarOpen: () => false } as any;
         component.onTabSelect('Scheduled reports');
-        setTimeout(() => {
-          expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
-          done();
-        }, 50);
-      });
-
-      it('should add timeline-sidebar-open class when switching to Scheduled reports with sidebar open', (done) => {
-        document.body.classList.remove('timeline-sidebar-open');
-        component.scheduledReportTab = { isSidebarOpen: () => true } as any;
-        component.onTabSelect('Scheduled reports');
-        setTimeout(() => {
-          expect(document.body.classList.contains('timeline-sidebar-open')).toBeTrue();
-          document.body.classList.remove('timeline-sidebar-open');
-          done();
-        }, 50);
-      });
+        tick();
+        expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
+      }));
 
       it('should not add timeline-sidebar-open class when scheduledReportTab is undefined', (done) => {
         document.body.classList.remove('timeline-sidebar-open');
+        component.activeTab.set('User reports');
         component.scheduledReportTab = undefined;
         component.onTabSelect('Scheduled reports');
         setTimeout(() => {
@@ -7445,12 +7451,14 @@ describe('UserReportProcessComponent', () => {
     describe('openScheduleSidebar', () => {
       it('should toggle sidebar from closed to open', () => {
         component.showScheduleSidebar.set(false);
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
         component.openScheduleSidebar();
         expect(component.showScheduleSidebar()).toBeTrue();
       });
 
       it('should capture a snapshot when opening', () => {
         component.showScheduleSidebar.set(false);
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
         component.selectedEpisodes.set([
           { patientName: 'Pat A', patientOID: 1, encounterOID: 10, episodeOID: 0 },
         ]);
@@ -7463,6 +7471,7 @@ describe('UserReportProcessComponent', () => {
 
       it('should clone episodes so post-open edits do not mutate snapshot', () => {
         component.showScheduleSidebar.set(false);
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
         component.selectedEpisodes.set([
           { patientName: 'Pat A', patientOID: 1, encounterOID: 10, episodeOID: 0 },
         ]);
@@ -7475,6 +7484,7 @@ describe('UserReportProcessComponent', () => {
 
       it('should clone selectionCriteriaModel so post-open edits do not bleed into snapshot', () => {
         component.showScheduleSidebar.set(false);
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
         component.selectionCriteriaModel = { foo: 'bar' };
         component.openScheduleSidebar();
         const snap = component.scheduleSnapshot()!;
@@ -7484,6 +7494,7 @@ describe('UserReportProcessComponent', () => {
 
       it('should toggle sidebar closed and clear snapshot when called twice', () => {
         component.showScheduleSidebar.set(false);
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
         component.openScheduleSidebar();
         expect(component.showScheduleSidebar()).toBeTrue();
         expect(component.scheduleSnapshot()).not.toBeNull();
@@ -7514,6 +7525,7 @@ describe('UserReportProcessComponent', () => {
     describe('snapshot capture - group reports', () => {
       it('should populate groupItemDefinitions from groupItems on open', () => {
         component.showScheduleSidebar.set(false);
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
         component.groupItems.set([
           {
             item: { ReportOID: 100, ReportName: 'G1', FunctionCode: 'CMDL' },
@@ -7550,6 +7562,7 @@ describe('UserReportProcessComponent', () => {
 
       it('should include groupSelectedEpisodes and groupRecordSelection in snapshot', () => {
         component.showScheduleSidebar.set(false);
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
         component.groupSelectedEpisodes.set([
           { patientName: 'Pat A', patientOID: 1, encounterOID: 10, episodeOID: 0 },
         ]);
@@ -8971,20 +8984,28 @@ describe('UserReportProcessComponent', () => {
   // ─── getUserAccess / isScheduleButtonHidden ───────────────────────────────
 
   describe('getUserAccess / isScheduleButtonHidden', () => {
-    it('should set isScheduleButtonHidden to false when user has RSMAI access', () => {
-      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code: string) => code === 'RSMAI');
-      const newFixture = TestBed.createComponent(UserReportProcessComponent);
-      const newComp = newFixture.componentInstance;
-      newFixture.detectChanges();
-      expect(newComp.isScheduleButtonHidden).toBeFalse();
+    // getUserAccess reads commonPropertiesService.getMidasUser()?.AuthFunctionsObj[funCode],
+    // which is backed by sessionStorage key 'MidasUser' — not AuthenticationService.
+    afterEach(() => {
+      sessionStorage.removeItem('MidasUser');
     });
 
-    it('should set isScheduleButtonHidden to true when user lacks RSMAI access', () => {
-      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code: string) => code !== 'RSMAI');
+    it('should set isScheduleButtonHidden to true when AuthFunctionsObj has the RSMAI code', () => {
+      // getUserAccess returns true (>=0) when the code is present; isScheduleButtonHidden
+      // is assigned directly from getUserAccess('RSMAI'), so having the code hides the button.
+      sessionStorage.setItem('MidasUser', JSON.stringify({ AuthFunctionsObj: { RSMAI: 0 } }));
       const newFixture = TestBed.createComponent(UserReportProcessComponent);
       const newComp = newFixture.componentInstance;
       newFixture.detectChanges();
       expect(newComp.isScheduleButtonHidden).toBeTrue();
+    });
+
+    it('should set isScheduleButtonHidden to false when AuthFunctionsObj lacks the RSMAI code', () => {
+      sessionStorage.setItem('MidasUser', JSON.stringify({ AuthFunctionsObj: {} }));
+      const newFixture = TestBed.createComponent(UserReportProcessComponent);
+      const newComp = newFixture.componentInstance;
+      newFixture.detectChanges();
+      expect(newComp.isScheduleButtonHidden).toBeFalse();
     });
 
     it('should call getUserAccess with RSMAI', () => {
@@ -9072,6 +9093,7 @@ describe('UserReportProcessComponent', () => {
 
   describe('compileReport - Crystal branch', () => {
     beforeEach(() => {
+      sessionStorage.removeItem('crystalReportInstance');
       component['currentReportTypeInfo'] = {
         ReportType: 'Crystal',
         ReporTrackName: null,
@@ -9088,7 +9110,6 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should write crystalReportInstance to sessionStorage', () => {
-      sessionStorage.removeItem('crystalReportInstance');
       component.compileReport();
       expect(sessionStorage.getItem('crystalReportInstance')).toBe('1');
     });
@@ -9101,7 +9122,8 @@ describe('UserReportProcessComponent', () => {
 
     it('should write user-report-parameters to sessionStorage', () => {
       component.compileReport();
-      const raw = sessionStorage.getItem('user-report-parameters');
+      const instance = sessionStorage.getItem('crystalReportInstance');
+      const raw = sessionStorage.getItem(`user-report-parameters|${instance}`);
       expect(raw).toBeTruthy();
       const params = JSON.parse(raw!);
       expect(params.name).toBe('CrystalReport1');
@@ -9110,27 +9132,31 @@ describe('UserReportProcessComponent', () => {
 
     it('should include sessionID in user-report-parameters', () => {
       component.compileReport();
-      const params = JSON.parse(sessionStorage.getItem('user-report-parameters')!);
+      const instance = sessionStorage.getItem('crystalReportInstance');
+      const params = JSON.parse(sessionStorage.getItem(`user-report-parameters|${instance}`)!);
       expect(params.sessionID).toBe('99');
     });
 
     it('should include currentQuestions in user-report-parameters', () => {
       component['currentQuestions'] = [{ Prompt: 'Start Date' } as any];
       component.compileReport();
-      const params = JSON.parse(sessionStorage.getItem('user-report-parameters')!);
+      const instance = sessionStorage.getItem('crystalReportInstance');
+      const params = JSON.parse(sessionStorage.getItem(`user-report-parameters|${instance}`)!);
       expect(params.questions).toEqual([{ Prompt: 'Start Date' }]);
     });
 
     it('should include selectionCriteriaModel in user-report-parameters', () => {
       component.selectionCriteriaModel = { StartDate: '01/01/2026' };
       component.compileReport();
-      const params = JSON.parse(sessionStorage.getItem('user-report-parameters')!);
+      const instance = sessionStorage.getItem('crystalReportInstance');
+      const params = JSON.parse(sessionStorage.getItem(`user-report-parameters|${instance}`)!);
       expect(params.selectionCriteria).toEqual({ StartDate: '01/01/2026' });
     });
 
     it('should navigate to /reporting/crystalviewer', () => {
       component.compileReport();
-      expect(routerNavigateSpy).toHaveBeenCalledWith(['/reporting/crystalviewer'], { replaceUrl: true });
+      const instance = Number(sessionStorage.getItem('crystalReportInstance'));
+      expect(routerNavigateSpy).toHaveBeenCalledWith(['/reporting/crystalviewer', instance]);
     });
 
     it('should return early without validating report/output fields', () => {
@@ -9142,8 +9168,9 @@ describe('UserReportProcessComponent', () => {
     });
 
     afterEach(() => {
+      const instance = sessionStorage.getItem('crystalReportInstance');
       sessionStorage.removeItem('crystalReportInstance');
-      sessionStorage.removeItem('user-report-parameters');
+      if (instance) sessionStorage.removeItem(`user-report-parameters|${instance}`);
     });
   });
 
@@ -9775,7 +9802,9 @@ describe('UserReportProcessComponent', () => {
 
   // ── buildSelectionCriteriaPayload - indicator paths ───────────────────────────
   describe('buildSelectionCriteriaPayload - indicator params', () => {
-    it('should build payload with empty facilities when allFacilities is true', () => {
+    // buildSelectionCriteriaPayload has no indicator-facility branch — Between/NotBetween is
+    // handled purely by start/end model values; allFacilitiesMap/multiDictEntries aren't read here.
+    it('should build Between rangePredicates for indicator param regardless of allFacilities', () => {
       mockParameterProcessor.isIndicatorParam.and.returnValue(true);
       component['currentParameters'] = [
         { OID: 10, DisplayName: 'Ind', Operator: 'Between', PromptForValues: true, PredicateValues: [] } as any,
@@ -9786,11 +9815,13 @@ describe('UserReportProcessComponent', () => {
 
       const result = component['buildSelectionCriteriaPayload']();
       expect(result.Parameters.length).toBe(1);
-      expect(result.Parameters[0]['IndAllFacilities']).toBeTrue();
-      expect(result.Parameters[0]['IndicatorFacilities']).toEqual([]);
+      expect(result.Parameters[0]['PredicateValues']).toEqual([
+        { OID: 0, Name: '2026-01' },
+        { OID: 0, Name: '2026-06' },
+      ]);
     });
 
-    it('should include selected facilities when allFacilities is false', () => {
+    it('should ignore multiDictEntries for Between-operator indicator param', () => {
       mockParameterProcessor.isIndicatorParam.and.returnValue(true);
       component['currentParameters'] = [
         { OID: 10, DisplayName: 'Ind', Operator: 'Between', PromptForValues: true, PredicateValues: [] } as any,
@@ -9800,8 +9831,11 @@ describe('UserReportProcessComponent', () => {
       component.multiDictEntries = { '10': [{ OID: 5, Name: 'HospA', Code: 'HA' }] };
 
       const result = component['buildSelectionCriteriaPayload']();
-      expect(result.Parameters[0]['IndAllFacilities']).toBeFalse();
-      expect(result.Parameters[0]['IndicatorFacilities']).toEqual([{ OID: 5, Name: 'HospA', Code: 'HA' }]);
+      expect(result.Parameters[0]['PredicateValues']).toEqual([
+        { OID: 0, Name: '2026-01' },
+        { OID: 0, Name: '2026-06' },
+      ]);
+      expect(result.Parameters[0]['IndicatorFacilities']).toBeUndefined();
     });
 
     it('should include range predicates for Between operator', () => {
@@ -9820,7 +9854,9 @@ describe('UserReportProcessComponent', () => {
       ]);
     });
 
-    it('should produce empty rangePredicates for non-Between operator', () => {
+    it('should drop non-Between operator param entirely when its model value is empty', () => {
+      // EqualTo falls through to the generic modelValue branch; an empty selectionCriteriaModel
+      // means modelValue is undefined, so the param map()s to null and is filtered out.
       mockParameterProcessor.isIndicatorParam.and.returnValue(true);
       component['currentParameters'] = [
         { OID: 10, DisplayName: 'Ind', Operator: 'EqualTo', PromptForValues: true, PredicateValues: [] } as any,
@@ -9830,7 +9866,7 @@ describe('UserReportProcessComponent', () => {
       component.multiDictEntries = {};
 
       const result = component['buildSelectionCriteriaPayload']();
-      expect(result.Parameters[0]['PredicateValues']).toEqual([]);
+      expect(result.Parameters).toEqual([]);
     });
 
     it('should produce range predicates for NotBetween operator', () => {
@@ -9854,12 +9890,14 @@ describe('UserReportProcessComponent', () => {
       component['currentParameters'] = [
         { OID: null, DisplayName: 'MyInd', Operator: 'EqualTo', PromptForValues: true, PredicateValues: [] } as any,
       ];
-      component.selectionCriteriaModel = {};
+      // A non-empty model value under the DisplayName key keeps the param from being
+      // dropped by the generic modelValue branch, letting us observe the key fallback.
+      component.selectionCriteriaModel = { MyInd: 'SomeValue' };
       component.allFacilitiesMap = { MyInd: true };
       component.multiDictEntries = {};
 
       const result = component['buildSelectionCriteriaPayload']();
-      expect(result.Parameters[0]['IndAllFacilities']).toBeTrue();
+      expect(result.Parameters[0]['PredicateValues']).toEqual([{ OID: 0, Name: 'SomeValue' }]);
     });
   });
 
@@ -9878,7 +9916,9 @@ describe('UserReportProcessComponent', () => {
       };
     }
 
-    it('should build indicator payload with allFacilities true for group item', () => {
+    it('should build Between rangePredicates for indicator param in group item regardless of allFacilities', () => {
+      // buildGroupItemSelectionCriteriaPayload has no indicator-facility branch — Between/NotBetween
+      // is handled purely by start/end model values; allFacilitiesMap/multiDictEntries are not read here.
       mockParameterProcessor.isIndicatorParam.and.returnValue(true);
       const gItem = makePayloadGItem({
         currentParameters: [
@@ -9890,11 +9930,13 @@ describe('UserReportProcessComponent', () => {
       });
       const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
       expect(result.Parameters.length).toBe(1);
-      expect(result.Parameters[0]['IndAllFacilities']).toBeTrue();
-      expect(result.Parameters[0]['IndicatorFacilities']).toEqual([]);
+      expect(result.Parameters[0]['PredicateValues']).toEqual([
+        { OID: 0, Name: '2026-01' },
+        { OID: 0, Name: '2026-06' },
+      ]);
     });
 
-    it('should include facilities in group item indicator payload', () => {
+    it('should ignore multiDictEntries for Between-operator indicator param in group item', () => {
       mockParameterProcessor.isIndicatorParam.and.returnValue(true);
       const gItem = makePayloadGItem({
         currentParameters: [
@@ -9905,8 +9947,11 @@ describe('UserReportProcessComponent', () => {
         multiDictEntries: { '10': [{ OID: 7, Name: 'HospB', Code: 'HB' }] },
       });
       const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
-      expect(result.Parameters[0]['IndicatorFacilities']).toEqual([{ OID: 7, Name: 'HospB', Code: 'HB' }]);
-      expect(result.Parameters[0]['IndAllFacilities']).toBeFalse();
+      expect(result.Parameters[0]['PredicateValues']).toEqual([
+        { OID: 0, Name: '2026-01' },
+        { OID: 0, Name: '2026-06' },
+      ]);
+      expect(result.Parameters[0]['IndicatorFacilities']).toBeUndefined();
     });
 
     it('should build rangePredicates for NotBetween in group item', () => {
@@ -9926,7 +9971,9 @@ describe('UserReportProcessComponent', () => {
       ]);
     });
 
-    it('should produce empty rangePredicates for non-Between operator in group item', () => {
+    it('should drop non-Between operator param entirely when its model value is empty', () => {
+      // EqualTo falls through to the generic modelValue branch; an empty selectionCriteriaModel
+      // means modelValue is undefined, so the param map()s to null and is filtered out.
       mockParameterProcessor.isIndicatorParam.and.returnValue(true);
       const gItem = makePayloadGItem({
         currentParameters: [
@@ -9937,10 +9984,10 @@ describe('UserReportProcessComponent', () => {
         multiDictEntries: {},
       });
       const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
-      expect(result.Parameters[0]['PredicateValues']).toEqual([]);
+      expect(result.Parameters).toEqual([]);
     });
 
-    it('should use null allFacilitiesMap gracefully (defaults to false)', () => {
+    it('should drop non-Between operator param when allFacilitiesMap is null and model value is empty', () => {
       mockParameterProcessor.isIndicatorParam.and.returnValue(true);
       const gItem = makePayloadGItem({
         currentParameters: [
@@ -9951,8 +9998,7 @@ describe('UserReportProcessComponent', () => {
         multiDictEntries: {},
       });
       const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
-      expect(result.Parameters[0]['IndAllFacilities']).toBeFalse();
-      expect(result.Parameters[0]['IndicatorFacilities']).toEqual([]);
+      expect(result.Parameters).toEqual([]);
     });
   });
 

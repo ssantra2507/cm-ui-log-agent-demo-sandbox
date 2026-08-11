@@ -9,9 +9,10 @@ import { DatavisionNavigatorComponent } from './datavision-navigator.component';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { DatavisionNavigatorService } from 'src/cm-services/reporting/datavision-navigator.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { AuthenticationService, CoreService, HomeService } from 'src/cm-services/public-api';
+import { AuthenticationService, CoreService, HomeService, PatientService } from 'src/cm-services/public-api';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DatavisionNode, DatavisionNavigatorState } from 'src/cm-model/datavision-navigator';
 import { DatavisionSection } from 'src/cm-model/datavision-mock-data';
@@ -166,6 +167,16 @@ const helpServiceMock = {
   loadHelpDocument: jasmine.createSpy('loadHelpDocument'),
 };
 
+const patientServiceMock = {
+  getPatient: jasmine.createSpy('getPatient').and.returnValue(null),
+  clearPatient: jasmine.createSpy('clearPatient'),
+};
+
+const accessLogServiceMock = {
+  setAccessLogAction: jasmine.createSpy('setAccessLogAction').and.callFake((_action: unknown, _oid: unknown, log: unknown) => log),
+  addAuditLog: jasmine.createSpy('addAuditLog').and.returnValue(of(1)),
+};
+
 const cdrMock = {
   detectChanges: jasmine.createSpy('detectChanges'),
 };
@@ -212,6 +223,12 @@ function resetAllSpies(): void {
   sessionStorageMock.getItemAsString.and.returnValue(null);
   helpServiceMock.loadHelpDocument.calls.reset();
   cdrMock.detectChanges.calls.reset();
+  patientServiceMock.getPatient.calls.reset();
+  patientServiceMock.getPatient.and.returnValue(null);
+  patientServiceMock.clearPatient.calls.reset();
+  accessLogServiceMock.setAccessLogAction.calls.reset();
+  accessLogServiceMock.addAuditLog.calls.reset();
+  accessLogServiceMock.addAuditLog.and.returnValue(of(1));
 }
 
 // ─── Suite ───────────────────────────────────────────────────────────────────
@@ -238,6 +255,8 @@ describe('DatavisionNavigatorComponent', () => {
         { provide: FieldRulesService, useValue: fieldRulesServiceMock },
         { provide: SessionStorageService, useValue: sessionStorageMock },
         { provide: HelpService, useValue: helpServiceMock },
+        { provide: PatientService, useValue: patientServiceMock },
+        { provide: AccessLogService, useValue: accessLogServiceMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();

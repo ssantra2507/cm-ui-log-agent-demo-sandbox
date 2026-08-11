@@ -588,6 +588,21 @@ describe('ReportCalendarComponent', () => {
       expect(component['selectedDate']).toBeNull();
     });
 
+    it('should re-apply cell styling after cancelling a future date click', fakeAsync(() => {
+      const mockElement = createMockSchedulerElement(35);
+      component['schedulerElement'] = mockElement;
+      component.currentDate.set(new Date(component.today.getFullYear(), component.today.getMonth(), 1));
+      spyOn<any>(component, 'applyCellStyling');
+
+      const futureDate = new Date(component.today.getFullYear() + 1, 0, 1);
+      const event = { cancel: false, cellData: { startDate: futureDate } } as any;
+      component.onCellClick(event);
+      tick(16); // requestAnimationFrame
+
+      expect(event.cancel).toBeTrue();
+      expect(component['applyCellStyling']).toHaveBeenCalled();
+    }));
+
     it('should set selectedDate when cell date is today or in the past', fakeAsync(() => {
       spyOn(component['cdRef'], 'detectChanges').and.stub();
       const pastDate = new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 5);
@@ -3253,6 +3268,24 @@ describe('ReportCalendarComponent', () => {
 
       expect(event.cancel).toBeTrue();
       expect(component['selectedDate']).toBeNull();
+    }));
+
+    it('should re-apply cell styling after cancelling click on date outside current month in maintenance mode', fakeAsync(() => {
+      fixture.componentRef.setInput('isMaintenanceMode', true);
+      const mockElement = createMockSchedulerElement(35);
+      component['schedulerElement'] = mockElement;
+      component.currentDate.set(new Date(component.today.getFullYear(), component.today.getMonth(), 1));
+      spyOn<any>(component, 'applyCellStyling');
+
+      const todayDate = component.today;
+      const prevMonthDate = new Date(todayDate.getFullYear(), todayDate.getMonth() - 1, 15);
+      const event = { cancel: false, cellData: { startDate: prevMonthDate } } as any;
+
+      component.onCellClick(event);
+      tick(16); // requestAnimationFrame
+
+      expect(event.cancel).toBeTrue();
+      expect(component['applyCellStyling']).toHaveBeenCalled();
     }));
 
     it('should allow click on dates within current real-world month in maintenance mode', fakeAsync(() => {

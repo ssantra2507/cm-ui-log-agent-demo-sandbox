@@ -418,6 +418,7 @@ export class ReportCalendarComponent implements OnDestroy {
     const cellDate = e.cellData?.startDate;
     if (!cellDate || cellDate > this.today) {
       e.cancel = true;
+      requestAnimationFrame(() => { if (!this.isDestroying) this.applyCellStyling(); });
       return;
     }
     // In maintenance mode, block clicks on dates outside the current real-world month
@@ -426,6 +427,7 @@ export class ReportCalendarComponent implements OnDestroy {
       const todayYear = this.today.getFullYear();
       if (cellDate.getMonth() !== todayMonth || cellDate.getFullYear() !== todayYear) {
         e.cancel = true;
+        requestAnimationFrame(() => { if (!this.isDestroying) this.applyCellStyling(); });
         return;
       }
     }

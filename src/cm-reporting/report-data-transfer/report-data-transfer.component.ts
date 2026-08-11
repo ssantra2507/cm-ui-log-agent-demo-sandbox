@@ -20,11 +20,13 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { ReportDataTransferService, PreCheckRequest, PreCheckResponse, FacilityDto, FileGetFromDiskResponse } from 'src/cm-services/reporting/report-data-transfer.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
-import { CoreService as ApiCoreService } from 'projects/cm-midas-api';
+import { AccessLog, AccessLogAction, CoreService as ApiCoreService, MidasFunctions } from 'projects/cm-midas-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { DatavisionNode, DatavisionNavigatorState } from 'src/cm-model/datavision-navigator';
 import { ReportDataTransferTabState } from 'src/cm-model/indicatorStorageEntity';
+import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { GetTabularReportRequest } from 'projects/cm-midas-api/model/getTabularReportRequest';
 import { LoaderComponent } from 'src/cm-app/app/ui/spinner/loader.component';
 
@@ -61,6 +63,7 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   private patientService = inject(PatientService);
   private apiCoreService = inject(ApiCoreService);
   private helpService = inject(HelpService);
+  private accessLogService = inject(AccessLogService);
   private commonPropertiesService = inject(CommonPropertiesService);
 
   /** CPT copyright notice shown at the bottom of the standalone Report Tool Pack page. */
@@ -274,6 +277,8 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
       this.reportForm.markAllAsTouched();
       return;
     }
+
+    this.logCompileClick();
 
     this.isCompiling.set(true);
     this.progress.set(0);
@@ -613,6 +618,25 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   /** Opens Help documentation for the Report Tool Pack page. */
   loadHelpDocument(): void {
     this.helpService.loadHelpDocument('Report_Tool_Pack');
+  }
+
+  /** logCompileClick - fires an Access audit-log entry each time the Compile button is clicked,
+   * matching DataVision Navigator's per-action-button audit logging. */
+  private logCompileClick(): void {
+    const compileLog: AccessLog = this.accessLogService.setAccessLogAction(
+      AccessLogAction.Access,
+      undefined,
+      GetDefaultAccessLog()
+    );
+    const patientInfo = this.patientService.getPatient()?.Info;
+    const selectedIndicator = this.reportForm.get('indicator')?.value as { OID?: number; Name?: string } | undefined;
+    compileLog.GenericID = selectedIndicator?.OID ? String(selectedIndicator.OID) : '0';
+    compileLog.EncounterOID = patientInfo?.EncounterOID || 0;
+    compileLog.PatientOID = patientInfo?.PatientOID || 0;
+    compileLog.FunctionCode = this.functionCode as MidasFunctions;
+    compileLog.ReportName = selectedIndicator?.Name || '';
+
+    this.accessLogService.addAuditLog(compileLog).subscribe();
   }
 
   /** Clears all form fields in place (both the embedded Report Data Transfer tab and the

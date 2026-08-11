@@ -4579,4 +4579,52 @@ describe('ScheduleReportComponent', () => {
       expect(component.scheduleButtonText()).toBe('Save changes');
     });
   });
+
+  // ─── patchFromEditData skipped when restoredState is set ──────────────────
+
+  describe('patchFromEditData skipped when restoredState is set', () => {
+    const makeSidebarReport = (overrides: object = {}) => ({
+      oid: '1001',
+      reportName: 'TEST_REPORT',
+      userReportName: 'TEST_REPORT',
+      reportType: 'ReporTrack',
+      reportStyle: 2,
+      scheduledStart: new Date('2026-07-25T05:01:00'),
+      recurrencePatternOID: '6837',
+      compress: false,
+      lockID: 42,
+      processingStarted: null,
+      items: [],
+      recipientOID: '1603',
+      recipientName: 'Dinesh,V',
+      reportGroupComplete: false,
+      reportGroupIdentifier: '',
+      isSchedReportInFuture: false,
+      resultDataFile: '',
+      ...overrides,
+    });
+
+    it('should skip patchFromEditData when restoredState is already set', () => {
+      fixture.componentRef.setInput('scheduleType', 'maintenance');
+      fixture.componentRef.setInput('restoredState', { reportName: 'Restored Name', startDate: '08/01/2026', startTime: '06:00', currentView: 'settings' as const });
+      fixture.componentRef.setInput('recurrenceData', { EndAfterOccurences: 1, EndDate: null, StartDate: '7/25/2026', StartTime: '05:01:00', RecurrencePattern: 'Daily' });
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.detectChanges();
+
+      // restoredState was set — patchFromEditData must not overwrite it
+      expect(component.startDateCtrl.value).toBe('08/01/2026');
+      expect(component.reportNameCtrl.value).toBe('Restored Name');
+    });
+
+    it('should run patchFromEditData when restoredState is null', () => {
+      fixture.componentRef.setInput('scheduleType', 'maintenance');
+      fixture.componentRef.setInput('restoredState', null);
+      fixture.componentRef.setInput('recurrenceData', { EndAfterOccurences: 1, EndDate: null, StartDate: '7/25/2026', StartTime: '05:01:00', RecurrencePattern: 'Daily' });
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.detectChanges();
+
+      // no restoredState — patchFromEditData should patch from recurrenceData
+      expect(component.startDateCtrl.value).toBe('7/25/2026');
+    });
+  });
 });
