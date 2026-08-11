@@ -2497,7 +2497,7 @@ describe('InfectionResultEntryComponent', () => {
       component.viewAttachedEpisodes();
       modalService.onHidden.emit(null);
 
-      expect(navSpy).toHaveBeenCalledOnceWith(['/InfectionControl', 'II', 5, 6, 88]);
+      expect(navSpy).toHaveBeenCalledOnceWith(['/infection-control/infection', 'II', 5, 6, 88]);
     });
 
     // Verifies the `|| 0` fallbacks when the patient context is missing
@@ -2510,7 +2510,7 @@ describe('InfectionResultEntryComponent', () => {
       component.viewAttachedEpisodes();
       modalService.onHidden.emit(null);
 
-      expect(navSpy).toHaveBeenCalledOnceWith(['/InfectionControl', 'II', 0, 0, 88]);
+      expect(navSpy).toHaveBeenCalledOnceWith(['/infection-control/infection', 'II', 0, 0, 88]);
     });
 
     // Verifies closing the dialog without a selection does not navigate
