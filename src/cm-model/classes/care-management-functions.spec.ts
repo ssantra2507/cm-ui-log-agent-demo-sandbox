@@ -206,12 +206,16 @@ describe('CareManagementFunctions', () => {
       expect(instance.getFunctionDevelopmentStatus('STW')).toBe('Production');
     });
 
-    it('should return "QA" for a function with inDevelopmentStatus = QA (CMDL)', () => {
-      expect(instance.getFunctionDevelopmentStatus('CMDL')).toBe('QA');
+    it('should return "Production" for CMDL (Document List – no longer gated)', () => {
+      expect(instance.getFunctionDevelopmentStatus('CMDL')).toBe('Production');
     });
 
-    it('should return "QA" for GRPT (User Report Processing)', () => {
-      expect(instance.getFunctionDevelopmentStatus('GRPT')).toBe('QA');
+    it('should return "Production" for GRPT (Reports – no longer gated)', () => {
+      expect(instance.getFunctionDevelopmentStatus('GRPT')).toBe('Production');
+    });
+
+    it('should return "QA" for a function with inDevelopmentStatus = QA (RSPRE)', () => {
+      expect(instance.getFunctionDevelopmentStatus('RSPRE')).toBe('QA');
     });
 
     it('should return "Development" for a function with inDevelopmentStatus = Development (FD)', () => {
@@ -1054,6 +1058,8 @@ describe('CareManagementFunctions', () => {
       expect(cm.DisplayName).toBe('Clinical Management');
       expect(codes).toContain(MidasFunctions.OBE);
       expect(codes).toContain(MidasFunctions.OBI);
+    });
+
     it('Quality Management category should NOT contain Drug Therapy sub-items', () => {
       const qm = menu.find((m) => m.FunctionCode === MidasFunctions.QAE);
       const codes = qm.SubMenus.map((s) => s.FunctionCode);
@@ -1062,7 +1068,8 @@ describe('CareManagementFunctions', () => {
     });
 
     it('Clinical Data Management category should have sub-items (BE, BI, DTE, DTI)', () => {
-      const cdm = menu.find((m) => m.FunctionCode === MidasFunctions.BE);
+      // Keyed by MICE (not BE) since Infection Control + Microbiology were folded into this category
+      const cdm = menu.find((m) => m.FunctionCode === MidasFunctions.MICE);
       const codes = cdm.SubMenus.map((s) => s.FunctionCode);
       expect(codes).toContain(MidasFunctions.BE);
       expect(codes).toContain(MidasFunctions.BI);
@@ -1081,6 +1088,159 @@ describe('CareManagementFunctions', () => {
       expect(codes).toContain(MidasFunctions.DI);
       expect(codes).toContain(MidasFunctions.EE);
       expect(codes).toContain(MidasFunctions.EI);
+    });
+  });
+
+  // ─── getMegaMenuNavigationMenu – Clinical Data Management consolidation ───────
+  //
+  // The megamenu fix folded the standalone "Infection Control" (MICE/MICI) and
+  // "Clinical Data Management" (IE/II) categories into the single Clinical Data
+  // Management category, re-keyed it from BE to MICE and switched its icon from
+  // si-database to si-activity. These specs pin that shape so the duplicate
+  // "Clinical Data Management" heading cannot come back.
+
+  describe('getMegaMenuNavigationMenu – Clinical Data Management consolidation', () => {
+    let menu: CMFunction[];
+    let cdm: CMFunction;
+
+    beforeEach(() => {
+      menu = instance.getMegaMenuNavigationMenu();
+      cdm = menu.find((m) => m.FunctionCode === MidasFunctions.MICE);
+    });
+
+    it('should expose exactly one Clinical Data Management top-level category', () => {
+      const matches = menu.filter((m) => m.DisplayName === 'Clinical Data Management');
+      expect(matches.length).toBe(1);
+    });
+
+    it('should give every top-level category a unique DisplayName', () => {
+      const names = menu.map((m) => m.DisplayName);
+      expect(names.length).toBe(new Set(names).size);
+    });
+
+    it('should key the Clinical Data Management category on MICE', () => {
+      expect(cdm).toBeDefined();
+      expect(cdm.DisplayName).toBe('Clinical Data Management');
+    });
+
+    it('should no longer key the Clinical Data Management category on BE', () => {
+      expect(menu.find((m) => m.FunctionCode === MidasFunctions.BE)).toBeUndefined();
+    });
+
+    it('should use the si-activity icon (was si-database)', () => {
+      expect(cdm.icon).toBe('si-activity');
+    });
+
+    it('should render the category in columnSection 2', () => {
+      expect(cdm.columnSection).toBe(2);
+    });
+
+    it('should list all eight sub-items in declaration order', () => {
+      expect(cdm.SubMenus.map((s) => s.FunctionCode)).toEqual([
+        MidasFunctions.BE,
+        MidasFunctions.BI,
+        MidasFunctions.DTE,
+        MidasFunctions.DTI,
+        MidasFunctions.IE,
+        MidasFunctions.II,
+        MidasFunctions.MICE,
+        MidasFunctions.MICI,
+      ]);
+    });
+
+    it('should remove the standalone "Infection Control" top-level category', () => {
+      expect(menu.some((m) => m.DisplayName === 'Infection Control')).toBeFalse();
+    });
+
+    it('should remove the standalone IE-keyed top-level category', () => {
+      expect(menu.find((m) => m.FunctionCode === MidasFunctions.IE)).toBeUndefined();
+    });
+
+    it('should not promote MICI to a top-level category', () => {
+      expect(menu.find((m) => m.FunctionCode === MidasFunctions.MICI)).toBeUndefined();
+    });
+
+    it('should keep the Infection Control codes reachable as sub-items', () => {
+      const codes = cdm.SubMenus.map((s) => s.FunctionCode);
+      expect(codes).toContain(MidasFunctions.IE);
+      expect(codes).toContain(MidasFunctions.II);
+    });
+
+    it('should keep the Microbiology codes reachable as sub-items', () => {
+      const codes = cdm.SubMenus.map((s) => s.FunctionCode);
+      expect(codes).toContain(MidasFunctions.MICE);
+      expect(codes).toContain(MidasFunctions.MICI);
+    });
+
+    it('should resolve the IE/II sub-items to "Infection Control"', () => {
+      const ie = cdm.SubMenus.find((s) => s.FunctionCode === MidasFunctions.IE);
+      const ii = cdm.SubMenus.find((s) => s.FunctionCode === MidasFunctions.II);
+      expect(ie.DisplayName).toBe('Infection Control');
+      expect(ii.DisplayName).toBe('Infection Control');
+    });
+
+    it('should resolve the MICE/MICI sub-items to "Microbiology"', () => {
+      const mice = cdm.SubMenus.find((s) => s.FunctionCode === MidasFunctions.MICE);
+      const mici = cdm.SubMenus.find((s) => s.FunctionCode === MidasFunctions.MICI);
+      expect(mice.DisplayName).toBe('Microbiology');
+      expect(mici.DisplayName).toBe('Microbiology');
+    });
+
+    it('should not let the MICE leaf template overwrite the MICE category DisplayName', () => {
+      // MICE is now both the category key and one of its leaves; applyFunctionProperty
+      // must only Object.assign the leaf, never the parent that shares the code.
+      expect(cdm.DisplayName).toBe('Clinical Data Management');
+      expect(cdm.DisplayName).not.toBe('Microbiology');
+    });
+
+    it('should launch every sub-item through the patient lookup', () => {
+      cdm.SubMenus.forEach((item) => {
+        expect(item.ClickAction).toBe('openPatientLookup');
+      });
+    });
+
+    it('should set a LookupTitle on every sub-item', () => {
+      cdm.SubMenus.forEach((item) => {
+        expect(item.LookupOptions.LookupTitle).toBe(item.DisplayName);
+      });
+    });
+
+    it('should mark the inquiry sub-items (BI, DTI, II, MICI) read-only', () => {
+      const inquiries = [MidasFunctions.BI, MidasFunctions.DTI, MidasFunctions.II, MidasFunctions.MICI];
+      inquiries.forEach((code) => {
+        const item = cdm.SubMenus.find((s) => s.FunctionCode === code);
+        expect(item.LookupOptions.ReadOnly).toBeTrue();
+      });
+    });
+
+    it('should not mark the entry sub-items (BE, DTE, IE, MICE) read-only', () => {
+      const entries = [MidasFunctions.BE, MidasFunctions.DTE, MidasFunctions.IE, MidasFunctions.MICE];
+      entries.forEach((code) => {
+        const item = cdm.SubMenus.find((s) => s.FunctionCode === code);
+        expect(item.LookupOptions.ReadOnly).toBeFalsy();
+      });
+    });
+
+    it('should scope the infection sub-items to the Encounter form level', () => {
+      const ie = cdm.SubMenus.find((s) => s.FunctionCode === MidasFunctions.IE);
+      const mice = cdm.SubMenus.find((s) => s.FunctionCode === MidasFunctions.MICE);
+      expect(ie.LookupOptions.FormLevel).toBe('Encounter');
+      expect(mice.LookupOptions.FormLevel).toBe('Encounter');
+    });
+
+    it('should keep Clinical Management (OBE) as its own category, unmerged', () => {
+      const clinicalMgmt = menu.find((m) => m.FunctionCode === MidasFunctions.OBE);
+      expect(clinicalMgmt.DisplayName).toBe('Clinical Management');
+      const codes = clinicalMgmt.SubMenus.map((s) => s.FunctionCode);
+      expect(codes).not.toContain(MidasFunctions.IE);
+      expect(codes).not.toContain(MidasFunctions.MICE);
+    });
+
+    it('should not leak Clinical Data Management codes into Quality Management', () => {
+      const qm = menu.find((m) => m.FunctionCode === MidasFunctions.QAE);
+      const codes = qm.SubMenus.map((s) => s.FunctionCode);
+      expect(codes).not.toContain(MidasFunctions.IE);
+      expect(codes).not.toContain(MidasFunctions.MICE);
     });
   });
 
@@ -1125,6 +1285,37 @@ describe('CareManagementFunctions', () => {
           expect(item.ClickAction).toBeDefined();
         });
       });
+    });
+
+    it('HCM Maintenance top-level should keep its inline AlternateFunctionCodes', () => {
+      const maint = smMenu.find((m) => m.DisplayName === 'HCM Maintenance');
+      expect(maint.FunctionCode).toBe(MidasFunctions.URCES);
+      expect(maint.AlternateFunctionCodes).toEqual([
+        MidasFunctions.URET,
+        MidasFunctions.URMDS,
+        MidasFunctions.CSA,
+        MidasFunctions.SRF,
+      ]);
+    });
+
+    it('HCM Maintenance sub-item AlternateFunctionCodes come from the functionList template', () => {
+      // applyFunctionProperty Object.assigns the template over the leaf, so the leaf's
+      // inline (duplicate-bearing) list is replaced by the canonical one.
+      const maint = smMenu.find((m) => m.DisplayName === 'HCM Maintenance');
+      const urces = maint.SubMenus.find((s) => s.FunctionCode === MidasFunctions.URCES);
+      expect(urces.AlternateFunctionCodes).toEqual([
+        MidasFunctions.URET,
+        MidasFunctions.URMDS,
+        MidasFunctions.CSA,
+        MidasFunctions.SRF,
+        MidasFunctions.URSD,
+      ]);
+    });
+
+    it('HCM Maintenance sub-item AlternateFunctionCodes should contain no duplicates', () => {
+      const maint = smMenu.find((m) => m.DisplayName === 'HCM Maintenance');
+      const urces = maint.SubMenus.find((s) => s.FunctionCode === MidasFunctions.URCES);
+      expect(urces.AlternateFunctionCodes.length).toBe(new Set(urces.AlternateFunctionCodes).size);
     });
   });
 
@@ -1321,8 +1512,8 @@ describe('CareManagementFunctions', () => {
   // ─── getFunctionDevelopmentStatus – additional coverage ─────────────────────
 
   describe('getFunctionDevelopmentStatus – extended scenarios', () => {
-    it('should return "QA" for GIND (Indicators)', () => {
-      expect(instance.getFunctionDevelopmentStatus('GIND')).toBe('QA');
+    it('should return "Production" for GIND (Indicators – no longer gated)', () => {
+      expect(instance.getFunctionDevelopmentStatus('GIND')).toBe('Production');
     });
 
     it('should return "QA" for RSPRE (Scheduled Reports)', () => {
@@ -1552,9 +1743,9 @@ describe('CareManagementFunctions', () => {
       expect(result.LookupOptions.ReadOnly).toBeFalsy();
     });
 
-    it('should include inDevelopmentStatus for CMDL', () => {
+    it('should leave inDevelopmentStatus unset for CMDL (released to Production)', () => {
       const result = instance.getFavoriteListDataForItem(MidasFunctions.CMDL);
-      expect(result.inDevelopmentStatus).toBe(EnvironmentType.QA);
+      expect(result.inDevelopmentStatus).toBeUndefined();
     });
 
     it('should include inDevelopmentStatus for FD', () => {
@@ -1811,6 +2002,5 @@ describe('CareManagementFunctions', () => {
       expect(navItem.ClickAction).toBe('openPatientLookup');
       expect(navItem.LookupOptions.HideOptionOnlyFieldsWithData).toBeTrue();
     });
-  });
   });
 });

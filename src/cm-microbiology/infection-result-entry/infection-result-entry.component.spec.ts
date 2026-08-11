@@ -19,6 +19,8 @@ import {
   DocumentListService,
   WorklistService,
   HCMService,
+  QMService as ApiQMService,
+  MidasFunctions,
   MicrobiologyResults,
   MicrobiologyResultsExtendedScreenTuple,
   MicroResultsList,
@@ -29,6 +31,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { MicrobiologyTabs } from 'src/cm-model/microbiology';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
@@ -145,6 +148,9 @@ describe('InfectionResultEntryComponent', () => {
         DocumentViewerService,
         DocumentListService,
         HCMService,
+        // LockingService (reached via OpenitemsService) injects the generated QMService for
+        // obstetricsLockCheck; without it the whole DI chain from HelpService fails NG0201.
+        ApiQMService,
         Router,
         { provide: ActivatedRoute, useValue: routeStub },
         BsModalService,
@@ -2523,6 +2529,78 @@ describe('InfectionResultEntryComponent', () => {
       modalService.onHidden.emit(null);
 
       expect(navSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  // The redirect target moved from the legacy '/InfectionControl' path to the lazy
+  // '/infection-control/infection' route registered by CM_INFECTION_CONTROL_ROUTES.
+  describe('viewAttachedEpisodes() – Infection Control redirection', () => {
+    /** Drives the dialog to a confirmed selection and returns the navigate() arguments. */
+    const navigateWithSelection = (episodeOID: number): unknown[] => {
+      spyOn(modalService, 'show').and.returnValue({ content: { selectedEpisodeOID: episodeOID } } as never);
+      const navSpy = spyOn(router, 'navigate');
+      component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never }));
+
+      component.viewAttachedEpisodes();
+      modalService.onHidden.emit(null);
+
+      return navSpy.calls.mostRecent().args[0] as unknown[];
+    };
+
+    it('should navigate to the InfectionControl module DefaultRoute', () => {
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+
+      expect(navigateWithSelection(88)[0]).toBe(CMFunctionsTree.InfectionControl.DefaultRoute);
+    });
+
+    it('should not use the legacy /InfectionControl path', () => {
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+
+      expect(navigateWithSelection(88)[0]).not.toBe('/InfectionControl');
+    });
+
+    it('should open the episode in inquiry mode using MidasFunctions.II', () => {
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+
+      const args = navigateWithSelection(88);
+      expect(args[1]).toBe(MidasFunctions.II);
+      expect(args[1]).toBe(CMFunctionsTree.InfectionControl.IDView);
+    });
+
+    it('should not open the episode in edit mode (IE)', () => {
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+
+      expect(navigateWithSelection(88)[1]).not.toBe(MidasFunctions.IE);
+    });
+
+    it('should supply the four params the infection route declares', () => {
+      // Route: infection/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+
+      const args = navigateWithSelection(88);
+      expect(args.length).toBe(5);
+      expect(args.slice(1)).toEqual([MidasFunctions.II, 5, 6, 88]);
+    });
+
+    it('should build the same params as InfectionControl.GetRouteParams', () => {
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+
+      expect(navigateWithSelection(88)).toEqual(
+        CMFunctionsTree.InfectionControl.GetRouteParams(
+          CMFunctionsTree.InfectionControl.DefaultRoute,
+          MidasFunctions.II,
+          5,
+          6,
+          88
+        )
+      );
+    });
+
+    it('should pass the episode OID chosen in the dialog as the last param', () => {
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+
+      const args = navigateWithSelection(1234);
+      expect(args[args.length - 1]).toBe(1234);
     });
   });
 

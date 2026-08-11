@@ -23,6 +23,7 @@ import {
   DocumentListService,
   WorklistService,
   HCMService,
+  QMService as ApiQMService,
   MicrobiologyResults,
 } from 'projects/cm-midas-api';
 import { InterfaceTabComponent } from './interface-tab.component';
@@ -57,6 +58,9 @@ describe('InterfaceTabComponent', () => {
         DocumentViewerService,
         DocumentListService,
         HCMService,
+        // LockingService (reached via OpenitemsService) injects the generated QMService for
+        // obstetricsLockCheck; without it the AuthenticationService DI chain fails NG0201.
+        ApiQMService,
         Router,
         {
           provide: ActivatedRoute,
