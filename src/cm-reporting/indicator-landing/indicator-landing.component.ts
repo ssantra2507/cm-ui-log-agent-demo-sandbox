@@ -83,6 +83,7 @@ import {
   switchMap,
 } from 'rxjs';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
@@ -944,6 +945,8 @@ export class IndicatorLandingComponent
   }
 
   viewProfile(): void {
+    this.logButtonClick('RIND', this.profileTabComponent?.selectedProfileOID);
+
     this.submittedIPForm = true;
     const profileTab = this.theForm.get('ProfileTab');
     profileTab?.markAllAsTouched();
@@ -2336,7 +2339,28 @@ export class IndicatorLandingComponent
     return 'Total';
   }
 
+  /** logButtonClick - fires an Access audit-log entry for View graph / View profile, independent of
+   * subSink (both handlers navigate away right after, and subSink.unsubscribe() on destroy would
+   * abort an in-flight request tracked there, surfacing as a spurious CORS/network error).
+   * @param functionCode destination function code (GIND/RIND)
+   * @param genericOID the current tab's own entity OID (selected indicator/profile), when known */
+  private logButtonClick(functionCode: string, genericOID?: number): void {
+    const buttonLog = this.accesslogService.setAccessLogAction(AccessLogAction.Access, undefined, GetDefaultAccessLog());
+    const patientInfo = this.patientService.getPatient()?.Info;
+    buttonLog.GenericID = genericOID ? String(genericOID) : '0';
+    buttonLog.EncounterOID = patientInfo?.EncounterOID || 0;
+    buttonLog.PatientOID = patientInfo?.PatientOID || 0;
+    buttonLog.FunctionCode = functionCode as MidasFunctions;
+
+    this.accesslogService.addAuditLog(buttonLog).subscribe();
+  }
+
   onViewGraph(): void {
+    const firstIndicatorOID = (this.theForm.get('GraphTab.indicators') as FormArray)?.value?.find(
+      (r: { SmarTrackRules?: { OID?: number } }) => r?.SmarTrackRules?.OID
+    )?.SmarTrackRules?.OID;
+    this.logButtonClick('GIND', firstIndicatorOID);
+
     const graphTab = this.theForm.get('GraphTab');
     this.submittedIGForm = true;
     graphTab?.markAllAsTouched();
