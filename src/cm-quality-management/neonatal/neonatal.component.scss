@@ -1,0 +1,167 @@
+// Styles for the Neonatal form. Mirrors quality-management.component.scss (the reference form for
+// this shell) plus the .sub-heading / .staticdropdown idioms used by the case-management tabs.
+// ViewEncapsulation.None is set on the component, so these rules reach the Alloy web components'
+// light DOM the same way the sibling forms' styles do.
+@use '@symplr-ux/alloy-theme/dist/scss' as symplr;
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
+@import '@symplr-ux/alloy-icons/dist/icons.css';
+
+// UX issue #6: title on the same row as the tools bar (Figma 548:28193).
+// `.main-title-container` could not be reused from Concurrent Review's header.component.scss - that
+// file is view-encapsulated to HeaderComponent, so the class name carries no styling here. Declare
+// the row locally instead. `.form-top-bar` (cm-core/styles/module-form.scss:21) also pins
+// `height: 40px`, which is too short for a `headingmd` (24/28px) title plus the tools buttons; let
+// this bar size to its content so neither the title nor the icon row is clipped.
+.neonatal-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.neonatal-form .form-area {
+  flex-grow: 1;
+  min-height: 100%;
+}
+
+.neonatal-top-bar {
+  height: auto;
+}
+
+.neonatal-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: nowrap;
+  padding: 0.5rem 0;
+}
+
+// Two tabs only (General, User Fields), so the pills are capped exactly as the QM tabsets are.
+.neonatalmidas-main {
+  max-width: 100%;
+}
+
+.neonatalmidas-main li {
+  background: none !important;
+  max-width: 45%;
+  flex-grow: 0 !important;
+  padding: 0 !important;
+}
+
+.neonatalmidas-main ul li a {
+  padding: 5px 25px !important;
+}
+
+// Section headings ("Mother", "New Born Summary", "APGAR", "Newborn Care").
+.sub-heading {
+  @include typography-content('headingsm', --alloy-alias-color-text-default);
+  font-weight: var(--alloy-alias-type-headingsm-weight) !important;
+}
+
+// UX issue #1: Circumcision/Phototherapy/Special Care Nursery (.checkboxinput in the template)
+// had no local rule, so they fell back to the browser default input padding-left and rendered
+// out of step with the section's other left-aligned controls. Every sibling form that reuses
+// this class (fields-tab, forms-tab, risk-event/general) resets it the same way.
+.checkboxinput {
+  padding-left: 0 !important;
+  display: flex;
+  align-items: center;
+}
+
+.checkbox-indent {
+  padding-left: 0.75rem !important;
+}
+
+.checkbox-pad {
+  padding-top: 0.5rem !important;
+}
+
+// Circumcision + Phototherapy share a row (col-12 d-flex in the template, not col-6/col-6):
+// a 50/50 column split stretched the second checkbox far from the first instead of keeping
+// them aligned on one baseline with a consistent gap between them.
+.checkbox-row {
+  gap: 2rem;
+}
+
+// Tools bar icons sit inline, matching .qm-icon-align on the QM form.
+.qm-icon-align {
+  display: inline-flex;
+}
+
+// Feeding Method: cm-staticdropdown needs the same light-DOM overrides the other consumers apply,
+// otherwise the Alloy dropdown panel renders with default (too-tall) item padding.
+.staticdropdown {
+  button.sympl-dropdown-item.sympl-dropdown-item {
+    padding: 0.25rem 1rem;
+    line-height: var(--alloy-alias-type-bodymd-height);
+    font-size: var(--alloy-alias-type-bodymd-size);
+    margin: 0;
+  }
+  // UX issue #7: Feeding Method options did not highlight on hover. State the hover explicitly
+  // at Alloy's own selector depth (`sympl-dropdown.css`'s
+  // `.sympl-dropdown__callout .sympl-callout > .sympl-callout__content .sympl-dropdown-item:hover`)
+  // so it is guaranteed regardless of load order against this component's own unscoped
+  // (encapsulation: None) overrides above.
+  .sympl-dropdown__callout .sympl-callout > .sympl-callout__content .sympl-dropdown-item:hover {
+    background-color: var(--alloy-alias-color-background-secondary-subtle);
+  }
+  .sympl-dropdown.sympl-callout__content {
+    padding: 0.5rem 0;
+    border: 0.0625rem solid var(--alloy-alias-color-border-subtle);
+    border-radius: 0.4rem;
+  }
+  .sympl-dropdown-disabled,
+  .sympl-dropdown-input:disabled {
+    background-color: var(--alloy-alias-color-background-subtle) !important;
+  }
+}
+
+// Validation text under the format-only fields (no Neonatal field is mandatory in legacy).
+.invalid-error {
+  display: block !important;
+  word-wrap: break-word;
+  text-overflow: ellipsis !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+}
+
+// "View mother" is a text link, so it needs to line up with the button row beside it.
+.sympl-link {
+  white-space: nowrap;
+}
+
+// ---------------------------------------------------------------------------
+// Footer strip. Copied from quality-management.component.scss so the Save /
+// Cancel row lands at the same offset on iPad and narrow desktop widths.
+// ---------------------------------------------------------------------------
+.lower-btn-row {
+  padding-right: 3.4rem;
+}
+
+.bottom-buttons {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
+  .lower-button-bar {
+    bottom: 2.2rem;
+  }
+}
+
+@media screen and (max-width: 1024px) {
+  .lower-btn-row {
+    padding-right: 2rem !important;
+  }
+}
+
+@media screen and (max-width: 820px) {
+  .lower-btn-row {
+    padding-right: 1.4rem !important;
+  }
+}
+
+@media only screen and (min-device-width: 768px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .lower-btn-row {
+    padding-right: 3rem !important;
+  }
+}

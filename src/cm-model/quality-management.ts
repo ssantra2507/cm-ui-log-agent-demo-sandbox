@@ -1,4 +1,9 @@
-import { DrugTherapy, MidasFunctions, QualityManagement, UserFormForm } from 'projects/cm-midas-api';
+
+// Type-only import (erased at compile time, so no runtime dependency from cm-model on cm-services).
+// Points at the hand-written stand-in for the not-yet-generated Neonatal model; swap this line for
+// `Neonatal` from 'projects/cm-midas-api' once the client is regenerated. See neonatal.types.ts.
+import type { Neonatal } from 'src/cm-services/qm/neonatal.types';
+import { BloodBank, DrugTherapy, MidasFunctions, QualityManagement, UserFormForm } from 'projects/cm-midas-api';
 import { PillEntity } from './core';
 import { Patient } from './patient';
 
@@ -32,7 +37,6 @@ export enum SurgeryTabs {
 export enum BloodBankTabs {
   General,
   Abstract,
-  Comments,
   UserFields,
 }
 export enum NeonatalTabs {
@@ -99,8 +103,7 @@ export interface QMEventStorageEntity extends PillEntity {
   documentLength?: number;
   isInvalidDocSidebar: boolean;
   documentSidebarState?: boolean;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  formValue?: any;
+  formValue?: Partial<QMEvent>;
   formDirtyState?: boolean;
   formTouchedState?: boolean;
   functionCode: MidasFunctions;
@@ -127,8 +130,184 @@ export interface QMEventStorageEntity extends PillEntity {
   hasMandatoryUserFieldsRules: boolean;
 }
 
+/** DrugTherapyTabs enum for validation checking and navigation */
+export enum DrugTherapyTabs {
+  General,
+  UserFields,
+}
+
+/** String enum for the Drug Therapy tab-headings used to find tab indices */
+export enum DrugTherapyTabHeaders {
+  General = 'General',
+  UserFields = 'User Fields',
+}
+
+/** GetDrugTherapyTabReference returns the JSON object containing validation fields for tabs for the Drug Therapy form.
+ * ByTab is only used for validation, so only fields that require validation are listed.
+ */
+// eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+export function GetDrugTherapyTabReference() {
+  return {
+    ByField: {
+      // General Tab
+      Drug: DrugTherapyTabs.General,
+      DateAdministered: DrugTherapyTabs.General,
+    },
+    ByTab: {
+      General: ['Drug', 'DateAdministered'],
+    },
+  };
+}
+
 export interface DrugTherapyStorageEntity extends PillEntity {
   theData: DrugTherapy;
   extScreenData: UserFormForm;
   patient: Patient;
+  functionCode: MidasFunctions;
+  isInquiryMode: boolean;
+  encounterOID: number;
+  patientOID: number;
+  episodeOID: number;
+  secureComments: boolean;
+  secureOverride: boolean;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  invalidTabAndFields: any;
+  isDirty: boolean;
+  submittedInvalid: boolean;
+  accessLogID: number;
+  commentSidebarState: boolean;
+  loadedUserFields: boolean;
+  renderedUf: boolean;
+  hasMandatoryField: boolean;
+  isInvalidUf: boolean;
+  hasMandatoryUserFieldsRules: boolean;
+}
+
+/** GetNeonatalTabReferences maps each validated Neonatal field to the tab it lives on, so an
+ * invalid save can name the tab. Modelled on getHCMCertificationTabReferences().
+ * No Neonatal field is mandatory in legacy - every entry here is format validation only.
+ */
+// eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+export function GetNeonatalTabReferences() {
+  return {
+    ByField: {
+      DateOfBirth: NeonatalTabs.General,
+      TimeOfBirth: NeonatalTabs.General,
+      Weight: NeonatalTabs.General,
+      Apgar1Min: NeonatalTabs.General,
+      Apgar5Min: NeonatalTabs.General,
+      Apgar10Min: NeonatalTabs.General,
+      TransportHospital: NeonatalTabs.General,
+      Disposition: NeonatalTabs.General,
+      Physician: NeonatalTabs.General,
+      FeedingMethod: NeonatalTabs.General,
+      CongenitalAnomalies: NeonatalTabs.General,
+      Tracer: NeonatalTabs.General,
+    },
+    ByTab: {
+      General: [
+        'DateOfBirth',
+        'TimeOfBirth',
+        'Weight',
+        'Apgar1Min',
+        'Apgar5Min',
+        'Apgar10Min',
+        'TransportHospital',
+        'Disposition',
+        'Physician',
+        'FeedingMethod',
+        'CongenitalAnomalies',
+        'Tracer',
+      ],
+    },
+  };
+}
+
+/** Pill/session-storage shape for the Neonatal form. Modelled on HCMCertificationStorageEntity
+ * (the only live Encounter-level analogue), plus the three mother OIDs - they are NOT form
+ * controls, they are component state that must survive a pill restore, and the save payload
+ * re-applies them after getRawValue() exactly as legacy re-assigns them after GetControlData.
+ */
+export interface NeonatalStorageEntity extends PillEntity {
+  theData: Neonatal;
+  extScreenData: UserFormForm;
+  patient: Patient;
+  /** Mother's Obstetrics OID; 0 when no mother is linked. Gates the "View OB File" affordance. */
+  momObstetricsOID?: number;
+  /** Mother's encounter OID. */
+  momEncounterOID?: number;
+  /** Mother's patient OID. */
+  momPatientOID?: number;
+  /** True once the user linked a mother in this session (legacy bmMomLinked). */
+  momLinked?: boolean;
+  /** Mother's encounter-id label shown next to the Mother ID field (legacy lblMotherID). */
+  momEncounterIdName?: string;
+  /** True once the User Fields tab has been rendered, so a restore does not re-render it. */
+  userfieldsClicked?: boolean;
+  documentSidebarState?: boolean;
+  isInvalidDocSidebar?: boolean;
+  documentLength?: number;
+  isInquiryMode?: boolean;
+  functionCode?: MidasFunctions;
+  encounterOID?: number;
+  patientOID?: number;
+  /** Raw form value, so disabled/persisted-but-read-only controls survive a restore. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  formValue?: any;
+  formDirtyState?: boolean;
+  formTouchedState?: boolean;
+  isInvalidUf?: boolean;
+  hasMandatoryUserFieldsRules?: boolean;
+}
+/** Blood Bank Entry Interface — the root BloodBank record plus its extended (User Fields) screen. */
+export interface BloodBankEvent extends BloodBank {
+  /** Extended Screen Data */
+  ExtScreen?: UserFormForm;
+}
+
+/** Pill-storage entity for the Blood Bank form. Mirrors QMEventStorageEntity, carrying the five
+ * secure-comment flags + secureOverride + the selected/expanded row index + updatedEpisodeOID. */
+export interface BloodBankStorageEntity extends PillEntity {
+  isDocumentSidebarOpen?: boolean;
+  documentLength?: number;
+  isInvalidDocSidebar: boolean;
+  documentSidebarState?: boolean;
+  formValue?: Partial<BloodBankEvent>;
+  formDirtyState?: boolean;
+  formTouchedState?: boolean;
+  functionCode: MidasFunctions;
+  isInquiryMode: boolean;
+  encounterOID: number;
+  patientOID: number;
+  episodeOID: number;
+  patient: Patient;
+  theData: BloodBankEvent;
+  extScreenData: UserFormForm;
+  updatedEpisodeOID: number;
+  expandedRowIndex: number;
+  secureOverride: boolean;
+  secureAbstract: boolean;
+  secureAction: boolean;
+  secureComments: boolean;
+  secureComponentComments: boolean;
+  secureReviewComments: boolean;
+  isInvalidUf: boolean;
+  hasMandatoryUserFieldsRules: boolean;
+}
+
+/** GetBloodBankTabReference returns the JSON object containing validation fields for tabs for Blood Bank.
+ * Only fields that participate in validation are listed. The mandatory data all lives on the General tab
+ * (the Components grid non-empty gate plus its per-row / child-grid mandatory columns); the Abstract /
+ * Actions tab carries only optional comment fields. */
+// eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+export function GetBloodBankTabReference() {
+  return {
+    ByField: {
+      // General Tab — the Components grid (and every mandatory column nested within it)
+      Components: BloodBankTabs.General,
+    },
+    ByTab: {
+      General: ['Components'],
+    },
+  };
 }
