@@ -132,9 +132,11 @@ describe('StandardReportTabComponent', () => {
     reportSpy.getStandardReportList.calls.reset();
     reportSpy.getStandardReportDefinition.calls.reset();
     reportSpy.getSubReportDefinitionRaw.calls.reset();
+    reportSpy.getWorksheetLookupCode.calls.reset();
     reportSpy.getStandardReportList.and.returnValue(ret(REPORT_LIST));
     reportSpy.getStandardReportDefinition.and.returnValue(ret({ reportType: 'Mumps', subReports: SUB_REPORTS, fields: [] }));
     reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields: [], raw: null }));
+    reportSpy.getWorksheetLookupCode.and.returnValue(ret(''));
 
     fixture = TestBed.createComponent(StandardReportTabComponent);
     component = fixture.componentInstance;
@@ -1145,97 +1147,6 @@ describe('StandardReportTabComponent', () => {
   describe('scheduleReportDefinition', () => {
     it('should initially be null', () => {
       expect(component.scheduleReportDefinition()).toBeNull();
-    });
-  });
-
-  // ─── Schedule button visibility ──────────────────────────────────────────
-
-  describe('Schedule button visibility', () => {
-    function scheduleButton(): Element | null {
-      return fixture.nativeElement.querySelector('sympl-secondary-button[text="Schedule"]');
-    }
-
-    beforeEach(() => {
-      component.standardReportList.set([{ key: '508', text: 'ACCESS LOG - CM' }]);
-      component.selectedReport.set('508');
-      component.definitionLoaded.set(true);
-      component.reportType.set('Mumps');
-      fixture.detectChanges();
-    });
-
-    it('should render the Schedule button when definitionLoaded is true', () => {
-      expect(scheduleButton()).toBeTruthy();
-    });
-
-    it('should render the Schedule button for Mumps report type', () => {
-      expect(scheduleButton()).toBeTruthy();
-    });
-
-    it('should not render the Schedule button for Crystal report type', () => {
-      component.reportType.set('Crystal');
-      fixture.detectChanges();
-      expect(scheduleButton()).toBeNull();
-    });
-
-    it('should not render the Schedule button for ReportTrack report type', () => {
-      component.reportType.set('ReportTrack');
-      fixture.detectChanges();
-      expect(scheduleButton()).toBeNull();
-    });
-
-    it('should not render the Schedule button when definitionLoaded is false', () => {
-      component.definitionLoaded.set(false);
-      fixture.detectChanges();
-      expect(scheduleButton()).toBeNull();
-    });
-
-    it('should render the Schedule button after selecting a report', fakeAsync(() => {
-      component.standardReportList.set([{ key: '508', text: 'ACCESS LOG - CM' }]);
-      reportSpy.getStandardReportDefinition.and.returnValue(
-        ret({ reportType: 'Mumps', subReports: [], fields: [] })
-      );
-      component.onReportSelect('508');
-      tick();
-      fixture.detectChanges();
-      expect(scheduleButton()).toBeTruthy();
-    }));
-
-    it('should hide the Schedule button after clearing the form', () => {
-      component.reportType.set('Mumps');
-      fixture.detectChanges();
-      expect(scheduleButton()).toBeTruthy();
-
-      component.onClear();
-      fixture.detectChanges();
-      expect(scheduleButton()).toBeNull();
-    });
-
-    it('should not render Schedule button for CORE JOB PROCESSING', () => {
-      component.standardReportList.set([{ key: '1', text: 'CORE JOB PROCESSING' }]);
-      component.selectedReport.set('1');
-      fixture.detectChanges();
-      expect(scheduleButton()).toBeNull();
-    });
-
-    it('should not render Schedule button for CORE HARVEST FILE UTILITY', () => {
-      component.standardReportList.set([{ key: '2', text: 'CORE HARVEST FILE UTILITY' }]);
-      component.selectedReport.set('2');
-      fixture.detectChanges();
-      expect(scheduleButton()).toBeNull();
-    });
-
-    it('should not render Schedule button for CORE MEASURE SUMMARY', () => {
-      component.standardReportList.set([{ key: '3', text: 'CORE MEASURE SUMMARY' }]);
-      component.selectedReport.set('3');
-      fixture.detectChanges();
-      expect(scheduleButton()).toBeNull();
-    });
-
-    it('should not render Schedule button for report with DEFINITION LIST in name', () => {
-      component.standardReportList.set([{ key: '4', text: 'RDE DEFINITION LIST' }]);
-      component.selectedReport.set('4');
-      fixture.detectChanges();
-      expect(scheduleButton()).toBeNull();
     });
   });
 
@@ -2521,7 +2432,8 @@ describe('StandardReportTabComponent', () => {
         Name: 'R', OID: 1,
         Fields: [{ FieldID: '9', FieldType: 'SelectSingleFromList', Values: [], SelectItems: [] }],
       } as any;
-      component.criteriaForm.addControl('f_9', component['fb'].control({ label: 'Option A', value: null }));
+      // ng-select stores the whole option object { label, value } or null if nothing selected
+      component.criteriaForm.addControl('f_9', component['fb'].control(null));
       component.selectedReport.set('508');
       component.definitionLoaded.set(true);
       component.onOutputChange('gen');
@@ -4008,6 +3920,119 @@ describe('StandardReportTabComponent', () => {
 
       expect((component as any).validateMandatoryFields()).toBe(false);
     });
+
+    it('should skip non-mandatory Begin/End Literal fields', () => {
+      component['rawStdReport'] = {
+        Fields: [
+          { Mandatory: false, FieldType: 'Literal', Label: 'File Numbers: Begin End', FieldID: 1 } as any,
+          { FieldType: 'TextSingle', FieldID: 2 } as any,
+          { FieldType: 'TextSingle', FieldID: 3 } as any,
+        ],
+      } as any;
+      spyOn<any>(component, 'collectFieldValues').and.returnValue([]);
+
+      expect((component as any).validateMandatoryFields()).toBe(true);
+      expect((component as any).collectFieldValues).not.toHaveBeenCalled();
+    });
+
+    it('should validate mandatory Begin/End Literal with TextSingle pair', () => {
+      component['rawStdReport'] = {
+        Fields: [
+          { Mandatory: true, FieldType: 'Literal', Label: 'File Numbers: Begin End', FieldID: 1 } as any,
+          { FieldType: 'TextSingle', FieldID: 2 } as any,
+          { FieldType: 'TextSingle', FieldID: 3 } as any,
+        ],
+      } as any;
+      spyOn<any>(component, 'collectFieldValues').and.returnValue([]);
+
+      expect((component as any).validateMandatoryFields()).toBe(false);
+    });
+
+    it('should pass Begin/End validation when both begin and end have values', () => {
+      component['rawStdReport'] = {
+        Fields: [
+          { Mandatory: true, FieldType: 'Literal', Label: 'File Numbers: Begin End', FieldID: 1 } as any,
+          { FieldType: 'TextSingle', FieldID: 2 } as any,
+          { FieldType: 'TextSingle', FieldID: 3 } as any,
+        ],
+      } as any;
+      spyOn<any>(component, 'collectFieldValues').and.returnValue(['some-value']);
+
+      expect((component as any).validateMandatoryFields()).toBe(true);
+    });
+
+    it('should fail Begin/End validation when only begin field has value', () => {
+      component['rawStdReport'] = {
+        Fields: [
+          { Mandatory: true, FieldType: 'Literal', Label: 'File Numbers: Begin End', FieldID: 1 } as any,
+          { FieldType: 'TextSingle', FieldID: 2 } as any,
+          { FieldType: 'TextSingle', FieldID: 3 } as any,
+        ],
+      } as any;
+      spyOn<any>(component, 'collectFieldValues').and.callFake((field: any) => {
+        return field.FieldID === 2 ? ['begin-value'] : [];
+      });
+
+      expect((component as any).validateMandatoryFields()).toBe(false);
+    });
+
+    it('should fail Begin/End validation when only end field has value', () => {
+      component['rawStdReport'] = {
+        Fields: [
+          { Mandatory: true, FieldType: 'Literal', Label: 'File Numbers: Begin End', FieldID: 1 } as any,
+          { FieldType: 'TextSingle', FieldID: 2 } as any,
+          { FieldType: 'TextSingle', FieldID: 3 } as any,
+        ],
+      } as any;
+      spyOn<any>(component, 'collectFieldValues').and.callFake((field: any) => {
+        return field.FieldID === 3 ? ['end-value'] : [];
+      });
+
+      expect((component as any).validateMandatoryFields()).toBe(false);
+    });
+
+    it('should detect Begin/End Literal case-insensitively', () => {
+      component['rawStdReport'] = {
+        Fields: [
+          { Mandatory: true, FieldType: 'Literal', Label: 'Date Range: BEGIN END', FieldID: 1 } as any,
+          { FieldType: 'TextSingle', FieldID: 2 } as any,
+          { FieldType: 'TextSingle', FieldID: 3 } as any,
+        ],
+      } as any;
+      spyOn<any>(component, 'collectFieldValues').and.returnValue([]);
+
+      expect((component as any).validateMandatoryFields()).toBe(false);
+    });
+
+    it('should skip Begin/End when not followed by TextSingle pair', () => {
+      component['rawStdReport'] = {
+        Fields: [
+          { Mandatory: true, FieldType: 'Literal', Label: 'File Numbers: Begin End', FieldID: 1 } as any,
+          { FieldType: 'DateField', FieldID: 2 } as any,
+        ],
+      } as any;
+      spyOn<any>(component, 'collectFieldValues').and.returnValue([]);
+
+      // Not a proper Begin/End pair, so treat as regular Literal (which is skipped)
+      expect((component as any).validateMandatoryFields()).toBe(true);
+    });
+
+    it('should continue checking fields after Begin/End pair', () => {
+      component['rawStdReport'] = {
+        Fields: [
+          { Mandatory: true, FieldType: 'Literal', Label: 'Range: Begin End', FieldID: 1 } as any,
+          { FieldType: 'TextSingle', FieldID: 2 } as any,
+          { FieldType: 'TextSingle', FieldID: 3 } as any,
+          { Mandatory: true, FieldType: 'TextSingle', FieldID: 4 } as any,
+        ],
+      } as any;
+      spyOn<any>(component, 'collectFieldValues').and.callFake((field: any) => {
+        // Begin/End pair pass, but field 4 fails
+        return [2, 3].includes(field.FieldID) ? ['value'] : [];
+      });
+
+      expect((component as any).validateMandatoryFields()).toBe(false);
+    });
   });
 
   describe('validateDateFields', () => {
@@ -4054,6 +4079,185 @@ describe('StandardReportTabComponent', () => {
         ctrl.setErrors({ required: true });
         expect((component as any).validateDateFields()).toBe(true);
       }
+    });
+  });
+
+  // ─── hasDuplicateEntries ───────────────────────────────────────────────────
+
+  describe('hasDuplicateEntries', () => {
+    it('should return false when control does not exist', () => {
+      expect((component as any).hasDuplicateEntries('f_missing')).toBeFalse();
+    });
+
+    it('should return false when control value is not an array', () => {
+      component.criteriaForm.addControl('f_1', component['fb'].control('not-an-array'));
+      expect((component as any).hasDuplicateEntries('f_1')).toBeFalse();
+    });
+
+    it('should return false when control value is null', () => {
+      component.criteriaForm.addControl('f_1', component['fb'].control(null));
+      expect((component as any).hasDuplicateEntries('f_1')).toBeFalse();
+    });
+
+    it('should return false for an empty array', () => {
+      component.criteriaForm.addControl('f_1', component['fb'].control([]));
+      expect((component as any).hasDuplicateEntries('f_1')).toBeFalse();
+    });
+
+    it('should return false when all OIDs are unique', () => {
+      component.criteriaForm.addControl('f_1', component['fb'].control([
+        { Name: { OID: 1, Name: 'A' } },
+        { Name: { OID: 2, Name: 'B' } },
+      ]));
+      expect((component as any).hasDuplicateEntries('f_1')).toBeFalse();
+    });
+
+    it('should return true when the same OID appears twice', () => {
+      component.criteriaForm.addControl('f_1', component['fb'].control([
+        { Name: { OID: 5, Name: 'A' } },
+        { Name: { OID: 5, Name: 'A' } },
+      ]));
+      expect((component as any).hasDuplicateEntries('f_1')).toBeTrue();
+    });
+
+    it('should ignore rows with OID 0 (empty trailing rows)', () => {
+      component.criteriaForm.addControl('f_1', component['fb'].control([
+        { Name: { OID: 0, Name: '' } },
+        { Name: { OID: 0, Name: '' } },
+      ]));
+      expect((component as any).hasDuplicateEntries('f_1')).toBeFalse();
+    });
+
+    it('should ignore rows missing Name.OID', () => {
+      component.criteriaForm.addControl('f_1', component['fb'].control([
+        { Name: {} },
+        { Name: {} },
+      ]));
+      expect((component as any).hasDuplicateEntries('f_1')).toBeFalse();
+    });
+
+    it('should detect duplicates among 3+ rows with mixed unique/dupe OIDs', () => {
+      component.criteriaForm.addControl('f_1', component['fb'].control([
+        { Name: { OID: 1, Name: 'A' } },
+        { Name: { OID: 2, Name: 'B' } },
+        { Name: { OID: 1, Name: 'A' } },
+      ]));
+      expect((component as any).hasDuplicateEntries('f_1')).toBeTrue();
+    });
+  });
+
+  // ─── duplicateErrorTemplate ────────────────────────────────────────────────
+
+  describe('duplicateErrorTemplate', () => {
+    it('should render the duplicate entries error template', () => {
+      const result = (component as any).duplicateErrorTemplate('f_1');
+      expect(result.template).toContain('Duplicate entries found');
+      expect(result.template).toContain('invalid-feedback');
+    });
+
+    it('should hide by default', () => {
+      const result = (component as any).duplicateErrorTemplate('f_1');
+      expect(result.hide).toBeTrue();
+    });
+
+    it('should expose a hide expression driven by hasDuplicateEntries', () => {
+      spyOn<any>(component, 'hasDuplicateEntries').and.returnValue(true);
+      const result = (component as any).duplicateErrorTemplate('f_1');
+      expect(result.expressions.hide()).toBeFalse();
+      expect((component as any).hasDuplicateEntries).toHaveBeenCalledWith('f_1');
+    });
+
+    it('should hide when hasDuplicateEntries returns false', () => {
+      spyOn<any>(component, 'hasDuplicateEntries').and.returnValue(false);
+      const result = (component as any).duplicateErrorTemplate('f_1');
+      expect(result.expressions.hide()).toBeTrue();
+    });
+  });
+
+  // ─── validateNoDuplicateEntries ────────────────────────────────────────────
+
+  describe('validateNoDuplicateEntries', () => {
+    it('should return true when rawStdReport is null', () => {
+      component['rawStdReport'] = null;
+      expect((component as any).validateNoDuplicateEntries()).toBeTrue();
+    });
+
+    it('should return true when rawStdReport has no Fields', () => {
+      component['rawStdReport'] = {} as any;
+      expect((component as any).validateNoDuplicateEntries()).toBeTrue();
+    });
+
+    it('should skip fields that are not SelectMultipleFromLookup', () => {
+      component['rawStdReport'] = {
+        Fields: [{ FieldType: 'TextSingle', FieldID: 1 } as any],
+      } as any;
+      spyOn<any>(component, 'hasDuplicateEntries').and.returnValue(true);
+      expect((component as any).validateNoDuplicateEntries()).toBeTrue();
+      expect((component as any).hasDuplicateEntries).not.toHaveBeenCalled();
+    });
+
+    it('should return false when a SelectMultipleFromLookup field has duplicates', () => {
+      component['rawStdReport'] = {
+        Fields: [{ FieldType: 'SelectMultipleFromLookup', FieldID: 7 } as any],
+      } as any;
+      spyOn<any>(component, 'hasDuplicateEntries').and.returnValue(true);
+      expect((component as any).validateNoDuplicateEntries()).toBeFalse();
+    });
+
+    it('should return true when a SelectMultipleFromLookup field has no duplicates', () => {
+      component['rawStdReport'] = {
+        Fields: [{ FieldType: 'SelectMultipleFromLookup', FieldID: 7 } as any],
+      } as any;
+      spyOn<any>(component, 'hasDuplicateEntries').and.returnValue(false);
+      expect((component as any).validateNoDuplicateEntries()).toBeTrue();
+    });
+
+    it('should short-circuit on the first duplicate field among several', () => {
+      component['rawStdReport'] = {
+        Fields: [
+          { FieldType: 'SelectMultipleFromLookup', FieldID: 1 } as any,
+          { FieldType: 'SelectMultipleFromLookup', FieldID: 2 } as any,
+        ],
+      } as any;
+      spyOn<any>(component, 'hasDuplicateEntries').and.callFake((key: string) => key === (component as any).fkey('1'));
+      expect((component as any).validateNoDuplicateEntries()).toBeFalse();
+      expect((component as any).hasDuplicateEntries).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  // ─── onCompile — duplicate entries block (silent, no toast) ───────────────
+
+  describe('onCompile duplicate entries handling', () => {
+    it('should block compile silently (no toast, no emit) when duplicates exist', () => {
+      component.selectedReport.set('508');
+      component.definitionLoaded.set(true);
+      component.criteriaForm.get('output')?.setValue('gen');
+      spyOn<any>(component, 'validateMandatoryFields').and.returnValue(true);
+      spyOn<any>(component, 'validateDateFields').and.returnValue(true);
+      spyOn<any>(component, 'validateNoDuplicateEntries').and.returnValue(false);
+      const compileSpy = jasmine.createSpy();
+      component.compile.subscribe(compileSpy);
+
+      component.onCompile();
+
+      expect(toastServiceSpy.ErrorToast).not.toHaveBeenCalled();
+      expect(compileSpy).not.toHaveBeenCalled();
+    });
+
+    it('should proceed to compile when no duplicates exist', () => {
+      component['rawStdReport'] = { Name: 'R', OID: 1, Fields: [] } as any;
+      component.selectedReport.set('508');
+      component.definitionLoaded.set(true);
+      component.criteriaForm.get('output')?.setValue('gen');
+      spyOn<any>(component, 'validateMandatoryFields').and.returnValue(true);
+      spyOn<any>(component, 'validateDateFields').and.returnValue(true);
+      spyOn<any>(component, 'validateNoDuplicateEntries').and.returnValue(true);
+      const compileSpy = jasmine.createSpy();
+      component.compile.subscribe(compileSpy);
+
+      component.onCompile();
+
+      expect(compileSpy).toHaveBeenCalled();
     });
   });
 

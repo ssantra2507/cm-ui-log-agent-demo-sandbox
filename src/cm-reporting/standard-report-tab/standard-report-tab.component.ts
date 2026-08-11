@@ -133,6 +133,8 @@ export class StandardReportTabComponent implements OnInit {
   canScheduleReport = computed(() => {
     const reportName = this.selectedReportName();
     if (!reportName) return false;
+    // Report has sub-reports but none is picked yet — nothing to schedule.
+    if (this.subReportList().length > 0 && !this.selectedSubReport()) return false;
     // Exclude specific reports that cannot be scheduled (from StdReports.vb line 2403, 3696)
     const excludedReports = ['CORE JOB PROCESSING', 'CORE HARVEST FILE UTILITY', 'CORE MEASURE SUMMARY'];
     if (excludedReports.includes(reportName)) return false;
@@ -292,6 +294,10 @@ export class StandardReportTabComponent implements OnInit {
       return;
     }
 
+    if (!this.validateNoDuplicateEntries()) {
+      return;
+    }
+
     const payload = this.buildCompilePayload(outputVal);
     console.log('StandardReportTabComponent: compile payload', payload);
     if (!payload) return;
@@ -305,10 +311,52 @@ export class StandardReportTabComponent implements OnInit {
   private validateMandatoryFields(): boolean {
     const raw = this.rawStdReport;
     if (!raw?.Fields) return true;
-    for (const f of raw.Fields) {
+    for (let i = 0; i < raw.Fields.length; i++) {
+      const f = raw.Fields[i];
+      // A "Begin/End" Literal (e.g. "File Numbers: Begin End") carries the mandatory flag,
+      // but the actual value lives on the TextSingle pair that follows it — the Literal
+      // itself never has a form control. See parseBeginEndLiteral / toFormlyField('TextSingle').
+      const label = f.Label ?? '';
+      const lower = label.toLowerCase();
+      const isBeginEndLiteral = (f.FieldType as string) === 'Literal' && lower.includes('begin') && lower.includes('end');
+      if (isBeginEndLiteral) {
+        const beginField = raw.Fields[i + 1];
+        const endField = raw.Fields[i + 2];
+        // Only treat as Begin/End pair if followed by two TextSingle fields; otherwise treat as regular Literal
+        const hasProperPair = beginField && (beginField.FieldType as string) === 'TextSingle' &&
+                             endField && (endField.FieldType as string) === 'TextSingle';
+        if (hasProperPair) {
+          // `continue` still runs the loop's own i++, so add 2 (not 3) to land past endField.
+          if (!f.Mandatory) {
+            i += 2;
+            continue;
+          }
+          if (
+            this.collectFieldValues(beginField).length === 0 ||
+            this.collectFieldValues(endField).length === 0
+          ) {
+            return false;
+          }
+          i += 2;
+          continue;
+        }
+        // Not a proper Begin/End pair — treat as regular Literal (skip it)
+        continue;
+      }
       if (!f.Mandatory) continue;
       if ((f.FieldType as string) === 'Literal') continue;
       if (this.collectFieldValues(f).length === 0) return false;
+    }
+    return true;
+  }
+
+  /** Returns false if any SelectMultipleFromLookup field has duplicate selected entries. */
+  private validateNoDuplicateEntries(): boolean {
+    const raw = this.rawStdReport;
+    if (!raw?.Fields) return true;
+    for (const f of raw.Fields) {
+      if ((f.FieldType as string) !== 'SelectMultipleFromLookup') continue;
+      if (this.hasDuplicateEntries(this.fkey(String(f.FieldID)))) return false;
     }
     return true;
   }
@@ -509,6 +557,10 @@ export class StandardReportTabComponent implements OnInit {
 
     if (!this.validateMandatoryFields() || !this.validateDateFields()) {
       this.toastService.ErrorToast('Please fill all required fields');
+      return;
+    }
+
+    if (!this.validateNoDuplicateEntries()) {
       return;
     }
 
@@ -815,7 +867,12 @@ export class StandardReportTabComponent implements OnInit {
   /** Returns expressions that append an error CSS class to the outer fieldGroup wrapper
    *  when compile was attempted and the field is empty. The baseClass is the redistributed
    *  col class; expressions.className runs after buildFormlyFields sets it. */
-  private errorClassExpressions(key: string, fieldType: string, baseClass: string): FormlyFieldConfig['expressions'] {
+  private errorClassExpressions(
+    key: string,
+    fieldType: string,
+    baseClass: string,
+    mandatory = true
+  ): FormlyFieldConfig['expressions'] {
     const errorClass =
       fieldType === 'DateField' || fieldType === 'MonthField' || fieldType === 'TimeField'
         ? 'date-error'
@@ -827,7 +884,10 @@ export class StandardReportTabComponent implements OnInit {
     const expressions: FormlyFieldConfig['expressions'] & { _colHolder?: { colClass: string } } = {
       className: () =>
         `${holder.colClass}${
-          this.compileAttempted() && this.isFieldValueEmpty(key, fieldType) ? ` ${errorClass}` : ''
+          (mandatory && this.compileAttempted() && this.isFieldValueEmpty(key, fieldType)) ||
+          this.hasDuplicateEntries(key)
+            ? ` ${errorClass}`
+            : ''
         }`,
     };
     expressions._colHolder = holder;
@@ -885,6 +945,32 @@ export class StandardReportTabComponent implements OnInit {
         hide: () => !this.compileAttempted() || !this.isFieldValueEmpty(key, fieldType),
       },
     } as ExtendedFormlyFieldConfig;
+  }
+
+  private duplicateErrorTemplate(key: string): ExtendedFormlyFieldConfig {
+    return {
+      template: '<div class="invalid-feedback d-block">Duplicate entries found</div>',
+      hide: true,
+      expressions: {
+        hide: () => !this.hasDuplicateEntries(key),
+      },
+    } as ExtendedFormlyFieldConfig;
+  }
+
+  /** cm-dictionarymultr swaps in its own FormArray directly on the parent form,
+   *  bypassing formly's control-level validator registration — so duplicate
+   *  detection has to read the live array value instead of control.hasError(). */
+  private hasDuplicateEntries(key: string): boolean {
+    const value = this.criteriaForm.get(key)?.value;
+    if (!Array.isArray(value)) return false;
+    const seen = new Set<number>();
+    for (const row of value) {
+      const oid = Number((row as { Name?: { OID?: unknown } })?.Name?.OID ?? 0);
+      if (!oid) continue;
+      if (seen.has(oid)) return true;
+      seen.add(oid);
+    }
+    return false;
   }
 
   private toFormlyField(field: SubReportField): ExtendedFormlyFieldConfig {
@@ -1184,9 +1270,12 @@ export class StandardReportTabComponent implements OnInit {
       case 'SelectMultipleFromLookup':
         return {
           className: 'col-lg-6 col-md-6',
-          expressions: field.mandatory
-            ? this.errorClassExpressions(key, 'SelectMultipleFromLookup', 'col-lg-6 col-md-6')
-            : undefined,
+          expressions: this.errorClassExpressions(
+            key,
+            'SelectMultipleFromLookup',
+            'col-lg-6 col-md-6',
+            field.mandatory
+          ),
           fieldGroup: [
             this.labelTemplate(label, field.mandatory, field.displayStar),
             this.inputField({
@@ -1214,6 +1303,7 @@ export class StandardReportTabComponent implements OnInit {
               },
             }),
             ...(field.mandatory ? [this.requiredErrorTemplate(key, 'SelectMultipleFromLookup')] : []),
+            ...(field.mandatory ? [this.duplicateErrorTemplate(key)] : []),
           ],
         };
 
