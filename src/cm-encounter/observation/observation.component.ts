@@ -130,8 +130,8 @@ export class ObservationComponent
       return '';
     }
 
-    const start = moment(`${startDate} ${startTime}`, 'MM/DD/YYYY h:mm A');
-    const end = moment(`${endDate} ${endTime}`, 'MM/DD/YYYY h:mm A');
+    const start = moment(`${startDate} ${startTime}`, ['MM/DD/YYYY h:mm A', 'MM/DD/YYYY HH:mm']);
+    const end = moment(`${endDate} ${endTime}`, ['MM/DD/YYYY h:mm A', 'MM/DD/YYYY HH:mm']);
 
     if (!start.isValid() || !end.isValid()) {
       return '';
