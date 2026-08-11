@@ -199,7 +199,7 @@ const mockScheduledReportService = {
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-fdescribe('UserReportProcessComponent', () => {
+describe('UserReportProcessComponent', () => {
   let component: UserReportProcessComponent;
   let fixture: ComponentFixture<UserReportProcessComponent>;
   let routerNavigateSpy: jasmine.Spy;
