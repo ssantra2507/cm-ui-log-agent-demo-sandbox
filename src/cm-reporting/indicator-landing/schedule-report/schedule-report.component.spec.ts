@@ -5,6 +5,7 @@ import { of, Subject, throwError } from 'rxjs';
 import { Component, NO_ERRORS_SCHEMA } from '@angular/core';
 
 import { ScheduleReportComponent } from './schedule-report.component';
+import { SidebarReportDetail } from 'src/cm-model/scheduled-reports';
 import { ReportSelectionCriteriaComponent } from 'src/cm-reporting/report-selection-criteria/report-selection-criteria.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
