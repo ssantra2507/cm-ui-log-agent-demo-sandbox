@@ -1812,4 +1812,5 @@ describe('CareManagementFunctions', () => {
       expect(navItem.LookupOptions.HideOptionOnlyFieldsWithData).toBeTrue();
     });
   });
+  });
 });
