@@ -1048,6 +1048,14 @@ describe('CareManagementFunctions', () => {
       expect(codes).toContain(MidasFunctions.QARI);
     });
 
+    it('Clinical Management category should have Obstetrics sub-items (OBE, OBI)', () => {
+      const cm = menu.find((m) => m.FunctionCode === MidasFunctions.OBE);
+      const codes = cm.SubMenus.map((s) => s.FunctionCode);
+      expect(cm.DisplayName).toBe('Clinical Management');
+      expect(codes).toContain(MidasFunctions.OBE);
+      expect(codes).toContain(MidasFunctions.OBI);
+    });
+
     it('Patient Information category should contain DC and DI sub-items', () => {
       const patInfo = menu.find((m) => m.FunctionCode === MidasFunctions.REG);
       const codes = patInfo.SubMenus.map((s) => s.FunctionCode);
@@ -1565,6 +1573,11 @@ describe('CareManagementFunctions', () => {
     it('Quality Management section should have columnSection 1', () => {
       const qm = menu.find((m) => m.FunctionCode === MidasFunctions.QAE);
       expect(qm.columnSection).toBe(1);
+    });
+
+    it('Clinical Management section should have columnSection 1 (stacks below Quality Management)', () => {
+      const cm = menu.find((m) => m.FunctionCode === MidasFunctions.OBE);
+      expect(cm.columnSection).toBe(1);
     });
 
     it('Hospital Case Management section should have columnSection 2', () => {

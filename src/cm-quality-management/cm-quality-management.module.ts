@@ -12,7 +12,9 @@ import { NgSelectModule } from '@ng-select/ng-select';
 import { NgxDatatableModule } from '@swimlane/ngx-datatable';
 import { TableModule } from 'primeng/table';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { ReportQuickMenuComponent } from 'src/cm-app/app/ui/report-quick-menu/report-quick-menu.component';
 import { QualityManagementRoutingModule } from './cm-quality-management-routing.module';
+import { NeonatalComponent } from './neonatal/neonatal.component';
 import { DrugTherapyComponent } from './drug-therapy/drug-therapy.component';
 import { DrugTherapyGeneralComponent } from './drug-therapy/general/drug-therapy-general.component';
 import { GeneralComponent } from './quality-management/general/general.component';
@@ -20,6 +22,9 @@ import { QualityManagementComponent } from './quality-management/quality-managem
 import { ProcessComentsComponent } from './quality-review/process-comments/process-comments.component';
 import { QualityReviewComponent } from './quality-review/quality-review.component';
 import { SummaryActionsComponent } from './quality-review/summary-actions/summary-actions.component';
+import { ObstetricsComponent } from './obstetrics/obstetrics.component';
+import { GeneralComponent as ObstetricsGeneralComponent } from './obstetrics/general/general.component';
+import { NewbornGridComponent } from './obstetrics/newborn-grid/newborn-grid.component';
 
 /** Quality Management Module used for the items in the Encounter menu in the application. */
 @NgModule({
@@ -31,6 +36,9 @@ import { SummaryActionsComponent } from './quality-review/summary-actions/summar
     QualityReviewComponent,
     ProcessComentsComponent,
     SummaryActionsComponent,
+    ObstetricsComponent,
+    ObstetricsGeneralComponent,
+    NewbornGridComponent,
   ],
   imports: [
     CommonModule,
@@ -47,6 +55,10 @@ import { SummaryActionsComponent } from './quality-review/summary-actions/summar
     NgSelectModule,
     NgxDatatableModule,
     TableModule,
+    GenerateDocumentsComponent,
+    ReportQuickMenuComponent,
+    // NeonatalComponent is standalone, so it is imported rather than declared.
+    NeonatalComponent,
     GenerateDocumentsComponent
   ],
   providers: [CMValidators],
