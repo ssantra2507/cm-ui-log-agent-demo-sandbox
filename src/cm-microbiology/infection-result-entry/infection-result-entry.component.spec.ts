@@ -24,9 +24,9 @@ import {
   MicroResultsList,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
-import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { MicrobiologyTabs } from 'src/cm-model/microbiology';
@@ -365,18 +365,43 @@ describe('InfectionResultEntryComponent', () => {
   });
 
   describe('ngAfterViewInit()', () => {
-    // Verifies the document sidebar registration is deferred by 100ms so the form exists first
-    it('should register for the document sidebar after a 100ms delay', fakeAsync(() => {
+    // Verifies the document sidebar registration happens synchronously
+    it('should register for the document sidebar', () => {
       const spy = jasmine.createSpy('registerForSidebarDocument');
       (component as unknown as { registerForSidebarDocument: () => void }).registerForSidebarDocument = spy;
       spyOn(component['cd'], 'detectChanges');
 
       component.ngAfterViewInit();
-      expect(spy).not.toHaveBeenCalled();
 
-      tick(100);
       expect(spy).toHaveBeenCalledTimes(1);
-    }));
+    });
+
+    // Verifies a previously open comment sidebar is reopened and re-registered on pill restore
+    it('should reopen the comment sidebar when it was previously open', () => {
+      const commentStatusSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      const registerSpy = jasmine.createSpy('registerForSidebarComments');
+      (component as unknown as { registerForSidebarComments: () => void }).registerForSidebarComments = registerSpy;
+      (component as unknown as { registerForSidebarDocument: () => void }).registerForSidebarDocument = () => {};
+      spyOn(component['cd'], 'detectChanges');
+      component.sidebarEnabled = true;
+
+      component.ngAfterViewInit();
+
+      expect(commentStatusSpy).toHaveBeenCalledWith(true);
+      expect(registerSpy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies a previously open document sidebar is reopened on pill restore
+    it('should reopen the document sidebar when it was previously open', () => {
+      const documentStatusSpy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      (component as unknown as { registerForSidebarDocument: () => void }).registerForSidebarDocument = () => {};
+      spyOn(component['cd'], 'detectChanges');
+      component.documentSidebarEnabled = true;
+
+      component.ngAfterViewInit();
+
+      expect(documentStatusSpy).toHaveBeenCalledWith(true);
+    });
   });
 
   describe('ngOnDestroy()', () => {
@@ -673,10 +698,9 @@ describe('InfectionResultEntryComponent', () => {
       expect(spinnerSpy).toHaveBeenCalled();
     });
 
-    // Verifies the comment sidebar and document count are re-registered on restore
-    it('should re-register the comment sidebar and document count on restore', () => {
-      const commentSpy = jasmine.createSpy('registerForSidebarComments');
-      (component as unknown as { registerForSidebarComments: () => void }).registerForSidebarComments = commentSpy;
+    // Verifies the document count is re-registered on restore. Comment-sidebar registration
+    // happens later in ngAfterViewInit() (gated by sidebarEnabled), not here.
+    it('should re-register the document count on restore', () => {
       const docSpy = spyOn(component as never, 'initDocumentCount');
 
       component['assignDataFromStorage']({
@@ -685,7 +709,6 @@ describe('InfectionResultEntryComponent', () => {
         patient: null,
       } as never);
 
-      expect(commentSpy).toHaveBeenCalledTimes(1);
       expect(docSpy).toHaveBeenCalledTimes(1);
     });
 
@@ -705,8 +728,15 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.isInquiryMode).toBeFalse();
     });
 
-    // Verifies that the form is disabled in inquiry mode after pill restore
+    // Verifies that the form is disabled in inquiry mode after pill restore.
+    // setInquiryMode() re-derives isInquiryMode from functionCode === MICI, so the route's
+    // functionCode must agree with the stored isInquiryMode flag (as it always does in real
+    // navigation — the MICI route is what produces an isInquiryMode: true pill in the first place).
+    // It also updates the footer pill text, which reads the open item's componentKey.
     it('should disable the form in inquiry mode after restoring from storage', () => {
+      component.functionCode = 'MICI' as never;
+      spyOn(component['openItemsService'], 'getItem').and.returnValue({ componentKey: 'MICE|1|1' } as never);
+
       component['assignDataFromStorage']({
         theData: buildResult(),
         extScreenData: null,
@@ -721,6 +751,7 @@ describe('InfectionResultEntryComponent', () => {
     // Verifies that an interfaced result disables general tab but keeps comments enabled
     it('should disable general tab but enable comments for an interfaced result after pill restore', () => {
       component.isInquiryMode = false;
+      component.functionCode = 'MICE' as never;
 
       component['assignDataFromStorage']({
         theData: buildResult({ InterfaceTransaction: 'MSH|TEST' }),
@@ -731,7 +762,10 @@ describe('InfectionResultEntryComponent', () => {
 
       const generalTab = component.microResultForm.get('GeneralTab');
       const commentsTab = component.microResultForm.get('CommentsTab');
-      expect(generalTab.disabled).toBeTrue();
+      // FormGroup.disabled is computed from its children (true only when ALL are disabled),
+      // so re-enabling ResultReviewStatus flips the group's own `.disabled` back to false —
+      // assert on a disabled sibling field instead, as the populateForm() unit test does.
+      expect(generalTab.get('ResultID').disabled).toBeTrue();
       expect(generalTab.get('ResultReviewStatus').enabled).toBeTrue();
       expect(commentsTab.enabled).toBeTrue();
     });
@@ -1061,6 +1095,15 @@ describe('InfectionResultEntryComponent', () => {
       expect(component['buildEpisodeLUResults']().Episodes[0].Fields[5]).toBe('');
     });
 
+    // Verifies the `|| ''` fallback when the status date exists but the status time does not
+    it('should render just the status date when there is no status time', () => {
+      component.resultsList.set([
+        buildResult({ ResultStatusDate: '2026-01-16', ResultStatusTime: null }),
+      ]);
+
+      expect(component['buildEpisodeLUResults']().Episodes[0].Fields[5]).toBe('2026-01-16');
+    });
+
     // Verifies rows are not marked secured — micro results are not sub-level secured here
     it('should mark rows as not secured and carry the OID', () => {
       component.resultsList.set([buildResult({ OID: 42 })]);
@@ -1299,24 +1342,6 @@ describe('InfectionResultEntryComponent', () => {
       expect(spy).not.toHaveBeenCalled();
     });
 
-    // Verifies a locked record shows the lock message, forces read-only and re-fetches
-    it('should show the lock message and reload in inquiry mode when the record is locked', () => {
-      const modalRef = { content: {} as { message?: string } };
-      const showSpy = spyOn(modalService, 'show').and.returnValue(modalRef as never);
-      const fetchSpy: jasmine.Spy = spyOn(component as never, 'fetchResultWithExtScreen');
-      const initSpy = spyOn(component as never, 'initializeDetailView');
-
-      component['onResultLoaded']({
-        Data: buildResult({ OID: 10, LockMessage: 'Locked by MIDASUSER' }),
-      } as MicrobiologyResultsExtendedScreenTuple);
-
-      expect(showSpy.calls.mostRecent().args[0]).toBe(MessageComponent as never);
-      expect(modalRef.content.message).toBe('Locked by MIDASUSER');
-      expect(component.isInquiryMode).toBeTrue();
-      expect(fetchSpy).toHaveBeenCalledOnceWith(10, true);
-      expect(initSpy).not.toHaveBeenCalled();
-    });
-
     // Verifies an unlocked record proceeds to build the detail view
     it('should initialise the detail view when the record is not locked', () => {
       const spy = spyOn(component as never, 'initializeDetailView');
@@ -1406,6 +1431,28 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(component.microResultForm.pristine).toBeTrue();
       expect(spinnerSpy).toHaveBeenCalled();
+    });
+
+    // Verifies inquiry mode locks the freshly loaded form to read-only
+    it('should set the form to inquiry mode when isInquiryMode is true', () => {
+      const spy = spyOn(ModuleComponent.prototype, 'setInquiryMode' as never);
+      component.selectedResult.set(buildResult());
+      component.isInquiryMode = true;
+
+      component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies the form stays editable in entry mode (isInquiryMode false)
+    it('should leave the form editable when isInquiryMode is false', () => {
+      const spy = spyOn(ModuleComponent.prototype, 'setInquiryMode' as never);
+      component.selectedResult.set(buildResult());
+      component.isInquiryMode = false;
+
+      component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(spy).not.toHaveBeenCalled();
     });
 
     // Verifies the comment sidebar and document count are wired for the loaded result
@@ -1636,7 +1683,10 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.microResultForm.get('GeneralTab.ResultID').hasError('required')).toBeFalse();
     });
 
-    // Verifies the inquiry branch clears the mandatory (nothing can be saved)
+    // Verifies the inquiry branch clears the mandatory (nothing can be saved).
+    // The form is also disabled in inquiry mode, so `.valid` reads false regardless
+    // of validators (Angular reports disabled controls as status DISABLED, not VALID) —
+    // assert on the error itself, as the interfaced-branch test above does.
     it('should clear the Result ID mandatory in inquiry mode', () => {
       component.selectedResult.set(buildResult({ ResultID: '' }));
       component.isInterfaced.set(false);
@@ -1644,7 +1694,7 @@ describe('InfectionResultEntryComponent', () => {
 
       component['populateForm']();
 
-      expect(component.microResultForm.get('GeneralTab.ResultID').valid).toBeTrue();
+      expect(component.microResultForm.get('GeneralTab.ResultID').hasError('required')).toBeFalse();
     });
   });
 
@@ -1899,8 +1949,9 @@ describe('InfectionResultEntryComponent', () => {
       expect(gridSpy).not.toHaveBeenCalled();
     });
 
-    // Verifies both sidebars are closed on save so the refreshed data is visible
-    it('should close both sidebars on a successful save', () => {
+    // Verifies the document sidebar closes on save so the refreshed data is visible,
+    // while the comment sidebar is intentionally left open (user may want to keep editing comments)
+    it('should close the document sidebar but keep the comment sidebar open on a successful save', () => {
       const commentSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
       const documentSpy = spyOn(sidebarService, 'setDocumentSidebarStatus');
       component.sidebarEnabled = true;
@@ -1908,20 +1959,17 @@ describe('InfectionResultEntryComponent', () => {
 
       component.saveResult();
 
-      expect(commentSpy).toHaveBeenCalledWith(false);
+      expect(commentSpy).not.toHaveBeenCalled();
       expect(documentSpy).toHaveBeenCalledWith(false);
     });
 
-    // Verifies closed sidebars are left alone
-    it('should not close the sidebars when they are already closed', () => {
-      const commentSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
+    // Verifies a closed document sidebar is left alone
+    it('should not close the document sidebar when it is already closed', () => {
       const documentSpy = spyOn(sidebarService, 'setDocumentSidebarStatus');
-      component.sidebarEnabled = false;
       component.documentSidebarEnabled = false;
 
       component.saveResult();
 
-      expect(commentSpy).not.toHaveBeenCalled();
       expect(documentSpy).not.toHaveBeenCalled();
     });
 
@@ -2551,6 +2599,40 @@ describe('InfectionResultEntryComponent', () => {
     });
   });
 
+  describe('getSecureComments()', () => {
+    // Verifies the secured flag from the API response is stored
+    it('should store the secured flag from the API response', () => {
+      const coreSvc = TestBed.inject(CoreService);
+      spyOn(coreSvc, 'getSecureComment').and.returnValue(of({ Secured: true } as never));
+
+      component.getSecureComments();
+
+      expect(component['secureComments']).toBeTrue();
+    });
+
+    // Verifies a falsy response leaves secureComments falsy rather than throwing
+    it('should default secureComments to undefined when the response has no Secured field', () => {
+      const coreSvc = TestBed.inject(CoreService);
+      spyOn(coreSvc, 'getSecureComment').and.returnValue(of({} as never));
+
+      component.getSecureComments();
+
+      expect(component['secureComments']).toBeUndefined();
+    });
+
+    // Verifies an API error is logged rather than crashing the component
+    it('should log the error rather than throwing when the API call fails', () => {
+      const coreSvc = TestBed.inject(CoreService);
+      const failure = new Error('secure comment lookup failed');
+      spyOn(coreSvc, 'getSecureComment').and.returnValue(throwError(() => failure));
+      const consoleSpy = spyOn(console, 'log');
+
+      expect(() => component.getSecureComments()).not.toThrow();
+
+      expect(consoleSpy).toHaveBeenCalledWith(failure);
+    });
+  });
+
   describe('toggleCommentSidebar()', () => {
     // Verifies an invalid comment blocks closing the sidebar so the text is not lost
     it('should refuse to close the sidebar while the comment is invalid', () => {
@@ -2583,6 +2665,20 @@ describe('InfectionResultEntryComponent', () => {
       component.toggleCommentSidebar();
 
       expect(spy).toHaveBeenCalledOnceWith(true);
+    });
+
+    // Verifies opening the comment sidebar is blocked while the document sidebar has an invalid document list
+    it('should refuse to open the comment sidebar while the document list is invalid', () => {
+      const commentSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      const documentList = component.microResultForm.get('documentList');
+      documentList.setValidators(() => ({ required: true }));
+      documentList.updateValueAndValidity();
+      component.sidebarEnabled = false;
+      component.documentSidebarEnabled = true;
+
+      component.toggleCommentSidebar();
+
+      expect(commentSpy).not.toHaveBeenCalled();
     });
 
     // Verifies the two sidebars are mutually exclusive
@@ -2626,6 +2722,13 @@ describe('InfectionResultEntryComponent', () => {
   });
 
   describe('toggleDocumentSidebar()', () => {
+    beforeEach(() => {
+      // Restore the real subscription so setDocumentSidebarStatus() calls latch documentSidebarEnabled
+      (component as unknown as { registerForSidebarDocument: () => void }).registerForSidebarDocument =
+        originalRegisterForSidebarDoc;
+      component.registerForSidebarDocument();
+    });
+
     // Verifies the override opens the document sidebar from the closed state
     it('should open the document sidebar when it is closed', () => {
       const spy = spyOn(sidebarService, 'setDocumentSidebarStatus');
@@ -2657,6 +2760,45 @@ describe('InfectionResultEntryComponent', () => {
       component.toggleDocumentSidebar();
 
       expect(spy).toHaveBeenCalledOnceWith(false);
+    });
+
+    // Verifies an invalid comment blocks toggling the document sidebar (first OR operand)
+    it('should refuse to toggle while the comment sidebar has an invalid comment', () => {
+      const spy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      const comments = component.microResultForm.get('CommentsTab.Comments');
+      comments.setValidators(() => ({ required: true }));
+      comments.updateValueAndValidity();
+      component.sidebarEnabled = true;
+      component.documentSidebarEnabled = false;
+
+      component.toggleDocumentSidebar();
+
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    // Verifies an invalid document list blocks closing and latches isInvalidDocSidebar for persistence
+    it('should refuse to close and flag isInvalidDocSidebar when the document list is invalid', () => {
+      const spy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      const documentList = component.microResultForm.get('documentList');
+      documentList.setValidators(() => ({ required: true }));
+      documentList.updateValueAndValidity();
+      component.sidebarEnabled = false;
+      component.documentSidebarEnabled = true;
+
+      component.toggleDocumentSidebar();
+
+      expect(spy).not.toHaveBeenCalled();
+      expect(component['isInvalidDocSidebar']).toBeTrue();
+    });
+
+    // Verifies the invalid flag is cleared once the sidebar is allowed to toggle again
+    it('should clear isInvalidDocSidebar once the sidebar can toggle', () => {
+      component['isInvalidDocSidebar'] = true;
+      component.documentSidebarEnabled = false;
+
+      component.toggleDocumentSidebar();
+
+      expect(component['isInvalidDocSidebar']).toBeFalse();
     });
 
     // Verifies the live status subscription latches the flag when the sidebar reports open

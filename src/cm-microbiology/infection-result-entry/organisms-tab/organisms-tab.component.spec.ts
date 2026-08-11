@@ -1,6 +1,6 @@
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { NgZone, NO_ERRORS_SCHEMA } from '@angular/core';
 import {
   FormGroup,
   ReactiveFormsModule,
@@ -41,6 +41,7 @@ describe('OrganismsTabComponent', () => {
   let fixture: ComponentFixture<OrganismsTabComponent>;
   let fb: UntypedFormBuilder;
   let theForm: FormGroup;
+  let ngZone: NgZone;
 
   /** Drives the shared grid's "add row" channel, which the component subscribes to. */
   let newRowSubject: Subject<{ pTableId: string }>;
@@ -119,6 +120,7 @@ describe('OrganismsTabComponent', () => {
 
     fb = TestBed.inject(UntypedFormBuilder);
     theForm = fb.group({ Organisms: fb.array([]) });
+    ngZone = TestBed.inject(NgZone);
 
     fixture = TestBed.createComponent(OrganismsTabComponent);
     component = fixture.componentInstance;
@@ -418,27 +420,31 @@ describe('OrganismsTabComponent', () => {
     });
 
     // Verifies the loading overlay clears once the zone stabilises (grid re-render
-    // for the newly selected organism has settled), not synchronously
-    it('should clear susceptibilitiesLoading once the zone stabilises', async () => {
+    // for the newly selected organism has settled), not synchronously.
+    // NgZone.onStable only fires on a real unstable→stable transition, which is timing-
+    // dependent on Zone.js's task queue and unreliable to provoke deterministically in a
+    // test harness. onStable is a public EventEmitter, so emitting it directly simulates
+    // "the zone just stabilised" without depending on real macrotask timing.
+    it('should clear susceptibilitiesLoading once the zone stabilises', () => {
       component.getSelectedRowIndex(0);
       expect(component.susceptibilitiesLoading()).toBeTrue();
 
-      await fixture.whenStable();
+      ngZone.onStable.emit();
 
       expect(component.susceptibilitiesLoading()).toBeFalse();
     });
 
     // Verifies each new selection re-arms the loading flag, so repeated organism
     // switches each show the overlay rather than only the first one
-    it('should re-arm susceptibilitiesLoading on a subsequent selection', async () => {
+    it('should re-arm susceptibilitiesLoading on a subsequent selection', () => {
       component.getSelectedRowIndex(0);
-      await fixture.whenStable();
+      ngZone.onStable.emit();
       expect(component.susceptibilitiesLoading()).toBeFalse();
 
       component.getSelectedRowIndex(1);
       expect(component.susceptibilitiesLoading()).toBeTrue();
 
-      await fixture.whenStable();
+      ngZone.onStable.emit();
       expect(component.susceptibilitiesLoading()).toBeFalse();
     });
   });
@@ -553,6 +559,16 @@ describe('OrganismsTabComponent', () => {
 
       const nested = organismsArray().at(0).get('Susceptibilities') as UntypedFormArray;
       expect(nested.length).toBe(0);
+    });
+
+    // Verifies the defensive guard when the susceptibilities array itself is unavailable
+    it('should not throw when the susceptibilities array is unavailable', () => {
+      fixture.detectChanges();
+      Object.defineProperty(component, 'selectedSusceptibilitiesArray', {
+        value: () => null,
+      });
+
+      expect(() => newRowSubject.next({ pTableId: 'Susceptibilities' })).not.toThrow();
     });
 
     // Verifies an unrelated grid id is ignored by both branches
@@ -711,8 +727,10 @@ describe('OrganismsTabComponent', () => {
       expect(overlay).toBeTruthy();
     });
 
-    // Verifies the loading overlay is removed from the DOM once loading clears
-    it('should hide the loading overlay once susceptibilities finish loading', async () => {
+    // Verifies the loading overlay is removed from the DOM once loading clears.
+    // onStable is emitted directly to simulate zone stabilisation deterministically —
+    // see the getSelectedRowIndex() describe block for why real macrotask timing is unreliable here.
+    it('should hide the loading overlay once susceptibilities finish loading', () => {
       fixture.componentRef.setInput(
         'theModel',
         buildModel([buildOrganism('E coli', ['Ampicillin'])]),
@@ -720,7 +738,7 @@ describe('OrganismsTabComponent', () => {
       fixture.detectChanges();
 
       component.getSelectedRowIndex(0);
-      await fixture.whenStable();
+      ngZone.onStable.emit();
       fixture.detectChanges();
 
       const overlay = fixture.nativeElement.querySelector('.susceptibilities-loading-overlay');
