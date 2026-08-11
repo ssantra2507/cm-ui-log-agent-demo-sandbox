@@ -897,17 +897,33 @@ export class ScheduledReportService {
    * occurrences belonging to that recipient so the all-future delete deletes just their series,
    * leaving the other recipients' future occurrences intact.
    *
-   * Falls back to the full list if the selected OID (or its recipient) can't be located, so a
-   * shape we don't recognise still behaves as before rather than deleting nothing.
+   * Fallbacks are deliberately biased AWAY from bulk deletion: we never return the full
+   * unfiltered list once the response is known to span multiple recipients, because that is
+   * exactly the original over-delete bug. Concretely:
+   *   - 0 or 1 distinct Recipient.OID → single-recipient series (or a shape without recipient
+   *     info) → nothing to disambiguate → return the list unchanged. This preserves the working
+   *     single-recipient all-future delete even when the API omits Recipient.OID.
+   *   - multiple recipients + the selected OID's recipient is identifiable → keep only that
+   *     recipient's occurrences (the fix).
+   *   - multiple recipients but the selection can't be mapped to a recipient → keep only the
+   *     explicitly selected occurrence, so a shape we don't recognise degrades to "this
+   *     occurrence" rather than deleting every recipient's series.
    */
   private filterFutureToSelectedRecipient(future: SchedReport[], selectedOid: string): SchedReport[] {
-    const selected = future.find((f) => f.OID === selectedOid);
-    const recipientOid = selected?.Recipient?.OID;
-    if (recipientOid === undefined || recipientOid === null) {
+    const distinctRecipientOids = new Set(
+      future.map((f) => f.Recipient?.OID).filter((oid): oid is number => oid !== undefined && oid !== null)
+    );
+    // Single recipient (or no recipient info at all) → nothing to isolate.
+    if (distinctRecipientOids.size <= 1) {
       return future;
     }
-    const owned = future.filter((f) => f.Recipient?.OID === recipientOid);
-    return owned.length > 0 ? owned : future;
+
+    const recipientOid = future.find((f) => f.OID === selectedOid)?.Recipient?.OID;
+    if (recipientOid === undefined || recipientOid === null) {
+      // Multi-recipient response but the selection can't be mapped — never bulk-delete everyone.
+      return future.filter((f) => f.OID === selectedOid);
+    }
+    return future.filter((f) => f.Recipient?.OID === recipientOid);
   }
 
   /** Build the SchedReport payload describing a row/instance — the input to schedReportsInFuture. */

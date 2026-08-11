@@ -575,7 +575,9 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
     } else {
       // Partial deletion → update the card's items/recipient list in place so the deleted
       // recipient no longer shows.
-      const updatedRecipientName = remainingItems.map((i) => i.recipientName).join(', ');
+      // Use the SAME separator groupReportsByName uses when it first builds recipientName,
+      // otherwise the display format silently changes (comma-separated) after a partial delete.
+      const updatedRecipientName = remainingItems.map((i) => i.recipientName).join('   ');
       const reportIndex = this.sidebarReports.findIndex((r) => r === report);
       if (reportIndex !== -1) {
         this.sidebarReports[reportIndex] = {
