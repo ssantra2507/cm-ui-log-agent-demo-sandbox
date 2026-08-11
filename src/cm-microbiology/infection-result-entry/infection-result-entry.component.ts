@@ -1038,9 +1038,10 @@ export class InfectionResultEntryComponent
 
       const subscription = this.modalService.onHidden.subscribe(() => {
         subscription.unsubscribe();
-        if (modalRef.content.value === 'Yes') {
+        const val = modalRef.content?.value;
+        if (val === 'Yes') {
           this.navigateToNewInfectionEpisode();
-        } else if (modalRef.content.value === 'Review') {
+        } else if (val === 'Review') {
           this.viewAttachedEpisodes();
         }
         // 'No' (or dismissed) — abort, stay on the form
