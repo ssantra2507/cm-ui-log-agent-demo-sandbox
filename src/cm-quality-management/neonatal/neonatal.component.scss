@@ -41,14 +41,20 @@
   max-width: 100%;
 }
 
-.neonatalmidas-main li {
+// Scoped to the tabset's own nav list (`ngx-bootstrap`'s tabset template root is `<ul class="nav">`,
+// a direct child of the `<tabset>` element carrying this class). An unscoped `.neonatalmidas-main li`
+// also matched the Alloy dropdown options — they render as `<li class="sympl-dropdown-item">` inside
+// the tab body — so `padding: 0 !important` stripped the Feeding Method options' left padding and
+// `background: none !important` outranked their hover highlight. `> ul.nav > li` keeps the pills
+// styled without reaching any `li` a control renders inside the tab.
+.neonatalmidas-main > ul.nav > li {
   background: none !important;
   max-width: 45%;
   flex-grow: 0 !important;
   padding: 0 !important;
 }
 
-.neonatalmidas-main ul li a {
+.neonatalmidas-main > ul.nav > li > a {
   padding: 5px 25px !important;
 }
 
@@ -76,11 +82,11 @@
   padding-top: 0.5rem !important;
 }
 
-// Circumcision + Phototherapy share a row (col-12 d-flex in the template, not col-6/col-6):
-// a 50/50 column split stretched the second checkbox far from the first instead of keeping
-// them aligned on one baseline with a consistent gap between them.
-.checkbox-row {
-  gap: 2rem;
+// Circumcision + Phototherapy share a row as a 50/50 column split (col-6/col-6), so
+// Phototherapy starts at the section's mid-point rather than hugging Circumcision — the
+// spacing the design calls for. Both stay on one baseline via .checkboxinput's flex rule.
+.checkbox-row > [class^='col-'] {
+  padding-right: 0;
 }
 
 // Tools bar icons sit inline, matching .qm-icon-align on the QM form.
@@ -91,19 +97,27 @@
 // Feeding Method: cm-staticdropdown needs the same light-DOM overrides the other consumers apply,
 // otherwise the Alloy dropdown panel renders with default (too-tall) item padding.
 .staticdropdown {
-  button.sympl-dropdown-item.sympl-dropdown-item {
-    padding: 0.25rem 1rem;
+  // Alloy renders each option as `<li class="sympl-dropdown-item">` (sympl-dropdown.js renderItems),
+  // NOT a `<button>` — the previous `button.sympl-dropdown-item` selector matched nothing, which is
+  // why the padding override never took effect. Doubling the class keeps specificity above Alloy's
+  // own deep `.sympl-dropdown__callout .sympl-callout > … .sympl-dropdown-item` rule.
+  li.sympl-dropdown-item.sympl-dropdown-item {
+    padding: 0.25rem 1rem !important;
     line-height: var(--alloy-alias-type-bodymd-height);
     font-size: var(--alloy-alias-type-bodymd-size);
     margin: 0;
   }
-  // UX issue #7: Feeding Method options did not highlight on hover. State the hover explicitly
-  // at Alloy's own selector depth (`sympl-dropdown.css`'s
-  // `.sympl-dropdown__callout .sympl-callout > .sympl-callout__content .sympl-dropdown-item:hover`)
-  // so it is guaranteed regardless of load order against this component's own unscoped
-  // (encapsulation: None) overrides above.
-  .sympl-dropdown__callout .sympl-callout > .sympl-callout__content .sympl-dropdown-item:hover {
-    background-color: var(--alloy-alias-color-background-secondary-subtle);
+  // Feeding Method options must highlight on hover / when selected. Declared at Alloy's own selector
+  // depth (`sympl-dropdown.css`) and with `!important` so the highlight holds regardless of stylesheet
+  // load order against this component's other unscoped (encapsulation: None) rules.
+  .sympl-dropdown__callout .sympl-callout > .sympl-callout__content li.sympl-dropdown-item:hover {
+    background-color: var(--alloy-alias-color-background-secondary-subtle) !important;
+  }
+  .sympl-dropdown__callout
+    .sympl-callout
+    > .sympl-callout__content
+    li.sympl-dropdown-item.sympl-dropdown-item-selected {
+    background-color: var(--alloy-alias-color-border-secondary-subtle) !important;
   }
   .sympl-dropdown.sympl-callout__content {
     padding: 0.5rem 0;
@@ -126,8 +140,15 @@
 }
 
 // "View mother" is a text link, so it needs to line up with the button row beside it.
+// Alloy's .sympl-link:focus (links.scss) draws a dotted border flush against the text with no
+// padding, unlike sympl-tertiary-button's own tertiary-btn-sm padding (commonmixins.scss's
+// .mirror-sympl-tools-menu) - that's what left "Generate documents" evenly padded on click while
+// "View mother" clipped its focus border tight to the label. Give the link the same breathing
+// room, offset by a matching negative margin so the row doesn't shift when the link isn't focused.
 .sympl-link {
   white-space: nowrap;
+  padding: 0.25rem 0.5rem;
+  margin: -0.25rem 0.1rem;
 }
 
 // ---------------------------------------------------------------------------

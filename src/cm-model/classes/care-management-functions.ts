@@ -1747,11 +1747,19 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.OBI,
           },
-          // D-8: a SINGLE Neonatal item (not separate Entry/Inquiry). applyFunctionProperty strips
-          // the ' Entry' suffix from the functionList DisplayName, so this renders as 'Neonatal';
-          // inquiry is reached via permission + the reflective view-from-edit map.
+          // Neonatal. Listed as BOTH codes for the same reason Obstetrics above is: an
+          // inquiry-only user (NNI without NNE) had the item removed entirely by
+          // traverseCMFunctionForAccess, because that filter only ever tests the codes present in
+          // SubMenus — a single NNE entry meant "no NNE, no menu item". D-8 still holds: applyFunctionProperty
+          // strips the ' Entry'/' Inquiry' suffix so both render as 'Neonatal', and getMegaMenuItems
+          // de-duplicates by DisplayName (menu.service.ts) — a user with both codes sees ONE
+          // 'Neonatal' item wired to NNE, and an NNI-only user sees one wired to NNI (whose
+          // functionList LookupOptions.ReadOnly forces the read-only route → isInquiryMode).
           {
             FunctionCode: MidasFunctions.NNE,
+          },
+          {
+            FunctionCode: MidasFunctions.NNI,
           },
         ],
         columnSection: 1,
