@@ -35,6 +35,7 @@
             type="text"
             formControlName="StartTime"
             (onblur)="onTimeChange()"
+            (changed)="onTimeChange()"
             [readonly]="isInquiry || !theForm.get('StartDate')?.value"
             [cmclass]="hasError(theForm.get('StartTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-time>
@@ -72,6 +73,7 @@
             type="text"
             formControlName="EndTime"
             (onblur)="onTimeChange()"
+            (changed)="onTimeChange()"
             [readonly]="isInquiry || !theForm.get('EndDate')?.value"
             [cmclass]="hasError(theForm.get('EndTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
           ></cm-time>

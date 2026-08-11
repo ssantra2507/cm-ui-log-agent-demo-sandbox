@@ -204,24 +204,48 @@ describe('ObservationComponent', () => {
   });
 
   describe('elapsedTime computed signal', () => {
-    // Verifies 0:00 when Start Date is missing
-    it('should return "0:00" when Start Date is empty', () => {
+    // Verifies blank string when Start Date is missing
+    it('should return blank string when Start Date is empty', () => {
       component.theForm.get('StartDate').setValue('');
       component.theForm.get('StartTime').setValue('10:00 AM');
+      component.theForm.get('EndDate').setValue('01/01/2026');
+      component.theForm.get('EndTime').setValue('12:00 PM');
       component.onDateTimeChanged();
-      expect(component.elapsedTime()).toBe('0:00');
+      expect(component.elapsedTime()).toBe('');
     });
 
-    // Verifies 0:00 when Start Time is missing
-    it('should return "0:00" when Start Time is empty', () => {
+    // Verifies blank string when Start Time is missing
+    it('should return blank string when Start Time is empty', () => {
       component.theForm.get('StartDate').setValue('01/01/2026');
       component.theForm.get('StartTime').setValue('');
+      component.theForm.get('EndDate').setValue('01/01/2026');
+      component.theForm.get('EndTime').setValue('12:00 PM');
       component.onDateTimeChanged();
-      expect(component.elapsedTime()).toBe('0:00');
+      expect(component.elapsedTime()).toBe('');
     });
 
-    // Verifies elapsed time between an explicit start and end (H:MM format)
-    it('should compute elapsed time from start and end date/time', () => {
+    // Verifies blank string when End Date is missing
+    it('should return blank string when End Date is empty', () => {
+      component.theForm.get('StartDate').setValue('01/01/2026');
+      component.theForm.get('StartTime').setValue('10:00 AM');
+      component.theForm.get('EndDate').setValue('');
+      component.theForm.get('EndTime').setValue('12:00 PM');
+      component.onDateTimeChanged();
+      expect(component.elapsedTime()).toBe('');
+    });
+
+    // Verifies blank string when End Time is missing
+    it('should return blank string when End Time is empty', () => {
+      component.theForm.get('StartDate').setValue('01/01/2026');
+      component.theForm.get('StartTime').setValue('10:00 AM');
+      component.theForm.get('EndDate').setValue('01/01/2026');
+      component.theForm.get('EndTime').setValue('');
+      component.onDateTimeChanged();
+      expect(component.elapsedTime()).toBe('');
+    });
+
+    // Verifies elapsed time between an explicit start and end (H:MM format) when all four fields are present
+    it('should compute elapsed time from start and end date/time when all four fields are present', () => {
       component.theForm.get('StartDate').setValue('01/01/2026');
       component.theForm.get('StartTime').setValue('10:00 AM');
       component.theForm.get('EndDate').setValue('01/01/2026');
@@ -260,22 +284,14 @@ describe('ObservationComponent', () => {
       expect(component.elapsedTime()).toBe('2:00');
     });
 
-    // Verifies elapsed time uses "now" when no End Date/Time is provided (non-negative result)
-    it('should use current time when End Date/Time are empty', () => {
-      component.theForm.get('StartDate').setValue('01/01/2000');
-      component.theForm.get('StartTime').setValue('12:00 AM');
-      component.theForm.get('EndDate').setValue('');
-      component.theForm.get('EndTime').setValue('');
-      component.onDateTimeChanged();
-      expect(component.elapsedTime()).not.toBe('0:00');
-    });
-
-    // Verifies invalid date/time strings fall back to 0:00
-    it('should return "0:00" when the parsed dates are invalid', () => {
+    // Verifies invalid date/time strings return blank string
+    it('should return blank string when the parsed dates are invalid', () => {
       component.theForm.get('StartDate').setValue('not-a-date');
       component.theForm.get('StartTime').setValue('99:99');
+      component.theForm.get('EndDate').setValue('not-a-date');
+      component.theForm.get('EndTime').setValue('99:99');
       component.onDateTimeChanged();
-      expect(component.elapsedTime()).toBe('0:00');
+      expect(component.elapsedTime()).toBe('');
     });
   });
 
