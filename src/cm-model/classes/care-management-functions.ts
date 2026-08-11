@@ -1757,20 +1757,6 @@ export class CareManagementFunctions {
         columnSection: 1,
       },
       {
-        FunctionCode: MidasFunctions.MICE,
-        DisplayName: 'Infection Control',
-        icon: 'si-shield',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.MICE,
-          },
-          {
-            FunctionCode: MidasFunctions.MICI,
-          },
-        ],
-        columnSection: 1,
-      },
-      {
         FunctionCode: MidasFunctions.URE,
         DisplayName: 'Hospital Case Management',
         icon: 'si-briefcase',
@@ -1829,20 +1815,6 @@ export class CareManagementFunctions {
         columnSection: 3,
       },
       {
-        FunctionCode: MidasFunctions.IE,
-        DisplayName: 'Clinical Data Management',
-        icon: 'si-activity',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.IE,
-          },
-          {
-            FunctionCode: MidasFunctions.II,
-          },
-        ],
-        columnSection: 3,
-      },
-      {
         FunctionCode: MidasFunctions.ANGFE,
         DisplayName: 'Focus Study',
         icon: 'si-disc',
@@ -1889,9 +1861,9 @@ export class CareManagementFunctions {
         columnSection: 4,
       },
       {
-        FunctionCode: MidasFunctions.BE,
+        FunctionCode: MidasFunctions.MICE,
         DisplayName: 'Clinical Data Management',
-        icon: 'si-database',
+        icon: 'si-activity',
         SubMenus: [
           {
             FunctionCode: MidasFunctions.BE,
@@ -1904,6 +1876,18 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.DTI,
+          },
+          {
+            FunctionCode: MidasFunctions.IE,
+          },
+          {
+            FunctionCode: MidasFunctions.II,
+          },
+          {
+            FunctionCode: MidasFunctions.MICE,
+          },
+          {
+            FunctionCode: MidasFunctions.MICI,
           },
         ],
         columnSection: 2,
@@ -1996,7 +1980,7 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.URCES,
-            AlternateFunctionCodes: [MidasFunctions.URET,MidasFunctions.URMDS, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
+            AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
           },
         ],
       },
