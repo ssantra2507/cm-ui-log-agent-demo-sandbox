@@ -7,7 +7,7 @@ import { QualityManagementComponent } from './quality-management/quality-managem
 import { QualityReviewComponent } from './quality-review/quality-review.component';
 import { NeonatalComponent } from './neonatal/neonatal.component';
 import { ObstetricsComponent } from './obstetrics/obstetrics.component';
-import { DrugTherapyComponent } from './drug-therapy/drug-therapy.component';
+import { DrugTherapyComponent } from 'src/cm-clinical-data-management/drug-therapy/drug-therapy.component';
 
 /** Quality Management module routes */
 const routes: Routes = [

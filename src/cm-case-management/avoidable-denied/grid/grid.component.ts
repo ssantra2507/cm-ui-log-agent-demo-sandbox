@@ -139,7 +139,9 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
     );
   }
   private updateRouteFlags(): void {
-    this.isQualityManagementRoute = this.router.url.includes('qualitymanagement');
+    // Drug Therapy moved from /qualitymanagement to /clinicaldatamanagement — keep prior padding.
+    this.isQualityManagementRoute =
+      this.router.url.includes('qualitymanagement') || this.router.url.includes('drug-therapy');
     this.isQualityReviewRoute = this.router.url.includes('qualityreview');
   }
 

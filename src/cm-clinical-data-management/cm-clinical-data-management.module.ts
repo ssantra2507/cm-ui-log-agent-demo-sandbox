@@ -19,10 +19,12 @@ import { BloodBankComponent } from './blood-bank/blood-bank.component';
 import { GeneralTabComponent } from './blood-bank/general-tab/general-tab.component';
 import { AbstractActionsTabComponent } from './blood-bank/abstract-actions-tab/abstract-actions-tab.component';
 import { ComponentCriteriaComponent } from './blood-bank/component-criteria/component-criteria.component';
+import { DrugTherapyComponent } from './drug-therapy/drug-therapy.component';
+import { DrugTherapyGeneralComponent } from './drug-therapy/general/drug-therapy-general.component';
 
 /** Clinical Data Management Module used for the items in the Clinical Data Management menu in the application. */
 @NgModule({
-  declarations: [],
+  declarations: [DrugTherapyComponent, DrugTherapyGeneralComponent],
   imports: [
     CommonModule,
     GenerateDocumentsComponent,

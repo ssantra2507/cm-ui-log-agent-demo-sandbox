@@ -12,8 +12,6 @@ import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 import { CmQualityManagementModule } from './cm-quality-management.module';
 import { QualityManagementRoutingModule } from './cm-quality-management-routing.module';
-import { DrugTherapyComponent } from './drug-therapy/drug-therapy.component';
-import { DrugTherapyGeneralComponent } from './drug-therapy/general/drug-therapy-general.component';
 
 describe('CmQualityManagementModule', () => {
   it('should create an instance', () => {
@@ -37,14 +35,6 @@ describe('CmQualityManagementModule', () => {
     it('should provide CMValidators', () => {
       expect(TestBed.inject(CMValidators)).toBeTruthy();
     });
-
-    it('should declare DrugTherapyComponent', () => {
-      expect(TestBed.createComponent(DrugTherapyComponent)).toBeTruthy();
-    });
-
-    it('should declare DrugTherapyGeneralComponent', () => {
-      expect(TestBed.createComponent(DrugTherapyGeneralComponent)).toBeTruthy();
-    });
   });
 });
 
@@ -62,31 +52,14 @@ describe('QualityManagementRoutingModule', () => {
     expect(new QualityManagementRoutingModule()).toBeTruthy();
   });
 
-  it('should register the drug therapy route with a lock id', () => {
-    const route = routes.find(
-      (r) => r.path === 'drug-therapy/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID/:LockID'
-    );
-    expect(route).toBeTruthy();
-    expect(route?.component).toBe(DrugTherapyComponent);
+  it('should no longer register drug therapy routes', () => {
+    expect(routes.some((r) => r.path?.startsWith('drug-therapy/'))).toBeFalse();
   });
 
-  it('should register the drug therapy route without a lock id', () => {
-    const route = routes.find((r) => r.path === 'drug-therapy/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID');
-    expect(route).toBeTruthy();
-    expect(route?.component).toBe(DrugTherapyComponent);
-  });
-
-  it('should order the drug therapy routes before the generic quality management routes', () => {
-    const firstDrug = routes.findIndex((r) => r.path?.startsWith('drug-therapy/'));
-    const firstGeneric = routes.findIndex((r) => r.path?.startsWith('qualitymanagement/'));
-    expect(firstDrug).toBeGreaterThanOrEqual(0);
-    expect(firstDrug).toBeLessThan(firstGeneric);
-  });
-
-  it('should guard both drug therapy routes', () => {
-    const drugRoutes = routes.filter((r) => r.path?.startsWith('drug-therapy/'));
-    expect(drugRoutes.length).toBe(2);
-    drugRoutes.forEach((route) => {
+  it('should guard the generic quality management routes', () => {
+    const qmRoutes = routes.filter((r) => r.path?.startsWith('qualitymanagement/'));
+    expect(qmRoutes.length).toBe(2);
+    qmRoutes.forEach((route) => {
       expect(route.canActivate).toEqual([AuthenticationGuard, FeatureAccessGuard]);
       expect(route.canDeactivate).toEqual([CanDeactivateGuard]);
       expect(route.runGuardsAndResolvers).toBe('pathParamsChange');

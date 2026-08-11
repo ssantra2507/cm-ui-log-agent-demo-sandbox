@@ -4,9 +4,26 @@ import { AuthenticationGuard } from 'src/cm-core/guards/authentication.guard';
 import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 import { BloodBankComponent } from './blood-bank/blood-bank.component';
+import { DrugTherapyComponent } from './drug-therapy/drug-therapy.component';
 
 /** Clinical Data Management module routes */
 const routes: Routes = [
+  // Drug Therapy routes MUST come first (more specific routes before generic ones)
+  // Uses single prefix: /clinicaldatamanagement/drug-therapy/...
+  {
+    path: 'drug-therapy/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID/:LockID',
+    component: DrugTherapyComponent,
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
+  {
+    path: 'drug-therapy/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID',
+    component: DrugTherapyComponent,
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
   {
     path: 'bloodbank/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID',
     component: BloodBankComponent,

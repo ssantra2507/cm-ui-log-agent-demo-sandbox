@@ -287,8 +287,8 @@ export class CMFunctionsTree {
     IDEdit: MidasFunctions.DTE,
     IDView: MidasFunctions.DTI,
     FeatureLevel: FeatureLevel.Episode,
-    // Parent route 'qualitymanagement' (app-routing) + child route 'drug-therapy' (QM module routing)
-    DefaultRoute: '/qualitymanagement/drug-therapy/',
+    // Parent route 'clinicaldatamanagement' (app-routing) + child route 'drug-therapy' (CDM module routing)
+    DefaultRoute: '/clinicaldatamanagement/drug-therapy/',
     // FileMan file DrugTherapy_18 (ServerClasses.vb). Authoritative lock rides the GET payload
     // (LockID/LockMessage) — there is no client-side setLock — so this value only feeds the pre-nav
     // lockCheck and rule-access/worklist paths.
@@ -1682,12 +1682,6 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.QARI,
           },
-          {
-            FunctionCode: MidasFunctions.DTE,
-          },
-          {
-            FunctionCode: MidasFunctions.DTI,
-          },
         ],
         columnSection: 1,
       },
@@ -1849,6 +1843,12 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.BI,
+          },
+          {
+            FunctionCode: MidasFunctions.DTE,
+          },
+          {
+            FunctionCode: MidasFunctions.DTI,
           },
         ],
         columnSection: 2,
