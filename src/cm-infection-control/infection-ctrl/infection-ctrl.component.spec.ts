@@ -132,8 +132,11 @@ describe('InfectionCtrlComponent', () => {
       'getEpisodes',
     ]);
     mockAccessLogService = jasmine.createSpyObj('AccessLogService', ['add']);
-    mockLoaderService = jasmine.createSpyObj('LoaderService', ['show', 'hide']);
-    mockRulesService = jasmine.createSpyObj('RulesService', ['executeRules']);
+    mockLoaderService = jasmine.createSpyObj('LoaderService', ['show', 'hide'], {
+      isLoading: new Subject<boolean>(),
+    });
+    mockRulesService = jasmine.createSpyObj('RulesService', ['executeRules', 'getInterQualValue']);
+    mockRulesService.getInterQualValue.and.returnValue(new Subject());
     mockSpinner = jasmine.createSpyObj('NgxSpinnerService', ['show', 'hide']);
     mockToastr = jasmine.createSpyObj('ToastrService', ['success', 'error', 'warning']);
     mockToastService = jasmine.createSpyObj('ToastNotificationService', [
@@ -1183,9 +1186,9 @@ describe('InfectionCtrlComponent', () => {
     }));
 
     it('should link directly when single unsecured episode exists', fakeAsync(() => {
-      const singleEpisode = {
-        Episodes: [{ OID: 999, IsSecured: false, Name: 'Surgery Case' }],
-      } as EpisodeLUResults;
+      const singleEpisode: EpisodeLUResults = {
+        Episodes: [{ OID: 999, IsSecured: false } as any],
+      };
       mockCoreService.getEpisodes.and.returnValue(of(singleEpisode));
       spyOn(component, 'linkSurgery');
 
@@ -1196,9 +1199,9 @@ describe('InfectionCtrlComponent', () => {
     }));
 
     it('should show episode picker for secured single episode', fakeAsync(() => {
-      const securedEpisode = {
-        Episodes: [{ OID: 999, IsSecured: true, Name: 'Surgery Case' }],
-      } as EpisodeLUResults;
+      const securedEpisode: EpisodeLUResults = {
+        Episodes: [{ OID: 999, IsSecured: true } as any],
+      };
       mockCoreService.getEpisodes.and.returnValue(of(securedEpisode));
 
       component.selectSurgeryEpisode();
@@ -1208,12 +1211,12 @@ describe('InfectionCtrlComponent', () => {
     }));
 
     it('should show episode picker for multiple episodes', fakeAsync(() => {
-      const multipleEpisodes = {
+      const multipleEpisodes: EpisodeLUResults = {
         Episodes: [
-          { OID: 999, IsSecured: false, Name: 'Surgery 1' },
-          { OID: 1000, IsSecured: false, Name: 'Surgery 2' },
+          { OID: 999, IsSecured: false } as any,
+          { OID: 1000, IsSecured: false } as any,
         ],
-      } as EpisodeLUResults;
+      };
       mockCoreService.getEpisodes.and.returnValue(of(multipleEpisodes));
 
       component.selectSurgeryEpisode();
@@ -1486,17 +1489,17 @@ describe('InfectionCtrlComponent', () => {
     }));
 
     it('should handle data assignment after load', fakeAsync(() => {
-      const fullData = {
+      const fullData: InfectionControl = {
         ...mockInfectionData,
         Organisms: [
           {
             Organism: { OID: 1, Name: 'E. coli' },
-            Sensitivities: [{ Antimicrobial: { OID: 1, Name: 'Amoxicillin' }, Result: 'S' }],
-          },
+            Sensitivities: [{ LabAntimicrobial: { OID: 1, Name: 'Amoxicillin' } } as any],
+          } as any,
         ],
-        RiskFactors: [{ Factor: { OID: 1, Name: 'Diabetes' } }],
+        RiskFactors: [{ Factor: { OID: 1, Name: 'Diabetes' } } as any],
       };
-      mockInfectionService.getInfectionControl.and.returnValue(of({ Data: fullData, ExtScreenData: null }));
+      mockInfectionService.getInfectionControl.and.returnValue(of({ Data: fullData, ExtScreenData: null }) as any);
 
       fixture.detectChanges();
       tick();
@@ -1512,17 +1515,17 @@ describe('InfectionCtrlComponent', () => {
     });
 
     it('should remove empty array entries', () => {
-      component.theData.Agency = [{ ReportedAgency: { OID: 0, Name: '' } }, { ReportedAgency: { OID: 1, Name: 'CDC' } }];
+      component.theData.Agency = [{ ReportedAgency: { OID: 0, Name: '' } } as any, { ReportedAgency: { OID: 1, Name: 'CDC' } } as any];
 
-      component['cleanUpForm']();
+      (component as any).cleanUpForm();
 
       expect(component.theData.Agency.length).toBe(1);
     });
 
     it('should strip grid-only controls', () => {
-      component.theData.Procedures = [{ Procedure: { OID: 1, Name: 'Test' }, FieldID: 'abc', isNew: true }];
+      component.theData.Procedures = [{ Procedure: { OID: 1, Name: 'Test' }, FieldID: 'abc', isNew: true } as any];
 
-      component['cleanUpForm']();
+      (component as any).cleanUpForm();
 
       expect((component.theData.Procedures[0] as any).FieldID).toBeUndefined();
       expect((component.theData.Procedures[0] as any).isNew).toBeUndefined();
@@ -1533,13 +1536,13 @@ describe('InfectionCtrlComponent', () => {
         {
           Organism: { OID: 1, Name: 'E. coli' },
           Sensitivities: [
-            { Antimicrobial: { OID: 0, Name: '' }, Result: '' },
-            { Antimicrobial: { OID: 1, Name: 'Amoxicillin' }, Result: 'S', FieldID: 'xyz' },
+            { LabAntimicrobial: { OID: 0, Name: '' }, FieldID: 'abc' } as any,
+            { LabAntimicrobial: { OID: 1, Name: 'Amoxicillin' }, FieldID: 'xyz' } as any,
           ],
-        },
+        } as any,
       ];
 
-      component['cleanUpForm']();
+      (component as any).cleanUpForm();
 
       expect(component.theData.Organisms[0].Sensitivities.length).toBe(1);
       expect((component.theData.Organisms[0].Sensitivities[0] as any).FieldID).toBeUndefined();
@@ -1581,5 +1584,506 @@ describe('InfectionCtrlComponent', () => {
 
       expect(component.registerForSidebarComments).toHaveBeenCalled();
     }));
+  });
+
+  describe('initializePageTracking - fresh navigation', () => {
+    beforeEach(() => {
+      component.theForm = component.getDefaultForm();
+      spyOn(component, 'getOrInitializePill').and.returnValue(false);
+      spyOn(component, 'updateMyFooter');
+    });
+
+    it('should set up new pill when not in storage', () => {
+      const params = {
+        FunctionCode: 'II',
+        PatientOID: '123',
+        EncounterOID: '456',
+        EpisodeOID: '789',
+      };
+
+      component.initializePageTracking(params);
+
+      expect(component.functionCode).toBe('II');
+      expect(component.patientOID).toBe(123);
+      expect(component.encounterOID).toBe(456);
+      expect(component.episodeOID).toBe(789);
+    });
+
+    it('should fetch patient demographics for fresh navigation', fakeAsync(() => {
+      const params = {
+        FunctionCode: 'II',
+        PatientOID: '123',
+        EncounterOID: '456',
+        EpisodeOID: '789',
+      };
+      component.patientOID = 123;
+
+      component.initializePageTracking(params);
+      tick();
+
+      expect(mockPatientService.clearPatient).toHaveBeenCalled();
+      expect(mockPatientService.getPatDemo).toHaveBeenCalledWith(123, 456);
+    }));
+  });
+
+  describe('initializePageTracking - from storage', () => {
+    beforeEach(() => {
+      component.theForm = component.getDefaultForm();
+      const storedData: any = {
+        functionCode: 'IE',
+        patientOID: 999,
+        encounterOID: 888,
+        episodeOID: 777,
+        patient: mockPatientData,
+        theData: mockInfectionData,
+        extScreenData: null,
+        siteParameter: { IsEntryAllowedByInfection: true, SurgeryDaysBack: 30 },
+        surgeryOID: 555,
+        surgeryLockID: 100,
+        patientStatusOID: 5,
+        secureComments: false,
+        secureOverride: true,
+        accessLogID: 42,
+        submittedInvalid: false,
+        invalidTabAndFields: new Map(),
+        isDirty: false,
+        userfieldsClicked: true,
+        hasMandatoryField: false,
+        isInvalidUf: false,
+        hasMandatoryUserFieldsRules: false,
+      };
+      spyOn(component, 'getOrInitializePill').and.returnValue(true);
+      spyOn(component, 'getStoredData').and.returnValue(storedData);
+      spyOn(component, 'updateMyFooter');
+      spyOn(component, 'assignFields');
+    });
+
+    it('should restore state from storage', fakeAsync(() => {
+      const params = {
+        FunctionCode: 'II',
+        PatientOID: '123',
+        EncounterOID: '456',
+        EpisodeOID: '789',
+      };
+      component.theData = mockInfectionData;
+
+      component.initializePageTracking(params);
+      tick(20);
+
+      expect(component.functionCode).toBe('IE');
+      expect(component.patientOID).toBe(999);
+      expect(component.surgeryOID).toBe(555);
+      expect(component.surgeryLockID).toBe(100);
+    }));
+
+    it('should restore user fields state', fakeAsync(() => {
+      const params = {
+        FunctionCode: 'II',
+        PatientOID: '123',
+        EncounterOID: '456',
+        EpisodeOID: '789',
+      };
+      component.theData = mockInfectionData;
+
+      component.initializePageTracking(params);
+      tick(20);
+
+      expect(component.loadedUserFields).toBeTrue();
+      expect(component.storedRenderedUf).toBeTrue();
+    }));
+  });
+
+  describe('registerForSidebarComments', () => {
+    beforeEach(() => {
+      component.theForm = component.getDefaultForm();
+      component.secureComments = false;
+      component.secureOverride = true;
+      component.isInquiryMode = false;
+    });
+
+    it('should set hasOldComments when comments exist', () => {
+      component.theForm.get('Comments')?.setValue('Existing comments');
+
+      component.registerForSidebarComments();
+
+      expect(component.hasOldComments).toBeTrue();
+    });
+
+    it('should handle empty comments', () => {
+      component.theForm.get('Comments')?.setValue('');
+
+      component.registerForSidebarComments();
+
+      expect(component.hasOldComments).toBeFalse();
+    });
+  });
+
+  describe('getInfectionFromDB', () => {
+    beforeEach(() => {
+      component.encounterOID = 456;
+      component.episodeOID = 789;
+      component.functionCode = 'II';
+      mockInfectionService.getInfectionControl.and.returnValue(
+        of({ Data: mockInfectionData, ExtScreenData: { RootField: { Fields: [] } } })
+      );
+      mockInfectionService.getSiteParameter.and.returnValue(
+        of({ IsEntryAllowedByInfection: true, SurgeryDaysBack: 30 })
+      );
+      mockCoreService.getSecureComment.and.returnValue(of({ Secured: true }));
+      spyOn(component, 'assignFields');
+    });
+
+    it('should load site parameter', fakeAsync(() => {
+      component['getInfectionFromDB']();
+      tick();
+
+      expect(mockInfectionService.getSiteParameter).toHaveBeenCalled();
+      expect(component.siteParameter.IsEntryAllowedByInfection).toBeTrue();
+    }));
+
+    it('should load secure comment settings', fakeAsync(() => {
+      component['getInfectionFromDB']();
+      tick();
+
+      expect(mockCoreService.getSecureComment).toHaveBeenCalledWith('INFECTIONCONTROL.COMMENTS');
+      expect(component.secureComments).toBeTrue();
+    }));
+
+    it('should check secure override permissions', fakeAsync(() => {
+      component['getInfectionFromDB']();
+      tick();
+
+      expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalled();
+    }));
+
+    it('should load infection control data', fakeAsync(() => {
+      component['getInfectionFromDB']();
+      tick();
+
+      expect(mockInfectionService.getInfectionControl).toHaveBeenCalledWith(456, 789, 'II');
+      expect(component.theData).toBeDefined();
+    }));
+
+    it('should load procedure lookup when surgery is linked', fakeAsync(() => {
+      const dataWithSurgery = { ...mockInfectionData, SurgeryOID: 999, SurgeryLockID: 100 };
+      mockInfectionService.getInfectionControl.and.returnValue(
+        of({ Data: dataWithSurgery, ExtScreenData: null })
+      );
+
+      component['getInfectionFromDB']();
+      tick();
+
+      expect(mockInfectionService.buildProcedureLookup).toHaveBeenCalledWith(456, 999);
+    }));
+
+    it('should hide spinner on error', fakeAsync(() => {
+      mockInfectionService.getInfectionControl.and.returnValue(throwError(() => new Error('Load failed')));
+
+      component['getInfectionFromDB']();
+      tick();
+
+      expect(mockSpinner.hide).toHaveBeenCalled();
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Unable to load the form');
+    }));
+  });
+
+  describe('saveForm - validation scenarios', () => {
+    beforeEach(() => {
+      component.theForm = component.getDefaultForm();
+      component.theData = mockInfectionData;
+      component.extScreenData = { RootField: { Fields: [] } };
+      spyOn(component, 'finishSave');
+    });
+
+    it('should navigate to user fields tab when mandatory fields not rendered', fakeAsync(() => {
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-01');
+      component.theForm.get('General')?.get('InfectionType')?.setValue({ OID: 1, Name: 'Type' });
+      component.theForm.get('General')?.get('Location')?.setValue({ OID: 1, Name: 'Loc' });
+      component.renderedUF = false;
+      component.hasMandatoryUserFields = true;
+      spyOn(component as any, 'hasVisibleMandatoryUserFields').and.returnValue(true);
+      spyOn(component as any, 'navigateToUserFieldsTab');
+
+      component.saveForm(true);
+      tick(20);
+
+      expect(component.isInvalidUF).toBeTrue();
+    }));
+
+    it('should call finishSave when form and user fields are valid', fakeAsync(() => {
+      component.theForm.get('DateOfOnset')?.setValue('2026-01-01');
+      component.theForm.get('General')?.get('InfectionType')?.setValue({ OID: 1, Name: 'Type' });
+      component.theForm.get('General')?.get('Location')?.setValue({ OID: 1, Name: 'Loc' });
+      component.renderedUF = true;
+      component.hasMandatoryUserFields = false;
+      component.child = null;
+
+      component.saveForm(false);
+      tick(20);
+
+      expect(component.finishSave).toHaveBeenCalledWith(false);
+      expect(component.saveOnly).toBe(1);
+    }));
+
+    it('should process invalid save when form is invalid', fakeAsync(() => {
+      component.theForm.get('DateOfOnset')?.setValue(''); // Required field empty
+      spyOn(component, 'processInvalidSave');
+
+      component.saveForm(true);
+      tick(20);
+
+      expect(component.finishSave).not.toHaveBeenCalled();
+      expect(component.processInvalidSave).toHaveBeenCalled();
+    }));
+  });
+
+  describe('finishSave - success and error scenarios', () => {
+    beforeEach(() => {
+      component.theForm = component.getDefaultForm();
+      component.theData = mockInfectionData;
+      component.episodeOID = 789;
+      component.footerItemIndex = 0;
+      component.accessLog = {};
+      component.functionCode = 'II';
+      spyOn(component, 'getReturnRoute').and.returnValue('/worklist');
+    });
+
+    it('should update episodeOID with returned OID on success', fakeAsync(() => {
+      mockInfectionService.saveInfectionControl.and.returnValue(of(999));
+
+      component.finishSave(false);
+      tick();
+
+      expect(component.theData.OID).toBe(999);
+      expect(component.episodeOID).toBe(999);
+      expect(mockToastService.successToast).toHaveBeenCalled();
+    }));
+
+    it('should navigate and release locks on saveAndClose', fakeAsync(() => {
+      mockInfectionService.saveInfectionControl.and.returnValue(of(999));
+      component.surgeryLockID = 200;
+      component.theData.LockID = 100;
+      spyOn(component, 'cleanupPage');
+
+      component.finishSave(true);
+      tick();
+
+      expect(mockInfectionService.removeLock).toHaveBeenCalledWith(200);
+      expect(component.surgeryLockID).toBe(0);
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/worklist']);
+    }));
+
+    it('should show error when save returns negative OID', fakeAsync(() => {
+      mockInfectionService.saveInfectionControl.and.returnValue(of(-1));
+      spyOn(component, 'openMessage');
+
+      component.finishSave(false);
+      tick();
+
+      expect(component.openMessage).toHaveBeenCalled();
+      expect(mockToastService.ErrorToast).toHaveBeenCalled();
+      expect(mockToastService.successToast).not.toHaveBeenCalled();
+    }));
+
+    it('should show error when save returns null', fakeAsync(() => {
+      mockInfectionService.saveInfectionControl.and.returnValue(of(null));
+      spyOn(component, 'openMessage');
+
+      component.finishSave(false);
+      tick();
+
+      expect(component.openMessage).toHaveBeenCalled();
+      expect(mockToastService.ErrorToast).toHaveBeenCalled();
+    }));
+
+    it('should handle save error', fakeAsync(() => {
+      mockInfectionService.saveInfectionControl.and.returnValue(throwError(() => new Error('Save failed')));
+
+      component.finishSave(false);
+      tick();
+
+      expect(mockToastService.ErrorToast).toHaveBeenCalled();
+    }));
+  });
+
+  describe('buildData - comprehensive scenarios', () => {
+    beforeEach(() => {
+      component.theForm = component.getDefaultForm();
+      component.theData = mockInfectionData;
+      component.patientOID = 123;
+      component.encounterOID = 456;
+      component.surgeryOID = 789;
+      component.surgeryLockID = 200;
+      component.secureComments = false;
+      spyOn(component, 'calcNNIS');
+      spyOn(component as any, 'cleanUpForm');
+    });
+
+    it('should enable SurgTime control before reading value', () => {
+      const physician = component.theForm.get('Physician') as UntypedFormGroup;
+      const surgTime = physician.get('SurgTime');
+      surgTime?.setValue('2:30');
+      surgTime?.disable();
+
+      component.buildData();
+
+      expect(component.calcNNIS).toHaveBeenCalled();
+      expect(surgTime?.disabled).toBeTrue(); // Should be re-disabled after
+    });
+
+    it('should set Reportable to true when Agency array has entries', () => {
+      const agency = component.theForm.get('General')?.get('Agency') as UntypedFormArray;
+      agency.push(fb.group({ ReportedAgency: [{ OID: 1, Name: 'CDC' }] }));
+
+      component.buildData();
+
+      expect(component.theData.Reportable).toBeTrue();
+    });
+
+    it('should merge all tab groups into theData', () => {
+      component.theForm.get('General')?.patchValue({
+        InfectionType: { OID: 5, Name: 'Type5' },
+        Location: { OID: 10, Name: 'Location10' },
+      });
+      component.theForm.get('Physician')?.patchValue({
+        Physician: { OID: 7, Name: 'Dr. Smith' },
+        DateOfSurgery: '2026-01-15',
+      });
+
+      component.buildData();
+
+      expect(component.theData.InfectionType).toEqual({ OID: 5, Name: 'Type5' });
+      expect(component.theData.Physician).toEqual({ OID: 7, Name: 'Dr. Smith' });
+      expect(component.theData.DateOfSurgery).toBe('2026-01-15');
+    });
+
+    it('should delete tab groups from theData after merge', () => {
+      component.buildData();
+
+      expect((component.theData as any).General).toBeUndefined();
+      expect((component.theData as any).Physician).toBeUndefined();
+      expect((component.theData as any).PriorConditions).toBeUndefined();
+    });
+
+    it('should stamp identity and lock fields', () => {
+      component.buildData();
+
+      expect(component.theData.PatientOID).toBe(123);
+      expect(component.theData.EncounterOID).toBe(456);
+      expect(component.theData.SurgeryOID).toBe(789);
+      expect(component.theData.SurgeryLockID).toBe(200);
+    });
+
+    it('should strip secure comment marker when secureComments is true', () => {
+      component.secureComments = true;
+      component.theForm.get('Comments')?.setValue('$C(4)Secure text');
+      spyOn(component, 'prepCommentForSave').and.returnValue('Secure text');
+
+      component.buildData();
+
+      expect(component.prepCommentForSave).toHaveBeenCalledWith('$C(4)Secure text');
+    });
+
+    it('should call cleanUpForm at the end', () => {
+      component.buildData();
+
+      expect((component as any).cleanUpForm).toHaveBeenCalled();
+    });
+
+    it('should get ext screen data from child component', () => {
+      const mockChild = {
+        userFieldsData: jasmine.createSpy('userFieldsData').and.returnValue({ Data: [] }),
+        theForm: component.theForm,
+        processOnSaveRules: jasmine.createSpy('processOnSaveRules').and.returnValue(Promise.resolve(true)),
+      };
+      component.child = mockChild as any;
+
+      component.buildData();
+
+      expect(mockChild.userFieldsData).toHaveBeenCalled();
+    });
+  });
+
+  describe('buildArray', () => {
+    beforeEach(() => {
+      component.theForm = component.getDefaultForm();
+    });
+
+    it('should push form groups for each data item', () => {
+      const agencyData = [
+        { ReportedAgency: { OID: 1, Name: 'CDC' } },
+        { ReportedAgency: { OID: 2, Name: 'State Health' } },
+      ];
+
+      component['buildArray']('General', 'Agency', agencyData);
+
+      const agency = component.theForm.get('General')?.get('Agency') as UntypedFormArray;
+      expect(agency.length).toBe(2);
+    });
+
+    it('should handle null data array', () => {
+      expect(() => component['buildArray']('General', 'Agency', null)).not.toThrow();
+
+      const agency = component.theForm.get('General')?.get('Agency') as UntypedFormArray;
+      expect(agency.length).toBe(0);
+    });
+
+    it('should handle empty data array', () => {
+      component['buildArray']('General', 'Agency', []);
+
+      const agency = component.theForm.get('General')?.get('Agency') as UntypedFormArray;
+      expect(agency.length).toBe(0);
+    });
+  });
+
+  describe('multiSelectData initialization', () => {
+    beforeEach(() => {
+      component.theForm = component.getDefaultForm();
+      component.theData = mockInfectionData;
+    });
+
+    it('should seed RiskFactors multiselect', () => {
+      const riskFactors = [{ Factor: { OID: 1, Name: 'Diabetes' } }];
+      component.theData.RiskFactors = riskFactors;
+
+      component['onAssignedField'](false);
+
+      expect(component.multiSelectData.RiskFactors).toEqual(riskFactors);
+    });
+
+    it('should seed Diagnostics multiselect', () => {
+      const diagnostics = [{ Diagnostic: { OID: 1, Name: 'X-Ray' } }];
+      component.theData.Diagnostics = diagnostics;
+
+      component['onAssignedField'](false);
+
+      expect(component.multiSelectData.Diagnostics).toEqual(diagnostics);
+    });
+
+    it('should seed Implants multiselect', () => {
+      const implants = [{ Implant: { OID: 1, Name: 'Hip Prosthesis' } }];
+      component.theData.Implants = implants;
+
+      component['onAssignedField'](false);
+
+      expect(component.multiSelectData.Implants).toEqual(implants);
+    });
+  });
+
+  describe('getTabReferences', () => {
+    it('should return infection control tab reference map', () => {
+      const refs = component['getTabReferences']();
+
+      expect(refs).toBeDefined();
+      expect(refs.ByField).toBeDefined();
+    });
+  });
+
+  describe('getReactiveForm', () => {
+    it('should return empty form group', () => {
+      const form = component['getReactiveForm']();
+
+      expect(form).toBeInstanceOf(UntypedFormGroup);
+    });
   });
 });
