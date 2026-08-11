@@ -10,7 +10,6 @@ import {
 import { AbstractControl, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { customTable, expandRowDetail, pTableParameters } from 'src/cm-case-management/cm-case-management';
-import { constantRDE } from 'src/cm-core/classes/constant';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MemberRelReferralTab } from '../member-relations.component';
@@ -71,7 +70,6 @@ export class MemberRelationsReferralsGridComponent implements OnInit {
 
   public tableData: Array<customTable> = [];
   public tableParam: pTableParameters;
-  public asterisksMessage = constantRDE.asterisksMessage;
 
   ngOnInit(): void {
     this.initialConfig();
