@@ -2,6 +2,7 @@ import { NgModule } from '@angular/core';
 import { Routes, RouterModule } from '@angular/router';
 import { AuthenticationGuard } from 'src/cm-core/guards/authentication.guard';
 import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
+import { DrugTherapyComponent } from 'src/cm-clinical-data-management/drug-therapy/drug-therapy.component';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 import { DrugTherapyComponent } from 'src/cm-clinical-data-management/drug-therapy/drug-therapy.component';
 import { QualityManagementComponent } from './quality-management/quality-management.component';
