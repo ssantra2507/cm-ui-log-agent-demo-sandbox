@@ -842,8 +842,12 @@ describe('InfectionResultEntryComponent', () => {
         ResultID: MicrobiologyTabs.General,
         CollectDate: MicrobiologyTabs.General,
         CollectTime: MicrobiologyTabs.General,
+        CollectRoom: MicrobiologyTabs.General,
+        CultureSite: MicrobiologyTabs.General,
+        OrderNumber: MicrobiologyTabs.General,
         ReceivedDate: MicrobiologyTabs.General,
         ReceivedTime: MicrobiologyTabs.General,
+        ResultStatus: MicrobiologyTabs.General,
         StatusDate: MicrobiologyTabs.General,
         StatusTime: MicrobiologyTabs.General,
       });
@@ -1695,6 +1699,56 @@ describe('InfectionResultEntryComponent', () => {
       component['populateForm']();
 
       expect(component.microResultForm.get('GeneralTab.ResultID').hasError('required')).toBeFalse();
+    });
+  });
+
+  // Cache-invalid characters (^, ~, \) must be rejected on the free-text General tab fields,
+  // matching the shared noInvalidCacheCharacters() rule used across the other modules.
+  describe('FORM VALIDATION — invalid cache characters', () => {
+    const freeTextFields = ['CultureSite', 'CollectRoom', 'OrderNumber', 'ResultStatus'];
+
+    freeTextFields.forEach((field) => {
+      // Verifies each character is reported individually so the message names it
+      ['^', '~', '\\'].forEach((char) => {
+        it(`should reject '${char}' in ${field}`, () => {
+          const control = component.microResultForm.get(`GeneralTab.${field}`);
+          control.setValue(`abc${char}def`);
+
+          expect(control.hasError('invalidCacheCharacters')).toBeTrue();
+          expect(control.errors.invalidCacheCharacters).toBe(char);
+        });
+      });
+
+      // Verifies ordinary text is accepted
+      it(`should accept plain text in ${field}`, () => {
+        const control = component.microResultForm.get(`GeneralTab.${field}`);
+        control.setValue('Left lower lobe 12');
+
+        expect(control.valid).toBeTrue();
+      });
+
+      // Verifies an empty value is not flagged — none of these fields are mandatory
+      it(`should accept an empty ${field}`, () => {
+        const control = component.microResultForm.get(`GeneralTab.${field}`);
+        control.setValue('');
+
+        expect(control.valid).toBeTrue();
+      });
+
+      // Verifies an invalid character blocks the save, so the user is forced to correct it
+      it(`should invalidate the form when ${field} contains an invalid character`, () => {
+        component.microResultForm.get(`GeneralTab.${field}`).setValue('a^b');
+
+        expect(component.microResultForm.invalid).toBeTrue();
+      });
+    });
+
+    // Verifies multiple offending characters are listed together in the message
+    it('should list every offending character in the error message', () => {
+      const control = component.microResultForm.get('GeneralTab.CultureSite');
+      control.setValue('a^b~c');
+
+      expect(control.errors.invalidCacheCharacters).toBe('^ or ~');
     });
   });
 
