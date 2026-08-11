@@ -1,10 +1,11 @@
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { By } from '@angular/platform-browser';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { Component, NO_ERRORS_SCHEMA } from '@angular/core';
 
 import { ScheduleReportComponent } from './schedule-report.component';
+import { SidebarReportDetail } from 'src/cm-model/scheduled-reports';
 import { ReportSelectionCriteriaComponent } from 'src/cm-reporting/report-selection-criteria/report-selection-criteria.component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
@@ -18,6 +19,10 @@ const mockScheduledReportService = {
   scheduleReport: jasmine.createSpy('scheduleReport').and.returnValue(of(123)),
   insertIndicatorGraphData: jasmine.createSpy('insertIndicatorGraphData').and.returnValue(of(123)),
   insertIndicatorProfileData: jasmine.createSpy('insertIndicatorProfileData').and.returnValue(of(123)),
+  getServerUtcOffset: jasmine.createSpy('getServerUtcOffset').and.returnValue(of(null)),
+  convertServerTimeToLocal: jasmine.createSpy('convertServerTimeToLocal').and.callFake(
+    (serverDate: Date | null) => (serverDate ? new Date(serverDate.getTime()) : null)
+  ),
 };
 
 const mockScheduleReportingService = {
@@ -72,6 +77,12 @@ describe('ScheduleReportComponent', () => {
     mockScheduledReportService.insertIndicatorGraphData.and.returnValue(of(123));
     mockScheduledReportService.insertIndicatorProfileData.calls.reset();
     mockScheduledReportService.insertIndicatorProfileData.and.returnValue(of(123));
+    mockScheduledReportService.getServerUtcOffset.calls.reset();
+    mockScheduledReportService.getServerUtcOffset.and.returnValue(of(null));
+    mockScheduledReportService.convertServerTimeToLocal.calls.reset();
+    mockScheduledReportService.convertServerTimeToLocal.and.callFake(
+      (serverDate: Date | null) => (serverDate ? new Date(serverDate.getTime()) : null)
+    );
     mockScheduleReportingService.serverTimeGet.calls.reset();
     mockScheduleReportingService.serverTimeGet.and.returnValue(of(null));
     mockScheduleReportingService.reporTrackReportIsNameUnique.calls.reset();
@@ -2141,7 +2152,7 @@ describe('ScheduleReportComponent', () => {
   // ─── patchFromEditData / recurrenceToggleDisabled ──────────────────────────
 
   describe('patchFromEditData (maintenance edit mode)', () => {
-    const makeSidebarReport = (overrides: object = {}) => ({
+    const makeSidebarReport = (overrides: Partial<SidebarReportDetail> = {}) => ({
       oid: '1001',
       reportName: 'TEST_REPORT',
       userReportName: 'Test Report',
@@ -2212,18 +2223,86 @@ describe('ScheduleReportComponent', () => {
       expect(component.setupRecurrence()).toBe(true);
     });
 
-    it('should patch startDate from recurrenceData.StartDate', () => {
-      fixture.componentRef.setInput('editData', makeSidebarReport());
-      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ StartDate: '7/25/2026' }));
+    it('should patch startDate from data.scheduledStart via convertServerTimeToLocal', () => {
+      const report = makeSidebarReport({ scheduledStart: new Date('2026-07-25T05:01:00') });
+      fixture.componentRef.setInput('editData', report);
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence());
       fixture.detectChanges();
+      expect(mockScheduledReportService.convertServerTimeToLocal).toHaveBeenCalledWith(report.scheduledStart, null);
       expect(component.startDateCtrl.value).toBe('7/25/2026');
     });
 
-    it('should patch startTime from recurrenceData.StartTime', () => {
-      fixture.componentRef.setInput('editData', makeSidebarReport());
-      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ StartTime: '5:01 AM' }));
+    it('should patch startTime from data.scheduledStart via convertServerTimeToLocal', () => {
+      const report = makeSidebarReport({ scheduledStart: new Date('2026-07-25T05:01:00') });
+      fixture.componentRef.setInput('editData', report);
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence());
       fixture.detectChanges();
+      expect(mockScheduledReportService.convertServerTimeToLocal).toHaveBeenCalledWith(report.scheduledStart, null);
       expect(component.startTimeCtrl.value).toBe('5:01 AM');
+    });
+
+    it('should call convertServerTimeToLocal with data.scheduledStart in this-occurrence mode', () => {
+      const report = makeSidebarReport({ scheduledStart: new Date('2026-07-25T05:01:00') });
+      fixture.componentRef.setInput('editData', report);
+      fixture.componentRef.setInput('editMode', 'this-occurrence');
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ EndAfterOccurences: 5 }));
+      fixture.detectChanges();
+      expect(mockScheduledReportService.convertServerTimeToLocal).toHaveBeenCalledWith(report.scheduledStart, null);
+      expect(component.startDateCtrl.value).toBe('7/25/2026');
+    });
+
+    it('should call convertServerTimeToLocal with data.scheduledStart in all-future mode', () => {
+      const report = makeSidebarReport({ scheduledStart: new Date('2026-07-25T05:01:00') });
+      fixture.componentRef.setInput('editData', report);
+      fixture.componentRef.setInput('editMode', 'all-future');
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence({ EndAfterOccurences: 5 }));
+      fixture.detectChanges();
+      expect(mockScheduledReportService.convertServerTimeToLocal).toHaveBeenCalledWith(report.scheduledStart, null);
+      expect(component.startDateCtrl.value).toBe('7/25/2026');
+    });
+
+    it('should fall back to raw data.scheduledStart when convertServerTimeToLocal returns null', () => {
+      mockScheduledReportService.convertServerTimeToLocal.and.returnValue(null);
+      const report = makeSidebarReport({ scheduledStart: new Date('2026-07-25T05:01:00') });
+      fixture.componentRef.setInput('editData', report);
+      fixture.componentRef.setInput('recurrenceData', makeRecurrence());
+      fixture.detectChanges();
+      expect(component.startDateCtrl.value).toBe('7/25/2026');
+      expect(component.startTimeCtrl.value).toBe('5:01 AM');
+    });
+
+    describe('re-patches when serverUtcOffsetNum resolves', () => {
+      let offsetSubject: Subject<number | null>;
+      let localFixture: ComponentFixture<ScheduleReportComponent>;
+      let localComponent: ScheduleReportComponent;
+
+      beforeEach(async () => {
+        offsetSubject = new Subject<number | null>();
+        mockScheduledReportService.getServerUtcOffset.and.returnValue(offsetSubject.asObservable());
+
+        localFixture = TestBed.createComponent(ScheduleReportComponent);
+        localComponent = localFixture.componentInstance;
+        localFixture.componentRef.setInput('scheduleType', 'maintenance');
+      });
+
+      afterEach(() => {
+        localFixture.destroy();
+      });
+
+      it('should call convertServerTimeToLocal again with resolved offset when serverUtcOffsetNum emits', () => {
+        const report = makeSidebarReport({ scheduledStart: new Date('2026-07-25T05:01:00') });
+        localFixture.componentRef.setInput('editData', report);
+        localFixture.componentRef.setInput('recurrenceData', makeRecurrence());
+        localFixture.detectChanges(); // effect fires with null offset (no emission yet)
+
+        mockScheduledReportService.convertServerTimeToLocal.calls.reset();
+
+        // Now the server offset resolves
+        offsetSubject.next(-5);
+        localFixture.detectChanges(); // trigger Angular change detection so effects re-run
+
+        expect(mockScheduledReportService.convertServerTimeToLocal).toHaveBeenCalledWith(report.scheduledStart, -5);
+      });
     });
 
     it('should patch reportName from userReportName', () => {
@@ -2266,7 +2345,7 @@ describe('ScheduleReportComponent', () => {
   // ─── patchFromEditData skipped when restoredState is present ─────────────
 
   describe('patchFromEditData skipped when restoredState is set (maintenance pill restore)', () => {
-    const makeSidebarReport = (overrides: object = {}) => ({
+    const makeSidebarReport = (overrides: Partial<SidebarReportDetail> = {}) => ({
       oid: '1001',
       reportName: 'TEST_REPORT',
       userReportName: 'Test Report',
@@ -2451,7 +2530,7 @@ describe('ScheduleReportComponent', () => {
   // ─── patchRecurrenceFromData ──────────────────────────────────────────────
 
   describe('patchRecurrenceFromData (maintenance recurrence restore)', () => {
-    const makeSidebarReport = (overrides: object = {}) => ({
+    const makeSidebarReport = (overrides: Partial<SidebarReportDetail> = {}) => ({
       oid: '1001',
       reportName: 'TEST_REPORT',
       userReportName: 'Test Report',
@@ -2675,7 +2754,7 @@ describe('ScheduleReportComponent', () => {
   // ─── onMaintenanceSave flows ──────────────────────────────────────────────
 
   describe('onMaintenanceSave', () => {
-    const makeSidebarReport = (overrides: object = {}) => ({
+    const makeSidebarReport = (overrides: Partial<SidebarReportDetail> = {}) => ({
       oid: '1001',
       reportName: 'TEST_REPORT',
       userReportName: 'Test Report',
@@ -3848,7 +3927,7 @@ describe('ScheduleReportComponent', () => {
   // ─── Bug fix regression: patchFromEditData must not flip recurrenceEnd to 'by' via valueChanges ─
 
   describe('patchFromEditData isRestoringState guard (bug fix regression)', () => {
-    const makeSidebarReport = (overrides: object = {}) => ({
+    const makeSidebarReport = (overrides: Partial<SidebarReportDetail> = {}) => ({
       oid: '1001',
       reportName: 'TEST_REPORT',
       userReportName: 'Test Report',
@@ -4583,7 +4662,7 @@ describe('ScheduleReportComponent', () => {
   // ─── patchFromEditData skipped when restoredState is set ──────────────────
 
   describe('patchFromEditData skipped when restoredState is set', () => {
-    const makeSidebarReport = (overrides: object = {}) => ({
+    const makeSidebarReport = (overrides: Partial<SidebarReportDetail> = {}) => ({
       oid: '1001',
       reportName: 'TEST_REPORT',
       userReportName: 'TEST_REPORT',

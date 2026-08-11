@@ -601,6 +601,12 @@ export class ScheduledReportTabComponent implements OnInit, OnDestroy {
     this.loadPagedReports(this.tableCurrentPage());
   }
 
+  /** Reloads both the paged table data and the full dataset used by calendar/timeline after a save. */
+  public reloadAfterEdit(): void {
+    this.loadPagedReports(this.tableCurrentPage());
+    this.loadAllReports();
+  }
+
   private loadPagedReports(page = 1): void {
     // Use the committed range (frozen on "Load reports"), NOT the live dropdown — so a
     // dropdown change without clicking Load doesn't alter the data fetched on tab return.
