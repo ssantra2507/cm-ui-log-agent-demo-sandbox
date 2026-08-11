@@ -139,7 +139,7 @@ export class MemberRelationsGeneralComponent extends MidasTabComponent<MemberRel
   public eventDateError(): string | boolean {
     const dateOfEvent = this.theForm.get('DateOfEvent');
     if (dateOfEvent?.hasError('dateAfterEvent')) {
-      return `Event Date may not be after ${dateOfEvent.errors.dateAfterEvent}.`;
+      return `Event Date may not be after ${dateOfEvent.errors?.['dateAfterEvent']}.`;
     }
     return this.validationError(dateOfEvent, 'Event Date');
   }
