@@ -291,6 +291,19 @@ export class ScheduledReportTabComponent implements OnInit, OnDestroy {
     this.reportCount.set(this.reports().length);
   }
 
+  /**
+   * Calendar/timeline maintenance delete. Refetch from the server (source of truth) exactly like
+   * the table's onTableReportsDeleted, rather than filtering the in-memory list by oid. For
+   * future/maintenance occurrences r.oid is the SHARED series OID — every recipient of an
+   * occurrence carries the identical oid — so a client-side filter would wipe every recipient of
+   * the occurrence, not just the deleted one. Re-loading both the unpaged (calendar/timeline) and
+   * paged (table count/badge) datasets rebuilds the views with the correct remaining recipients.
+   */
+  onViewReportsDeleted(): void {
+    this.loadAllReports();
+    this.loadPagedReports(this.tableCurrentPage());
+  }
+
   getTotalReportCount(): number {
     return this.reportTimeline?.getTotalReportCount() ?? 0;
   }

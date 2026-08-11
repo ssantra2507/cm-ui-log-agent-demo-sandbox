@@ -1323,7 +1323,13 @@ describe('ReportTimelineComponent', () => {
   // ─── onReportsDeletedByOids ──────────────────────────────────────────────────────
 
   describe('onReportsDeletedByOids', () => {
-    it('should remove deleted reports from reportsList', () => {
+    // The timeline no longer filters reportsList by oid locally: for future/maintenance
+    // occurrences r.oid is the SHARED series OID (every recipient carries the identical oid),
+    // so a client-side filter would drop every recipient of the occurrence. It now bubbles the
+    // delete up via reportsDeleted so the parent refetches from the server (source of truth) —
+    // mirroring the table view.
+    it('should emit reportsDeleted with the deleted OIDs so the parent refetches', () => {
+      spyOn(component.reportsDeleted, 'emit');
       component['reportsList'] = [
         makeReport({ oid: 'oid-1', recipientName: 'Alice' }),
         makeReport({ oid: 'oid-2', recipientName: 'Bob' }),
@@ -1332,41 +1338,28 @@ describe('ReportTimelineComponent', () => {
 
       component.onReportsDeletedByOids(['oid-1', 'oid-3']);
 
-      expect(component['reportsList'].length).toBe(1);
-      expect(component['reportsList'][0].oid).toBe('oid-2');
+      expect(component.reportsDeleted.emit).toHaveBeenCalledWith(['oid-1', 'oid-3']);
     });
 
-    it('should emit reportDeleted event for each deleted OID', () => {
-      spyOn(component.reportDeleted, 'emit');
+    it('should not mutate reportsList locally (parent-driven refetch owns the refresh)', () => {
       component['reportsList'] = [
-        makeReport({ oid: 'oid-1' }),
-        makeReport({ oid: 'oid-2' }),
+        makeReport({ oid: 'oid-1', recipientName: 'Alice' }),
+        makeReport({ oid: 'oid-2', recipientName: 'Bob' }),
       ];
-
-      component.onReportsDeletedByOids(['oid-1', 'oid-2']);
-
-      expect(component.reportDeleted.emit).toHaveBeenCalledTimes(2);
-      expect(component.reportDeleted.emit).toHaveBeenCalledWith(jasmine.objectContaining({ oid: 'oid-1' }));
-      expect(component.reportDeleted.emit).toHaveBeenCalledWith(jasmine.objectContaining({ oid: 'oid-2' }));
-    });
-
-    it('should regenerate columns and datasource', () => {
-      spyOn<any>(component, 'generateColumns').and.callThrough();
-      spyOn<any>(component, 'generateDataSource').and.callThrough();
-      component['reportsList'] = [makeReport()];
 
       component.onReportsDeletedByOids(['oid-1']);
 
-      expect(component['generateColumns']).toHaveBeenCalled();
-      expect(component['generateDataSource']).toHaveBeenCalled();
+      expect(component['reportsList'].length).toBe(2);
     });
 
     it('should handle empty deletion list', () => {
+      spyOn(component.reportsDeleted, 'emit');
       component['reportsList'] = [makeReport()];
 
       component.onReportsDeletedByOids([]);
 
       expect(component['reportsList'].length).toBe(1);
+      expect(component.reportsDeleted.emit).toHaveBeenCalledWith([]);
     });
   });
 

@@ -590,11 +590,14 @@ export class ScheduledReportService {
       // too — inflating the recipient count. Restrict to what the user actually chose.
       const selectedRecipients = recipients.filter((r) => selectedOids.includes(r.oid));
 
-      // schedReportsInFuture (unchanged): its response is the future occurrences that become the
-      // delete payload for the all-future case. Capture the full arrays here — nothing about this
-      // call or its response is altered.
+      // schedReportsInFuture returns the future occurrences for EVERY recipient in the series —
+      // not just the queried one (the response includes records whose Recipient.OID differs from
+      // the selected recipient's). The all-future delete payload is built from this response, so
+      // without filtering it would delete every recipient's future occurrences when only one
+      // recipient was chosen. Restrict each response to the recipient that owns the selected OID.
       const lookups = selectedOids.map((oid) =>
         this.getSchedReportsInFuture(this.toSchedReportPayload(report, oid)).pipe(
+          map((future) => this.filterFutureToSelectedRecipient(future, oid)),
           catchError((err: unknown) => {
             console.error('Failed to fetch future occurrences:', err);
             return of([] as SchedReport[]);
@@ -883,6 +886,28 @@ export class ScheduledReportService {
     return names
       ? `Could not delete the report ${reportName} for ${names}. Please try again`
       : `Could not delete the report ${reportName}. Please try again`;
+  }
+
+  /**
+   * Restrict a schedReportsInFuture response to the recipient that owns `selectedOid`.
+   *
+   * schedReportsInFuture returns the future occurrences of the whole recurrence series — every
+   * recipient's occurrences, not just the queried one. The selected OID always appears as one of
+   * the returned records; its Recipient.OID identifies the target recipient. We keep only the
+   * occurrences belonging to that recipient so the all-future delete deletes just their series,
+   * leaving the other recipients' future occurrences intact.
+   *
+   * Falls back to the full list if the selected OID (or its recipient) can't be located, so a
+   * shape we don't recognise still behaves as before rather than deleting nothing.
+   */
+  private filterFutureToSelectedRecipient(future: SchedReport[], selectedOid: string): SchedReport[] {
+    const selected = future.find((f) => f.OID === selectedOid);
+    const recipientOid = selected?.Recipient?.OID;
+    if (recipientOid === undefined || recipientOid === null) {
+      return future;
+    }
+    const owned = future.filter((f) => f.Recipient?.OID === recipientOid);
+    return owned.length > 0 ? owned : future;
   }
 
   /** Build the SchedReport payload describing a row/instance — the input to schedReportsInFuture. */

@@ -419,6 +419,46 @@ describe('ScheduledReportsSidebarComponent', () => {
       component.openSidebar(new Date('2025-05-21'), mockReports);
       expect(component.totalRecipientsCount).toBeGreaterThan(0);
     });
+
+    // Regression (AB#1712744 sibling): in maintenance mode every recipient of a future
+    // occurrence shares ONE series OID (r.oid); the distinct per-recipient delete OID is
+    // recipientList[].SchedReportID. Grouping such records into a card must give each item
+    // its own SchedReportID — otherwise schedReportMaint deletes the wrong recipient and
+    // onMaintenanceDeleteSuccess strips every same-OID item, vanishing the whole card.
+    it('should give each recipient its own SchedReportID as item.oid when a series OID is shared', () => {
+      const sharedSeriesOid = '9000';
+      const maintReports: ReportItem[] = [
+        {
+          ...mockReports[0],
+          oid: sharedSeriesOid,
+          recipientOID: '1',
+          recipientName: 'Nikhil,Arya',
+          recipientList: [{ SchedReportID: 'sr-1', Recipient: { OID: 1, Name: 'Nikhil,Arya' }, MailAlert: false }],
+        },
+        {
+          ...mockReports[1],
+          oid: sharedSeriesOid,
+          recipientOID: '2',
+          recipientName: 'nt,mv',
+          recipientList: [{ SchedReportID: 'sr-2', Recipient: { OID: 2, Name: 'nt,mv' }, MailAlert: false }],
+        },
+      ];
+      component.openSidebar(new Date('2025-05-21'), maintReports);
+
+      expect(component.sidebarReports.length).toBe(1);
+      const items = component.sidebarReports[0].items;
+      expect(items.length).toBe(2);
+      const oids = items.map((i) => i.oid).sort();
+      expect(oids).toEqual(['sr-1', 'sr-2']);
+      // The two recipients must NOT collapse onto the shared series OID.
+      expect(oids).not.toContain(sharedSeriesOid);
+    });
+
+    it('should fall back to r.oid for item.oid when recipientList is absent (completed reports)', () => {
+      component.openSidebar(new Date('2025-05-21'), mockReports);
+      const oids = component.sidebarReports[0].items.map((i) => i.oid).sort();
+      expect(oids).toEqual(['1001', '1002']);
+    });
   });
 
   // ── openSidebar - filter branches ────────────────────────────────────────
