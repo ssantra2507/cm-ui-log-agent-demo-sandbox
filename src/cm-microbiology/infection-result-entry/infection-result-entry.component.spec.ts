@@ -1,0 +1,3157 @@
+import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { UntypedFormArray, UntypedFormBuilder } from '@angular/forms';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerService } from 'ngx-spinner';
+import { ToastrModule } from 'ngx-toastr';
+import { of, throwError } from 'rxjs';
+import {
+  AuthService as ApiAuthService,
+  CoreService as ApiCoreService,
+  HelpService as ApiHelpService,
+  PatientService as ApiPatientService,
+  HomeService as ApiHomeService,
+  EncounterService as ApiEncounterService,
+  DocumentViewerService,
+  DocumentListService,
+  WorklistService,
+  HCMService,
+  QMService as ApiQMService,
+  MidasFunctions,
+  MicrobiologyResults,
+  MicrobiologyResultsExtendedScreenTuple,
+  MicroResultsList,
+} from 'projects/cm-midas-api';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { Filefunctions } from 'src/cm-core/classes/filefunctions';
+import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { MicrobiologyTabs } from 'src/cm-model/microbiology';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { DocumentService } from 'src/cm-services/core/document.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { AuthenticationService, CoreService, PatientService } from 'src/cm-services/public-api';
+import { MicrobiologyService } from 'src/cm-services/microbiology/microbiology.service';
+import { InfectionAttachedDialogComponent } from '../infection-attached-dialog/infection-attached-dialog.component';
+import { InfectionResultEntryComponent } from './infection-result-entry.component';
+
+describe('InfectionResultEntryComponent', () => {
+  let component: InfectionResultEntryComponent;
+  let fixture: ComponentFixture<InfectionResultEntryComponent>;
+  let httpMock: HttpTestingController;
+  let modalService: BsModalService;
+  let sidebarService: SidebarCommentsService;
+  let toastService: ToastNotificationService;
+  let spinner: NgxSpinnerService;
+  let router: Router;
+  let helpService: HelpService;
+  let uiControlService: UIControlComponentService;
+  let authService: AuthenticationService;
+  let fb: UntypedFormBuilder;
+
+  // Mutable route stub so inquiry-mode (MICI) and episode-OID branches can be re-driven
+  let routeStub: { snapshot: { paramMap: ReturnType<typeof convertToParamMap> } };
+
+  // Saved originals so the sidebar-registration tests can exercise the real methods
+  let originalRegisterForSidebarDoc: () => void;
+  let originalRegisterForSidebarComments: () => void;
+
+  /** Every MicrobiologyService call is spied — no HTTP reaches the generated client. */
+  const microbiologyServiceMock = {
+    getMicroResults: jasmine.createSpy('getMicroResults'),
+    getMicroResult: jasmine.createSpy('getMicroResult'),
+    getMicroResultByID: jasmine.createSpy('getMicroResultByID'),
+    getMicroResultByOID: jasmine.createSpy('getMicroResultByOID'),
+    setMicroResult: jasmine.createSpy('setMicroResult'),
+    getNextMicroResultID: jasmine.createSpy('getNextMicroResultID'),
+  };
+
+  /** Minimal saved micro-result; override only what a test cares about. */
+  const buildResult = (over: Partial<MicrobiologyResults> = {}): MicrobiologyResults =>
+    ({
+      OID: 10,
+      PatientOID: 1,
+      EncounterOID: 1,
+      ResultID: 'MR010',
+      CollectDate: '2026-01-15',
+      CollectTime: '09:30',
+      Organisms: [],
+      Response: [],
+      AttachedEpisodes: [],
+      ImportedEpisodes: [],
+      ...over,
+    }) as MicrobiologyResults;
+
+  const setRouteParams = (params: Record<string, string>): void => {
+    routeStub.snapshot.paramMap = convertToParamMap(params);
+  };
+
+  /**
+   * Rebuilds the whole `@if (moduleInitialized())` subtree so a state change made from a test
+   * renders from scratch in a single pass. Flipping a flag the tab children read back (isInquiryMode,
+   * invalidTabAndFields) and then re-checking the existing view trips dev-mode NG0100.
+   */
+  const rerenderModule = (): void => {
+    component.moduleInitialized.set(false);
+    fixture.detectChanges();
+    component.moduleInitialized.set(true);
+    fixture.detectChanges();
+  };
+
+  beforeEach(async () => {
+    Object.values(microbiologyServiceMock).forEach((spy) => spy.calls.reset());
+    microbiologyServiceMock.getMicroResults.and.returnValue(of({ Results: [] } as MicroResultsList));
+    microbiologyServiceMock.getMicroResult.and.returnValue(
+      of({ Data: buildResult(), ExtScreenData: null } as MicrobiologyResultsExtendedScreenTuple),
+    );
+    microbiologyServiceMock.getMicroResultByID.and.returnValue(of({} as MicrobiologyResults));
+    microbiologyServiceMock.getMicroResultByOID.and.returnValue(of({ Results: [] } as MicroResultsList));
+    microbiologyServiceMock.setMicroResult.and.returnValue(of(true));
+    microbiologyServiceMock.getNextMicroResultID.and.returnValue(of('MR100'));
+
+    routeStub = {
+      snapshot: {
+        paramMap: convertToParamMap({ PatientOID: '1', EncounterOID: '1', FunctionCode: 'MICE' }),
+      },
+    };
+
+    // CmCoreModule is required because the tab templates use real ControlValueAccessors
+    // (cm-text/cm-date/cm-dictionary/cm-comment) — NO_ERRORS_SCHEMA cannot satisfy
+    // formControlName (NG01203). Its DI chain needs the generated API services below; this is
+    // the same provider set as src/cm-case-management/avoidable-denied/avoidable-denied.component.spec.ts.
+    await TestBed.configureTestingModule({
+      imports: [
+        InfectionResultEntryComponent,
+        CmCoreModule,
+        HttpClientTestingModule,
+        NgIdleKeepaliveModule.forRoot(),
+        ToastrModule.forRoot(),
+      ],
+      providers: [
+        ApiAuthService,
+        ApiCoreService,
+        ApiHelpService,
+        ApiPatientService,
+        ApiHomeService,
+        ApiEncounterService,
+        WorklistService,
+        DocumentViewerService,
+        DocumentListService,
+        HCMService,
+        // LockingService (reached via OpenitemsService) injects the generated QMService for
+        // obstetricsLockCheck; without it the whole DI chain from HelpService fails NG0201.
+        ApiQMService,
+        Router,
+        { provide: ActivatedRoute, useValue: routeStub },
+        BsModalService,
+        BsModalRef,
+        FieldRulesService,
+        LoaderService,
+        RulesService,
+        HelpService,
+        CMValidators,
+        { provide: MicrobiologyService, useValue: microbiologyServiceMock },
+        provideNoopAnimations(),
+      ],
+      teardown: { destroyAfterEach: true, rethrowErrors: false },
+    }).compileComponents();
+
+    httpMock = TestBed.inject(HttpTestingController);
+    sidebarService = TestBed.inject(SidebarCommentsService);
+    toastService = TestBed.inject(ToastNotificationService);
+    spinner = TestBed.inject(NgxSpinnerService);
+    router = TestBed.inject(Router);
+    helpService = TestBed.inject(HelpService);
+    uiControlService = TestBed.inject(UIControlComponentService);
+    authService = TestBed.inject(AuthenticationService);
+    fb = TestBed.inject(UntypedFormBuilder);
+
+    // Prevent pending HTTP from beforeOnInit()'s toPromise() calls (avoids NG0205)
+    const patientSvc = TestBed.inject(PatientService);
+    spyOn(patientSvc, 'getPatDemo').and.returnValue(
+      of({ Info: { EpisodeOID: 0, PatientOID: 1, EncounterOID: 1, Name: 'Doe,Jane' } } as never),
+    );
+    const coreSvc = TestBed.inject(CoreService);
+    spyOn(coreSvc, 'getFunctionDefn').and.returnValue(of({} as never));
+    spyOn(coreSvc, 'extendedScreenAppVarsGet').and.returnValue(of({ AppVars: [] } as never));
+    // countOfList() runs on every detail-view init — keep it off the wire
+    spyOn(TestBed.inject(DocumentService), 'documentCount').and.returnValue(of(0));
+
+    fixture = TestBed.createComponent(InfectionResultEntryComponent);
+    component = fixture.componentInstance;
+
+    // The component resolves BsModalService from its own standalone environment injector, which
+    // is NOT the TestBed root instance — read it off the component so the onHidden emitter the
+    // tests drive is the same one the component subscribed to.
+    modalService = component['modalService'];
+
+    // Save originals BEFORE stubbing so the sidebar tests can restore the real methods.
+    // Direct assignment (not spyOn) survives Jasmine's per-test spy cleanup, so the
+    // ngAfterViewInit timer cannot call the real method after fixture.destroy():
+    // registerForSidebarDocument would raise NG0205 (HTTP through a destroyed injector) and
+    // registerForSidebarComments would hang Zone.js on its BehaviorSubject subscription.
+    originalRegisterForSidebarDoc = component.registerForSidebarDocument.bind(component);
+    originalRegisterForSidebarComments = component.registerForSidebarComments.bind(component);
+    (component as unknown as { registerForSidebarDocument: () => void }).registerForSidebarDocument = () => {};
+    (component as unknown as { registerForSidebarComments: () => void }).registerForSidebarComments = () => {};
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+    httpMock.match(() => true).forEach((req) => {
+      try {
+        req.flush(null);
+      } catch {
+        /* already handled */
+      }
+    });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  });
+
+  afterEach(() => {
+    try {
+      component?.ngOnDestroy();
+    } catch {
+      /* teardown is not under test */
+    }
+    if (component?.subSink) {
+      try {
+        component.subSink.unsubscribe();
+      } catch {
+        /* already unsubscribed */
+      }
+    }
+    try {
+      httpMock?.verify({ ignoreCancelled: true });
+    } catch {
+      /* CmCoreModule children may leave background requests */
+    }
+    try {
+      fixture?.destroy();
+    } catch {
+      /* teardown of CmCoreModule children is not under test */
+    }
+  });
+
+  // INITIAL STATE
+  describe('INITIAL STATE', () => {
+    // Verifies the component instantiates and completes its async ngOnInit
+    it('should create', () => {
+      expect(component).toBeTruthy();
+    });
+
+    // Verifies the reactive form built by getReactiveForm() is exposed as microResultForm
+    it('should expose microResultForm as the inherited theForm', () => {
+      expect(component.microResultForm).toBe(component.theForm);
+    });
+
+    // Verifies all four top-level form groups/arrays from createForm() exist
+    it('should build the General/Organisms/Comments/Files structure', () => {
+      expect(component.microResultForm.get('GeneralTab')).toBeTruthy();
+      expect(component.microResultForm.get('OrganismsTab.Organisms')).toBeTruthy();
+      expect(component.microResultForm.get('CommentsTab.Comments')).toBeTruthy();
+      expect(component.microResultForm.get('Files')).toBeTruthy();
+    });
+
+    // Verifies no episode OID on the route lands on the add-new path, which initialises the module
+    it('should initialise a new result when no EpisodeOID is on the route', () => {
+      expect(component.moduleInitialized()).toBeTrue();
+      expect(component.showDetailView()).toBeTrue();
+      expect(component.selectedResult()?.OID).toBe(0);
+      expect(component.selectedResult()?.ResultID).toBe('MR100');
+    });
+
+    // Verifies a brand-new result is neither interfaced nor has interface/responses tabs
+    it('should leave the conditional tab flags off for a new result', () => {
+      expect(component.isInterfaced()).toBeFalse();
+      expect(component.showInterfaceTab()).toBeFalse();
+      expect(component.showResponsesTab()).toBeFalse();
+      expect(component.canViewAttached()).toBeFalse();
+    });
+
+    // Verifies the Organisms @defer gate and the User Fields gate both start closed
+    it('should not have loaded the deferred Organisms or User Fields content yet', () => {
+      expect(component.hasSelectedOrganismsTab()).toBeFalse();
+      expect(component.loadedUserFields()).toBeFalse();
+      expect(component.extScreenDataSig()).toBeNull();
+    });
+
+    // Verifies the document sidebar and document-generation selection start unset
+    it('should default documentSidebarEnabled to false and documentGenerateSelected to null', () => {
+      expect(component.documentSidebarEnabled).toBeFalse();
+      expect(component.documentGenerateSelected).toBeNull();
+    });
+
+    // Verifies the tabs enum is exposed to the template for the invalid-tab icons
+    it('should expose the MicrobiologyTabs enum', () => {
+      expect(component.MicrobiologyTabs).toBe(MicrobiologyTabs);
+    });
+  });
+
+  // PUBLIC METHODS — ngOnInit
+  describe('ngOnInit()', () => {
+    // Verifies MICE (entry) leaves inquiry mode off
+    it('should not be in inquiry mode for the MICE function code', () => {
+      expect(component.isInquiryMode).toBeFalse();
+    });
+
+    // Verifies MICI (inquiry) switches the whole form to read-only mode
+    it('should set inquiry mode for the MICI function code', async () => {
+      setRouteParams({ PatientOID: '1', EncounterOID: '1', FunctionCode: 'MICI' });
+
+      await component.ngOnInit();
+
+      expect(component.isInquiryMode).toBeTrue();
+    });
+
+    // Verifies documents stay registered under the entry code (MICE) even in inquiry mode —
+    // the functionCode?.endsWith('I') branch
+    it('should resolve the edit function code for document registration in inquiry mode', async () => {
+      setRouteParams({ PatientOID: '1', EncounterOID: '1', FunctionCode: 'MICI' });
+      const spy = spyOn(authService.cmFunctions, 'getEditFromView').and.returnValue('MICE');
+
+      await component.ngOnInit();
+
+      expect(spy).toHaveBeenCalledWith('MICI' as never);
+      expect(component.functionCodeDocumentList).toBe('MICE' as never);
+    });
+
+    // Verifies the endsWith('I') false branch keeps the route's own function code
+    it('should keep the route function code for document registration in entry mode', () => {
+      expect(component.functionCodeDocumentList).toBe('MICE' as never);
+    });
+
+    // Verifies the Create-infection-episode permission gate is read from the 'IE' security check
+    it('should enable Create infection episode when the IE permission is granted', async () => {
+      spyOn(authService, 'hasFunctionOrWorklistFunctionSecurity').and.returnValue(true);
+
+      await component.ngOnInit();
+
+      expect(component.canCreateInfection()).toBeTrue();
+    });
+
+    // Verifies the permission gate stays closed when the IE check fails
+    it('should disable Create infection episode when the IE permission is denied', async () => {
+      spyOn(authService, 'hasFunctionOrWorklistFunctionSecurity').and.returnValue(false);
+
+      await component.ngOnInit();
+
+      expect(component.canCreateInfection()).toBeFalse();
+    });
+
+    // Verifies the IE check is made with the worklist-aware argument set
+    it('should check the IE permission including worklist security', async () => {
+      const spy = spyOn(authService, 'hasFunctionOrWorklistFunctionSecurity').and.returnValue(false);
+
+      await component.ngOnInit();
+
+      expect(spy).toHaveBeenCalledWith('IE' as never, true, false, true, false);
+    });
+
+    // Verifies moduleInfo is built from the route for the Generate-documents child
+    it('should build moduleInfo from the route params with a page size of 5', () => {
+      expect(component.moduleInfo).toEqual(
+        jasmine.objectContaining({
+          functionCode: 'MICE',
+          EncounterOID: '1',
+          PatientOID: '1',
+          PageSize: 5,
+        }),
+      );
+    });
+  });
+
+  describe('ngAfterViewInit()', () => {
+    // Verifies the document sidebar registration happens synchronously
+    it('should register for the document sidebar', () => {
+      const spy = jasmine.createSpy('registerForSidebarDocument');
+      (component as unknown as { registerForSidebarDocument: () => void }).registerForSidebarDocument = spy;
+      spyOn(component['cd'], 'detectChanges');
+
+      component.ngAfterViewInit();
+
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies a previously open comment sidebar is reopened and re-registered on pill restore
+    it('should reopen the comment sidebar when it was previously open', () => {
+      const commentStatusSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      const registerSpy = jasmine.createSpy('registerForSidebarComments');
+      (component as unknown as { registerForSidebarComments: () => void }).registerForSidebarComments = registerSpy;
+      (component as unknown as { registerForSidebarDocument: () => void }).registerForSidebarDocument = () => {};
+      spyOn(component['cd'], 'detectChanges');
+      component.sidebarEnabled = true;
+
+      component.ngAfterViewInit();
+
+      expect(commentStatusSpy).toHaveBeenCalledWith(true);
+      expect(registerSpy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies a previously open document sidebar is reopened on pill restore
+    it('should reopen the document sidebar when it was previously open', () => {
+      const documentStatusSpy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      (component as unknown as { registerForSidebarDocument: () => void }).registerForSidebarDocument = () => {};
+      spyOn(component['cd'], 'detectChanges');
+      component.documentSidebarEnabled = true;
+
+      component.ngAfterViewInit();
+
+      expect(documentStatusSpy).toHaveBeenCalledWith(true);
+    });
+  });
+
+  describe('ngOnDestroy()', () => {
+    // Verifies an open comment sidebar is closed when the pill is closed
+    it('should close the comment sidebar when it is open', () => {
+      const spy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      component.sidebarEnabled = true;
+
+      component.ngOnDestroy();
+
+      expect(spy).toHaveBeenCalledWith(false);
+    });
+
+    // Verifies an open document sidebar is closed when the pill is closed
+    it('should close the document sidebar when it is open', () => {
+      const spy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      component.documentSidebarEnabled = true;
+
+      component.ngOnDestroy();
+
+      expect(spy).toHaveBeenCalledWith(false);
+    });
+
+    // Verifies neither sidebar is touched when both were already closed
+    it('should not touch the sidebars when both are closed', () => {
+      const commentSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      const documentSpy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      component.sidebarEnabled = false;
+      component.documentSidebarEnabled = false;
+
+      component.ngOnDestroy();
+
+      expect(commentSpy).not.toHaveBeenCalled();
+      expect(documentSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('saveForm()', () => {
+    // Verifies the abstract save hook routes to the module's own save
+    it('should delegate to saveResult', () => {
+      const spy = spyOn(component, 'saveResult');
+
+      component.saveForm();
+
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('cleanUpForm()', () => {
+    // Verifies closing the form clears the detail view and both result caches
+    it('should reset the detail view, selection and results list', () => {
+      component.showDetailView.set(true);
+      component.selectedResult.set(buildResult());
+      component.resultsList.set([buildResult()]);
+
+      component['cleanUpForm']();
+
+      expect(component.showDetailView()).toBeFalse();
+      expect(component.selectedResult()).toBeNull();
+      expect(component.resultsList()).toEqual([]);
+    });
+  });
+
+  // SESSION STORAGE
+  describe('SESSION STORAGE — getDataToStore()', () => {
+    // Verifies in-progress form edits are merged into the stored entity before persisting
+    it('should merge the current form values when a result is selected', () => {
+      const spy = spyOn(component as never, 'buildData').and.callThrough();
+
+      const stored = component['getDataToStore']();
+
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(stored).toEqual(
+        jasmine.objectContaining({ theData: component.selectedResult() }),
+      );
+    });
+
+    // Verifies the `if (selectedResult())` false branch skips the merge
+    it('should not merge form values when no result is selected', () => {
+      component.selectedResult.set(null);
+      const spy = spyOn(component as never, 'buildData');
+
+      const stored = component['getDataToStore']() as { theData: MicrobiologyResults };
+
+      expect(spy).not.toHaveBeenCalled();
+      expect(stored.theData).toBeNull();
+    });
+
+    // Verifies user-field data and patient demographics travel with the pill entity
+    it('should include the extended screen data and patient in the stored entity', () => {
+      component.extScreenDataSig.set({ FormOID: 7 } as never);
+
+      const stored = component['getDataToStore']() as {
+        extScreenData: unknown;
+        patient: unknown;
+      };
+
+      expect(stored.extScreenData).toEqual({ FormOID: 7 } as never);
+      expect(stored.patient).toBe(component.patient);
+    });
+
+    // Verifies unsaved General-tab edits survive the round trip through buildData()
+    it('should carry unsaved General tab edits into the stored result', () => {
+      component.microResultForm.get('GeneralTab').patchValue({
+        ResultID: 'EDITED',
+        CollectRoom: '12B',
+        OrderNumber: 'ORD-9',
+      });
+
+      const stored = component['getDataToStore']() as { theData: MicrobiologyResults };
+
+      expect(stored.theData.ResultID).toBe('EDITED');
+      expect(stored.theData.CollectRoom).toBe('12B');
+      expect(stored.theData.OrderNumber).toBe('ORD-9');
+    });
+
+    // Verifies the Result status field and its date/time (sourced from the StatusDate/StatusTime
+    // controls) round-trip into the stored result, so switching pills/re-saving doesn't drop them
+    it('should carry ResultStatus and its date/time into the stored result', () => {
+      component.microResultForm.get('GeneralTab').patchValue({
+        ResultStatus: 'Final',
+        StatusDate: '2026-03-01',
+        StatusTime: '09:00',
+      });
+
+      const stored = component['getDataToStore']() as { theData: MicrobiologyResults };
+
+      expect(stored.theData.ResultStatus).toBe('Final');
+      expect(stored.theData.ResultStatusDate).toBe('2026-03-01');
+      expect(stored.theData.ResultStatusTime).toBe('9:00 AM');
+    });
+
+    // Verifies comments and organisms are picked up from their own tabs
+    it('should carry the comments and organisms into the stored result', () => {
+      component.microResultForm.get('CommentsTab').patchValue({ Comments: 'Contact isolation' });
+      const organisms = component.microResultForm.get('OrganismsTab.Organisms') as UntypedFormArray;
+      organisms.push(fb.control({ Organism: { Name: 'E coli' } }));
+
+      const stored = component['getDataToStore']() as { theData: MicrobiologyResults };
+
+      expect(stored.theData.Comments).toBe('Contact isolation');
+      expect(stored.theData.Organisms.length).toBe(1);
+    });
+
+    // Verifies disabled controls are still captured — interfaced results disable the General tab
+    it('should capture disabled General tab controls via getRawValue', () => {
+      component.microResultForm.get('GeneralTab').patchValue({ CollectRoom: '4A' });
+      component.microResultForm.get('GeneralTab').disable();
+
+      const stored = component['getDataToStore']() as { theData: MicrobiologyResults };
+
+      expect(stored.theData.CollectRoom).toBe('4A');
+    });
+  });
+
+  describe('SESSION STORAGE — assignDataFromStorage()', () => {
+    // Verifies the null guard returns before touching any state
+    it('should return early when there is no stored data', () => {
+      component.moduleInitialized.set(false);
+
+      component['assignDataFromStorage'](null);
+
+      expect(component.moduleInitialized()).toBeFalse();
+    });
+
+    // Verifies a restored result re-opens the detail view
+    it('should restore the detail view from a stored result', () => {
+      component.showDetailView.set(false);
+      component.moduleInitialized.set(false);
+
+      component['assignDataFromStorage']({
+        theData: buildResult(),
+        extScreenData: null,
+        patient: null,
+      } as never);
+
+      expect(component.moduleInitialized()).toBeTrue();
+      expect(component.showDetailView()).toBeTrue();
+      expect(component.selectedResult()?.OID).toBe(10);
+      expect(component.theData?.OID).toBe(10);
+    });
+
+    // Verifies the interfaced flag and its tab are restored from InterfaceTransaction
+    it('should restore the interfaced flag and interface tab', () => {
+      component['assignDataFromStorage']({
+        theData: buildResult({ InterfaceTransaction: 'MSH|TEST' }),
+        extScreenData: null,
+        patient: null,
+      } as never);
+
+      expect(component.isInterfaced()).toBeTrue();
+      expect(component.showInterfaceTab()).toBeTrue();
+    });
+
+    // Verifies the Responses tab is restored only when responses exist
+    it('should restore the responses tab when the result has responses', () => {
+      component['assignDataFromStorage']({
+        theData: buildResult({ Response: [{ ResponseText: 'x' }] as never }),
+        extScreenData: null,
+        patient: null,
+      } as never);
+
+      expect(component.showResponsesTab()).toBeTrue();
+    });
+
+    // Verifies an empty Response array keeps the tab hidden
+    it('should keep the responses tab hidden for an empty response array', () => {
+      component['assignDataFromStorage']({
+        theData: buildResult({ Response: [] }),
+        extScreenData: null,
+        patient: null,
+      } as never);
+
+      expect(component.showResponsesTab()).toBeFalse();
+    });
+
+    // Verifies View Attached needs both the IE permission and the attach/import flag
+    it('should enable View Attached when the permission and attach flag are both present', () => {
+      component.canCreateInfection.set(true);
+
+      component['assignDataFromStorage']({
+        theData: buildResult({ AttachImportFlag: 'Y' }),
+        extScreenData: null,
+        patient: null,
+      } as never);
+
+      expect(component.canViewAttached()).toBeTrue();
+    });
+
+    // Verifies the permission half of the gate
+    it('should disable View Attached without the IE permission', () => {
+      component.canCreateInfection.set(false);
+
+      component['assignDataFromStorage']({
+        theData: buildResult({ AttachImportFlag: 'Y' }),
+        extScreenData: null,
+        patient: null,
+      } as never);
+
+      expect(component.canViewAttached()).toBeFalse();
+    });
+
+    // Verifies the attach-flag half of the gate
+    it('should disable View Attached without the attach flag', () => {
+      component.canCreateInfection.set(true);
+
+      component['assignDataFromStorage']({
+        theData: buildResult(),
+        extScreenData: null,
+        patient: null,
+      } as never);
+
+      expect(component.canViewAttached()).toBeFalse();
+    });
+
+    // Verifies restored user fields skip the lazy fetch by marking themselves loaded
+    it('should restore the extended screen data and mark user fields loaded', () => {
+      component['assignDataFromStorage']({
+        theData: buildResult(),
+        extScreenData: { FormOID: 3 },
+        patient: null,
+      } as never);
+
+      expect(component.extScreenDataSig()).toEqual({ FormOID: 3 } as never);
+      expect(component.extScreenData).toEqual({ FormOID: 3 } as never);
+      expect(component.loadedUserFields()).toBeTrue();
+    });
+
+    // Verifies the `if (storedData.extScreenData)` false branch leaves user fields unloaded
+    it('should leave user fields unloaded when no extended screen data was stored', () => {
+      component['assignDataFromStorage']({
+        theData: buildResult(),
+        extScreenData: null,
+        patient: null,
+      } as never);
+
+      expect(component.loadedUserFields()).toBeFalse();
+    });
+
+    // Verifies the `if (result)` false branch: the module initialises but no detail view opens
+    it('should not open the detail view when the stored result is null', () => {
+      component.showDetailView.set(false);
+      const spinnerSpy = spyOn(spinner, 'hide');
+
+      component['assignDataFromStorage']({
+        theData: null,
+        extScreenData: null,
+        patient: null,
+      } as never);
+
+      expect(component.moduleInitialized()).toBeTrue();
+      expect(component.showDetailView()).toBeFalse();
+      expect(component.isLoading).toBeFalse();
+      expect(spinnerSpy).toHaveBeenCalled();
+    });
+
+    // Verifies the document count is re-registered on restore. Comment-sidebar registration
+    // happens later in ngAfterViewInit() (gated by sidebarEnabled), not here.
+    it('should re-register the document count on restore', () => {
+      const docSpy = spyOn(component as never, 'initDocumentCount');
+
+      component['assignDataFromStorage']({
+        theData: buildResult(),
+        extScreenData: null,
+        patient: null,
+      } as never);
+
+      expect(docSpy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies that the form stays enabled in entry mode (MICE) after pill restore
+    it('should keep the form enabled in entry mode after restoring from storage', () => {
+      component.isInquiryMode = false;
+
+      component['assignDataFromStorage']({
+        theData: buildResult({ LockID: 0 }),
+        extScreenData: null,
+        patient: null,
+        isInquiryMode: false,
+      } as never);
+
+      const generalTab = component.microResultForm.get('GeneralTab');
+      expect(generalTab.enabled).toBeTrue();
+      expect(component.isInquiryMode).toBeFalse();
+    });
+
+    // Verifies that the form is disabled in inquiry mode after pill restore.
+    // setInquiryMode() re-derives isInquiryMode from functionCode === MICI, so the route's
+    // functionCode must agree with the stored isInquiryMode flag (as it always does in real
+    // navigation — the MICI route is what produces an isInquiryMode: true pill in the first place).
+    // It also updates the footer pill text, which reads the open item's componentKey.
+    it('should disable the form in inquiry mode after restoring from storage', () => {
+      component.functionCode = 'MICI' as never;
+      spyOn(component['openItemsService'], 'getItem').and.returnValue({ componentKey: 'MICE|1|1' } as never);
+
+      component['assignDataFromStorage']({
+        theData: buildResult(),
+        extScreenData: null,
+        patient: null,
+        isInquiryMode: true,
+      } as never);
+
+      expect(component.microResultForm.disabled).toBeTrue();
+      expect(component.isInquiryMode).toBeTrue();
+    });
+
+    // Verifies that an interfaced result disables general tab but keeps comments enabled
+    it('should disable general tab but enable comments for an interfaced result after pill restore', () => {
+      component.isInquiryMode = false;
+      component.functionCode = 'MICE' as never;
+
+      component['assignDataFromStorage']({
+        theData: buildResult({ InterfaceTransaction: 'MSH|TEST' }),
+        extScreenData: null,
+        patient: null,
+        isInquiryMode: false,
+      } as never);
+
+      const generalTab = component.microResultForm.get('GeneralTab');
+      const commentsTab = component.microResultForm.get('CommentsTab');
+      // FormGroup.disabled is computed from its children (true only when ALL are disabled),
+      // so re-enabling ResultReviewStatus flips the group's own `.disabled` back to false —
+      // assert on a disabled sibling field instead, as the populateForm() unit test does.
+      expect(generalTab.get('ResultID').disabled).toBeTrue();
+      expect(generalTab.get('ResultReviewStatus').enabled).toBeTrue();
+      expect(commentsTab.enabled).toBeTrue();
+    });
+  });
+
+  // Verifies the onAssignedField override prevents base class from disabling the form on pill restore
+  describe('onAssignedField override', () => {
+    it('should skip base class logic when fromStorage is true', () => {
+      component.isInquiryMode = false;
+      component.microResultForm.enable();
+      const setInquirySpy = spyOn(
+        Object.getPrototypeOf(Object.getPrototypeOf(component)),
+        'setInquiryMode',
+      );
+
+      component['onAssignedField'](true);
+
+      expect(setInquirySpy).not.toHaveBeenCalled();
+      expect(component.microResultForm.enabled).toBeTrue();
+    });
+
+    it('should call base class logic when fromStorage is false', () => {
+      const superSpy = spyOn(
+        Object.getPrototypeOf(Object.getPrototypeOf(component)),
+        'onAssignedField',
+      );
+
+      component['onAssignedField'](false);
+
+      expect(superSpy).toHaveBeenCalledWith(false);
+    });
+  });
+
+  describe('loadTheData()', () => {
+    // Verifies a deep link with an episode OID loads that result directly
+    it('should load the result by OID when the route carries an EpisodeOID', () => {
+      setRouteParams({ PatientOID: '1', EncounterOID: '1', EpisodeOID: '55', FunctionCode: 'MICE' });
+      const spy = spyOn(component, 'loadResultByOID');
+
+      component['loadTheData']();
+
+      expect(spy).toHaveBeenCalledOnceWith(55);
+    });
+
+    // Verifies no episode OID falls through to the add-new path
+    it('should add a new result when the route has no EpisodeOID', () => {
+      const spy = spyOn(component, 'addNewResult');
+
+      component['loadTheData']();
+
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies an EpisodeOID of 0 is treated as "no episode", not as a real OID
+    it('should add a new result when the EpisodeOID is 0', () => {
+      setRouteParams({ PatientOID: '1', EncounterOID: '1', EpisodeOID: '0', FunctionCode: 'MICE' });
+      const addSpy = spyOn(component, 'addNewResult');
+      const loadSpy = spyOn(component, 'loadResultByOID');
+
+      component['loadTheData']();
+
+      expect(addSpy).toHaveBeenCalledTimes(1);
+      expect(loadSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getTabReferences()', () => {
+    // Verifies every validated General-tab field maps to the General tab index,
+    // which is what processInvalidSave() uses to navigate to the first invalid tab
+    it('should map all validated fields to the General tab', () => {
+      const refs = component.getTabReferences();
+
+      expect(refs.ByField).toEqual({
+        ResultID: MicrobiologyTabs.General,
+        CollectDate: MicrobiologyTabs.General,
+        CollectTime: MicrobiologyTabs.General,
+        CollectRoom: MicrobiologyTabs.General,
+        CultureSite: MicrobiologyTabs.General,
+        OrderNumber: MicrobiologyTabs.General,
+        ReceivedDate: MicrobiologyTabs.General,
+        ReceivedTime: MicrobiologyTabs.General,
+        ResultStatus: MicrobiologyTabs.General,
+        StatusDate: MicrobiologyTabs.General,
+        StatusTime: MicrobiologyTabs.General,
+      });
+    });
+
+    // Verifies no ByTab mapping is published — validation is field-driven for this form
+    it('should not publish a ByTab mapping', () => {
+      expect(component.getTabReferences().ByTab).toBeUndefined();
+    });
+  });
+
+  // RxJS / ASYNC
+  describe('loadSelectionGrid()', () => {
+    // Verifies the encounter guard: no encounter means nothing to select from, so add a new result
+    it('should add a new result when the encounter OID is missing', () => {
+      setRouteParams({ PatientOID: '1', FunctionCode: 'MICE' });
+      const spy = spyOn(component, 'addNewResult');
+
+      component.loadSelectionGrid();
+
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(component.isLoading).toBeFalse();
+      expect(microbiologyServiceMock.getMicroResults).not.toHaveBeenCalled();
+    });
+
+    // Verifies the same guard for a zero encounter OID
+    it('should add a new result when the encounter OID is 0', () => {
+      setRouteParams({ PatientOID: '1', EncounterOID: '0', FunctionCode: 'MICE' });
+      const spy = spyOn(component, 'addNewResult');
+
+      component.loadSelectionGrid();
+
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies inquiry mode never auto-creates a result when the guard trips
+    it('should not add a new result in inquiry mode when the encounter OID is missing', () => {
+      setRouteParams({ PatientOID: '1', FunctionCode: 'MICI' });
+      component.isInquiryMode = true;
+      const spy = spyOn(component, 'addNewResult');
+
+      component.loadSelectionGrid();
+
+      expect(spy).not.toHaveBeenCalled();
+      expect(component.isLoading).toBeFalse();
+    });
+
+    // Verifies existing results open the standard episode-selection popup
+    it('should open episode selection when the encounter has results', () => {
+      microbiologyServiceMock.getMicroResults.and.returnValue(
+        of({ Results: [buildResult()] } as MicroResultsList),
+      );
+      const spy = spyOn(component as never, 'openEpisodeSelection');
+
+      component.loadSelectionGrid();
+
+      expect(component.resultsList().length).toBe(1);
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies an encounter with no results goes straight to a new result
+    it('should add a new result when the encounter has no results', () => {
+      microbiologyServiceMock.getMicroResults.and.returnValue(of({ Results: [] } as MicroResultsList));
+      const addSpy = spyOn(component, 'addNewResult');
+      const modalSpy = spyOn(component as never, 'openEpisodeSelection');
+
+      component.loadSelectionGrid();
+
+      expect(addSpy).toHaveBeenCalledTimes(1);
+      expect(modalSpy).not.toHaveBeenCalled();
+      expect(component.isLoading).toBeFalse();
+    });
+
+    // Verifies inquiry mode with no results leaves the form empty rather than creating one
+    it('should not add a new result in inquiry mode when the encounter has no results', () => {
+      microbiologyServiceMock.getMicroResults.and.returnValue(of({ Results: [] } as MicroResultsList));
+      component.isInquiryMode = true;
+      const spy = spyOn(component, 'addNewResult');
+
+      component.loadSelectionGrid();
+
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    // Verifies a null/empty response body is normalised to an empty list
+    it('should normalise a missing Results collection to an empty list', () => {
+      microbiologyServiceMock.getMicroResults.and.returnValue(of(null as never));
+      spyOn(component, 'addNewResult');
+
+      component.loadSelectionGrid();
+
+      expect(component.resultsList()).toEqual([]);
+    });
+
+    // Verifies the API error path still lets the user start a new result
+    it('should add a new result when the results fetch fails', () => {
+      microbiologyServiceMock.getMicroResults.and.returnValue(throwError(() => new Error('down')));
+      const spy = spyOn(component, 'addNewResult');
+
+      component.loadSelectionGrid();
+
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(component.isLoading).toBeFalse();
+    });
+
+    // Verifies the error path respects inquiry mode
+    it('should not add a new result in inquiry mode when the results fetch fails', () => {
+      microbiologyServiceMock.getMicroResults.and.returnValue(throwError(() => new Error('down')));
+      component.isInquiryMode = true;
+      const spy = spyOn(component, 'addNewResult');
+
+      component.loadSelectionGrid();
+
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    // Verifies the detail view is hidden while the grid loads
+    it('should hide the detail view while loading', () => {
+      microbiologyServiceMock.getMicroResults.and.returnValue(
+        of({ Results: [buildResult()] } as MicroResultsList),
+      );
+      spyOn(component as never, 'openEpisodeSelection');
+      component.showDetailView.set(true);
+
+      component.loadSelectionGrid();
+
+      expect(component.showDetailView()).toBeFalse();
+    });
+  });
+
+  describe('buildEpisodeLUResults()', () => {
+    // Verifies the popup caption and the seven column headers the grid renders
+    it('should build the caption and column headers', () => {
+      component.resultsList.set([]);
+
+      const built = component['buildEpisodeLUResults']();
+
+      expect(built.Caption).toBe('Microbiology results');
+      expect(built.ColumnHeaders.length).toBe(7);
+      expect(built.ColumnHeaders[0]).toBe('Collect date/time');
+      expect(built.ColumnHeaders[6]).toBe('Review status');
+    });
+
+    // Verifies patient/encounter identity comes from the route
+    it('should carry the function code and route identifiers', () => {
+      component.resultsList.set([]);
+
+      const built = component['buildEpisodeLUResults']();
+
+      expect(built.PatientOID).toBe(1);
+      expect(built.EncounterOID).toBe(1);
+      expect(built.FunctionCode).toBe('MICE' as never);
+    });
+
+    // Verifies collect date and time are combined into a single display column
+    it('should combine the collect date and time', () => {
+      component.resultsList.set([buildResult({ CollectDate: '2026-01-15', CollectTime: '09:30' })]);
+
+      expect(component['buildEpisodeLUResults']().Episodes[0].Fields[0]).toBe('2026-01-15 09:30');
+    });
+
+    // Verifies the date-only case is trimmed rather than left with a trailing space
+    it('should trim the collect column when there is no collect time', () => {
+      component.resultsList.set([buildResult({ CollectDate: '2026-01-15', CollectTime: null })]);
+
+      expect(component['buildEpisodeLUResults']().Episodes[0].Fields[0]).toBe('2026-01-15');
+    });
+
+    // Verifies the ternary's false branch produces an empty column, not 'undefined'
+    it('should render an empty collect column when there is no collect date', () => {
+      component.resultsList.set([buildResult({ CollectDate: null, CollectTime: '09:30' })]);
+
+      expect(component['buildEpisodeLUResults']().Episodes[0].Fields[0]).toBe('');
+    });
+
+    // Verifies dictionary columns fall back to an empty string when unset
+    it('should render empty dictionary columns when the terms are missing', () => {
+      component.resultsList.set([buildResult()]);
+
+      const fields = component['buildEpisodeLUResults']().Episodes[0].Fields;
+
+      expect(fields[1]).toBe('');
+      expect(fields[2]).toBe('');
+      expect(fields[6]).toBe('');
+    });
+
+    // Verifies dictionary names are used when present
+    it('should render dictionary names when the terms are present', () => {
+      component.resultsList.set([
+        buildResult({
+          DiagnosticTest: { Name: 'Culture' } as never,
+          CultureSource: { Name: 'Wound' } as never,
+          ResultReviewStatus: { Name: 'Reviewed' } as never,
+        }),
+      ]);
+
+      const fields = component['buildEpisodeLUResults']().Episodes[0].Fields;
+
+      expect(fields[1]).toBe('Culture');
+      expect(fields[2]).toBe('Wound');
+      expect(fields[6]).toBe('Reviewed');
+    });
+
+    // Verifies several organisms are joined into one comma-separated column
+    it('should join multiple organism names', () => {
+      component.resultsList.set([
+        buildResult({
+          Organisms: [
+            { Organism: { Name: 'E coli' } },
+            { Organism: { Name: 'S aureus' } },
+          ] as never,
+        }),
+      ]);
+
+      expect(component['buildEpisodeLUResults']().Episodes[0].Fields[3]).toBe('E coli, S aureus');
+    });
+
+    // Verifies organisms without a name are filtered out rather than joined as blanks
+    it('should filter out organisms with no name', () => {
+      component.resultsList.set([
+        buildResult({
+          Organisms: [{ Organism: {} }, { Organism: { Name: 'S aureus' } }] as never,
+        }),
+      ]);
+
+      expect(component['buildEpisodeLUResults']().Episodes[0].Fields[3]).toBe('S aureus');
+    });
+
+    // Verifies the `|| ''` fallback for a result with no organisms at all
+    it('should render an empty organism column when there are no organisms', () => {
+      component.resultsList.set([buildResult({ Organisms: null })]);
+
+      expect(component['buildEpisodeLUResults']().Episodes[0].Fields[3]).toBe('');
+    });
+
+    // Verifies the last-update column combines status date and time
+    it('should combine the result status date and time for the last update column', () => {
+      component.resultsList.set([
+        buildResult({ ResultStatusDate: '2026-01-16', ResultStatusTime: '11:00' }),
+      ]);
+
+      expect(component['buildEpisodeLUResults']().Episodes[0].Fields[5]).toBe('2026-01-16 11:00');
+    });
+
+    // Verifies the last-update ternary's false branch
+    it('should render an empty last update column when there is no status date', () => {
+      component.resultsList.set([buildResult({ ResultStatusDate: null })]);
+
+      expect(component['buildEpisodeLUResults']().Episodes[0].Fields[5]).toBe('');
+    });
+
+    // Verifies the `|| ''` fallback when the status date exists but the status time does not
+    it('should render just the status date when there is no status time', () => {
+      component.resultsList.set([
+        buildResult({ ResultStatusDate: '2026-01-16', ResultStatusTime: null }),
+      ]);
+
+      expect(component['buildEpisodeLUResults']().Episodes[0].Fields[5]).toBe('2026-01-16');
+    });
+
+    // Verifies rows are not marked secured — micro results are not sub-level secured here
+    it('should mark rows as not secured and carry the OID', () => {
+      component.resultsList.set([buildResult({ OID: 42 })]);
+
+      const episode = component['buildEpisodeLUResults']().Episodes[0];
+
+      expect(episode.OID).toBe(42);
+      expect(episode.IsSecured).toBeFalse();
+    });
+  });
+
+  describe('openEpisodeSelection()', () => {
+    // Verifies the 'NEW' selection starts a fresh result
+    it('should add a new result when the popup returns NEW', () => {
+      spyOn(modalService, 'show').and.returnValue({ content: { formResult: 'NEW' } } as never);
+      const spy = spyOn(component, 'addNewResult');
+
+      component['openEpisodeSelection']({ Episodes: [] } as never);
+      modalService.onHidden.emit(null);
+
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies a chosen row loads that result
+    it('should load the selected result by OID', () => {
+      spyOn(modalService, 'show').and.returnValue({ content: { formResult: { OID: 77 } } } as never);
+      const spy = spyOn(component, 'loadResultByOID');
+
+      component['openEpisodeSelection']({ Episodes: [] } as never);
+      modalService.onHidden.emit(null);
+
+      expect(spy).toHaveBeenCalledOnceWith(77);
+    });
+
+    // Verifies a row with no OID is ignored rather than fetching OID undefined
+    it('should not load anything when the selected row has no OID', () => {
+      spyOn(modalService, 'show').and.returnValue({ content: { formResult: {} } } as never);
+      const loadSpy = spyOn(component, 'loadResultByOID');
+      const addSpy = spyOn(component, 'addNewResult');
+
+      component['openEpisodeSelection']({ Episodes: [] } as never);
+      modalService.onHidden.emit(null);
+
+      expect(loadSpy).not.toHaveBeenCalled();
+      expect(addSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies cancelling the popup closes the module, matching the other modules
+    it('should cancel the form when the popup is dismissed', () => {
+      spyOn(modalService, 'show').and.returnValue({ content: { formResult: null } } as never);
+      const spy = spyOn(component, 'cancelForm');
+
+      component['openEpisodeSelection']({ Episodes: [] } as never);
+      modalService.onHidden.emit(null);
+
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies the popup receives the patient/encounter context when a patient is loaded
+    it('should pass the patient and encounter context to the popup', () => {
+      const spy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
+      component.patient = { Info: { PatientOID: 1, EncounterOID: 2, Name: 'Doe,Jane' } } as never;
+
+      component['openEpisodeSelection']({ Episodes: [] } as never);
+
+      const initialState = (spy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> })
+        .initialState;
+      expect(spy.calls.mostRecent().args[0]).toBe(EpisodeselectComponent as never);
+      expect(initialState.patient).toEqual(jasmine.objectContaining({ OID: 1, Name: 'Doe,Jane' }));
+      expect(initialState.encounter).toEqual(jasmine.objectContaining({ OID: 2 }));
+    });
+
+    // Verifies the `patient?.Info` false branch passes nulls instead of throwing
+    it('should pass null patient and encounter when no patient is loaded', () => {
+      const spy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
+      component.patient = null;
+
+      component['openEpisodeSelection']({ Episodes: [] } as never);
+
+      const initialState = (spy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> })
+        .initialState;
+      expect(initialState.patient).toBeNull();
+      expect(initialState.encounter).toBeNull();
+    });
+
+    // Verifies the spinner is released before the popup takes over
+    it('should stop the loading indicator before showing the popup', () => {
+      spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
+      const spinnerSpy = spyOn(spinner, 'hide');
+      component.isLoading = true;
+
+      component['openEpisodeSelection']({ Episodes: [] } as never);
+
+      expect(component.isLoading).toBeFalse();
+      expect(spinnerSpy).toHaveBeenCalled();
+    });
+  });
+
+  describe('loadResultByOID() / onResultSelected()', () => {
+    // Verifies loading by OID forwards the current mode so locks are honoured
+    it('should fetch the result with the current inquiry mode', () => {
+      const spy: jasmine.Spy = spyOn(component as never, 'fetchResultWithExtScreen');
+      component.isInquiryMode = true;
+
+      component.loadResultByOID(33);
+
+      expect(spy).toHaveBeenCalledOnceWith(33, true);
+    });
+
+    // Verifies a grid row selection loads that row
+    it('should fetch the selected row', () => {
+      const spy: jasmine.Spy = spyOn(component as never, 'fetchResultWithExtScreen');
+
+      component.onResultSelected(buildResult({ OID: 12 }));
+
+      expect(spy).toHaveBeenCalledOnceWith(12, false);
+    });
+
+    // Verifies the null guard on the selection handler
+    it('should ignore a null selection', () => {
+      const spy = spyOn(component as never, 'fetchResultWithExtScreen');
+
+      component.onResultSelected(null);
+
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    // Verifies a row without an OID (an unsaved row) is ignored
+    it('should ignore a selection with no OID', () => {
+      const spy = spyOn(component as never, 'fetchResultWithExtScreen');
+
+      component.onResultSelected(buildResult({ OID: 0 }));
+
+      expect(spy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('fetchResultWithExtScreen()', () => {
+    // Verifies the ext-screen and full-result calls are issued in parallel and merged
+    it('should fetch the extended screen and results list together', () => {
+      const spy = spyOn(component as never, 'onResultLoaded');
+      microbiologyServiceMock.getMicroResults.and.returnValue(
+        of({ Results: [buildResult()] } as MicroResultsList),
+      );
+
+      component['fetchResultWithExtScreen'](10, false);
+
+      expect(microbiologyServiceMock.getMicroResult).toHaveBeenCalledWith(1, 10, false);
+      expect(microbiologyServiceMock.getMicroResults).toHaveBeenCalledWith(1);
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(component.isLoading).toBeFalse();
+    });
+
+    // Verifies inquiry mode is forwarded to the lock-aware endpoint
+    it('should forward inquiry mode to the extended screen call', () => {
+      spyOn(component as never, 'onResultLoaded');
+
+      component['fetchResultWithExtScreen'](10, true);
+
+      expect(microbiologyServiceMock.getMicroResult).toHaveBeenCalledWith(1, 10, true);
+    });
+
+    // Verifies a failed fetch clears the loading state instead of hanging the form
+    it('should clear the loading state when the parallel fetch fails', () => {
+      microbiologyServiceMock.getMicroResult.and.returnValue(throwError(() => new Error('down')));
+      const spy = spyOn(component as never, 'onResultLoaded');
+      component.isLoading = true;
+
+      component['fetchResultWithExtScreen'](10, false);
+
+      expect(spy).not.toHaveBeenCalled();
+      expect(component.isLoading).toBeFalse();
+    });
+  });
+
+  describe('onResultLoaded()', () => {
+    beforeEach(() => {
+      spyOn(component['cd'], 'detectChanges');
+    });
+
+    // Verifies the merge keeps the full field data and overlays the ext-screen lock info
+    it('should merge the full result data with the extended screen lock info', () => {
+      const full = buildResult({ OID: 10, CollectRoom: '9C' });
+      const extScreen = {
+        Data: { OID: 10, LockID: 99, ExtScreenID: 'MICRO1' },
+      } as MicrobiologyResultsExtendedScreenTuple;
+
+      component['onResultLoaded'](extScreen, { Results: [full] } as MicroResultsList, 10);
+
+      expect(component.selectedResult()?.CollectRoom).toBe('9C');
+      expect(component.selectedResult()?.LockID).toBe(99);
+      expect(component.selectedResult()?.ExtScreenID).toBe('MICRO1');
+    });
+
+    // Verifies a results list without the requested OID falls back to the ext-screen payload
+    it('should fall back to the extended screen data when the OID is not in the list', () => {
+      const extScreen = { Data: buildResult({ OID: 10, CollectRoom: 'EXT' }) };
+
+      component['onResultLoaded'](
+        extScreen as MicrobiologyResultsExtendedScreenTuple,
+        { Results: [buildResult({ OID: 999 })] } as MicroResultsList,
+        10,
+      );
+
+      expect(component.selectedResult()?.CollectRoom).toBe('EXT');
+    });
+
+    // Verifies the merge is skipped entirely when no results list is supplied
+    it('should use the extended screen data when no results list is supplied', () => {
+      const extScreen = { Data: buildResult({ CollectRoom: 'EXT' }) };
+
+      component['onResultLoaded'](extScreen as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(component.selectedResult()?.CollectRoom).toBe('EXT');
+    });
+
+    // Verifies the merge is skipped when no OID is supplied (0 must not match a row)
+    it('should skip the merge when no OID is supplied', () => {
+      const extScreen = { Data: buildResult({ CollectRoom: 'EXT' }) };
+
+      component['onResultLoaded'](
+        extScreen as MicrobiologyResultsExtendedScreenTuple,
+        { Results: [buildResult({ CollectRoom: 'LIST' })] } as MicroResultsList,
+      );
+
+      expect(component.selectedResult()?.CollectRoom).toBe('EXT');
+    });
+
+    // Verifies the `if (!result) return;` guard stops before the detail view is built
+    it('should return early when the response carries no data', () => {
+      const spy = spyOn(component as never, 'initializeDetailView');
+
+      component['onResultLoaded'](null);
+
+      expect(component.selectedResult()).toBeUndefined();
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    // Verifies an unlocked record proceeds to build the detail view
+    it('should initialise the detail view when the record is not locked', () => {
+      const spy = spyOn(component as never, 'initializeDetailView');
+
+      component['onResultLoaded']({
+        Data: buildResult(),
+      } as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies theData is kept in sync for the pill/session machinery
+    it('should keep theData in sync with the selected result', () => {
+      spyOn(component as never, 'initializeDetailView');
+
+      component['onResultLoaded']({
+        Data: buildResult({ OID: 21 }),
+      } as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(component.theData?.OID).toBe(21);
+    });
+  });
+
+  describe('initializeDetailView()', () => {
+    beforeEach(() => {
+      spyOn(component['cd'], 'detectChanges');
+    });
+
+    // Verifies the detail view opens with the module marked initialised
+    it('should open the detail view', () => {
+      component.selectedResult.set(buildResult());
+      component.showDetailView.set(false);
+      component.moduleInitialized.set(false);
+
+      component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(component.moduleInitialized()).toBeTrue();
+      expect(component.showDetailView()).toBeTrue();
+    });
+
+    // Verifies an interfaced result reveals the Interface Transaction tab
+    it('should reveal the interface tab for an interfaced result', () => {
+      component.selectedResult.set(buildResult({ InterfaceTransaction: 'MSH|TEST' }));
+
+      component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(component.isInterfaced()).toBeTrue();
+      expect(component.showInterfaceTab()).toBeTrue();
+    });
+
+    // Verifies a manually entered result keeps the Interface tab hidden
+    it('should keep the interface tab hidden for a non-interfaced result', () => {
+      component.selectedResult.set(buildResult());
+
+      component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(component.isInterfaced()).toBeFalse();
+      expect(component.showInterfaceTab()).toBeFalse();
+    });
+
+    // Verifies the Responses tab appears only when responses came back
+    it('should reveal the responses tab when responses exist', () => {
+      component.selectedResult.set(buildResult({ Response: [{ ResponseText: 'x' }] as never }));
+
+      component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(component.showResponsesTab()).toBeTrue();
+    });
+
+    // Verifies the View Attached gate combines the permission and the attach flag
+    it('should enable View Attached with the permission and attach flag', () => {
+      component.canCreateInfection.set(true);
+      component.selectedResult.set(buildResult({ AttachImportFlag: 'Y' }));
+
+      component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(component.canViewAttached()).toBeTrue();
+    });
+
+    // Verifies the freshly loaded form is pristine so the dirty guard does not fire
+    it('should leave the form pristine and hide the spinner', () => {
+      const spinnerSpy = spyOn(spinner, 'hide');
+      component.selectedResult.set(buildResult());
+      component.microResultForm.markAsDirty();
+
+      component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(component.microResultForm.pristine).toBeTrue();
+      expect(spinnerSpy).toHaveBeenCalled();
+    });
+
+    // Verifies inquiry mode locks the freshly loaded form to read-only
+    it('should set the form to inquiry mode when isInquiryMode is true', () => {
+      const spy = spyOn(ModuleComponent.prototype, 'setInquiryMode' as never);
+      component.selectedResult.set(buildResult());
+      component.isInquiryMode = true;
+
+      component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies the form stays editable in entry mode (isInquiryMode false)
+    it('should leave the form editable when isInquiryMode is false', () => {
+      const spy = spyOn(ModuleComponent.prototype, 'setInquiryMode' as never);
+      component.selectedResult.set(buildResult());
+      component.isInquiryMode = false;
+
+      component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    // Verifies the comment sidebar and document count are wired for the loaded result
+    it('should register the comment sidebar and document count', () => {
+      const commentSpy = jasmine.createSpy('registerForSidebarComments');
+      (component as unknown as { registerForSidebarComments: () => void }).registerForSidebarComments = commentSpy;
+      const docSpy = spyOn(component as never, 'initDocumentCount');
+      component.selectedResult.set(buildResult());
+
+      component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(commentSpy).toHaveBeenCalledTimes(1);
+      expect(docSpy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies the first user-fields load stores the data without retriggering the control
+    it('should store the extended screen data on first load without retriggering', () => {
+      const spy = spyOn(uiControlService, 'setRetrigger');
+      component.selectedResult.set(buildResult());
+      component.loadedUserFields.set(false);
+
+      component['initializeDetailView']({
+        ExtScreenData: { FormOID: 5 },
+      } as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(component.extScreenDataSig()).toEqual({ FormOID: 5 } as never);
+      expect(component.loadedUserFields()).toBeTrue();
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    // Verifies a reload (save → refetch) retriggers the already-rendered user fields
+    it('should retrigger the user fields control on a reload', () => {
+      const spy = spyOn(uiControlService, 'setRetrigger');
+      component.selectedResult.set(buildResult());
+      component.loadedUserFields.set(true);
+
+      component['initializeDetailView']({
+        ExtScreenData: { FormOID: 5 },
+      } as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(spy).toHaveBeenCalledOnceWith('microUserFields');
+    });
+
+    // Verifies the `if (response?.ExtScreenData)` false branch leaves the signal alone
+    it('should leave the extended screen signal untouched when no user fields came back', () => {
+      component.selectedResult.set(buildResult());
+      component.extScreenDataSig.set(null);
+
+      component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(component.extScreenDataSig()).toBeNull();
+      expect(component.loadedUserFields()).toBeFalse();
+    });
+  });
+
+  // FORM VALIDATION
+  describe('FORM VALIDATION — populateForm()', () => {
+    // Verifies the null guard so a cleared selection cannot throw
+    it('should return early when there is no selected result', () => {
+      component.selectedResult.set(null);
+
+      expect(() => component['populateForm']()).not.toThrow();
+    });
+
+    // Verifies every General-tab control is patched from the loaded result
+    it('should patch the General tab from the result', () => {
+      component.selectedResult.set(
+        buildResult({
+          ResultID: 'MR777',
+          CollectDate: '2026-02-01',
+          CollectTime: '08:15',
+          CollectRoom: '3B',
+          CultureSite: 'Left arm',
+          OrderNumber: 'ORD-1',
+          ReceivedDate: '2026-02-02',
+          ReceivedTime: '10:00',
+          ResultStatus: 'Final',
+        }),
+      );
+
+      component['populateForm']();
+      const general = component.microResultForm.get('GeneralTab').getRawValue();
+
+      expect(general.ResultID).toBe('MR777');
+      expect(general.CollectDate).toBe('2026-02-01');
+      expect(general.CollectRoom).toBe('3B');
+      expect(general.CultureSite).toBe('Left arm');
+      expect(general.OrderNumber).toBe('ORD-1');
+      expect(general.ReceivedDate).toBe('2026-02-02');
+      expect(general.ResultStatus).toBe('Final');
+      // The rendered cm-time controls normalise the patched value to `h:mm A`
+      expect(general.CollectTime).toBe('8:15 AM');
+      expect(general.ReceivedTime).toBe('10:00 AM');
+    });
+
+    // Verifies the status date/time controls are named StatusDate/StatusTime but sourced
+    // from the API's ResultStatusDate/ResultStatusTime fields
+    it('should map ResultStatusDate/Time onto the StatusDate/StatusTime controls', () => {
+      component.selectedResult.set(
+        buildResult({ ResultStatusDate: '2026-02-03', ResultStatusTime: '13:45' }),
+      );
+
+      component['populateForm']();
+      const general = component.microResultForm.get('GeneralTab').getRawValue();
+
+      expect(general.StatusDate).toBe('2026-02-03');
+      // The rendered cm-time control normalises the patched value to `h:mm A`
+      expect(general.StatusTime).toBe('1:45 PM');
+    });
+
+    // Verifies missing text fields become '' and missing dictionary fields become null
+    it('should fall back to empty strings and nulls for missing fields', () => {
+      component.selectedResult.set({ OID: 1 } as MicrobiologyResults);
+
+      component['populateForm']();
+      const general = component.microResultForm.get('GeneralTab').getRawValue();
+
+      expect(general.ResultID).toBe('');
+      expect(general.CollectDate).toBe('');
+      expect(general.CollectLocation).toBeNull();
+      expect(general.CultureSource).toBeNull();
+      expect(general.DiagnosticTest).toBeNull();
+      expect(general.OrderingProvider).toBeNull();
+      expect(general.ResultReviewStatus).toBeNull();
+    });
+
+    // Verifies the comments tab is patched from the result
+    it('should patch the comments tab', () => {
+      component.selectedResult.set(buildResult({ Comments: 'MRSA precautions' }));
+
+      component['populateForm']();
+
+      expect(component.microResultForm.get('CommentsTab.Comments').value).toBe('MRSA precautions');
+    });
+
+    // Verifies missing comments become an empty string, not undefined
+    it('should patch an empty comment when the result has none', () => {
+      component.selectedResult.set(buildResult({ Comments: null }));
+
+      component['populateForm']();
+
+      expect(component.microResultForm.get('CommentsTab.Comments').value).toBe('');
+    });
+
+    // Verifies one Files control is created per attachment
+    it('should build one Files control per attachment', () => {
+      component.selectedResult.set(
+        buildResult({
+          Files: [
+            { File: { OID: 5, Name: 'a.pdf', Code: '' } },
+            { File: { OID: 6, Name: 'b.pdf', Code: '' } },
+          ] as never,
+        }),
+      );
+
+      component['populateForm']();
+      const files = component.microResultForm.get('Files') as UntypedFormArray;
+
+      expect(files.length).toBe(2);
+      expect(files.at(0).value.File.OID).toBe(5);
+    });
+
+    // Verifies a single empty placeholder is kept when there are no attachments,
+    // which is what Filefunctions needs to open the attach dialog
+    it('should keep a single empty Files placeholder when there are no attachments', () => {
+      component.selectedResult.set(buildResult({ Files: [] }));
+
+      component['populateForm']();
+      const files = component.microResultForm.get('Files') as UntypedFormArray;
+
+      expect(files.length).toBe(1);
+      expect(files.at(0).value.File.OID).toBe(0);
+    });
+
+    // Verifies an attachment with no File object still yields a usable placeholder value
+    it('should substitute a placeholder for an attachment with no File object', () => {
+      component.selectedResult.set(buildResult({ Files: [{}] as never }));
+
+      component['populateForm']();
+      const files = component.microResultForm.get('Files') as UntypedFormArray;
+
+      expect(files.at(0).value.File).toEqual({ OID: 0, Code: '', Name: '' });
+    });
+
+    // Verifies an interfaced result is read-only except Review Status and Comments
+    it('should disable the General tab except Review Status for an interfaced result', () => {
+      component.selectedResult.set(buildResult({ InterfaceTransaction: 'MSH|TEST' }));
+      component.isInterfaced.set(true);
+
+      component['populateForm']();
+
+      expect(component.microResultForm.get('GeneralTab.ResultID').disabled).toBeTrue();
+      expect(component.microResultForm.get('GeneralTab.ResultReviewStatus').enabled).toBeTrue();
+      expect(component.microResultForm.get('CommentsTab').enabled).toBeTrue();
+    });
+
+    // Verifies a manually entered result stays fully editable
+    it('should enable the General tab for a non-interfaced result', () => {
+      component.microResultForm.get('GeneralTab').disable();
+      component.selectedResult.set(buildResult());
+      component.isInterfaced.set(false);
+
+      component['populateForm']();
+
+      expect(component.microResultForm.get('GeneralTab').enabled).toBeTrue();
+    });
+
+    // Verifies Result ID is mandatory only on an editable, non-interfaced result
+    it('should make Result ID mandatory in entry mode on a non-interfaced result', () => {
+      component.selectedResult.set(buildResult({ ResultID: '' }));
+      component.isInterfaced.set(false);
+      component.isInquiryMode = false;
+
+      component['populateForm']();
+
+      expect(component.microResultForm.get('GeneralTab.ResultID').hasError('required')).toBeTrue();
+    });
+
+    // Verifies the interfaced branch clears the mandatory (the lab owns the ID)
+    it('should clear the Result ID mandatory for an interfaced result', () => {
+      component.selectedResult.set(buildResult({ ResultID: '', InterfaceTransaction: 'MSH' }));
+      component.isInterfaced.set(true);
+      component.isInquiryMode = false;
+
+      component['populateForm']();
+
+      // The interfaced branch disables the General tab, so assert on the error itself
+      expect(component.microResultForm.get('GeneralTab.ResultID').hasError('required')).toBeFalse();
+    });
+
+    // Verifies the inquiry branch clears the mandatory (nothing can be saved).
+    // The form is also disabled in inquiry mode, so `.valid` reads false regardless
+    // of validators (Angular reports disabled controls as status DISABLED, not VALID) —
+    // assert on the error itself, as the interfaced-branch test above does.
+    it('should clear the Result ID mandatory in inquiry mode', () => {
+      component.selectedResult.set(buildResult({ ResultID: '' }));
+      component.isInterfaced.set(false);
+      component.isInquiryMode = true;
+
+      component['populateForm']();
+
+      expect(component.microResultForm.get('GeneralTab.ResultID').hasError('required')).toBeFalse();
+    });
+  });
+
+  // Cache-invalid characters (^, ~, \) must be rejected on the free-text General tab fields,
+  // matching the shared noInvalidCacheCharacters() rule used across the other modules.
+  describe('FORM VALIDATION — invalid cache characters', () => {
+    const freeTextFields = ['CultureSite', 'CollectRoom', 'OrderNumber', 'ResultStatus'];
+
+    freeTextFields.forEach((field) => {
+      // Verifies each character is reported individually so the message names it
+      ['^', '~', '\\'].forEach((char) => {
+        it(`should reject '${char}' in ${field}`, () => {
+          const control = component.microResultForm.get(`GeneralTab.${field}`);
+          control.setValue(`abc${char}def`);
+
+          expect(control.hasError('invalidCacheCharacters')).toBeTrue();
+          expect(control.errors.invalidCacheCharacters).toBe(char);
+        });
+      });
+
+      // Verifies ordinary text is accepted
+      it(`should accept plain text in ${field}`, () => {
+        const control = component.microResultForm.get(`GeneralTab.${field}`);
+        control.setValue('Left lower lobe 12');
+
+        expect(control.valid).toBeTrue();
+      });
+
+      // Verifies an empty value is not flagged — none of these fields are mandatory
+      it(`should accept an empty ${field}`, () => {
+        const control = component.microResultForm.get(`GeneralTab.${field}`);
+        control.setValue('');
+
+        expect(control.valid).toBeTrue();
+      });
+
+      // Verifies an invalid character blocks the save, so the user is forced to correct it
+      it(`should invalidate the form when ${field} contains an invalid character`, () => {
+        component.microResultForm.get(`GeneralTab.${field}`).setValue('a^b');
+
+        expect(component.microResultForm.invalid).toBeTrue();
+      });
+    });
+
+    // Verifies multiple offending characters are listed together in the message
+    it('should list every offending character in the error message', () => {
+      const control = component.microResultForm.get('GeneralTab.CultureSite');
+      control.setValue('a^b~c');
+
+      expect(control.errors.invalidCacheCharacters).toBe('^ or ~');
+    });
+  });
+
+  describe('addNewResult()', () => {
+    // Verifies the next Result ID is pulled from the API and seeded into the new result
+    it('should seed the new result with the generated Result ID', () => {
+      microbiologyServiceMock.getNextMicroResultID.and.returnValue(of('MR555'));
+
+      component.addNewResult();
+
+      expect(component.selectedResult()?.ResultID).toBe('MR555');
+    });
+
+    // Verifies a blank generated ID is normalised to an empty string
+    it('should fall back to an empty Result ID when the API returns nothing', () => {
+      microbiologyServiceMock.getNextMicroResultID.and.returnValue(of(null));
+
+      component.addNewResult();
+
+      expect(component.selectedResult()?.ResultID).toBe('');
+    });
+
+    // Verifies the form still opens when the ID endpoint is unavailable
+    it('should still open the form with an empty Result ID when the API fails', () => {
+      microbiologyServiceMock.getNextMicroResultID.and.returnValue(throwError(() => new Error('404')));
+
+      component.addNewResult();
+
+      expect(component.selectedResult()?.ResultID).toBe('');
+      expect(component.showDetailView()).toBeTrue();
+    });
+  });
+
+  describe('initNewResult()', () => {
+    // Verifies a new result is keyed to the route's patient/encounter with OID 0
+    it('should build an unsaved result for the route patient and encounter', () => {
+      component['initNewResult']('MR900');
+
+      expect(component.selectedResult()).toEqual(
+        jasmine.objectContaining({
+          OID: 0,
+          PatientOID: 1,
+          EncounterOID: 1,
+          ResultID: 'MR900',
+          Organisms: [],
+          Response: [],
+          AttachedEpisodes: [],
+          ImportedEpisodes: [],
+        }),
+      );
+      expect(component.theData?.OID).toBe(0);
+    });
+
+    // Verifies a new result has no conditional tabs and cannot view attachments
+    it('should clear the conditional tab and attachment flags', () => {
+      component.isInterfaced.set(true);
+      component.showInterfaceTab.set(true);
+      component.showResponsesTab.set(true);
+      component.canViewAttached.set(true);
+
+      component['initNewResult']('MR900');
+
+      expect(component.isInterfaced()).toBeFalse();
+      expect(component.showInterfaceTab()).toBeFalse();
+      expect(component.showResponsesTab()).toBeFalse();
+      expect(component.canViewAttached()).toBeFalse();
+    });
+
+    // Verifies documents are generated against episode 0 until the result is saved
+    it('should reset the moduleInfo episode OID to 0', () => {
+      component.moduleInfo.EpisodeOID = '99';
+
+      component['initNewResult']('MR900');
+
+      expect(component.moduleInfo.EpisodeOID).toBe('0');
+    });
+
+    // Verifies the `if (this.moduleInfo)` guard when ngOnInit has not run yet
+    it('should not throw when moduleInfo has not been built', () => {
+      component.moduleInfo = null;
+
+      expect(() => component['initNewResult']('MR900')).not.toThrow();
+    });
+
+    // Verifies the new form opens clean so the unsaved-changes guard stays quiet
+    it('should open a pristine detail view and stop loading', () => {
+      component.microResultForm.markAsDirty();
+      component.isLoading = true;
+
+      component['initNewResult']('MR900');
+
+      expect(component.microResultForm.pristine).toBeTrue();
+      expect(component.showDetailView()).toBeTrue();
+      expect(component.moduleInitialized()).toBeTrue();
+      expect(component.isLoading).toBeFalse();
+    });
+  });
+
+  describe('initDocumentCount()', () => {
+    // Verifies the document-count query is keyed to the entry function code and the episode
+    it('should build the document count query from the current result', () => {
+      component.selectedResult.set(buildResult({ OID: 17 }));
+
+      component['initDocumentCount']();
+
+      expect(component.valueData).toEqual(
+        jasmine.objectContaining({
+          FunctionCode: 'MICE',
+          PatientOID: 1,
+          EncounterOID: 1,
+          EpisodeOID: 17,
+        }),
+      );
+    });
+
+    // Verifies an unsaved result (OID 0) queries with a null episode rather than 0
+    it('should use a null episode OID for an unsaved result', () => {
+      component.selectedResult.set(buildResult({ OID: 0 }));
+
+      component['initDocumentCount']();
+
+      expect((component.valueData as { EpisodeOID: number }).EpisodeOID).toBeNull();
+    });
+
+    // Verifies the documentList FormArray the sidebar binds to is created once
+    it('should add the documentList form array when it is missing', () => {
+      (component.theForm as unknown as { removeControl: (n: string) => void }).removeControl('documentList');
+
+      component['initDocumentCount']();
+
+      expect(component.theForm.get('documentList')).toBeTruthy();
+    });
+
+    // Verifies an existing documentList is left in place, keeping any loaded rows
+    it('should keep an existing documentList form array', () => {
+      component['initDocumentCount']();
+      const first = component.theForm.get('documentList');
+
+      component['initDocumentCount']();
+
+      expect(component.theForm.get('documentList')).toBe(first);
+    });
+
+    // Verifies the per-result session storage key used by the document sidebar
+    it('should build the document storage key from patient, encounter and result', () => {
+      component.selectedResult.set(buildResult({ OID: 17 }));
+
+      component['initDocumentCount']();
+
+      expect(component.storageKey).toBe('docList_1_1_17');
+    });
+
+    // Verifies an unsaved result keys its documents under episode 0
+    it('should build the storage key with 0 for an unsaved result', () => {
+      component.selectedResult.set(buildResult({ OID: 0 }));
+
+      component['initDocumentCount']();
+
+      expect(component.storageKey).toBe('docList_1_1_0');
+    });
+
+    // Verifies the count is refreshed so the Document list button shows a number
+    it('should refresh the document count', () => {
+      const spy = spyOn(component, 'countOfList');
+
+      component['initDocumentCount']();
+
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('saveResult()', () => {
+    let processInvalidSaveSpy: jasmine.Spy;
+    let refreshSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      processInvalidSaveSpy = spyOn(component, 'processInvalidSave');
+      refreshSpy = spyOn(component as never, 'refreshCurrentResult');
+    });
+
+    // Verifies an invalid form is blocked and routed to the first invalid tab
+    it('should block the save and process the invalid form', () => {
+      component.microResultForm.get('GeneralTab.ResultID').setValue('');
+
+      component.saveResult();
+
+      expect(processInvalidSaveSpy).toHaveBeenCalledOnceWith(MicrobiologyTabs);
+      expect(microbiologyServiceMock.setMicroResult).not.toHaveBeenCalled();
+    });
+
+    // Verifies a queued document generation is dropped when validation fails
+    it('should reset the document generation selection on a validation failure', () => {
+      component.microResultForm.get('GeneralTab.ResultID').setValue('');
+      component.documentGenerateSelected = 'singleDocument';
+
+      component.saveResult();
+
+      expect(component.documentGenerateSelected).toBeNull();
+    });
+
+    // Verifies stale invalid-tab markers are cleared before revalidating
+    it('should clear the previous invalid tab markers', () => {
+      component.invalidTabAndFields.set('General', new Set(['ResultID']));
+      component.microResultForm.get('GeneralTab.ResultID').setValue('');
+
+      component.saveResult();
+
+      expect(component.invalidTabAndFields.has('General')).toBeFalse();
+    });
+
+    // Verifies invalid user fields block the save even when the main form is valid
+    it('should block the save when the user fields cannot be saved', () => {
+      component.child = { canSave: false, theForm: { invalid: false } } as never;
+
+      component.saveResult();
+
+      expect(processInvalidSaveSpy).toHaveBeenCalledOnceWith(MicrobiologyTabs);
+      expect(microbiologyServiceMock.setMicroResult).not.toHaveBeenCalled();
+    });
+
+    // Verifies an invalid user-fields form blocks the save
+    it('should block the save when the user fields form is invalid', () => {
+      component.child = { canSave: true, theForm: { invalid: true } } as never;
+      component.documentGenerateSelected = 'groupDocument';
+
+      component.saveResult();
+
+      expect(processInvalidSaveSpy).toHaveBeenCalledOnceWith(MicrobiologyTabs);
+      expect(component.documentGenerateSelected).toBeNull();
+    });
+
+    // Verifies a valid form is sent to the API and the success toast is shown
+    it('should save a valid form and confirm with a toast', () => {
+      const toastSpy = spyOn(toastService, 'successToast');
+
+      component.saveResult();
+
+      expect(microbiologyServiceMock.setMicroResult).toHaveBeenCalledTimes(1);
+      expect(toastSpy).toHaveBeenCalledTimes(1);
+      expect(component.isDirty).toBeFalse();
+      expect(component.microResultForm.pristine).toBeTrue();
+      expect(refreshSpy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies the saved record is re-read in place rather than reopening the selection popup
+    it('should refresh the current result rather than reloading the selection grid', () => {
+      const gridSpy = spyOn(component, 'loadSelectionGrid');
+
+      component.saveResult();
+
+      expect(refreshSpy).toHaveBeenCalledTimes(1);
+      expect(gridSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies the document sidebar closes on save so the refreshed data is visible,
+    // while the comment sidebar is intentionally left open (user may want to keep editing comments)
+    it('should close the document sidebar but keep the comment sidebar open on a successful save', () => {
+      const commentSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      const documentSpy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      component.sidebarEnabled = true;
+      component.documentSidebarEnabled = true;
+
+      component.saveResult();
+
+      expect(commentSpy).not.toHaveBeenCalled();
+      expect(documentSpy).toHaveBeenCalledWith(false);
+    });
+
+    // Verifies a closed document sidebar is left alone
+    it('should not close the document sidebar when it is already closed', () => {
+      const documentSpy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      component.documentSidebarEnabled = false;
+
+      component.saveResult();
+
+      expect(documentSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies a single-document request runs after the save and skips the refresh
+    it('should generate a single document after the save', () => {
+      const generate = {
+        loadSingleDocument: jasmine.createSpy('loadSingleDocument'),
+        loadGroupDocument: jasmine.createSpy('loadGroupDocument'),
+      };
+      (component as unknown as { generateDocumentsComponent: () => unknown }).generateDocumentsComponent =
+        () => generate;
+      component.documentGenerateSelected = 'singleDocument';
+
+      component.saveResult();
+
+      expect(generate.loadSingleDocument).toHaveBeenCalledTimes(1);
+      expect(generate.loadGroupDocument).not.toHaveBeenCalled();
+      expect(component.documentGenerateSelected).toBeNull();
+      expect(refreshSpy).not.toHaveBeenCalled();
+      expect(component.isLoading).toBeFalse();
+    });
+
+    // Verifies a document-group request runs after the save
+    it('should generate a document group after the save', () => {
+      const generate = {
+        loadSingleDocument: jasmine.createSpy('loadSingleDocument'),
+        loadGroupDocument: jasmine.createSpy('loadGroupDocument'),
+      };
+      (component as unknown as { generateDocumentsComponent: () => unknown }).generateDocumentsComponent =
+        () => generate;
+      component.documentGenerateSelected = 'groupDocument';
+
+      component.saveResult();
+
+      expect(generate.loadGroupDocument).toHaveBeenCalledTimes(1);
+      expect(refreshSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies the newly saved episode OID reaches the document generator
+    it('should update the moduleInfo episode OID before generating documents', () => {
+      (component as unknown as { generateDocumentsComponent: () => unknown }).generateDocumentsComponent =
+        () => ({ loadSingleDocument: () => undefined, loadGroupDocument: () => undefined });
+      component.selectedResult.set(buildResult({ OID: 31 }));
+      component.documentGenerateSelected = 'singleDocument';
+
+      component.saveResult();
+
+      expect(component.moduleInfo.EpisodeOID).toBe('31');
+    });
+
+    // Verifies the optional-chained viewChild cannot throw before the child renders
+    it('should not throw when the document generator is not rendered', () => {
+      (component as unknown as { generateDocumentsComponent: () => unknown }).generateDocumentsComponent =
+        () => undefined;
+      component.documentGenerateSelected = 'singleDocument';
+
+      expect(() => component.saveResult()).not.toThrow();
+      expect(component.documentGenerateSelected).toBeNull();
+    });
+
+    // Verifies an unrecognised document selection falls through without generating
+    it('should not generate anything for an unknown document selection', () => {
+      const generate = {
+        loadSingleDocument: jasmine.createSpy('loadSingleDocument'),
+        loadGroupDocument: jasmine.createSpy('loadGroupDocument'),
+      };
+      (component as unknown as { generateDocumentsComponent: () => unknown }).generateDocumentsComponent =
+        () => generate;
+      component.documentGenerateSelected = 'somethingElse';
+
+      component.saveResult();
+
+      expect(generate.loadSingleDocument).not.toHaveBeenCalled();
+      expect(generate.loadGroupDocument).not.toHaveBeenCalled();
+      expect(refreshSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies a rejected save (API returned false) stops the spinner without a toast
+    it('should stop loading without a toast when the API reports failure', () => {
+      microbiologyServiceMock.setMicroResult.and.returnValue(of(false));
+      const toastSpy = spyOn(toastService, 'successToast');
+
+      component.saveResult();
+
+      expect(toastSpy).not.toHaveBeenCalled();
+      expect(refreshSpy).not.toHaveBeenCalled();
+      expect(component.isLoading).toBeFalse();
+    });
+
+    // Verifies an API error clears both the loading state and the queued document request
+    it('should reset the document selection and stop loading on an API error', () => {
+      microbiologyServiceMock.setMicroResult.and.returnValue(throwError(() => new Error('500')));
+      component.documentGenerateSelected = 'singleDocument';
+
+      component.saveResult();
+
+      expect(component.documentGenerateSelected).toBeNull();
+      expect(component.isLoading).toBeFalse();
+    });
+
+    // Verifies the invalid-save highlight is cleared once the form validates
+    it('should clear submittedInvalid on a valid save', () => {
+      component.submittedInvalid = true;
+
+      component.saveResult();
+
+      expect(component.submittedInvalid).toBeFalse();
+    });
+  });
+
+  describe('refreshCurrentResult()', () => {
+    // Verifies a saved result is re-read by OID
+    it('should re-fetch by OID when the result has one', () => {
+      const spy: jasmine.Spy = spyOn(component as never, 'fetchResultWithExtScreen');
+      component.selectedResult.set(buildResult({ OID: 44 }));
+
+      component['refreshCurrentResult']();
+
+      expect(spy).toHaveBeenCalledOnceWith(44, false);
+      expect(microbiologyServiceMock.getMicroResultByID).not.toHaveBeenCalled();
+    });
+
+    // Verifies a first save (no OID yet) locates the record by its Result ID
+    it('should look the result up by Result ID when there is no OID yet', () => {
+      const spy: jasmine.Spy = spyOn(component as never, 'fetchResultWithExtScreen');
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of({ OID: 66 }));
+      component.selectedResult.set(buildResult({ OID: 0, ResultID: 'MR066' }));
+
+      component['refreshCurrentResult']();
+
+      expect(microbiologyServiceMock.getMicroResultByID).toHaveBeenCalledOnceWith('MR066');
+      expect(spy).toHaveBeenCalledOnceWith(66, false);
+    });
+
+    // Verifies a lookup that finds nothing simply stops loading
+    it('should stop loading when the Result ID lookup finds nothing', () => {
+      const spy = spyOn(component as never, 'fetchResultWithExtScreen');
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of({}));
+      component.selectedResult.set(buildResult({ OID: 0, ResultID: 'MR066' }));
+      component.isLoading = true;
+
+      component['refreshCurrentResult']();
+
+      expect(spy).not.toHaveBeenCalled();
+      expect(component.isLoading).toBeFalse();
+    });
+
+    // Verifies a failed lookup stops loading rather than leaving the spinner up
+    it('should stop loading when the Result ID lookup fails', () => {
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(throwError(() => new Error('down')));
+      component.selectedResult.set(buildResult({ OID: 0, ResultID: 'MR066' }));
+      component.isLoading = true;
+
+      component['refreshCurrentResult']();
+
+      expect(component.isLoading).toBeFalse();
+    });
+
+    // Verifies the no-identity path just clears the loading state
+    it('should stop loading when there is neither an OID nor a Result ID', () => {
+      const spy = spyOn(component as never, 'fetchResultWithExtScreen');
+      component.selectedResult.set(buildResult({ OID: 0, ResultID: '' }));
+      component.isLoading = true;
+
+      component['refreshCurrentResult']();
+
+      expect(spy).not.toHaveBeenCalled();
+      expect(microbiologyServiceMock.getMicroResultByID).not.toHaveBeenCalled();
+      expect(component.isLoading).toBeFalse();
+    });
+  });
+
+  describe('saveAndClose()', () => {
+    let processInvalidSaveSpy: jasmine.Spy;
+    let cancelFormSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      processInvalidSaveSpy = spyOn(component, 'processInvalidSave');
+      cancelFormSpy = spyOn(component, 'cancelForm');
+    });
+
+    // Verifies Save & close never triggers document generation
+    it('should clear any queued document generation', () => {
+      component.documentGenerateSelected = 'singleDocument';
+
+      component.saveAndClose();
+
+      expect(component.documentGenerateSelected).toBeNull();
+    });
+
+    // Verifies an invalid form blocks the save and keeps the pill open
+    it('should block the save and keep the form open when it is invalid', () => {
+      component.microResultForm.get('GeneralTab.ResultID').setValue('');
+
+      component.saveAndClose();
+
+      expect(processInvalidSaveSpy).toHaveBeenCalledOnceWith(MicrobiologyTabs);
+      expect(microbiologyServiceMock.setMicroResult).not.toHaveBeenCalled();
+      expect(cancelFormSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies invalid user fields block Save & close
+    it('should block the save when the user fields cannot be saved', () => {
+      component.child = { canSave: false, theForm: { invalid: false } } as never;
+
+      component.saveAndClose();
+
+      expect(processInvalidSaveSpy).toHaveBeenCalledOnceWith(MicrobiologyTabs);
+      expect(cancelFormSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies an invalid user-fields form blocks Save & close
+    it('should block the save when the user fields form is invalid', () => {
+      component.child = { canSave: true, theForm: { invalid: true } } as never;
+
+      component.saveAndClose();
+
+      expect(processInvalidSaveSpy).toHaveBeenCalledOnceWith(MicrobiologyTabs);
+    });
+
+    // Verifies a successful Save & close confirms and then closes the pill
+    it('should save, confirm and close the form', () => {
+      const toastSpy = spyOn(toastService, 'successToast');
+
+      component.saveAndClose();
+
+      expect(microbiologyServiceMock.setMicroResult).toHaveBeenCalledTimes(1);
+      expect(toastSpy).toHaveBeenCalledTimes(1);
+      expect(component.isDirty).toBeFalse();
+      expect(cancelFormSpy).toHaveBeenCalledTimes(1);
+      expect(component.isLoading).toBeFalse();
+    });
+
+    // Verifies both sidebars close on Save & close
+    it('should close both sidebars', () => {
+      const commentSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      const documentSpy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      component.sidebarEnabled = true;
+      component.documentSidebarEnabled = true;
+
+      component.saveAndClose();
+
+      expect(commentSpy).toHaveBeenCalledWith(false);
+      expect(documentSpy).toHaveBeenCalledWith(false);
+    });
+
+    // Verifies a rejected save keeps the form open so the user can retry
+    it('should keep the form open when the API reports failure', () => {
+      microbiologyServiceMock.setMicroResult.and.returnValue(of(false));
+
+      component.saveAndClose();
+
+      expect(cancelFormSpy).not.toHaveBeenCalled();
+      expect(component.isLoading).toBeFalse();
+    });
+
+    // Verifies an API error keeps the form open and stops the spinner
+    it('should keep the form open and stop loading on an API error', () => {
+      microbiologyServiceMock.setMicroResult.and.returnValue(throwError(() => new Error('500')));
+
+      component.saveAndClose();
+
+      expect(cancelFormSpy).not.toHaveBeenCalled();
+      expect(component.isLoading).toBeFalse();
+    });
+  });
+
+  describe('validateForm()', () => {
+    // Verifies the Generate-documents child's request is recorded and then saved
+    it('should record the document selection and save', () => {
+      const spy = spyOn(component, 'saveResult');
+
+      component.validateForm('singleDocument');
+
+      expect(component.documentGenerateSelected).toBe('singleDocument');
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies a group-document request is recorded the same way
+    it('should record a group document selection', () => {
+      spyOn(component, 'saveResult');
+
+      component.validateForm('groupDocument');
+
+      expect(component.documentGenerateSelected).toBe('groupDocument');
+    });
+  });
+
+  describe('buildSavePayload()', () => {
+    // Verifies only real attachments are sent — the empty placeholder must not be saved
+    it('should send only attachments with a real OID', () => {
+      const files = component.microResultForm.get('Files') as UntypedFormArray;
+      files.clear();
+      files.push(fb.control({ File: { OID: 0, Name: '', Code: '' } }));
+      files.push(fb.control({ File: { OID: 8, Name: 'report.pdf', Code: 'RPT' } }));
+
+      const payload = component['buildSavePayload']();
+
+      expect(payload.Data.Files.length).toBe(1);
+      expect(payload.Data.Files[0]).toEqual({ File: { OID: 8, Name: 'report.pdf', Code: 'RPT' } });
+    });
+
+    // Verifies a missing attachment code is normalised to an empty string
+    it('should default a missing attachment code to an empty string', () => {
+      const files = component.microResultForm.get('Files') as UntypedFormArray;
+      files.clear();
+      files.push(fb.control({ File: { OID: 9, Name: 'x.pdf' } }));
+
+      expect(component['buildSavePayload']().Data.Files[0].File.Code).toBe('');
+    });
+
+    // Verifies null/absent file entries are filtered rather than crashing the save
+    it('should ignore null attachment entries', () => {
+      const files = component.microResultForm.get('Files') as UntypedFormArray;
+      files.clear();
+      files.push(fb.control(null));
+
+      expect(component['buildSavePayload']().Data.Files.length).toBe(0);
+    });
+
+    // Verifies the current form values are merged into the payload
+    it('should merge the current form values into the payload', () => {
+      component.microResultForm.get('GeneralTab').patchValue({ ResultID: 'MR123', CollectRoom: '7A' });
+
+      const payload = component['buildSavePayload']();
+
+      expect(payload.Data.ResultID).toBe('MR123');
+      expect(payload.Data.CollectRoom).toBe('7A');
+    });
+
+    // Verifies no user-fields payload is sent when the child is not rendered
+    it('should send null user field data when the child is absent', () => {
+      component.child = null;
+
+      expect(component['buildSavePayload']().ExtScreenData).toBeNull();
+    });
+
+    // Verifies the user-fields child contributes its own payload
+    it('should collect the user field data from the child', () => {
+      const extScreen = { FormOID: 12 };
+      component.child = { userFieldsData: () => extScreen } as never;
+
+      expect(component['buildSavePayload']().ExtScreenData).toBe(extScreen as never);
+    });
+  });
+
+  describe('AttachFiles() / CountFiles()', () => {
+    // Verifies the shared attach dialog is opened against the whole micro form
+    it('should open the attachment dialog for the Microbiology form', () => {
+      const spy = spyOn(Filefunctions.prototype, 'AttachFile');
+
+      component.AttachFiles();
+
+      expect(spy).toHaveBeenCalledTimes(1);
+      const args = spy.calls.mostRecent().args;
+      expect(args[0]).toBe(component.microResultForm);
+      expect(args[2]).toBeFalse();
+      expect(args[3]).toBe('Microbiology');
+      expect(args[4]).toBe(modalService);
+    });
+
+    // Verifies inquiry mode opens the dialog read-only
+    it('should open the attachment dialog read-only in inquiry mode', () => {
+      const spy = spyOn(Filefunctions.prototype, 'AttachFile');
+      component.isInquiryMode = true;
+
+      component.AttachFiles();
+
+      expect(spy.calls.mostRecent().args[2]).toBeTrue();
+    });
+
+    // Verifies the button caption count ignores the empty placeholder control
+    it('should not count the empty attachment placeholder', () => {
+      expect(component.CountFiles()).toBe(0);
+    });
+
+    // Verifies real attachments are counted
+    it('should count attachments with a real OID', () => {
+      const files = component.microResultForm.get('Files') as UntypedFormArray;
+      files.clear();
+      files.push(fb.control({ File: { OID: 3, Name: 'a.pdf', Code: '' } }));
+      files.push(fb.control({ File: { OID: 4, Name: 'b.pdf', Code: '' } }));
+
+      expect(component.CountFiles()).toBe(2);
+    });
+
+    // Verifies the guard returns 0 before the form exists
+    it('should return 0 when there is no form', () => {
+      component.microResultForm = null;
+
+      expect(component.CountFiles()).toBe(0);
+    });
+  });
+
+  describe('viewAttachedEpisodes()', () => {
+    // Verifies the button does nothing when nothing is attached
+    it('should not open the dialog when there are no attached episodes', () => {
+      const spy = spyOn(modalService, 'show');
+      component.selectedResult.set(buildResult({ AttachedEpisodes: [] }));
+
+      component.viewAttachedEpisodes();
+
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    // Verifies the null guard on the attached-episodes collection
+    it('should not open the dialog when the attached episodes are missing', () => {
+      const spy = spyOn(modalService, 'show');
+      component.selectedResult.set(buildResult({ AttachedEpisodes: null }));
+
+      component.viewAttachedEpisodes();
+
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    // Verifies the dialog receives the attached and imported episodes plus the patient name
+    it('should open the dialog with the attached and imported episodes', () => {
+      const spy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
+      component.patient = { Info: { Name: 'Doe,Jane' } } as never;
+      component.selectedResult.set(
+        buildResult({
+          AttachedEpisodes: [{ OID: 1 }] as never,
+          ImportedEpisodes: [{ OID: 2 }] as never,
+        }),
+      );
+
+      component.viewAttachedEpisodes();
+
+      expect(spy.calls.mostRecent().args[0]).toBe(InfectionAttachedDialogComponent as never);
+      const initialState = (spy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> })
+        .initialState;
+      expect(initialState.attachedEpisodes).toEqual([{ OID: 1 }] as never);
+      expect(initialState.importedEpisodes).toEqual([{ OID: 2 }] as never);
+      expect(initialState.patientInfo).toBe('Doe,Jane');
+    });
+
+    // Verifies the `?? []` fallback for a result with no imported episodes
+    it('should pass an empty imported list when there are none', () => {
+      const spy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
+      component.selectedResult.set(
+        buildResult({ AttachedEpisodes: [{ OID: 1 }] as never, ImportedEpisodes: null }),
+      );
+
+      component.viewAttachedEpisodes();
+
+      const initialState = (spy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> })
+        .initialState;
+      expect(initialState.importedEpisodes).toEqual([]);
+    });
+
+    // Verifies the `?? ''` fallback when no patient is loaded
+    it('should pass an empty patient name when no patient is loaded', () => {
+      const spy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
+      component.patient = null;
+      component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never }));
+
+      component.viewAttachedEpisodes();
+
+      const initialState = (spy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> })
+        .initialState;
+      expect(initialState.patientInfo).toBe('');
+    });
+
+    // Verifies choosing an episode traverses to the Infection Control inquiry screen
+    it('should navigate to the selected infection episode', () => {
+      spyOn(modalService, 'show').and.returnValue({ content: { selectedEpisodeOID: 88 } } as never);
+      const navSpy = spyOn(router, 'navigate');
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never }));
+
+      component.viewAttachedEpisodes();
+      modalService.onHidden.emit(null);
+
+      expect(navSpy).toHaveBeenCalledOnceWith(['/infection-control/infection', 'II', 5, 6, 88]);
+    });
+
+    // Verifies the `|| 0` fallbacks when the patient context is missing
+    it('should navigate with zero patient and encounter when no patient is loaded', () => {
+      spyOn(modalService, 'show').and.returnValue({ content: { selectedEpisodeOID: 88 } } as never);
+      const navSpy = spyOn(router, 'navigate');
+      component.patient = null;
+      component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never }));
+
+      component.viewAttachedEpisodes();
+      modalService.onHidden.emit(null);
+
+      expect(navSpy).toHaveBeenCalledOnceWith(['/infection-control/infection', 'II', 0, 0, 88]);
+    });
+
+    // Verifies closing the dialog without a selection does not navigate
+    it('should not navigate when the dialog is dismissed without a selection', () => {
+      spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
+      const navSpy = spyOn(router, 'navigate');
+      component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never }));
+
+      component.viewAttachedEpisodes();
+      modalService.onHidden.emit(null);
+
+      expect(navSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  // The redirect target moved from the legacy '/InfectionControl' path to the lazy
+  // '/infection-control/infection' route registered by CM_INFECTION_CONTROL_ROUTES.
+  describe('viewAttachedEpisodes() – Infection Control redirection', () => {
+    /** Drives the dialog to a confirmed selection and returns the navigate() arguments. */
+    const navigateWithSelection = (episodeOID: number): unknown[] => {
+      spyOn(modalService, 'show').and.returnValue({ content: { selectedEpisodeOID: episodeOID } } as never);
+      const navSpy = spyOn(router, 'navigate');
+      component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never }));
+
+      component.viewAttachedEpisodes();
+      modalService.onHidden.emit(null);
+
+      return navSpy.calls.mostRecent().args[0] as unknown[];
+    };
+
+    it('should navigate to the InfectionControl module DefaultRoute', () => {
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+
+      expect(navigateWithSelection(88)[0]).toBe(CMFunctionsTree.InfectionControl.DefaultRoute);
+    });
+
+    it('should not use the legacy /InfectionControl path', () => {
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+
+      expect(navigateWithSelection(88)[0]).not.toBe('/InfectionControl');
+    });
+
+    it('should open the episode in inquiry mode using MidasFunctions.II', () => {
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+
+      const args = navigateWithSelection(88);
+      expect(args[1]).toBe(MidasFunctions.II);
+      expect(args[1]).toBe(CMFunctionsTree.InfectionControl.IDView);
+    });
+
+    it('should not open the episode in edit mode (IE)', () => {
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+
+      expect(navigateWithSelection(88)[1]).not.toBe(MidasFunctions.IE);
+    });
+
+    it('should supply the four params the infection route declares', () => {
+      // Route: infection/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+
+      const args = navigateWithSelection(88);
+      expect(args.length).toBe(5);
+      expect(args.slice(1)).toEqual([MidasFunctions.II, 5, 6, 88]);
+    });
+
+    it('should build the same params as InfectionControl.GetRouteParams', () => {
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+
+      expect(navigateWithSelection(88)).toEqual(
+        CMFunctionsTree.InfectionControl.GetRouteParams(
+          CMFunctionsTree.InfectionControl.DefaultRoute,
+          MidasFunctions.II,
+          5,
+          6,
+          88
+        )
+      );
+    });
+
+    it('should pass the episode OID chosen in the dialog as the last param', () => {
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+
+      const args = navigateWithSelection(1234);
+      expect(args[args.length - 1]).toBe(1234);
+    });
+  });
+
+  describe('cancelResult()', () => {
+    // Verifies an open comment sidebar is closed before the form closes
+    it('should close the comment sidebar', () => {
+      const spy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      spyOn(component, 'cancelForm');
+      component.sidebarEnabled = true;
+
+      component.cancelResult();
+
+      expect(spy).toHaveBeenCalledWith(false);
+    });
+
+    // Verifies an open document sidebar is closed before the form closes
+    it('should close the document sidebar', () => {
+      const spy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      spyOn(component, 'cancelForm');
+      component.documentSidebarEnabled = true;
+
+      component.cancelResult();
+
+      expect(spy).toHaveBeenCalledWith(false);
+    });
+
+    // Verifies the shared cancel flow (dirty check + pill close) is invoked
+    it('should run the standard cancel flow', () => {
+      const spy = spyOn(component, 'cancelForm');
+
+      component.cancelResult();
+
+      expect(spy).toHaveBeenCalledOnceWith(component.theForm, component.theData);
+    });
+  });
+
+  describe('createInfectionEpisode() / loadHelpDocument()', () => {
+    // Verifies Create infection episode saves first so the episode has data to attach to
+    it('should save the result when creating an infection episode', () => {
+      const spy = spyOn(component, 'saveResult');
+
+      component.createInfectionEpisode();
+
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies Help opens the same online help page as the header icon
+    it('should open the online help document', () => {
+      const spy = spyOn(helpService, 'loadHelpDocument');
+
+      component.loadHelpDocument();
+
+      expect(spy).toHaveBeenCalledOnceWith('');
+    });
+  });
+
+  // TEMPLATE INTERACTIONS
+  describe('selectedTabWithInfo()', () => {
+    // Verifies the active tab name is tracked for the User Fields child binding
+    it('should track the active tab name', () => {
+      component.selectedTabWithInfo({ detail: { name: 'General' } });
+
+      expect(component.activeTabName).toBe('General');
+    });
+
+    // Verifies the optional-chained event cannot throw
+    it('should not throw for an event with no detail', () => {
+      expect(() => component.selectedTabWithInfo(null)).not.toThrow();
+      expect(component.activeTabName).toBeUndefined();
+    });
+
+    // Verifies selecting the Organisms tab opens its @defer block
+    it('should open the deferred Organisms block when its tab is selected', () => {
+      component.selectedTabWithInfo({ detail: { name: 'Organisms / Antibiotics' } });
+
+      expect(component.hasSelectedOrganismsTab()).toBeTrue();
+    });
+
+    // Verifies the @defer gate stays latched once opened
+    it('should keep the Organisms block open after switching away', () => {
+      component.selectedTabWithInfo({ detail: { name: 'Organisms / Antibiotics' } });
+      component.selectedTabWithInfo({ detail: { name: 'General' } });
+
+      expect(component.hasSelectedOrganismsTab()).toBeTrue();
+    });
+
+    // Verifies User Fields render on first selection once their data has arrived
+    it('should render the user fields when their tab is first selected', () => {
+      const cdSpy = spyOn(component['cd'], 'detectChanges');
+      component.extScreenDataSig.set({ FormOID: 1 } as never);
+      component.loadedUserFields.set(false);
+
+      component.selectedTabWithInfo({ detail: { name: 'User Fields' } });
+
+      expect(component.loadedUserFields()).toBeTrue();
+      expect(cdSpy).toHaveBeenCalled();
+    });
+
+    // Verifies the tab does not render before its extended-screen data exists
+    it('should not render the user fields before their data has arrived', () => {
+      component.extScreenDataSig.set(null);
+      component.loadedUserFields.set(false);
+
+      component.selectedTabWithInfo({ detail: { name: 'User Fields' } });
+
+      expect(component.loadedUserFields()).toBeFalse();
+    });
+
+    // Verifies re-selecting the tab does not re-run the render
+    it('should not re-render already loaded user fields', () => {
+      component.extScreenDataSig.set({ FormOID: 1 } as never);
+      component.loadedUserFields.set(true);
+      const cdSpy = spyOn(component['cd'], 'detectChanges');
+
+      component.selectedTabWithInfo({ detail: { name: 'User Fields' } });
+
+      expect(cdSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies an unrelated tab leaves both lazy gates alone
+    it('should leave the lazy gates alone for an unrelated tab', () => {
+      component.extScreenDataSig.set({ FormOID: 1 } as never);
+
+      component.selectedTabWithInfo({ detail: { name: 'Interface transaction' } });
+
+      expect(component.hasSelectedOrganismsTab()).toBeFalse();
+      expect(component.loadedUserFields()).toBeFalse();
+    });
+  });
+
+  describe('getSecureComments()', () => {
+    // Verifies the secured flag from the API response is stored
+    it('should store the secured flag from the API response', () => {
+      const coreSvc = TestBed.inject(CoreService);
+      spyOn(coreSvc, 'getSecureComment').and.returnValue(of({ Secured: true } as never));
+
+      component.getSecureComments();
+
+      expect(component['secureComments']).toBeTrue();
+    });
+
+    // Verifies a falsy response leaves secureComments falsy rather than throwing
+    it('should default secureComments to undefined when the response has no Secured field', () => {
+      const coreSvc = TestBed.inject(CoreService);
+      spyOn(coreSvc, 'getSecureComment').and.returnValue(of({} as never));
+
+      component.getSecureComments();
+
+      expect(component['secureComments']).toBeUndefined();
+    });
+
+    // Verifies an API error is logged rather than crashing the component
+    it('should log the error rather than throwing when the API call fails', () => {
+      const coreSvc = TestBed.inject(CoreService);
+      const failure = new Error('secure comment lookup failed');
+      spyOn(coreSvc, 'getSecureComment').and.returnValue(throwError(() => failure));
+      const consoleSpy = spyOn(console, 'log');
+
+      expect(() => component.getSecureComments()).not.toThrow();
+
+      expect(consoleSpy).toHaveBeenCalledWith(failure);
+    });
+  });
+
+  describe('toggleCommentSidebar()', () => {
+    // Verifies an invalid comment blocks closing the sidebar so the text is not lost
+    it('should refuse to close the sidebar while the comment is invalid', () => {
+      const spy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      const comments = component.microResultForm.get('CommentsTab.Comments');
+      comments.setValidators(() => ({ required: true }));
+      comments.updateValueAndValidity();
+      component.sidebarEnabled = true;
+
+      component.toggleCommentSidebar();
+
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    // Verifies a valid comment allows the sidebar to close
+    it('should close the sidebar when the comment is valid', () => {
+      const spy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      component.sidebarEnabled = true;
+
+      component.toggleCommentSidebar();
+
+      expect(spy).toHaveBeenCalledOnceWith(false);
+    });
+
+    // Verifies the sidebar opens from the closed state
+    it('should open the sidebar when it is closed', () => {
+      const spy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      component.sidebarEnabled = false;
+
+      component.toggleCommentSidebar();
+
+      expect(spy).toHaveBeenCalledOnceWith(true);
+    });
+
+    // Verifies opening the comment sidebar is blocked while the document sidebar has an invalid document list
+    it('should refuse to open the comment sidebar while the document list is invalid', () => {
+      const commentSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      const documentList = component.microResultForm.get('documentList');
+      documentList.setValidators(() => ({ required: true }));
+      documentList.updateValueAndValidity();
+      component.sidebarEnabled = false;
+      component.documentSidebarEnabled = true;
+
+      component.toggleCommentSidebar();
+
+      expect(commentSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies the two sidebars are mutually exclusive
+    it('should close the document sidebar when opening the comment sidebar', () => {
+      const documentSpy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      spyOn(sidebarService, 'setCommentSidebarStatus');
+      component.sidebarEnabled = false;
+      component.documentSidebarEnabled = true;
+
+      component.toggleCommentSidebar();
+
+      expect(documentSpy).toHaveBeenCalledOnceWith(false);
+    });
+
+    // Verifies no document sidebar call is made when it was already closed
+    it('should not touch the document sidebar when it is already closed', () => {
+      const documentSpy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      spyOn(sidebarService, 'setCommentSidebarStatus');
+      component.sidebarEnabled = false;
+      component.documentSidebarEnabled = false;
+
+      component.toggleCommentSidebar();
+
+      expect(documentSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies inquiry mode can always toggle — there is nothing to invalidate
+    it('should toggle in inquiry mode even with an invalid comment', () => {
+      const spy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      const comments = component.microResultForm.get('CommentsTab.Comments');
+      comments.setValidators(() => ({ required: true }));
+      comments.updateValueAndValidity();
+      comments.disable();
+      component.sidebarEnabled = true;
+      component.isInquiryMode = true;
+
+      component.toggleCommentSidebar();
+
+      expect(spy).toHaveBeenCalledOnceWith(false);
+    });
+  });
+
+  describe('toggleDocumentSidebar()', () => {
+    beforeEach(() => {
+      // Restore the real subscription so setDocumentSidebarStatus() calls latch documentSidebarEnabled
+      (component as unknown as { registerForSidebarDocument: () => void }).registerForSidebarDocument =
+        originalRegisterForSidebarDoc;
+      component.registerForSidebarDocument();
+    });
+
+    // Verifies the override opens the document sidebar from the closed state
+    it('should open the document sidebar when it is closed', () => {
+      const spy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      component.documentSidebarEnabled = false;
+
+      component.toggleDocumentSidebar();
+
+      expect(spy).toHaveBeenCalledOnceWith(true);
+    });
+
+    // Verifies the comment sidebar closes when the document sidebar opens
+    it('should close the comment sidebar when opening the document sidebar', () => {
+      const commentSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      spyOn(sidebarService, 'setDocumentSidebarStatus');
+      component.documentSidebarEnabled = false;
+      component.sidebarEnabled = true;
+
+      component.toggleDocumentSidebar();
+
+      expect(commentSpy).toHaveBeenCalledOnceWith(false);
+    });
+
+    // Verifies an open document sidebar with a valid list closes again
+    it('should close the document sidebar when the document list is valid', () => {
+      const spy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      component['initDocumentCount']();
+      component.documentSidebarEnabled = true;
+
+      component.toggleDocumentSidebar();
+
+      expect(spy).toHaveBeenCalledOnceWith(false);
+    });
+
+    // Verifies an invalid comment blocks toggling the document sidebar (first OR operand)
+    it('should refuse to toggle while the comment sidebar has an invalid comment', () => {
+      const spy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      const comments = component.microResultForm.get('CommentsTab.Comments');
+      comments.setValidators(() => ({ required: true }));
+      comments.updateValueAndValidity();
+      component.sidebarEnabled = true;
+      component.documentSidebarEnabled = false;
+
+      component.toggleDocumentSidebar();
+
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    // Verifies an invalid document list blocks closing and latches isInvalidDocSidebar for persistence
+    it('should refuse to close and flag isInvalidDocSidebar when the document list is invalid', () => {
+      const spy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      const documentList = component.microResultForm.get('documentList');
+      documentList.setValidators(() => ({ required: true }));
+      documentList.updateValueAndValidity();
+      component.sidebarEnabled = false;
+      component.documentSidebarEnabled = true;
+
+      component.toggleDocumentSidebar();
+
+      expect(spy).not.toHaveBeenCalled();
+      expect(component['isInvalidDocSidebar']).toBeTrue();
+    });
+
+    // Verifies the invalid flag is cleared once the sidebar is allowed to toggle again
+    it('should clear isInvalidDocSidebar once the sidebar can toggle', () => {
+      component['isInvalidDocSidebar'] = true;
+      component.documentSidebarEnabled = false;
+
+      component.toggleDocumentSidebar();
+
+      expect(component['isInvalidDocSidebar']).toBeFalse();
+    });
+
+    // Verifies the live status subscription latches the flag when the sidebar reports open
+    it('should adopt the open state reported by the sidebar service', () => {
+      component.documentSidebarEnabled = false;
+
+      component.toggleDocumentSidebar();
+
+      expect(component.documentSidebarEnabled).toBeTrue();
+    });
+  });
+
+  describe('registerForSidebarComments()', () => {
+    beforeEach(() => {
+      (component as unknown as { registerForSidebarComments: () => void }).registerForSidebarComments =
+        originalRegisterForSidebarComments;
+    });
+
+    // Verifies opening the sidebar pushes the current comment text into it
+    it('should publish the comment details when the sidebar opens', () => {
+      const spy = spyOn(sidebarService, 'setCommentDetails');
+      component.microResultForm.get('CommentsTab.Comments').setValue('Existing note');
+
+      component.registerForSidebarComments();
+      sidebarService.setCommentSidebarStatus(true);
+
+      expect(component.sidebarEnabled).toBeTrue();
+      expect(spy).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          commentsData: 'Existing note',
+          id: 'sidebarComment',
+          inSidebar: true,
+          showNewCommentLabel: true,
+          isInquiryMode: false,
+          hasOldComments: true,
+        }),
+      );
+    });
+
+    // Verifies an empty comment is reported as having no history
+    it('should report no old comments when the field is empty', () => {
+      const spy = spyOn(sidebarService, 'setCommentDetails');
+      component.microResultForm.get('CommentsTab.Comments').setValue('');
+
+      component.registerForSidebarComments();
+      sidebarService.setCommentSidebarStatus(true);
+
+      expect(spy.calls.mostRecent().args[0]).toEqual(
+        jasmine.objectContaining({ hasOldComments: false }),
+      );
+    });
+
+    // Verifies closing the sidebar only clears the flag, without republishing details
+    it('should not publish details when the sidebar closes', () => {
+      component.registerForSidebarComments();
+      sidebarService.setCommentSidebarStatus(true);
+      const spy = spyOn(sidebarService, 'setCommentDetails');
+
+      sidebarService.setCommentSidebarStatus(false);
+
+      expect(component.sidebarEnabled).toBeFalse();
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    // Verifies text typed in the sidebar is patched back into the form
+    it('should patch text edited in the sidebar back into the form', () => {
+      component.registerForSidebarComments();
+
+      sidebarService.setCommentDetails('Typed in sidebar');
+
+      expect(component.microResultForm.get('CommentsTab.Comments').value).toBe('Typed in sidebar');
+    });
+
+    // Verifies the filter ignores the outbound CommentsObj payload, which would blank the field
+    it('should ignore the outbound comment details object', () => {
+      component.microResultForm.get('CommentsTab.Comments').setValue('Keep me');
+      component.registerForSidebarComments();
+
+      sidebarService.setCommentDetails({ commentsData: 'other', id: 'sidebarComment' } as never);
+
+      expect(component.microResultForm.get('CommentsTab.Comments').value).toBe('Keep me');
+    });
+  });
+
+  describe('registerForSidebarDocument()', () => {
+    beforeEach(() => {
+      (component as unknown as { registerForSidebarDocument: () => void }).registerForSidebarDocument =
+        originalRegisterForSidebarDoc;
+    });
+
+    // Verifies opening the document sidebar publishes the list and its context
+    it('should publish the document details when the sidebar opens', () => {
+      const spy = spyOn(sidebarService, 'setDocumentDetails');
+      component['initDocumentCount']();
+      component.selectedResult.set(buildResult({ OID: 23 }));
+
+      component.registerForSidebarDocument();
+      sidebarService.setDocumentSidebarStatus(true);
+
+      expect(component.documentSidebarEnabled).toBeTrue();
+      expect(spy).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          patientOID: 1,
+          encounterOID: 1,
+          formOID: null,
+          episodeOID: 23,
+          functionCode: 'MICE',
+          isInquiryMode: false,
+          id: 'sidebarDocument',
+        }),
+      );
+    });
+
+    // Verifies an unsaved result publishes a null episode OID
+    it('should publish a null episode OID for an unsaved result', () => {
+      const spy = spyOn(sidebarService, 'setDocumentDetails');
+      component.selectedResult.set(buildResult({ OID: 0 }));
+
+      component.registerForSidebarDocument();
+      sidebarService.setDocumentSidebarStatus(true);
+
+      expect(spy.calls.mostRecent().args[0]).toEqual(
+        jasmine.objectContaining({ episodeOID: null }),
+      );
+    });
+
+    // Verifies closing the sidebar only clears the flag
+    it('should not publish details when the sidebar closes', () => {
+      component.registerForSidebarDocument();
+      sidebarService.setDocumentSidebarStatus(true);
+      const spy = spyOn(sidebarService, 'setDocumentDetails');
+
+      sidebarService.setDocumentSidebarStatus(false);
+
+      expect(component.documentSidebarEnabled).toBeFalse();
+      expect(spy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('TEMPLATE INTERACTIONS', () => {
+    // Verifies the initialised detail view renders without error
+    it('should render the detail view without error', () => {
+      expect(() => fixture.detectChanges()).not.toThrow();
+    });
+
+    // Verifies the interfaced rendering path (extra Interface Transaction tab)
+    it('should render without error for an interfaced result', () => {
+      component.selectedResult.set(buildResult({ InterfaceTransaction: 'MSH|TEST' }));
+      component.isInterfaced.set(true);
+      component.showInterfaceTab.set(true);
+
+      expect(() => fixture.detectChanges()).not.toThrow();
+    });
+
+    // Verifies the responses rendering path (extra Responses tab)
+    it('should render without error when the responses tab is shown', () => {
+      component.selectedResult.set(buildResult({ Response: [{ ResponseText: 'x' }] as never }));
+      component.showResponsesTab.set(true);
+
+      expect(() => fixture.detectChanges()).not.toThrow();
+    });
+
+    // Verifies the read-only inquiry rendering path (Close instead of Save).
+    // The subtree is rebuilt so the new mode renders in one pass — mutating a flag the tab
+    // children feed back into mid-render trips dev-mode NG0100 on the very next check.
+    it('should render without error in inquiry mode', () => {
+      component.isInquiryMode = true;
+
+      expect(() => rerenderModule()).not.toThrow();
+    });
+
+    // Verifies the Create-infection-episode button path renders
+    it('should render without error when the infection episode button is available', () => {
+      component.canCreateInfection.set(true);
+      component.canViewAttached.set(true);
+
+      expect(() => fixture.detectChanges()).not.toThrow();
+    });
+
+    // Verifies the invalid-tab warning icons render after an invalid save
+    it('should render without error with invalid tab markers', () => {
+      component.invalidTabAndFields.set('General', new Set(['ResultID']));
+      component.submittedInvalid = true;
+
+      expect(() => rerenderModule()).not.toThrow();
+      expect(component.isTabValid('General')).toBeFalse();
+    });
+
+    // Verifies the pre-initialised state renders nothing rather than an empty shell
+    it('should render nothing before the module is initialised', () => {
+      component.moduleInitialized.set(false);
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.querySelector('sympl-tabs')).toBeNull();
+    });
+  });
+
+  // ERROR HANDLING
+  describe('ERROR HANDLING', () => {
+    // Verifies the document-list toast warns instead of opening an empty sidebar
+    it('should warn instead of opening the sidebar when there are no documents', () => {
+      const toastSpy = spyOn(toastService, 'genericToast');
+      const toggleSpy = spyOn(component, 'toggleDocumentSidebar');
+      component.documentLength = 0;
+
+      component.documentListToast();
+
+      expect(toastSpy).toHaveBeenCalledTimes(1);
+      expect(toggleSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies the sidebar opens when documents exist
+    it('should open the document sidebar when documents exist', () => {
+      const toastSpy = spyOn(toastService, 'genericToast');
+      const toggleSpy = spyOn(component, 'toggleDocumentSidebar');
+      component.documentLength = 3;
+
+      component.documentListToast();
+
+      expect(toggleSpy).toHaveBeenCalledTimes(1);
+      expect(toastSpy).not.toHaveBeenCalled();
+    });
+  });
+});

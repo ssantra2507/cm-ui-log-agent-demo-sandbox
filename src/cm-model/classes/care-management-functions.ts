@@ -178,6 +178,28 @@ export class CMFunctionsTree {
     },
   };
 
+  // INFECTION CONTROL
+  public static InfectionControl: CMModuleFunction = {
+    IDEdit: MidasFunctions.IE,
+    IDView: MidasFunctions.II,
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/infection-control/infection',
+    MidFMNumber: 14,
+    GlobalReference: ['MIDIC', 'MIDICE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
+    },
+  };
+
   // QUALITY MANAGEMENT
   public static QualityManagement: CMModuleFunction = {
     IDEdit: MidasFunctions.QAE,
@@ -220,6 +242,27 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
     },
   };
+  // BLOOD BANK (Clinical Data Management group; QM arity/order — patientOID before encounterOID)
+  public static BloodBank: CMModuleFunction = {
+    IDEdit: MidasFunctions.BE,
+    IDView: MidasFunctions.BI,
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/clinicaldatamanagement/bloodbank/',
+    MidFMNumber: 15,
+    GlobalReference: ['MIDBB', 'MIDBBE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
+    },
+  };
 
   /** Neonatal - the baby side of the Obstetrics/Neonatal pair. Encounter-scoped (the record hangs
    * off the newborn's encounter, not an episode), so it uses the 3-arg Certification shape.
@@ -237,6 +280,55 @@ export class CMFunctionsTree {
     },
     GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
       return [baseRoute, functionCode, patientOID, encounterOID];
+    },
+  };
+
+  // INFECTION CONTROL
+  public static InfectionResult: CMModuleFunction = {
+    IDEdit: MidasFunctions.MICE,
+    IDView: MidasFunctions.MICI,
+    FeatureLevel: FeatureLevel.Encounter,
+    DefaultRoute: '/microbiology/microresult/',
+    MidFMNumber: 241,
+    GlobalReference: ['MIDIC', 'MIDICE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number
+    ) => {
+      return [baseRoute, functionCode, encounterOID, patientOID, episodeOID];
+    },
+  };
+
+  public static DrugTherapy: CMModuleFunction = {
+    IDEdit: MidasFunctions.DTE,
+    IDView: MidasFunctions.DTI,
+    FeatureLevel: FeatureLevel.Episode,
+    // Parent route 'clinicaldatamanagement' (app-routing) + child route 'drug-therapy' (CDM module routing)
+    DefaultRoute: '/clinicaldatamanagement/drug-therapy/',
+    // FileMan file DrugTherapy_18 (ServerClasses.vb). Authoritative lock rides the GET payload
+    // (LockID/LockMessage) — there is no client-side setLock — so this value only feeds the pre-nav
+    // lockCheck and rule-access/worklist paths.
+    // Confirmed against the extended-screen table in this file: "19018 --> DRUG THERAPY EXTENDED
+    // (MIDDRUGE) --> 18 (MIDDRUG)" — globals are MIDDRUG / MIDDRUGE, not MIDDT / MIDDTE.
+    MidFMNumber: 18,
+    GlobalReference: ['MIDDRUG', 'MIDDRUGE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
     },
   };
 
@@ -997,6 +1089,23 @@ export class CareManagementFunctions {
       },
     },
     {
+      DisplayName: 'Infection Control Entry',
+      FunctionCode: MidasFunctions.IE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+      },
+    },
+    {
+      DisplayName: 'Infection Control Inquiry',
+      FunctionCode: MidasFunctions.II,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ReadOnly: true,
+      },
+    },
+    {
       DisplayName: 'Quality Management Entry',
       FunctionCode: MidasFunctions.QAE,
       ClickAction: 'openPatientLookup',
@@ -1028,6 +1137,26 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Obstetrics Inquiry',
       FunctionCode: MidasFunctions.OBI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        ReadOnly: true,
+        FormLevel: 'Encounter',
+      },
+    },
+    {
+      DisplayName: 'Drug Therapy Entry',
+      FunctionCode: MidasFunctions.DTE,
+      ClickAction: 'openPatientLookup',
+      // One record per encounter (legacy DrugTherapyGet(EncOID, EpOID); component fetches by encounter).
+      // No RequireEpisode — matching sibling QAE. RequireEpisode would force the episode-select branch
+      // (patientlookup.component.ts:2421) which dead-ends on "No entries found" since there is no episode list.
+      LookupOptions: {
+        FormLevel: 'Encounter',
+      },
+    },
+    {
+      DisplayName: 'Drug Therapy Inquiry',
+      FunctionCode: MidasFunctions.DTI,
       ClickAction: 'openPatientLookup',
       LookupOptions: {
         ReadOnly: true,
@@ -1073,6 +1202,25 @@ export class CareManagementFunctions {
         FormLevel: 'Encounter',
         HideEventNumberField: true,
         ReadOnly: true,
+      },
+    },
+    {
+      DisplayName: 'Blood Bank Entry',
+      FunctionCode: MidasFunctions.BE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        EventLabel: 'Blood bank',
+      },
+    },
+    {
+      DisplayName: 'Blood Bank Inquiry',
+      FunctionCode: MidasFunctions.BI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        ReadOnly: true,
+        FormLevel: 'Encounter',
+        EventLabel: 'Blood bank',
       },
     },
     {
@@ -1393,6 +1541,25 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.DVR,
       ClickAction: 'openSmartReport',
     },
+    {
+      DisplayName: 'Microbiology Entry',
+      FunctionCode: MidasFunctions.MICE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        EventLabel: 'Result',
+      },
+    },
+    {
+      DisplayName: 'Microbiology Inquiry',
+      FunctionCode: MidasFunctions.MICI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        ReadOnly: true,
+        FormLevel: 'Encounter',
+        EventLabel: 'Result',
+      },
+    },
   ];
 
   /** Care Management Functions class constructor */
@@ -1693,6 +1860,38 @@ export class CareManagementFunctions {
         ],
         columnSection: 4,
       },
+      {
+        FunctionCode: MidasFunctions.MICE,
+        DisplayName: 'Clinical Data Management',
+        icon: 'si-activity',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.BE,
+          },
+          {
+            FunctionCode: MidasFunctions.BI,
+          },
+          {
+            FunctionCode: MidasFunctions.DTE,
+          },
+          {
+            FunctionCode: MidasFunctions.DTI,
+          },
+          {
+            FunctionCode: MidasFunctions.IE,
+          },
+          {
+            FunctionCode: MidasFunctions.II,
+          },
+          {
+            FunctionCode: MidasFunctions.MICE,
+          },
+          {
+            FunctionCode: MidasFunctions.MICI,
+          },
+        ],
+        columnSection: 2,
+      },
     ];
 
     for (let cmFunction of result) {
@@ -1781,7 +1980,7 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.URCES,
-            AlternateFunctionCodes: [MidasFunctions.URET,MidasFunctions.URMDS, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
+            AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
           },
         ],
       },

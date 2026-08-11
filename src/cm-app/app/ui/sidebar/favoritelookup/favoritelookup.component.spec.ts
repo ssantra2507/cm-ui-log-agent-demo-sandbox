@@ -22,6 +22,7 @@ import {
   AuthService as ApiAuthService,
   HomeService as ApiHomeService,
   HelpService as ApiHelpService,
+  QMService as ApiQMService,
 } from 'projects/cm-midas-api';
 
 describe('FavoriteLookupComponent', () => {
@@ -64,6 +65,9 @@ describe('FavoriteLookupComponent', () => {
         ApiCoreService,
         ApiAuthService,
         ApiHelpService,
+        // LockingService now depends on the generated QMService (OB lock-status);
+        // it is @Injectable() (not providedIn:'root'), so it must be provided here.
+        ApiQMService,
       ],
     }).compileComponents();
   });

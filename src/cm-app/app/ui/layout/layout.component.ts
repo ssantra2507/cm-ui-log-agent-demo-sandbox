@@ -194,7 +194,10 @@ export class LayoutComponent extends CleanUpComponent implements OnInit, OnDestr
   }
 
   private updateRouteFlags(): void {
-    this.isQualityManagementRoute = this.router.url.includes('qualitymanagement');
+    // Drug Therapy moved from /qualitymanagement to /clinicaldatamanagement — keep it on the
+    // same sidebar-height treatment it had under the QM prefix.
+    this.isQualityManagementRoute =
+      this.router.url.includes('qualitymanagement') || this.router.url.includes('drug-therapy');
     this.isQualityReviewRoute = this.router.url.includes('qualityreview');
     this.isHCMRoute =
       this.router.url.includes('avoidable-denied') ||

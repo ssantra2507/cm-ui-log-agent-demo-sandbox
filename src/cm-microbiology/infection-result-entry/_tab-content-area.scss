@@ -1,0 +1,13 @@
+// Single source of truth for the `.tab-content-area` padding shared by every
+// microbiology result-entry tab. Angular's style encapsulation means each
+// component still ships its own compiled CSS, so this is included via
+// @include rather than a single global rule.
+@mixin tab-content-area {
+  padding: 1rem 0rem 0rem;
+
+  // With no horizontal padding here, Bootstrap's .row negative margin
+  // (used to offset its .col children's padding) bleeds past this
+  // container and triggers a phantom horizontal scrollbar on the
+  // ancestor .over-flow-x-auto tab shell. Contain it here instead.
+  overflow-x: hidden;
+}

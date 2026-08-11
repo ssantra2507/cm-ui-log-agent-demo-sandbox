@@ -1,8 +1,10 @@
 import { Injectable } from '@angular/core';
 import {
+  BloodBankExtendedScreenTuple,
   Dictionary,
   DictItem,
   ObstetricsExtendedScreenTuple,
+  DrugTherapyExtendedScreenTuple,
   QMService as ApiQMService,
   QualityManagementExtendedScreenTuple,
   QualityManagementSiteParameter,
@@ -52,6 +54,45 @@ export class QMService {
    */
   public setQualityManagement(event: QualityManagementExtendedScreenTuple): Observable<number> {
     return this.apiQMService.setQualityManagement(event);
+  }
+
+  /** getBlood retrieves the encounter's blood-bank record + extended screen.
+   * NOTE: BloodGet keys off the encounter alone — no episodeID (Blood's OID is 0 until first save).
+   * @param encounterOID is the database OID for the encounter
+   * @param inquiryMode to avoid setting locks
+   */
+  public getBlood(encounterOID: number, inquiryMode?: boolean): Observable<BloodBankExtendedScreenTuple> {
+    return this.apiQMService.getBlood(encounterOID, inquiryMode);
+  }
+
+  /** setBlood saves the blood-bank record and keeps the form open (D-18). Returns the OID (< 0 = failure). */
+  public setBlood(blood: BloodBankExtendedScreenTuple): Observable<number> {
+    return this.apiQMService.setBlood(blood);
+  }
+
+  /** setBloodAndClose hits a distinct route (D-18) — same payload shape as setBlood, no SaveOnly flag. */
+  public setBloodAndClose(blood: BloodBankExtendedScreenTuple): Observable<number> {
+    return this.apiQMService.setBloodAndClose(blood);
+  }
+
+  /** getBloodComponentCriteria returns the read-only criteria text for a component OID. */
+  public getBloodComponentCriteria(componentOID: number): Observable<string> {
+    return this.apiQMService.getBloodComponentCriteria(componentOID);
+  }
+  /** getDrugTherapy retrieves the Drug Therapy record (one per episode) for the encounter/episode.
+   * @param encounterID is the database OID for the encounter
+   * @param episodeID is the database OID for the episode
+   * @param inquiryMode when true, no lock is taken (read-only)
+   */
+  public getDrugTherapy(encounterID: number, episodeID: number, inquiryMode?: boolean) {
+    return this.apiQMService.getDrugTherapy(encounterID, episodeID, inquiryMode);
+  }
+
+  /** setDrugTherapy saves the Drug Therapy record. Returns the saved OID (= EpisodeOID).
+   * @param obj the DrugTherapy + extended-screen tuple to persist
+   */
+  public setDrugTherapy(obj: DrugTherapyExtendedScreenTuple): Observable<number> {
+    return this.apiQMService.setDrugTherapy(obj);
   }
 
   /** Get Quality Management Review  */

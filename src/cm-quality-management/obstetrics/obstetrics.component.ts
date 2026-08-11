@@ -500,6 +500,15 @@ export class ObstetricsComponent
     }
 
     this.obstetricsForm.patchValue(this.obstetrics);
+    // A NEW record comes back from OBGet with a zeroed Data (OID/EncounterOID/PatientOID all 0), so the
+    // form keeps its [0] defaults and the save POST carries EncounterOID:0/PatientOID:0 — which OBSet
+    // rejects with a 500 (an existing record patches the real OIDs from Data, so it saves fine). Seed the
+    // keys the server needs from the route-derived values that identify this encounter (OB is
+    // encounter-keyed, episode 0) so a first save round-trips.
+    this.obstetricsForm.patchValue({
+      EncounterOID: this.encounterOID,
+      PatientOID: this.patientOID,
+    });
     // patchValue does not touch the secured comment control's masked value — patch it explicitly.
     if (this.obstetrics?.Comments) {
       this.hasOldComments = true;
@@ -699,15 +708,37 @@ export class ObstetricsComponent
   }
 
   // --- Save (Cancel → Save → Save & Close; footer strip) ----------------------------------------
+  /**
+   * Public save entry point. Delegates to the async validation pass because the User Fields child
+   * validates through `processOnSaveRules()` (grid + multi-dict duplicate checks and async on-save
+   * rules), which must be awaited before we can trust `.valid`. Base signature is `void`, so this
+   * fires-and-forgets exactly like QM's `saveForm` → `performSaveValidation`.
+   */
   public override saveForm(saveAndClose = false): void {
+    void this.performSaveValidation(saveAndClose);
+  }
+
+  /**
+   * Full save-gate. The save API (finishSave) is reached ONLY when the parent form AND the User
+   * Fields child are fully valid. A validation error or duplicate dictionary entry in EITHER the
+   * General tab (parent FormArrays carry `noDuplicateValidator`) OR the User Fields tab (grids /
+   * multi-dict controls, surfaced by `processOnSaveRules`) blocks the save and routes the user to
+   * the first invalid tab — matching QM's performSaveValidation.
+   */
+  private async performSaveValidation(saveAndClose: boolean): Promise<void> {
     this.saveClicked = true;
     this.invalidTabAndFields?.clear();
     this.rulesService?.setValidationDisplayStatus(true);
     this.rulesService?.setclikedsaveformStatus(this.saveClicked);
 
     // Force group/child validators to run before reading .valid, then route the user to the first
-    // invalid field. Two scopes → two calls (only the first raises the toast). (common-validator-pattern.md §4)
+    // invalid field. (common-validator-pattern.md §4)
     updateFormValidity(this.obstetricsForm);
+    // Recompute the parent form and the child User Fields form self-validity from their (now
+    // refreshed) descendants so duplicate/required errors on the dictionary FormArrays and the
+    // User Fields form are reflected in `.valid` below (mirrors QM :933-935).
+    this.obstetricsForm.updateValueAndValidity({ onlySelf: true, emitEvent: false });
+    this.child?.theForm?.updateValueAndValidity({ onlySelf: true, emitEvent: false });
 
     // UF mandatory save-gate (finding #5). If the main form is otherwise valid but the User Fields
     // carry unaddressed mandatory fields that have never been rendered, force the User Fields tab open
@@ -723,7 +754,7 @@ export class ObstetricsComponent
       !this.disableUserFieldsForm &&
       !this.renderedUF
     ) {
-      void this.child?.processOnSaveRules();
+      await this.child?.processOnSaveRules();
       this.isInvalidUF = true;
       this.invalidTabAndFields?.clear();
       this.navigateToUserFieldsTab();
@@ -732,13 +763,21 @@ export class ObstetricsComponent
     }
     this.isInvalidUF = false;
 
-    // Validate the child User Fields form as part of the save (skip when it is disabled).
+    // Validate the child User Fields form as part of the save (skip when it is disabled). Run
+    // processOnSaveRules so User Fields grid / multi-dict DUPLICATE and validation errors are
+    // detected and populate theModel.invalidGrids / invalidMultiDictControls — which processInvalidSave
+    // reads to paint the User Fields tab red. Without this the child's grid/multi-dict duplicates were
+    // never caught and the form could save while invalid (mirrors QM :937-944).
     let userFieldsValid = true;
-    if (!this.disableUserFieldsForm && this.child && !this.child?.theForm?.valid) {
-      userFieldsValid = false;
-      this.documentGenerateSelected = null;
+    if (!this.disableUserFieldsForm && this.child) {
+      const userFieldRulesPassed = await this.child.processOnSaveRules();
+      if (!this.child.theForm?.valid || !userFieldRulesPassed) {
+        userFieldsValid = false;
+        this.documentGenerateSelected = null;
+      }
     }
 
+    // Invalid save — DO NOT call the save API. Surface the errors and route to the first invalid tab.
     if (!this.obstetricsForm.valid || !userFieldsValid) {
       this.processInvalidSave(ObstetricsTabs, false);
       this.processInvalidSave(ObstetricsTabs, true, this.obstetricsForm, true);

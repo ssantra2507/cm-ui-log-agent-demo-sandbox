@@ -35,6 +35,7 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { NeonatalService } from 'src/cm-services/qm/neonatal.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { DocumentService } from 'src/cm-services/core/document.service';
 
 // Stub child components
 @Component({ selector: 'ngx-spinner', template: '', standalone: false })
@@ -91,6 +92,7 @@ describe('ObstetricsComponent', () => {
   let mockCommonPropertiesService: jasmine.SpyObj<CommonPropertiesService>;
   let mockUIControlComponentService: any;
   let mockSidebarCommentService: jasmine.SpyObj<SidebarCommentsService>;
+  let mockDocumentService: jasmine.SpyObj<DocumentService>;
 
   const mockPatient = {
     Info: { PatientOID: 200, Name: 'Doe, Jane', EncStartDate: '2024-01-01', EncType: 'IP' },
@@ -114,8 +116,12 @@ describe('ObstetricsComponent', () => {
   beforeEach(async () => {
     mockAuthService = jasmine.createSpyObj('AuthenticationService', [
       'hasFunctionOrWorklistFunctionSecurity',
+      // The base ngAfterViewInit/ngOnDestroy read these.
+      'isUserLoggedIn',
     ]);
     mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+    mockAuthService.isUserLoggedIn.and.returnValue(false);
+    (mockAuthService as any).loggingOut = false;
     (mockAuthService as any).cmFunctions = {
       getEditFromView: jasmine.createSpy('getEditFromView').and.returnValue('OBE'),
     };
@@ -137,8 +143,13 @@ describe('ObstetricsComponent', () => {
       'getItem',
       'getItemList',
       'setItemIsDirty',
+      // read by the base ngAfterViewChecked / effect-flush cycle
+      'cameFromWorklist',
+      'getItemProp',
     ]);
     mockOpenItemsService.getItemList.and.returnValue([]);
+    mockOpenItemsService.cameFromWorklist.and.returnValue(false);
+    mockOpenItemsService.getItemProp.and.returnValue(false);
     (mockOpenItemsService as any).lockIdEvent = new Subject();
     (mockOpenItemsService as any).pillCloseEvent = new Subject();
 
@@ -151,6 +162,12 @@ describe('ObstetricsComponent', () => {
     ]);
     mockCoreService.getSecureComment.and.returnValue(of({ Secured: false }));
     mockCoreService.countOfDocument = signal(false);
+    mockCoreService.listOfDocument = signal(false);
+
+    // The base class inject()s DocumentService (which itself depends on the generated API services),
+    // so it must be stubbed rather than constructed. countOfList() reads documentCount().
+    mockDocumentService = jasmine.createSpyObj('DocumentService', ['documentCount']);
+    mockDocumentService.documentCount.and.returnValue(of(0));
 
     mockAccessLogService = jasmine.createSpyObj('AccessLogService', ['addAuditLog']);
     mockAccessLogService.addAuditLog.and.returnValue(of(0));
@@ -161,6 +178,8 @@ describe('ObstetricsComponent', () => {
 
     mockFieldRulesService = jasmine.createSpyObj('FieldRulesService', ['getRules']);
     (mockFieldRulesService as any).userFieldLoaded$ = new BehaviorSubject(false);
+    // OpenComponent's constructor subscribes to showRules$ whenever a FieldRulesService is supplied.
+    (mockFieldRulesService as any).showRules$ = new BehaviorSubject(false);
 
     mockLoaderService = jasmine.createSpyObj('LoaderService', ['setLoading']);
     (mockLoaderService as any).isLoading = new BehaviorSubject(false);
@@ -182,8 +201,11 @@ describe('ObstetricsComponent', () => {
       'setValidationDisplayStatus',
       'setclikedsaveformStatus',
       'hasMandatoryField',
+      // ModuleComponent's constructor subscribes to getInterQualValue().
+      'getInterQualValue',
     ]);
     mockRulesService.hasMandatoryField.and.returnValue(false);
+    mockRulesService.getInterQualValue.and.returnValue(new Subject<any>());
 
     mockToastService = jasmine.createSpyObj('ToastNotificationService', [
       'successToast',
@@ -200,6 +222,8 @@ describe('ObstetricsComponent', () => {
       GenericUF: new BehaviorSubject(false),
       saveOrTabDeferGeneric: new BehaviorSubject(false),
       formPatchCompleted: signal(false),
+      // called from the base ngOnDestroy
+      clearUIControlList: jasmine.createSpy('clearUIControlList'),
     };
 
     mockSidebarCommentService = jasmine.createSpyObj('SidebarCommentsService', [
@@ -258,6 +282,7 @@ describe('ObstetricsComponent', () => {
         { provide: CommonPropertiesService, useValue: mockCommonPropertiesService },
         { provide: UIControlComponentService, useValue: mockUIControlComponentService },
         { provide: SidebarCommentsService, useValue: mockSidebarCommentService },
+        { provide: DocumentService, useValue: mockDocumentService },
       ],
     }).compileComponents();
   });
@@ -456,6 +481,42 @@ describe('ObstetricsComponent', () => {
       expect((component as any).handleCriticalError).toHaveBeenCalled();
     });
 
+    it('should not re-fetch the patient on a fresh launch when one is already present', () => {
+      const loadSpy = spyOn(component, 'getObstetricsFromDB');
+      (component as any).getOrInitializePill.and.returnValue(false);
+      mockQMService.isPatMaleOrBaby.and.returnValue(of(''));
+      (component as any).patient = { Info: { Name: 'Doe, Jane' } };
+      const patientSpy = spyOn(component, 'getPatientFromDB');
+      (component as any).initializePageTracking();
+      expect(patientSpy).not.toHaveBeenCalled();
+      expect(loadSpy).toHaveBeenCalled();
+    });
+
+    it('should restore without a stored patient (patient branch false)', () => {
+      (component as any).getOrInitializePill.and.returnValue(true);
+      (component as any).getStoredData.and.returnValue({
+        functionCode: 'OBE',
+        encounterOID: 100,
+        patientOID: 200,
+        obstetrics: { ...mockObstetrics },
+        obstetricsOID: 55,
+        isInquiryMode: false,
+        // no patient key → the `if (storedData.patient)` branch is skipped
+      });
+      spyOn(component as any, 'assignDataFromStorage');
+      (component as any).initializePageTracking();
+      expect(mockPatientService.setPatient).not.toHaveBeenCalled();
+      expect(mockSpinner.hide).toHaveBeenCalled();
+    });
+
+    it('should return early on a pill restore that has no stored data', () => {
+      (component as any).getOrInitializePill.and.returnValue(true);
+      (component as any).getStoredData.and.returnValue(null);
+      const assignSpy = spyOn(component as any, 'assignDataFromStorage');
+      (component as any).initializePageTracking();
+      expect(assignSpy).not.toHaveBeenCalled();
+    });
+
     it('should restore from storage when fromStorage is true', () => {
       (component as any).getOrInitializePill.and.returnValue(true);
       (component as any).getStoredData.and.returnValue({
@@ -542,6 +603,7 @@ describe('ObstetricsComponent', () => {
       component.obstetricsForm = (component as any).getDefaultObstetricsForm();
       component.theForm = component.obstetricsForm;
       (component as any).encounterOID = 100;
+      component.functionCode = 'OBE' as any;
     });
 
     it('should grow child arrays to saved counts', () => {
@@ -558,6 +620,18 @@ describe('ObstetricsComponent', () => {
       component.getObstetricsFromDB();
       expect((component.obstetricsForm.get('MaternalRiskFactors') as UntypedFormArray).length).toBe(2);
       expect((component.obstetricsForm.get('Children') as UntypedFormArray).length).toBe(1);
+    });
+
+    it('should seed EncounterOID/PatientOID from the route on a new (zeroed) record so the save round-trips', () => {
+      (component as any).encounterOID = 100;
+      (component as any).patientOID = 200;
+      // OBGet returns a zeroed Data for a brand-new record.
+      mockQMService.getObstetrics.and.returnValue(
+        of({ Data: { OID: 0, EncounterOID: 0, PatientOID: 0 }, ExtScreenData: null } as any)
+      );
+      component.getObstetricsFromDB();
+      expect(component.obstetricsForm.get('EncounterOID').value).toBe(100);
+      expect(component.obstetricsForm.get('PatientOID').value).toBe(200);
     });
 
     it('should set loadedUserFields when RootField exists', () => {
@@ -740,49 +814,68 @@ describe('ObstetricsComponent', () => {
       component.obstetricsForm.get('DeliveryType').setValue({ OID: 1, Code: 'D1', Name: 'V' });
     });
 
-    it('should process invalid save when the form is invalid', () => {
+    it('should process invalid save when the form is invalid', async () => {
       component.obstetricsForm.get('DateOfDelivery').setValue('');
-      component.saveForm(false);
+      await (component as any).performSaveValidation(false);
       expect((component as any).processInvalidSave).toHaveBeenCalled();
       expect(mockQMService.setObstetrics).not.toHaveBeenCalled();
     });
 
-    it('should finish save when valid', () => {
-      component.saveForm(false);
+    it('should finish save when valid', async () => {
+      await (component as any).performSaveValidation(false);
       expect(mockQMService.setObstetrics).toHaveBeenCalled();
       expect(mockToastService.successToast).toHaveBeenCalled();
     });
 
-    it('should pass SaveOnly=1 on a plain save', () => {
-      component.saveForm(false);
+    it('should pass SaveOnly=1 on a plain save', async () => {
+      await (component as any).performSaveValidation(false);
       expect(mockQMService.setObstetrics).toHaveBeenCalledWith(
         jasmine.objectContaining({ SaveOnly: 1 })
       );
     });
 
-    it('should pass SaveOnly=0 on save & close', () => {
-      component.saveForm(true);
+    it('should pass SaveOnly=0 on save & close', async () => {
+      await (component as any).performSaveValidation(true);
       expect(mockQMService.setObstetrics).toHaveBeenCalledWith(
         jasmine.objectContaining({ SaveOnly: 0 })
       );
     });
 
-    it('should force SaveOnly=1 when a document generation is pending on save & close', () => {
+    it('should force SaveOnly=1 when a document generation is pending on save & close', async () => {
       component.documentGenerateSelected = 'singleDocument';
       component.generateDocumentsComponent = { loadSingleDocument: jasmine.createSpy('s'), loadGroupDocument: jasmine.createSpy('g') } as any;
-      component.saveForm(true);
+      await (component as any).performSaveValidation(true);
       expect(mockQMService.setObstetrics).toHaveBeenCalledWith(
         jasmine.objectContaining({ SaveOnly: 1 })
       );
     });
 
-    it('should gate on mandatory user fields not yet rendered', () => {
+    it('should gate on mandatory user fields not yet rendered', async () => {
       mockRulesService.hasMandatoryField.and.returnValue(true);
       component.renderedUF = false;
       component.disableUserFieldsForm = false;
       const navSpy = spyOn(component as any, 'navigateToUserFieldsTab');
-      component.saveForm(false);
+      await (component as any).performSaveValidation(false);
       expect(component.isInvalidUF).toBeTrue();
+      expect(navSpy).toHaveBeenCalled();
+      expect(mockQMService.setObstetrics).not.toHaveBeenCalled();
+    });
+
+    it('should gate when the child reports mandatory user fields (hasMandatoryUserFields branch)', () => {
+      mockRulesService.hasMandatoryField.and.returnValue(false);
+      component.renderedUF = false;
+      component.disableUserFieldsForm = false;
+      component.extScreenData = { RootField: { Fields: [] } } as any;
+      // child.userFieldsData drives MandatoryFieldChecker → hasMandatoryUserFields true
+      (component as any).child = {
+        userFieldsData: () => ({ RootField: { Fields: [{ Mandatory: true, Value: '' }] } }),
+        processOnSaveRules: jasmine.createSpy('processOnSaveRules'),
+      };
+      spyOn(component as any, 'updateMandatoryFlags').and.callFake(() => {
+        component.hasMandatoryUserFields = true;
+      });
+      const navSpy = spyOn(component as any, 'navigateToUserFieldsTab');
+      component.saveForm(false);
       expect(navSpy).toHaveBeenCalled();
       expect(mockQMService.setObstetrics).not.toHaveBeenCalled();
     });
@@ -793,30 +886,30 @@ describe('ObstetricsComponent', () => {
       expect(mockRouter.navigate).toHaveBeenCalled();
     });
 
-    it('should show error toast when save returns a negative OID', () => {
+    it('should show error toast when save returns a negative OID', async () => {
       mockQMService.setObstetrics.and.returnValue(of(-1));
-      component.saveForm(false);
+      await (component as any).performSaveValidation(false);
       expect(mockToastService.ErrorToast).toHaveBeenCalled();
     });
 
-    it('should show error toast when the save errors', () => {
+    it('should show error toast when the save errors', async () => {
       mockQMService.setObstetrics.and.returnValue(throwError(() => new Error('x')));
-      component.saveForm(false);
+      await (component as any).performSaveValidation(false);
       expect(mockToastService.ErrorToast).toHaveBeenCalled();
     });
 
-    it('should open single-document flow when documentGenerateSelected set', () => {
+    it('should open single-document flow when documentGenerateSelected set', async () => {
       component.documentGenerateSelected = 'singleDocument';
       component.generateDocumentsComponent = { loadSingleDocument: jasmine.createSpy('s'), loadGroupDocument: jasmine.createSpy('g') } as any;
-      component.saveForm(false);
+      await (component as any).performSaveValidation(false);
       expect(component.generateDocumentsComponent.loadSingleDocument).toHaveBeenCalled();
       expect(mockToastService.successToast).not.toHaveBeenCalled();
     });
 
-    it('should open group-document flow when documentGenerateSelected is groupDocument', () => {
+    it('should open group-document flow when documentGenerateSelected is groupDocument', async () => {
       component.documentGenerateSelected = 'groupDocument';
       component.generateDocumentsComponent = { loadSingleDocument: jasmine.createSpy('s'), loadGroupDocument: jasmine.createSpy('g') } as any;
-      component.saveForm(false);
+      await (component as any).performSaveValidation(false);
       expect(component.generateDocumentsComponent.loadGroupDocument).toHaveBeenCalled();
     });
   });
@@ -878,8 +971,9 @@ describe('ObstetricsComponent', () => {
         OID: 300,
         SelectedEncounter: { OID: 400 },
       });
+      // addBaby always traverses to the Neonatal ENTRY code (NNE), never OB's own function code.
       expect(mockRouter.navigate).toHaveBeenCalledWith(
-        ['/qualitymanagement/neonatal/', 'OBE', 300, 400] as any,
+        ['/qualitymanagement/neonatal/', 'NNE', 300, 400] as any,
         jasmine.objectContaining({ state: { navParams: { momObstetricsOID: 55 } } })
       );
     });
@@ -1055,6 +1149,270 @@ describe('ObstetricsComponent', () => {
       expect(mockSidebarCommentService.setDocumentSidebarStatus).toHaveBeenCalledWith(false);
       expect(component.commentSidebarEnabled).toBeFalse();
       expect(window.removeEventListener).toHaveBeenCalled();
+    });
+
+    it('should reset the countOfDocument signal and destroy the effect', () => {
+      const setSpy = spyOn(mockCoreService.countOfDocument, 'set');
+      component.ngOnDestroy();
+      expect(setSpy).toHaveBeenCalledWith(false);
+    });
+  });
+
+  // ======== countEffect (constructor effect) ========
+  describe('countEffect', () => {
+    it('should refresh the document count when countOfDocument is raised', () => {
+      const spy = spyOn(component as any, 'countOfList');
+      // Raise the shared signal; the constructor-registered effect reacts on flush.
+      mockCoreService.countOfDocument.set(true);
+      (TestBed as any).flushEffects?.();
+      expect(spy).toHaveBeenCalled();
+    });
+
+    it('should NOT refresh the count when the signal is false', () => {
+      // Consume the effect's initial run (fires once on first flush at the default false value).
+      (TestBed as any).flushEffects?.();
+      const spy = spyOn(component as any, 'countOfList');
+      // Setting false when already false does not re-trigger the effect (signal equality).
+      mockCoreService.countOfDocument.set(false);
+      (TestBed as any).flushEffects?.();
+      expect(spy).not.toHaveBeenCalled();
+    });
+  });
+
+  // ======== ngOnInit pill / lock subscriptions ========
+  describe('ngOnInit pill and lock subscriptions', () => {
+    beforeEach(() => {
+      spyOn(component, 'setSecureComments');
+      spyOn(component, 'registerForSidebarComments');
+    });
+
+    it('should release the lock and cancel when THIS pill is closed', () => {
+      component.ngOnInit();
+      (component as any).footerItemIndex = 3;
+      mockOpenItemsService.pillCloseEvent.next({ id: 3, closeDirtyForm: false });
+      expect((component as any).cancelForm).toHaveBeenCalled();
+    });
+
+    it('should ignore a pill-close event for a different pill index', () => {
+      component.ngOnInit();
+      (component as any).cancelForm.calls.reset();
+      (component as any).footerItemIndex = 3;
+      mockOpenItemsService.pillCloseEvent.next({ id: 99 });
+      expect((component as any).cancelForm).not.toHaveBeenCalled();
+    });
+
+    it('should clean up every lock id on a bulk close-all', () => {
+      component.ngOnInit();
+      mockOpenItemsService.lockIdEvent.next([11, 22]);
+      expect((component as any).cleanupPage).toHaveBeenCalledWith(11);
+      expect((component as any).cleanupPage).toHaveBeenCalledWith(22);
+    });
+  });
+
+  // ======== registerForSidebarComments — non-string details ignored ========
+  describe('registerForSidebarComments non-string details', () => {
+    beforeEach(() => {
+      component.obstetricsForm = (component as any).getDefaultObstetricsForm();
+    });
+
+    it('should not patch Comments when the sidebar emits a non-string payload', () => {
+      mockSidebarCommentService.getCommentDetails.and.returnValue(of({ some: 'object' } as any));
+      component.registerForSidebarComments();
+      expect(component.obstetricsForm.get('Comments').value).toBe('');
+    });
+  });
+
+  // ======== applyLoad — comments in edit mode ========
+  describe('applyLoad edit-mode comments', () => {
+    beforeEach(() => {
+      component.obstetricsForm = (component as any).getDefaultObstetricsForm();
+      component.theForm = component.obstetricsForm;
+      (component as any).encounterOID = 100;
+      component.functionCode = 'OBE' as any;
+      component.isInquiryMode = false;
+    });
+
+    it('should set hasOldComments without disabling the form when not inquiry', () => {
+      mockQMService.getObstetrics.and.returnValue(
+        of({ Data: { ...mockObstetrics, Comments: 'existing note' }, ExtScreenData: null } as any)
+      );
+      component.getObstetricsFromDB();
+      expect(component.hasOldComments).toBeTrue();
+      expect(component.obstetricsForm.disabled).toBeFalse();
+    });
+  });
+
+  // ======== saveForm — additional branches ========
+  describe('saveForm additional branches', () => {
+    beforeEach(() => {
+      component.obstetricsForm = (component as any).getDefaultObstetricsForm();
+      component.theForm = component.obstetricsForm;
+      component.obstetrics = { ...mockObstetrics };
+      component.functionCode = 'OBE' as any;
+      component.obstetricsForm.get('DateOfDelivery').setValue('01/01/2024');
+      component.obstetricsForm.get('DeliveryType').setValue({ OID: 1, Code: 'D1', Name: 'V' });
+    });
+
+    it('should process invalid save when the child User Fields form is invalid', () => {
+      component.obstetricsOID = 55;
+      (component as any).child = { theForm: { valid: false }, userFieldsData: () => ({}) };
+      component.disableUserFieldsForm = false;
+      component.documentGenerateSelected = 'singleDocument';
+      component.saveForm(false);
+      expect((component as any).processInvalidSave).toHaveBeenCalled();
+      expect(component.documentGenerateSelected).toBeNull();
+      expect(mockQMService.setObstetrics).not.toHaveBeenCalled();
+    });
+
+    it('should log a Create action for a brand-new record (obstetricsOID 0)', () => {
+      component.obstetricsOID = 0;
+      component.saveForm(false);
+      expect((component as any).accessLogAdd).toHaveBeenCalledWith(
+        AccessLogAction.Create,
+        jasmine.anything(),
+        jasmine.anything(),
+        jasmine.anything()
+      );
+    });
+
+    it('should log a Modify action for an existing record', () => {
+      component.obstetricsOID = 55;
+      component.saveForm(false);
+      expect((component as any).accessLogAdd).toHaveBeenCalledWith(
+        AccessLogAction.Modify,
+        jasmine.anything(),
+        jasmine.anything(),
+        jasmine.anything()
+      );
+    });
+
+    it('should clear the pill dirty flag after a successful save', () => {
+      component.obstetricsOID = 55;
+      (component as any).footerItemIndex = 4;
+      component.saveForm(false);
+      expect(mockOpenItemsService.setItemIsDirty).toHaveBeenCalledWith(4, false);
+    });
+
+    it('should pull User Fields data from the child into the save payload', () => {
+      component.obstetricsOID = 55;
+      const ufData = { RootField: { Fields: [] } };
+      (component as any).child = { theForm: { valid: true }, userFieldsData: () => ufData };
+      component.disableUserFieldsForm = false;
+      component.saveForm(false);
+      expect(component.extScreenData).toBe(ufData as any);
+      expect(mockCoreService.cleanupSecureCommentsFrom).toHaveBeenCalledWith(ufData as any);
+    });
+  });
+
+  // ======== cleanUpSecureCommentBeforeSave (via saveForm) ========
+  describe('cleanUpSecureCommentBeforeSave', () => {
+    beforeEach(() => {
+      component.obstetricsForm = (component as any).getDefaultObstetricsForm();
+      component.theForm = component.obstetricsForm;
+      component.obstetrics = { ...mockObstetrics };
+      component.obstetricsOID = 55;
+      component.obstetricsForm.get('DateOfDelivery').setValue('01/01/2024');
+      component.obstetricsForm.get('DeliveryType').setValue({ OID: 1, Code: 'D1', Name: 'V' });
+    });
+
+    it('should strip the secure-comment mask before POST when a comment exists', () => {
+      component.obstetricsForm.get('Comments').setValue('secret');
+      component.saveForm(false);
+      expect((component as any).prepCommentForSave).toHaveBeenCalledWith('secret');
+    });
+
+    it('should leave the comment control untouched when empty', () => {
+      component.obstetricsForm.get('Comments').setValue('');
+      component.saveForm(false);
+      expect((component as any).prepCommentForSave).not.toHaveBeenCalled();
+    });
+  });
+
+  // ======== updateMandatoryFlags ========
+  describe('updateMandatoryFlags', () => {
+    it('should compute hasMandatoryUserFields from the child data', () => {
+      component.obstetricsForm = (component as any).getDefaultObstetricsForm();
+      component.extScreenData = { RootField: { Fields: [] } } as any;
+      (component as any).child = { userFieldsData: () => ({ RootField: { Fields: [] } }) };
+      component.hasMandatory = false;
+      (component as any).updateMandatoryFlags();
+      // With no mandatory fields, isInvalidUF is reset to false.
+      expect(component.isInvalidUF).toBeFalse();
+    });
+
+    it('should no-op when there is no extScreenData or child', () => {
+      component.extScreenData = null;
+      (component as any).child = undefined;
+      expect(() => (component as any).updateMandatoryFlags()).not.toThrow();
+    });
+  });
+
+  // ======== navigateToUserFieldsTab ========
+  describe('navigateToUserFieldsTab', () => {
+    beforeEach(() => {
+      component.obstetricsForm = (component as any).getDefaultObstetricsForm();
+      component.invalidTabAndFields = new Map();
+    });
+
+    it('should activate the User Fields tab and mark it invalid', () => {
+      (component as any).formTabs = {
+        tabs: [
+          { heading: 'General', active: true },
+          { heading: 'User Fields', active: false },
+        ],
+      };
+      component.renderedUF = false;
+      const nextSpy = spyOn(mockUIControlComponentService.saveOrTabDeferGeneric, 'next');
+      (component as any).navigateToUserFieldsTab();
+      expect((component as any).formTabs.tabs[1].active).toBeTrue();
+      expect(component.invalidTabAndFields.size).toBeGreaterThan(0);
+      expect(nextSpy).toHaveBeenCalledWith(false);
+    });
+
+    it('should not defer again when User Fields are already rendered', () => {
+      (component as any).formTabs = {
+        tabs: [{ heading: 'User Fields', active: false }],
+      };
+      component.renderedUF = true;
+      const nextSpy = spyOn(mockUIControlComponentService.saveOrTabDeferGeneric, 'next');
+      (component as any).navigateToUserFieldsTab();
+      expect(nextSpy).not.toHaveBeenCalled();
+    });
+
+    it('should no-op when there are no tabs', () => {
+      (component as any).formTabs = undefined;
+      expect(() => (component as any).navigateToUserFieldsTab()).not.toThrow();
+    });
+  });
+
+  // ======== getDataToStore with a child ========
+  describe('getDataToStore with child', () => {
+    it('should pull User Fields data from the child before storing', () => {
+      component.obstetricsForm = (component as any).getDefaultObstetricsForm();
+      component.theForm = component.obstetricsForm;
+      const ufData = { RootField: { Fields: [] } };
+      (component as any).child = { userFieldsData: () => ufData };
+      const data = (component as any).getDataToStore();
+      expect(data.extScreenData).toBe(ufData as any);
+    });
+  });
+
+  // ======== openNeonatalLookup — modal onHidden ========
+  describe('openNeonatalLookup onHidden', () => {
+    beforeEach(() => {
+      component.obstetricsForm = (component as any).getDefaultObstetricsForm();
+      component.theForm = component.obstetricsForm;
+      component.obstetricsOID = 55;
+      component.isInquiryMode = false;
+      (component as any).cd = { markForCheck: jasmine.createSpy('markForCheck') };
+    });
+
+    it('should mark for check when the lookup modal is hidden', () => {
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ onHidden } as any);
+      component.addBaby();
+      onHidden.next();
+      expect((component as any).cd.markForCheck).toHaveBeenCalled();
     });
   });
 });
