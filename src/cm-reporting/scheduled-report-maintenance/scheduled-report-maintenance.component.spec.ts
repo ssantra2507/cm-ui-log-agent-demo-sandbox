@@ -517,4 +517,24 @@ describe('ScheduledReportMaintenanceComponent', () => {
       expect(component.editRestoredState()).toBeNull();
     }));
   });
+
+  describe('onEditSaved', () => {
+    it('should call scheduledReportTab.reloadAfterEdit when edit is saved', () => {
+      fixture.detectChanges();
+      const mockTab = jasmine.createSpyObj('ScheduledReportTabComponent', ['reloadAfterEdit']);
+      // Inject the mock tab via ViewChild reference
+      (component as unknown as { scheduledReportTab: unknown }).scheduledReportTab = mockTab;
+
+      component.onEditSaved();
+
+      expect(mockTab.reloadAfterEdit).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not throw when scheduledReportTab is undefined', () => {
+      fixture.detectChanges();
+      (component as unknown as { scheduledReportTab: unknown }).scheduledReportTab = undefined;
+
+      expect(() => component.onEditSaved()).not.toThrow();
+    });
+  });
 });

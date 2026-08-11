@@ -150,7 +150,7 @@ export class ScheduledReportMaintenanceComponent
   }
 
   onEditSaved(): void {
-    this.scheduledReportTab?.reloadCurrentPage();
+    this.scheduledReportTab?.reloadAfterEdit();
   }
 
   onScheduledReportsStateChanged(state: ScheduledReportsState): void {
