@@ -38,17 +38,18 @@
       </div>
       <div class="col-lg-4 col-md-12 pe-lg-3 form-icon-wrapper">
         <label for="dateofevent" class="pb-1 required-after">Event Date</label>
+        @let eventErr = eventDateError();
         <cm-date
           formControlName="DateOfEvent"
           [readonly]="isInquiry"
-          [currentDateError]="eventDateError()"
+          [currentDateError]="eventErr"
           [cmclass]="hasError(theForm.get('DateOfEvent')) ? 'form-icon-field-invalid' : 'form-icon-field'"
           (changed)="updateEventNumber()"
           (cleared)="onDateChange(theForm.get('DateReceived'))"
         ></cm-date>
         @if (hasError(theForm.get('DateOfEvent'))) {
         <span class="d-block text-invalid mb-2">
-          {{ eventDateError() }}
+          {{ eventErr }}
         </span>
         }
       </div>
