@@ -17,6 +17,7 @@ import { PatientService } from 'src/cm-services/core/patient.service';
 import { CoreService as ApiCoreService } from 'projects/cm-midas-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DatavisionNode } from 'src/cm-model/datavision-navigator';
 import { HomeService } from 'src/cm-services/app/home.service';
@@ -92,8 +93,15 @@ const authMock = {
   getSessionId: jasmine.createSpy('getSessionId').and.returnValue(999),
 };
 
-const patientMock  = { clearPatient: jasmine.createSpy('clearPatient') };
+const patientMock  = {
+  clearPatient: jasmine.createSpy('clearPatient'),
+  getPatient: jasmine.createSpy('getPatient').and.returnValue(null),
+};
 const apiCoreMock  = { getSiteParameter: jasmine.createSpy('getSiteParameter').and.returnValue(of('')) };
+const accessLogServiceMock = {
+  setAccessLogAction: jasmine.createSpy('setAccessLogAction').and.callFake((_action, _oid, log) => log),
+  addAuditLog: jasmine.createSpy('addAuditLog').and.returnValue(of(1)),
+};
 const helpMock     = { loadHelpDocument: jasmine.createSpy('loadHelpDocument') };
 const commonPropsMock = {
   getModuleCPTCopyrightNotice: jasmine.createSpy('getModuleCPTCopyrightNotice').and.returnValue(of('')),
@@ -174,6 +182,11 @@ function resetSpies(): void {
   apiCoreMock.getSiteParameter.and.returnValue(of(''));
   helpMock.loadHelpDocument.calls.reset();
   patientMock.clearPatient.calls.reset();
+  patientMock.getPatient.calls.reset();
+  patientMock.getPatient.and.returnValue(null);
+  accessLogServiceMock.setAccessLogAction.calls.reset();
+  accessLogServiceMock.addAuditLog.calls.reset();
+  accessLogServiceMock.addAuditLog.and.returnValue(of(1));
   routerMock.navigate.calls.reset();
   sessionStorageMock.getItemAsValue.calls.reset();
   sessionStorageMock.setItem.calls.reset();
@@ -217,6 +230,7 @@ describe('ReportDataTransferComponent', () => {
         { provide: AuthenticationService,     useValue: authMock },
         { provide: PatientService,            useValue: patientMock },
         { provide: ApiCoreService,            useValue: apiCoreMock },
+        { provide: AccessLogService,          useValue: accessLogServiceMock },
         { provide: HelpService,               useValue: helpMock },
         { provide: CommonPropertiesService,   useValue: commonPropsMock },
         { provide: BsModalService,            useValue: bsModalMock },
