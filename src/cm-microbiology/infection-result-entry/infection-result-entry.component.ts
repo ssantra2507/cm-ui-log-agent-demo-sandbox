@@ -986,8 +986,8 @@ export class InfectionResultEntryComponent
       const episodeOID = modalRef.content?.selectedEpisodeOID;
       if (episodeOID > 0) {
         this.router.navigate([
-          '/InfectionControl',
-          'II',
+          '/infection-control/infection',
+          MidasFunctions.II,
           this.patient?.Info?.PatientOID || 0,
           this.patient?.Info?.EncounterOID || 0,
           episodeOID,
