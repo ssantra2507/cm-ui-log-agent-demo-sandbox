@@ -1384,6 +1384,10 @@ export class UserReportProcessComponent
       this.markRangeFieldsRequiredErrors(gItem.selectionCriteriaFields, gItem.selectionCriteriaModel);
     }
 
+    if (!this.currentReportTypeInfo) {
+      return;
+    }
+
     const reportInfoType = this.currentReportTypeInfo.ReportType;
 
     if (reportInfoType === 'Crystal') {

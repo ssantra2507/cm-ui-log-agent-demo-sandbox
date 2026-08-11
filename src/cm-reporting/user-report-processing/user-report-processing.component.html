@@ -1,13 +1,7 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <div class="user-report-layout-container">
   <div class="user-report-content-area" [class.with-sidebar]="showScheduleSidebar()">
-    <div
-      class="container-fluid no-padding alloybody form-background ind-scrollbar"
-      [class.pad-for-dropdown-flip]="
-        (activeTab() === 'User reports' && !userReportForm.controls.ReportCreteria.controls.report.value) ||
-        (activeTab() === 'Standard reports' && !standardReportTab?.selectedReport())
-      "
-    >
+    <div class="container-fluid no-padding alloybody form-background ind-scrollbar">
       <div class="d-flex flex-column pb-1">
         <div class="form-header page-title">Reports</div>
       </div>
@@ -811,15 +805,15 @@
                 </sympl-tab>
                 }
               </sympl-tabs>
-              <sympl-tertiary-button
-                icon="si-help-circle"
-                text="Help"
-                class="mirror-sympl-tools-menu -mx-1 help-action"
-                aria-label="Open Help Document"
-                (click)="loadHelpDocument()"
-              >
-              </sympl-tertiary-button>
             </form>
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              class="mirror-sympl-tools-menu -mx-1 help-action"
+              aria-label="Open Help Document"
+              (click)="loadHelpDocument()"
+            >
+            </sympl-tertiary-button>
           </div>
         </div>
       </div>
@@ -860,6 +854,30 @@
                   class="text-nowrap button-pad float-end"
                   [disabled]="false"
                   (click)="cleanUpForm()"
+                ></sympl-tertiary-button>
+              </div>
+              }
+              @if (activeTab() === 'Standard reports') {
+              <div class="button-section float-end lower-btn-section padding-right mr-6">
+                <sympl-primary-button
+                  type="button"
+                  text="Compile"
+                  class="text-nowrap button-pad float-end"
+                  (click)="standardReportTab?.onCompile()"
+                ></sympl-primary-button>
+                @if (standardReportTab?.reportType() === 'Mumps' && standardReportTab?.canScheduleReport()) {
+                <sympl-secondary-button
+                  type="button"
+                  text="Schedule"
+                  class="text-nowrap button-pad float-end"
+                  (click)="standardReportTab?.onSchedule()"
+                ></sympl-secondary-button>
+                }
+                <sympl-tertiary-button
+                  type="button"
+                  text="Clear"
+                  class="text-nowrap button-pad float-end"
+                  (click)="standardReportTab?.onClear()"
                 ></sympl-tertiary-button>
               </div>
               }

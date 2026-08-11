@@ -121,14 +121,17 @@ describe('IndicatorLandingComponent', () => {
         { provide: ActivatedRoute, useValue: activatedRouteMock },
 
         { provide: AuthenticationService, useValue: { getUser: () => ({ OID: 1 }), isUserLoggedIn: () => false } },
-        { provide: PatientService, useValue: { clearPatient: () => {} } },
+        {
+          provide: PatientService,
+          useValue: { clearPatient: () => {}, getPatient: jasmine.createSpy('getPatient').and.returnValue(null) },
+        },
         { provide: OpenitemsService, useValue: openItemsServiceMock },
         { provide: LockingService, useValue: {} },
         {
           provide: AccessLogService,
           useValue: {
-            setAccessLogAction: jasmine.createSpy().and.returnValue({}),
-            addAccessLog: jasmine.createSpy().and.returnValue(of({})),
+            setAccessLogAction: jasmine.createSpy().and.callFake((_action: unknown, _oid: unknown, log: unknown) => log),
+            addAuditLog: jasmine.createSpy().and.returnValue(of(1)),
           },
         },
         {
