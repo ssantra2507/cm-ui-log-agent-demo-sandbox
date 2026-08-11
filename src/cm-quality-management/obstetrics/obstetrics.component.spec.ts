@@ -1102,6 +1102,35 @@ describe('ObstetricsComponent', () => {
     });
   });
 
+  // ======== onAssignedField (pill-restore) ========
+  describe('onAssignedField', () => {
+    beforeEach(() => {
+      component.obstetricsForm = (component as any).getDefaultObstetricsForm();
+      component.theForm = component.obstetricsForm;
+      component.obstetrics = { ...mockObstetrics };
+      (component as any).theData = component.obstetrics;
+    });
+
+    it('should keep the form enabled on restore when not in inquiry mode (regression: pill switch flipped OBE to read-only)', () => {
+      component.isInquiryMode = false;
+      (component as any).onAssignedField(true);
+      expect(component.obstetricsForm.disabled).toBeFalse();
+    });
+
+    it('should disable the form on restore only when the persisted flag says inquiry', () => {
+      component.isInquiryMode = true;
+      (component as any).onAssignedField(true);
+      expect(component.obstetricsForm.disabled).toBeTrue();
+    });
+
+    it('should NOT call the base setInquiryMode (avoids the LockID===0 force-inquiry trap)', () => {
+      const setInquirySpy = spyOn(component as any, 'setInquiryMode');
+      component.isInquiryMode = false;
+      (component as any).onAssignedField(true);
+      expect(setInquirySpy).not.toHaveBeenCalled();
+    });
+  });
+
   // ======== ngAfterViewInit ========
   describe('ngAfterViewInit', () => {
     beforeEach(() => {

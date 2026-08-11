@@ -1129,6 +1129,37 @@ export class ObstetricsComponent
     }
   }
 
+  /**
+   * Pill-restore field assignment. Called by the base `assignFields(true)` (initializePageTracking's
+   * restore branch) to (re)wire the User Fields load.
+   *
+   * We DELIBERATELY do NOT call `super.onAssignedField()`. The base implementation runs
+   * `setInquiryMode()`, whose `forceInquiry` heuristic disables the whole form whenever the form's
+   * `LockID` control is 0 (modulecomponent.ts:636-682). That heuristic is wrong for OB on two counts:
+   *   1. OB passes `moduleFunction = null` to super(), so the base's IDView/IDEdit edit-vs-view
+   *      comparison can't run and every restore falls through to `forceInquiry`.
+   *   2. OB's record lock is handled CENTRALLY (navigation.ts obstetricsLockCheck) and is never
+   *      surfaced onto the form's `LockID` control, so `LockID` is ALWAYS 0 here.
+   * The net effect was that switching between two open OB pills flipped the revisited form to
+   * read-only (and the `forceInquiry` branch then threw on `getFavoriteListDataForItem(undefined)`,
+   * aborting the rest of the restore — the "data not retaining" symptom). Restore read-only strictly
+   * from the persisted `isInquiryMode` flag instead (mirrors NeonatalComponent.assignDataFromStorage).
+   */
+  protected override onAssignedField(fromStorage?: boolean): void {
+    if (this.theData) {
+      this.obstetricsForm.patchValue(this.theData);
+    }
+    if (this.isInquiryMode) {
+      this.obstetricsForm.disable({ emitEvent: false });
+    } else {
+      this.obstetricsForm.enable({ emitEvent: false });
+    }
+    if (!fromStorage) {
+      this.obstetricsForm.markAsUntouched();
+      this.obstetricsForm.markAsPristine();
+    }
+  }
+
   private applyStoredData(): void {
     this.growChildArray('MaternalRiskFactors', this.obstetrics.MaternalRiskFactors?.length ?? 0, () => ({
       MaternalRiskFactor: this.emptyDictRow(),
