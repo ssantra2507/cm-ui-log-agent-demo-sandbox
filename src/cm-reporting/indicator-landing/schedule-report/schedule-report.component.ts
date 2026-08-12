@@ -287,31 +287,32 @@ export class ScheduleReportComponent {
     });
     effect(() => {
       const data = this.editData();
+      const serverOffset = this.serverUtcOffsetNum(); // tracked — re-patch once offset resolves
       if (data && this.isMaintenanceEdit()) {
         untracked(() => {
-          // Skip patching from API data when restoring a previously saved form state —
-          // restoreState() already applied the user's in-progress edits.
           if (this.restoredState()) return;
-          this.patchFromEditData(data);
+          const isNewEdit = data !== this._lastPatchedData;
+          const offsetJustResolved = !this._patchedWithOffset && serverOffset !== null;
+          if (!isNewEdit && !offsetJustResolved) return;
+          this._lastPatchedData = data;
+          this._patchedWithOffset = serverOffset !== null;
+          this.patchFromEditData(data, serverOffset);
         });
+      } else {
+        this._lastPatchedData = null;
+        this._patchedWithOffset = false;
       }
     });
   }
 
-  private patchFromEditData(data: SidebarReportDetail): void {
+  private patchFromEditData(data: SidebarReportDetail, serverOffset: number | null = null): void {
     this.isRestoringState = true;
     const recurrence = this.recurrenceData();
 
-    // Start date/time: prefer RecurrencePatternDefn (authoritative for edit), fall back to sidebar data
-    if (recurrence?.StartDate) {
-      this.startDateCtrl.setValue(recurrence.StartDate);
-      if (recurrence.StartTime) {
-        this.startTimeCtrl.setValue(recurrence.StartTime);
-      }
-    } else if (data.scheduledStart) {
-      const d = new Date(data.scheduledStart);
-      this.startDateCtrl.setValue(d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }));
-      this.startTimeCtrl.setValue(d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }));
+    if (data.scheduledStart) {
+      const d = this.scheduledReportService.convertServerTimeToLocal(data.scheduledStart, serverOffset) ?? new Date(data.scheduledStart);
+      this.startDateCtrl.setValue(this.formatShortDate(d));
+      this.startTimeCtrl.setValue(this.formatShortTime(d));
     }
 
     const occurrences = recurrence?.EndAfterOccurences ?? 0;
@@ -597,6 +598,8 @@ export class ScheduleReportComponent {
   }
 
   private isRestoringState = false;
+  private _lastPatchedData: SidebarReportDetail | null = null;
+  private _patchedWithOffset = false;
 
   public reportNameCtrl = new FormControl<string>('', {
     nonNullable: true,
@@ -812,6 +815,7 @@ export class ScheduleReportComponent {
   private serverUtcOffset = toSignal(this.scheduleReportingService.serverTimeGet().pipe(catchError(() => of(null))), {
     initialValue: null,
   });
+  private serverUtcOffsetNum = toSignal(this.scheduledReportService.getServerUtcOffset(), { initialValue: null });
   private clientUtcOffset = -new Date().getTimezoneOffset() / 60;
 
   private serverDateTime = computed(() => {

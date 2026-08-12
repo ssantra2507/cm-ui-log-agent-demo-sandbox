@@ -19,6 +19,7 @@ import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.ser
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ScheduledReportTabComponent } from '../scheduled-report-tab/scheduled-report-tab.component';
 import { EditScheduleSidebarComponent, EditScheduleData } from '../scheduled-report-tab/edit-schedule-sidebar/edit-schedule-sidebar.component';
+
 export interface ScheduledReportMaintenancePillState extends PillEntity {
   functionCode: string;
   scheduledReports?: ScheduledReportsState | null;
@@ -134,19 +135,22 @@ export class ScheduledReportMaintenanceComponent
   }
 
   onEditReport(event: { report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[]; selectedOids: string[] }): void {
+    // Clear any stored state so fresh API data always patches when opening a new edit
+    this.editRestoredState.set(null);
     this.editSidebarData.set({ report: event.report, editMode: event.editMode, recurrenceData: event.recurrenceData, recipientList: event.recipientList, selectedOids: event.selectedOids });
     this.showEditSidebar.set(true);
     this.sidebarService.setScheduleSidebarStatus(true);
   }
 
   closeEditSidebar(): void {
-    this.showEditSidebar.set(false);
     this.editSidebarData.set(null);
+    this.editRestoredState.set(null);
+    this.showEditSidebar.set(false);
     this.sidebarService.setScheduleSidebarStatus(false);
   }
 
   onEditSaved(): void {
-    this.scheduledReportTab?.reloadCurrentPage();
+    this.scheduledReportTab?.reloadAfterEdit();
   }
 
   onScheduledReportsStateChanged(state: ScheduledReportsState): void {
