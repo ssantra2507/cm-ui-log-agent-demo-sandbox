@@ -1,7 +1,7 @@
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { AuthenticationService, OpenitemsService, LockingService, EncounterService } from 'src/cm-services/public-api';
 import { Navigation } from './navigation';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -434,6 +434,79 @@ describe('Navigation', () => {
       spyOn(navigation, 'showFormIsLockedMessage');
       navigation.navigate('OBE', 100, 200, 0, 'name', {} as BsModalRef);
       expect(navigation.showFormIsLockedMessage).toHaveBeenCalled();
+    });
+  });
+
+  describe('routeToPage - MIDNEO (Neonatal) branch', () => {
+    let neonatalService: jasmine.SpyObj<any>;
+
+    beforeEach(() => {
+      authService.isFunctionSupported.and.returnValue(true);
+      openItemsService.getItemByProp.and.returnValue(null);
+      neonatalService = jasmine.createSpyObj('NeonatalService', ['neonatalEncounterInOB']);
+      navigation = new Navigation(
+        toastr,
+        toastService,
+        router,
+        authService,
+        modalService,
+        openItemsService,
+        lockingService,
+        encounterService,
+        undefined,
+        neonatalService
+      );
+    });
+
+    it('should refuse at the lookup (show message, no lock check, no navigation) when the patient is a mother', () => {
+      // NNE = Neonatal Edit, globref MIDNEO. A non-empty NeonatalEncounterInOB string means the
+      // encounter already exists in Obstetrics (the patient is a mother) - refuse before navigating.
+      neonatalService.neonatalEncounterInOB.and.returnValue(of('This patient is a mother.'));
+      spyOn(navigation, 'openMessage');
+      navigation.navigate('NNE', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(neonatalService.neonatalEncounterInOB).toHaveBeenCalledWith(200);
+      expect(navigation.openMessage).toHaveBeenCalledWith(
+        'Neonatal',
+        'This patient is a mother.',
+        MessageIcon.warning,
+        jasmine.any(Array)
+      );
+      expect(lockingService.lockCheck).not.toHaveBeenCalled();
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should run the lock check and navigate when the gate is clear (empty message)', () => {
+      neonatalService.neonatalEncounterInOB.and.returnValue(of(''));
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      navigation.navigate('NNE', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalled();
+      expect(router.navigate).toHaveBeenCalled();
+    });
+
+    it('should fall back to lock-check-and-navigate when the gate errors', () => {
+      neonatalService.neonatalEncounterInOB.and.returnValue(throwError(() => new Error('x')));
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      navigation.navigate('NNE', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalled();
+      expect(router.navigate).toHaveBeenCalled();
+    });
+
+    it('should skip the gate and lock-check-and-navigate when neonatalService is not provided', () => {
+      // The ~16 non-lookup launch paths don't pass neonatalService; the component keeps its load-time gate.
+      navigation = new Navigation(
+        toastr,
+        toastService,
+        router,
+        authService,
+        modalService,
+        openItemsService,
+        lockingService,
+        encounterService
+      );
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      navigation.navigate('NNE', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalled();
+      expect(router.navigate).toHaveBeenCalled();
     });
   });
 

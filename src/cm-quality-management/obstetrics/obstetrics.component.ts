@@ -264,7 +264,11 @@ export class ObstetricsComponent
     }
 
     this.setSecureComments();
-    this.registerForSidebarComments();
+    // NOTE: registerForSidebarComments() is intentionally NOT called here. The app-shell comment
+    // sidebar (and its cm-comment control) is a singleton that is never destroyed on a pill switch,
+    // so it must be (re)bound AFTER the view exists and inside a macrotask — see ngAfterViewInit.
+    // Binding it here (before ngAfterViewInit) both left a duplicate subscription and, on a pill
+    // switch, let the singleton cm-comment keep the previous record's typed-but-unsaved text.
 
     // Release the lock when THIS form's pill "X" is clicked (CF-005). Keyed on footerItemIndex, which
     // getOrInitializePill (in initializePageTracking below) assigns — matching the base beforeOnInit shape.
@@ -377,15 +381,22 @@ export class ObstetricsComponent
     // Base ngAfterViewInit runs required post-view setup: setFormStatus(), selectTab(0), detectChanges(),
     // (re)assigns theForm/theData, and the invalid-save UF re-run. QM calls it the same way (:480).
     super.ngAfterViewInit(this.obstetricsForm, this.obstetrics);
-    // Re-bind the comment sidebar after the view exists (mirrors QM :487) so a restored pill with the
-    // comments panel open re-registers against OBSTETRICS.COMMENTS. The shared showCommentSidebar
-    // BehaviorSubject was set false during the prior pill's teardown, so re-registering alone won't
-    // re-open it — push the status back to true (mirrors AvoidableDenied ngAfterViewInit) so a pill
-    // revisit restores the panel to the open state the user left it in.
-    if (this.commentSidebarEnabled) {
-      this.sidebarCommentService.setCommentSidebarStatus(true);
+    // Re-bind the comment sidebar after the view exists (mirrors QM :479-489). The app-shell comment
+    // sidebar + its cm-comment control is a SINGLETON that is never destroyed on a pill switch, so its
+    // internal NewComment/old-comment state survives from one OB record to the next. Two things must
+    // happen here, deferred a macrotask so the shell's cm-comment has re-run its own lifecycle:
+    //   1. If the panel was left open, re-raise the shared showCommentSidebar (teardown set it false)
+    //      AND force THIS record's Comments value into the singleton — otherwise the previously-typed,
+    //      unsaved text of the prior pill is what the user sees (the reported bug).
+    //   2. Register exactly ONCE (never also in ngOnInit) so setCommentDetails re-feeds the singleton
+    //      with this record's data whenever the panel opens.
+    setTimeout(() => {
+      if (this.commentSidebarEnabled) {
+        this.sidebarCommentService.setCommentSidebarStatus(true);
+        this.obstetricsForm?.get('Comments')?.setValue(this.obstetrics?.Comments ?? '');
+      }
       this.registerForSidebarComments();
-    }
+    }, 100);
   }
 
   /**
@@ -1115,6 +1126,37 @@ export class ObstetricsComponent
     }
     if (this.obstetrics) {
       this.applyStoredData();
+    }
+  }
+
+  /**
+   * Pill-restore field assignment. Called by the base `assignFields(true)` (initializePageTracking's
+   * restore branch) to (re)wire the User Fields load.
+   *
+   * We DELIBERATELY do NOT call `super.onAssignedField()`. The base implementation runs
+   * `setInquiryMode()`, whose `forceInquiry` heuristic disables the whole form whenever the form's
+   * `LockID` control is 0 (modulecomponent.ts:636-682). That heuristic is wrong for OB on two counts:
+   *   1. OB passes `moduleFunction = null` to super(), so the base's IDView/IDEdit edit-vs-view
+   *      comparison can't run and every restore falls through to `forceInquiry`.
+   *   2. OB's record lock is handled CENTRALLY (navigation.ts obstetricsLockCheck) and is never
+   *      surfaced onto the form's `LockID` control, so `LockID` is ALWAYS 0 here.
+   * The net effect was that switching between two open OB pills flipped the revisited form to
+   * read-only (and the `forceInquiry` branch then threw on `getFavoriteListDataForItem(undefined)`,
+   * aborting the rest of the restore — the "data not retaining" symptom). Restore read-only strictly
+   * from the persisted `isInquiryMode` flag instead (mirrors NeonatalComponent.assignDataFromStorage).
+   */
+  protected override onAssignedField(fromStorage?: boolean): void {
+    if (this.theData) {
+      this.obstetricsForm.patchValue(this.theData);
+    }
+    if (this.isInquiryMode) {
+      this.obstetricsForm.disable({ emitEvent: false });
+    } else {
+      this.obstetricsForm.enable({ emitEvent: false });
+    }
+    if (!fromStorage) {
+      this.obstetricsForm.markAsUntouched();
+      this.obstetricsForm.markAsPristine();
     }
   }
 
