@@ -619,6 +619,23 @@ describe('InfectionResultEntryComponent', () => {
       expect(stored.documentSidebarState).toBeTrue();
       expect(stored.isInvalidDocSidebar).toBeTrue();
     });
+
+    // Verifies the form's dirty state is captured so assignDataFromStorage can restore it later
+    it('should store the form dirty state in the storage entity', () => {
+      component.microResultForm.get('GeneralTab.ResultID').markAsDirty();
+
+      const stored = component['getDataToStore']() as { isDirty: boolean };
+
+      expect(stored.isDirty).toBeTrue();
+    });
+
+    it('should store isDirty as false when the form is pristine', () => {
+      component.microResultForm.markAsPristine();
+
+      const stored = component['getDataToStore']() as { isDirty: boolean };
+
+      expect(stored.isDirty).toBeFalse();
+    });
   });
 
   describe('SESSION STORAGE — assignDataFromStorage()', () => {
@@ -895,6 +912,40 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.sidebarEnabled).toBeFalse();
       expect(component.documentSidebarEnabled).toBeFalse();
       expect(component.isInvalidDocSidebar).toBeFalse();
+    });
+
+    // Regression: navigating Home and back re-populates the form (dirtying every control) — restore
+    // must re-mark it dirty when the user had unsaved edits, or the footer pill's dirty icon vanishes
+    // even though nothing was saved.
+    it('should re-mark the form and footer pill dirty when the stored data had unsaved edits', () => {
+      const dirtySpy = spyOn(component['openItemsService'], 'setItemIsDirty');
+
+      component['assignDataFromStorage']({
+        theData: buildResult(),
+        extScreenData: null,
+        patient: null,
+        isDirty: true,
+      } as never);
+
+      expect(component.microResultForm.dirty).toBeTrue();
+      expect(component.isDirty).toBeTrue();
+      expect(dirtySpy).toHaveBeenCalledWith(component.footerItemIndex, true);
+    });
+
+    // Verifies the pristine path still runs (and clears any stale footer flag) when there were no edits
+    it('should leave the form pristine and clear the footer pill when there were no unsaved edits', () => {
+      const dirtySpy = spyOn(component['openItemsService'], 'setItemIsDirty');
+
+      component['assignDataFromStorage']({
+        theData: buildResult(),
+        extScreenData: null,
+        patient: null,
+        isDirty: false,
+      } as never);
+
+      expect(component.microResultForm.pristine).toBeTrue();
+      expect(component.isDirty).toBeFalse();
+      expect(dirtySpy).toHaveBeenCalledWith(component.footerItemIndex, false);
     });
   });
 
@@ -3049,6 +3100,39 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.hasSelectedOrganismsTab()).toBeFalse();
       expect(component.loadedUserFields()).toBeFalse();
     });
+
+    // Verifies the deferred cm-tab-user-fields build is explicitly triggered on first selection —
+    // GenericUF.next(true) in ngOnInit puts it into tab-deferred mode, so without this it never builds
+    it('should trigger the deferred user fields build on first selection', () => {
+      const deferSpy = spyOn(uiControlService.saveOrTabDeferGeneric, 'next');
+      component.extScreenDataSig.set({ FormOID: 1 } as never);
+
+      component.selectedTabWithInfo({ detail: { name: 'User Fields' } });
+
+      expect(deferSpy).toHaveBeenCalledWith(false);
+      expect(deferSpy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies re-selecting the tab does not re-trigger the deferred build
+    it('should not re-trigger the deferred user fields build on subsequent selections', () => {
+      component.extScreenDataSig.set({ FormOID: 1 } as never);
+      component.selectedTabWithInfo({ detail: { name: 'User Fields' } });
+      const deferSpy = spyOn(uiControlService.saveOrTabDeferGeneric, 'next');
+
+      component.selectedTabWithInfo({ detail: { name: 'User Fields' } });
+
+      expect(deferSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies an unrelated tab does not trigger the deferred user fields build
+    it('should not trigger the deferred user fields build for an unrelated tab', () => {
+      const deferSpy = spyOn(uiControlService.saveOrTabDeferGeneric, 'next');
+      component.extScreenDataSig.set({ FormOID: 1 } as never);
+
+      component.selectedTabWithInfo({ detail: { name: 'Interface transaction' } });
+
+      expect(deferSpy).not.toHaveBeenCalled();
+    });
   });
 
   describe('getSecureComments()', () => {
@@ -3332,6 +3416,19 @@ describe('InfectionResultEntryComponent', () => {
       sidebarService.setCommentDetails({ commentsData: 'other', id: 'sidebarComment' } as never);
 
       expect(component.microResultForm.get('CommentsTab.Comments').value).toBe('Keep me');
+    });
+
+    // Verifies a second call (e.g. from the post-save reload) does not create a duplicate
+    // subscription that would re-publish/re-dirty the comment field behind markAsPristine()
+    it('should not re-register when called again after the initial registration', () => {
+      const spy = spyOn(sidebarService, 'setCommentDetails');
+      component.microResultForm.get('CommentsTab.Comments').setValue('Existing note');
+
+      component.registerForSidebarComments();
+      component.registerForSidebarComments();
+      sidebarService.setCommentSidebarStatus(true);
+
+      expect(spy).toHaveBeenCalledTimes(1);
     });
   });
 
