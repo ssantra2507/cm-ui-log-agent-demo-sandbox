@@ -9,6 +9,7 @@ import { switchMap, tap, catchError, map } from 'rxjs/operators';
 import { of, EMPTY, Observable } from 'rxjs';
 import { saveAs } from 'file-saver';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -278,27 +279,95 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
       return;
     }
 
-    this.logCompileClick();
+    const isDvn = this.route.snapshot.paramMap.get('FunctionCode') === 'DVN';
 
-    this.isCompiling.set(true);
-    this.progress.set(0);
-    this.subSink.sink = this.performCompileFlow().subscribe();
+    if (isDvn) {
+      const confirmRef = this.modalService.show(
+        MessageComponent,
+        Utilities.getModalOptions<MessageComponent>(
+          {
+            title: 'Confirm Report Tool Pack Excel download',
+            message: 'Compiling downloads the report data, then opens Excel to build the tables and graphs. This usually takes 3–4 minutes. Excel will open and run on its own — please wait until compiling finishes before using it.',
+            icon: MessageIcon.warning,
+            iconDisplay: true,
+            responseButtons: [
+              {
+                text: 'Cancel',
+                value: 'Cancel',
+                buttonType: MessageButtonType.secondary,
+                action: MessageAction.close,
+              },
+              {
+                text: 'Confirm',
+                value: 'Confirm',
+                buttonType: MessageButtonType.primary,
+                action: MessageAction.save,
+              },
+            ],
+          },
+          'message-dialog'
+        )
+      );
+
+      const sub = confirmRef.onHidden.subscribe(() => {
+        sub.unsubscribe();
+        if (confirmRef.content?.value === 'Confirm') {
+           this.logCompileClick();
+          this.isCompiling.set(true);
+          this.progress.set(0);
+          this.subSink.sink = this.performCompileFlow().subscribe();
+        }
+      });
+    } else {
+       this.logCompileClick();
+      this.isCompiling.set(true);
+      this.progress.set(0);
+      this.subSink.sink = this.performCompileFlow().subscribe();
+    }
   }
 
   private performCompileFlow(): Observable<unknown> {
     const request = this.buildPreCheckRequest();
+    const isDvn = this.route.snapshot.paramMap.get('FunctionCode') === 'DVN';
 
-    return of(undefined).pipe(
-      switchMap(() => this.service.preCheckReport(request)),
+    return this.service.preCheckReport(request).pipe(
       tap((result: PreCheckResponse) => this.handlePreCheckResponse(result)),
       switchMap(() => this.service.reportDataTsfr(request)),
       tap((result) => this.validateTsfrResponse(result)),
       switchMap((tsfResult) => this.checkReportStatus(tsfResult)),
-      switchMap((tsfResult) => this.getFileFromDisk(tsfResult)),
-      switchMap(({ fileResult, tsfResult }) => this.downloadExcelFile(fileResult, tsfResult)),
-      tap(({ blob, dataFileName }) => this.processDownloadedFile(blob, dataFileName)),
+      switchMap((tsfResult) =>
+        isDvn
+          ? this.performDvnFlow(tsfResult)
+          : this.performStandardFlow(tsfResult)
+      ),
       catchError((error) => this.handleError(error))
     );
+  }
+  private performDvnFlow(tsfResult: unknown): Observable<unknown> {
+    return this.applyMacro(tsfResult).pipe(
+      tap(() => this.processCompleted())
+    );
+  }
+
+  private performStandardFlow(tsfResult: unknown): Observable<unknown> {
+    return this.getFileFromDisk(tsfResult).pipe(
+      switchMap(({ fileResult, tsfResult: innerTsfResult }) =>
+        this.downloadExcelFile(fileResult, innerTsfResult)
+      ),
+      tap(({ blob, dataFileName }) =>
+        this.processDownloadedFile(blob, dataFileName)
+      )
+    );
+  }
+
+
+  private  processCompleted(): void {
+      if (this.isMacroMode()) {
+       this.progress.set(100);
+        this.isCompiling.set(false);
+        this.toastService.genericToast('Success', 'Macro ran successfully', 'success');
+      return;
+    }
   }
 
   private handlePreCheckResponse(result: PreCheckResponse): void {
@@ -345,6 +414,15 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
       throw new Error('No filename available');
     }
     return this.service.fileGetFromDisk(tsfResult.Filename).pipe(
+      tap(() => this.progress.set(60)),
+      map((fileResult) => ({ fileResult, tsfResult }))
+    );
+  }
+  private applyMacro(tsfResult: { Filename?: string }): Observable<{ fileResult: FileGetFromDiskResponse; tsfResult: { Filename?: string } }> {
+    if (!tsfResult.Filename) {
+      throw new Error('No filename available');
+    }
+    return this.service.applyMacro(tsfResult.Filename).pipe(
       tap(() => this.progress.set(60)),
       map((fileResult) => ({ fileResult, tsfResult }))
     );
