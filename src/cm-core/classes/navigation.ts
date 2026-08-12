@@ -128,7 +128,14 @@ export class Navigation {
           break;
         }
         case FeatureLevel.Patient: {
-          lockCheckID = this.patientOID;
+          if (
+            globref === 'MIDMR' &&
+            (this.functioncode === MidasFunctions.MRELE || this.functioncode === MidasFunctions.MRELI)
+          ) {
+            lockCheckID = this.episodeOID || this.patientOID;
+          } else {
+            lockCheckID = this.patientOID;
+          }
         }
       }
     }
@@ -153,8 +160,12 @@ export class Navigation {
 
     const openPill = this.openitemsService.getItemByProp('componentKey', pillkey)?.route;
 
-    if (!openPill && (this.functioncode === (MidasFunctions.RSPRE as MidasFunctions) || this.functioncode === (MidasFunctions.GRPT as MidasFunctions))
-      && this.router.url.includes('reporting/userreportprocessing')) {
+    if (
+      !openPill &&
+      (this.functioncode === (MidasFunctions.RSPRE as MidasFunctions) ||
+        this.functioncode === (MidasFunctions.GRPT as MidasFunctions)) &&
+      this.router.url.includes('reporting/userreportprocessing')
+    ) {
       this.openitemsService.pillTabSwitch?.next(this.functioncode);
       this.close();
       return;
