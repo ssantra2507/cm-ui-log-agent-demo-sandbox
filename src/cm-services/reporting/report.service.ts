@@ -39,6 +39,7 @@ export interface SubReportField {
   displayStar?: boolean;
   isBeginEndTitle?: boolean;
   spacerAbove?: boolean;
+  validationCode?: string;
 }
 
 export const WORKSHEET_LOOKUP_CODES: Record<string, string> = {
@@ -256,6 +257,7 @@ export class ReportService {
         lookupFunctionCode: f.LookupFunctionCode ?? undefined,
         dictSearchIndices: f.DictSearchIndices ?? undefined,
         dictSortColumnDirection: 'Descending',
+        validationCode: f.ValidationCode ?? undefined,
       };
     });
   }
