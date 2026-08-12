@@ -316,15 +316,23 @@ export class Navigation {
       // Blood record's own OID, not encounterOID/episodeOID, so bloodBankLockCheck resolves it from the
       // encounter server-side (mirrors obstetricsLockCheckAndNavigate); on 'Locked' the Cancel /
       // Open-as-Read-Only modal fires before navigation, and 'oaro' re-navigates BE→BI.
-      this.lockingService.bloodBankLockCheck(this.encounterOID).subscribe((lockStatus) => {
-        if (lockStatus.Result === 'Not Locked') {
+      this.lockingService.bloodBankLockCheck(this.encounterOID).subscribe({
+        next: (lockStatus) => {
+          if (lockStatus.Result === 'Not Locked') {
+            this.router.navigate(routeparams, { state: { navParams: this.navParams } });
+            this.close();
+          } else if (lockStatus.Result === 'Locked') {
+            this.showRecordIsLockedMessage(lockStatus);
+          } else {
+            this.showFormIsLockedMessage(lockStatus);
+          }
+        },
+        // Lock-check call failed (network/server error) — fall through to navigation rather than
+        // leaving the modal stuck with no feedback, matching the MIDOB/MIDNEO fallback behavior.
+        error: () => {
           this.router.navigate(routeparams, { state: { navParams: this.navParams } });
           this.close();
-        } else if (lockStatus.Result === 'Locked') {
-          this.showRecordIsLockedMessage(lockStatus);
-        } else {
-          this.showFormIsLockedMessage(lockStatus);
-        }
+        },
       });
     } else {
       this.lockingService.lockCheck(globref, lockCheckID, null, FMDictNo).subscribe((lockStatus) => {
