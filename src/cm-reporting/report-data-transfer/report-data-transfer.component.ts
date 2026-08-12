@@ -351,8 +351,8 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
 
   private performStandardFlow(tsfResult: unknown): Observable<unknown> {
     return this.getFileFromDisk(tsfResult).pipe(
-      switchMap(({ fileResult, tsfResult }) =>
-        this.downloadExcelFile(fileResult, tsfResult)
+      switchMap(({ fileResult, tsfResult: innerTsfResult }) =>
+        this.downloadExcelFile(fileResult, innerTsfResult)
       ),
       tap(({ blob, dataFileName }) =>
         this.processDownloadedFile(blob, dataFileName)
