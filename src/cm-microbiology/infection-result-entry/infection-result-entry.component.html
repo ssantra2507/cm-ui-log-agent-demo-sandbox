@@ -88,7 +88,7 @@
                   name="General"
                   disabled="false"
                   [icon]="isTabValid('General') ? '' : 'si-alert-triangle'"
-                  selected="false">
+                  [selected]="selectedTabIndex === getTabIndex('General')">
                   <div class="container-fluid p-0 ps-0 pe-0">
                     <cm-micro-general-tab
                       [theForm]="microResultForm.get('GeneralTab')"
@@ -104,7 +104,7 @@
                   name="Organisms / Antibiotics"
                   disabled="false"
                   [icon]="isTabValid('Organisms') ? '' : 'si-alert-triangle'"
-                  selected="false">
+                  [selected]="selectedTabIndex === getTabIndex('Organisms')">
                   <div class="container-fluid p-0 over-flow-x-auto">
                     @defer (when hasSelectedOrganismsTab()) {
                       <cm-micro-organisms-tab
@@ -124,7 +124,7 @@
                   <sympl-tab
                     name="Interface transaction"
                     disabled="false"
-                    selected="false">
+                    [selected]="selectedTabIndex === getTabIndex('Interface')">
                     <div class="container-fluid p-0 over-flow-x-auto">
                       <cm-micro-interface-tab
                         [theModel]="selectedResult()">
@@ -137,7 +137,7 @@
                   <sympl-tab
                     name="Responses"
                     disabled="false"
-                    selected="false">
+                    [selected]="selectedTabIndex === getTabIndex('Responses')">
                     <div class="container-fluid p-0 over-flow-x-auto">
                       <cm-micro-responses-tab
                         [theModel]="selectedResult()">
@@ -151,7 +151,7 @@
                     name="User Fields"
                     disabled="false"
                     [icon]="isTabValid('UserFields') ? '' : 'si-alert-triangle'"
-                    selected="false">
+                    [selected]="selectedTabIndex === getTabIndex('UserFields')">
                     <div class="container-fluid p-0 tab-content-area over-flow-x-auto">
                       @if (loadedUserFields()) {
                         <cm-tab-user-fields
