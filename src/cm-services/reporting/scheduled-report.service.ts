@@ -143,6 +143,12 @@ export class ScheduledReportService {
     private toastService: ToastNotificationService
   ) {}
 
+  releaseLock(lockID: number): void {
+    if (lockID > 0) {
+      this.lockingService.removeLock(lockID);
+    }
+  }
+
   /**
    * Server's UTC offset in hours (from Caché), fetched once and cached.
    * Emits null when the offset can't be resolved (falls back to no conversion).
@@ -401,11 +407,13 @@ export class ScheduledReportService {
     mode: RecurrenceScopeMode;
     recurrencePattern: RecurrencePatternDefn;
     recipientList: RecipientDetail[];
+    lockID: number;
   } | null> {
     return new Observable<{
       mode: RecurrenceScopeMode;
       recurrencePattern: RecurrencePatternDefn;
       recipientList: RecipientDetail[];
+      lockID: number;
     } | null>((observer) => {
       this.scheduleReportingService.schedReportGet(oid, true).subscribe({
         next: (report: SchedReport) => {
@@ -475,7 +483,7 @@ export class ScheduledReportService {
               const isOneTime = occurrences === 1 || (occurrences === 0 && !hasEndDate);
 
               if (isOneTime) {
-                observer.next({ mode: 'this-occurrence', recurrencePattern, recipientList });
+                observer.next({ mode: 'this-occurrence', recurrencePattern, recipientList, lockID });
                 observer.complete();
                 return;
               }
@@ -502,7 +510,7 @@ export class ScheduledReportService {
               const sub = modalRef.content?.continueClicked.subscribe((mode: RecurrenceScopeMode) => {
                 sub?.unsubscribe();
                 completed = true;
-                observer.next({ mode, recurrencePattern, recipientList });
+                observer.next({ mode, recurrencePattern, recipientList, lockID });
                 observer.complete();
               });
 
@@ -511,6 +519,9 @@ export class ScheduledReportService {
                 sub?.unsubscribe();
                 if (!completed) {
                   completed = true;
+                  if (lockID > 0) {
+                    this.lockingService.removeLock(lockID);
+                  }
                   observer.next(null);
                   observer.complete();
                 }

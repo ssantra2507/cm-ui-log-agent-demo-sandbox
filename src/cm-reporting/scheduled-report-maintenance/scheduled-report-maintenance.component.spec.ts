@@ -13,6 +13,7 @@ import { ScheduledReportTabComponent } from '../scheduled-report-tab/scheduled-r
 import { EditScheduleSidebarComponent, EditScheduleData } from '../scheduled-report-tab/edit-schedule-sidebar/edit-schedule-sidebar.component';
 import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
+import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 
 describe('ScheduledReportMaintenanceComponent', () => {
   let component: ScheduledReportMaintenanceComponent;
@@ -22,6 +23,7 @@ describe('ScheduledReportMaintenanceComponent', () => {
   let mockModalService: jasmine.SpyObj<BsModalService>;
   let mockHelpService: jasmine.SpyObj<HelpService>;
   let mockPatientService: jasmine.SpyObj<PatientService>;
+  let mockScheduledReportService: jasmine.SpyObj<ScheduledReportService>;
 
   const mockScheduledReportsState: ScheduledReportsState = {
     formValues: {
@@ -66,6 +68,7 @@ describe('ScheduledReportMaintenanceComponent', () => {
     mockModalService = jasmine.createSpyObj('BsModalService', ['show']);
     mockHelpService = jasmine.createSpyObj('HelpService', ['loadHelpDocument']);
     mockPatientService = jasmine.createSpyObj('PatientService', ['clearPatient']);
+    mockScheduledReportService = jasmine.createSpyObj('ScheduledReportService', ['releaseLock']);
 
     await TestBed.configureTestingModule({
       imports: [ScheduledReportMaintenanceComponent],
@@ -76,6 +79,7 @@ describe('ScheduledReportMaintenanceComponent', () => {
         { provide: Router, useValue: mockRouter },
         { provide: HelpService, useValue: mockHelpService },
         { provide: PatientService, useValue: mockPatientService },
+        { provide: ScheduledReportService, useValue: mockScheduledReportService },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { params: { FunctionCode: 'RSMAI' } } },
@@ -391,6 +395,34 @@ describe('ScheduledReportMaintenanceComponent', () => {
 
       expect(component.showEditSidebar()).toBe(false);
       expect(component.editSidebarData()).toBeNull();
+    });
+
+    it('should clear editRestoredState when closing', () => {
+      fixture.detectChanges();
+      component.editSidebarData.set(mockEditSidebarData);
+      component.editRestoredState.set(mockScheduleReportState);
+
+      component.closeEditSidebar();
+
+      expect(component.editRestoredState()).toBeNull();
+    });
+
+    it('should call releaseLock with the lockID from editSidebarData', () => {
+      fixture.detectChanges();
+      component.editSidebarData.set(mockEditSidebarData); // report.lockID = 42
+
+      component.closeEditSidebar();
+
+      expect(mockScheduledReportService.releaseLock).toHaveBeenCalledWith(42);
+    });
+
+    it('should call releaseLock with 0 when editSidebarData is null', () => {
+      fixture.detectChanges();
+      component.editSidebarData.set(null);
+
+      component.closeEditSidebar();
+
+      expect(mockScheduledReportService.releaseLock).toHaveBeenCalledWith(0);
     });
   });
 
