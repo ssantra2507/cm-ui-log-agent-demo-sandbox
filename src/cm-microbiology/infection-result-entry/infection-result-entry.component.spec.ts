@@ -42,6 +42,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { AuthenticationService, CoreService, PatientService } from 'src/cm-services/public-api';
 import { MicrobiologyService } from 'src/cm-services/microbiology/microbiology.service';
+import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { InfectionAttachedDialogComponent } from '../infection-attached-dialog/infection-attached-dialog.component';
 import { InfectionResultEntryComponent } from './infection-result-entry.component';
 
@@ -161,6 +162,7 @@ describe('InfectionResultEntryComponent', () => {
         HelpService,
         CMValidators,
         { provide: MicrobiologyService, useValue: microbiologyServiceMock },
+        { provide: ApiQMService, useValue: jasmine.createSpyObj('QMService', ['getObstetricsLockStatus']) },
         provideNoopAnimations(),
       ],
       teardown: { destroyAfterEach: true, rethrowErrors: false },
@@ -2871,13 +2873,98 @@ describe('InfectionResultEntryComponent', () => {
   });
 
   describe('createInfectionEpisode() / loadHelpDocument()', () => {
-    // Verifies Create infection episode saves first so the episode has data to attach to
-    it('should save the result when creating an infection episode', () => {
-      const spy = spyOn(component, 'saveResult');
+    // Verifies Create infection episode navigates straight to a blank episode when nothing is attached
+    it('should navigate to a new (EpisodeOID 0) infection episode when there is no attached episode', () => {
+      const navSpy = spyOn(router, 'navigate');
+      const modalSpy = spyOn(modalService, 'show');
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(buildResult({ AttachImportFlag: '' }));
 
       component.createInfectionEpisode();
 
-      expect(spy).toHaveBeenCalledTimes(1);
+      expect(navSpy).toHaveBeenCalledOnceWith(['/infection-control/infection', MidasFunctions.IE, 5, 6, 0]);
+      expect(modalSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies the `|| 0` fallbacks when the patient context is missing
+    it('should navigate with zero patient and encounter when no patient is loaded', () => {
+      const navSpy = spyOn(router, 'navigate');
+      component.patient = null;
+      component.selectedResult.set(buildResult({ AttachImportFlag: '' }));
+
+      component.createInfectionEpisode();
+
+      expect(navSpy).toHaveBeenCalledOnceWith(['/infection-control/infection', MidasFunctions.IE, 0, 0, 0]);
+    });
+
+    // Verifies the confirmation dialog appears when the result is already attached to an episode
+    it('should show the Midas confirmation dialog when a single episode is attached', () => {
+      const navSpy = spyOn(router, 'navigate');
+      const modalSpy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
+      component.selectedResult.set(buildResult({ AttachImportFlag: 'A' }));
+
+      component.createInfectionEpisode();
+
+      expect(navSpy).not.toHaveBeenCalled();
+      expect(modalSpy.calls.mostRecent().args[0]).toBe(MessageComponent as never);
+      const options = modalSpy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> };
+      expect(options.initialState.title).toBe('Midas');
+      expect(options.initialState.message).toContain('This microbiology result is attached to an infection control episode.');
+    });
+
+    // Verifies the multi-episode wording is used when the flag indicates more than one attachment
+    it('should show the multi-episode message when the flag contains "A+"', () => {
+      spyOn(router, 'navigate');
+      const modalSpy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
+      component.selectedResult.set(buildResult({ AttachImportFlag: 'A+' }));
+
+      component.createInfectionEpisode();
+
+      const options = modalSpy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> };
+      expect(options.initialState.message).toContain(
+        'This microbiology result is attached to multiple infection control episodes.',
+      );
+    });
+
+    // Verifies choosing "Yes" proceeds to a new (EpisodeOID 0) infection episode
+    it('should navigate to a new infection episode when the user selects Yes', () => {
+      const navSpy = spyOn(router, 'navigate');
+      spyOn(modalService, 'show').and.returnValue({ content: { value: 'Yes' } } as never);
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(buildResult({ AttachImportFlag: 'A' }));
+
+      component.createInfectionEpisode();
+      modalService.onHidden.emit(null);
+
+      expect(navSpy).toHaveBeenCalledOnceWith(['/infection-control/infection', MidasFunctions.IE, 5, 6, 0]);
+    });
+
+    // Verifies choosing "Review" opens the attached-episodes dialog instead of navigating to a new episode
+    it('should open the attached episodes dialog when the user selects Review', () => {
+      const navSpy = spyOn(router, 'navigate');
+      spyOn(modalService, 'show').and.returnValue({ content: { value: 'Review' } } as never);
+      const viewSpy = spyOn(component, 'viewAttachedEpisodes');
+      component.selectedResult.set(buildResult({ AttachImportFlag: 'A' }));
+
+      component.createInfectionEpisode();
+      modalService.onHidden.emit(null);
+
+      expect(viewSpy).toHaveBeenCalledTimes(1);
+      expect(navSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies choosing "No" aborts without navigating anywhere
+    it('should do nothing when the user selects No', () => {
+      const navSpy = spyOn(router, 'navigate');
+      spyOn(modalService, 'show').and.returnValue({ content: { value: 'No' } } as never);
+      const viewSpy = spyOn(component, 'viewAttachedEpisodes');
+      component.selectedResult.set(buildResult({ AttachImportFlag: 'A' }));
+
+      component.createInfectionEpisode();
+      modalService.onHidden.emit(null);
+
+      expect(navSpy).not.toHaveBeenCalled();
+      expect(viewSpy).not.toHaveBeenCalled();
     });
 
     // Verifies Help opens the same online help page as the header icon
