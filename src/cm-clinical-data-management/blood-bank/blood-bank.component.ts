@@ -341,7 +341,6 @@ export class BloodBankComponent
         this.hasOldComments = !!this.theData?.EpisodeComments;
         this.growComponentArrays(this.theData?.Components); // grow all four arrays BEFORE patchValue (CF-016)
         this.assignFields(false);
-        this.surfaceLockMessage();
         // OnPush: the four FormArrays were rebuilt outside any template-bound event, so without an
         // explicit nudge the grids stay empty until the next unrelated CD pass.
         this.cd.markForCheck();
@@ -372,17 +371,6 @@ export class BloodBankComponent
       this.coreService.countOfDocument?.set(false);
       this.cd.markForCheck();
     });
-  }
-
-  /** Surface the lock contention explicitly. `setInquiryMode` (modulecomponent.ts:626-671) flips
-   * read-only from `LockID === 0` alone and never reads `LockMessage`, so relying on it degrades the
-   * form to read-only silently — legacy `HandleLockInfo` always shows the message (CF-024). */
-  private surfaceLockMessage(): void {
-    if (this.theData?.LockID === 0 && this.theData?.LockMessage) {
-      this.openMessage('Record locked', this.theData.LockMessage, MessageIcon.warning, [
-        { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
-      ]);
-    }
   }
 
   /** Grow the Components FormArray and, per component, its Reactions / Reviews / Tests arrays to the
