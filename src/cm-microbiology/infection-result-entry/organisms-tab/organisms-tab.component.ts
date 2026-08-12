@@ -148,7 +148,8 @@ export class OrganismsTabComponent {
     this.organismsValueVersion();
     const index = this.selectedOrganismIndex();
     if (index < 0) return '';
-    return this.getOrganismGroupByIndex(index)?.get('Organism')?.value?.Name || '';
+    const organismValue = this.getOrganismGroupByIndex(index)?.get('Organism')?.value as { Name?: string } | undefined;
+    return organismValue?.Name || '';
   });
 
   constructor() {
