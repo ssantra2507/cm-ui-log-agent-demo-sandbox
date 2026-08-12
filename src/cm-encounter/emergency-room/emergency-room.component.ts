@@ -242,7 +242,7 @@ export class EmergencyRoomComponent
           StartTime: ['', this.customValidators?.validateTime()],
           EndDate: ['', this.customValidators?.dateSyntaxValidator()],
           EndTime: ['', this.customValidators?.validateTime()],
-          ElapsedTime: [{ value: '0:00', disabled: true }],
+          ElapsedTime: [{ value: '', disabled: true }],
           AttendingPhysician: [this.emptyDictEntry],
           TreatingPhysician: [this.emptyDictEntry],
           Disposition: [this.emptyDictEntry],
@@ -300,7 +300,8 @@ export class EmergencyRoomComponent
     };
   }
 
-  /** Computes elapsed time (H:MM) from the General date/time controls. */
+  /** Computes elapsed time (H:MM) from the General date/time controls.
+   * Only displays elapsed time when all four fields (StartDate, StartTime, EndDate, EndTime) have values. */
   private calculateElapsedTime(): string {
     const g = this.theForm?.get('GeneralTab');
     const startDate = g?.get('StartDate')?.value;
@@ -308,25 +309,16 @@ export class EmergencyRoomComponent
     const endDate = g?.get('EndDate')?.value;
     const endTime = g?.get('EndTime')?.value;
 
-    if (!startDate) {
-      return '0:00';
+    // Return blank if any of the four required fields is missing or empty
+    if (!startDate || !startTime || !startTime.trim() || !endDate || !endTime || !endTime.trim()) {
+      return '';
     }
 
-    // Default Start Time to 00:00 if missing
-    const effectiveStartTime = startTime || '00:00';
-    const start = moment(`${startDate} ${effectiveStartTime}`, ['MM/DD/YYYY h:mm A', 'MM/DD/YYYY HH:mm']);
-
-    // Default End Time to 23:59 if End Date is provided but End Time is missing
-    let end: moment.Moment;
-    if (endDate) {
-      const effectiveEndTime = endTime || '23:59';
-      end = moment(`${endDate} ${effectiveEndTime}`, ['MM/DD/YYYY h:mm A', 'MM/DD/YYYY HH:mm']);
-    } else {
-      end = moment();
-    }
+    const start = moment(`${startDate} ${startTime}`, ['MM/DD/YYYY h:mm A', 'MM/DD/YYYY HH:mm']);
+    const end = moment(`${endDate} ${endTime}`, ['MM/DD/YYYY h:mm A', 'MM/DD/YYYY HH:mm']);
 
     if (!start.isValid() || !end.isValid()) {
-      return '0:00';
+      return '';
     }
 
     const diffMinutes = end.diff(start, 'minutes');
