@@ -377,12 +377,14 @@ export class BloodBankComponent
 
   /** Override to mark form pristine after restoring from storage (CF-023).
    * Base assignFields() calls patchValue which marks the form dirty, but we need it pristine when
-   * restoring from session storage to avoid showing the save button when no user changes were made. */
+   * restoring from session storage to avoid showing the save button when no user changes were made.
+   * Also reset the pill's isDirty flag to match the pristine form state. */
   protected override onAssignedField(fromStorage?: boolean): void {
     super.onAssignedField(fromStorage);
     if (fromStorage) {
       this.theForm.markAsPristine();
       this.child?.theForm?.markAsPristine();
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
     }
   }
 
@@ -694,7 +696,7 @@ export class BloodBankComponent
   /** Collapse block — reused in shape from avoidable-denied.component.ts:1283-1298 (CF-021's helper
    * does not exist on this branch). Keyed to the currently selected Components row. */
   public onCollapseAttempted(): void {
-    if (this.submittedInvalid && this.getCurrentComponentForm?.invalid) {
+    if ((this.submittedInvalid  || this.getCurrentComponentForm?.dirty)&& this.getCurrentComponentForm?.invalid) {
       this.openMessage(
         'Unresolved errors',
         'This entry has invalid data in one or more fields. Please resolve these before duplicating or closing it.',
@@ -767,7 +769,6 @@ export class BloodBankComponent
     }
     this.hasOldComments = !!this.theData?.EpisodeComments;
     this.growComponentArrays(this.theData?.Components);
-    this.assignFields(true);
     this.spinner?.hide();
   }
 }
