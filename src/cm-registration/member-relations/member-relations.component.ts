@@ -379,6 +379,7 @@ export class MemberRelationsComponent
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
     this.patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
+    this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
     this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
     // Announce the generic user-field surface, exactly as patient-registration/patient-relations do: the deferred
     // User Fields tab and the comment controls inside it key their spell-check/defer behaviour off this flag.
@@ -395,7 +396,7 @@ export class MemberRelationsComponent
       PatientOID: this.route.snapshot.paramMap.get('PatientOID'),
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
-    this.storageKey = `docList_${this.patientOID}_${this.episodeOID}`;
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
     if (!this.memberRelationsForm.get('documentList')) {
       this.memberRelationsForm.addControl('documentList', this.fb.array([]));
     }
