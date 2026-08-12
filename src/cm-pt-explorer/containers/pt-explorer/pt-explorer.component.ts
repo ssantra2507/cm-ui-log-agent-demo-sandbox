@@ -1022,7 +1022,7 @@ export class PtExplorerComponent
 
         // Force microbiology to open in read-only when navigating to a DIFFERENT encounter (history navigation)
         // but allow normal permissions when opening microbiology within the CURRENT encounter
-        const isNavigatingToDifferentEncounter = currentTreeEncounterOID !== event.data.encounterOID;
+        const isNavigatingToDifferentEncounter = currentTreeEncounterOID !== event.data.encounterOID.toString();
         if (this.functioncode === MidasFunctions.MICE && isNavigatingToDifferentEncounter) {
           this.functioncode = MidasFunctions.MICI;
         }
