@@ -1727,44 +1727,6 @@ export class CareManagementFunctions {
         columnSection: 1,
       },
       {
-        FunctionCode: MidasFunctions.OBE,
-        DisplayName: 'Clinical Management',
-        icon: 'si-clipboard-list',
-        // Clinical Management group — stacks below Quality Management by sharing columnSection 1
-        // (the same way Reporting shares Focus Study's columnSection 4 to render beneath it).
-        SubMenus: [
-          // Obstetrics. TWO separate SubMenus (edit OBE + inquiry OBI), matching every sibling that launches
-          // via patient lookup: Quality Review (QAR/QARI), Discharge (DC/DI) and Avoidable/Denied Days
-          // (URAD/URADI) all list both codes. An inquiry-only user (who lacks OBE) clicks the OBI entry
-          // directly; OBI's functionList entry carries LookupOptions.ReadOnly = true, which is the
-          // unconditional signal that survives every patientlookup branch and forces the read-only OBI route
-          // (→ obstetrics.component isInquiryMode). A single OBE + AlternateFunctionCodes entry only kept the
-          // item VISIBLE for an OBI-only user but still fired OBE (openPatientLookup does not resolve
-          // alternates the way openDefaultRouteFunction does), so OB opened in edit mode — the bug this fixes.
-          {
-            FunctionCode: MidasFunctions.OBE,
-          },
-          {
-            FunctionCode: MidasFunctions.OBI,
-          },
-          // Neonatal. Listed as BOTH codes for the same reason Obstetrics above is: an
-          // inquiry-only user (NNI without NNE) had the item removed entirely by
-          // traverseCMFunctionForAccess, because that filter only ever tests the codes present in
-          // SubMenus — a single NNE entry meant "no NNE, no menu item". D-8 still holds: applyFunctionProperty
-          // strips the ' Entry'/' Inquiry' suffix so both render as 'Neonatal', and getMegaMenuItems
-          // de-duplicates by DisplayName (menu.service.ts) — a user with both codes sees ONE
-          // 'Neonatal' item wired to NNE, and an NNI-only user sees one wired to NNI (whose
-          // functionList LookupOptions.ReadOnly forces the read-only route → isInquiryMode).
-          {
-            FunctionCode: MidasFunctions.NNE,
-          },
-          {
-            FunctionCode: MidasFunctions.NNI,
-          },
-        ],
-        columnSection: 1,
-      },
-      {
         FunctionCode: MidasFunctions.URE,
         DisplayName: 'Hospital Case Management',
         icon: 'si-briefcase',
@@ -1884,6 +1846,29 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.DTI,
+          },
+          // Obstetrics. TWO separate SubMenus (edit OBE + inquiry OBI), matching every sibling that launches
+          // via patient lookup: Quality Review (QAR/QARI), Discharge (DC/DI) and Avoidable/Denied Days
+          // (URAD/URADI) all list both codes. An inquiry-only user (who lacks OBE) clicks the OBI entry
+          // directly; OBI's functionList entry carries LookupOptions.ReadOnly = true, which is the
+          // unconditional signal that survives every patientlookup branch and forces the read-only OBI route
+          // (→ obstetrics.component isInquiryMode). A single OBE + AlternateFunctionCodes entry only kept the
+          // item VISIBLE for an OBI-only user but still fired OBE (openPatientLookup does not resolve
+          // alternates the way openDefaultRouteFunction does), so OB opened in edit mode — the bug this fixes.
+          {
+            FunctionCode: MidasFunctions.OBE,
+          },
+          {
+            FunctionCode: MidasFunctions.OBI,
+          },
+          // D-8: a SINGLE Neonatal item (not separate Entry/Inquiry). applyFunctionProperty strips
+          // the ' Entry' suffix from the functionList DisplayName, so this renders as 'Neonatal';
+          // inquiry is reached via permission + the reflective view-from-edit map.
+          {
+            FunctionCode: MidasFunctions.NNE,
+          },
+          {
+            FunctionCode: MidasFunctions.NNI,
           },
           {
             FunctionCode: MidasFunctions.IE,

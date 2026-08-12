@@ -362,6 +362,11 @@ export class NeonatalComponent
   /** Loads the record. Legacy Neonatal.vb gates the *whole form* on NeonatalEncounterInOB
    * (IsBabyAMother): a non-empty message means this encounter already exists in Obstetrics, i.e.
    * the patient is a mother and must not be opened in Neonatal.
+   *
+   * The same gate now also runs on the patient-lookup selection (Navigation, globref MIDNEO) so a
+   * mother is refused BEFORE navigation and this form never opens — mirroring the Obstetrics
+   * male/baby gate. This load-time check is retained as the deep-link / direct-route fallback for
+   * launch paths that don't pass through the lookup.
    */
   protected loadTheData(): void {
     this.subSink.sink = this.neonatalService.neonatalEncounterInOB(this.encounterOID).subscribe({
