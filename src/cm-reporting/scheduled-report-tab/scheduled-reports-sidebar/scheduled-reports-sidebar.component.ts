@@ -345,7 +345,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
               MailAlert: detail?.MailAlert ?? fallbackFromApi?.MailAlert ?? false,
             };
           });
-          this.editReportClicked.emit({ report, editMode: result.mode, recurrenceData: result.recurrencePattern, recipientList, selectedOids });
+          this.editReportClicked.emit({ report: { ...report, lockID: result.lockID }, editMode: result.mode, recurrenceData: result.recurrencePattern, recipientList, selectedOids });
         }
       });
   }

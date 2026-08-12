@@ -310,7 +310,9 @@ export class ScheduleReportComponent {
     const recurrence = this.recurrenceData();
 
     if (data.scheduledStart) {
-      const d = this.scheduledReportService.convertServerTimeToLocal(data.scheduledStart, serverOffset) ?? new Date(data.scheduledStart);
+      const d =
+        this.scheduledReportService.convertServerTimeToLocal(data.scheduledStart, serverOffset) ??
+        new Date(data.scheduledStart);
       this.startDateCtrl.setValue(this.formatShortDate(d));
       this.startTimeCtrl.setValue(this.formatShortTime(d));
     }
@@ -344,12 +346,11 @@ export class ScheduleReportComponent {
       recipientList.forEach((r) => {
         const oid = r.Recipient?.OID;
         if (!oid) return;
-        this.scheduleReportingService.userDefnCheckMailID(oid)
+        this.scheduleReportingService
+          .userDefnCheckMailID(oid)
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe((hasEmail: boolean) => {
-            this.recipients.update((current) =>
-              current.map((rec) => rec.id === oid ? { ...rec, hasEmail } : rec)
-            );
+            this.recipients.update((current) => current.map((rec) => (rec.id === oid ? { ...rec, hasEmail } : rec)));
           });
       });
     }
@@ -461,10 +462,14 @@ export class ScheduleReportComponent {
   private onMaintenanceSaveWithoutRecurrence(data: SidebarReportDetail): void {
     const selectedOids = this.editSelectedOids();
     const occurrences = this.buildMaintSchedReports(data, selectedOids);
-    const payload: SchedReportMaintRequest = {
+    const mailAlert = this.validRecipients()
+      .map((r) => (r.sendEmail ? 'True' : 'False'))
+      .join('~');
+    const payload = {
       MOption: 1,
       SchobjList: occurrences.map((o) => ({ SchedReport: [o] })),
-    };
+      MailAlert: mailAlert,
+    } as unknown as SchedReportMaintRequest;
 
     this.isSaving.set(true);
     this.scheduleReportingService
@@ -554,11 +559,11 @@ export class ScheduleReportComponent {
 
     const validRecipients = this.validRecipients();
     const recipientOIDs = validRecipients.map((r) => r.id);
-    const mailAlert = validRecipients.map((r) => (r.sendEmail ? 'True' : 'False')).join('~');
 
     const base: Omit<SchedReport, 'OID'> = {
       Compress: data.compress,
       LockID: data.lockID,
+      ProcessingStarted: ',',
       RecurrencePatternOID: recurrenceOID,
       ReportName: data.reportName,
       ReportType: data.reportType,
@@ -572,15 +577,15 @@ export class ScheduleReportComponent {
         OID: recipientOIDs[recipientOIDs.length - 1] ?? 0,
         Name: recipientOIDs.join('~'),
       },
-      RecipientList: validRecipients.map((r) => ({
-        Recipient: { OID: r.id, Name: r.name },
-        MailAlert: r.sendEmail,
-      })),
-      Message: mailAlert,
+      MailAlert: (this.editRecipientList()[0]?.MailAlert ? 'True' : 'False') as unknown as boolean,
     };
 
     const oidsToUpdate = selectedOids.length > 0 ? selectedOids : [data.oid];
-    return oidsToUpdate.map((oid) => ({ ...base, OID: oid }));
+    return oidsToUpdate.map((oid, i) => ({
+      ...base,
+      OID: oid,
+      MailAlert: (this.editRecipientList()[i]?.MailAlert ? 'True' : 'False') as unknown as boolean,
+    }));
   }
 
   private formatMaintStart(date: string, time: string): string {
@@ -589,12 +594,10 @@ export class ScheduleReportComponent {
     if (!d) return '';
     const h = t?.h ?? 0;
     const m = t?.m ?? 0;
-    const month = d.getMonth() + 1;
-    const day = d.getDate();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
     const year = d.getFullYear();
-    const h12 = h % 12 || 12;
-    const ampm = h >= 12 ? 'PM' : 'AM';
-    return `${month}/${day}/${year},${h12}:${String(m).padStart(2, '0')} ${ampm}`;
+    return `${month}/${day}/${year} ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`;
   }
 
   private isRestoringState = false;

@@ -2856,6 +2856,133 @@ describe('ScheduleReportComponent', () => {
       expect(payload.SchobjList[0].SchedReport[0].OID).toBe('9999');
     });
 
+    it('Flow 1: should send exactly one SchedReport in SchobjList', () => {
+      mockScheduleReportingService.schedReportMaint =
+        jasmine.createSpy('schedReportMaint').and.returnValue(of({ Items: [] }));
+      component.setupRecurrence.set(false);
+      component.onScheduleGraph();
+      const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0];
+      expect(payload.SchobjList.length).toBe(1);
+      expect(payload.SchobjList[0].SchedReport.length).toBe(1);
+    });
+
+    it('Flow 1: should set ProcessingStarted to "," in the SchedReport', () => {
+      mockScheduleReportingService.schedReportMaint =
+        jasmine.createSpy('schedReportMaint').and.returnValue(of({ Items: [] }));
+      component.setupRecurrence.set(false);
+      component.onScheduleGraph();
+      const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0];
+      expect(payload.SchobjList[0].SchedReport[0].ProcessingStarted).toBe(',');
+    });
+
+    it('Flow 1: should set Recipient.Name as tilde-joined recipient OIDs', () => {
+      mockScheduleReportingService.schedReportMaint =
+        jasmine.createSpy('schedReportMaint').and.returnValue(of({ Items: [] }));
+      component.recipients.set([
+        { id: 100, name: 'Alice', sendEmail: true, hasEmail: true },
+        { id: 200, name: 'Bob', sendEmail: false, hasEmail: false },
+      ]);
+      component.setupRecurrence.set(false);
+      component.onScheduleGraph();
+      const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0];
+      expect(payload.SchobjList[0].SchedReport[0].Recipient.Name).toBe('100~200');
+    });
+
+    it('Flow 1: should set Recipient.OID as the last recipient OID', () => {
+      mockScheduleReportingService.schedReportMaint =
+        jasmine.createSpy('schedReportMaint').and.returnValue(of({ Items: [] }));
+      component.recipients.set([
+        { id: 100, name: 'Alice', sendEmail: true, hasEmail: true },
+        { id: 200, name: 'Bob', sendEmail: false, hasEmail: false },
+      ]);
+      component.setupRecurrence.set(false);
+      component.onScheduleGraph();
+      const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0];
+      expect(payload.SchobjList[0].SchedReport[0].Recipient.OID).toBe(200);
+    });
+
+    it('Flow 1: should set inner MailAlert to "True" when editRecipientList[0].MailAlert is true', () => {
+      mockScheduleReportingService.schedReportMaint =
+        jasmine.createSpy('schedReportMaint').and.returnValue(of({ Items: [] }));
+      fixture.componentRef.setInput('editRecipientList', [
+        { Recipient: { OID: 1603, Name: 'Alice' }, MailAlert: true },
+      ]);
+      fixture.detectChanges();
+      component.setupRecurrence.set(false);
+      component.onScheduleGraph();
+      const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0];
+      expect(payload.SchobjList[0].SchedReport[0].MailAlert).toBe('True');
+    });
+
+    it('Flow 1: should set inner MailAlert to "False" when editRecipientList is empty', () => {
+      mockScheduleReportingService.schedReportMaint =
+        jasmine.createSpy('schedReportMaint').and.returnValue(of({ Items: [] }));
+      fixture.componentRef.setInput('editRecipientList', []);
+      fixture.detectChanges();
+      component.setupRecurrence.set(false);
+      component.onScheduleGraph();
+      const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0];
+      expect(payload.SchobjList[0].SchedReport[0].MailAlert).toBe('False');
+    });
+
+    it('Flow 1: should set root MailAlert as tilde-joined sendEmail flags from validRecipients', () => {
+      mockScheduleReportingService.schedReportMaint =
+        jasmine.createSpy('schedReportMaint').and.returnValue(of({ Items: [] }));
+      component.recipients.set([
+        { id: 100, name: 'Alice', sendEmail: true, hasEmail: true },
+        { id: 200, name: 'Bob', sendEmail: false, hasEmail: false },
+        { id: 300, name: 'Carol', sendEmail: true, hasEmail: true },
+      ]);
+      component.setupRecurrence.set(false);
+      component.onScheduleGraph();
+      const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0];
+      expect((payload as any).MailAlert).toBe('True~False~True');
+    });
+
+    it('Flow 1: should format ScheduledStart as MM/DD/YYYY HH:MM:SS', () => {
+      mockScheduleReportingService.schedReportMaint =
+        jasmine.createSpy('schedReportMaint').and.returnValue(of({ Items: [] }));
+      component.startDateCtrl.setValue('08/12/2026');
+      component.startTimeCtrl.setValue('9:30 AM');
+      component.setupRecurrence.set(false);
+      component.onScheduleGraph();
+      const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0];
+      expect(payload.SchobjList[0].SchedReport[0].ScheduledStart).toBe('08/12/2026 09:30:00');
+    });
+
+    it('Flow 1: should send one SchedReport per selected OID for multi-recipient edit', () => {
+      mockScheduleReportingService.schedReportMaint =
+        jasmine.createSpy('schedReportMaint').and.returnValue(of({ Items: [] }));
+      fixture.componentRef.setInput('editSelectedOids', ['9999', '8888']);
+      fixture.componentRef.setInput('editRecipientList', [
+        { Recipient: { OID: 100, Name: 'Alice' }, MailAlert: true },
+        { Recipient: { OID: 200, Name: 'Bob' }, MailAlert: false },
+      ]);
+      fixture.detectChanges();
+      component.setupRecurrence.set(false);
+      component.onScheduleGraph();
+      const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0];
+      expect(payload.SchobjList.length).toBe(2);
+      expect(payload.SchobjList[0].SchedReport[0].OID).toBe('9999');
+      expect(payload.SchobjList[1].SchedReport[0].OID).toBe('8888');
+    });
+
+    it('Flow 1: should use per-recipient MailAlert for each SchedReport in multi-OID edit', () => {
+      mockScheduleReportingService.schedReportMaint =
+        jasmine.createSpy('schedReportMaint').and.returnValue(of({ Items: [] }));
+      fixture.componentRef.setInput('editSelectedOids', ['9999', '8888']);
+      fixture.componentRef.setInput('editRecipientList', [
+        { Recipient: { OID: 100, Name: 'Alice' }, MailAlert: true },
+        { Recipient: { OID: 200, Name: 'Bob' }, MailAlert: false },
+      ]);
+      fixture.detectChanges();
+      component.setupRecurrence.set(false);
+      component.onScheduleGraph();
+      const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0];
+      expect(payload.SchobjList[0].SchedReport[0].MailAlert).toBe('True');
+      expect(payload.SchobjList[1].SchedReport[0].MailAlert).toBe('False');
+    });
+
     // ── Flow 2: toggle ON → schedReportParamGet → ReportRecurrenceSet ────────
 
     it('Flow 2: should call getSchedReportParams then scheduleReport when recurrence toggle is on', () => {
@@ -2926,6 +3053,54 @@ describe('ScheduleReportComponent', () => {
       component.recurrenceEnd.set({ type: 'after', afterCount: 5 });
       component.onScheduleGraph();
       expect(mockToastService.genericToast).toHaveBeenCalledWith('Save failed', jasmine.any(String), 'error');
+    });
+  });
+
+  // ─── formatMaintStart ────────────────────────────────────────────────────
+
+  describe('formatMaintStart (private helper)', () => {
+    const makeSidebarReport = () => ({
+      oid: '1001', reportName: 'R', userReportName: 'R', recurrencePatternOID: '6837',
+      scheduledStart: new Date(), processingStarted: null, compiledServerDate: null,
+      compiledLocalDate: null, recipientName: 'A', recipientOID: '1', reportType: 'IndGraph',
+      reportStyle: 0, compress: false, lockID: 1, reportGroupComplete: false,
+      reportGroupIdentifier: '', isSchedReportInFuture: false, resultDataFile: '', items: [],
+    });
+
+    beforeEach(() => {
+      fixture.componentRef.setInput('scheduleType', 'maintenance');
+      fixture.componentRef.setInput('editData', makeSidebarReport());
+      fixture.detectChanges();
+    });
+
+    it('should format a valid date and time as MM/DD/YYYY HH:MM:SS', () => {
+      const result = (component as any).formatMaintStart('07/29/2026', '10:00 AM');
+      expect(result).toBe('07/29/2026 10:00:00');
+    });
+
+    it('should pad single-digit month and day with leading zeros', () => {
+      const result = (component as any).formatMaintStart('1/5/2026', '9:00 AM');
+      expect(result).toBe('01/05/2026 09:00:00');
+    });
+
+    it('should default time to 00:00:00 when time string is empty', () => {
+      const result = (component as any).formatMaintStart('08/12/2026', '');
+      expect(result).toBe('08/12/2026 00:00:00');
+    });
+
+    it('should return empty string when date is empty', () => {
+      const result = (component as any).formatMaintStart('', '10:00 AM');
+      expect(result).toBe('');
+    });
+
+    it('should handle PM time correctly', () => {
+      const result = (component as any).formatMaintStart('08/12/2026', '2:30 PM');
+      expect(result).toBe('08/12/2026 14:30:00');
+    });
+
+    it('should include seconds as 00', () => {
+      const result = (component as any).formatMaintStart('08/12/2026', '7:07 AM');
+      expect(result).toMatch(/08\/12\/2026 07:07:00$/);
     });
   });
 
