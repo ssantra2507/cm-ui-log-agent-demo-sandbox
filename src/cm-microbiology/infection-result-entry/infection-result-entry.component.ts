@@ -112,8 +112,6 @@ export class InfectionResultEntryComponent
   extScreenDataSig = signal<UserFormForm | null>(null);
   /** Name of the currently active sympl-tab, updated from (selectedTabWithInfo) */
   activeTabName: string;
-  /** Index of the currently active tab for persistence and restoration (1-based: 1, 2, 3...) */
-  selectedTabIndex: number = 1;
   microResultForm: UntypedFormGroup;
   moduleInfo: ModuleInfo;
   documentGenerateSelected: string = null;
@@ -283,7 +281,6 @@ export class InfectionResultEntryComponent
       commentSidebarState: this.lastCommentStatus,
       documentSidebarState: this.lastDocumentStatus,
       isInvalidDocSidebar: this.isInvalidDocSidebar,
-      selectedTabIndex: this.selectedTabIndex,
     } as MicrobiologyStorageEntity;
   }
 
@@ -346,11 +343,6 @@ export class InfectionResultEntryComponent
     this.sidebarEnabled = storedData?.commentSidebarState ?? false;
     this.documentSidebarEnabled = storedData?.documentSidebarState ?? false;
     this.isInvalidDocSidebar = storedData?.isInvalidDocSidebar ?? false;
-
-    // Restore selected tab index (1-based: 1, 2, 3...)
-    if (storedData.selectedTabIndex !== undefined) {
-      this.selectedTabIndex = storedData.selectedTabIndex;
-    }
 
     if (storedData.extScreenData) {
       this.extScreenDataSig.set(storedData.extScreenData);
@@ -1131,12 +1123,8 @@ export class InfectionResultEntryComponent
     this.helpService.loadHelpDocument('');
   }
 
-  selectedTabWithInfo(event: { detail?: { name: string; index?: number } }): void {
+  selectedTabWithInfo(event: { detail?: { name: string } }): void {
     this.activeTabName = event?.detail?.name;
-    // Store 1-based index (1, 2, 3...) to match discharge planning pattern
-    if (event?.detail?.index !== undefined) {
-      this.selectedTabIndex = event.detail.index + 1;
-    }
     if (this.activeTabName === 'Organisms / Antibiotics') {
       this.hasSelectedOrganismsTab.set(true);
     }
@@ -1144,34 +1132,6 @@ export class InfectionResultEntryComponent
       this.loadedUserFields.set(true);
       this.cd.detectChanges();
     }
-  }
-
-  /** Calculate the tab index for a given tab, accounting for conditional tabs */
-  getTabIndex(tabName: 'General' | 'Organisms' | 'Interface' | 'Responses' | 'UserFields'): number {
-    let index = 1;
-
-    if (tabName === 'General') return 1;
-
-    index = 2; // Organisms / Antibiotics
-    if (tabName === 'Organisms') return 2;
-
-    if (this.showInterfaceTab()) {
-      index = 3;
-      if (tabName === 'Interface') return 3;
-      index = 4;
-    } else {
-      index = 3;
-    }
-
-    if (this.showResponsesTab()) {
-      if (tabName === 'Responses') return index;
-      index++;
-    }
-
-    // User Fields is always last
-    if (tabName === 'UserFields') return index;
-
-    return 1; // Default to General
   }
 
   toggleCommentSidebar(): void {
