@@ -3487,4 +3487,180 @@ describe('InfectionResultEntryComponent', () => {
       expect(toastSpy).not.toHaveBeenCalled();
     });
   });
+
+  // TAB INDEX TRACKING AND PERSISTENCE
+  describe('selectedTabIndex tracking', () => {
+    // Verifies the default tab index starts at 1 (General tab)
+    it('should initialize selectedTabIndex to 1', () => {
+      expect(component.selectedTabIndex).toBe(1);
+    });
+
+    // Verifies selectedTabIndex is included in session storage
+    it('should persist selectedTabIndex when storing data', () => {
+      component.selectedTabIndex = 3;
+      component.selectedResult.set(buildResult());
+
+      const stored = component['getDataToStore']() as { selectedTabIndex: number };
+
+      expect(stored.selectedTabIndex).toBe(3);
+    });
+
+    // Verifies selectedTabIndex is restored from session storage
+    it('should restore selectedTabIndex from stored data', () => {
+      const storedData = {
+        theData: buildResult(),
+        extScreenData: null,
+        patient: null,
+        isInquiryMode: false,
+        commentSidebarState: false,
+        documentSidebarState: false,
+        isInvalidDocSidebar: false,
+        selectedTabIndex: 4,
+      };
+
+      component['assignDataFromStorage'](storedData);
+
+      expect(component.selectedTabIndex).toBe(4);
+    });
+
+    // Verifies selectedTabIndex defaults to 1 when not in storage
+    it('should keep default selectedTabIndex when not present in stored data', () => {
+      component.selectedTabIndex = 2;
+      const storedData = {
+        theData: buildResult(),
+        extScreenData: null,
+        patient: null,
+        isInquiryMode: false,
+        commentSidebarState: false,
+        documentSidebarState: false,
+        isInvalidDocSidebar: false,
+      };
+
+      component['assignDataFromStorage'](storedData);
+
+      expect(component.selectedTabIndex).toBe(2);
+    });
+  });
+
+  describe('selectedTabWithInfo() - tab index tracking', () => {
+    // Verifies the tab index is converted from 0-based to 1-based
+    it('should convert 0-based index to 1-based for persistence', () => {
+      const event = { detail: { name: 'General', index: 0 } };
+
+      component.selectedTabWithInfo(event);
+
+      expect(component.selectedTabIndex).toBe(1);
+    });
+
+    // Verifies the second tab index conversion
+    it('should track tab index 2 for Organisms tab', () => {
+      const event = { detail: { name: 'Organisms / Antibiotics', index: 1 } };
+
+      component.selectedTabWithInfo(event);
+
+      expect(component.selectedTabIndex).toBe(2);
+    });
+
+    // Verifies the third tab index conversion
+    it('should track tab index 3 when Interface tab is selected', () => {
+      const event = { detail: { name: 'Interface transaction', index: 2 } };
+
+      component.selectedTabWithInfo(event);
+
+      expect(component.selectedTabIndex).toBe(3);
+    });
+
+    // Verifies tab index is not changed when event has no index
+    it('should not update selectedTabIndex when event has no index', () => {
+      component.selectedTabIndex = 2;
+      const event = { detail: { name: 'General' } };
+
+      component.selectedTabWithInfo(event);
+
+      expect(component.selectedTabIndex).toBe(2);
+    });
+
+    // Verifies tab index is not changed when event detail is missing
+    it('should not update selectedTabIndex when event detail is undefined', () => {
+      component.selectedTabIndex = 3;
+      const event = {};
+
+      component.selectedTabWithInfo(event);
+
+      expect(component.selectedTabIndex).toBe(3);
+    });
+  });
+
+  describe('getTabIndex()', () => {
+    // Verifies General tab always returns index 1
+    it('should return index 1 for General tab', () => {
+      expect(component.getTabIndex('General')).toBe(1);
+    });
+
+    // Verifies Organisms tab always returns index 2
+    it('should return index 2 for Organisms tab', () => {
+      expect(component.getTabIndex('Organisms')).toBe(2);
+    });
+
+    // Verifies Interface tab returns 3 when shown
+    it('should return index 3 for Interface tab when it is shown', () => {
+      component.showInterfaceTab.set(true);
+      component.showResponsesTab.set(false);
+
+      expect(component.getTabIndex('Interface')).toBe(3);
+    });
+
+    // Verifies Responses tab at index 3 when Interface is hidden
+    it('should return index 3 for Responses tab when Interface tab is hidden', () => {
+      component.showInterfaceTab.set(false);
+      component.showResponsesTab.set(true);
+
+      expect(component.getTabIndex('Responses')).toBe(3);
+    });
+
+    // Verifies Responses tab at index 4 when Interface is shown
+    it('should return index 4 for Responses tab when Interface tab is shown', () => {
+      component.showInterfaceTab.set(true);
+      component.showResponsesTab.set(true);
+
+      expect(component.getTabIndex('Responses')).toBe(4);
+    });
+
+    // Verifies User Fields is last when no conditional tabs are shown
+    it('should return index 3 for UserFields when no conditional tabs are shown', () => {
+      component.showInterfaceTab.set(false);
+      component.showResponsesTab.set(false);
+
+      expect(component.getTabIndex('UserFields')).toBe(3);
+    });
+
+    // Verifies User Fields is last when only Interface is shown
+    it('should return index 4 for UserFields when only Interface tab is shown', () => {
+      component.showInterfaceTab.set(true);
+      component.showResponsesTab.set(false);
+
+      expect(component.getTabIndex('UserFields')).toBe(4);
+    });
+
+    // Verifies User Fields is last when only Responses is shown
+    it('should return index 4 for UserFields when only Responses tab is shown', () => {
+      component.showInterfaceTab.set(false);
+      component.showResponsesTab.set(true);
+
+      expect(component.getTabIndex('UserFields')).toBe(4);
+    });
+
+    // Verifies User Fields is last when both conditional tabs are shown
+    it('should return index 5 for UserFields when both Interface and Responses tabs are shown', () => {
+      component.showInterfaceTab.set(true);
+      component.showResponsesTab.set(true);
+
+      expect(component.getTabIndex('UserFields')).toBe(5);
+    });
+
+    // Verifies default fallback to General tab
+    it('should return index 1 for unknown tab names', () => {
+      expect(component.getTabIndex('Unknown' as never)).toBe(1);
+    });
+  });
 });
