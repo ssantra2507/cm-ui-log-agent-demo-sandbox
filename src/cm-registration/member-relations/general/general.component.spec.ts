@@ -25,7 +25,6 @@ describe('MemberRelationsGeneralComponent', () => {
         '',
         [
           Validators.required,
-          customValidators.noFutureDateValidator(),
           customValidators.notBeforeOtherDateValidator('DateOfEvent', 'Event Date', 'Date Received'),
           customValidators.dateSyntaxValidator(),
         ],
@@ -34,7 +33,6 @@ describe('MemberRelationsGeneralComponent', () => {
         '',
         [
           Validators.required,
-          customValidators.noFutureDateValidator(),
           customValidators.notAfterOtherDateValidator('DateReceived', 'Date Received', 'Event Date'),
           customValidators.dateSyntaxValidator(),
         ],

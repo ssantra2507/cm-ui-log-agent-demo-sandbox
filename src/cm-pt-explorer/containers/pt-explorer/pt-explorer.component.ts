@@ -516,7 +516,9 @@ export class PtExplorerComponent
               this.functioncode === CMFunctionsTree.Registration.IDEdit ||
               this.functioncode === CMFunctionsTree.Registration.IDView ||
               this.functioncode === CMFunctionsTree.MedicalHistory.IDEdit ||
-              this.functioncode === CMFunctionsTree.MedicalHistory.IDView
+              this.functioncode === CMFunctionsTree.MedicalHistory.IDView ||
+              this.functioncode === CMFunctionsTree.MemberRelations.IDEdit ||
+              this.functioncode === CMFunctionsTree.MemberRelations.IDView
             )
           ) {
             this.getPtExplorerDetails(

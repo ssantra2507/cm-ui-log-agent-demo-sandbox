@@ -1239,7 +1239,6 @@ export class MemberRelationsComponent
           '',
           [
             Validators.required,
-            this.customValidators.noFutureDateValidator(),
             this.customValidators.notBeforeOtherDateValidator('DateOfEvent', 'Event Date', 'Date Received'),
             this.customValidators.dateSyntaxValidator(),
           ],
@@ -1248,7 +1247,6 @@ export class MemberRelationsComponent
           '',
           [
             Validators.required,
-            this.customValidators.noFutureDateValidator(),
             this.customValidators.notAfterOtherDateValidator('DateReceived', 'Date Received', 'Event Date'),
             this.customValidators.dateSyntaxValidator(),
           ],
