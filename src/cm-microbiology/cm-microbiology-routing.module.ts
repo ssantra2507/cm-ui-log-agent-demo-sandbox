@@ -15,16 +15,6 @@ const routes: Routes = [
     runGuardsAndResolvers: 'pathParamsChange',
     canDeactivate: [CanDeactivateGuard],
   },
-  {
-    path: 'microresult/:FunctionCode/:EncounterOID/:PatientOID/:EpisodeOID/:LockID',
-    loadComponent: () =>
-      import('./infection-result-entry/infection-result-entry.component').then(
-        (m) => m.InfectionResultEntryComponent
-      ),
-    canActivate: [AuthenticationGuard, FeatureAccessGuard],
-    runGuardsAndResolvers: 'pathParamsChange',
-    canDeactivate: [CanDeactivateGuard],
-  },
 ];
 
 @NgModule({

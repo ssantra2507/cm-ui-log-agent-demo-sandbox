@@ -2674,19 +2674,25 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           const selectedEncounterOID = episodeModal.content.episoderesult.EncounterOID;
           const selectedPatientOID = episodeModal.content.episoderesult.PatientOID || 0;
 
-          // Microbiology: check lock before navigation (only for entry mode with a selected episode)
+          // Microbiology: acquire lock before navigation and pass via router state
           if (functionCode === MidasFunctions.MICE && selectedEpisodeOID) {
             this.subSink.sink = this.microbiologyService.getMicroResult(selectedEncounterOID, selectedEpisodeOID, false).subscribe({
               next: (response) => {
                 if (response?.Data?.LockID === 0 && response?.Data?.LockMessage) {
-                  this.showMicroLockMessage(response.Data.LockMessage, selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName);
+                  this.showLockMessage(response.Data.LockMessage, selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName);
+                } else if (response?.Data?.LockID > 0) {
+                  // Lock acquired - pass to form via router state to avoid duplicate acquisition
+                  const route = `/microbiology/microresult/${functionCode}/${selectedEncounterOID}/${selectedPatientOID}/${selectedEpisodeOID}`;
+                  this.opening = true;
+                  this.navParams = null;
+                  this.router.navigate([route], { state: { preAcquiredLockID: response.Data.LockID } });
+                  this.modalRef.hide();
                 } else {
+                  // No lock info - let form handle it
                   this.openModuleForm(selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName, functionCode);
                 }
               },
-              error: () => {
-                this.openModuleForm(selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName, functionCode);
-              },
+              error: () => this.openModuleForm(selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName, functionCode),
             });
           } else {
             this.openModuleForm(selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName, functionCode);
@@ -2695,8 +2701,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       }
     });
   }
-  /** showMicroLockMessage - displays lock message popup for microbiology when record is locked by another user */
-  private showMicroLockMessage(
+
+  private showLockMessage(
     lockMessage: string,
     encounterOID: number,
     patientOID: number,

@@ -563,6 +563,62 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(stored.theData.CollectRoom).toBe('4A');
     });
+
+    // Verifies that buildData preserves LockID from the current selected result
+    it('should preserve LockID when building data for storage', () => {
+      component.selectedResult.set(buildResult({ LockID: 789 }));
+
+      const stored = component['getDataToStore']() as { theData: MicrobiologyResults };
+
+      expect(stored.theData.LockID).toBe(789);
+    });
+
+    // Verifies that buildData preserves OID from the current selected result
+    it('should preserve OID when building data for storage', () => {
+      component.selectedResult.set(buildResult({ OID: 42 }));
+
+      const stored = component['getDataToStore']() as { theData: MicrobiologyResults };
+
+      expect(stored.theData.OID).toBe(42);
+    });
+
+    // Verifies that buildData preserves LockMessage from the current selected result
+    it('should preserve LockMessage when building data for storage', () => {
+      component.selectedResult.set(buildResult({ LockMessage: 'Locked by User X' }));
+
+      const stored = component['getDataToStore']() as { theData: MicrobiologyResults };
+
+      expect(stored.theData.LockMessage).toBe('Locked by User X');
+    });
+
+    // Verifies that buildData syncs theData with the updated selectedResult
+    it('should sync theData with selectedResult after building data', () => {
+      component.selectedResult.set(buildResult({ OID: 99, LockID: 888 }));
+      component.microResultForm.get('GeneralTab').patchValue({ ResultID: 'SYNC-TEST' });
+
+      component['getDataToStore']();
+
+      expect(component.theData?.OID).toBe(99);
+      expect(component.theData?.LockID).toBe(888);
+      expect(component.theData?.ResultID).toBe('SYNC-TEST');
+    });
+
+    // Verifies that sidebar states are included in the stored entity
+    it('should store sidebar states in the storage entity', () => {
+      component.lastCommentStatus = true;
+      component.lastDocumentStatus = true;
+      component.isInvalidDocSidebar = true;
+
+      const stored = component['getDataToStore']() as {
+        commentSidebarState: boolean;
+        documentSidebarState: boolean;
+        isInvalidDocSidebar: boolean;
+      };
+
+      expect(stored.commentSidebarState).toBeTrue();
+      expect(stored.documentSidebarState).toBeTrue();
+      expect(stored.isInvalidDocSidebar).toBeTrue();
+    });
   });
 
   describe('SESSION STORAGE — assignDataFromStorage()', () => {
@@ -776,6 +832,69 @@ describe('InfectionResultEntryComponent', () => {
       expect(generalTab.get('ResultID').disabled).toBeTrue();
       expect(generalTab.get('ResultReviewStatus').enabled).toBeTrue();
       expect(commentsTab.enabled).toBeTrue();
+    });
+
+    // Verifies that inquiry mode is NOT restored when function code is MICE (entry mode)
+    it('should not restore inquiry mode when function code is MICE', () => {
+      setRouteParams({ PatientOID: '1', EncounterOID: '1', FunctionCode: 'MICE' });
+      component.isInquiryMode = false;
+
+      component['assignDataFromStorage']({
+        theData: buildResult({ LockID: 0 }),
+        extScreenData: null,
+        patient: null,
+        isInquiryMode: true, // Stored as inquiry mode
+      } as never);
+
+      // Should NOT restore inquiry mode because function code is MICE
+      expect(component.isInquiryMode).toBeFalse();
+      expect(component.microResultForm.get('GeneralTab').enabled).toBeTrue();
+    });
+
+    // Verifies that inquiry mode IS restored when function code is MICI (inquiry mode)
+    it('should restore inquiry mode when function code is MICI', () => {
+      setRouteParams({ PatientOID: '1', EncounterOID: '1', FunctionCode: 'MICI' });
+      component.functionCode = 'MICI' as never;
+      spyOn(component['openItemsService'], 'getItem').and.returnValue({ componentKey: 'MICI|1|1' } as never);
+
+      component['assignDataFromStorage']({
+        theData: buildResult(),
+        extScreenData: null,
+        patient: null,
+        isInquiryMode: true,
+      } as never);
+
+      expect(component.isInquiryMode).toBeTrue();
+      expect(component.microResultForm.disabled).toBeTrue();
+    });
+
+    // Verifies that sidebar states are restored from storage
+    it('should restore sidebar states from storage', () => {
+      component['assignDataFromStorage']({
+        theData: buildResult(),
+        extScreenData: null,
+        patient: null,
+        commentSidebarState: true,
+        documentSidebarState: true,
+        isInvalidDocSidebar: true,
+      } as never);
+
+      expect(component.sidebarEnabled).toBeTrue();
+      expect(component.documentSidebarEnabled).toBeTrue();
+      expect(component.isInvalidDocSidebar).toBeTrue();
+    });
+
+    // Verifies that sidebar states default to false when not in storage
+    it('should default sidebar states to false when not in storage', () => {
+      component['assignDataFromStorage']({
+        theData: buildResult(),
+        extScreenData: null,
+        patient: null,
+      } as never);
+
+      expect(component.sidebarEnabled).toBeFalse();
+      expect(component.documentSidebarEnabled).toBeFalse();
+      expect(component.isInvalidDocSidebar).toBeFalse();
     });
   });
 
@@ -1289,6 +1408,69 @@ describe('InfectionResultEntryComponent', () => {
       expect(spy).not.toHaveBeenCalled();
       expect(component.isLoading).toBeFalse();
     });
+
+    // Verifies that a pre-acquired lock from router state is used instead of inquiry mode
+    it('should use inquiry mode when a pre-acquired lock is present in router state', () => {
+      spyOn(component as never, 'onResultLoaded');
+      // Simulate pre-acquired lock in router state
+      Object.defineProperty(window.history, 'state', {
+        writable: true,
+        value: { preAcquiredLockID: 123 },
+      });
+
+      component['fetchResultWithExtScreen'](10, false);
+
+      expect(microbiologyServiceMock.getMicroResult).toHaveBeenCalledWith(1, 10, true);
+      Object.defineProperty(window.history, 'state', { writable: true, value: {} });
+    });
+
+    // Verifies that the pre-acquired lock ID is applied to the result data
+    it('should apply the pre-acquired lock ID to the result when present', () => {
+      microbiologyServiceMock.getMicroResult.and.returnValue(
+        of({ Data: buildResult({ LockID: 0 }), ExtScreenData: null } as MicrobiologyResultsExtendedScreenTuple),
+      );
+      const spy = spyOn(component as never, 'onResultLoaded').and.callThrough();
+      Object.defineProperty(window.history, 'state', {
+        writable: true,
+        value: { preAcquiredLockID: 456 },
+      });
+
+      component['fetchResultWithExtScreen'](10, false);
+
+      expect(spy).toHaveBeenCalled();
+      const callArgs = spy.calls.mostRecent().args as [MicrobiologyResultsExtendedScreenTuple, MicroResultsList, number];
+      expect(callArgs[0]?.Data?.LockID).toBe(456);
+      Object.defineProperty(window.history, 'state', { writable: true, value: {} });
+    });
+
+    // Verifies that duplicate fetches are prevented by the _fetchInProgress flag
+    it('should prevent duplicate fetches when a fetch is already in progress', () => {
+      component['_fetchInProgress'] = true;
+
+      component['fetchResultWithExtScreen'](10, false);
+
+      expect(microbiologyServiceMock.getMicroResult).not.toHaveBeenCalled();
+      expect(microbiologyServiceMock.getMicroResults).not.toHaveBeenCalled();
+      component['_fetchInProgress'] = false;
+    });
+
+    // Verifies that the _fetchInProgress flag is cleared after successful fetch
+    it('should clear the _fetchInProgress flag after successful fetch', () => {
+      spyOn(component as never, 'onResultLoaded');
+
+      component['fetchResultWithExtScreen'](10, false);
+
+      expect(component['_fetchInProgress']).toBeFalse();
+    });
+
+    // Verifies that the _fetchInProgress flag is cleared after failed fetch
+    it('should clear the _fetchInProgress flag after failed fetch', () => {
+      microbiologyServiceMock.getMicroResult.and.returnValue(throwError(() => new Error('down')));
+
+      component['fetchResultWithExtScreen'](10, false);
+
+      expect(component['_fetchInProgress']).toBeFalse();
+    });
   });
 
   describe('onResultLoaded()', () => {
@@ -1517,6 +1699,57 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(component.extScreenDataSig()).toBeNull();
       expect(component.loadedUserFields()).toBeFalse();
+    });
+
+    // Verifies that form is enabled when there's a valid lock in entry mode
+    it('should enable the form when there is a valid lock in entry mode', () => {
+      const spy = spyOn(ModuleComponent.prototype, 'setInquiryMode' as never);
+      component.selectedResult.set(buildResult({ LockID: 123 }));
+      component.isInquiryMode = false;
+      setRouteParams({ PatientOID: '1', EncounterOID: '1', FunctionCode: 'MICE' });
+
+      component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(component.isInquiryMode).toBeFalse();
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    // Verifies that inquiry mode is forced when LockID is 0 and not already in inquiry mode
+    it('should force inquiry mode when LockID is 0 and not in inquiry mode', () => {
+      const spy = spyOn(ModuleComponent.prototype, 'setInquiryMode' as never);
+      component.selectedResult.set(buildResult({ LockID: 0 }));
+      component.isInquiryMode = false;
+      setRouteParams({ PatientOID: '1', EncounterOID: '1', FunctionCode: 'MICE' });
+
+      component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(component.isInquiryMode).toBeTrue();
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies that inquiry mode is maintained when LockID is 0 and already in inquiry mode
+    it('should maintain inquiry mode when LockID is 0 and already in inquiry mode', () => {
+      const spy = spyOn(ModuleComponent.prototype, 'setInquiryMode' as never);
+      component.selectedResult.set(buildResult({ LockID: 0 }));
+      component.isInquiryMode = true;
+
+      component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(component.isInquiryMode).toBeTrue();
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies that stale inquiry state is reset when a valid lock exists in entry mode
+    it('should reset stale inquiry state when valid lock exists in entry mode', () => {
+      const spy = spyOn(ModuleComponent.prototype, 'setInquiryMode' as never);
+      component.selectedResult.set(buildResult({ LockID: 999 }));
+      component.isInquiryMode = true; // Stale inquiry state
+      setRouteParams({ PatientOID: '1', EncounterOID: '1', FunctionCode: 'MICE' });
+
+      component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(component.isInquiryMode).toBeFalse();
+      expect(spy).not.toHaveBeenCalled();
     });
   });
 

@@ -53,7 +53,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { MicrobiologyService } from 'src/cm-services/microbiology/microbiology.service';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { forkJoin } from 'rxjs';
-import { filter, map } from 'rxjs/operators';
+import { filter, finalize, map } from 'rxjs/operators';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import {
@@ -266,12 +266,19 @@ export class InfectionResultEntryComponent
 
   /** Merges the current (possibly unsaved) form values into selectedResult() so navigating away and back retains in-progress edits. */
   private buildData(): void {
+    const current = this.selectedResult();
+
+    // Defensive check: if no current result exists, skip building data
+    if (!current) {
+      return;
+    }
+
     const general = this.microResultForm.get('GeneralTab').getRawValue();
     const comments = this.microResultForm.get('CommentsTab').value;
     const organisms = this.microResultForm.get('OrganismsTab.Organisms').value;
 
     this.selectedResult.set({
-      ...this.selectedResult(),
+      ...current,
       ResultID: general.ResultID,
       CollectDate: general.CollectDate,
       CollectTime: general.CollectTime,
@@ -290,7 +297,11 @@ export class InfectionResultEntryComponent
       ResultStatusTime: general.StatusTime,
       Comments: comments.Comments,
       Organisms: organisms,
+      LockID: current.LockID,
+      OID: current.OID,
+      LockMessage: current.LockMessage,
     });
+    this.theData = this.selectedResult();
   }
 
   /** Restore component state from pill session storage */
@@ -302,8 +313,9 @@ export class InfectionResultEntryComponent
     this.selectedResult.set(storedData.theData);
     this.theData = this.selectedResult();
 
-    // Restore inquiry mode state (similar to risk module pattern)
-    if (storedData.isInquiryMode !== undefined) {
+    // Restore inquiry mode state — but only if function code is actually inquiry mode
+    const isEntryFunction = this.route.snapshot.paramMap.get('FunctionCode') === MidasFunctions.MICE;
+    if (storedData.isInquiryMode !== undefined && !isEntryFunction) {
       this.isInquiryMode = storedData.isInquiryMode;
     }
 
@@ -545,27 +557,44 @@ export class InfectionResultEntryComponent
     this.fetchResultWithExtScreen(result.OID, this.isInquiryMode);
   }
 
+  private _fetchInProgress = false;
+
   /**
    * Fetches both ExtScreen (lock/structural info) and full result data in parallel,
    * then merges them for the detail view.
    */
   private fetchResultWithExtScreen(oid: number, inquiryMode: boolean): void {
+    if (this._fetchInProgress) {
+      return;
+    }
+
+    this._fetchInProgress = true;
     this.isLoading = true;
-    this.isFormLoaded.set(false); // Disable generate document button while loading
+    this.isFormLoaded.set(false);
     const encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
 
+    // Check if lock was pre-acquired by patient lookup (passed via router state)
+    const preAcquiredLockID = Number(history.state?.preAcquiredLockID);
+    const hasPreAcquiredLock = preAcquiredLockID && preAcquiredLockID > 0;
+    const useInquiryMode = hasPreAcquiredLock || inquiryMode;
+
     this.subSink.sink = forkJoin({
-      extScreen: this.microbiologyService.getMicroResult(encounterOID, oid, inquiryMode),
+      extScreen: this.microbiologyService.getMicroResult(encounterOID, oid, useInquiryMode),
       resultsList: this.microbiologyService.getMicroResults(encounterOID),
-    }).subscribe({
-      next: ({ extScreen, resultsList }) => {
-        this.onResultLoaded(extScreen, resultsList, oid);
-        this.isLoading = false;
-      },
-      error: () => {
-        this.isLoading = false;
-      },
-    });
+    })
+      .pipe(finalize(() => (this._fetchInProgress = false)))
+      .subscribe({
+        next: ({ extScreen, resultsList }) => {
+          if (hasPreAcquiredLock && extScreen?.Data) {
+            extScreen.Data.LockID = preAcquiredLockID;
+          }
+          this.onResultLoaded(extScreen, resultsList, oid);
+          this.isLoading = false;
+        },
+        error: () => {
+          this.isLoading = false;
+        },
+      });
   }
 
   private onResultLoaded(response: MicrobiologyResultsExtendedScreenTuple, resultsList?: MicroResultsList, oid?: number): void {
@@ -608,8 +637,18 @@ export class InfectionResultEntryComponent
     this.showDetailView.set(true);
     this.cd.detectChanges();
 
-    if (this.isInquiryMode) {
+
+    const isEntryFunctionCode = this.route.snapshot.paramMap.get('FunctionCode') === MidasFunctions.MICE;
+    const hasValidLock = result.LockID && result.LockID > 0;
+
+    if (hasValidLock && isEntryFunctionCode) {
+      // We have a valid lock in entry mode — ensure form is editable (reset any stale inquiry state)
+      this.isInquiryMode = false;
+    } else if (this.isInquiryMode || result.LockID === 0) {
       super.setInquiryMode(result, MidasFunctions.MICI, MidasFunctions.MICE, this.microResultForm, 'Microbiology Result Entry - Read-Only');
+      if (result.LockID === 0 && !this.isInquiryMode) {
+        this.isInquiryMode = true;
+      }
     }
 
     this.populateForm();
