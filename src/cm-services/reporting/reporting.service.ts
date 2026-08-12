@@ -138,6 +138,25 @@ export class ReportingService {
       );
   }
 
+  /**
+   * Fetch all document groups in one call for local pagination and sorting.
+   * Passes a large ceiling so the server returns the full list without a SearchTerm filter —
+   * searching/filtering is handled in-memory by the component after this call.
+   * The existing paged `getDocumentGroups` is kept for any future server-paged caller.
+   */
+  public getAllDocumentGroups(): Observable<DocumentGroupRow[]> {
+    return this.documentViewerService
+      .documentGroupList({ SearchTerm: '', PageNumber: 1, PageSize: 9999 })
+      .pipe(
+        map((response: DocumentGroupListResponse) =>
+          (response?.Rows ?? []).map((row: DocumentGroupListRow) => ({
+            groupName: row.GroupName ?? '',
+            functionName: row.FunctionName ?? '',
+          }))
+        )
+      );
+  }
+
   /** Load one group with its Items[] child rows. `ReturnFriendly` = true, matching legacy's load. */
   public getDocumentGroup(groupName: string): Observable<ReporTrackGroupItemList> {
     return this.documentViewerService.documentGroupGet({

@@ -95,13 +95,23 @@ export class ReporTrackGroupDefinitionComponent
   /** Function code this screen was launched under — always `RTGD`, but read from the route. */
   readonly functionCode = signal<string>(MidasFunctions.RTGD);
 
+  // Raw unfiltered master copy — written only on server calls (load, post-save, post-delete).
+  private readonly rawGroups = signal<DocumentGroupRow[]>([]);
+  // Currently active (filtered + sorted) list — the full set after filtering/sorting.
+  private readonly allGroups = signal<DocumentGroupRow[]>([]);
+
+  // Writable signals bound to p-table [value] and sympl-paginator [total].
+  // Kept writable (not computed) so updatePageView() can write them synchronously inside
+  // customSort — p-table's [customSort] path expects [value] to update in the same tick
+  // the sortFunction event fires; a computed() re-evaluates after the current CD cycle and
+  // the table renders before the sorted slice arrives.
   readonly groups = signal<DocumentGroupRow[]>([]);
   readonly totalCount = signal(0);
   readonly currentPage = signal(1);
   readonly pageSize = signal(PAGE_SIZE);
   readonly isLoading = signal(false);
 
-  /** Bound to the search box; the server filters by name (divergence D-2). */
+  /** Bound to the search box; filtering is applied in-memory against rawGroups on submit. */
   readonly searchTerm = signal('');
 
   readonly sheetOpen = signal(false);
@@ -201,6 +211,20 @@ export class ReporTrackGroupDefinitionComponent
   }
 
   /**
+   * Sync `groups` and `totalCount` from the current allGroups + currentPage state.
+   * Called synchronously after every write to allGroups or currentPage so that p-table's
+   * [value] binding and sympl-paginator's [total] are always up to date in the same tick.
+   */
+  private updatePageView(): void {
+    const all = this.allGroups();
+    const page = this.currentPage();
+    const size = this.pageSize();
+    const start = (page - 1) * size;
+    this.groups.set(all.slice(start, start + size));
+    this.totalCount.set(all.length);
+  }
+
+  /**
    * Fetch the current page of groups.
    *
    * The brand-coloured overlay spinner is shown for every fetch (initial load, search, paging,
@@ -211,19 +235,28 @@ export class ReporTrackGroupDefinitionComponent
     this.isLoading.set(true);
     this.showBusy();
     this.reportingService
-      .getDocumentGroups(this.searchTerm(), this.currentPage(), this.pageSize())
+      .getAllDocumentGroups()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (page) => {
-          this.groups.set(this.applySort(page.rows));
-          this.totalCount.set(page.totalCount);
-          this.pageSize.set(page.pageSize || PAGE_SIZE);
+        next: (rows) => {
+          const sorted = this.applySort(rows);
+          // Keep the unfiltered master so in-memory search can always restore the full list.
+          this.rawGroups.set([...sorted]);
+          // Re-apply the active search term so a post-save/post-delete reload keeps the filter.
+          const term = this.searchTerm().toLowerCase().trim();
+          this.allGroups.set(
+            term
+              ? this.applySort(this.rawGroups().filter((r) => r.groupName.toLowerCase().includes(term)))
+              : sorted
+          );
+          this.updatePageView();
           this.isLoading.set(false);
           this.spinner.hide();
         },
         error: () => {
-          this.groups.set([]);
-          this.totalCount.set(0);
+          this.rawGroups.set([]);
+          this.allGroups.set([]);
+          this.updatePageView();
           this.isLoading.set(false);
           this.spinner.hide();
           this.toastService.ErrorToast('Unable to load report groups');
@@ -232,8 +265,9 @@ export class ReporTrackGroupDefinitionComponent
   }
 
   /**
-   * Search box change. `sympl-search-box` emits `symplvalue` as a `CustomEvent`, but the same handler
-   * is reachable with a plain string or a native input event, so all three shapes are normalized.
+   * Search box change — filter in-memory on every keystroke.
+   * `sympl-search-box` emits `symplvalue` as a `CustomEvent`, but the same handler is reachable
+   * with a plain string or a native input event, so all three shapes are normalized before filtering.
    */
   onSearchChange(event: string | CustomEvent | Event): void {
     let value = '';
@@ -245,39 +279,51 @@ export class ReporTrackGroupDefinitionComponent
       value = ((event as Event).target as HTMLInputElement).value;
     }
     this.searchTerm.set(value ?? '');
-  }
-
-  /**
-   * Search icon / Enter — always restart at page 1 so the result set is not read at a stale offset.
-   *
-   * Reached from the overlaid magnifier button and from `sympl-search-box`'s own `search` output,
-   * which the control emits on Enter (`onKeyDownHandler`) — a separate keydown binding would run
-   * this twice per Enter.
-   */
-  onSearch(): void {
-    this.currentPage.set(1);
-    this.loadGroups();
-  }
-
-  /**
-   * `x` inside the search box. `sympl-search-box` clears its own value and emits `clear` (plus a
-   * `symplvalue` of `''`), but it does **not** emit `search` — so without this the term went blank
-   * while the grid still showed the filtered page. Reload on the now-empty term.
-   */
-  onSearchCleared(): void {
-    this.searchTerm.set('');
     this.onSearch();
   }
 
-  onPageChange(event: CustomEvent<SymplPaginationEvent>): void {
-    this.currentPage.set(event.detail.page);
-    this.loadGroups();
+  /** Filter in-memory from rawGroups. Called by onSearchChange on every keystroke and by the
+   *  magnifier button / Enter (idempotent re-filter). */
+  onSearch(): void {
+    const term = this.searchTerm().toLowerCase().trim();
+    this.allGroups.set(
+      term
+        ? this.applySort(this.rawGroups().filter((r) => r.groupName.toLowerCase().includes(term)))
+        : [...this.rawGroups()]
+    );
+    this.currentPage.set(1);
+    this.updatePageView();
   }
 
-  customSort(event: { field?: string; order?: number }): void {
-    this.sortField = event?.field ?? '';
-    this.sortOrder = event?.order ?? 1;
-    this.groups.set(this.applySort(this.groups()));
+  /**
+   * `x` inside the search box — restore the full unfiltered list from rawGroups, no API call.
+   * `sympl-search-box` emits `clear` but does not emit `search`, so the grid would keep showing
+   * the filtered rows without this handler.
+   */
+  onSearchCleared(): void {
+    this.searchTerm.set('');
+    this.allGroups.set([...this.rawGroups()]);
+    this.currentPage.set(1);
+    this.updatePageView();
+  }
+
+  // Page change moves the slice window — all data is already in allGroups.
+  onPageChange(event: CustomEvent<SymplPaginationEvent>): void {
+    this.currentPage.set(event.detail.page);
+    this.updatePageView();
+  }
+
+  onHeaderClick(field: string): void {
+    // Toggle order when clicking the same column; reset to ascending for a new column.
+    if (this.sortField === field) {
+      this.sortOrder = this.sortOrder === 1 ? -1 : 1;
+    } else {
+      this.sortField = field;
+      this.sortOrder = 1;
+    }
+    this.allGroups.set(this.applySort(this.allGroups()));
+    this.currentPage.set(1);
+    this.updatePageView();
   }
 
   private applySort(rows: DocumentGroupRow[]): DocumentGroupRow[] {
