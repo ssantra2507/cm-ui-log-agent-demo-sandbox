@@ -3,6 +3,7 @@ import {
   ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  DoCheck,
   OnDestroy,
   OnInit,
   signal,
@@ -87,7 +88,7 @@ import { GeneralTabComponent } from './general-tab/general-tab.component';
 })
 export class InfectionResultEntryComponent
   extends ModuleComponent<MicrobiologyResults, MicrobiologyStorageEntity>
-  implements OnInit, OnDestroy, AfterViewInit
+  implements OnInit, OnDestroy, AfterViewInit, DoCheck
 {
   override documentLength: number = 0;
   public documentSidebarEnabled: boolean = false;
@@ -125,6 +126,8 @@ export class InfectionResultEntryComponent
   public secureOverride: boolean = false;
   /** Track whether old comments exist for proper sidebar initialization */
   private hasOldComments: boolean = false;
+  /** Guards registerForSidebarComments() against re-subscribing on every reload */
+  private commentsSidebarRegistered: boolean = false;
 
   generateDocumentsComponent = viewChild(GenerateDocumentsComponent);
 
@@ -184,6 +187,16 @@ export class InfectionResultEntryComponent
   }
 
   async ngOnInit(): Promise<void> {
+    // Opt this form out of the global Keyoti "sweep every textarea" pass, the same way Drug Therapy,
+    // Encounter, Registration and Risk Event do. cm-comment and formly-comments both call
+    // Utilities.refreshKeyotiControls() only while GenericUF is falsy (comment.component.ts:371,
+    // formly-comments.component.ts:69), and refreshKeyotiControls() → ayt_setupTextBoxes(true) reaches
+    // every textarea on the page, not just this form's. This form is the only one that fires
+    // setRetrigger('microUserFields') from the post-save reload, so without this the User Fields rebuild
+    // re-swept the shared sidebar's still-mounted New Comment textarea: Keyoti reset it to visible and
+    // only re-inserted its iframe overlay (which is what re-hides it) after the dictionary lookup
+    // resolved, leaving a bare textarea stacked under the old comments in between.
+    this.uiControlComponentService.GenericUF.next(true);
     this.isInquiryMode = this.route.snapshot.paramMap.get('FunctionCode') === MidasFunctions.MICI;
     this.canCreateInfection.set(
       this.authenticationService.hasFunctionOrWorklistFunctionSecurity('IE', true, false, true, false)
@@ -204,6 +217,13 @@ export class InfectionResultEntryComponent
         this.functionCode
       ) as MidasFunctions;
     }
+  }
+
+  ngDoCheck(): void {
+    if (this.microResultForm?.dirty) {
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+    }
+    this.openItemsService.handleDirtyStatus(this.child, this.footerItemIndex);
   }
 
   ngAfterViewInit(): void {
@@ -662,13 +682,9 @@ export class InfectionResultEntryComponent
     this.registerForSidebarComments();
 
     if (response?.ExtScreenData) {
-      const isReload = this.loadedUserFields();
-      this.extScreenDataSig.set(response.ExtScreenData);
+      this.extScreenDataSig.set({ ...response.ExtScreenData });
       this.extScreenData = response.ExtScreenData;
       this.loadedUserFields.set(true);
-      if (isReload) {
-        this.uiControlComponentService.setRetrigger('microUserFields');
-      }
     }
   }
 
@@ -1144,6 +1160,14 @@ export class InfectionResultEntryComponent
   }
 
   registerForSidebarComments(): void {
+    // Guard against re-registering on every reload (e.g. the post-save refresh) — a
+    // second subscription replays the current comment sidebar status/value, which
+    // re-dirties CommentsTab.Comments right after saveResult() marks the form pristine.
+    if (this.commentsSidebarRegistered) {
+      return;
+    }
+    this.commentsSidebarRegistered = true;
+
     // Set hasOldComments flag based on existing comment value
     if (this.microResultForm?.get('CommentsTab.Comments')?.value) {
       this.hasOldComments = true;

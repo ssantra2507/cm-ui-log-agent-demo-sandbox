@@ -3333,6 +3333,19 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(component.microResultForm.get('CommentsTab.Comments').value).toBe('Keep me');
     });
+
+    // Verifies a second call (e.g. from the post-save reload) does not create a duplicate
+    // subscription that would re-publish/re-dirty the comment field behind markAsPristine()
+    it('should not re-register when called again after the initial registration', () => {
+      const spy = spyOn(sidebarService, 'setCommentDetails');
+      component.microResultForm.get('CommentsTab.Comments').setValue('Existing note');
+
+      component.registerForSidebarComments();
+      component.registerForSidebarComments();
+      sidebarService.setCommentSidebarStatus(true);
+
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('registerForSidebarDocument()', () => {
