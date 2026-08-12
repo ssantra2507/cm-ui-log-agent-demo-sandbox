@@ -596,6 +596,35 @@ describe('ScheduledReportService', () => {
 
       expect(result).toBeNull();
     });
+
+    it('should include lockID from the report in the emitted result', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport({ LockID: 55 })) as any);
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 1 })) as any);
+
+      let result: any;
+      service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
+
+      expect(result?.lockID).toBe(55);
+    });
+
+    // ─── releaseLock ──────────────────────────────────────────────────────────
+
+    describe('releaseLock', () => {
+      it('should call lockingService.removeLock when lockID is greater than 0', () => {
+        service.releaseLock(42);
+        expect(mockLockingService.removeLock).toHaveBeenCalledWith(42);
+      });
+
+      it('should NOT call lockingService.removeLock when lockID is 0', () => {
+        service.releaseLock(0);
+        expect(mockLockingService.removeLock).not.toHaveBeenCalled();
+      });
+
+      it('should NOT call lockingService.removeLock when lockID is negative', () => {
+        service.releaseLock(-1);
+        expect(mockLockingService.removeLock).not.toHaveBeenCalled();
+      });
+    });
   });
 
   // ─── getSchedReportsInFuture ───────────────────────────────────────────────
