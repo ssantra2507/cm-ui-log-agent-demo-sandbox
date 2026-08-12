@@ -132,6 +132,14 @@ export class DocumentListComponent {
         this.activePortal.host.appendChild(this.activePortal.menu);
       }
       this.activePortal = { host, menu };
+      // Right-align the "Remove" flyout under the kebab. Set here, on the `sympl-contextual-menu` that
+      // actually owns the property, because `sympl-quick-menu` exposes no `directionalHint` and forwards
+      // none to the menu it renders (sympl-quick-menu.js:6-16, :41) — so `directional-hint` on the host is
+      // inert, and CUSTOM_ELEMENTS_SCHEMA hides that from the compiler. The menu's own default is
+      // 'bottom-start', which anchors its LEFT edge to the kebab so it grows rightward out of the Sheet.
+      // Assigned as a property (Stencil reflects the attribute only at load) and before the re-parent, so
+      // createFloatingUI (sympl-contextual-menu.js:174) reads it on this same open.
+      (menu as unknown as { directionalHint: string }).directionalHint = 'bottom-end';
       document.body.appendChild(menu);
     }
   }

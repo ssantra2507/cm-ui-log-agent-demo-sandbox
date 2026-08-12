@@ -110,11 +110,11 @@
 }
 
 .actions-col {
-  text-align: center;
+  text-align: right;
 }
 
-// Figma 0:751 puts the "Actions" caption at the cell's left edge while the kebab itself stays
-// centred, so the header opts out of the column's centring.
+// Figma 0:751 puts the "Actions" caption at the cell's left edge while the kebab sits at the
+// cell's right edge, so the header opts out of the column's right-alignment.
 th.actions-col {
   text-align: left;
 }

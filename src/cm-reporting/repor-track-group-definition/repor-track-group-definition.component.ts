@@ -116,7 +116,11 @@ export class ReporTrackGroupDefinitionComponent
 
   readonly pageCount = computed(() => Math.ceil(this.totalCount() / this.pageSize()));
 
-  /** Row actions are suppressed while the Sheet is open so a delete cannot race an open edit. */
+  /**
+   * Row actions stay available while the Sheet is open — the design shows the kebab active on every
+   * row regardless of the panel, and deleting a row other than the one being edited is legitimate.
+   * Deleting the row the Sheet is *currently* open on is reconciled in `deleteGroup` instead.
+   */
   readonly rowMenuItems = signal([{ text: 'Delete', icon: 'si-trash', key: 'delete' }]);
 
   sortField = '';
@@ -408,6 +412,16 @@ export class ReporTrackGroupDefinitionComponent
           }
           // Legacy shows "<name> deleted." (btnDelete_Click:163) — surfaced as the standard toast.
           this.toastService.genericToast(`${row.groupName} deleted.`, undefined, 'success');
+          // The deleted group no longer exists, so an open Sheet on it must not survive: its Save calls
+          // DocumentGroupSet, an upsert keyed on the group name (ServerFactory.vb:11377 — there is no
+          // OID on ReporTrack_GroupItemList), which would silently recreate the record. Compared on
+          // GroupName because the list row and the Sheet's seed share it and it is the delete key. A
+          // Sheet open on a DIFFERENT group is left alone. `onSheetClosed` is called directly rather
+          // than through the Sheet's `closed` output so its unsaved-changes confirm is bypassed —
+          // asking "Close without saving?" about a record just deleted would be wrong.
+          if (this.sheetOpen() && this.sheetData()?.group?.GroupName === row.groupName) {
+            this.onSheetClosed();
+          }
           // Stepping back a page when the last row of the last page is removed keeps the list
           // from rendering empty at an offset past the end of the result set.
           if (this.groups().length === 1 && this.currentPage() > 1) {
@@ -427,6 +441,14 @@ export class ReporTrackGroupDefinitionComponent
     const host = (event.target as HTMLElement)?.closest('sympl-quick-menu') as HTMLElement;
     const menu = host?.querySelector('sympl-contextual-menu') as HTMLElement;
     if (menu && host) {
+      // `sympl-quick-menu` has no directionalHint property and forwards none to the
+      // sympl-contextual-menu it renders (sympl-quick-menu.js:41), so the menu falls back to its own
+      // 'bottom-start' default (sympl-contextual-menu.js:41) — which anchors the flyout's LEFT edge to
+      // the kebab and grows it rightward out of this 10%-wide column. Set it here, on the element that
+      // owns the property, and as a property rather than an attribute: Stencil reflects
+      // directional-hint only at load, so setting the attribute post-upgrade is unreliable. Assigned
+      // before the document.body re-parent so createFloatingUI (:174) reads it on this same open.
+      (menu as unknown as { directionalHint: string }).directionalHint = 'bottom-end';
       if (this.activePortal) {
         this.activePortal.host.appendChild(this.activePortal.menu);
       }
