@@ -798,8 +798,9 @@ describe('InfectionResultEntryComponent', () => {
     // navigation — the MICI route is what produces an isInquiryMode: true pill in the first place).
     // It also updates the footer pill text, which reads the open item's componentKey.
     it('should disable the form in inquiry mode after restoring from storage', () => {
+      setRouteParams({ PatientOID: '1', EncounterOID: '1', FunctionCode: 'MICI' });
       component.functionCode = 'MICI' as never;
-      spyOn(component['openItemsService'], 'getItem').and.returnValue({ componentKey: 'MICE|1|1' } as never);
+      spyOn(component['openItemsService'], 'getItem').and.returnValue({ componentKey: 'MICI|1|1' } as never);
 
       component['assignDataFromStorage']({
         theData: buildResult(),
@@ -1210,26 +1211,26 @@ describe('InfectionResultEntryComponent', () => {
       expect(component['buildEpisodeLUResults']().Episodes[0].Fields[3]).toBe('');
     });
 
-    // Verifies the last-update column combines status date and time
-    it('should combine the result status date and time for the last update column', () => {
+    // Verifies the last-update column combines the last-update date and time
+    it('should combine the last update date and time for the last update column', () => {
       component.resultsList.set([
-        buildResult({ ResultStatusDate: '2026-01-16', ResultStatusTime: '11:00' }),
+        buildResult({ LastUpdateDate: '2026-01-16', LastUpdateTime: '11:00' }),
       ]);
 
       expect(component['buildEpisodeLUResults']().Episodes[0].Fields[5]).toBe('2026-01-16 11:00');
     });
 
     // Verifies the last-update ternary's false branch
-    it('should render an empty last update column when there is no status date', () => {
-      component.resultsList.set([buildResult({ ResultStatusDate: null })]);
+    it('should render an empty last update column when there is no last update date', () => {
+      component.resultsList.set([buildResult({ LastUpdateDate: null })]);
 
       expect(component['buildEpisodeLUResults']().Episodes[0].Fields[5]).toBe('');
     });
 
-    // Verifies the `|| ''` fallback when the status date exists but the status time does not
-    it('should render just the status date when there is no status time', () => {
+    // Verifies the `|| ''` fallback when the last update date exists but the time does not
+    it('should render just the last update date when there is no last update time', () => {
       component.resultsList.set([
-        buildResult({ ResultStatusDate: '2026-01-16', ResultStatusTime: null }),
+        buildResult({ LastUpdateDate: '2026-01-16', LastUpdateTime: null }),
       ]);
 
       expect(component['buildEpisodeLUResults']().Episodes[0].Fields[5]).toBe('2026-01-16');
