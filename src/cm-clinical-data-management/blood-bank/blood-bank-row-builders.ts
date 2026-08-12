@@ -34,7 +34,7 @@ export const buildComponentRow = (
     // Mandatory: Blood.resx col 0 mandatory=True + the whole-grid save gate in Blood.vb FormDataSave.
     Component: [row?.Component ?? emptyDictTerm(), [cv.dictionaryRequiredValidator()]],
     OrderType: [row?.OrderType ?? emptyDictTerm()],
-    UnitsTransfused: [row?.UnitsTransfused ?? '', [Validators.maxLength(6), cv.noInvalidCacheCharacters()]], // D-11
+    UnitsTransfused: [row?.UnitsTransfused ?? '', [Validators.maxLength(6), cv.noInvalidCacheCharacters(), cv.nonNegativeInteger(0, 999999)]], // D-11
     DateOfTransfusion: [row?.DateOfTransfusion ?? '', [cv.dateSyntaxValidator('Date'), cv.noFutureDateValidator()]], // D-12
     // validateTime() is required by every Time control (validators.ts:854) — without it the field
     // silently accepted characters and saved them.
@@ -43,8 +43,8 @@ export const buildComponentRow = (
     ComponentID: [row?.ComponentID ?? ''],
     // Justified persists a 1-char string ("Yes"/"No"), NOT a boolean (cboJustified MaxLength = 1).
     Justified: [row?.Justified ?? ''],
-    UnitsOrdered: [row?.UnitsOrdered ?? '', [Validators.maxLength(6), cv.noInvalidCacheCharacters()]],
-    UnitsWasted: [row?.UnitsWasted ?? '', [Validators.maxLength(6), cv.noInvalidCacheCharacters()]],
+    UnitsOrdered: [row?.UnitsOrdered ?? '', [Validators.maxLength(6), cv.noInvalidCacheCharacters(), cv.nonNegativeInteger(0, 999999)]],
+    UnitsWasted: [row?.UnitsWasted ?? '', [Validators.maxLength(6), cv.noInvalidCacheCharacters(), cv.nonNegativeInteger(0, 999999)]],
     Autologous: [row?.Autologous ?? false],
     CellSaver: [row?.CellSaver ?? false],
     StatOrder: [row?.StatOrder ?? false],
