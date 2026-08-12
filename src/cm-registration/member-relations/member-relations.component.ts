@@ -1232,6 +1232,9 @@ export class MemberRelationsComponent
       {
         OID: [''],
         PatientOID: [''],
+        // Legacy (Registration/MemberRel.vb datReceived_Validating / datIncidentDate_Validating) validates each
+        // date field against the other independently, so each field surfaces its own message: Date Received
+        // checks it is not before Event Date, and Event Date checks it is not after Date Received.
         DateReceived: [
           '',
           [

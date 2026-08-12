@@ -10,7 +10,6 @@ import {
 import { AbstractControl, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { customTable, expandRowDetail, pTableParameters } from 'src/cm-case-management/cm-case-management';
-import { constantRDE } from 'src/cm-core/classes/constant';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MemberRelReferralTab } from '../member-relations.component';
@@ -71,7 +70,6 @@ export class MemberRelationsReferralsGridComponent implements OnInit {
 
   public tableData: Array<customTable> = [];
   public tableParam: pTableParameters;
-  public asterisksMessage = constantRDE.asterisksMessage;
 
   ngOnInit(): void {
     this.initialConfig();
@@ -80,6 +78,16 @@ export class MemberRelationsReferralsGridComponent implements OnInit {
   /** Read-only for either reason: inquiry mode, or a privacy profile that grants view-only on the tab. */
   public get readOnly(): boolean {
     return this.isInquiry || this.disableReferralsForm;
+  }
+
+  /** True once the row's key field (Department / Agency / Provider) has an actual selection - an unselected
+   * cm-dictionary control holds the empty dictionary entry ({OID: 0, ...}), not null.  Every other detail field
+   * on the row stays disabled until this is true, mirroring legacy MemberRel.vb's grdXxxRefs.DependentControls,
+   * which withholds the detail controls until the row's key is picked.
+   */
+  public hasKeySelected(grid: UntypedFormGroup): boolean {
+    const key = grid?.get(this.referralTab?.keyFieldName)?.value as { OID?: number };
+    return !!key?.OID;
   }
 
   /** hasError - true only once the user has been near the control, or a save has been attempted.
@@ -143,8 +151,10 @@ export class MemberRelationsReferralsGridComponent implements OnInit {
       // Figma empty state, worded for this tab's entity.
       emptyGridMessage: this.referralTab.emptyGridMessage,
       actionsRowFrozen: false,
-      addText: `Add ${this.referralTab.keyColumnHeader}`,
-      editText: `Edit ${this.referralTab.keyColumnHeader}`,
+      // Button copy is lowercased per the design ("+ Add department" not "+ Add Department") - the grid column
+      // header above stays Title Case, so this can't just reuse keyColumnHeader as-is.
+      addText: `Add ${this.referralTab.keyColumnHeader.toLowerCase()}`,
+      editText: `Edit ${this.referralTab.keyColumnHeader.toLowerCase()}`,
       deleteText: this.referralTab.deleteText,
       deleteTitle: this.referralTab.deleteTitle,
       tableHeight: '224px',

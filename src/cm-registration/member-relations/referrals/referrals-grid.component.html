@@ -25,12 +25,6 @@
   @if (grid) {
   <form [formGroup]="grid">
     <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
-      <!-- Helper lines, in the Figma order: asterisk legend then the save reminder. -->
-      <p class="required pt-1 pb-0 asterisk-text ms-2">{{ asterisksMessage }}</p>
-      @if (!readOnly) {
-      <p class="save-reminder pb-2">Edits are not saved until you either "Save" or "Save &amp; close".</p>
-      }
-
       <!-- The key dictionary (Department / Agency / Provider): full width, and the row's key. -->
       <div class="row">
         <div class="form-group col-12 form-icon-wrapper">
@@ -64,7 +58,7 @@
           <cm-text
             [formControlName]="referralTab?.fieldNames?.person"
             [name]="referralTab?.fieldNames?.person"
-            [readonly]="readOnly"
+            [readonly]="readOnly || !hasKeySelected(grid)"
             maxlength="30"
             class="w-100"
             [cmclass]="hasError(grid?.get(referralTab?.fieldNames?.person)) ? 'form-icon-field-invalid' : 'form-icon-field'"
@@ -79,7 +73,7 @@
           <label class="pb-1">Date</label>
           <cm-date
             [formControlName]="referralTab?.fieldNames?.dateReferred"
-            [readonly]="readOnly"
+            [readonly]="readOnly || !hasKeySelected(grid)"
             [cmclass]="
               hasError(grid?.get(referralTab?.fieldNames?.dateReferred)) ? 'form-icon-field-invalid' : 'form-icon-field'
             "
@@ -94,7 +88,7 @@
           <label class="pb-1">Response Expected</label>
           <cm-date
             [formControlName]="referralTab?.fieldNames?.dateResponseExpected"
-            [readonly]="readOnly"
+            [readonly]="readOnly || !hasKeySelected(grid)"
             [cmclass]="
               hasError(grid?.get(referralTab?.fieldNames?.dateResponseExpected)) ? 'form-icon-field-invalid' : 'form-icon-field'
             "
@@ -115,8 +109,8 @@
           <cm-comment
             [formControlName]="referralTab?.fieldNames?.reason"
             [id]="referralTab?.fieldNames?.reason + '_' + index"
-            [disabled]="readOnly"
-            [viewonly]="readOnly"
+            [disabled]="readOnly || !hasKeySelected(grid)"
+            [viewonly]="readOnly || !hasKeySelected(grid)"
             [inquire]="isInquiry"
             [secure]="secureReason"
             [override]="secureOverride"
@@ -132,7 +126,7 @@
           <label class="pb-1">Response Received</label>
           <cm-date
             [formControlName]="referralTab?.fieldNames?.dateResponseReceived"
-            [readonly]="readOnly"
+            [readonly]="readOnly || !hasKeySelected(grid)"
             [cmclass]="
               hasError(grid?.get(referralTab?.fieldNames?.dateResponseReceived)) ? 'form-icon-field-invalid' : 'form-icon-field'
             "
@@ -150,7 +144,7 @@
           <cm-text
             [formControlName]="referralTab?.fieldNames?.action"
             [name]="referralTab?.fieldNames?.action"
-            [readonly]="readOnly"
+            [readonly]="readOnly || !hasKeySelected(grid)"
             maxlength="30"
             class="w-100"
             [cmclass]="hasError(grid?.get(referralTab?.fieldNames?.action)) ? 'form-icon-field-invalid' : 'form-icon-field'"
@@ -170,8 +164,8 @@
           <cm-comment
             [formControlName]="referralTab?.fieldNames?.comments"
             [id]="referralTab?.fieldNames?.comments + '_' + index"
-            [disabled]="readOnly"
-            [viewonly]="readOnly"
+            [disabled]="readOnly || !hasKeySelected(grid)"
+            [viewonly]="readOnly || !hasKeySelected(grid)"
             [inquire]="isInquiry"
             [secure]="secureComments"
             [override]="secureOverride"
@@ -189,7 +183,7 @@
                 [name]="referralTab?.fieldNames?.disposition"
                 dictionary="MemRelDisposition"
                 [formControlName]="referralTab?.fieldNames?.disposition"
-                [readonly]="readOnly"
+                [readonly]="readOnly || !hasKeySelected(grid)"
                 container="body"
                 fieldLabelText="Disposition"
                 [cmclass]="

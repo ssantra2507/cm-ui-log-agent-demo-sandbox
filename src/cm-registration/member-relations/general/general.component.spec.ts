@@ -26,7 +26,7 @@ describe('MemberRelationsGeneralComponent', () => {
         [
           Validators.required,
           customValidators.noFutureDateValidator(),
-          customValidators.notBeforeOtherDateValidator('DateOfEvent'),
+          customValidators.notBeforeOtherDateValidator('DateOfEvent', 'Event Date', 'Date Received'),
           customValidators.dateSyntaxValidator(),
         ],
       ],
@@ -35,7 +35,7 @@ describe('MemberRelationsGeneralComponent', () => {
         [
           Validators.required,
           customValidators.noFutureDateValidator(),
-          customValidators.notAfterOtherDateValidator('DateReceived'),
+          customValidators.notAfterOtherDateValidator('DateReceived', 'Date Received', 'Event Date'),
           customValidators.dateSyntaxValidator(),
         ],
       ],
@@ -246,6 +246,34 @@ describe('MemberRelationsGeneralComponent', () => {
 
       expect(() => component.uppercaseEventNumber()).not.toThrow();
       expect(component.theForm.get('EventNo').value).toBe('');
+    });
+  });
+
+  describe('eventDateError', () => {
+    // Legacy-exact wording (Registration/MemberRel.vb datIncidentDate_Validating) - overrides the shared
+    // Utilities.validationError() generic "cannot be after" phrasing for this one field/error combination.
+    it('should return the legacy-worded message when Event Date is after Date Received', () => {
+      component.theForm.get('DateReceived').setValue('01/10/2026');
+      component.theForm.get('DateOfEvent').setValue('01/15/2026');
+
+      expect(component.eventDateError()).toBe('Event Date may not be after Date Received.');
+    });
+
+    // Any other error on DateOfEvent (here, a syntactically-invalid date) falls back to the shared
+    // validationError() helper rather than the legacy-worded override, which only applies to dateAfterEvent.
+    it('should fall back to validationError() for a non-dateAfterEvent error', () => {
+      component.theForm.get('DateOfEvent').setValue('not-a-date');
+
+      expect(component.eventDateError()).toBe('Invalid date');
+    });
+
+    // A valid Event Date has no error at all - validationError() returns '' once field.valid is true, and
+    // eventDateError() must pass that empty result through rather than manufacturing a message.
+    it('should return an empty result when Event Date is valid', () => {
+      component.theForm.get('DateReceived').setValue('01/10/2026');
+      component.theForm.get('DateOfEvent').setValue('01/05/2026');
+
+      expect(component.eventDateError()).toBe('');
     });
   });
 
