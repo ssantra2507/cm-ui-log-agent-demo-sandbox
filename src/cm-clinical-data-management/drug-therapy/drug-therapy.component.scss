@@ -77,6 +77,14 @@
   padding-top: 0 !important;
 }
 
+// User Fields can render wide grids/tables (e.g. Administration/Components in this module) that need
+// horizontal scrolling — .form-section-nonmodal(-expanded)'s overflow-x: hidden above is correct for
+// the General tab's fixed-width fields but clips those grids here, so re-open it for this tab only.
+:host ::ng-deep .userfields-tab-overflow.form-section-nonmodal,
+:host ::ng-deep .userfields-tab-overflow.form-section-nonmodal-expanded {
+  overflow-x: auto !important;
+}
+
 // Formly's field container is a plain Bootstrap .container (0.75rem left gutter, never overridden),
 // while the General tab's .container-fluid is overridden to 0 above — that mismatch pushed every
 // User Fields label/field 0.75rem right of the General tab content and the tab header text.
@@ -117,6 +125,16 @@
 .page-title {
   color: var(--alloy-alias-color-text-strong) !important;
   font-weight: var(--alloy-alias-type-headingmd-weight);
+}
+
+// Matches the General tab's own asterisk-text/required styling (drug-therapy-general.component.scss)
+// for the "Asterisks indicate required fields." line added above the User Fields grid.
+.asterisk-text {
+  font-size: 0.75rem;
+  margin: 0;
+}
+.required {
+  padding-left: 10px;
 }
 
 .bottom-buttons-foo{
