@@ -26,7 +26,9 @@ import {
   FileStructureRowVm,
 } from 'src/cm-model/file-structure-explorer';
 import { closePillEventData, OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { PatientService } from 'src/cm-services/core/patient.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { FileStructureExplorerService } from 'src/cm-services/reporting/file-structure-explorer.service';
 import { FseStructureTableComponent } from './structure-table/fse-structure-table.component';
@@ -67,7 +69,12 @@ export class FileStructureExplorerComponent
   private route = inject(ActivatedRoute);
   private fseService = inject(FileStructureExplorerService);
   private helpService = inject(HelpService);
+  private patientService = inject(PatientService);
+  private commonPropertiesService = inject(CommonPropertiesService);
   private cdr = inject(ChangeDetectorRef);
+
+  /** CPT copyright notice shown at the bottom of the page. */
+  cptCopyright$ = this.commonPropertiesService?.getModuleCPTCopyrightNotice();
 
   constructor(
     openItemsService: OpenitemsService,
@@ -133,10 +140,12 @@ export class FileStructureExplorerComponent
 
   ngOnInit(): void {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') ?? this.functionCode;
+    // Clear any patient context carried over from a prior page so the patient banner doesn't appear.
+    this.patientService.clearPatient();
 
     const foundPill = this.getOrInitializePill({
       Name: 'File Structure Explorer',
-      Description: 'Explorer',
+      Description: '',
       Route: `/reporting/file-structure-explorer/${this.functionCode}`,
       componentKey: `FSE|${this.functionCode}|0|0`,
     });
@@ -254,6 +263,14 @@ export class FileStructureExplorerComponent
 
   onDataSourceChanged(): void {
     const selected = this.selectedDataSource;
+
+    // If OID is -1, this is a pointer navigation update to the display — not a picker selection.
+    // Skip processing entirely (don't clear, don't load) and let the existing grid stay.
+    if (selected?.OID === -1) {
+      return;
+    }
+
+    // If OID is 0 or absent, the picker was cleared — clear the grid.
     if (!selected?.OID) {
       this.clearListing();
       this.saveDataToSessionStorage();
@@ -414,6 +431,15 @@ export class FileStructureExplorerComponent
         this.structureTitle.set(result.Title);
         this.rows.set(result.Rows);
         this.collapsedPaths.set([]);
+
+        // Update the picker input field to reflect the current class being viewed — but ONLY when
+        // navigating via pointer links (oid === 0, onPointerSelected / back), NOT when loading from
+        // a picker selection (oid !== 0, onDataSourceChanged). Use OID -1 as a sentinel for "pointer
+        // navigation" — it displays the Title in the input field without triggering onDataSourceChanged
+        // when the dictionary control processes it (since the guard above rejects OID <= 0).
+        if (oid === 0 && this.selectedDataSource) {
+          this.selectedDataSource = { OID: -1, Name: result.Title, Code: null };
+        }
 
         if (pushHistory) {
           // Drilling from mid-history truncates the forward tail — what browser history does, and

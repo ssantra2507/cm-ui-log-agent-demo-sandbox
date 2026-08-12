@@ -110,26 +110,35 @@
   }
 }
 
-/* Figma `Frame 1` 0:592 (the checkbox pair) against `Search Box` 0:580, both inside the 58-tall
-   filter frame `0:579`: the pair sits at y=32 h=26, so its bottom (58) is FLUSH with the search
-   box's bottom (58) — hence `align-self: flex-end` with no bottom offset (redundant with the
-   parent's own `align-items-end` now, kept for safety against future markup changes), not centring
-   on the row (the label above the input makes row-centring sit low). The two checkboxes are at
-   x=0 (w=86) and x=102 ⇒ a 16px gap between them. The 16px gap to the search box comes from the
-   parent `.fse-filter-line`'s own `gap-3`, not a margin here — a `margin-left` alongside a flex
-   `gap` on the same axis would double the spacing. */
+/* Checkbox pair alignment: The two checkboxes are at x=0 (w=86) and x=102 ⇒ a 16px gap between them.
+   The 16px gap to the search box comes from the parent `.fse-filter-line`'s own `gap-3`.
+   Vertically align with the input field bottom using padding-bottom. */
 .fse-check-group {
   gap: 1rem;
-  align-self: flex-end;
+  margin: 0;
+  padding: 0 0 0.125rem 0;
 }
 
 /* Plain `input[type=checkbox]` + `<label class="check-box-label">`, per the Completed checkbox in
    support-services-entry/general-tab.component.html:216-217 — not `sympl-check-box`. Both rely on
    the same global rules (`controls.scss:926-984` for the box, `:515-517` for the label) with no
-   local override, so this needs none either. */
+   local override. */
 .fse-checkbox {
   display: flex;
   align-items: center;
+  margin: 0;
+  padding: 0;
+
+  input[type="checkbox"] {
+    margin: 0 0.5rem 0 0;
+    padding: 0;
+  }
+
+  .check-box-label {
+    margin: 0;
+    padding: 0;
+    line-height: 1;
+  }
 }
 
 .line-divider {

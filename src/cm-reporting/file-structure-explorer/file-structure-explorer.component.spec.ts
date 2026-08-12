@@ -8,8 +8,10 @@ import { ToastrModule } from 'ngx-toastr';
 import { of } from 'rxjs';
 import { FileStructureExplorerComponent } from './file-structure-explorer.component';
 import { FileStructureExplorerService } from 'src/cm-services/reporting/file-structure-explorer.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { PatientService } from 'src/cm-services/core/patient.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FileStructureExplorerState, FileStructureVm } from 'src/cm-model/file-structure-explorer';
 import {
@@ -24,6 +26,8 @@ describe('FileStructureExplorerComponent', () => {
   let fixture: ComponentFixture<FileStructureExplorerComponent>;
 
   let mockFseService: jasmine.SpyObj<FileStructureExplorerService>;
+  let mockCommonPropertiesService: jasmine.SpyObj<CommonPropertiesService>;
+  let mockPatientService: jasmine.SpyObj<PatientService>;
   let mockOpenItemsService: any;
   let mockHelpService: jasmine.SpyObj<HelpService>;
   let mockRouter: jasmine.SpyObj<Router>;
@@ -50,6 +54,11 @@ describe('FileStructureExplorerComponent', () => {
     ]);
     mockFseService.getDataSources.and.returnValue(of([]));
     mockFseService.toDictLookupResults.and.returnValue({ Results: { Results: [], ColumnHeaders: [] } } as any);
+
+    mockCommonPropertiesService = jasmine.createSpyObj('CommonPropertiesService', ['getModuleCPTCopyrightNotice']);
+    mockCommonPropertiesService.getModuleCPTCopyrightNotice.and.returnValue(of(''));
+
+    mockPatientService = jasmine.createSpyObj('PatientService', ['clearPatient']);
 
     mockOpenItemsService = {
       getItemList: jasmine.createSpy('getItemList').and.returnValue([{}]),
@@ -88,6 +97,8 @@ describe('FileStructureExplorerComponent', () => {
       ],
       providers: [
         { provide: FileStructureExplorerService, useValue: mockFseService },
+        { provide: CommonPropertiesService, useValue: mockCommonPropertiesService },
+        { provide: PatientService, useValue: mockPatientService },
         { provide: OpenitemsService, useValue: mockOpenItemsService },
         { provide: HelpService, useValue: mockHelpService },
         { provide: Router, useValue: mockRouter },
@@ -193,6 +204,12 @@ describe('FileStructureExplorerComponent', () => {
   });
 
   describe('ngOnInit()', () => {
+    // Verifies patient context is cleared to prevent the patient banner from showing.
+    it('should clear patient context on initialization', () => {
+      fixture.detectChanges();
+      expect(mockPatientService.clearPatient).toHaveBeenCalled();
+    });
+
     // Verifies the functionCode route param is read and falls back to the 'FSE' default when absent.
     it('should read functionCode from the route params', () => {
       fixture.detectChanges();
@@ -763,6 +780,21 @@ describe('FileStructureExplorerComponent', () => {
   });
 
   describe('onDataSourceChanged()', () => {
+    // Verifies that when OID is -1 (pointer navigation sentinel), onDataSourceChanged does nothing —
+    // no clear, no load. The grid stays as-is, and the picker input just updates to display the name.
+    it('should skip processing entirely when OID is -1 (pointer navigation sentinel)', () => {
+      component.selectedDataSource = { OID: -1, Name: 'Encounter', Code: null } as any;
+      component.rows.set([{ ReporTrackObjectName: 'Foo' } as any]);
+      component.structureTitle.set('Existing Title');
+
+      component.onDataSourceChanged();
+
+      // Grid unchanged, no structure fetch, no clear.
+      expect(component.rows()).toEqual([{ ReporTrackObjectName: 'Foo' } as any]);
+      expect(component.structureTitle()).toBe('Existing Title');
+      expect(mockFseService.getStructure).not.toHaveBeenCalled();
+    });
+
     // Verifies selecting a picker item with no OID (blank/cleared) clears the listing rather than
     // attempting a fetch.
     it('should clear the listing when the selection has no OID', () => {
@@ -894,6 +926,73 @@ describe('FileStructureExplorerComponent', () => {
       expect(mockFseService.getStructure).not.toHaveBeenCalled();
     });
 
+    // Verifies the picker input field updates to show the current class Title when navigating via
+    // pointer links, matching legacy WinForms behavior. Uses OID -1 as a sentinel to prevent the
+    // dictionary control from treating it as a real picker selection.
+    it('should update the picker input field to show the new class Title after pointer navigation', () => {
+      // Start with a picker selection ("Blood Bank").
+      mockFseService.getStructure.and.returnValue(of(mockStructure({ ClassName: 'BBBloodBank', Title: 'Blood Bank' })));
+      component.selectedDataSource = { OID: 5, Name: 'Blood Bank', ClassName: 'BBBloodBank' } as any;
+      component.onDataSourceChanged();
+      expect(component.selectedDataSource.Name).toBe('Blood Bank');
+      expect(component.selectedDataSource.OID).toBe(5);
+
+      // Click a pointer link to "Encounter" — the picker updates to "Encounter" with OID -1.
+      mockFseService.getStructure.and.returnValue(of(mockStructure({ ClassName: 'CMEncounter', Title: 'Encounter' })));
+      component.onPointerSelected('CMEncounter');
+      expect(component.selectedDataSource.Name).toBe('Encounter');
+      expect(component.selectedDataSource.OID).toBe(-1);
+      expect(component.structureTitle()).toBe('Encounter');
+
+      // Drill deeper to "Accommodation Type" — picker shows "Accommodation Type" with OID -1.
+      mockFseService.getStructure.and.returnValue(
+        of(mockStructure({ ClassName: 'CMAccommodationType', Title: 'Accommodation Type' }))
+      );
+      component.onPointerSelected('CMAccommodationType');
+      expect(component.selectedDataSource.Name).toBe('Accommodation Type');
+      expect(component.selectedDataSource.OID).toBe(-1);
+      expect(component.structureTitle()).toBe('Accommodation Type');
+    });
+
+    // Verifies that pointer navigation updates the picker field and preserves the grid — the reported
+    // bug fix where clicking "Encounter" should show "Encounter" in the picker without clearing rows.
+    it('should update the picker field during pointer navigation while preserving the grid', () => {
+      // Start with "Blood Bank" selected from picker.
+      mockFseService.getStructure.and.returnValue(of(mockStructure({ ClassName: 'BBBloodBank', Title: 'Blood Bank', Rows: [{ ReporTrackObjectName: 'Bank Field' } as any] })));
+      component.selectedDataSource = { OID: 5, Name: 'Blood Bank' } as any;
+      component.onDataSourceChanged();
+      expect(component.rows()).toEqual([{ ReporTrackObjectName: 'Bank Field' } as any]);
+
+      // Click "Encounter..." pointer link — picker updates to "Encounter", grid stays.
+      mockFseService.getStructure.and.returnValue(of(mockStructure({ ClassName: 'CMEncounter', Title: 'Encounter', Rows: [{ ReporTrackObjectName: 'Encounter Field' } as any] })));
+      component.onPointerSelected('CMEncounter');
+
+      expect(component.selectedDataSource.OID).toBe(-1);
+      expect(component.selectedDataSource.Name).toBe('Encounter');
+      expect(component.structureTitle()).toBe('Encounter');
+      expect(component.rows()).toEqual([{ ReporTrackObjectName: 'Encounter Field' } as any]);
+    });
+
+    // Verifies that after pointer navigation (OID -1), selecting a NEW item from the picker works
+    // correctly — the new selection has a positive OID and loads its structure.
+    it('should allow selecting a new data source from the picker after pointer navigation', () => {
+      // Navigate via pointer to "Encounter" (OID -1).
+      mockFseService.getStructure.and.returnValue(of(mockStructure({ ClassName: 'CMEncounter', Title: 'Encounter' })));
+      component.selectedDataSource = { OID: 5, Name: 'Blood Bank' } as any;
+      component.onDataSourceChanged();
+      component.onPointerSelected('CMEncounter');
+      expect(component.selectedDataSource.OID).toBe(-1);
+
+      // Select a NEW item from the picker ("Module XYZ" with OID 10) — should load its structure.
+      mockFseService.getStructure.and.returnValue(of(mockStructure({ ClassName: 'ModuleXYZ', Title: 'Module XYZ' })));
+      component.selectedDataSource = { OID: 10, Name: 'Module XYZ', ClassName: 'ModuleXYZ' } as any;
+      component.onDataSourceChanged();
+
+      expect(mockFseService.getStructure).toHaveBeenCalledWith(10, 'ModuleXYZ');
+      expect(component.structureTitle()).toBe('Module XYZ');
+      expect(component.rows().length).toBeGreaterThan(0);
+    });
+
     it('should clear rows and title when structure returns an error message', () => {
       mockFseService.getStructure.and.returnValue(
         of(
@@ -965,6 +1064,23 @@ describe('FileStructureExplorerComponent', () => {
 
       expect(mockFseService.getStructure).toHaveBeenCalledWith(0, 'CSQL.A');
       expect(component.canGoBack()).toBeFalse();
+    });
+
+    // Verifies that back() also updates the picker field to show the previous class Title.
+    it('should update the picker field when navigating back through history', () => {
+      mockFseService.getStructure.and.returnValue(of(mockStructure({ ClassName: 'CSQL.A', Title: 'Class A' })));
+      component.selectedDataSource = { OID: 1, Name: 'Class A' } as any;
+      component.onDataSourceChanged();
+
+      mockFseService.getStructure.and.returnValue(of(mockStructure({ ClassName: 'CSQL.B', Title: 'Class B' })));
+      component.onPointerSelected('CSQL.B');
+      expect(component.selectedDataSource.Name).toBe('Class B');
+      expect(component.selectedDataSource.OID).toBe(-1);
+
+      mockFseService.getStructure.and.returnValue(of(mockStructure({ ClassName: 'CSQL.A', Title: 'Class A' })));
+      component.back();
+      expect(component.selectedDataSource.Name).toBe('Class A');
+      expect(component.selectedDataSource.OID).toBe(-1);
     });
   });
 
