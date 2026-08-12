@@ -898,6 +898,50 @@ describe('PtExplorerComponent', () => {
       });
       expect(component.functioncode).toBeTruthy();
     });
+
+    it('should force microbiology to inquiry mode when navigating to a different encounter', () => {
+      component.encounterOID = 100; // Current tree encounter
+      component.selectedEncounter = { Global: 'MICRO(1)', label: 'Microbiology' };
+      component.midasUser.AuthFunctionsObj = { MICE: 1 };
+      spyOn(sessionStorage, 'getItem').and.returnValue(
+        JSON.stringify({ AuthFunctions: [{ FuncCode: 'MICE' }] })
+      );
+
+      component.goToEpisode({
+        data: {
+          encounterOID: 200, // Different encounter
+          episodeOID: 1,
+          functionCodeEntry: 'MICE',
+          functionCodeInquiry: 'MICI',
+          isSecured: false,
+        },
+      });
+
+      // Should force inquiry mode because it's navigating to a different encounter
+      expect(component.functioncode).toBe('MICI');
+    });
+
+    it('should allow microbiology entry mode when navigating within the same encounter', () => {
+      component.encounterOID = 100; // Current tree encounter
+      component.selectedEncounter = { Global: 'MICRO(1)', label: 'Microbiology' };
+      component.midasUser.AuthFunctionsObj = { MICE: 1 };
+      spyOn(sessionStorage, 'getItem').and.returnValue(
+        JSON.stringify({ AuthFunctions: [{ FuncCode: 'MICE' }] })
+      );
+
+      component.goToEpisode({
+        data: {
+          encounterOID: 100, // Same encounter
+          episodeOID: 1,
+          functionCodeEntry: 'MICE',
+          functionCodeInquiry: 'MICI',
+          isSecured: false,
+        },
+      });
+
+      // Should allow entry mode because it's the same encounter
+      expect(component.functioncode).toBe('MICE');
+    });
   });
 
   // ─────────────────────────────────────────────────────────────────────────

@@ -1000,6 +1000,9 @@ export class PtExplorerComponent
       this.goToForm(event);
       return;
     } else {
+      // Store the currently selected encounter from the tree before overwriting
+      const currentTreeEncounterOID = this.encounterOID;
+
       this.encounterOID = event.data.encounterOID.toString();
       this.episodeOID = event.data.episodeOID.toString();
       if (event.data[Object.keys(event.data)[0]] !== '<Secured Entry>') {
@@ -1015,6 +1018,13 @@ export class PtExplorerComponent
 
         if (hasEntryAccess && !event.data.isSecured) {
           this.functioncode = event.data.functionCodeEntry;
+        }
+
+        // Force microbiology to open in read-only when navigating to a DIFFERENT encounter (history navigation)
+        // but allow normal permissions when opening microbiology within the CURRENT encounter
+        const isNavigatingToDifferentEncounter = currentTreeEncounterOID !== event.data.encounterOID;
+        if (this.functioncode === MidasFunctions.MICE && isNavigatingToDifferentEncounter) {
+          this.functioncode = MidasFunctions.MICI;
         }
       }
     }

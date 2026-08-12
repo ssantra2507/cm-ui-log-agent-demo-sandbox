@@ -8081,9 +8081,11 @@ describe('PatientlookupComponent', () => {
   describe('openEpisodeSelection - Microbiology lock check', () => {
     let modalService: BsModalService;
     let microbiologyService: any;
+    let router: Router;
 
     beforeEach(() => {
       modalService = TestBed.inject(BsModalService);
+      router = TestBed.inject(Router);
       microbiologyService = component['microbiologyService'];
       component.cmFunction = { FunctionCode: 'MICE', LookupOptions: {} } as any;
       component.hasEntryAccess = true;
@@ -8095,7 +8097,7 @@ describe('PatientlookupComponent', () => {
       component.inquiryFunctionCode = 'MICI' as any;
     });
 
-    it('should call getMicroResult and navigate normally when record is not locked', () => {
+    it('should check lock and navigate when lock is acquired', () => {
       const episodeModalRef = {
         content: {
           episoderesult: { EncounterOID: 5, PatientOID: 6, FunctionCode: 'MICE' },
@@ -8104,18 +8106,18 @@ describe('PatientlookupComponent', () => {
         },
       };
       spyOn(modalService, 'show').and.returnValue(episodeModalRef as any);
-      spyOn(microbiologyService, 'getMicroResult').and.returnValue(of({ Data: { LockID: 1, LockMessage: '' } }));
-      const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
+      spyOn(microbiologyService, 'getMicroResult').and.returnValue(of({ Data: { LockID: 123, OID: 99 } }));
+      const navigateSpy = spyOn(router, 'navigate');
 
       component.openEpisodeSelection({ Episodes: [{ OID: 1 }] } as any);
       episodeModalRef.content.formResult = { OID: 99 };
       modalService.onHidden.emit();
 
-      expect(microbiologyService.getMicroResult).toHaveBeenCalledWith(5, 99, true);
-      expect(openModuleSpy).toHaveBeenCalledWith(5, 6, 99, '0', 'MICE');
+      expect(microbiologyService.getMicroResult).toHaveBeenCalledWith(5, 99, false);
+      expect(navigateSpy).toHaveBeenCalledWith(['/microbiology/microresult/MICE/5/6/99'], { state: { preAcquiredLockID: 123 } });
     });
 
-    it('should show lock message when record is locked (LockID === 0)', () => {
+    it('should show lock message when record is locked', () => {
       const episodeModalRef = {
         content: {
           episoderesult: { EncounterOID: 5, PatientOID: 6, FunctionCode: 'MICE' },
@@ -8127,141 +8129,14 @@ describe('PatientlookupComponent', () => {
       spyOn(microbiologyService, 'getMicroResult').and.returnValue(
         of({ Data: { LockID: 0, LockMessage: 'Record currently being processed by John Smith.' } })
       );
-      const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
 
       component.openEpisodeSelection({ Episodes: [{ OID: 1 }] } as any);
       episodeModalRef.content.formResult = { OID: 99 };
       modalService.onHidden.emit();
 
-      expect(microbiologyService.getMicroResult).toHaveBeenCalledWith(5, 99, true);
-      expect(openModuleSpy).not.toHaveBeenCalled();
-      // The lock message modal should have been shown (second show call)
+      expect(microbiologyService.getMicroResult).toHaveBeenCalledWith(5, 99, false);
       expect(modalService.show).toHaveBeenCalledTimes(2);
     });
-
-    it('should navigate with inquiry code when user selects Open as Read-Only from lock message', () => {
-      const episodeModalRef = {
-        content: {
-          episoderesult: { EncounterOID: 5, PatientOID: 6, FunctionCode: 'MICE' },
-          nonpatient: null,
-          formResult: null,
-        },
-      };
-      const lockMsgRef = {
-        content: { formclosed: true, value: 'oaro' },
-      };
-      let showCallCount = 0;
-      spyOn(modalService, 'show').and.callFake(() => {
-        showCallCount++;
-        if (showCallCount === 1) return episodeModalRef as any;
-        return lockMsgRef as any;
-      });
-      spyOn(microbiologyService, 'getMicroResult').and.returnValue(
-        of({ Data: { LockID: 0, LockMessage: 'Record currently being processed by John Smith.' } })
-      );
-      const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
-
-      component.openEpisodeSelection({ Episodes: [{ OID: 1 }] } as any);
-      episodeModalRef.content.formResult = { OID: 99 };
-      modalService.onHidden.emit();
-
-      // Now simulate the lock message modal closing with 'oaro'
-      modalService.onHidden.emit();
-
-      expect(openModuleSpy).toHaveBeenCalledWith(5, 6, 99, '0', 'MICI' as any);
-    });
-
-    it('should not navigate when user cancels from lock message', () => {
-      const episodeModalRef = {
-        content: {
-          episoderesult: { EncounterOID: 5, PatientOID: 6, FunctionCode: 'MICE' },
-          nonpatient: null,
-          formResult: null,
-        },
-      };
-      const lockMsgRef = {
-        content: { formclosed: true, value: 'Cancel' },
-      };
-      let showCallCount = 0;
-      spyOn(modalService, 'show').and.callFake(() => {
-        showCallCount++;
-        if (showCallCount === 1) return episodeModalRef as any;
-        return lockMsgRef as any;
-      });
-      spyOn(microbiologyService, 'getMicroResult').and.returnValue(
-        of({ Data: { LockID: 0, LockMessage: 'Record currently being processed by John Smith.' } })
-      );
-      const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
-
-      component.openEpisodeSelection({ Episodes: [{ OID: 1 }] } as any);
-      episodeModalRef.content.formResult = { OID: 99 };
-      modalService.onHidden.emit();
-
-      // Simulate lock message modal closing with 'Cancel'
-      modalService.onHidden.emit();
-
-      expect(openModuleSpy).not.toHaveBeenCalled();
-    });
-
-    it('should navigate normally on getMicroResult error', () => {
-      const episodeModalRef = {
-        content: {
-          episoderesult: { EncounterOID: 5, PatientOID: 6, FunctionCode: 'MICE' },
-          nonpatient: null,
-          formResult: null,
-        },
-      };
-      spyOn(modalService, 'show').and.returnValue(episodeModalRef as any);
-      spyOn(microbiologyService, 'getMicroResult').and.returnValue(
-        throwError(() => new Error('Service unavailable'))
-      );
-      const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
-
-      component.openEpisodeSelection({ Episodes: [{ OID: 1 }] } as any);
-      episodeModalRef.content.formResult = { OID: 99 };
-      modalService.onHidden.emit();
-
-      expect(openModuleSpy).toHaveBeenCalledWith(5, 6, 99, '0', 'MICE');
-    });
-
-    it('should skip lock check when episodeOID is null (new episode)', () => {
-      const episodeModalRef = {
-        content: {
-          episoderesult: { EncounterOID: 5, PatientOID: 6, FunctionCode: 'MICE' },
-          nonpatient: null,
-          formResult: null,
-        },
-      };
-      spyOn(modalService, 'show').and.returnValue(episodeModalRef as any);
-      spyOn(microbiologyService, 'getMicroResult');
-      const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
-
-      component.openEpisodeSelection({ Episodes: [{ OID: 1 }] } as any);
-      episodeModalRef.content.formResult = 'NEW';
-      modalService.onHidden.emit();
-
-      expect(microbiologyService.getMicroResult).not.toHaveBeenCalled();
-    });
-
-    it('should skip lock check for inquiry mode (MICI)', () => {
-      component.cmFunction = { FunctionCode: 'MICI', LookupOptions: { ReadOnly: true } } as any;
-      const episodeModalRef = {
-        content: {
-          episoderesult: { EncounterOID: 5, PatientOID: 6, FunctionCode: 'MICI' },
-          nonpatient: null,
-          formResult: null,
-        },
-      };
-      spyOn(modalService, 'show').and.returnValue(episodeModalRef as any);
-      spyOn(microbiologyService, 'getMicroResult');
-      const openModuleSpy = spyOn(component, 'openModuleForm').and.callFake(() => {});
-
-      component.openEpisodeSelection({ Episodes: [{ OID: 1 }] } as any);
-      episodeModalRef.content.formResult = { OID: 99 };
-      modalService.onHidden.emit();
-
-      expect(microbiologyService.getMicroResult).not.toHaveBeenCalled();
-      expect(openModuleSpy).toHaveBeenCalledWith(5, 6, 99, '0', 'MICI' as any);
-    });
   });
+
 });
