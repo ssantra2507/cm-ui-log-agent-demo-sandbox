@@ -184,9 +184,10 @@
          Avoidable/Denied Days' footer (avoidable-denied/footer/footer.component.html:1-3). -->
     <div class="padding-content">
       <div class="row">
-        @if (cptCopyright$ | async) {
+        @let copyright = cptCopyright$ | async;
+        @if (copyright) {
           <div class="col lower-btn-row">
-            <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
+            <div class="cpt-copyright" [innerHtml]="copyright | sanitizeHtml"></div>
           </div>
         }
         <div class="col">
