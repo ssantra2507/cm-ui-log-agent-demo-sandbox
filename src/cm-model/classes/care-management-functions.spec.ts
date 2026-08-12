@@ -1161,16 +1161,20 @@ describe('CareManagementFunctions', () => {
       expect(cdm.columnSection).toBe(2);
     });
 
-    it('should list all eight sub-items in declaration order', () => {
+    it('should list the sub-items in the designed order (Infection → Microbiology → Neonatal → Obstetrics → Blood Bank → Drug Therapy)', () => {
       expect(cdm.SubMenus.map((s) => s.FunctionCode)).toEqual([
-        MidasFunctions.BE,
-        MidasFunctions.BI,
-        MidasFunctions.DTE,
-        MidasFunctions.DTI,
         MidasFunctions.IE,
         MidasFunctions.II,
         MidasFunctions.MICE,
         MidasFunctions.MICI,
+        MidasFunctions.NNE,
+        MidasFunctions.NNI,
+        MidasFunctions.OBE,
+        MidasFunctions.OBI,
+        MidasFunctions.BE,
+        MidasFunctions.BI,
+        MidasFunctions.DTE,
+        MidasFunctions.DTI,
       ]);
     });
 
