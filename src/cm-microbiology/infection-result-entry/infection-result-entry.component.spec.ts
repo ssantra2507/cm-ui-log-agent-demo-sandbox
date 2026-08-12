@@ -297,6 +297,11 @@ describe('InfectionResultEntryComponent', () => {
     it('should expose the MicrobiologyTabs enum', () => {
       expect(component.MicrobiologyTabs).toBe(MicrobiologyTabs);
     });
+
+    // Verifies the saveOnly flag starts undefined
+    it('should default saveOnly to undefined', () => {
+      expect(component.saveOnly).toBeUndefined();
+    });
   });
 
   // PUBLIC METHODS — ngOnInit
@@ -2373,6 +2378,23 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(component.submittedInvalid).toBeFalse();
     });
+
+    // Verifies saveOnly is set to 1 (save only, don't close) when saving
+    it('should set saveOnly to 1 to keep the form open after save', () => {
+      component.saveOnly = undefined;
+
+      component.saveResult();
+
+      expect(component.saveOnly).toBe(1);
+    });
+
+    // Verifies the saveOnly flag is passed to the API in the save payload
+    it('should include saveOnly in the save payload', () => {
+      component.saveResult();
+
+      const payload = microbiologyServiceMock.setMicroResult.calls.mostRecent().args[0];
+      expect(payload.SaveOnly).toBe(1);
+    });
   });
 
   describe('refreshCurrentResult()', () => {
@@ -2530,6 +2552,23 @@ describe('InfectionResultEntryComponent', () => {
       expect(cancelFormSpy).not.toHaveBeenCalled();
       expect(component.isLoading).toBeFalse();
     });
+
+    // Verifies saveOnly is set to null (save and close) when using Save & Close
+    it('should set saveOnly to null to close the form after save', () => {
+      component.saveOnly = 1;
+
+      component.saveAndClose();
+
+      expect(component.saveOnly).toBeNull();
+    });
+
+    // Verifies the saveOnly flag is passed as null to the API
+    it('should include saveOnly as null in the save payload', () => {
+      component.saveAndClose();
+
+      const payload = microbiologyServiceMock.setMicroResult.calls.mostRecent().args[0];
+      expect(payload.SaveOnly).toBeNull();
+    });
   });
 
   describe('validateForm()', () => {
@@ -2608,6 +2647,33 @@ describe('InfectionResultEntryComponent', () => {
       component.child = { userFieldsData: () => extScreen } as never;
 
       expect(component['buildSavePayload']().ExtScreenData).toBe(extScreen as never);
+    });
+
+    // Verifies the SaveOnly flag is included in the payload
+    it('should include the SaveOnly flag in the payload', () => {
+      component.saveOnly = 1;
+
+      const payload = component['buildSavePayload']();
+
+      expect(payload.SaveOnly).toBe(1);
+    });
+
+    // Verifies SaveOnly can be null (save and close mode)
+    it('should include SaveOnly as null when closing after save', () => {
+      component.saveOnly = null;
+
+      const payload = component['buildSavePayload']();
+
+      expect(payload.SaveOnly).toBeNull();
+    });
+
+    // Verifies SaveOnly defaults to undefined when not set
+    it('should include SaveOnly as undefined when not explicitly set', () => {
+      component.saveOnly = undefined;
+
+      const payload = component['buildSavePayload']();
+
+      expect(payload.SaveOnly).toBeUndefined();
     });
   });
 

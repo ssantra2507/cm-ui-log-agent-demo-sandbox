@@ -128,6 +128,8 @@ export class InfectionResultEntryComponent
   private hasOldComments: boolean = false;
   /** Guards registerForSidebarComments() against re-subscribing on every reload */
   private commentsSidebarRegistered: boolean = false;
+  /** SaveOnly configuration value: 1 = Save only (don't close), null = Save & Close */
+  public saveOnly: number;
 
   generateDocumentsComponent = viewChild(GenerateDocumentsComponent);
 
@@ -854,6 +856,7 @@ export class InfectionResultEntryComponent
 
     this.submittedInvalid = false;
     this.isLoading = true;
+    this.saveOnly = 1; // Save only (don't close after save)
     const formData = this.buildSavePayload();
 
     this.subSink.sink = this.microbiologyService.setMicroResult(formData).subscribe({
@@ -942,6 +945,7 @@ export class InfectionResultEntryComponent
   saveAndClose(): void {
     // Don't trigger document generation when using save and close
     this.documentGenerateSelected = null;
+    this.saveOnly = null; // Save & Close (close after save)
 
     // Clear invalid tabs and fields prior to save attempt, then re-run group validators.
     this.invalidTabAndFields.clear();
@@ -1012,7 +1016,7 @@ export class InfectionResultEntryComponent
       extScreen = this.child.userFieldsData();
     }
 
-    return { Data: data, ExtScreenData: extScreen };
+    return { Data: data, ExtScreenData: extScreen, SaveOnly: this.saveOnly };
   }
 
   /** Handle click on paperclip-button (Attach File) */
