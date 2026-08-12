@@ -2950,6 +2950,39 @@ describe('ScheduleReportComponent', () => {
       expect(payload.SchobjList[0].SchedReport[0].ScheduledStart).toBe('08/12/2026 09:30:00');
     });
 
+    it('Flow 1: should send one SchedReport per selected OID for multi-recipient edit', () => {
+      mockScheduleReportingService.schedReportMaint =
+        jasmine.createSpy('schedReportMaint').and.returnValue(of({ Items: [] }));
+      fixture.componentRef.setInput('editSelectedOids', ['9999', '8888']);
+      fixture.componentRef.setInput('editRecipientList', [
+        { Recipient: { OID: 100, Name: 'Alice' }, MailAlert: true },
+        { Recipient: { OID: 200, Name: 'Bob' }, MailAlert: false },
+      ]);
+      fixture.detectChanges();
+      component.setupRecurrence.set(false);
+      component.onScheduleGraph();
+      const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0];
+      expect(payload.SchobjList.length).toBe(2);
+      expect(payload.SchobjList[0].SchedReport[0].OID).toBe('9999');
+      expect(payload.SchobjList[1].SchedReport[0].OID).toBe('8888');
+    });
+
+    it('Flow 1: should use per-recipient MailAlert for each SchedReport in multi-OID edit', () => {
+      mockScheduleReportingService.schedReportMaint =
+        jasmine.createSpy('schedReportMaint').and.returnValue(of({ Items: [] }));
+      fixture.componentRef.setInput('editSelectedOids', ['9999', '8888']);
+      fixture.componentRef.setInput('editRecipientList', [
+        { Recipient: { OID: 100, Name: 'Alice' }, MailAlert: true },
+        { Recipient: { OID: 200, Name: 'Bob' }, MailAlert: false },
+      ]);
+      fixture.detectChanges();
+      component.setupRecurrence.set(false);
+      component.onScheduleGraph();
+      const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0];
+      expect(payload.SchobjList[0].SchedReport[0].MailAlert).toBe('True');
+      expect(payload.SchobjList[1].SchedReport[0].MailAlert).toBe('False');
+    });
+
     // ── Flow 2: toggle ON → schedReportParamGet → ReportRecurrenceSet ────────
 
     it('Flow 2: should call getSchedReportParams then scheduleReport when recurrence toggle is on', () => {

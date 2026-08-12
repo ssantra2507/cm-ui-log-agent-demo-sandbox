@@ -519,6 +519,9 @@ export class ScheduledReportService {
                 sub?.unsubscribe();
                 if (!completed) {
                   completed = true;
+                  if (lockID > 0) {
+                    this.lockingService.removeLock(lockID);
+                  }
                   observer.next(null);
                   observer.complete();
                 }

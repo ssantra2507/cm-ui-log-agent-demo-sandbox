@@ -310,7 +310,9 @@ export class ScheduleReportComponent {
     const recurrence = this.recurrenceData();
 
     if (data.scheduledStart) {
-      const d = this.scheduledReportService.convertServerTimeToLocal(data.scheduledStart, serverOffset) ?? new Date(data.scheduledStart);
+      const d =
+        this.scheduledReportService.convertServerTimeToLocal(data.scheduledStart, serverOffset) ??
+        new Date(data.scheduledStart);
       this.startDateCtrl.setValue(this.formatShortDate(d));
       this.startTimeCtrl.setValue(this.formatShortTime(d));
     }
@@ -344,12 +346,11 @@ export class ScheduleReportComponent {
       recipientList.forEach((r) => {
         const oid = r.Recipient?.OID;
         if (!oid) return;
-        this.scheduleReportingService.userDefnCheckMailID(oid)
+        this.scheduleReportingService
+          .userDefnCheckMailID(oid)
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe((hasEmail: boolean) => {
-            this.recipients.update((current) =>
-              current.map((rec) => rec.id === oid ? { ...rec, hasEmail } : rec)
-            );
+            this.recipients.update((current) => current.map((rec) => (rec.id === oid ? { ...rec, hasEmail } : rec)));
           });
       });
     }
@@ -461,7 +462,9 @@ export class ScheduleReportComponent {
   private onMaintenanceSaveWithoutRecurrence(data: SidebarReportDetail): void {
     const selectedOids = this.editSelectedOids();
     const occurrences = this.buildMaintSchedReports(data, selectedOids);
-    const mailAlert = this.validRecipients().map((r) => (r.sendEmail ? 'True' : 'False')).join('~');
+    const mailAlert = this.validRecipients()
+      .map((r) => (r.sendEmail ? 'True' : 'False'))
+      .join('~');
     const payload = {
       MOption: 1,
       SchobjList: occurrences.map((o) => ({ SchedReport: [o] })),
@@ -577,8 +580,12 @@ export class ScheduleReportComponent {
       MailAlert: (this.editRecipientList()[0]?.MailAlert ? 'True' : 'False') as unknown as boolean,
     };
 
-    const oidToUse = selectedOids[0] ?? data.oid;
-    return [{ ...base, OID: oidToUse }];
+    const oidsToUpdate = selectedOids.length > 0 ? selectedOids : [data.oid];
+    return oidsToUpdate.map((oid, i) => ({
+      ...base,
+      OID: oid,
+      MailAlert: (this.editRecipientList()[i]?.MailAlert ? 'True' : 'False') as unknown as boolean,
+    }));
   }
 
   private formatMaintStart(date: string, time: string): string {
