@@ -283,6 +283,28 @@ export class CMFunctionsTree {
     },
   };
 
+  // INFECTION CONTROL
+  public static InfectionResult: CMModuleFunction = {
+    IDEdit: MidasFunctions.MICE,
+    IDView: MidasFunctions.MICI,
+    FeatureLevel: FeatureLevel.Encounter,
+    DefaultRoute: '/microbiology/microresult/',
+    MidFMNumber: 241,
+    GlobalReference: ['MIDIC', 'MIDICE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number
+    ) => {
+      return [baseRoute, functionCode, encounterOID, patientOID, episodeOID];
+    },
+  };
+
   public static DrugTherapy: CMModuleFunction = {
     IDEdit: MidasFunctions.DTE,
     IDView: MidasFunctions.DTI,
@@ -1519,6 +1541,25 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.DVR,
       ClickAction: 'openSmartReport',
     },
+    {
+      DisplayName: 'Microbiology Entry',
+      FunctionCode: MidasFunctions.MICE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        EventLabel: 'Result',
+      },
+    },
+    {
+      DisplayName: 'Microbiology Inquiry',
+      FunctionCode: MidasFunctions.MICI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        ReadOnly: true,
+        FormLevel: 'Encounter',
+        EventLabel: 'Result',
+      },
+    },
   ];
 
   /** Care Management Functions class constructor */
@@ -1686,36 +1727,6 @@ export class CareManagementFunctions {
         columnSection: 1,
       },
       {
-        FunctionCode: MidasFunctions.OBE,
-        DisplayName: 'Clinical Management',
-        icon: 'si-clipboard-list',
-        // Clinical Management group — stacks below Quality Management by sharing columnSection 1
-        // (the same way Reporting shares Focus Study's columnSection 4 to render beneath it).
-        SubMenus: [
-          // Obstetrics. TWO separate SubMenus (edit OBE + inquiry OBI), matching every sibling that launches
-          // via patient lookup: Quality Review (QAR/QARI), Discharge (DC/DI) and Avoidable/Denied Days
-          // (URAD/URADI) all list both codes. An inquiry-only user (who lacks OBE) clicks the OBI entry
-          // directly; OBI's functionList entry carries LookupOptions.ReadOnly = true, which is the
-          // unconditional signal that survives every patientlookup branch and forces the read-only OBI route
-          // (→ obstetrics.component isInquiryMode). A single OBE + AlternateFunctionCodes entry only kept the
-          // item VISIBLE for an OBI-only user but still fired OBE (openPatientLookup does not resolve
-          // alternates the way openDefaultRouteFunction does), so OB opened in edit mode — the bug this fixes.
-          {
-            FunctionCode: MidasFunctions.OBE,
-          },
-          {
-            FunctionCode: MidasFunctions.OBI,
-          },
-          // D-8: a SINGLE Neonatal item (not separate Entry/Inquiry). applyFunctionProperty strips
-          // the ' Entry' suffix from the functionList DisplayName, so this renders as 'Neonatal';
-          // inquiry is reached via permission + the reflective view-from-edit map.
-          {
-            FunctionCode: MidasFunctions.NNE,
-          },
-        ],
-        columnSection: 1,
-      },
-      {
         FunctionCode: MidasFunctions.URE,
         DisplayName: 'Hospital Case Management',
         icon: 'si-briefcase',
@@ -1774,20 +1785,6 @@ export class CareManagementFunctions {
         columnSection: 3,
       },
       {
-        FunctionCode: MidasFunctions.IE,
-        DisplayName: 'Clinical Data Management',
-        icon: 'si-activity',
-        SubMenus: [
-          {
-            FunctionCode: MidasFunctions.IE,
-          },
-          {
-            FunctionCode: MidasFunctions.II,
-          },
-        ],
-        columnSection: 3,
-      },
-      {
         FunctionCode: MidasFunctions.ANGFE,
         DisplayName: 'Focus Study',
         icon: 'si-disc',
@@ -1834,10 +1831,47 @@ export class CareManagementFunctions {
         columnSection: 4,
       },
       {
-        FunctionCode: MidasFunctions.BE,
+        FunctionCode: MidasFunctions.MICE,
         DisplayName: 'Clinical Data Management',
-        icon: 'si-database',
+        icon: 'si-activity',
+        // Item order follows the approved mega-menu design: Surgery, Infection, Microbiology, Neonatal,
+        // Obstetrics, Blood Bank, Drug Therapy, Critical Care. Surgery and Critical Care are not yet
+        // migrated, so the six migrated forms keep that relative sequence.
         SubMenus: [
+          {
+            FunctionCode: MidasFunctions.IE,
+          },
+          {
+            FunctionCode: MidasFunctions.II,
+          },
+          {
+            FunctionCode: MidasFunctions.MICE,
+          },
+          {
+            FunctionCode: MidasFunctions.MICI,
+          },
+          // Neonatal: both codes listed (edit NNE + inquiry NNI) so an inquiry-only user still gets the
+          // item; applyFunctionProperty strips the ' Entry'/' Inquiry' suffix so both render as 'Neonatal'.
+          {
+            FunctionCode: MidasFunctions.NNE,
+          },
+          {
+            FunctionCode: MidasFunctions.NNI,
+          },
+          // Obstetrics. TWO separate SubMenus (edit OBE + inquiry OBI), matching every sibling that launches
+          // via patient lookup: Quality Review (QAR/QARI), Discharge (DC/DI) and Avoidable/Denied Days
+          // (URAD/URADI) all list both codes. An inquiry-only user (who lacks OBE) clicks the OBI entry
+          // directly; OBI's functionList entry carries LookupOptions.ReadOnly = true, which is the
+          // unconditional signal that survives every patientlookup branch and forces the read-only OBI route
+          // (→ obstetrics.component isInquiryMode). A single OBE + AlternateFunctionCodes entry only kept the
+          // item VISIBLE for an OBI-only user but still fired OBE (openPatientLookup does not resolve
+          // alternates the way openDefaultRouteFunction does), so OB opened in edit mode — the bug this fixes.
+          {
+            FunctionCode: MidasFunctions.OBE,
+          },
+          {
+            FunctionCode: MidasFunctions.OBI,
+          },
           {
             FunctionCode: MidasFunctions.BE,
           },
@@ -1941,7 +1975,7 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.URCES,
-            AlternateFunctionCodes: [MidasFunctions.URET,MidasFunctions.URMDS, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
+            AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
           },
         ],
       },

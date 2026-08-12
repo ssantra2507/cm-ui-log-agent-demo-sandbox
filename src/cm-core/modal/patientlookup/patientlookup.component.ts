@@ -10,6 +10,7 @@ import {
   EncounterSecurityMessage,
   EpisodeLUParameters,
   EpisodeLUResults,
+  EpisodeLUResultsEpisode,
   FunctionLevel,
   HCMService,
   MidasFunctions,
@@ -47,7 +48,9 @@ import {
 } from 'src/cm-services/public-api';
 import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { MicrobiologyService } from 'src/cm-services/microbiology/microbiology.service';
 import { QMService } from 'src/cm-services/qm/qm.service';
+import { NeonatalService } from 'src/cm-services/qm/neonatal.service';
 import { DictionaryEnum } from '../../classes/dictionaries';
 import { fieldMarkupText, Utilities } from '../../classes/utilities';
 import { EpisodeselectComponent } from '../episodeselect/episodeselect.component';
@@ -289,9 +292,13 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     private dictService: DictionaryService,
     private hcmApiService: HCMService,
     protected toastService: ToastNotificationService,
+    private microbiologyService: MicrobiologyService,
     // Passed into Navigation so the Obstetrics male/baby eligibility gate runs at the lookup, before
     // the OB form is opened (blocks navigation for a male/newborn patient instead of opening + refusing).
-    private qmService: QMService
+    private qmService: QMService,
+    // Passed into Navigation so the Neonatal mother eligibility gate runs at the lookup, before the
+    // Neonatal form is opened (blocks navigation for a mother patient instead of opening + refusing).
+    private neonatalService: NeonatalService
   ) {
     super();
   }
@@ -1164,7 +1171,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     this.openitemsService,
                     this.lockingService,
                     this.encounterService,
-                    this.qmService
+                    this.qmService,
+                    this.neonatalService
                   );
                   // Check sub-level securities
                   if (finalResponse.IsSecured) {
@@ -2373,6 +2381,45 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.inquiryResponse = undefined;
       this.hasSecurityForEncounter = true;
       this.coreService.focusFunctionCode.next(this.cmFunction.FunctionCode);
+
+      // Infection Control (MICE/MICI) - fetch micro results and show episode selection before navigating
+      if ([MidasFunctions.MICE, MidasFunctions.MICI].includes(this.cmFunction.FunctionCode as MidasFunctions)) {
+        this.subSink.sink = this.microbiologyService.getMicroResults(encounterOID).subscribe({
+          next: (response) => {
+            const results = response?.Results || [];
+            if (results.length > 0) {
+              const episodeLUResults: EpisodeLUResults = {
+                FunctionCode: this.cmFunction.FunctionCode,
+                PatientOID: this.selectedPatient.OID,
+                EncounterOID: encounterOID,
+                Caption: 'Microbiology results',
+                ColumnHeaders: ['Collect date/time', 'Test', 'Culture source', 'Organism', 'Status', 'Last update', 'Review status'],
+                Episodes: results.map((r) => ({
+                  OID: r.OID,
+                  Fields: [
+                    r.CollectDate ? `${r.CollectDate} ${r.CollectTime || ''}`.trim() : '',
+                    r.DiagnosticTest?.Name || '',
+                    r.CultureSource?.Name || '',
+                    r.Organisms?.map((o) => o.Organism?.Name).filter(Boolean).join(', ') || '',
+                    r.ResultStatus || '',
+                    r.ResultStatusDate ? `${r.ResultStatusDate} ${r.ResultStatusTime || ''}`.trim() : '',
+                    r.ResultReviewStatus?.Name || '',
+                  ],
+                  IsSecured: false,
+                } as EpisodeLUResultsEpisode)),
+              };
+              this.openEpisodeSelection(episodeLUResults);
+            } else {
+              this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
+            }
+          },
+          error: () => {
+            this.openModuleForm(encounterOID, this.selectedPatient.OID, 0, '');
+          },
+        });
+        return;
+      }
+
       this.subSink.sink = this.coreService
           .getEpisodes(
             this.cmFunction.FunctionCode,
@@ -2620,21 +2667,69 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           }
           this.openModuleForm(encounterOID, patientOID, 0, nonPatientName);
         } else {
-          let functionCode = null;
-          functionCode = this.cmFunction?.LookupOptions?.ReadOnly
+          const functionCode = this.cmFunction?.LookupOptions?.ReadOnly
             ? this.inquiryFunctionCode
             : episodeModal.content.episoderesult.FunctionCode;
-          this.openModuleForm(
-            episodeModal.content.episoderesult.EncounterOID,
-            episodeModal.content.episoderesult.PatientOID || 0,
-            typeof episodeModal.content.formResult !== 'string' ? episodeModal.content.formResult?.OID : null,
-            nonPatientName,
-            functionCode
-          );
+          const selectedEpisodeOID = typeof episodeModal.content.formResult !== 'string' ? episodeModal.content.formResult?.OID : null;
+          const selectedEncounterOID = episodeModal.content.episoderesult.EncounterOID;
+          const selectedPatientOID = episodeModal.content.episoderesult.PatientOID || 0;
+
+          // Microbiology: acquire lock before navigation and pass via router state
+          if (functionCode === MidasFunctions.MICE && selectedEpisodeOID) {
+            this.subSink.sink = this.microbiologyService.getMicroResult(selectedEncounterOID, selectedEpisodeOID, false).subscribe({
+              next: (response) => {
+                if (response?.Data?.LockID === 0 && response?.Data?.LockMessage) {
+                  this.showLockMessage(response.Data.LockMessage, selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName);
+                } else if (response?.Data?.LockID > 0) {
+                  // Lock acquired - pass to form via router state to avoid duplicate acquisition
+                  const route = `/microbiology/microresult/${functionCode}/${selectedEncounterOID}/${selectedPatientOID}/${selectedEpisodeOID}`;
+                  this.opening = true;
+                  this.navParams = null;
+                  this.router.navigate([route], { state: { preAcquiredLockID: response.Data.LockID } });
+                  this.modalRef.hide();
+                } else {
+                  // No lock info - let form handle it
+                  this.openModuleForm(selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName, functionCode);
+                }
+              },
+              error: () => this.openModuleForm(selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName, functionCode),
+            });
+          } else {
+            this.openModuleForm(selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName, functionCode);
+          }
         }
       }
     });
   }
+
+  private showLockMessage(
+    lockMessage: string,
+    encounterOID: number,
+    patientOID: number,
+    episodeOID: number,
+    nonPatientName: string
+  ): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Record is Locked',
+        message: lockMessage,
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Open as Read-Only', value: 'oaro', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+    const lockMsgRef = this.modalService.show(MessageComponent, modalOptions);
+
+    this.subSink.sink = this.modalService.onHidden.pipe(take(1)).subscribe(() => {
+      if (lockMsgRef.content.formclosed && lockMsgRef.content.value === 'oaro') {
+        this.openModuleForm(encounterOID, patientOID, episodeOID, nonPatientName, this.inquiryFunctionCode);
+      }
+    });
+  }
+
   isFutureDate(dateString: string): boolean {
     const today = new Date();
     const date = new Date(dateString);
@@ -2725,7 +2820,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.openitemsService,
       this.lockingService,
       this.encounterService,
-      this.qmService
+      this.qmService,
+      this.neonatalService
     );
 
     if (this.focusDefn) {
@@ -3052,7 +3148,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.openitemsService,
           this.lockingService,
           this.encounterService,
-          this.qmService
+          this.qmService,
+          this.neonatalService
         );
 
         this.navParams = episodeModal.content.formResult;

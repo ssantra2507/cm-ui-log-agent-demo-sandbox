@@ -62,6 +62,19 @@ export class LockingService {
     return this.apiQMService.getObstetricsLockStatus(encounterOID);
   }
 
+  /** bloodBankLockCheck checks the MIDBB record lock for an encounter.
+   * The generic lockCheck cannot be used for Blood Bank: the MIDBB lock is keyed on the Blood record OID,
+   * NOT the encounterOID/episodeOID that navigation passes for FeatureLevel.Episode forms — so the generic
+   * check queries the wrong node and never finds the lock. The WebAPI GetBloodLockStatus endpoint resolves
+   * the record OID from the encounter (inquiry-mode BloodGet, no lock taken) and checks the MIDBB lock on
+   * that OID server-side, returning the same UIUXLockStatus shape (mirrors obstetricsLockCheck above).
+   * @param encounterOID the encounter whose Blood Bank record lock is being checked
+   * @return observable (UIUXLockStatus)
+   */
+  public bloodBankLockCheck(encounterOID: number): Observable<UIUXLockStatus> {
+    return this.apiQMService.getBloodLockStatus(encounterOID);
+  }
+
   /** Transform lock title from .NET for Angular
    * @param lockMessage is the lock message from form init response
    * @return new title for modal
