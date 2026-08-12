@@ -6,6 +6,7 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { BsModalService } from 'ngx-bootstrap/modal';
 
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { ReportDataTransferComponent } from './report-data-transfer.component';
 import { ReportDataTransferService } from 'src/cm-services/reporting/report-data-transfer.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -80,6 +81,7 @@ const rdtServiceMock = {
   fileInfoGet:       jasmine.createSpy('fileInfoGet').and.returnValue(of({})),
   fileGet:           jasmine.createSpy('fileGet').and.returnValue(of({ FileStream: btoa('test') })),
   compileReport:     jasmine.createSpy('compileReport').and.returnValue(of('')),
+  applyMacro:        jasmine.createSpy('applyMacro').and.returnValue(of({ FileStream: '' })),
 };
 
 const toastMock = {
@@ -112,7 +114,10 @@ const sessionStorageMock = {
   setItem:         jasmine.createSpy('setItem'),
   removeItem:      jasmine.createSpy('removeItem'),
 };
-const bsModalMock   = { getModalsCount: jasmine.createSpy('getModalsCount').and.returnValue(0) };
+const bsModalMock: any = {
+  getModalsCount: jasmine.createSpy('getModalsCount').and.returnValue(0),
+  show: jasmine.createSpy('show'),
+};
 const homeServiceMock = {
   getSystemInfo: jasmine.createSpy('getSystemInfo').and.returnValue(of({})),
   holdLatestHomePage: new Subject<any>(),
@@ -200,6 +205,10 @@ function resetSpies(): void {
   openItemsMock.getItemProp.and.returnValue('/home');
   openItemsMock.getTraversalIndex.calls.reset();
   openItemsMock.getTraversalIndex.and.returnValue(0);
+  rdtServiceMock.applyMacro.calls.reset();
+  rdtServiceMock.applyMacro.and.returnValue(of({ FileStream: '' }));
+  bsModalMock.show.calls.reset();
+  bsModalMock.show.and.returnValue(undefined);
 }
 
 function cleanSessionStorage(): void {
@@ -1586,6 +1595,713 @@ describe('ReportDataTransferComponent', () => {
       }] as any;
       const req = (component as any).buildPreCheckRequest();
       expect(req.Facilities[0].Name).toBe('Hosp V');
+    });
+  });
+
+  // ─── onCompile — DVN confirmation modal ──────────────────────────────────
+
+  describe('onCompile() — DVN confirmation modal', () => {
+    let showSpy: jasmine.Spy;
+    let onHiddenSubject: Subject<void>;
+    let modalContentMock: { value: string };
+
+    function fillValidForm(): void {
+      component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
+      component.facilitiesArray.clearValidators();
+      component.facilitiesArray.updateValueAndValidity();
+      component.reportForm.patchValue({
+        indicator:  { OID: 42, Name: 'DVN Indicator' },
+        startMonth: '01/2024',
+        endMonth:   '12/2024',
+      });
+    }
+
+    function setupModal(value: string): void {
+      onHiddenSubject = new Subject<void>();
+      modalContentMock = { value };
+      showSpy.and.returnValue({
+        onHidden: onHiddenSubject.asObservable(),
+        content:  modalContentMock,
+      });
+    }
+
+    beforeEach(() => {
+      activatedRouteMock.snapshot.paramMap.get.and.returnValue('DVN');
+      fixture.detectChanges();
+      // Spy directly on the component's actual modalService instance to bypass
+      // the real BsModalService provided by CmCoreModule/ModalModule.
+      showSpy = spyOn(component['modalService'] as any, 'show').and.returnValue(undefined as any);
+    });
+
+    afterEach(() => {
+      activatedRouteMock.snapshot.paramMap.get.and.returnValue('QIND');
+    });
+
+    it('shows confirmation modal when FunctionCode is DVN and form is valid', () => {
+      setupModal('');
+      fillValidForm();
+      component.onCompile();
+      expect(showSpy).toHaveBeenCalled();
+    });
+
+    it('does NOT start compile immediately after show (waits for modal close)', () => {
+      setupModal('');
+      fillValidForm();
+      component.onCompile();
+      expect(component.isCompiling()).toBeFalse();
+      expect(rdtServiceMock.preCheckReport).not.toHaveBeenCalled();
+    });
+
+    it('starts compile flow when user clicks Confirm', fakeAsync(() => {
+      setupModal('Confirm');
+      fillValidForm();
+      rdtServiceMock.preCheckReport.and.returnValue(of({}));
+      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
+      rdtServiceMock.applyMacro.and.returnValue(of({ FileStream: '' }));
+      component.onCompile();
+      onHiddenSubject.next();
+      tick();
+      expect(rdtServiceMock.preCheckReport).toHaveBeenCalled();
+    }));
+
+    it('sets isCompiling=true and progress=0 when user confirms', fakeAsync(() => {
+      setupModal('Confirm');
+      fillValidForm();
+      const pauseSubject = new Subject<any>();
+      rdtServiceMock.preCheckReport.and.returnValue(pauseSubject.asObservable());
+      component.onCompile();
+      onHiddenSubject.next();
+      tick();
+      expect(component.isCompiling()).toBeTrue();
+      expect(component.progress()).toBe(0);
+      pauseSubject.error(new Error('abort'));
+      tick();
+    }));
+
+    it('does NOT call preCheckReport when user clicks Cancel', fakeAsync(() => {
+      setupModal('Cancel');
+      fillValidForm();
+      component.onCompile();
+      onHiddenSubject.next();
+      tick();
+      expect(rdtServiceMock.preCheckReport).not.toHaveBeenCalled();
+      expect(component.isCompiling()).toBeFalse();
+    }));
+
+    it('calls addAuditLog (logCompileClick) after user confirms', fakeAsync(() => {
+      setupModal('Confirm');
+      fillValidForm();
+      rdtServiceMock.preCheckReport.and.returnValue(of({}));
+      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
+      rdtServiceMock.applyMacro.and.returnValue(of({ FileStream: '' }));
+      accessLogServiceMock.addAuditLog.calls.reset();
+      component.onCompile();
+      onHiddenSubject.next();
+      tick();
+      expect(accessLogServiceMock.addAuditLog).toHaveBeenCalled();
+    }));
+
+    it('does NOT show modal when form is invalid', () => {
+      setupModal('');
+      // form is invalid (empty indicator/months)
+      component.onCompile();
+      expect(showSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── logCompileClick (private, via non-DVN onCompile) ────────────────────
+
+  describe('logCompileClick (private)', () => {
+    function fillValidForm(): void {
+      component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
+      component.facilitiesArray.clearValidators();
+      component.facilitiesArray.updateValueAndValidity();
+      component.reportForm.patchValue({
+        indicator:  { OID: 42, Name: 'Test Indicator' },
+        startMonth: '01/2024',
+        endMonth:   '12/2024',
+      });
+    }
+
+    beforeEach(() => { fixture.detectChanges(); });
+
+    it('calls addAuditLog on non-DVN compile', fakeAsync(() => {
+      fillValidForm();
+      rdtServiceMock.preCheckReport.and.returnValue(of({}));
+      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
+      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: '' }));
+      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
+      rdtServiceMock.downloadFile.and.returnValue(of(new Blob()));
+      accessLogServiceMock.addAuditLog.calls.reset();
+      component.onCompile();
+      tick();
+      expect(accessLogServiceMock.addAuditLog).toHaveBeenCalled();
+    }));
+
+    it('sets GenericID from indicator OID when OID is truthy', fakeAsync(() => {
+      fillValidForm();
+      rdtServiceMock.preCheckReport.and.returnValue(of({}));
+      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
+      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: '' }));
+      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
+      rdtServiceMock.downloadFile.and.returnValue(of(new Blob()));
+      let capturedLog: any;
+      accessLogServiceMock.setAccessLogAction.and.callFake((_a: any, _b: any, log: any) => ({
+        ...log, GenericID: '', EncounterOID: 0, PatientOID: 0, FunctionCode: '', ReportName: '',
+      }));
+      accessLogServiceMock.addAuditLog.and.callFake((log: any) => { capturedLog = log; return of(1); });
+      component.onCompile();
+      tick();
+      expect(capturedLog.GenericID).toBe('42');
+      expect(capturedLog.ReportName).toBe('Test Indicator');
+    }));
+
+    it('sets GenericID to "0" when indicator OID is 0', fakeAsync(() => {
+      component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
+      component.facilitiesArray.clearValidators();
+      component.facilitiesArray.updateValueAndValidity();
+      component.reportForm.patchValue({ indicator: { OID: 0, Name: '' }, startMonth: '01/2024', endMonth: '12/2024' });
+      rdtServiceMock.preCheckReport.and.returnValue(of({}));
+      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
+      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: '' }));
+      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
+      rdtServiceMock.downloadFile.and.returnValue(of(new Blob()));
+      let capturedLog: any;
+      accessLogServiceMock.setAccessLogAction.and.callFake((_a: any, _b: any, log: any) => ({
+        ...log, GenericID: '', EncounterOID: 0, PatientOID: 0, FunctionCode: '', ReportName: '',
+      }));
+      accessLogServiceMock.addAuditLog.and.callFake((log: any) => { capturedLog = log; return of(1); });
+      component.onCompile();
+      tick();
+      expect(capturedLog.GenericID).toBe('0');
+    }));
+
+    it('reads EncounterOID and PatientOID from patient info when present', fakeAsync(() => {
+      fillValidForm();
+      patientMock.getPatient.and.returnValue({ Info: { EncounterOID: 55, PatientOID: 77 } });
+      rdtServiceMock.preCheckReport.and.returnValue(of({}));
+      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
+      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: '' }));
+      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
+      rdtServiceMock.downloadFile.and.returnValue(of(new Blob()));
+      let capturedLog: any;
+      accessLogServiceMock.setAccessLogAction.and.callFake((_a: any, _b: any, log: any) => ({
+        ...log, GenericID: '', EncounterOID: 0, PatientOID: 0, FunctionCode: '', ReportName: '',
+      }));
+      accessLogServiceMock.addAuditLog.and.callFake((log: any) => { capturedLog = log; return of(1); });
+      component.onCompile();
+      tick();
+      expect(capturedLog.EncounterOID).toBe(55);
+      expect(capturedLog.PatientOID).toBe(77);
+    }));
+
+    it('defaults EncounterOID and PatientOID to 0 when patient is null', fakeAsync(() => {
+      fillValidForm();
+      patientMock.getPatient.and.returnValue(null);
+      rdtServiceMock.preCheckReport.and.returnValue(of({}));
+      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
+      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: '' }));
+      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
+      rdtServiceMock.downloadFile.and.returnValue(of(new Blob()));
+      let capturedLog: any;
+      accessLogServiceMock.setAccessLogAction.and.callFake((_a: any, _b: any, log: any) => ({
+        ...log, GenericID: '', EncounterOID: 0, PatientOID: 0, FunctionCode: '', ReportName: '',
+      }));
+      accessLogServiceMock.addAuditLog.and.callFake((log: any) => { capturedLog = log; return of(1); });
+      component.onCompile();
+      tick();
+      expect(capturedLog.EncounterOID).toBe(0);
+      expect(capturedLog.PatientOID).toBe(0);
+    }));
+  });
+
+  // ─── processCompleted (private) ──────────────────────────────────────────
+
+  describe('processCompleted (private)', () => {
+    beforeEach(() => { fixture.detectChanges(); });
+
+    it('sets progress=100, isCompiling=false and shows success toast when isMacroMode=true', () => {
+      component.isMacroMode.set(true);
+      component.isCompiling.set(true);
+      component.progress.set(50);
+      (component as any).processCompleted();
+      expect(component.progress()).toBe(100);
+      expect(component.isCompiling()).toBeFalse();
+      expect(toastMock.genericToast).toHaveBeenCalledWith('Success', 'Macro ran successfully', 'success');
+    });
+
+    it('does nothing when isMacroMode=false', () => {
+      component.isMacroMode.set(false);
+      component.isCompiling.set(true);
+      component.progress.set(50);
+      (component as any).processCompleted();
+      expect(component.progress()).toBe(50);
+      expect(component.isCompiling()).toBeTrue();
+      expect(toastMock.genericToast).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── applyMacro (private) ─────────────────────────────────────────────────
+
+  describe('applyMacro (private)', () => {
+    beforeEach(() => { fixture.detectChanges(); });
+
+    it('throws when tsfResult has no Filename', () => {
+      expect(() => (component as any).applyMacro({}).subscribe()).toThrow();
+    });
+
+    it('calls service.applyMacro with the filename', (done) => {
+      (component as any).applyMacro({ Filename: 'T.FIL' }).subscribe(() => {
+        expect(rdtServiceMock.applyMacro).toHaveBeenCalledWith('T.FIL');
+        done();
+      });
+    });
+
+    it('sets progress to 60 after applyMacro resolves', (done) => {
+      (component as any).applyMacro({ Filename: 'T.FIL' }).subscribe(() => {
+        expect(component.progress()).toBe(60);
+        done();
+      });
+    });
+
+    it('returns fileResult and tsfResult in the emitted value', (done) => {
+      rdtServiceMock.applyMacro.and.returnValue(of({ FileStream: btoa('x') }));
+      (component as any).applyMacro({ Filename: 'T.FIL' }).subscribe((r: any) => {
+        expect(r.tsfResult.Filename).toBe('T.FIL');
+        expect(r.fileResult).toBeDefined();
+        done();
+      });
+    });
+  });
+
+  // ─── performDvnFlow (private, via performCompileFlow with DVN) ────────────
+
+  describe('performDvnFlow (private)', () => {
+    beforeEach(() => {
+      activatedRouteMock.snapshot.paramMap.get.and.returnValue('DVN');
+      fixture.detectChanges();
+    });
+
+    afterEach(() => {
+      activatedRouteMock.snapshot.paramMap.get.and.returnValue('QIND');
+    });
+
+    it('calls applyMacro when DVN flow runs', fakeAsync(() => {
+      component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
+      component.facilitiesArray.clearValidators();
+      component.facilitiesArray.updateValueAndValidity();
+      component.reportForm.patchValue({ indicator: { OID: 1, Name: 'X' }, startMonth: '01/2024', endMonth: '12/2024' });
+      rdtServiceMock.preCheckReport.and.returnValue(of({}));
+      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
+      rdtServiceMock.applyMacro.and.returnValue(of({ FileStream: '' }));
+      component.isCompiling.set(true);
+      component.progress.set(0);
+      (component as any).performCompileFlow().subscribe();
+      tick();
+      expect(rdtServiceMock.applyMacro).toHaveBeenCalledWith('T.FIL');
+    }));
+
+    it('calls processCompleted (macro toast) in DVN flow when isMacroMode=true', fakeAsync(() => {
+      component.isMacroMode.set(true);
+      component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
+      component.facilitiesArray.clearValidators();
+      component.facilitiesArray.updateValueAndValidity();
+      component.reportForm.patchValue({ indicator: { OID: 1, Name: 'X' }, startMonth: '01/2024', endMonth: '12/2024' });
+      rdtServiceMock.preCheckReport.and.returnValue(of({}));
+      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
+      rdtServiceMock.applyMacro.and.returnValue(of({ FileStream: '' }));
+      (component as any).performCompileFlow().subscribe();
+      tick();
+      expect(toastMock.genericToast).toHaveBeenCalledWith('Success', 'Macro ran successfully', 'success');
+    }));
+
+    it('does NOT call fileGetFromDisk in DVN flow', fakeAsync(() => {
+      component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
+      component.facilitiesArray.clearValidators();
+      component.facilitiesArray.updateValueAndValidity();
+      component.reportForm.patchValue({ indicator: { OID: 1, Name: 'X' }, startMonth: '01/2024', endMonth: '12/2024' });
+      rdtServiceMock.preCheckReport.and.returnValue(of({}));
+      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
+      rdtServiceMock.applyMacro.and.returnValue(of({ FileStream: '' }));
+      (component as any).performCompileFlow().subscribe();
+      tick();
+      expect(rdtServiceMock.fileGetFromDisk).not.toHaveBeenCalled();
+    }));
+  });
+
+  // ─── snapshotFormState (private) ─────────────────────────────────────────
+
+  describe('snapshotFormState (private)', () => {
+    beforeEach(() => { fixture.detectChanges(); });
+
+    it('returns correct form values', () => {
+      component.reportForm.patchValue({
+        indicator:           { OID: 99, Name: 'Snap Test' },
+        startMonth:          '02/2025',
+        endMonth:            '08/2025',
+        allFacilitiesCheckBox: true,
+      });
+      const state = (component as any).snapshotFormState();
+      expect(state.indicator).toEqual({ OID: 99, Name: 'Snap Test' });
+      expect(state.startMonth).toBe('02/2025');
+      expect(state.endMonth).toBe('08/2025');
+      expect(state.allFacilitiesCheckBox).toBeTrue();
+    });
+
+    it('returns empty object fields when reportForm is null', () => {
+      const savedForm = (component as any).reportForm;
+      (component as any).reportForm = null;
+      const state = (component as any).snapshotFormState();
+      expect(state.startMonth).toBeUndefined();
+      (component as any).reportForm = savedForm;
+    });
+
+    it('includes isIndicatorReadonly from signal', () => {
+      component.isIndicatorReadonly.set(true);
+      const state = (component as any).snapshotFormState();
+      expect(state.isIndicatorReadonly).toBeTrue();
+    });
+
+    it('returns isIndicatorReadonly=false when signal is false', () => {
+      component.isIndicatorReadonly.set(false);
+      const state = (component as any).snapshotFormState();
+      expect(state.isIndicatorReadonly).toBeFalse();
+    });
+  });
+
+  // ─── getStateForStorage (public) ─────────────────────────────────────────
+
+  describe('getStateForStorage (public)', () => {
+    beforeEach(() => { fixture.detectChanges(); });
+
+    it('includes submittedForm=true when signal is true', () => {
+      component.submittedForm.set(true);
+      const state = component.getStateForStorage();
+      expect(state.submittedForm).toBeTrue();
+    });
+
+    it('includes submittedForm=false when signal is false', () => {
+      component.submittedForm.set(false);
+      const state = component.getStateForStorage();
+      expect(state.submittedForm).toBeFalse();
+    });
+
+    it('includes form snapshot fields', () => {
+      component.reportForm.patchValue({ indicator: { OID: 10, Name: 'Ind' }, startMonth: '03/2024', endMonth: '06/2024' });
+      const state = component.getStateForStorage();
+      expect(state.indicator).toEqual({ OID: 10, Name: 'Ind' });
+      expect(state.startMonth).toBe('03/2024');
+    });
+  });
+
+  // ─── applyStoredState (public) ────────────────────────────────────────────
+
+  describe('applyStoredState (public)', () => {
+    beforeEach(() => { fixture.detectChanges(); });
+
+    it('does nothing when state is null', () => {
+      component.submittedForm.set(false);
+      component.applyStoredState(null);
+      expect(component.submittedForm()).toBeFalse();
+    });
+
+    it('does nothing when state is undefined', () => {
+      component.submittedForm.set(false);
+      component.applyStoredState(undefined);
+      expect(component.submittedForm()).toBeFalse();
+    });
+
+    it('sets submittedForm=true when state.submittedForm is true', () => {
+      component.applyStoredState({ submittedForm: true } as any);
+      expect(component.submittedForm()).toBeTrue();
+    });
+
+    it('does NOT set submittedForm when state.submittedForm is false', () => {
+      component.submittedForm.set(false);
+      component.applyStoredState({ submittedForm: false } as any);
+      expect(component.submittedForm()).toBeFalse();
+    });
+
+    it('restores form fields via applyFormState', () => {
+      component.applyStoredState({
+        startMonth: '05/2024',
+        endMonth:   '11/2024',
+        indicator:  { OID: 33, Name: 'Stored' },
+        allFacilitiesCheckBox: true,
+        submittedForm: false,
+      } as any);
+      expect(component.reportForm.get('startMonth')?.value).toBe('05/2024');
+      expect(component.reportForm.get('indicator')?.value).toEqual({ OID: 33, Name: 'Stored' });
+    });
+  });
+
+  // ─── applyFormState (private) ─────────────────────────────────────────────
+
+  describe('applyFormState (private)', () => {
+    beforeEach(() => { fixture.detectChanges(); });
+
+    it('does nothing when state is null', () => {
+      expect(() => (component as any).applyFormState(null)).not.toThrow();
+    });
+
+    it('does nothing when reportForm is null', () => {
+      const savedForm = (component as any).reportForm;
+      (component as any).reportForm = null;
+      expect(() => (component as any).applyFormState({ startMonth: '01/2024' })).not.toThrow();
+      (component as any).reportForm = savedForm;
+    });
+
+    it('skips startMonth when undefined in state', () => {
+      component.reportForm.patchValue({ startMonth: '06/2024' });
+      (component as any).applyFormState({ endMonth: '12/2024' });
+      expect(component.reportForm.get('startMonth')?.value).toBe('06/2024');
+    });
+
+    it('skips endMonth when undefined in state', () => {
+      component.reportForm.patchValue({ endMonth: '06/2024' });
+      (component as any).applyFormState({ startMonth: '01/2024' });
+      expect(component.reportForm.get('endMonth')?.value).toBe('06/2024');
+    });
+
+    it('skips indicator when undefined in state', () => {
+      component.reportForm.patchValue({ indicator: { OID: 5, Name: 'Kept' } });
+      (component as any).applyFormState({ startMonth: '01/2024' });
+      expect(component.reportForm.get('indicator')?.value).toEqual({ OID: 5, Name: 'Kept' });
+    });
+
+    it('skips allFacilitiesCheckBox when undefined in state', () => {
+      component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
+      (component as any).applyFormState({ startMonth: '01/2024' });
+      expect(component.reportForm.get('allFacilitiesCheckBox')?.value).toBeTrue();
+    });
+
+    it('sets isIndicatorReadonly=true when state.isIndicatorReadonly is truthy', () => {
+      component.isIndicatorReadonly.set(false);
+      (component as any).applyFormState({ isIndicatorReadonly: true });
+      expect(component.isIndicatorReadonly()).toBeTrue();
+    });
+
+    it('does NOT set isIndicatorReadonly when state.isIndicatorReadonly is falsy', () => {
+      component.isIndicatorReadonly.set(false);
+      (component as any).applyFormState({ isIndicatorReadonly: false });
+      expect(component.isIndicatorReadonly()).toBeFalse();
+    });
+
+    it('restores facilities FormArray from state.facilities array', () => {
+      const state = {
+        facilities: [{ facility: [10], facilityName: 'HospX' }],
+      };
+      (component as any).applyFormState(state);
+      expect(component.facilitiesArray.length).toBe(1);
+      expect(component.multiSelectData.facilities).toEqual(state.facilities as []);
+    });
+
+    it('skips facilities restore when state.facilities is not an array', () => {
+      component.facilitiesArray.clear();
+      (component as any).applyFormState({ facilities: null });
+      expect(component.facilitiesArray.length).toBe(0);
+    });
+  });
+
+  // ─── ngOnDestroy paths ────────────────────────────────────────────────────
+
+  describe('ngOnDestroy()', () => {
+    it('calls saveDataToSessionStorage when standalone and not closing', () => {
+      fixture.detectChanges();
+      component.embedded = false;
+      component['isClosing'] = false;
+      const saveSpy = spyOn<any>(component, 'saveDataToSessionStorage');
+      component.ngOnDestroy();
+      expect(saveSpy).toHaveBeenCalled();
+    });
+
+    it('does NOT save when isClosing=true', () => {
+      fixture.detectChanges();
+      component.embedded = false;
+      component['isClosing'] = true;
+      const saveSpy = spyOn<any>(component, 'saveDataToSessionStorage');
+      component.ngOnDestroy();
+      expect(saveSpy).not.toHaveBeenCalled();
+    });
+
+    it('does NOT save when embedded=true', () => {
+      component.embedded = true;
+      fixture.detectChanges();
+      component['isClosing'] = false;
+      const saveSpy = spyOn<any>(component, 'saveDataToSessionStorage');
+      component.ngOnDestroy();
+      expect(saveSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  // ─── ngOnInit — foundPill=true but stored=null ────────────────────────────
+
+  describe('ngOnInit() — foundPill=true, stored=null', () => {
+    it('returns early without restoring state when getStoredData returns null', () => {
+      openItemsMock.getItemIndexByProp.and.returnValue(1); // foundPill = true
+      sessionStorageMock.getItemAsValue.and.returnValue(null); // stored = null
+      fixture.detectChanges();
+      // Should not throw; isMacroMode is default (true from history.state with no isMacro key)
+      expect(component).toBeTruthy();
+    });
+  });
+
+  // ─── decodeBase64ToBlob — FileData only ──────────────────────────────────
+
+  describe('decodeBase64ToBlob (private) — FileData branch', () => {
+    beforeEach(() => { fixture.detectChanges(); });
+
+    it('uses FileData when FileStream is absent', (done) => {
+      const fileResult = { FileData: btoa('hello world'), Name: 'FD.xls' };
+      (component as any).decodeBase64ToBlob(fileResult, { Filename: 'FD.xls' }).subscribe((r: any) => {
+        expect(r.blob).toBeInstanceOf(Blob);
+        expect(r.dataFileName).toBe('FD.xls');
+        done();
+      });
+    });
+  });
+
+  // ─── buildLegacyFileBaseName — sessionID=0 fallback ──────────────────────
+
+  describe('buildLegacyFileBaseName (private) — sessionID=0', () => {
+    beforeEach(() => { fixture.detectChanges(); });
+
+    it('uses empty suffix when sessionID is 0 and filename is empty', () => {
+      component['sessionID'] = 0;
+      const r: string = (component as any).buildLegacyFileBaseName('');
+      // rawName = 'Report_' (sessionID=0 → '' via || operator)
+      expect(r).toMatch(/^[a-z0-9]{8}\.Report_$/);
+    });
+  });
+
+  // ─── downloadExcelFile — 'Report.xls' dataFileName fallback ──────────────
+
+  describe('downloadExcelFile (private) — Report.xls fallback', () => {
+    beforeEach(() => { fixture.detectChanges(); });
+
+    it('falls back to Report.xls when fileResult.Name and tsfResult.Filename are both absent', (done) => {
+      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
+      rdtServiceMock.downloadFile.and.returnValue(of(new Blob(['data'])));
+      // No Name on fileResult, no Filename on tsfResult
+      const fileResult = { OriginalFilename: '/path/report.dat' };
+      const tsfResult = {};
+      (component as any).downloadExcelFile(fileResult, tsfResult).subscribe((r: any) => {
+        expect(r.dataFileName).toBe('Report.xls');
+        done();
+      });
+    });
+  });
+
+  // ─── extractFacilities — facility.Name fallback & !facilityOID null-return
+
+  describe('extractFacilities — additional branches', () => {
+    beforeEach(() => { fixture.detectChanges(); });
+
+    it('reads Name from top-level facility.Name when facilityName and facility.Name are absent', () => {
+      component.reportForm.get('allFacilitiesCheckBox')?.setValue(false);
+      component.multiSelectData.facilities = [{
+        facility: { OID: '30' },   // object form, no Name
+        Name: 'Top-Level Name',    // top-level Name property
+      }] as any;
+      const req = (component as any).buildPreCheckRequest();
+      expect(req.Facilities[0].Name).toBe('Top-Level Name');
+    });
+
+    it('returns null (filters out) when facilityOID resolves to 0', () => {
+      component.reportForm.get('allFacilitiesCheckBox')?.setValue(false);
+      // facility array with 0 as OID → facilityOID=0 → !facilityOID is true → returns null
+      component.multiSelectData.facilities = [{ facility: [0], facilityName: 'Zero OID' }] as any;
+      const req = (component as any).buildPreCheckRequest();
+      expect(req.Facilities.length).toBe(0);
+    });
+
+    it('returns empty string facilityName when all name sources absent', () => {
+      component.reportForm.get('allFacilitiesCheckBox')?.setValue(false);
+      // facilityOID present but facilityName resolves to '' → !facilityName → filters out
+      component.multiSelectData.facilities = [{ facility: [5] }] as any;
+      const req = (component as any).buildPreCheckRequest();
+      expect(req.Facilities.length).toBe(0);
+    });
+  });
+
+  // ─── processDownloadedFile — FileReader.onload branches ──────────────────
+
+  describe('processDownloadedFile (private) — FileReader.onload', () => {
+    let originalFileReader: typeof FileReader;
+
+    function mockSyncFileReader(content: string): void {
+      const SyncFR: any = function(this: any) {};
+      SyncFR.prototype.readAsText = function(this: any, _blob: Blob, _enc: string): void {
+        if (this.onload) {
+          this.onload({ target: { result: content } });
+        }
+      };
+      (window as any).FileReader = SyncFR;
+    }
+
+    beforeEach(() => {
+      originalFileReader = window.FileReader;
+      fixture.detectChanges();
+    });
+
+    afterEach(() => {
+      (window as any).FileReader = originalFileReader;
+    });
+
+    it('processes tab data, sets progress=100 and shows success toast', () => {
+      component.isMacroMode.set(false);
+      mockSyncFileReader('Col1\tCol2\tCol3\n1\t2\t3\n');
+      spyOn(Utilities, 'exportToExcelFile');
+      (component as any).processDownloadedFile(new Blob(['test']), 'T.FIL');
+      expect(component.progress()).toBe(100);
+      expect(component.isCompiling()).toBeFalse();
+      expect(toastMock.genericToast).toHaveBeenCalledWith('Success', 'Excel file downloaded successfully', 'success');
+    });
+
+    it('processes data with meta lines before header (colHeaderIndex > 0)', () => {
+      component.isMacroMode.set(false);
+      mockSyncFileReader('Indicator: Test\nStart: 2024\nCol1\tCol2\n1\t2\n');
+      spyOn(Utilities, 'exportToExcelFile');
+      (component as any).processDownloadedFile(new Blob(['test']), 'T.FIL');
+      expect(Utilities.exportToExcelFile).toHaveBeenCalled();
+    });
+
+    it('processes data with footer lines after tab block (footerLines.length > 0)', () => {
+      component.isMacroMode.set(false);
+      mockSyncFileReader('Col1\tCol2\n1\t2\nCPT copyright 2024\n');
+      spyOn(Utilities, 'exportToExcelFile');
+      (component as any).processDownloadedFile(new Blob(['test']), 'T.FIL');
+      expect(Utilities.exportToExcelFile).toHaveBeenCalled();
+    });
+
+    it('processes content with no tab characters (colHeaderIndex < 0)', () => {
+      component.isMacroMode.set(false);
+      mockSyncFileReader('No tabs here\nJust plain text\n');
+      spyOn(Utilities, 'exportToExcelFile');
+      (component as any).processDownloadedFile(new Blob(['test']), 'T.FIL');
+      expect(Utilities.exportToExcelFile).toHaveBeenCalled();
+    });
+
+    it('falls back to saveAs when exportToExcelFile throws', () => {
+      component.isMacroMode.set(false);
+      mockSyncFileReader('Col1\tCol2\n1\t2\n');
+      spyOn(Utilities, 'exportToExcelFile').and.throwError('xlsx error');
+      spyOn(console, 'error');
+      (component as any).processDownloadedFile(new Blob(['test']), 'T.FIL');
+      expect(component.progress()).toBe(100);
+      expect(component.isCompiling()).toBeFalse();
+      expect(toastMock.genericToast).toHaveBeenCalledWith('Success', 'Excel file downloaded successfully', 'success');
+    });
+
+    it('sets progress=100 and isCompiling=false after processing completes', () => {
+      component.isMacroMode.set(false);
+      component.isCompiling.set(true);
+      component.progress.set(80);
+      mockSyncFileReader('Col1\tCol2\n1\t2\n');
+      spyOn(Utilities, 'exportToExcelFile');
+      (component as any).processDownloadedFile(new Blob(['test']), 'T.FIL');
+      expect(component.progress()).toBe(100);
+      expect(component.isCompiling()).toBeFalse();
     });
   });
 });
