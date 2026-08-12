@@ -1868,6 +1868,9 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.NNE,
           },
           {
+            FunctionCode: MidasFunctions.NNI,
+          },
+          {
             FunctionCode: MidasFunctions.IE,
           },
           {
