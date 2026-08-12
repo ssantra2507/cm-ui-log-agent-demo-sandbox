@@ -240,7 +240,54 @@ export class BloodBankComponent
     };
     this.setValueData(this.valueData);
     this.countOfList();
+    // cm-app-document-list writes the API rows into the FormArray it is handed via
+    // setDocumentDetails({ documentList }) (document-list.component.ts:647-675 — formArray?.push()).
+    // Without this control that binding is null, every push is a silent no-op and the sidebar renders
+    // an empty grid even though documentGenerateList returned items (same addControl QM makes at
+    // quality-management.component.ts:376-378).
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
+    }
+    // Keyed exactly like document-list.component.ts:268-270 (`formOID || episodeOID`, and formOID is
+    // null here) so the sidebar's per-document comment/expanded-row cache and this component's
+    // sharedProcessSessionStorageData() read the same entry.
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
     window.addEventListener('storage', this.storageListener);
+  }
+
+  /** registerForSidebarDocument override — the base version (modulecomponent.ts:463-484) omits
+   * episodeOID and passes the raw function code. Both matter: episodeOID feeds the sidebar's
+   * storage key, and an `…I` inquiry code must be mapped back to its edit code for the list query
+   * (mirrors quality-management.component.ts:454-476). */
+  public override registerForSidebarDocument(): void {
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        map((status: boolean) => {
+          this.sidebarEnabled = status;
+          if (status) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.theForm?.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              episodeOID: this.updatedEpisodeOID ?? this.episodeOID,
+              formOID: null,
+              documentLength: this.documentLength,
+              functionCode: this.functionCodeDocumentList,
+              isInquiryMode: this.isInquiryMode,
+              id: 'sidebarDocument',
+            });
+          }
+        })
+      )
+      .subscribe();
+  }
+
+  /** Document list button — mutually exclusive with the comment sidebar (the two panels share the
+   * same slot, so opening one must close the other). Mirrors toggleCommentSidebar's inverse. */
+  public override toggleDocumentSidebar(): void {
+    if (!this.sidebarEnabled) this.sidebarCommentService.setCommentSidebarStatus(false);
+    super.toggleDocumentSidebar();
   }
 
   /** Comments sidebar — the *only* editor for EpisodeComments (D-1: legacy's Comments tab became the
@@ -322,7 +369,10 @@ export class BloodBankComponent
    * Blood Bank keeps no extra transient state beyond the per-row FieldID/isNew keys, which are stripped
    * on the save path (stripTransientKeys) and never persisted; nothing further to release here. */
   protected cleanUpForm(): void {
-    // No-op: no module-local subscriptions or caches beyond subSink (released by CleanUpComponent).
+    // The sidebar's documentList FormArray lives on theForm, so updateModelFromForm's
+    // `{...theData, ...theForm.value}` spread would carry it into the BloodSet payload. cleanUpForm
+    // runs at the end of that spread (modulecomponent.ts:1774) — drop the key here.
+    if (this.theData) delete (this.theData as Record<string, unknown>).documentList;
   }
 
   /** loadTheData — invoked by beforeOnInit when there is no stored pill data.
@@ -523,6 +573,11 @@ export class BloodBankComponent
   }
 
   private saveData(saveAndClose: boolean): void {
+    // Document-list edits (row comments / attachments) are persisted through their own endpoint, not
+    // through BloodSet — without these two the sidebar's typed comments are dropped on save
+    // (quality-management.component.ts:1174-1175).
+    this.sharedProcessSessionStorageData();
+    this.sharedDocumentListSave();
     const payload = this.buildSavePayload();
     const save$ = saveAndClose ? this.qmService.setBloodAndClose(payload) : this.qmService.setBlood(payload);
     this.subSink.sink = save$.subscribe({
