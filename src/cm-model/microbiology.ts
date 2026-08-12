@@ -10,7 +10,6 @@ export interface MicrobiologyStorageEntity extends PillEntity {
   commentSidebarState?: boolean;
   documentSidebarState?: boolean;
   isInvalidDocSidebar?: boolean;
-  selectedTabIndex?: number;
 }
 
 export enum MicrobiologyTabs {
