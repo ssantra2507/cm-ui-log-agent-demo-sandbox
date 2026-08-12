@@ -820,6 +820,54 @@ export class QMService {
      *
      *
      * @param encounterID
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getBloodLockStatus(encounterID: number, observe?: 'body', reportProgress?: boolean): Observable<UIUXLockStatus>;
+    public getBloodLockStatus(encounterID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<UIUXLockStatus>>;
+    public getBloodLockStatus(encounterID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<UIUXLockStatus>>;
+    public getBloodLockStatus(encounterID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (encounterID === null || encounterID === undefined) {
+            throw new Error('Required parameter encounterID was null or undefined when calling getBloodLockStatus.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<UIUXLockStatus>('get',`${this.basePath}/api/QM/GetBloodLockStatus/${encodeURIComponent(String(encounterID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param encounterID
      * @param inquiryMode
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.

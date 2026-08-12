@@ -424,18 +424,15 @@ describe('BloodBankComponent', () => {
       expect(component.hasOldComments).toBeTrue();
     });
 
-    it('should surface LockMessage when the record is locked (LockID 0 + a message)', () => {
+    // Lock-contention notification for Blood Bank now runs pre-navigation (navigation.ts's MIDBB branch,
+    // via bloodBankLockCheck) — the same place Obstetrics/Drug Therapy/Quality Management surface it — so
+    // this component no longer opens a lock modal itself; it just renders whatever GetBlood returns.
+    it('should render the fetched data as-is regardless of LockID (lock gate runs pre-navigation)', () => {
       mockQMService.getBlood.and.returnValue(
         of({ Data: { ...mockBlood, LockID: 0, LockMessage: 'Locked by Andrew Smith.' }, ExtScreenData: null } as any)
       );
       component.loadTheData();
-      expect((component as any).openMessage).toHaveBeenCalled();
-      const args = ((component as any).openMessage as jasmine.Spy).calls.mostRecent().args;
-      expect(args[1]).toBe('Locked by Andrew Smith.');
-    });
-
-    it('should NOT surface a lock modal when the lock was acquired (LockID > 0)', () => {
-      component.loadTheData();
+      expect((component as any).assignFields).toHaveBeenCalled();
       expect((component as any).openMessage).not.toHaveBeenCalled();
     });
 
@@ -977,10 +974,10 @@ describe('BloodBankComponent', () => {
     });
   });
 
-  // surfaceLockMessage — the third branch (LockID === 0 && LockMessage falsy) must NOT open a modal.
-  // Complements the existing "Locked by Andrew Smith" and "LockID > 0" tests.
-  describe('surfaceLockMessage empty-message branch', () => {
-    it('should stay quiet when LockID is 0 but LockMessage is empty', () => {
+  // The component never opens a lock modal itself — lock contention is gated pre-navigation
+  // (navigation.ts's MIDBB branch). Complements the "render regardless of LockID" test above.
+  describe('loadTheData with LockID 0 and no LockMessage', () => {
+    it('should still render normally and never open a modal', () => {
       mockQMService.getBlood.and.returnValue(
         of({ Data: { ...mockBlood, LockID: 0, LockMessage: '' }, ExtScreenData: null } as any)
       );
