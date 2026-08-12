@@ -33,6 +33,7 @@ describe('Navigation', () => {
     lockingService = jasmine.createSpyObj('LockingService', [
       'lockCheck',
       'obstetricsLockCheck',
+      'bloodBankLockCheck',
       'getFocusLockedTitle',
       'getFocusLockedMessage',
     ]);
@@ -507,6 +508,52 @@ describe('Navigation', () => {
       navigation.navigate('NNE', 100, 200, 0, 'name', {} as BsModalRef);
       expect(lockingService.lockCheck).toHaveBeenCalled();
       expect(router.navigate).toHaveBeenCalled();
+    });
+  });
+
+  describe('routeToPage - MIDBB (Blood Bank) branch', () => {
+    beforeEach(() => {
+      authService.isFunctionSupported.and.returnValue(true);
+      openItemsService.getItemByProp.and.returnValue(null);
+    });
+
+    it('should use bloodBankLockCheck (not the generic lockCheck) with the encounterOID', () => {
+      // BE = Blood Bank Edit, globref MIDBB, FeatureLevel Episode. The MIDBB record lock is keyed on the
+      // Blood record's own OID, not encounterOID/episodeOID, so navigation must route through the
+      // Blood-specific server check (mirrors the MIDOB/Obstetrics branch above).
+      lockingService.bloodBankLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      navigation.navigate('BE', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(lockingService.bloodBankLockCheck).toHaveBeenCalledWith(200);
+      expect(lockingService.lockCheck).not.toHaveBeenCalled();
+    });
+
+    it('should navigate when the Blood record is Not Locked', () => {
+      lockingService.bloodBankLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      navigation.navigate('BE', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(router.navigate).toHaveBeenCalled();
+    });
+
+    it('should show the record-locked message when the Blood record is Locked', () => {
+      lockingService.bloodBankLockCheck.and.returnValue(
+        of({ Result: 'Locked', UserName: 'Jane' } as UIUXLockStatus)
+      );
+      spyOn(navigation, 'openMessage');
+      navigation.navigate('BE', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(navigation.openMessage).toHaveBeenCalledWith(
+        'Record is Locked',
+        jasmine.stringContaining('Jane'),
+        MessageIcon.warning,
+        jasmine.any(Array)
+      );
+    });
+
+    it('should show the form-locked message for any other result', () => {
+      lockingService.bloodBankLockCheck.and.returnValue(
+        of({ Result: 'Form is locked by someone' } as UIUXLockStatus)
+      );
+      spyOn(navigation, 'showFormIsLockedMessage');
+      navigation.navigate('BE', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(navigation.showFormIsLockedMessage).toHaveBeenCalled();
     });
   });
 
