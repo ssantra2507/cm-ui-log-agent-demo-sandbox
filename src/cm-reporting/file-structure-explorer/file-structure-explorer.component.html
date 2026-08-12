@@ -183,20 +183,29 @@
     <!-- Same `.padding-content` gutter as the header/card, no spacer-column grid — matching
          Avoidable/Denied Days' footer (avoidable-denied/footer/footer.component.html:1-3). -->
     <div class="padding-content">
-      <div class="lower-btn-row d-flex justify-content-end align-items-center gap-3">
-        <sympl-tertiary-button
-          type="button"
-          text="Close"
-          class="text-nowrap"
-          (click)="close()"
-        ></sympl-tertiary-button>
-        <sympl-secondary-button
-          type="button"
-          text="Download"
-          class="text-nowrap"
-          [disabled]="!canDownload()"
-          (click)="download()"
-        ></sympl-secondary-button>
+      <div class="row">
+        @if (cptCopyright$ | async) {
+          <div class="col lower-btn-row">
+            <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
+          </div>
+        }
+        <div class="col">
+          <div class="lower-btn-row d-flex justify-content-end align-items-center">
+            <sympl-tertiary-button
+              type="button"
+              text="Close"
+              class="text-nowrap button-pad float-end"
+              (click)="close()"
+            ></sympl-tertiary-button>
+            <sympl-secondary-button
+              type="button"
+              text="Download"
+              class="text-nowrap button-pad float-end"
+              [disabled]="!canDownload()"
+              (click)="download()"
+            ></sympl-secondary-button>
+          </div>
+        </div>
       </div>
     </div>
   </div>

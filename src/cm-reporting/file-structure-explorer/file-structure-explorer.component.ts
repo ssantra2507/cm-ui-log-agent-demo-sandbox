@@ -26,7 +26,9 @@ import {
   FileStructureRowVm,
 } from 'src/cm-model/file-structure-explorer';
 import { closePillEventData, OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { PatientService } from 'src/cm-services/core/patient.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { FileStructureExplorerService } from 'src/cm-services/reporting/file-structure-explorer.service';
 import { FseStructureTableComponent } from './structure-table/fse-structure-table.component';
@@ -67,7 +69,12 @@ export class FileStructureExplorerComponent
   private route = inject(ActivatedRoute);
   private fseService = inject(FileStructureExplorerService);
   private helpService = inject(HelpService);
+  private patientService = inject(PatientService);
+  private commonPropertiesService = inject(CommonPropertiesService);
   private cdr = inject(ChangeDetectorRef);
+
+  /** CPT copyright notice shown at the bottom of the page. */
+  cptCopyright$ = this.commonPropertiesService?.getModuleCPTCopyrightNotice();
 
   constructor(
     openItemsService: OpenitemsService,
@@ -133,6 +140,8 @@ export class FileStructureExplorerComponent
 
   ngOnInit(): void {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') ?? this.functionCode;
+    // Clear any patient context carried over from a prior page so the patient banner doesn't appear.
+    this.patientService.clearPatient();
 
     const foundPill = this.getOrInitializePill({
       Name: 'File Structure Explorer',

@@ -8,8 +8,10 @@ import { ToastrModule } from 'ngx-toastr';
 import { of } from 'rxjs';
 import { FileStructureExplorerComponent } from './file-structure-explorer.component';
 import { FileStructureExplorerService } from 'src/cm-services/reporting/file-structure-explorer.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { PatientService } from 'src/cm-services/core/patient.service';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { FileStructureExplorerState, FileStructureVm } from 'src/cm-model/file-structure-explorer';
 import {
@@ -24,6 +26,8 @@ describe('FileStructureExplorerComponent', () => {
   let fixture: ComponentFixture<FileStructureExplorerComponent>;
 
   let mockFseService: jasmine.SpyObj<FileStructureExplorerService>;
+  let mockCommonPropertiesService: jasmine.SpyObj<CommonPropertiesService>;
+  let mockPatientService: jasmine.SpyObj<PatientService>;
   let mockOpenItemsService: any;
   let mockHelpService: jasmine.SpyObj<HelpService>;
   let mockRouter: jasmine.SpyObj<Router>;
@@ -50,6 +54,11 @@ describe('FileStructureExplorerComponent', () => {
     ]);
     mockFseService.getDataSources.and.returnValue(of([]));
     mockFseService.toDictLookupResults.and.returnValue({ Results: { Results: [], ColumnHeaders: [] } } as any);
+
+    mockCommonPropertiesService = jasmine.createSpyObj('CommonPropertiesService', ['getModuleCPTCopyrightNotice']);
+    mockCommonPropertiesService.getModuleCPTCopyrightNotice.and.returnValue(of(''));
+
+    mockPatientService = jasmine.createSpyObj('PatientService', ['clearPatient']);
 
     mockOpenItemsService = {
       getItemList: jasmine.createSpy('getItemList').and.returnValue([{}]),
@@ -88,6 +97,8 @@ describe('FileStructureExplorerComponent', () => {
       ],
       providers: [
         { provide: FileStructureExplorerService, useValue: mockFseService },
+        { provide: CommonPropertiesService, useValue: mockCommonPropertiesService },
+        { provide: PatientService, useValue: mockPatientService },
         { provide: OpenitemsService, useValue: mockOpenItemsService },
         { provide: HelpService, useValue: mockHelpService },
         { provide: Router, useValue: mockRouter },
@@ -193,6 +204,12 @@ describe('FileStructureExplorerComponent', () => {
   });
 
   describe('ngOnInit()', () => {
+    // Verifies patient context is cleared to prevent the patient banner from showing.
+    it('should clear patient context on initialization', () => {
+      fixture.detectChanges();
+      expect(mockPatientService.clearPatient).toHaveBeenCalled();
+    });
+
     // Verifies the functionCode route param is read and falls back to the 'FSE' default when absent.
     it('should read functionCode from the route params', () => {
       fixture.detectChanges();
