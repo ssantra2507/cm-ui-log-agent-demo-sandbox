@@ -105,10 +105,14 @@
                   >
                     {{ group.functionName }}
                   </td>
-                  <td class="actions-col text-center" style="width: 10%">
+                  <td class="actions-col" style="width: 10%">
+                    <!-- No `directional-hint` here: `sympl-quick-menu` exposes no such property
+                         (sympl-quick-menu.js:6-16) and forwards none to the sympl-contextual-menu it
+                         renders, so the attribute is inert and CUSTOM_ELEMENTS_SCHEMA hides that from
+                         the compiler. The hint is set as a property in `portalMenu`, on the menu
+                         element that actually owns it. -->
                     <sympl-quick-menu
                       [items]="rowMenuItems()"
-                      directional-hint="bottom-end"
                       (selected)="onRowMenu($event, group)"
                       (menuOpen)="portalMenu($event)"
                       (menuClose)="unportalMenu($event)"

@@ -37,9 +37,11 @@
           >
             {{ row.ReportName }}
           </span>
+          <!-- No `directional-hint` here: `sympl-quick-menu` exposes no such property and forwards none
+               to the sympl-contextual-menu it renders, so the attribute is inert. The hint is set as a
+               property in `portalMenu`, on the menu element that actually owns it. -->
           <sympl-quick-menu
             [items]="rowMenuItems()"
-            directional-hint="bottom-end"
             (selected)="onRowMenu($event, row)"
             (menuOpen)="portalMenu($event)"
             (menuClose)="unportalMenu($event)"
