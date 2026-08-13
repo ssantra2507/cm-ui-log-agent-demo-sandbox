@@ -25,7 +25,6 @@ import {
   MicrobiologyResults,
   MicrobiologyResultsExtendedScreenTuple,
   MicroResultsList,
-  RDEService,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
