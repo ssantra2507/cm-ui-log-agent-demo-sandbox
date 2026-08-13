@@ -33,7 +33,7 @@ import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
-import { MicrobiologyTabs } from 'src/cm-model/microbiology';
+import { DUPLICATE_RESULT_ID_MESSAGE, MicrobiologyTabs } from 'src/cm-model/microbiology';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
@@ -2049,6 +2049,180 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(control.errors.invalidCacheCharacters).toBe('^ or ~');
     });
+  });
+
+  // A new Result ID must not collide with a result that already exists on the selection popup.
+  describe('FORM VALIDATION — duplicate Result ID', () => {
+    /** The debounce applied to the field-level uniqueness check. */
+    const DEBOUNCE_MS = 300;
+
+    /** Types a Result ID and lets the debounced uniqueness check run. */
+    const enterResultID = (resultID: string): void => {
+      component.microResultForm.get('GeneralTab.ResultID').setValue(resultID);
+      tick(DEBOUNCE_MS);
+    };
+
+    /** Loads a saved result into the form and restarts the Result ID watcher on the loaded value. */
+    const loadResult = (result: MicrobiologyResults): void => {
+      component.selectedResult.set(result);
+      component['populateForm']();
+      // populateForm() patches the form, which emits on valueChanges. Re-subscribing afterwards drops
+      // the debounce timer that emission started outside the test's fake async zone, where tick() cannot
+      // reach it — otherwise the first value typed by a test reuses that unreachable timer.
+      component.subSink.unsubscribe();
+      component['watchResultIDChanges']();
+    };
+
+    beforeEach(() => {
+      // A saved result being edited — its own Result ID must never be reported as a duplicate.
+      // The date is in the entry format the syntax validator accepts, so the form is valid to save.
+      loadResult(buildResult({ OID: 10, ResultID: 'MR010', CollectDate: '01/15/2026' }));
+    });
+
+    // Verifies an ID already assigned to another result is flagged while the user types
+    it('should flag a Result ID that belongs to another result', fakeAsync(() => {
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of(buildResult({ OID: 99, ResultID: 'MR099' })));
+
+      enterResultID('MR099');
+
+      expect(microbiologyServiceMock.getMicroResultByID).toHaveBeenCalledWith('MR099');
+      expect(component.duplicateResultID()).toBeTrue();
+      expect(component.microResultForm.get('GeneralTab.ResultID').errors.message).toBe(DUPLICATE_RESULT_ID_MESSAGE);
+      expect(component.microResultForm.invalid).toBeTrue();
+    }));
+
+    // Verifies the check is debounced so it does not fire on every keystroke
+    it('should not call the lookup before the debounce elapses', fakeAsync(() => {
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR0');
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR09');
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR099');
+
+      expect(microbiologyServiceMock.getMicroResultByID).not.toHaveBeenCalled();
+
+      tick(DEBOUNCE_MS);
+
+      expect(microbiologyServiceMock.getMicroResultByID).toHaveBeenCalledOnceWith('MR099');
+    }));
+
+    // Verifies the ID of the result being edited is not reported as a duplicate of itself
+    it('should not flag the Result ID of the result being edited', fakeAsync(() => {
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of(buildResult({ OID: 10, ResultID: 'MR011' })));
+
+      enterResultID('MR011');
+
+      expect(component.duplicateResultID()).toBeFalse();
+      expect(component.microResultForm.get('GeneralTab.ResultID').errors).toBeNull();
+    }));
+
+    // Verifies the value loaded into the form is never sent to the lookup
+    it('should not check the Result ID that was just loaded into the form', fakeAsync(() => {
+      component.selectedResult.set(buildResult({ OID: 12, ResultID: 'MR012' }));
+      component['populateForm']();
+      tick(DEBOUNCE_MS);
+
+      expect(microbiologyServiceMock.getMicroResultByID).not.toHaveBeenCalled();
+    }));
+
+    // Verifies an unknown ID is accepted
+    it('should accept a Result ID that is not in use', fakeAsync(() => {
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of({} as MicrobiologyResults));
+
+      enterResultID('MR900');
+
+      expect(component.duplicateResultID()).toBeFalse();
+    }));
+
+    // Verifies the duplicate flag is cleared once the user corrects the ID
+    it('should clear the duplicate error when the ID is corrected', fakeAsync(() => {
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of(buildResult({ OID: 99, ResultID: 'MR099' })));
+      enterResultID('MR099');
+      expect(component.duplicateResultID()).toBeTrue();
+
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of({} as MicrobiologyResults));
+      enterResultID('MR900');
+
+      expect(component.duplicateResultID()).toBeFalse();
+      expect(component.microResultForm.get('GeneralTab.ResultID').errors).toBeNull();
+    }));
+
+    // Verifies a cleared ID is not looked up — the required validator reports it instead
+    it('should not look up a blank Result ID', fakeAsync(() => {
+      enterResultID('');
+
+      expect(microbiologyServiceMock.getMicroResultByID).not.toHaveBeenCalled();
+      expect(component.duplicateResultID()).toBeFalse();
+    }));
+
+    // Verifies a failed lookup does not block the user
+    it('should not flag a duplicate when the lookup fails', fakeAsync(() => {
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(throwError(() => new Error('down')));
+
+      enterResultID('MR099');
+
+      expect(component.duplicateResultID()).toBeFalse();
+    }));
+
+    // Verifies a Save clicked before the debounce elapses is still blocked
+    it('should block the save when the pre-save check finds a duplicate', () => {
+      const processInvalidSaveSpy = spyOn(component, 'processInvalidSave');
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of(buildResult({ OID: 99, ResultID: 'MR099' })));
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR099');
+
+      component.saveResult();
+
+      expect(component.duplicateResultID()).toBeTrue();
+      expect(processInvalidSaveSpy).toHaveBeenCalledOnceWith(MicrobiologyTabs);
+      expect(microbiologyServiceMock.setMicroResult).not.toHaveBeenCalled();
+      expect(component.isLoading).toBeFalse();
+    });
+
+    // Verifies Save & close is guarded by the same pre-save check
+    it('should block save & close when the pre-save check finds a duplicate', () => {
+      const processInvalidSaveSpy = spyOn(component, 'processInvalidSave');
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of(buildResult({ OID: 99, ResultID: 'MR099' })));
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR099');
+
+      component.saveAndClose();
+
+      expect(processInvalidSaveSpy).toHaveBeenCalledOnceWith(MicrobiologyTabs);
+      expect(microbiologyServiceMock.setMicroResult).not.toHaveBeenCalled();
+    });
+
+    // Verifies a queued document request is dropped when the save is blocked
+    it('should reset the document generation selection when the save is blocked', () => {
+      spyOn(component, 'processInvalidSave');
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of(buildResult({ OID: 99, ResultID: 'MR099' })));
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR099');
+      component.documentGenerateSelected = 'singleDocument';
+
+      component.saveResult();
+
+      expect(component.documentGenerateSelected).toBeNull();
+    });
+
+    // Verifies a unique ID reaches the API
+    it('should save when the pre-save check confirms the ID is free', () => {
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR900');
+      spyOn(component as never, 'refreshCurrentResult');
+
+      component.saveResult();
+
+      expect(microbiologyServiceMock.getMicroResultByID).toHaveBeenCalledWith('MR900');
+      expect(microbiologyServiceMock.setMicroResult).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies an interfaced (read-only) Result ID is never checked
+    it('should not check the Result ID when it is read-only', fakeAsync(() => {
+      spyOn(component as never, 'refreshCurrentResult');
+      component.isInterfaced.set(true);
+      component['populateForm']();
+      microbiologyServiceMock.getMicroResultByID.calls.reset();
+
+      component.saveResult();
+      tick(DEBOUNCE_MS);
+
+      expect(microbiologyServiceMock.getMicroResultByID).not.toHaveBeenCalled();
+    }));
   });
 
   describe('addNewResult()', () => {
