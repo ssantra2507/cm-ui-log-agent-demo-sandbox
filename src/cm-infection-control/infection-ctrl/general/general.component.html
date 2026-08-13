@@ -77,7 +77,13 @@
       </div>
       <div class="form-group col-md-6 form-icon-wrapper pr-3">
         <label class="pb-1" for="cm_Room">Room</label>
-        <cm-text formControlName="Room" id="cm_Room" [maxlength]="10" [readonly]="isInquiry"></cm-text>
+        <cm-text
+          formControlName="Room"
+          id="cm_Room"
+          [maxlength]="10"
+          [readonly]="isInquiry"
+          [cmclass]="isInvalid('Room') ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-text>
         @if (hasError(theForm?.get('Room'))) {
         <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
           validationError(theForm?.get('Room'))
