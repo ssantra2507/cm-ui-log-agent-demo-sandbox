@@ -3,6 +3,7 @@ import {
   ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  DoCheck,
   OnDestroy,
   OnInit,
   signal,
@@ -94,7 +95,7 @@ import { GeneralTabComponent } from './general-tab/general-tab.component';
 })
 export class InfectionResultEntryComponent
   extends ModuleComponent<MicrobiologyResults, MicrobiologyStorageEntity>
-  implements OnInit, OnDestroy, AfterViewInit
+  implements OnInit, OnDestroy, AfterViewInit, DoCheck
 {
   override documentLength: number = 0;
   public documentSidebarEnabled: boolean = false;
@@ -132,6 +133,11 @@ export class InfectionResultEntryComponent
   public secureOverride: boolean = false;
   /** Track whether old comments exist for proper sidebar initialization */
   private hasOldComments: boolean = false;
+  /** Guards registerForSidebarComments() against re-subscribing on every reload */
+  private commentsSidebarRegistered: boolean = false;
+  /** Guards the saveOrTabDeferGeneric trigger below — mirrors renderedUF in Risk Event/Drug Therapy so
+   * the deferred cm-tab-user-fields build fires exactly once, on first selection of the tab. */
+  private renderedUF: boolean = false;
   /** True when the entered Result ID is already assigned to another microbiology result. */
   duplicateResultID = signal(false);
   /** Last Result ID sent to the uniqueness check — keeps the loaded value from triggering a lookup. */
@@ -197,6 +203,16 @@ export class InfectionResultEntryComponent
   }
 
   async ngOnInit(): Promise<void> {
+    // Opt this form out of the global Keyoti "sweep every textarea" pass, the same way Drug Therapy,
+    // Encounter, Registration and Risk Event do. cm-comment and formly-comments both call
+    // Utilities.refreshKeyotiControls() only while GenericUF is falsy (comment.component.ts:371,
+    // formly-comments.component.ts:69), and refreshKeyotiControls() → ayt_setupTextBoxes(true) reaches
+    // every textarea on the page, not just this form's. This form is the only one that fires
+    // setRetrigger('microUserFields') from the post-save reload, so without this the User Fields rebuild
+    // re-swept the shared sidebar's still-mounted New Comment textarea: Keyoti reset it to visible and
+    // only re-inserted its iframe overlay (which is what re-hides it) after the dictionary lookup
+    // resolved, leaving a bare textarea stacked under the old comments in between.
+    this.uiControlComponentService.GenericUF.next(true);
     this.isInquiryMode = this.route.snapshot.paramMap.get('FunctionCode') === MidasFunctions.MICI;
     this.canCreateInfection.set(
       this.authenticationService.hasFunctionOrWorklistFunctionSecurity('IE', true, false, true, false)
@@ -220,6 +236,13 @@ export class InfectionResultEntryComponent
     }
   }
 
+  ngDoCheck(): void {
+    if (this.microResultForm?.dirty) {
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+    }
+    this.openItemsService.handleDirtyStatus(this.child, this.footerItemIndex);
+  }
+
   ngAfterViewInit(): void {
     super.ngAfterViewInit();
 
@@ -232,6 +255,12 @@ export class InfectionResultEntryComponent
       this.sidebarCommentService.setDocumentSidebarStatus(true);
     }
     this.registerForSidebarDocument();
+
+    // super.ngAfterViewInit() above always forces selectTab(0), so restore the tab the user was
+    // actually on (this.selectedTab, restored from the pill's session storage in beforeOnInit) once
+    // the sympl-tabs DOM has rendered — same setActiveTab() pattern used by the HCM case-management
+    // modules (certification/avoidable-denied.component.ts).
+    setTimeout(() => this.setActiveTab(), 100);
   }
 
   ngOnDestroy(): void {
@@ -275,6 +304,8 @@ export class InfectionResultEntryComponent
       commentSidebarState: this.lastCommentStatus,
       documentSidebarState: this.lastDocumentStatus,
       isInvalidDocSidebar: this.isInvalidDocSidebar,
+      isDirty: this.microResultForm?.dirty,
+      selectedTab: this.selectedTab,
     } as MicrobiologyStorageEntity;
   }
 
@@ -358,9 +389,18 @@ export class InfectionResultEntryComponent
 
       this.populateForm();
       this.initDocumentCount(); // Initialize document list before marking pristine
-      this.microResultForm.markAsPristine();
-      this.isDirty = false;
-      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+      // populateForm() re-writes every control, which otherwise always leaves the form dirty on
+      // restore — only re-mark it dirty when the user actually had unsaved edits before navigating
+      // away (buildData() carried those into storedData.theData; getDataToStore() flagged isDirty).
+      if (storedData.isDirty) {
+        this.microResultForm.markAsDirty();
+        this.isDirty = true;
+        this.openItemsService?.setItemIsDirty(this.footerItemIndex, true);
+      } else {
+        this.microResultForm.markAsPristine();
+        this.isDirty = false;
+        this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+      }
       this.showDetailView.set(true);
       this.isFormLoaded.set(true); // Enable generate document button
     }
@@ -765,13 +805,9 @@ export class InfectionResultEntryComponent
     this.registerForSidebarComments();
 
     if (response?.ExtScreenData) {
-      const isReload = this.loadedUserFields();
-      this.extScreenDataSig.set(response.ExtScreenData);
+      this.extScreenDataSig.set({ ...response.ExtScreenData });
       this.extScreenData = response.ExtScreenData;
       this.loadedUserFields.set(true);
-      if (isReload) {
-        this.uiControlComponentService.setRetrigger('microUserFields');
-      }
     }
   }
 
@@ -900,6 +936,21 @@ export class InfectionResultEntryComponent
     this.isFormLoaded.set(true); // Enable generate document button
     this.registerForSidebarComments();
     this.isLoading = false;
+    this.loadExtScreenDataForNewResult();
+  }
+
+  /** New results have no OID yet, but GetMicroResult(oid=0) still returns the User Fields structure (ExtScreenID/RootField) */
+  private loadExtScreenDataForNewResult(): void {
+    const encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
+    this.subSink.sink = this.microbiologyService.getMicroResult(encounterOID, 0, this.isInquiryMode).subscribe({
+      next: (response) => {
+        if (response?.ExtScreenData) {
+          this.extScreenDataSig.set({ ...response.ExtScreenData });
+          this.extScreenData = response.ExtScreenData;
+          this.loadedUserFields.set(true);
+        }
+      },
+    });
   }
 
   private initDocumentCount(): void {
@@ -1229,9 +1280,18 @@ export class InfectionResultEntryComponent
     if (this.activeTabName === 'Organisms / Antibiotics') {
       this.hasSelectedOrganismsTab.set(true);
     }
-    if (this.activeTabName === 'User Fields' && !this.loadedUserFields() && this.extScreenDataSig()) {
-      this.loadedUserFields.set(true);
-      this.cd.detectChanges();
+    if (this.activeTabName === 'User Fields') {
+      if (!this.loadedUserFields() && this.extScreenDataSig()) {
+        this.loadedUserFields.set(true);
+        this.cd.detectChanges();
+      }
+      // GenericUF.next(true) (set in ngOnInit) puts cm-tab-user-fields into tab-deferred mode —
+      // without this explicit trigger (mirrors loadUFOnSelect in Risk Event/Drug Therapy) it never
+      // builds its fields.
+      if (!this.renderedUF) {
+        this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+        this.renderedUF = true;
+      }
     }
   }
 
@@ -1261,6 +1321,14 @@ export class InfectionResultEntryComponent
   }
 
   registerForSidebarComments(): void {
+    // Guard against re-registering on every reload (e.g. the post-save refresh) — a
+    // second subscription replays the current comment sidebar status/value, which
+    // re-dirties CommentsTab.Comments right after saveResult() marks the form pristine.
+    if (this.commentsSidebarRegistered) {
+      return;
+    }
+    this.commentsSidebarRegistered = true;
+
     // Set hasOldComments flag based on existing comment value
     if (this.microResultForm?.get('CommentsTab.Comments')?.value) {
       this.hasOldComments = true;
