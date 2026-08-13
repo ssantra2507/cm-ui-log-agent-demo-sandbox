@@ -709,6 +709,8 @@ export enum DictionaryEnum {
   AllCareManagementDocuments = 'AllCareManagementDocuments',
   ReporTrackGroupsByProduct = 'ReporTrackGroupsByProduct',
   CareManagementDocFunctions = 'CareManagementDocFunctions',
+  HCMAssignMethByRulesFacilities = 'HCMAssignMethByRulesFacilities',
+  CDIAssignMethByRulesFacilities = 'CDIAssignMethByRulesFacilities',
 
   // The following values must be kept in sync with the enums defined in mmEnum.mac and the macro values defined in mmInclude.inc.
   /*
@@ -734,7 +736,6 @@ export enum DictionaryEnum {
   ReporTrackIndirect2
   ReporTrackDataSources
   ReporTrackReports
-  HCMAssignMethByRulesFacilities
   ReporTrackIndirect0
   HCMAssignWorkByRulesRuleDef
   SQLCCParentTable
@@ -783,7 +784,6 @@ export enum DictionaryEnum {
   QualifiedPrivileges
   DocumentGroupFunctions
   SpecialtyMajorPrivileges
-  CDIAssignMethByRulesFacilities
   CDIAssignWorkByRulesRuleDef
   MonitorElapsedTimeMods
   MonitorElapsedTimeVars

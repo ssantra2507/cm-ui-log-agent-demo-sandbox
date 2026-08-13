@@ -40,6 +40,9 @@ export interface SubReportField {
   isBeginEndTitle?: boolean;
   spacerAbove?: boolean;
   validationCode?: string;
+  /** Key of the "at least one of these is required" group this field belongs to (see
+   *  StandardReportTabComponent.detectOrGroups) — undefined for fields outside any group. */
+  orGroupKey?: string;
 }
 
 export const WORKSHEET_LOOKUP_CODES: Record<string, string> = {
