@@ -68,6 +68,44 @@ describe('blood-bank-row-builders', () => {
       expect(row.get('UnitsTransfused').valid).toBeFalse();
     });
 
+    // D-11: nonNegativeInteger(0, 999999) on UnitsTransfused / UnitsOrdered / UnitsWasted restricts
+    // these unit-count fields to whole numbers, matching Certification/Obstetrics/Neonatal patterns.
+    ['UnitsTransfused', 'UnitsOrdered', 'UnitsWasted'].forEach((field) => {
+      describe(`${field} numeric validation`, () => {
+        it(`should accept an empty ${field} (nonNegativeInteger skips blank values)`, () => {
+          const row = buildComponentRow(fb, cv);
+          row.get(field).setValue('');
+          expect(row.get(field).hasError('invalidNonNegativeInteger')).toBeFalse();
+        });
+
+        it(`should accept 0 and positive integers in ${field}`, () => {
+          const row = buildComponentRow(fb, cv);
+          row.get(field).setValue('0');
+          expect(row.get(field).hasError('invalidNonNegativeInteger')).toBeFalse();
+          row.get(field).setValue('123');
+          expect(row.get(field).hasError('invalidNonNegativeInteger')).toBeFalse();
+        });
+
+        it(`should flag ${field} containing non-numeric text`, () => {
+          const row = buildComponentRow(fb, cv);
+          row.get(field).setValue('abc');
+          expect(row.get(field).hasError('invalidNonNegativeInteger')).toBeTrue();
+        });
+
+        it(`should flag ${field} containing a decimal value`, () => {
+          const row = buildComponentRow(fb, cv);
+          row.get(field).setValue('12.5');
+          expect(row.get(field).hasError('invalidNonNegativeInteger')).toBeTrue();
+        });
+
+        it(`should flag ${field} containing a negative value`, () => {
+          const row = buildComponentRow(fb, cv);
+          row.get(field).setValue('-5');
+          expect(row.get(field).hasError('invalidNonNegativeInteger')).toBeTrue();
+        });
+      });
+    });
+
     it('should reject DateOfTransfusion if it is in the future', () => {
       const row = buildComponentRow(fb, cv);
       const futureDate = new Date();
