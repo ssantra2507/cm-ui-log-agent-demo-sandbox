@@ -26,6 +26,14 @@
   width: 100%;
 }
 
+// The global `.required::before` (cm-core/styles/controls.scss) pulls the asterisk 10px left of the
+// label box (`margin-left: -0.625rem`), which inside a Bootstrap column drags it into the gutter.
+// Cancelling the pull puts the asterisk on the column's content edge, flush with the field below —
+// keeping Onset Date in line with the required labels on the General tab.
+.required {
+  padding-left: 0.625rem;
+}
+
 .empty-grid-message {
   color: var(--alloy-alias-color-text-subtle);
   padding: 2rem 0;

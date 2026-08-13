@@ -1,1 +1,10 @@
 /* Layout comes from the shared Alloy/care-management utility classes; nothing form-specific yet. */
+// The global `.required::before` (cm-core/styles/controls.scss) pulls the asterisk 10px out to the
+// left of the label box (`margin-left: -0.625rem`). Inside Bootstrap columns that drags it into the
+// gutter, so required labels stop lining up with their control and with each other. Cancelling the
+// pull with an equal left padding puts the asterisk back on the column's content edge — flush with
+// the field below it — matching Concurrent Review's General tab. Same override as Drug Therapy and
+// Obstetrics General.
+.required {
+  padding-left: 0.625rem;
+}
