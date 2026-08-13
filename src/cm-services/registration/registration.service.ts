@@ -54,11 +54,8 @@ export class RegistrationService {
    * @param functionCode is the function code the screen was launched with.
    * @returns Medical History plus its extended screen (User Fields) definition
    */
-  public getMedicalHistory(
-    patientOID: number,
-    functionCode: MidasFunctions
-  ): Observable<MedicalHistoryExtendedScreenTuple> {
-    return this.apiRegistrationService.getMedicalHistory(patientOID, functionCode === 'PMHI');
+  public getMedicalHistory(patientOID: number): Observable<MedicalHistoryExtendedScreenTuple> {
+    return this.apiRegistrationService.getMedicalHistory(patientOID, false);
   }
 
   /** saveMedicalHistory takes the medical history object and sends it to the database to be saved.

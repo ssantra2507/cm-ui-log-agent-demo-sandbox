@@ -118,6 +118,9 @@ export class MedicalHistoryComponent
   /** Immunization dictionary (`Immunization_510`). */
   public immunizationDict: DictLookupAndLookupResults;
 
+  /** Medication dictionary (`Formulary_47`). */
+  public medicationDict: DictLookupAndLookupResults;
+
   /** Medication frequency dictionary (`MedicationFrequency_49`). */
   public frequencyDict: DictLookupAndLookupResults;
 
@@ -215,6 +218,7 @@ export class MedicalHistoryComponent
         DictionaryEnum.Allergies,
         DictionaryEnum.MedicationReaction,
         DictionaryEnum.Immunization,
+        DictionaryEnum.Formulary,
         DictionaryEnum.MedicationFrequency,
         DictionaryEnum.MedicationRoute,
         DictionaryEnum.DrugRouteOfAdmin,
@@ -231,6 +235,9 @@ export class MedicalHistoryComponent
             .first() as DictLookupAndLookupResults;
           this.immunizationDict = lookup
             .where((r) => r.DictNum === DictionaryEnum.Immunization)
+            .first() as DictLookupAndLookupResults;
+          this.medicationDict = lookup
+            .where((r) => r.DictNum === DictionaryEnum.Formulary)
             .first() as DictLookupAndLookupResults;
           this.frequencyDict = lookup
             .where((r) => r.DictNum === DictionaryEnum.MedicationFrequency)
@@ -321,10 +328,7 @@ export class MedicalHistoryComponent
         data?.Medications ?? this.emptyDictEntry,
         [Validators.required, this.customValidators.dictionaryRequiredValidator()],
       ],
-      Dose: [
-        data?.Dose ?? '',
-        [Validators.maxLength(20), this.customValidators.noInvalidCacheCharacters()],
-      ],
+      Dose: [data?.Dose ?? '', [Validators.maxLength(20), this.customValidators.noInvalidCacheCharacters()]],
       Frequency: [data?.Frequency ?? this.emptyDictEntry],
       Route: [data?.Route ?? this.emptyDictEntry],
       DateOfMedStart: [
@@ -370,27 +374,25 @@ export class MedicalHistoryComponent
   /** Fetches the record. `PMHI` passes `inquiryMode = true`, which is what selects legacy's
    *  inquiry-side vocabulary on the server. */
   public loadTheData(): void {
-    this.subSink.sink = this.registrationService
-      .getMedicalHistory(this.patientOID, this.functionCode)
-      .subscribe({
-        next: (response: MedicalHistoryExtendedScreenTuple) => {
-          this.theData = response?.Data ?? {};
-          this.extScreenData = response?.ExtScreenData;
-          /* `MedHxGet` returns OID 0 for a patient with no Medical History yet; the save contract is
-           * `OID = PatientOID`, so the route's patient id is authoritative. */
-          if (this.patientOID && !this.theData.PatientOID) {
-            this.theData.PatientOID = this.patientOID;
-          }
-          this.addAdditionalControls();
-          this.logEntryAccess();
-          this.assignFields(false);
-          this.spinner?.hide();
-        },
-        error: () => {
-          this.spinner?.hide();
-          this.toastService.ErrorToast();
-        },
-      });
+    this.subSink.sink = this.registrationService.getMedicalHistory(this.patientOID).subscribe({
+      next: (response: MedicalHistoryExtendedScreenTuple) => {
+        this.theData = response?.Data ?? {};
+        this.extScreenData = response?.ExtScreenData;
+        /* `MedHxGet` returns OID 0 for a patient with no Medical History yet; the save contract is
+         * `OID = PatientOID`, so the route's patient id is authoritative. */
+        if (this.patientOID && !this.theData.PatientOID) {
+          this.theData.PatientOID = this.patientOID;
+        }
+        this.addAdditionalControls();
+        this.logEntryAccess();
+        this.assignFields(false);
+        this.spinner?.hide();
+      },
+      error: () => {
+        this.spinner?.hide();
+        this.toastService.ErrorToast();
+      },
+    });
   }
 
   /** Pushes one row FormGroup per persisted row. Never expands a row (CF-021: auto-expanding on load
@@ -587,8 +589,7 @@ export class MedicalHistoryComponent
     MedicalHistoryComponent.gridNames.forEach((name) => {
       const state = this.gridState?.[name];
       const rows = this.theData?.[name] as { FieldID?: number }[];
-      captured[name] =
-        state?.Status && state?.ID >= 0 && rows?.[state.ID] ? (rows[state.ID].FieldID ?? null) : null;
+      captured[name] = state?.Status && state?.ID >= 0 && rows?.[state.ID] ? rows[state.ID].FieldID ?? null : null;
     });
     return captured;
   }
@@ -704,12 +705,9 @@ export class MedicalHistoryComponent
 
   /** Surfaces legacy's own save-failure wording rather than a generic toast. */
   private showSaveFailed(): void {
-    this.openMessage(
-      'Save failed',
-      'There was a problem with the save.  Data was not saved.',
-      MessageIcon.warning,
-      [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
-    ).subscribe(() => this.spinner?.hide());
+    this.openMessage('Save failed', 'There was a problem with the save.  Data was not saved.', MessageIcon.warning, [
+      { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+    ]).subscribe(() => this.spinner?.hide());
   }
 
   /** Audit trail on a successful save. `afterSuccessfulSave` is called with `noAccessLog = true` so

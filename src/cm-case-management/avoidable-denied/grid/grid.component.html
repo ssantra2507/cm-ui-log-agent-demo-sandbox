@@ -37,9 +37,6 @@
           [disabled]="theForm?.invalid || isInquiry || !enableAddBtn"
           [hidden]="pTableParam?.actionsButton"
         ></sympl-secondary-button>
-        @if (containRowErrors && hasHiddenInvalidRow) {
-        <span class="text-invalid float-end pe-2 pt-1 hidden-invalid-row-hint">{{ hiddenInvalidRowMessage }}</span>
-        }
       </p>
     </div>
 

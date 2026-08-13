@@ -79,6 +79,7 @@ describe('MedicalHistoryComponent', () => {
         { DictNum: DictionaryEnum.Allergies, Results: { Dict: [] } },
         { DictNum: DictionaryEnum.MedicationReaction, Results: { Dict: [] } },
         { DictNum: DictionaryEnum.Immunization, Results: { Dict: [] } },
+        { DictNum: DictionaryEnum.Formulary, Results: { Dict: [] } },
         { DictNum: DictionaryEnum.MedicationFrequency, Results: { Dict: [] } },
         { DictNum: DictionaryEnum.MedicationRoute, Results: { Dict: [] } },
         { DictNum: DictionaryEnum.DrugRouteOfAdmin, Results: { Dict: [] } },
