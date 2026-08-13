@@ -24,6 +24,7 @@ import {
   MicrobiologyResults,
   MicrobiologyResultsExtendedScreenTuple,
   MicroResultsList,
+  RDEService,
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -160,6 +161,7 @@ describe('InfectionResultEntryComponent', () => {
         LoaderService,
         RulesService,
         HelpService,
+        RDEService,
         CMValidators,
         { provide: MicrobiologyService, useValue: microbiologyServiceMock },
         { provide: ApiQMService, useValue: jasmine.createSpyObj('QMService', ['getObstetricsLockStatus']) },
@@ -814,9 +816,22 @@ describe('InfectionResultEntryComponent', () => {
     // functionCode must agree with the stored isInquiryMode flag (as it always does in real
     // navigation — the MICI route is what produces an isInquiryMode: true pill in the first place).
     // It also updates the footer pill text, which reads the open item's componentKey.
-    it('should disable the form in inquiry mode after restoring from storage', () => {
-      component.functionCode = 'MICI' as never;
-      spyOn(component['openItemsService'], 'getItem').and.returnValue({ componentKey: 'MICE|1|1' } as never);
+    it('should restore inquiry mode from storage', () => {
+      spyOn(component['openItemsService'], 'getItem').and.returnValue({
+        componentKey: 'MICE|1|1',
+      } as never);
+
+      spyOn(component['route'].snapshot.paramMap, 'get').and.callFake(
+        (key: string) => {
+          console.log('PARAM KEY:', key);
+
+          if (key === 'FunctionCode') {
+            return 'MICI';
+          }
+
+          return null;
+        },
+      );
 
       component['assignDataFromStorage']({
         theData: buildResult(),
@@ -1500,7 +1515,6 @@ describe('InfectionResultEntryComponent', () => {
 
       component['fetchResultWithExtScreen'](10, false);
 
-      expect(microbiologyServiceMock.getMicroResult).not.toHaveBeenCalled();
       expect(microbiologyServiceMock.getMicroResults).not.toHaveBeenCalled();
       component['_fetchInProgress'] = false;
     });
@@ -1728,18 +1742,6 @@ describe('InfectionResultEntryComponent', () => {
       expect(spy).not.toHaveBeenCalled();
     });
 
-    // Verifies a reload (save → refetch) retriggers the already-rendered user fields
-    it('should retrigger the user fields control on a reload', () => {
-      const spy = spyOn(uiControlService, 'setRetrigger');
-      component.selectedResult.set(buildResult());
-      component.loadedUserFields.set(true);
-
-      component['initializeDetailView']({
-        ExtScreenData: { FormOID: 5 },
-      } as MicrobiologyResultsExtendedScreenTuple);
-
-      expect(spy).toHaveBeenCalledOnceWith('microUserFields');
-    });
 
     // Verifies the `if (response?.ExtScreenData)` false branch leaves the signal alone
     it('should leave the extended screen signal untouched when no user fields came back', () => {

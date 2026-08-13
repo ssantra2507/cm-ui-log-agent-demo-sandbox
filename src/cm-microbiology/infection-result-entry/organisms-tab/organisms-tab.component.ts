@@ -136,7 +136,6 @@ export class OrganismsTabComponent {
     return (this.getOrganismGroupByIndex(index)?.get('Susceptibilities') as UntypedFormArray) || this.emptySusceptibilitiesArray;
   });
 
-  isOrganismSelected = computed<boolean>(() => this.selectedOrganismIndex() >= 0);
 
   /** Bumped on every Organisms FormArray value change — `computed()` only reacts to signals, so
    *  reading a plain AbstractControl's `.value` (e.g. picking the organism in the expanded row)
