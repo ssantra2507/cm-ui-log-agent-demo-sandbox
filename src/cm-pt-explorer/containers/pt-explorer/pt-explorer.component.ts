@@ -372,6 +372,14 @@ export class PtExplorerComponent
                   ) {
                     this.selectedRecord = eachRecord;
                   }
+                  // Select Blood Bank record (episode-level, check episodeOID only)
+                  if (
+                    eachRecord.episodeOID === this.episodeOID &&
+                    (this.functioncode === CMFunctionsTree.BloodBank.IDEdit ||
+                      this.functioncode === CMFunctionsTree.BloodBank.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
                   // Select Discharge
                   if (
                     eachRecord.encounterOID === this.encounterOID &&
@@ -688,6 +696,12 @@ export class PtExplorerComponent
         label === 'Claims Management' &&
         (functioncode === CMFunctionsTree.ClaimsManagement.IDEdit ||
           functioncode === CMFunctionsTree.ClaimsManagement.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'Blood Bank' &&
+        (functioncode === CMFunctionsTree.BloodBank.IDEdit ||
+          functioncode === CMFunctionsTree.BloodBank.IDView)
       ) {
         return true;
       } else if (
