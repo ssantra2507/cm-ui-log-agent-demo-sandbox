@@ -13,7 +13,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 When implementing features or refactoring code, **always use Angular 21 capabilities and patterns**:
 
 **Component Patterns**:
-- Use standalone components by default (`standalone: true`)
+- **Every new component MUST be `standalone: true`** — no exceptions. This is enforced even when the component lives inside an existing NgModule: do **not** add new components to an NgModule's `declarations`. Instead import the standalone component into the module's (or another standalone component's) `imports`. Existing `standalone: false` components are legacy and are migrated separately; never create new ones.
+- **Subscription cleanup: use `takeUntilDestroyed()`** (from `@angular/core/rxjs-interop`), **not `SubSink`**, in all new components. Pipe every subscription through `takeUntilDestroyed()` (pass a captured `DestroyRef` when subscribing outside an injection context) so teardown is automatic and no manual `ngOnDestroy`/`SubSink.unsubscribe()` is needed. `SubSink` is legacy — do not introduce it in new code.
 - Prefer signal-based reactive primitives (`signal()`, `computed()`, `effect()`) over RxJS where appropriate
 - Use `@if`, `@for`, `@switch`, `@empty` control flow syntax instead of `*ngIf`, `*ngFor`, `*ngSwitch`
 - Leverage `@defer` with triggers (`on viewport`, `on idle`, `on interaction`, `on hover`, `on timer`) for lazy loading
@@ -217,7 +218,7 @@ Domain-driven modules organized by business capability:
 
 **Service Layer**: Domain-organized services in `cm-services/` (app, core, encounter, qm, registration, risk-mgmt, worklist, user-field-definition)
 
-**State Management**: Service-based with RxJS BehaviorSubjects/Subjects. Use `SubSink` for subscription cleanup. No Redux/NgRx.
+**State Management**: Service-based with RxJS BehaviorSubjects/Subjects. No Redux/NgRx. For subscription cleanup in **new** components use `takeUntilDestroyed()` (`@angular/core/rxjs-interop`), not `SubSink` (legacy — see Angular 21 Development Standards → Component Patterns).
 
 **Pill Navigation & State Management**:
 - **Pills** represent open modules/forms displayed in the footer, allowing multi-tab-like navigation between different features
@@ -303,7 +304,8 @@ Domain-driven modules organized by business capability:
 - **Don't skip** `CmCoreModule` imports when using shared controls/modals in feature modules
 - **Avoid** forgetting `AuthenticationGuard` on protected routes
 - **Don't use** global state management libraries (Redux/NgRx) - use RxJS service pattern
-- **Avoid** forgetting `SubSink` for subscription cleanup in components
+- **Never create** a new `standalone: false` component, and never add a new component to an NgModule's `declarations` — new components are always `standalone: true` and go in `imports` (even inside existing modules)
+- **Don't use** `SubSink` in new components — clean up subscriptions with `takeUntilDestroyed()` (`@angular/core/rxjs-interop`). `SubSink` remains only in legacy components
 - **Don't ignore** 30MB bundle size budget - monitor with `npm run build-stats`
 - **Avoid** skipping timestamp injection in production builds - use `dev-build`, `qa-build`, or `prod-build` scripts
 
