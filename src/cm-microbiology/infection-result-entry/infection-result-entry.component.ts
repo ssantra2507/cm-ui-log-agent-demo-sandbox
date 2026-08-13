@@ -112,8 +112,6 @@ export class InfectionResultEntryComponent
   extScreenDataSig = signal<UserFormForm | null>(null);
   /** Name of the currently active sympl-tab, updated from (selectedTabWithInfo) */
   activeTabName: string;
-  /** Index of the currently active tab for persistence and restoration (1-based: 1, 2, 3...) */
-  selectedTabIndex: number = 1;
   microResultForm: UntypedFormGroup;
   moduleInfo: ModuleInfo;
   documentGenerateSelected: string = null;
@@ -130,6 +128,9 @@ export class InfectionResultEntryComponent
   private hasOldComments: boolean = false;
   /** Guards registerForSidebarComments() against re-subscribing on every reload */
   private commentsSidebarRegistered: boolean = false;
+  /** Guards the saveOrTabDeferGeneric trigger below — mirrors renderedUF in Risk Event/Drug Therapy so
+   * the deferred cm-tab-user-fields build fires exactly once, on first selection of the tab. */
+  private renderedUF: boolean = false;
 
   generateDocumentsComponent = viewChild(GenerateDocumentsComponent);
 
@@ -240,6 +241,12 @@ export class InfectionResultEntryComponent
       this.sidebarCommentService.setDocumentSidebarStatus(true);
     }
     this.registerForSidebarDocument();
+
+    // super.ngAfterViewInit() above always forces selectTab(0), so restore the tab the user was
+    // actually on (this.selectedTab, restored from the pill's session storage in beforeOnInit) once
+    // the sympl-tabs DOM has rendered — same setActiveTab() pattern used by the HCM case-management
+    // modules (certification/avoidable-denied.component.ts).
+    setTimeout(() => this.setActiveTab(), 100);
   }
 
   ngOnDestroy(): void {
@@ -283,7 +290,8 @@ export class InfectionResultEntryComponent
       commentSidebarState: this.lastCommentStatus,
       documentSidebarState: this.lastDocumentStatus,
       isInvalidDocSidebar: this.isInvalidDocSidebar,
-      selectedTabIndex: this.selectedTabIndex,
+      isDirty: this.microResultForm?.dirty,
+      selectedTab: this.selectedTab,
     } as MicrobiologyStorageEntity;
   }
 
@@ -347,11 +355,6 @@ export class InfectionResultEntryComponent
     this.documentSidebarEnabled = storedData?.documentSidebarState ?? false;
     this.isInvalidDocSidebar = storedData?.isInvalidDocSidebar ?? false;
 
-    // Restore selected tab index (1-based: 1, 2, 3...)
-    if (storedData.selectedTabIndex !== undefined) {
-      this.selectedTabIndex = storedData.selectedTabIndex;
-    }
-
     if (storedData.extScreenData) {
       this.extScreenDataSig.set(storedData.extScreenData);
       this.extScreenData = storedData.extScreenData;
@@ -372,9 +375,18 @@ export class InfectionResultEntryComponent
 
       this.populateForm();
       this.initDocumentCount(); // Initialize document list before marking pristine
-      this.microResultForm.markAsPristine();
-      this.isDirty = false;
-      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+      // populateForm() re-writes every control, which otherwise always leaves the form dirty on
+      // restore — only re-mark it dirty when the user actually had unsaved edits before navigating
+      // away (buildData() carried those into storedData.theData; getDataToStore() flagged isDirty).
+      if (storedData.isDirty) {
+        this.microResultForm.markAsDirty();
+        this.isDirty = true;
+        this.openItemsService?.setItemIsDirty(this.footerItemIndex, true);
+      } else {
+        this.microResultForm.markAsPristine();
+        this.isDirty = false;
+        this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+      }
       this.showDetailView.set(true);
       this.isFormLoaded.set(true); // Enable generate document button
     }
@@ -817,6 +829,21 @@ export class InfectionResultEntryComponent
     this.isFormLoaded.set(true); // Enable generate document button
     this.registerForSidebarComments();
     this.isLoading = false;
+    this.loadExtScreenDataForNewResult();
+  }
+
+  /** New results have no OID yet, but GetMicroResult(oid=0) still returns the User Fields structure (ExtScreenID/RootField) */
+  private loadExtScreenDataForNewResult(): void {
+    const encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
+    this.subSink.sink = this.microbiologyService.getMicroResult(encounterOID, 0, this.isInquiryMode).subscribe({
+      next: (response) => {
+        if (response?.ExtScreenData) {
+          this.extScreenDataSig.set({ ...response.ExtScreenData });
+          this.extScreenData = response.ExtScreenData;
+          this.loadedUserFields.set(true);
+        }
+      },
+    });
   }
 
   private initDocumentCount(): void {
@@ -1131,47 +1158,24 @@ export class InfectionResultEntryComponent
     this.helpService.loadHelpDocument('');
   }
 
-  selectedTabWithInfo(event: { detail?: { name: string; index?: number } }): void {
+  selectedTabWithInfo(event: { detail?: { name: string } }): void {
     this.activeTabName = event?.detail?.name;
-    // Store 1-based index (1, 2, 3...) to match discharge planning pattern
-    if (event?.detail?.index !== undefined) {
-      this.selectedTabIndex = event.detail.index + 1;
-    }
     if (this.activeTabName === 'Organisms / Antibiotics') {
       this.hasSelectedOrganismsTab.set(true);
     }
-    if (this.activeTabName === 'User Fields' && !this.loadedUserFields() && this.extScreenDataSig()) {
-      this.loadedUserFields.set(true);
-      this.cd.detectChanges();
+    if (this.activeTabName === 'User Fields') {
+      if (!this.loadedUserFields() && this.extScreenDataSig()) {
+        this.loadedUserFields.set(true);
+        this.cd.detectChanges();
+      }
+      // GenericUF.next(true) (set in ngOnInit) puts cm-tab-user-fields into tab-deferred mode —
+      // without this explicit trigger (mirrors loadUFOnSelect in Risk Event/Drug Therapy) it never
+      // builds its fields.
+      if (!this.renderedUF) {
+        this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+        this.renderedUF = true;
+      }
     }
-  }
-
-  /** Calculate the tab index for a given tab, accounting for conditional tabs */
-  getTabIndex(tabName: 'General' | 'Organisms' | 'Interface' | 'Responses' | 'UserFields'): number {
-    let index = 1;
-
-    if (tabName === 'General') return 1;
-
-    index = 2; // Organisms / Antibiotics
-    if (tabName === 'Organisms') return 2;
-
-    if (this.showInterfaceTab()) {
-      index = 3;
-      if (tabName === 'Interface') return 3;
-      index = 4;
-    } else {
-      index = 3;
-    }
-
-    if (this.showResponsesTab()) {
-      if (tabName === 'Responses') return index;
-      index++;
-    }
-
-    // User Fields is always last
-    if (tabName === 'UserFields') return index;
-
-    return 1; // Default to General
   }
 
   toggleCommentSidebar(): void {

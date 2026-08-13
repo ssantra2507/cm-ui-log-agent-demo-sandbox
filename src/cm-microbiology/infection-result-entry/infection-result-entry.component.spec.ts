@@ -619,6 +619,23 @@ describe('InfectionResultEntryComponent', () => {
       expect(stored.documentSidebarState).toBeTrue();
       expect(stored.isInvalidDocSidebar).toBeTrue();
     });
+
+    // Verifies the form's dirty state is captured so assignDataFromStorage can restore it later
+    it('should store the form dirty state in the storage entity', () => {
+      component.microResultForm.get('GeneralTab.ResultID').markAsDirty();
+
+      const stored = component['getDataToStore']() as { isDirty: boolean };
+
+      expect(stored.isDirty).toBeTrue();
+    });
+
+    it('should store isDirty as false when the form is pristine', () => {
+      component.microResultForm.markAsPristine();
+
+      const stored = component['getDataToStore']() as { isDirty: boolean };
+
+      expect(stored.isDirty).toBeFalse();
+    });
   });
 
   describe('SESSION STORAGE — assignDataFromStorage()', () => {
@@ -895,6 +912,40 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.sidebarEnabled).toBeFalse();
       expect(component.documentSidebarEnabled).toBeFalse();
       expect(component.isInvalidDocSidebar).toBeFalse();
+    });
+
+    // Regression: navigating Home and back re-populates the form (dirtying every control) — restore
+    // must re-mark it dirty when the user had unsaved edits, or the footer pill's dirty icon vanishes
+    // even though nothing was saved.
+    it('should re-mark the form and footer pill dirty when the stored data had unsaved edits', () => {
+      const dirtySpy = spyOn(component['openItemsService'], 'setItemIsDirty');
+
+      component['assignDataFromStorage']({
+        theData: buildResult(),
+        extScreenData: null,
+        patient: null,
+        isDirty: true,
+      } as never);
+
+      expect(component.microResultForm.dirty).toBeTrue();
+      expect(component.isDirty).toBeTrue();
+      expect(dirtySpy).toHaveBeenCalledWith(component.footerItemIndex, true);
+    });
+
+    // Verifies the pristine path still runs (and clears any stale footer flag) when there were no edits
+    it('should leave the form pristine and clear the footer pill when there were no unsaved edits', () => {
+      const dirtySpy = spyOn(component['openItemsService'], 'setItemIsDirty');
+
+      component['assignDataFromStorage']({
+        theData: buildResult(),
+        extScreenData: null,
+        patient: null,
+        isDirty: false,
+      } as never);
+
+      expect(component.microResultForm.pristine).toBeTrue();
+      expect(component.isDirty).toBeFalse();
+      expect(dirtySpy).toHaveBeenCalledWith(component.footerItemIndex, false);
     });
   });
 
@@ -3049,6 +3100,39 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.hasSelectedOrganismsTab()).toBeFalse();
       expect(component.loadedUserFields()).toBeFalse();
     });
+
+    // Verifies the deferred cm-tab-user-fields build is explicitly triggered on first selection —
+    // GenericUF.next(true) in ngOnInit puts it into tab-deferred mode, so without this it never builds
+    it('should trigger the deferred user fields build on first selection', () => {
+      const deferSpy = spyOn(uiControlService.saveOrTabDeferGeneric, 'next');
+      component.extScreenDataSig.set({ FormOID: 1 } as never);
+
+      component.selectedTabWithInfo({ detail: { name: 'User Fields' } });
+
+      expect(deferSpy).toHaveBeenCalledWith(false);
+      expect(deferSpy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies re-selecting the tab does not re-trigger the deferred build
+    it('should not re-trigger the deferred user fields build on subsequent selections', () => {
+      component.extScreenDataSig.set({ FormOID: 1 } as never);
+      component.selectedTabWithInfo({ detail: { name: 'User Fields' } });
+      const deferSpy = spyOn(uiControlService.saveOrTabDeferGeneric, 'next');
+
+      component.selectedTabWithInfo({ detail: { name: 'User Fields' } });
+
+      expect(deferSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies an unrelated tab does not trigger the deferred user fields build
+    it('should not trigger the deferred user fields build for an unrelated tab', () => {
+      const deferSpy = spyOn(uiControlService.saveOrTabDeferGeneric, 'next');
+      component.extScreenDataSig.set({ FormOID: 1 } as never);
+
+      component.selectedTabWithInfo({ detail: { name: 'Interface transaction' } });
+
+      expect(deferSpy).not.toHaveBeenCalled();
+    });
   });
 
   describe('getSecureComments()', () => {
@@ -3485,182 +3569,6 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(toggleSpy).toHaveBeenCalledTimes(1);
       expect(toastSpy).not.toHaveBeenCalled();
-    });
-  });
-
-  // TAB INDEX TRACKING AND PERSISTENCE
-  describe('selectedTabIndex tracking', () => {
-    // Verifies the default tab index starts at 1 (General tab)
-    it('should initialize selectedTabIndex to 1', () => {
-      expect(component.selectedTabIndex).toBe(1);
-    });
-
-    // Verifies selectedTabIndex is included in session storage
-    it('should persist selectedTabIndex when storing data', () => {
-      component.selectedTabIndex = 3;
-      component.selectedResult.set(buildResult());
-
-      const stored = component['getDataToStore']() as { selectedTabIndex: number };
-
-      expect(stored.selectedTabIndex).toBe(3);
-    });
-
-    // Verifies selectedTabIndex is restored from session storage
-    it('should restore selectedTabIndex from stored data', () => {
-      const storedData = {
-        theData: buildResult(),
-        extScreenData: null,
-        patient: null,
-        isInquiryMode: false,
-        commentSidebarState: false,
-        documentSidebarState: false,
-        isInvalidDocSidebar: false,
-        selectedTabIndex: 4,
-      };
-
-      component['assignDataFromStorage'](storedData);
-
-      expect(component.selectedTabIndex).toBe(4);
-    });
-
-    // Verifies selectedTabIndex defaults to 1 when not in storage
-    it('should keep default selectedTabIndex when not present in stored data', () => {
-      component.selectedTabIndex = 2;
-      const storedData = {
-        theData: buildResult(),
-        extScreenData: null,
-        patient: null,
-        isInquiryMode: false,
-        commentSidebarState: false,
-        documentSidebarState: false,
-        isInvalidDocSidebar: false,
-      };
-
-      component['assignDataFromStorage'](storedData);
-
-      expect(component.selectedTabIndex).toBe(2);
-    });
-  });
-
-  describe('selectedTabWithInfo() - tab index tracking', () => {
-    // Verifies the tab index is converted from 0-based to 1-based
-    it('should convert 0-based index to 1-based for persistence', () => {
-      const event = { detail: { name: 'General', index: 0 } };
-
-      component.selectedTabWithInfo(event);
-
-      expect(component.selectedTabIndex).toBe(1);
-    });
-
-    // Verifies the second tab index conversion
-    it('should track tab index 2 for Organisms tab', () => {
-      const event = { detail: { name: 'Organisms / Antibiotics', index: 1 } };
-
-      component.selectedTabWithInfo(event);
-
-      expect(component.selectedTabIndex).toBe(2);
-    });
-
-    // Verifies the third tab index conversion
-    it('should track tab index 3 when Interface tab is selected', () => {
-      const event = { detail: { name: 'Interface transaction', index: 2 } };
-
-      component.selectedTabWithInfo(event);
-
-      expect(component.selectedTabIndex).toBe(3);
-    });
-
-    // Verifies tab index is not changed when event has no index
-    it('should not update selectedTabIndex when event has no index', () => {
-      component.selectedTabIndex = 2;
-      const event = { detail: { name: 'General' } };
-
-      component.selectedTabWithInfo(event);
-
-      expect(component.selectedTabIndex).toBe(2);
-    });
-
-    // Verifies tab index is not changed when event detail is missing
-    it('should not update selectedTabIndex when event detail is undefined', () => {
-      component.selectedTabIndex = 3;
-      const event = {};
-
-      component.selectedTabWithInfo(event);
-
-      expect(component.selectedTabIndex).toBe(3);
-    });
-  });
-
-  describe('getTabIndex()', () => {
-    // Verifies General tab always returns index 1
-    it('should return index 1 for General tab', () => {
-      expect(component.getTabIndex('General')).toBe(1);
-    });
-
-    // Verifies Organisms tab always returns index 2
-    it('should return index 2 for Organisms tab', () => {
-      expect(component.getTabIndex('Organisms')).toBe(2);
-    });
-
-    // Verifies Interface tab returns 3 when shown
-    it('should return index 3 for Interface tab when it is shown', () => {
-      component.showInterfaceTab.set(true);
-      component.showResponsesTab.set(false);
-
-      expect(component.getTabIndex('Interface')).toBe(3);
-    });
-
-    // Verifies Responses tab at index 3 when Interface is hidden
-    it('should return index 3 for Responses tab when Interface tab is hidden', () => {
-      component.showInterfaceTab.set(false);
-      component.showResponsesTab.set(true);
-
-      expect(component.getTabIndex('Responses')).toBe(3);
-    });
-
-    // Verifies Responses tab at index 4 when Interface is shown
-    it('should return index 4 for Responses tab when Interface tab is shown', () => {
-      component.showInterfaceTab.set(true);
-      component.showResponsesTab.set(true);
-
-      expect(component.getTabIndex('Responses')).toBe(4);
-    });
-
-    // Verifies User Fields is last when no conditional tabs are shown
-    it('should return index 3 for UserFields when no conditional tabs are shown', () => {
-      component.showInterfaceTab.set(false);
-      component.showResponsesTab.set(false);
-
-      expect(component.getTabIndex('UserFields')).toBe(3);
-    });
-
-    // Verifies User Fields is last when only Interface is shown
-    it('should return index 4 for UserFields when only Interface tab is shown', () => {
-      component.showInterfaceTab.set(true);
-      component.showResponsesTab.set(false);
-
-      expect(component.getTabIndex('UserFields')).toBe(4);
-    });
-
-    // Verifies User Fields is last when only Responses is shown
-    it('should return index 4 for UserFields when only Responses tab is shown', () => {
-      component.showInterfaceTab.set(false);
-      component.showResponsesTab.set(true);
-
-      expect(component.getTabIndex('UserFields')).toBe(4);
-    });
-
-    // Verifies User Fields is last when both conditional tabs are shown
-    it('should return index 5 for UserFields when both Interface and Responses tabs are shown', () => {
-      component.showInterfaceTab.set(true);
-      component.showResponsesTab.set(true);
-
-      expect(component.getTabIndex('UserFields')).toBe(5);
-    });
-
-    // Verifies default fallback to General tab
-    it('should return index 1 for unknown tab names', () => {
-      expect(component.getTabIndex('Unknown' as never)).toBe(1);
     });
   });
 });
