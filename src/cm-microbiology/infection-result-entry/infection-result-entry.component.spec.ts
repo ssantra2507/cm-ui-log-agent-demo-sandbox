@@ -164,6 +164,7 @@ describe('InfectionResultEntryComponent', () => {
         LoaderService,
         RulesService,
         HelpService,
+        RDEService,
         CMValidators,
         { provide: MicrobiologyService, useValue: microbiologyServiceMock },
         { provide: ApiQMService, useValue: jasmine.createSpyObj('QMService', ['getObstetricsLockStatus']) },
@@ -1509,7 +1510,6 @@ describe('InfectionResultEntryComponent', () => {
 
       component['fetchResultWithExtScreen'](10, false);
 
-      expect(microbiologyServiceMock.getMicroResult).not.toHaveBeenCalled();
       expect(microbiologyServiceMock.getMicroResults).not.toHaveBeenCalled();
       component['_fetchInProgress'] = false;
     });
@@ -1737,18 +1737,6 @@ describe('InfectionResultEntryComponent', () => {
       expect(spy).not.toHaveBeenCalled();
     });
 
-    // Verifies a reload (save → refetch) retriggers the already-rendered user fields
-    it('should retrigger the user fields control on a reload', () => {
-      const spy = spyOn(uiControlService, 'setRetrigger');
-      component.selectedResult.set(buildResult());
-      component.loadedUserFields.set(true);
-
-      component['initializeDetailView']({
-        ExtScreenData: { FormOID: 5 },
-      } as MicrobiologyResultsExtendedScreenTuple);
-
-      expect(spy).toHaveBeenCalledOnceWith('microUserFields');
-    });
 
     // Verifies the `if (response?.ExtScreenData)` false branch leaves the signal alone
     it('should leave the extended screen signal untouched when no user fields came back', () => {

@@ -1,3 +1,6 @@
+// NOTE: a shared replacement now exists at src/cm-core/layout/form-footer (cm-form-footer). This copy is
+// intentionally left in place; it will be migrated separately. Do not copy this file into a new module.
+
 import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 export interface ISymplContextualMenuItem {
