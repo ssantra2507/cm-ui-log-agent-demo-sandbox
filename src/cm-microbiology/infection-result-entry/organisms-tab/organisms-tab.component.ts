@@ -138,6 +138,20 @@ export class OrganismsTabComponent {
 
   isOrganismSelected = computed<boolean>(() => this.selectedOrganismIndex() >= 0);
 
+  /** Bumped on every Organisms FormArray value change — `computed()` only reacts to signals, so
+   *  reading a plain AbstractControl's `.value` (e.g. picking the organism in the expanded row)
+   *  would otherwise never invalidate `selectedOrganismName`'s cached result. */
+  private organismsValueVersion = signal<number>(0);
+
+  /** Name of the selected organism, shown alongside the Lab antimicrobial heading so the detail grid reads as belonging to it. */
+  selectedOrganismName = computed<string>(() => {
+    this.organismsValueVersion();
+    const index = this.selectedOrganismIndex();
+    if (index < 0) return '';
+    const organismValue = this.getOrganismGroupByIndex(index)?.get('Organism')?.value as { Name?: string } | undefined;
+    return organismValue?.Name || '';
+  });
+
   constructor() {
     effect(() => {
       this.theModel();
@@ -145,6 +159,16 @@ export class OrganismsTabComponent {
       this.populateOrganisms();
       this.applyFormEnabledState();
     });
+
+    effect(
+      (onCleanup) => {
+        const arr = this.organismsArray();
+        if (!arr) return;
+        const sub = arr.valueChanges.subscribe(() => this.organismsValueVersion.update((v) => v + 1));
+        onCleanup(() => sub.unsubscribe());
+      },
+      { allowSignalWrites: true }
+    );
 
     const newRowSub = this.cmCaseManagementService.getNewRow().subscribe((value: { pTableId: string }) => {
       if (value?.pTableId === ORGANISMS_TABLE_ID) {
