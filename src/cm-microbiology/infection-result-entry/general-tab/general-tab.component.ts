@@ -5,6 +5,7 @@ import { MicrobiologyResults } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { DUPLICATE_RESULT_ID_MESSAGE } from 'src/cm-model/microbiology';
 
 @Component({
   standalone: true,
@@ -20,8 +21,15 @@ export class GeneralTabComponent {
   isInquiry = input(false);
   isInterfaced = input(false);
   submittedInvalid = input(false);
+  /** True when the entered Result ID is already assigned to another result. The error itself is set on the
+   * ResultID control by the parent, so reading the signal here also refreshes this OnPush view when the
+   * asynchronous uniqueness check resolves. */
+  duplicateResultID = input(false);
 
   public asterisksMessage = constantRDE?.asterisksMessage;
+
+  /** Message shown when the entered Result ID is already assigned to another result. */
+  readonly duplicateResultIDMessage = DUPLICATE_RESULT_ID_MESSAGE;
 
   /** Dictionary IDs for the lookup controls */
   readonly DICT_COLLECTION_LOCATION = 'Locations';
