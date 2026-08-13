@@ -216,6 +216,26 @@ describe('GeneralTabComponent', () => {
       component.onJustifiedChanged({ detail: undefined } as any);
       expect(component.currentComponent.get('Justified').value).toBe('');
     });
+
+    // sympl-dropdown's `symplvalue` fires from a Stencil @Watch on `value`, including the very first
+    // Angular [value] binding — not just user clicks. Without this guard, a row loaded with an
+    // existing Justified ("Y"/"N") got marked dirty on load, showing the pill's unsaved-changes icon
+    // before the user touched anything.
+    it('should not write or mark dirty when the emitted value equals the current control value', () => {
+      const ctrl = component.currentComponent.get('Justified');
+      ctrl.patchValue('Y'); // simulate the initial [value] binding — patchValue never marks dirty
+      component.onJustifiedChanged({ detail: 'Y' } as CustomEvent<string>);
+      expect(ctrl.value).toBe('Y');
+      expect(ctrl.dirty).toBeFalse();
+    });
+
+    it('should still write and mark dirty when a real user selection changes the value', () => {
+      const ctrl = component.currentComponent.get('Justified');
+      ctrl.patchValue('Y');
+      component.onJustifiedChanged({ detail: 'N' } as CustomEvent<string>);
+      expect(ctrl.value).toBe('N');
+      expect(ctrl.dirty).toBeTrue();
+    });
   });
 
   // === Accordion ===
