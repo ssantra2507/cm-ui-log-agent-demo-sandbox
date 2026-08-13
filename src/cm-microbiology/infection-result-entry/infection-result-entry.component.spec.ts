@@ -30,6 +30,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
+import { Navigation } from 'src/cm-core/classes/navigation';
 import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
@@ -1300,39 +1301,70 @@ describe('InfectionResultEntryComponent', () => {
   });
 
   describe('openEpisodeSelection()', () => {
-    // Verifies the 'NEW' selection starts a fresh result
-    it('should add a new result when the popup returns NEW', () => {
-      spyOn(modalService, 'show').and.returnValue({ content: { formResult: 'NEW' } } as never);
-      const spy = spyOn(component, 'addNewResult');
+    // Verifies the 'NEW' selection navigates with episodeOID=0
+    it('should navigate with episodeOID=0 when the popup returns NEW', () => {
+      const mockModalRef = { content: { formResult: 'NEW' }, hide: jasmine.createSpy('hide') };
+      spyOn(modalService, 'show').and.returnValue(mockModalRef as never);
+      const navigationSpy = spyOn(Navigation.prototype, 'navigate');
 
       component['openEpisodeSelection']({ Episodes: [] } as never);
       modalService.onHidden.emit(null);
 
-      expect(spy).toHaveBeenCalledTimes(1);
+      expect(navigationSpy).toHaveBeenCalledOnceWith(
+        'MICE',
+        1,
+        1,
+        0,
+        '',
+        null,
+        jasmine.objectContaining({ content: jasmine.objectContaining({ formResult: 'NEW' }) }),
+        {},
+        0
+      );
     });
 
-    // Verifies a chosen row loads that result
-    it('should load the selected result by OID', () => {
-      spyOn(modalService, 'show').and.returnValue({ content: { formResult: { OID: 77 } } } as never);
-      const spy = spyOn(component, 'loadResultByOID');
+    // Verifies a chosen row navigates with that result's OID
+    it('should navigate with the selected result OID', () => {
+      const mockModalRef = { content: { formResult: { OID: 77 } }, hide: jasmine.createSpy('hide') };
+      spyOn(modalService, 'show').and.returnValue(mockModalRef as never);
+      const navigationSpy = spyOn(Navigation.prototype, 'navigate');
 
       component['openEpisodeSelection']({ Episodes: [] } as never);
       modalService.onHidden.emit(null);
 
-      expect(spy).toHaveBeenCalledOnceWith(77);
+      expect(navigationSpy).toHaveBeenCalledOnceWith(
+        'MICE',
+        1,
+        1,
+        77,
+        '',
+        null,
+        jasmine.objectContaining({ content: jasmine.objectContaining({ formResult: { OID: 77 } }) }),
+        {},
+        0
+      );
     });
 
-    // Verifies a row with no OID is ignored rather than fetching OID undefined
-    it('should not load anything when the selected row has no OID', () => {
-      spyOn(modalService, 'show').and.returnValue({ content: { formResult: {} } } as never);
-      const loadSpy = spyOn(component, 'loadResultByOID');
-      const addSpy = spyOn(component, 'addNewResult');
+    // Verifies a row with no OID defaults to 0
+    it('should navigate with episodeOID=0 when the selected row has no OID', () => {
+      const mockModalRef = { content: { formResult: {} }, hide: jasmine.createSpy('hide') };
+      spyOn(modalService, 'show').and.returnValue(mockModalRef as never);
+      const navigationSpy = spyOn(Navigation.prototype, 'navigate');
 
       component['openEpisodeSelection']({ Episodes: [] } as never);
       modalService.onHidden.emit(null);
 
-      expect(loadSpy).not.toHaveBeenCalled();
-      expect(addSpy).not.toHaveBeenCalled();
+      expect(navigationSpy).toHaveBeenCalledOnceWith(
+        'MICE',
+        1,
+        1,
+        0,
+        '',
+        null,
+        jasmine.objectContaining({ content: jasmine.any(Object) }),
+        {},
+        0
+      );
     });
 
     // Verifies cancelling the popup closes the module, matching the other modules

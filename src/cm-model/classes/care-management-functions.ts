@@ -291,8 +291,8 @@ export class CMFunctionsTree {
     DefaultRoute: '/microbiology/microresult/',
     MidFMNumber: 25,
     GlobalReference: ['MIDMICR', 'MIDMICRE'],
-    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
-      return functionCode + '|' + patientOID + '|' + encounterOID;
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
     },
     GetRouteParams: (
       baseRoute: string,

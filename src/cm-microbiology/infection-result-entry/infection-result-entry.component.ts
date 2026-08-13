@@ -41,6 +41,7 @@ import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { Navigation } from 'src/cm-core/classes/navigation';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DUPLICATE_RESULT_ID_MESSAGE, MicrobiologyStorageEntity, MicrobiologyTabs } from 'src/cm-model/microbiology';
@@ -678,16 +679,37 @@ export class InfectionResultEntryComponent
     const finishedSubscriber = this.modalService.onHidden.subscribe(() => {
       finishedSubscriber.unsubscribe();
       if (episodeModal.content.formResult) {
-        if (episodeModal.content.formResult === 'NEW') {
-          this.addNewResult();
-        } else {
-          const selectedOID = (episodeModal.content.formResult as EpisodeLUResultsEpisode)?.OID;
-          if (selectedOID) {
-            this.loadResultByOID(selectedOID);
-          }
-        }
+        const patientOID = Number(this.route.snapshot.paramMap.get('PatientOID'));
+        const encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
+
+        const nv = new Navigation(
+          this.toastr,
+          this.toastService,
+          this.router,
+          this.authenticationService,
+          this.modalService,
+          this.openItemsService,
+          this.lockingService,
+          this.encounterService
+        );
+
+        const episodeOID = episodeModal.content.formResult === 'NEW'
+          ? 0
+          : (episodeModal.content.formResult as EpisodeLUResultsEpisode)?.OID || 0;
+
+        nv.navigate(
+          this.functionCode,
+          patientOID,
+          encounterOID,
+          episodeOID,
+          '',
+          null,
+          episodeModal,
+          {},
+          0
+        );
       } else {
-        // User cancelled episode selection — close the module (same as existing modules)
+        this.spinner.hide();
         this.cancelForm(this.theForm, this.theData);
       }
     });
@@ -730,6 +752,7 @@ export class InfectionResultEntryComponent
         },
         error: () => {
           this.isLoading = false;
+          this.spinner.hide();
         },
       });
   }
@@ -913,6 +936,7 @@ export class InfectionResultEntryComponent
     this.isFormLoaded.set(true); // Enable generate document button
     this.registerForSidebarComments();
     this.isLoading = false;
+    this.spinner.hide(); // Hide spinner to show the form
     this.loadExtScreenDataForNewResult();
   }
 
