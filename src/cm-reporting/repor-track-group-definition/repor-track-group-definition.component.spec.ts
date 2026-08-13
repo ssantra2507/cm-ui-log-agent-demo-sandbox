@@ -54,6 +54,7 @@ describe('ReporTrackGroupDefinitionComponent', () => {
     mockRouter = jasmine.createSpyObj('Router', ['navigate']);
     mockHelpService = jasmine.createSpyObj('HelpService', ['loadHelpDocument']);
     mockReportingService = jasmine.createSpyObj('ReportingService', [
+      'getAllDocumentGroups',
       'getDocumentGroups',
       'getDocumentGroup',
       'deleteDocumentGroup',
@@ -67,6 +68,9 @@ describe('ReporTrackGroupDefinitionComponent', () => {
     ]);
     mockPatientService = jasmine.createSpyObj('PatientService', ['clearPatient', 'clearNonPatient']);
 
+    mockReportingService.getAllDocumentGroups.and.returnValue(
+      of([{ groupName: 'Alpha Group', functionName: 'Risk Entry' }])
+    );
     mockReportingService.getDocumentGroups.and.returnValue(
       of(page([{ groupName: 'Alpha Group', functionName: 'Risk Entry' }]))
     );
@@ -112,15 +116,20 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       expect(component.functionCode()).toBe('RTGD');
     });
 
-    it('should load the first page of groups', () => {
+    it('should call getAllDocumentGroups (not getDocumentGroups) on load', () => {
       fixture.detectChanges();
-      expect(mockReportingService.getDocumentGroups).toHaveBeenCalledWith('', 1, 10);
+      expect(mockReportingService.getAllDocumentGroups).toHaveBeenCalled();
+      expect(mockReportingService.getDocumentGroups).not.toHaveBeenCalled();
+    });
+
+    it('should populate groups and totalCount from the full in-memory list', () => {
+      fixture.detectChanges();
       expect(component.groups().length).toBe(1);
       expect(component.totalCount()).toBe(1);
     });
 
     it('should surface a load failure as an error toast and empty the list', () => {
-      mockReportingService.getDocumentGroups.and.returnValue(throwError(() => new Error('boom')));
+      mockReportingService.getAllDocumentGroups.and.returnValue(throwError(() => new Error('boom')));
       fixture.detectChanges();
       expect(component.groups()).toEqual([]);
       expect(component.totalCount()).toBe(0);
@@ -133,18 +142,17 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       expect(component.functionCode()).toBe('RTGD');
     });
 
-    it('should keep the server page size when the response omits it', () => {
-      mockReportingService.getDocumentGroups.and.returnValue(
-        of({ ...page([{ groupName: 'Alpha', functionName: '' }]), pageSize: 0 })
+    it('should always keep pageSize at 10 regardless of the server response size', () => {
+      mockReportingService.getAllDocumentGroups.and.returnValue(
+        of([{ groupName: 'Alpha', functionName: '' }])
       );
       fixture.detectChanges();
       expect(component.pageSize()).toBe(10);
     });
 
-    it('should expose the page count derived from the total', () => {
-      mockReportingService.getDocumentGroups.and.returnValue(
-        of({ ...page([{ groupName: 'Alpha', functionName: '' }], 25), pageSize: 10 })
-      );
+    it('should derive pageCount from the total in-memory row count', () => {
+      const rows = Array.from({ length: 25 }, (_, i) => ({ groupName: `Group ${i + 1}`, functionName: '' }));
+      mockReportingService.getAllDocumentGroups.and.returnValue(of(rows));
       fixture.detectChanges();
       expect(component.pageCount()).toBe(3);
     });
@@ -157,12 +165,13 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       spyOn(component, 'getStoredData').and.returnValue(stored);
     };
 
-    it('should restore the search term and page from session storage', () => {
+    it('should restore the search term and page from session storage without re-fetching from the server', () => {
       withExistingPill({ functionCode: 'RTGD', searchTerm: 'beta', pageNumber: 4 });
       fixture.detectChanges();
       expect(component.searchTerm()).toBe('beta');
       expect(component.currentPage()).toBe(4);
-      expect(mockReportingService.getDocumentGroups).toHaveBeenCalledWith('beta', 4, 10);
+      // Page/search restoration is done in-memory — no extra server call beyond the single loadGroups().
+      expect(mockReportingService.getDocumentGroups).not.toHaveBeenCalled();
     });
 
     it('should default the restored term and page when the stored values are empty', () => {
@@ -204,7 +213,18 @@ describe('ReporTrackGroupDefinitionComponent', () => {
   });
 
   describe('search', () => {
-    beforeEach(() => fixture.detectChanges());
+    const threeRows = [
+      { groupName: 'Alpha Group', functionName: 'Risk Entry' },
+      { groupName: 'Beta Group', functionName: '' },
+      { groupName: 'Gamma', functionName: '' },
+    ];
+
+    beforeEach(() => {
+      mockReportingService.getAllDocumentGroups.and.returnValue(of(threeRows));
+      fixture.detectChanges();
+    });
+
+    // onSearchChange event-normalisation -------------------------------------------------
 
     it('should read the value from a CustomEvent detail', () => {
       component.onSearchChange(new CustomEvent('symplvalue', { detail: 'alpha' }));
@@ -234,16 +254,67 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       expect(component.searchTerm()).toBe('');
     });
 
-    it('should reset to page 1 when searching', () => {
-      component.currentPage.set(4);
+    // onSearch — in-memory filtering, no API call ----------------------------------------
+
+    it('should filter rows in-memory and reset to page 1 — no API call', () => {
+      mockReportingService.getAllDocumentGroups.calls.reset();
+      component.currentPage.set(3);
       component.searchTerm.set('alpha');
       component.onSearch();
       expect(component.currentPage()).toBe(1);
-      expect(mockReportingService.getDocumentGroups).toHaveBeenCalledWith('alpha', 1, 10);
+      expect(component.groups().length).toBe(1);
+      expect(component.groups()[0].groupName).toBe('Alpha Group');
+      expect(mockReportingService.getAllDocumentGroups).not.toHaveBeenCalled();
+      expect(mockReportingService.getDocumentGroups).not.toHaveBeenCalled();
     });
 
-    // Enter is handled by sympl-search-box's own `search` output, so the template binding is what
-    // is asserted here rather than a component-level keydown handler.
+    it('should restore all rows when the search term is cleared via onSearch', () => {
+      component.searchTerm.set('alpha');
+      component.onSearch();
+      component.searchTerm.set('');
+      component.onSearch();
+      expect(component.groups().length).toBe(3);
+      expect(component.totalCount()).toBe(3);
+    });
+
+    it('should filter case-insensitively', () => {
+      component.searchTerm.set('ALPHA');
+      component.onSearch();
+      expect(component.groups().length).toBe(1);
+      expect(component.groups()[0].groupName).toBe('Alpha Group');
+    });
+
+    // onSearchChange calls onSearch on every keystroke (live-as-you-type) ---------------
+
+    it('should filter immediately when onSearchChange receives each new character', () => {
+      component.onSearchChange('alpha');
+      expect(component.groups().length).toBe(1);
+      expect(component.groups()[0].groupName).toBe('Alpha Group');
+    });
+
+    it('should restore all rows when onSearchChange receives an empty string', () => {
+      component.onSearchChange('alpha');
+      component.onSearchChange('');
+      expect(component.groups().length).toBe(3);
+    });
+
+    // onSearchCleared --------------------------------------------------------------------
+
+    it('should restore all rows from rawGroups on clear, reset page, make no API call', () => {
+      mockReportingService.getAllDocumentGroups.calls.reset();
+      component.searchTerm.set('alpha');
+      component.onSearch();
+      component.currentPage.set(2);
+      component.onSearchCleared();
+      expect(component.searchTerm()).toBe('');
+      expect(component.currentPage()).toBe(1);
+      expect(component.groups().length).toBe(3);
+      expect(component.totalCount()).toBe(3);
+      expect(mockReportingService.getAllDocumentGroups).not.toHaveBeenCalled();
+    });
+
+    // template bindings ------------------------------------------------------------------
+
     it('should search when the search box emits `search`', () => {
       const spy = spyOn(component, 'onSearch');
       const box = fixture.nativeElement.querySelector('sympl-search-box');
@@ -265,64 +336,158 @@ describe('ReporTrackGroupDefinitionComponent', () => {
   });
 
   describe('paging and sorting', () => {
-    beforeEach(() => fixture.detectChanges());
+    const twelveRows = Array.from({ length: 12 }, (_, i) => ({
+      groupName: `Group ${String(i + 1).padStart(2, '0')}`,
+      functionName: '',
+    }));
 
-    it('should load the requested page', () => {
-      component.onPageChange(new CustomEvent('paginate', { detail: { page: 3 } }) as any);
-      expect(component.currentPage()).toBe(3);
-      expect(mockReportingService.getDocumentGroups).toHaveBeenCalledWith('', 3, 10);
+    beforeEach(() => {
+      mockReportingService.getAllDocumentGroups.and.returnValue(of(twelveRows));
+      fixture.detectChanges();
     });
 
-    it('should sort case-insensitively in both directions', () => {
-      component.groups.set([
-        { groupName: 'beta', functionName: '' },
+    // onPageChange — slice, no API call --------------------------------------------------
+
+    it('should update currentPage and slice groups without calling the server', () => {
+      mockReportingService.getAllDocumentGroups.calls.reset();
+      component.onPageChange(new CustomEvent('paginate', { detail: { page: 2 } }) as any);
+      expect(component.currentPage()).toBe(2);
+      expect(component.groups().length).toBe(2); // 12 rows, page 2 → rows 11-12
+      expect(mockReportingService.getAllDocumentGroups).not.toHaveBeenCalled();
+      expect(mockReportingService.getDocumentGroups).not.toHaveBeenCalled();
+    });
+
+    it('should show first-page slice on page 1', () => {
+      expect(component.groups().length).toBe(10);
+      expect(component.groups()[0].groupName).toBe('Group 01');
+    });
+
+    it('should show the correct remainder slice on the last page', () => {
+      component.onPageChange(new CustomEvent('paginate', { detail: { page: 2 } }) as any);
+      expect(component.groups().length).toBe(2);
+      expect(component.groups()[0].groupName).toBe('Group 11');
+    });
+
+    it('should keep totalCount equal to the full in-memory list length', () => {
+      expect(component.totalCount()).toBe(12);
+      component.onPageChange(new CustomEvent('paginate', { detail: { page: 2 } }) as any);
+      expect(component.totalCount()).toBe(12); // slice changes; total stays the same
+    });
+
+    // onHeaderClick — sort decoupled from p-table ----------------------------------------
+
+    it('should sort the full list ascending on first click and reset to page 1', () => {
+      // seed unsorted: put a Z-row first via a different backing list
+      const unordered = [
+        { groupName: 'Zebra', functionName: '' },
         { groupName: 'Alpha', functionName: '' },
-      ]);
-      component.customSort({ field: 'groupName', order: 1 });
-      expect(component.groups().map((r) => r.groupName)).toEqual(['Alpha', 'beta']);
-      component.customSort({ field: 'groupName', order: -1 });
-      expect(component.groups().map((r) => r.groupName)).toEqual(['beta', 'Alpha']);
+        { groupName: 'Mango', functionName: '' },
+      ];
+      mockReportingService.getAllDocumentGroups.and.returnValue(of(unordered));
+      component.loadGroups();
+      component.currentPage.set(2);
+
+      component.onHeaderClick('groupName');
+
+      expect(component.sortField).toBe('groupName');
+      expect(component.sortOrder).toBe(1);
+      expect(component.currentPage()).toBe(1);
+      expect(component.groups().map((r) => r.groupName)).toEqual(['Alpha', 'Mango', 'Zebra']);
     });
 
-    it('should leave row order alone when no sort field is set', () => {
+    it('should toggle to descending on a second click on the same column', () => {
+      const rows = [
+        { groupName: 'Zebra', functionName: '' },
+        { groupName: 'Alpha', functionName: '' },
+      ];
+      mockReportingService.getAllDocumentGroups.and.returnValue(of(rows));
+      component.loadGroups();
+
+      component.onHeaderClick('groupName');
+      component.onHeaderClick('groupName');
+
+      expect(component.sortOrder).toBe(-1);
+      expect(component.groups().map((r) => r.groupName)).toEqual(['Zebra', 'Alpha']);
+    });
+
+    it('should reset to ascending when a different column is clicked', () => {
+      component.sortField = 'groupName';
+      component.sortOrder = -1;
+      component.onHeaderClick('functionName');
+      expect(component.sortField).toBe('functionName');
+      expect(component.sortOrder).toBe(1);
+    });
+
+    it('should sort case-insensitively', () => {
       const rows = [
         { groupName: 'beta', functionName: '' },
         { groupName: 'Alpha', functionName: '' },
       ];
-      component.groups.set(rows);
-      component.customSort({});
-      expect(component.groups().map((r) => r.groupName)).toEqual(['beta', 'Alpha']);
-      // A copy, not the same array reference — the signal must see a new value.
-      expect(component.groups()).not.toBe(rows);
-    });
-
-    it('should default the sort order to ascending when the event omits it', () => {
-      component.groups.set([
-        { groupName: 'beta', functionName: '' },
-        { groupName: 'Alpha', functionName: '' },
-      ]);
-      component.customSort({ field: 'groupName' });
-      expect(component.sortOrder).toBe(1);
+      mockReportingService.getAllDocumentGroups.and.returnValue(of(rows));
+      component.loadGroups();
+      component.onHeaderClick('groupName');
       expect(component.groups().map((r) => r.groupName)).toEqual(['Alpha', 'beta']);
     });
 
-    it('should tolerate a null sort event', () => {
-      component.groups.set([{ groupName: 'Alpha', functionName: '' }]);
-      component.customSort(null as any);
-      expect(component.sortField).toBe('');
-      expect(component.sortOrder).toBe(1);
+    it('should sort the full list before slicing — not just the current page', () => {
+      // 12-row list already set in beforeEach; sort descending so Group 12 becomes row 1
+      component.onHeaderClick('groupName');  // asc
+      component.onHeaderClick('groupName');  // desc → Group 12, 11, 10 … on page 1
+      expect(component.groups()[0].groupName).toBe('Group 12');
+      expect(component.groups().length).toBe(10);
+      expect(component.totalCount()).toBe(12);
     });
 
-    it('should treat missing field values as empty and hold equal rows steady', () => {
-      component.groups.set([
+    it('should make no API call when sorting', () => {
+      mockReportingService.getAllDocumentGroups.calls.reset();
+      component.onHeaderClick('groupName');
+      expect(mockReportingService.getAllDocumentGroups).not.toHaveBeenCalled();
+    });
+
+    it('should treat missing field values as empty strings while sorting', () => {
+      const rows = [
         { groupName: 'Alpha', functionName: 'same' },
         { groupName: 'Beta', functionName: undefined as unknown as string },
         { groupName: 'Gamma', functionName: 'same' },
-      ]);
-      component.customSort({ field: 'functionName', order: 1 });
-      const sorted = component.groups().map((r) => r.groupName);
-      // The undefined value sorts first as ''; the two 'same' rows compare equal and keep their order.
-      expect(sorted).toEqual(['Beta', 'Alpha', 'Gamma']);
+      ];
+      mockReportingService.getAllDocumentGroups.and.returnValue(of(rows));
+      component.loadGroups();
+      component.onHeaderClick('functionName');
+      // undefined coerces to '' and sorts before 'same'; equal rows keep relative order
+      expect(component.groups().map((r) => r.groupName)).toEqual(['Beta', 'Alpha', 'Gamma']);
+    });
+
+    // search + sort interaction ----------------------------------------------------------
+
+    it('should apply sort to filtered results after search', () => {
+      const rows = [
+        { groupName: 'Beta Group', functionName: '' },
+        { groupName: 'Alpha Group', functionName: '' },
+        { groupName: 'Unrelated', functionName: '' },
+      ];
+      mockReportingService.getAllDocumentGroups.and.returnValue(of(rows));
+      component.loadGroups();
+
+      component.onHeaderClick('groupName');
+      component.searchTerm.set('group');
+      component.onSearch();
+
+      expect(component.groups().map((r) => r.groupName)).toEqual(['Alpha Group', 'Beta Group']);
+      expect(component.totalCount()).toBe(2);
+    });
+
+    it('should preserve active sort when loadGroups reloads after a save/delete', () => {
+      component.sortField = 'groupName';
+      component.sortOrder = -1;
+
+      const fresh = [
+        { groupName: 'Zebra', functionName: '' },
+        { groupName: 'Alpha', functionName: '' },
+      ];
+      mockReportingService.getAllDocumentGroups.and.returnValue(of(fresh));
+      component.loadGroups();
+
+      expect(component.groups()[0].groupName).toBe('Zebra'); // descending preserved
     });
   });
 
@@ -367,22 +532,22 @@ describe('ReporTrackGroupDefinitionComponent', () => {
 
     it('should clear the sheet data when closed without saving', () => {
       component.onNewDefinition();
-      mockReportingService.getDocumentGroups.calls.reset();
+      mockReportingService.getAllDocumentGroups.calls.reset();
       component.onSheetClosed();
       expect(component.sheetOpen()).toBeFalse();
       expect(component.sheetData()).toBeNull();
       expect(mockToastService.successToast).not.toHaveBeenCalled();
-      expect(mockReportingService.getDocumentGroups).not.toHaveBeenCalled();
+      expect(mockReportingService.getAllDocumentGroups).not.toHaveBeenCalled();
     });
 
-    it('should close, toast and reload after a save', () => {
+    it('should close, toast, and reload the full in-memory list after a save', () => {
       component.onNewDefinition();
-      mockReportingService.getDocumentGroups.calls.reset();
+      mockReportingService.getAllDocumentGroups.calls.reset();
       component.onSheetSaved();
       expect(component.sheetOpen()).toBeFalse();
       expect(component.sheetData()).toBeNull();
       expect(mockToastService.successToast).toHaveBeenCalled();
-      expect(mockReportingService.getDocumentGroups).toHaveBeenCalled();
+      expect(mockReportingService.getAllDocumentGroups).toHaveBeenCalled();
     });
   });
 
@@ -397,14 +562,16 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       return hidden;
     };
 
-    it('should delete when the confirm returns Delete', () => {
+    it('should delete when the confirm returns Delete and reload via getAllDocumentGroups', () => {
       mockReportingService.deleteDocumentGroup.and.returnValue(of(true));
+      mockReportingService.getAllDocumentGroups.calls.reset();
       const hidden = modalRefWith('Delete');
       component.onRowMenu({ detail: 'delete' }, { groupName: 'Alpha Group', functionName: '' });
       expect(showSpy).toHaveBeenCalled();
       hidden.next(null);
       expect(mockReportingService.deleteDocumentGroup).toHaveBeenCalledWith('Alpha Group');
       expect(mockToastService.genericToast).toHaveBeenCalledWith('Alpha Group deleted.', undefined, 'success');
+      expect(mockReportingService.getAllDocumentGroups).toHaveBeenCalled();
     });
 
     // CF-008 — the cancel branch must not run the success path.
