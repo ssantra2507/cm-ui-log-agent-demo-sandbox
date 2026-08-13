@@ -133,6 +133,55 @@ describe('MicrobiologyService', () => {
       expect(emitted?.Results?.map((r) => r.OID)).toEqual([2, 1]);
     });
 
+    // Verifies malformed/unparseable CreationDate values sort last instead of relying on the
+    // implementation-defined behavior of `new Date(string)` (which can yield "Invalid Date")
+    it('should sort results with a malformed CreationDate to the end', () => {
+      const list = {
+        Results: [
+          { OID: 1, CreationDate: 'not-a-date', CreationTime: '9:00 AM' },
+          { OID: 2, CreationDate: '01/01/2026', CreationTime: '9:00 AM' },
+        ],
+      } as unknown as MicroResultsList;
+      apiServiceMock.getMicroResults.and.returnValue(of(list));
+
+      let emitted: MicroResultsList | undefined;
+      service.getMicroResults(1).subscribe((r) => (emitted = r));
+
+      expect(emitted?.Results?.map((r) => r.OID)).toEqual([2, 1]);
+    });
+
+    // Verifies a malformed CreationTime is ignored (treated as midnight) rather than corrupting the sort
+    it('should treat a malformed CreationTime as midnight rather than dropping the result', () => {
+      const list = {
+        Results: [
+          { OID: 1, CreationDate: '01/01/2026', CreationTime: 'garbage' },
+          { OID: 2, CreationDate: '01/01/2026', CreationTime: '1:00 AM' },
+        ],
+      } as unknown as MicroResultsList;
+      apiServiceMock.getMicroResults.and.returnValue(of(list));
+
+      let emitted: MicroResultsList | undefined;
+      service.getMicroResults(1).subscribe((r) => (emitted = r));
+
+      expect(emitted?.Results?.map((r) => r.OID)).toEqual([2, 1]);
+    });
+
+    // Verifies noon (12:00 PM) and midnight (12:00 AM) — the two hour-12 edge cases for 12-hour time — sort correctly
+    it('should sort 12:00 AM before 12:00 PM on the same date', () => {
+      const list = {
+        Results: [
+          { OID: 1, CreationDate: '01/01/2026', CreationTime: '12:00 PM' },
+          { OID: 2, CreationDate: '01/01/2026', CreationTime: '12:00 AM' },
+        ],
+      } as unknown as MicroResultsList;
+      apiServiceMock.getMicroResults.and.returnValue(of(list));
+
+      let emitted: MicroResultsList | undefined;
+      service.getMicroResults(1).subscribe((r) => (emitted = r));
+
+      expect(emitted?.Results?.map((r) => r.OID)).toEqual([1, 2]);
+    });
+
     // Verifies an empty Results array is handled without throwing
     it('should emit an empty Results array unchanged', () => {
       apiServiceMock.getMicroResults.and.returnValue(of({ Results: [] } as MicroResultsList));

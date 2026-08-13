@@ -191,6 +191,10 @@ export class InfectionMicrobiologyResultsComponent
         group.controls.Attached.setValue(true, { emitEvent: false });
       }
     });
+    // `finished` (modalService.onHide) is a long-lived, shared EventEmitter — register with subSink so a
+    // component destroyed while the confirmation modal is still open does not leave this subscription
+    // firing against detached state.
+    this.subSink.sink = sub;
   }
 
   /** canImportRow — Import is enabled only for the row whose Attach is checked, entry mode only (F5). */

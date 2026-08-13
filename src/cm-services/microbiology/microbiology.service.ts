@@ -26,11 +26,37 @@ export class MicrobiologyService {
 
   /** sortByCreationDesc - orders microbiology results by CreationDate/CreationTime, latest first. */
   private sortByCreationDesc(results: MicrobiologyResults[]): MicrobiologyResults[] {
-    return [...results].sort((a, b) => {
-      const aCreated = new Date(`${a.CreationDate || ''} ${a.CreationTime || ''}`.trim()).getTime() || 0;
-      const bCreated = new Date(`${b.CreationDate || ''} ${b.CreationTime || ''}`.trim()).getTime() || 0;
-      return bCreated - aCreated;
-    });
+    return [...results].sort(
+      (a, b) =>
+        this.parseCreationTimestamp(b.CreationDate, b.CreationTime) -
+        this.parseCreationTimestamp(a.CreationDate, a.CreationTime)
+    );
+  }
+
+  /** parseCreationTimestamp - parses `MM/DD/YYYY` + `h:mm A` into a timestamp via the Date(year, month,
+   *  day, hours, minutes) numeric constructor rather than `new Date(string)`, whose parsing of
+   *  locale-formatted strings is implementation-defined and can silently yield `Invalid Date`. Returns 0
+   *  (sorts last) when CreationDate is missing or unparseable. */
+  private parseCreationTimestamp(date?: string, time?: string): number {
+    const dateMatch = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec((date || '').trim());
+    if (!dateMatch) {
+      return 0;
+    }
+    const [, month, day, year] = dateMatch;
+
+    let hours = 0;
+    let minutes = 0;
+    const timeMatch = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec((time || '').trim());
+    if (timeMatch) {
+      const [, hourStr, minuteStr, meridiem] = timeMatch;
+      hours = Number(hourStr) % 12;
+      minutes = Number(minuteStr);
+      if (meridiem.toUpperCase() === 'PM') {
+        hours += 12;
+      }
+    }
+
+    return new Date(Number(year), Number(month) - 1, Number(day), hours, minutes).getTime();
   }
 
   /**
