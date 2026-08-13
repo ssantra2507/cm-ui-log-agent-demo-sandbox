@@ -683,7 +683,7 @@ export class BloodBankComponent
   /** Collapse block — reused in shape from avoidable-denied.component.ts:1283-1298 (CF-021's helper
    * does not exist on this branch). Keyed to the currently selected Components row. */
   public onCollapseAttempted(): void {
-    if ((this.submittedInvalid  || this.getCurrentComponentForm?.dirty) && this.getCurrentComponentForm?.invalid) {
+    if (this.submittedInvalid && this.getCurrentComponentForm?.invalid) {
       this.openMessage(
         'Unresolved errors',
         'This entry has invalid data in one or more fields. Please resolve these before duplicating or closing it.',
