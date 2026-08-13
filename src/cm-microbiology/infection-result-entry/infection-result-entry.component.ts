@@ -643,7 +643,7 @@ export class InfectionResultEntryComponent
           r.CultureSource?.Name || '',
           r.Organisms?.map((o) => o.Organism?.Name).filter(Boolean).join(', ') || '',
           r.ResultStatus || '',
-          r.ResultStatusDate ? `${r.ResultStatusDate} ${r.ResultStatusTime || ''}`.trim() : '',
+          r.LastUpdateDate ? `${r.LastUpdateDate} ${r.LastUpdateTime || ''}`.trim() : '',
           r.ResultReviewStatus?.Name || '',
         ],
         IsSecured: false,
@@ -807,7 +807,11 @@ export class InfectionResultEntryComponent
     if (response?.ExtScreenData) {
       this.extScreenDataSig.set({ ...response.ExtScreenData });
       this.extScreenData = response.ExtScreenData;
-      this.loadedUserFields.set(true);
+      if (this.loadedUserFields()) {
+        this.uiControlComponentService.setRetrigger('microUserFields');
+      } else {
+        this.loadedUserFields.set(true);
+      }
     }
   }
 
