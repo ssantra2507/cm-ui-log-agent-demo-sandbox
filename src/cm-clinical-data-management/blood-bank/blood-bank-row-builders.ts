@@ -16,8 +16,14 @@ const emptyDictTerm = () => ({ OID: 0, Code: '', Name: '' });
  * key ("Y"/"N") that BloodSet accepts — confirmed via Network tab: POST body carries "Y", the
  * following GET response carries "Yes". cm-staticdropdown's optionList is keyed by "Y"/"N", so
  * an unmapped "Yes" matches no option and renders blank, even though the data itself is present.
+ *
+ * Exported so the caller can normalize `theData.Components[].Justified` itself (see
+ * blood-bank.component.ts loadTheData) — the base class's onAssignedField() unconditionally
+ * re-patches every control from the raw theData after this builder runs, so if theData still
+ * carries "Yes"/"No" that patch overwrites the "Y"/"N" this builder sets, right back to a value
+ * no dropdown option matches (CF-025).
  */
-const normalizeJustified = (value?: string): string => {
+export const normalizeJustified = (value?: string): string => {
   const map: Record<string, string> = { Yes: 'Y', No: 'N' };
   return map[value] ?? value ?? '';
 };
