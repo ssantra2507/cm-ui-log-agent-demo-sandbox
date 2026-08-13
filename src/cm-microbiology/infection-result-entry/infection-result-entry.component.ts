@@ -128,6 +128,9 @@ export class InfectionResultEntryComponent
   private hasOldComments: boolean = false;
   /** Guards registerForSidebarComments() against re-subscribing on every reload */
   private commentsSidebarRegistered: boolean = false;
+  /** Guards the saveOrTabDeferGeneric trigger below — mirrors renderedUF in Risk Event/Drug Therapy so
+   * the deferred cm-tab-user-fields build fires exactly once, on first selection of the tab. */
+  private renderedUF: boolean = false;
 
   generateDocumentsComponent = viewChild(GenerateDocumentsComponent);
 
@@ -238,6 +241,12 @@ export class InfectionResultEntryComponent
       this.sidebarCommentService.setDocumentSidebarStatus(true);
     }
     this.registerForSidebarDocument();
+
+    // super.ngAfterViewInit() above always forces selectTab(0), so restore the tab the user was
+    // actually on (this.selectedTab, restored from the pill's session storage in beforeOnInit) once
+    // the sympl-tabs DOM has rendered — same setActiveTab() pattern used by the HCM case-management
+    // modules (certification/avoidable-denied.component.ts).
+    setTimeout(() => this.setActiveTab(), 100);
   }
 
   ngOnDestroy(): void {
@@ -281,6 +290,8 @@ export class InfectionResultEntryComponent
       commentSidebarState: this.lastCommentStatus,
       documentSidebarState: this.lastDocumentStatus,
       isInvalidDocSidebar: this.isInvalidDocSidebar,
+      isDirty: this.microResultForm?.dirty,
+      selectedTab: this.selectedTab,
     } as MicrobiologyStorageEntity;
   }
 
@@ -364,9 +375,18 @@ export class InfectionResultEntryComponent
 
       this.populateForm();
       this.initDocumentCount(); // Initialize document list before marking pristine
-      this.microResultForm.markAsPristine();
-      this.isDirty = false;
-      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+      // populateForm() re-writes every control, which otherwise always leaves the form dirty on
+      // restore — only re-mark it dirty when the user actually had unsaved edits before navigating
+      // away (buildData() carried those into storedData.theData; getDataToStore() flagged isDirty).
+      if (storedData.isDirty) {
+        this.microResultForm.markAsDirty();
+        this.isDirty = true;
+        this.openItemsService?.setItemIsDirty(this.footerItemIndex, true);
+      } else {
+        this.microResultForm.markAsPristine();
+        this.isDirty = false;
+        this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+      }
       this.showDetailView.set(true);
       this.isFormLoaded.set(true); // Enable generate document button
     }
@@ -809,6 +829,21 @@ export class InfectionResultEntryComponent
     this.isFormLoaded.set(true); // Enable generate document button
     this.registerForSidebarComments();
     this.isLoading = false;
+    this.loadExtScreenDataForNewResult();
+  }
+
+  /** New results have no OID yet, but GetMicroResult(oid=0) still returns the User Fields structure (ExtScreenID/RootField) */
+  private loadExtScreenDataForNewResult(): void {
+    const encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
+    this.subSink.sink = this.microbiologyService.getMicroResult(encounterOID, 0, this.isInquiryMode).subscribe({
+      next: (response) => {
+        if (response?.ExtScreenData) {
+          this.extScreenDataSig.set({ ...response.ExtScreenData });
+          this.extScreenData = response.ExtScreenData;
+          this.loadedUserFields.set(true);
+        }
+      },
+    });
   }
 
   private initDocumentCount(): void {
@@ -1128,9 +1163,18 @@ export class InfectionResultEntryComponent
     if (this.activeTabName === 'Organisms / Antibiotics') {
       this.hasSelectedOrganismsTab.set(true);
     }
-    if (this.activeTabName === 'User Fields' && !this.loadedUserFields() && this.extScreenDataSig()) {
-      this.loadedUserFields.set(true);
-      this.cd.detectChanges();
+    if (this.activeTabName === 'User Fields') {
+      if (!this.loadedUserFields() && this.extScreenDataSig()) {
+        this.loadedUserFields.set(true);
+        this.cd.detectChanges();
+      }
+      // GenericUF.next(true) (set in ngOnInit) puts cm-tab-user-fields into tab-deferred mode —
+      // without this explicit trigger (mirrors loadUFOnSelect in Risk Event/Drug Therapy) it never
+      // builds its fields.
+      if (!this.renderedUF) {
+        this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+        this.renderedUF = true;
+      }
     }
   }
 

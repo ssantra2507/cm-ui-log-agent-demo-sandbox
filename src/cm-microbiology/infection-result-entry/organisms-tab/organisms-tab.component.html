@@ -59,24 +59,43 @@
   <!-- Susceptibilities / Lab Antimicrobial grid (detail) -->
   <div class="susceptibilities-section position-relative">
     <div class="pb-3">
-      <span class="heading-xsmall-grid pr-3">Lab antimicrobial</span>
+      <span class="heading-xsmall-grid pr-3">Lab antimicrobial{{ selectedOrganismName() ? ' - ' + selectedOrganismName() : '' }}</span>
     </div>
     @if (susceptibilitiesLoading()) {
     <div class="susceptibilities-loading-overlay">
       <sympl-spinner aria-label="Loading antimicrobials"></sympl-spinner>
     </div>
     }
-    <cm-app-grid
-      [isInquiry]="isInquiry() || !isOrganismSelected()"
-      [theForm]="selectedSusceptibilitiesArray()"
-      [expandedRowTemplateRef]="susceptibilityExpand"
-      [tableInfo]="susceptibilityTableData"
-      [pTableParam]="susceptibilityTableParam"
-      [expandedRowIndex]="susceptibilityExpandedRowIndex()"
-      [enableAddBtn]="isOrganismSelected()"
-      (getExpandedRowIndexFromStore)="setSusceptibilityExpandedRow($event)"
-      (getDeletedRow)="getDeletedSusceptibility()"
-    ></cm-app-grid>
+    <!-- cm-app-grid builds its ellipsis (Duplicate/Delete) menu once, from [isInquiry] at that
+         moment, and never recomputes it afterwards. Since [isInquiry] starts true (no organism
+         selected yet), the menu would stay permanently disabled once an organism is selected
+         unless we force a fresh instance — hence keying the @if/@else on isOrganismSelected() so
+         Angular destroys and recreates the grid (and its menu) whenever selection flips, rather
+         than just toggling an input on the same instance. -->
+    @if (isOrganismSelected()) {
+      <ng-container
+        [ngTemplateOutlet]="susceptibilityGrid"
+        [ngTemplateOutletContext]="{ isInquiry: isInquiry(), enableAddBtn: true }"
+      ></ng-container>
+    } @else {
+      <ng-container
+        [ngTemplateOutlet]="susceptibilityGrid"
+        [ngTemplateOutletContext]="{ isInquiry: true, enableAddBtn: false }"
+      ></ng-container>
+    }
+    <ng-template #susceptibilityGrid let-isInquiry="isInquiry" let-enableAddBtn="enableAddBtn">
+      <cm-app-grid
+        [isInquiry]="isInquiry"
+        [theForm]="selectedSusceptibilitiesArray()"
+        [expandedRowTemplateRef]="susceptibilityExpand"
+        [tableInfo]="susceptibilityTableData"
+        [pTableParam]="susceptibilityTableParam"
+        [expandedRowIndex]="susceptibilityExpandedRowIndex()"
+        [enableAddBtn]="enableAddBtn"
+        (getExpandedRowIndexFromStore)="setSusceptibilityExpandedRow($event)"
+        (getDeletedRow)="getDeletedSusceptibility()"
+      ></cm-app-grid>
+    </ng-template>
   </div>
 
   <ng-template #susceptibilityExpand let-grid="data" let-index="row">
