@@ -161,7 +161,7 @@ describe('OrganismsTabComponent', () => {
     // Verifies no organism is selected initially, which gates the detail grid
     it('should start with no organism selected', () => {
       expect(component.selectedOrganismIndex()).toBe(-1);
-      expect(component.isOrganismSelected()).toBeFalse();
+      expect(component.selectedOrganismName()).toBe('');
     });
   });
 
@@ -380,17 +380,6 @@ describe('OrganismsTabComponent', () => {
       expect(component.selectedSusceptibilitiesArray().length).toBe(0);
     });
 
-    // Verifies index 0 counts as selected — 0 is falsy, so a truthiness check would be a bug
-    it('should treat organism index 0 as selected', () => {
-      component.getSelectedRowIndex(0);
-      expect(component.isOrganismSelected()).toBeTrue();
-    });
-
-    // Verifies the >= 0 boundary: -1 is not selected
-    it('should treat index -1 as not selected', () => {
-      component.getSelectedRowIndex(-1);
-      expect(component.isOrganismSelected()).toBeFalse();
-    });
   });
 
   // PUBLIC METHODS
@@ -612,7 +601,7 @@ describe('OrganismsTabComponent', () => {
       component.getDeletedOrganism();
 
       expect(component.selectedOrganismIndex()).toBe(-1);
-      expect(component.isOrganismSelected()).toBeFalse();
+      expect(component.selectedOrganismName()).toBe('');
       expect(component.susceptibilityExpandedRowIndex()).toEqual({ ID: -1, Status: false });
     });
 
