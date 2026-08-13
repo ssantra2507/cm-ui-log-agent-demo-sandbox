@@ -6,7 +6,6 @@ import { CommonModule } from '@angular/common';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { TabsModule } from 'ngx-bootstrap/tabs';
 import { TypeaheadModule } from 'ngx-bootstrap/typeahead';
 import { BsDatepickerModule } from 'ngx-bootstrap/datepicker';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
@@ -68,7 +67,6 @@ import { InfectionPriorConditionsComponent } from './prior-conditions/prior-cond
     ReactiveFormsModule,
     CmCoreModule,
     NgxSpinnerModule,
-    TabsModule,
     TypeaheadModule,
     BsDatepickerModule,
     TooltipModule,
@@ -1189,6 +1187,20 @@ export class InfectionCtrlComponent
     this.helpService.loadHelpDocument('InfectionCtrl_InfectionControl');
   }
 
+  /** ---------------------------------------------------------------- Tabs */
+
+  /** selectedTabWithInfo handles the single selection event sympl-tabs raises for the whole strip:
+   * it feeds the emitted tab name to the base-class heading tracking and defers the User Fields
+   * render until that tab is opened. */
+  public selectedTabWithInfo(event: CustomEvent<{ id?: string; index?: number; name?: string }>): void {
+    const heading = event?.detail?.name;
+    if (!heading) {
+      return;
+    }
+    this.onTabSelect({ heading });
+    this.loadUFOnSelect(heading === InfectionControlTabHeaders.UserFields);
+  }
+
   /** ---------------------------------------------------------------- User Fields */
 
   /** loadUFOnSelect defers rendering cm-tab-user-fields until the tab is actually clicked. */
@@ -1203,16 +1215,13 @@ export class InfectionCtrlComponent
 
   /** navigateToUserFieldsTab forces the tab active and marks it invalid when a save is blocked by a mandatory field. */
   private navigateToUserFieldsTab(): void {
-    if (this.formTabs) {
-      const userFieldsTabIndex = this.formTabs.tabs.findIndex((tab) => tab.heading === InfectionControlTabHeaders.UserFields);
-      if (userFieldsTabIndex >= 0) {
-        this.formTabs.tabs[userFieldsTabIndex].active = true;
-        this.invalidTabAndFields.set(InfectionControlTabs.UserFields.toString(), new Set(['UserFields']));
-        if (!this.renderedUF) {
-          this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
-          this.renderedUF = true;
-        }
-      }
+    // ModuleComponent.selectTab clicks the sympl-tab header at this index; the tab order in the
+    // template matches InfectionControlTabs, so the enum value is the index.
+    this.selectTab(InfectionControlTabs.UserFields);
+    this.invalidTabAndFields.set(InfectionControlTabs.UserFields.toString(), new Set(['UserFields']));
+    if (!this.renderedUF) {
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+      this.renderedUF = true;
     }
   }
 

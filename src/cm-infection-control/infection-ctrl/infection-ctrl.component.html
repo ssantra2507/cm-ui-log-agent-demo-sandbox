@@ -48,7 +48,7 @@
       <div #mainform class="container-fluid no-padding fill-available alloybody ipad-container-padding">
         <div class="row">
           <div class="col-12 form-area">
-            <!-- header band: Onset Date + Infection sit above the tabset and apply to every tab -->
+            <!-- header band: Onset Date + Infection sit above the tabs and apply to every tab -->
             <form
               [formGroup]="theForm"
               autocomplete="off"
@@ -89,12 +89,19 @@
               </div>
             </form>
 
-            <tabset type="pills" justified="true" class="form-tabs" #formTabs>
-              <tab
-                id="General"
-                heading="General"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
+            <sympl-tabs
+              class="form-tabs"
+              has-separator="false"
+              has-extended-separator="false"
+              active-index="0"
+              #cmAlloyTabs
+              (selectedTabWithInfo)="selectedTabWithInfo($event)"
+            >
+              <sympl-tab
+                name="General"
+                disabled="false"
+                selected="false"
+                [icon]="isTabValid('General') ? '' : 'si-alert-triangle'"
               >
                 <div
                   class="over-flow-x-auto"
@@ -111,12 +118,12 @@
                   ></cm-infection-general>
                   }
                 </div>
-              </tab>
-              <tab
-                id="Physician"
-                heading="Physician/Surgery"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="isTabValid('Physician') ? 'midastab' : 'midastab-invalid'"
+              </sympl-tab>
+              <sympl-tab
+                name="Physician/Surgery"
+                disabled="false"
+                selected="false"
+                [icon]="isTabValid('Physician') ? '' : 'si-alert-triangle'"
               >
                 <div
                   class="over-flow-x-auto"
@@ -145,12 +152,12 @@
                   ></cm-infection-physician>
                   }
                 </div>
-              </tab>
-              <tab
-                id="Organisms"
-                heading="Organisms"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="isTabValid('Organisms') ? 'midastab' : 'midastab-invalid'"
+              </sympl-tab>
+              <sympl-tab
+                name="Organisms"
+                disabled="false"
+                selected="false"
+                [icon]="isTabValid('Organisms') ? '' : 'si-alert-triangle'"
               >
                 <div
                   class="over-flow-x-auto"
@@ -167,12 +174,12 @@
                   ></cm-infection-organisms>
                   }
                 </div>
-              </tab>
-              <tab
-                id="PriorConditions"
-                heading="Prior Conditions"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="isTabValid('PriorConditions') ? 'midastab' : 'midastab-invalid'"
+              </sympl-tab>
+              <sympl-tab
+                name="Prior Conditions"
+                disabled="false"
+                selected="false"
+                [icon]="isTabValid('PriorConditions') ? '' : 'si-alert-triangle'"
               >
                 <div
                   class="over-flow-x-auto"
@@ -189,12 +196,12 @@
                   ></cm-infection-prior-conditions>
                   }
                 </div>
-              </tab>
-              <tab
-                id="Microbiology"
-                heading="Microbiology Results"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="isTabValid('Microbiology') ? 'midastab' : 'midastab-invalid'"
+              </sympl-tab>
+              <sympl-tab
+                name="Microbiology Results"
+                disabled="false"
+                selected="false"
+                [icon]="isTabValid('Microbiology') ? '' : 'si-alert-triangle'"
               >
                 <div
                   class="over-flow-x-auto"
@@ -208,12 +215,12 @@
                     </div>
                   </div>
                 </div>
-              </tab>
-              <tab
-                id="UserFields"
-                heading="User Fields"
-                (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
-                [customClass]="(!isTabValid('UserFields') || isInvalidUF) ? 'midastab-invalid' : 'midastab'"
+              </sympl-tab>
+              <sympl-tab
+                name="User Fields"
+                disabled="false"
+                selected="false"
+                [icon]="(!isTabValid('UserFields') || isInvalidUF) ? 'si-alert-triangle' : ''"
               >
                 <div
                   class="over-flow-x-auto"
@@ -228,8 +235,8 @@
                   ></cm-tab-user-fields>
                   }
                 </div>
-              </tab>
-            </tabset>
+              </sympl-tab>
+            </sympl-tabs>
           </div>
         </div>
       </div>

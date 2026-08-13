@@ -37,12 +37,21 @@ label.required {
 
 // Content inside `.form-area` sits on one left edge, 12px in from the card's own column gutter: the
 // header band gets it from `ps-3`, the General tab from the `px-3` on its container. The tab strip
-// is the exception — ngx-bootstrap's `ul.nav` carries no padding — so give it the same 12px here.
-// Padding the `ul` rather than the `tabset` host leaves `.tab-content`, and therefore the other
-// tabs' panes, exactly where they are today.
-:host ::ng-deep .form-tabs > .nav {
-  padding-left: 0.75rem;
-  padding-right: 0.75rem;
+// is the exception — Alloy's `ul.sympl-tabs__header` sets `padding-inline: 0` — so give it the same
+// 12px here. `sympl-tabs` renders its own DOM at runtime, so these elements never receive Angular's
+// scoping attribute and need `::ng-deep`.
+:host ::ng-deep .form-tabs {
+  .sympl-tabs__header {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  // Alloy pads the selected pane by 1rem (sympl-tab.scss). Every tab body here already carries its
+  // own padding, so zero it to leave the panes exactly where they were under the ngx-bootstrap
+  // tabset, whose `.tab-pane` had none.
+  .sympl-tab--selected {
+    padding: 0;
+  }
 }
 
 .empty-grid-message {
