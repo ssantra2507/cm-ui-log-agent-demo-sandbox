@@ -183,9 +183,9 @@ export class CMFunctionsTree {
     IDEdit: MidasFunctions.IE,
     IDView: MidasFunctions.II,
     FeatureLevel: FeatureLevel.Episode,
-    DefaultRoute: '/infection-control/infection',
+    DefaultRoute: '/infection-control/infection/',
     MidFMNumber: 14,
-    GlobalReference: ['MIDIC', 'MIDICE'],
+    GlobalReference: ['MIDINF', 'MIDINFE'],
     GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
       return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
     },
@@ -283,14 +283,14 @@ export class CMFunctionsTree {
     },
   };
 
-  // INFECTION CONTROL
-  public static InfectionResult: CMModuleFunction = {
+  // MICROBIOLOGY
+  public static MicroResult: CMModuleFunction = {
     IDEdit: MidasFunctions.MICE,
     IDView: MidasFunctions.MICI,
     FeatureLevel: FeatureLevel.Encounter,
     DefaultRoute: '/microbiology/microresult/',
-    MidFMNumber: 241,
-    GlobalReference: ['MIDIC', 'MIDICE'],
+    MidFMNumber: 25,
+    GlobalReference: ['MIDMICR', 'MIDMICRE'],
     GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
       return functionCode + '|' + patientOID + '|' + encounterOID;
     },

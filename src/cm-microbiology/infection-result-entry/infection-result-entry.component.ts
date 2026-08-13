@@ -191,7 +191,7 @@ export class InfectionResultEntryComponent
       loaderService,
       rulesService,
       spinner,
-      CMFunctionsTree.InfectionResult,
+      CMFunctionsTree.MicroResult,
       helpService,
       toastService,
       undefined,
@@ -344,8 +344,8 @@ export class InfectionResultEntryComponent
       ResultStatusTime: general.StatusTime,
       Comments: comments.Comments,
       Organisms: organisms,
-      LockID: current.LockID,
       OID: current.OID,
+      LockID: current.LockID,
       LockMessage: current.LockMessage,
     });
     this.theData = this.selectedResult();
@@ -705,7 +705,7 @@ export class InfectionResultEntryComponent
   private _fetchInProgress = false;
 
   /**
-   * Fetches both ExtScreen (lock/structural info) and full result data in parallel,
+   * Fetches both ExtScreen (structural info) and full result data in parallel,
    * then merges them for the detail view.
    */
   private fetchResultWithExtScreen(oid: number, inquiryMode: boolean): void {
@@ -718,21 +718,13 @@ export class InfectionResultEntryComponent
     this.isFormLoaded.set(false);
     const encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
 
-    // Check if lock was pre-acquired by patient lookup (passed via router state)
-    const preAcquiredLockID = Number(history.state?.preAcquiredLockID);
-    const hasPreAcquiredLock = preAcquiredLockID && preAcquiredLockID > 0;
-    const useInquiryMode = hasPreAcquiredLock || inquiryMode;
-
     this.subSink.sink = forkJoin({
-      extScreen: this.microbiologyService.getMicroResult(encounterOID, oid, useInquiryMode),
+      extScreen: this.microbiologyService.getMicroResult(encounterOID, oid, inquiryMode),
       resultsList: this.microbiologyService.getMicroResults(encounterOID),
     })
       .pipe(finalize(() => (this._fetchInProgress = false)))
       .subscribe({
         next: ({ extScreen, resultsList }) => {
-          if (hasPreAcquiredLock && extScreen?.Data) {
-            extScreen.Data.LockID = preAcquiredLockID;
-          }
           this.onResultLoaded(extScreen, resultsList, oid);
           this.isLoading = false;
         },
@@ -752,11 +744,17 @@ export class InfectionResultEntryComponent
         result = {
           ...fullData,
           // Override with ExtScreen-specific fields
-          LockID: response?.Data?.LockID,
+          LockID: response?.Data?.LockID || this.theData?.LockID, // Preserve existing lock if API doesn't return one
           LockMessage: response?.Data?.LockMessage,
           ExtScreenID: response?.Data?.ExtScreenID,
         };
       }
+    } else if (result && !result.LockID && this.theData?.LockID) {
+      // If no merge happened and API didn't return a lock, preserve the existing lock
+      result = {
+        ...result,
+        LockID: this.theData.LockID,
+      };
     }
 
     this.selectedResult.set(result);
@@ -782,18 +780,8 @@ export class InfectionResultEntryComponent
     this.showDetailView.set(true);
     this.cd.detectChanges();
 
-
-    const isEntryFunctionCode = this.route.snapshot.paramMap.get('FunctionCode') === MidasFunctions.MICE;
-    const hasValidLock = result.LockID && result.LockID > 0;
-
-    if (hasValidLock && isEntryFunctionCode) {
-      // We have a valid lock in entry mode — ensure form is editable (reset any stale inquiry state)
-      this.isInquiryMode = false;
-    } else if (this.isInquiryMode || result.LockID === 0) {
+    if (this.isInquiryMode) {
       super.setInquiryMode(result, MidasFunctions.MICI, MidasFunctions.MICE, this.microResultForm, 'Microbiology Result Entry - Read-Only');
-      if (result.LockID === 0 && !this.isInquiryMode) {
-        this.isInquiryMode = true;
-      }
     }
 
     this.populateForm();
@@ -813,19 +801,6 @@ export class InfectionResultEntryComponent
     }
   }
 
-  /**
-   * Override base class onAssignedField to prevent the base setInquiryMode from
-   * force-disabling the form on pill restore. The base class triggers forceInquiry
-   * when LockID === 0 and no ItemIndex route param exists (which is the case on
-   * pill switch). This component manages its own enable/disable state in populateForm().
-   */
-  protected override onAssignedField(fromStorage?: boolean): void {
-    if (fromStorage) {
-      // Skip the base class logic — assignDataFromStorage already handled form state
-      return;
-    }
-    super.onAssignedField(fromStorage);
-  }
 
   private populateForm(): void {
     const result = this.selectedResult();
@@ -1202,13 +1177,15 @@ export class InfectionResultEntryComponent
       subscription.unsubscribe();
       const episodeOID = modalRef.content?.selectedEpisodeOID;
       if (episodeOID > 0) {
-        this.router.navigate([
-          '/infection-control/infection',
-          MidasFunctions.II,
-          this.patient?.Info?.PatientOID || 0,
-          this.patient?.Info?.EncounterOID || 0,
-          episodeOID,
-        ]);
+        this.router.navigate(
+          CMFunctionsTree.InfectionControl.GetRouteParams(
+            CMFunctionsTree.InfectionControl.DefaultRoute,
+            MidasFunctions.II,
+            this.patient?.Info?.PatientOID || 0,
+            this.patient?.Info?.EncounterOID || 0,
+            episodeOID
+          )
+        );
       }
     });
   }
@@ -1265,13 +1242,15 @@ export class InfectionResultEntryComponent
 
   /** Navigates to a blank Infection Control entry screen (EpisodeOID 0) to create a new episode */
   private navigateToNewInfectionEpisode(): void {
-    this.router.navigate([
-      '/infection-control/infection',
-      MidasFunctions.IE,
-      this.patient?.Info?.PatientOID || 0,
-      this.patient?.Info?.EncounterOID || 0,
-      0,
-    ]);
+    this.router.navigate(
+      CMFunctionsTree.InfectionControl.GetRouteParams(
+        CMFunctionsTree.InfectionControl.DefaultRoute,
+        MidasFunctions.IE,
+        this.patient?.Info?.PatientOID || 0,
+        this.patient?.Info?.EncounterOID || 0,
+        0
+      )
+    );
   }
 
   /** Opens the same Online Help page as the Help icon in the application header */

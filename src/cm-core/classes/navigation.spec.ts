@@ -739,6 +739,123 @@ describe('Navigation', () => {
     });
   });
 
+  describe('routeToPage - MICE (Microbiology) branch', () => {
+    beforeEach(() => {
+      authService.isFunctionSupported.and.returnValue(true);
+      openItemsService.getItemByProp.and.returnValue(null);
+    });
+
+    it('should use lockCheck with episodeOID directly for MICE function code', () => {
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      const mockModuleFunction = {
+        IDEdit: 'MICE',
+        IDView: 'MICI',
+        FeatureLevel: FeatureLevel.Encounter,
+        DefaultRoute: '/microbiology/microresult',
+        GlobalReference: ['MIDMIC'],
+        MidFMNumber: 62.41,
+        GetPillKey: jasmine.createSpy().and.returnValue('MICE|100|200|300'),
+        GetRouteParams: jasmine.createSpy().and.returnValue(['/microbiology/microresult', 'MICE', 200, 100, 300]),
+      };
+      spyOn(navigation.cmFunctions, 'getFunctionFromFunctionCode').and.returnValue(mockModuleFunction as any);
+      navigation.navigate('MICE' as any, 100, 200, 300, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalledWith('MIDMIC', 300, null, 62.41);
+    });
+
+    it('should navigate when MICE lock check returns Not Locked', () => {
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      const mockModuleFunction = {
+        IDEdit: 'MICE',
+        IDView: 'MICI',
+        FeatureLevel: FeatureLevel.Encounter,
+        DefaultRoute: '/microbiology/microresult',
+        GlobalReference: ['MIDMIC'],
+        MidFMNumber: 62.41,
+        GetPillKey: jasmine.createSpy().and.returnValue('MICE|100|200|300'),
+        GetRouteParams: jasmine.createSpy().and.returnValue(['/microbiology/microresult', 'MICE', 200, 100, 300]),
+      };
+      spyOn(navigation.cmFunctions, 'getFunctionFromFunctionCode').and.returnValue(mockModuleFunction as any);
+      navigation.navigate('MICE' as any, 100, 200, 300, 'name', {} as BsModalRef);
+      expect(router.navigate).toHaveBeenCalled();
+    });
+
+    it('should show record-locked message when MICE lock check returns Locked', () => {
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Locked', UserName: 'Jane' } as UIUXLockStatus));
+      const mockModuleFunction = {
+        IDEdit: 'MICE',
+        IDView: 'MICI',
+        FeatureLevel: FeatureLevel.Encounter,
+        DefaultRoute: '/microbiology/microresult',
+        GlobalReference: ['MIDMIC'],
+        MidFMNumber: 62.41,
+        GetPillKey: jasmine.createSpy().and.returnValue('MICE|100|200|300'),
+        GetRouteParams: jasmine.createSpy().and.returnValue(['/microbiology/microresult', 'MICE', 200, 100, 300]),
+      };
+      spyOn(navigation.cmFunctions, 'getFunctionFromFunctionCode').and.returnValue(mockModuleFunction as any);
+      spyOn(navigation, 'openMessage');
+      navigation.navigate('MICE' as any, 100, 200, 300, 'name', {} as BsModalRef);
+      expect(navigation.openMessage).toHaveBeenCalledWith(
+        'Record is Locked',
+        jasmine.stringContaining('Jane'),
+        MessageIcon.warning,
+        jasmine.any(Array)
+      );
+    });
+
+    it('should show form-locked message for any other MICE lock result', () => {
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Form is locked by someone' } as UIUXLockStatus));
+      const mockModuleFunction = {
+        IDEdit: 'MICE',
+        IDView: 'MICI',
+        FeatureLevel: FeatureLevel.Encounter,
+        DefaultRoute: '/microbiology/microresult',
+        GlobalReference: ['MIDMIC'],
+        MidFMNumber: 62.41,
+        GetPillKey: jasmine.createSpy().and.returnValue('MICE|100|200|300'),
+        GetRouteParams: jasmine.createSpy().and.returnValue(['/microbiology/microresult', 'MICE', 200, 100, 300]),
+      };
+      spyOn(navigation.cmFunctions, 'getFunctionFromFunctionCode').and.returnValue(mockModuleFunction as any);
+      spyOn(navigation, 'showFormIsLockedMessage');
+      navigation.navigate('MICE' as any, 100, 200, 300, 'name', {} as BsModalRef);
+      expect(navigation.showFormIsLockedMessage).toHaveBeenCalled();
+    });
+
+    it('should navigate on error (fallback) for MICE lock check', () => {
+      lockingService.lockCheck.and.returnValue(throwError(() => new Error('network error')));
+      const mockModuleFunction = {
+        IDEdit: 'MICE',
+        IDView: 'MICI',
+        FeatureLevel: FeatureLevel.Encounter,
+        DefaultRoute: '/microbiology/microresult',
+        GlobalReference: ['MIDMIC'],
+        MidFMNumber: 62.41,
+        GetPillKey: jasmine.createSpy().and.returnValue('MICE|100|200|300'),
+        GetRouteParams: jasmine.createSpy().and.returnValue(['/microbiology/microresult', 'MICE', 200, 100, 300]),
+      };
+      spyOn(navigation.cmFunctions, 'getFunctionFromFunctionCode').and.returnValue(mockModuleFunction as any);
+      navigation.navigate('MICE' as any, 100, 200, 300, 'name', {} as BsModalRef);
+      expect(router.navigate).toHaveBeenCalled();
+    });
+
+    it('should still run lock check when episodeOID is 0 (new record)', () => {
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      const mockModuleFunction = {
+        IDEdit: 'MICE',
+        IDView: 'MICI',
+        FeatureLevel: FeatureLevel.Encounter,
+        DefaultRoute: '/microbiology/microresult',
+        GlobalReference: ['MIDMIC'],
+        MidFMNumber: 62.41,
+        GetPillKey: jasmine.createSpy().and.returnValue('MICE|100|200|0'),
+        GetRouteParams: jasmine.createSpy().and.returnValue(['/microbiology/microresult', 'MICE', 200, 100, 0]),
+      };
+      spyOn(navigation.cmFunctions, 'getFunctionFromFunctionCode').and.returnValue(mockModuleFunction as any);
+      navigation.navigate('MICE' as any, 100, 200, 0, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).toHaveBeenCalledWith('MIDMIC', 0, null, 62.41);
+      expect(router.navigate).toHaveBeenCalled();
+    });
+  });
+
   describe('renavigate - MIDPFC globref', () => {
     it('should use formOID as lockCheckID for MIDPFC globref', () => {
       openItemsService.getItemByProp.and.returnValue(null);

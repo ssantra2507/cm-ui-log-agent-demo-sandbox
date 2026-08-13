@@ -2674,58 +2674,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           const selectedEncounterOID = episodeModal.content.episoderesult.EncounterOID;
           const selectedPatientOID = episodeModal.content.episoderesult.PatientOID || 0;
 
-          // Microbiology: acquire lock before navigation and pass via router state
-          if (functionCode === MidasFunctions.MICE && selectedEpisodeOID) {
-            this.subSink.sink = this.microbiologyService.getMicroResult(selectedEncounterOID, selectedEpisodeOID, false).subscribe({
-              next: (response) => {
-                if (response?.Data?.LockID === 0 && response?.Data?.LockMessage) {
-                  this.showLockMessage(response.Data.LockMessage, selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName);
-                } else if (response?.Data?.LockID > 0) {
-                  // Lock acquired - pass to form via router state to avoid duplicate acquisition
-                  const route = `/microbiology/microresult/${functionCode}/${selectedEncounterOID}/${selectedPatientOID}/${selectedEpisodeOID}`;
-                  this.opening = true;
-                  this.navParams = null;
-                  this.router.navigate([route], { state: { preAcquiredLockID: response.Data.LockID } });
-                  this.modalRef.hide();
-                } else {
-                  // No lock info - let form handle it
-                  this.openModuleForm(selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName, functionCode);
-                }
-              },
-              error: () => this.openModuleForm(selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName, functionCode),
-            });
-          } else {
-            this.openModuleForm(selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName, functionCode);
-          }
+          this.openModuleForm(selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName, functionCode);
         }
-      }
-    });
-  }
-
-  private showLockMessage(
-    lockMessage: string,
-    encounterOID: number,
-    patientOID: number,
-    episodeOID: number,
-    nonPatientName: string
-  ): void {
-    const modalOptions = Utilities.getModalOptions<MessageComponent>(
-      {
-        title: 'Record is Locked',
-        message: lockMessage,
-        icon: MessageIcon.warning,
-        responseButtons: [
-          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
-          { text: 'Open as Read-Only', value: 'oaro', buttonType: MessageButtonType.primary, action: MessageAction.save },
-        ],
-      },
-      'message-dialog'
-    );
-    const lockMsgRef = this.modalService.show(MessageComponent, modalOptions);
-
-    this.subSink.sink = this.modalService.onHidden.pipe(take(1)).subscribe(() => {
-      if (lockMsgRef.content.formclosed && lockMsgRef.content.value === 'oaro') {
-        this.openModuleForm(encounterOID, patientOID, episodeOID, nonPatientName, this.inquiryFunctionCode);
       }
     });
   }

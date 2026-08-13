@@ -334,7 +334,7 @@ export class Navigation {
           this.close();
         },
       });
-    } else if (this.functioncode === MidasFunctions.MICE && this.episodeOID) {
+    } else if (this.functioncode === MidasFunctions.MICE) {
       // Microbiology record-lock gate: the MICE lock is keyed on the micro result OID (episodeOID),
       // but FeatureLevel.Encounter causes lockCheckID to resolve as encounterOID — the generic check
       // queries the wrong node. Use lockCheck with the episodeOID directly (mirrors bloodBankLockCheck).
