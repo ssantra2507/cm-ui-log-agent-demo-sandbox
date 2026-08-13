@@ -1,10 +1,60 @@
-/* Layout comes from the shared Alloy/care-management utility classes; nothing form-specific yet. */
-// The global `.required::before` (cm-core/styles/controls.scss) pulls the asterisk 10px out to the
-// left of the label box (`margin-left: -0.625rem`). Inside Bootstrap columns that drags it into the
-// gutter, so required labels stop lining up with their control and with each other. Cancelling the
-// pull with an equal left padding puts the asterisk back on the column's content edge — flush with
-// the field below it — matching Concurrent Review's General tab. Same override as Drug Therapy and
-// Obstetrics General.
-.required {
+@use 'src/cm-app/commonmixins' as *;
+
+/* Layout comes from the shared Alloy/care-management utility classes; the container's `px-3` is the
+   tab's single left inset, and the Bootstrap rows inside it cancel out (row -12px, column +12px) so
+   every label lands on that inset. The grid sections are frameless per the design, so they need no
+   offset of their own, and neither does cm-app-grid's table: the `.col-lg-12`s it wraps itself in
+   (grid.component.html:9 and :44) aren't `.row` children, and in Bootstrap 5 the gutter padding
+   comes from `.row > *` rather than from the column classes. */
+
+// The global `.required::before` (cm-core/styles/controls.scss:12) hangs the asterisk 10px into the
+// left margin (`margin-left: -0.625rem`), so a required label starts 10px left of its own input
+// while the optional labels beside it sit on the input's edge. Give that 10px back as label padding
+// so the asterisk lands on the input's left edge — the same compensation every other module applies
+// (e.g. cm-microbiology general-tab, cm-case-management certification). Component-scoped, so only
+// the required labels in this template are touched and no box but the label changes size.
+label.required {
   padding-left: 0.625rem;
+}
+
+// Section headings, matching the sibling grid tabs (e.g. cm-microbiology organisms-tab).
+.heading-xsmall-grid {
+  @include typography-content('headingxs', --alloy-alias-color-text-default);
+}
+
+// The design leaves 32px of air on either side of the section separators, and the same above the
+// trailing Reportable row (which has no separator of its own). Bootstrap's spacing scale jumps
+// 24px -> 48px, so own that rhythm here rather than stacking `mt-*` classes that can't hit 32px.
+sympl-separator {
+  margin: 2rem 0;
+}
+
+.reportable-row {
+  margin-top: 2rem;
+}
+
+// Two global rules leak into the Alloy checkbox and knock it off the tab's left edge:
+//
+// * `input[type='checkbox']` (cm-core/styles/controls.scss:926) outranks Alloy's own
+//   `.sympl-checkbox--hidden` on specificity and gives the hidden native input `position: relative`,
+//   `width: 1.125rem` and `margin-right: .5rem`. It's still painted off-screen by `left: -9999px`,
+//   but it is back IN FLOW, so its ~26px box shoves the visible checkbox that far right. Put it back
+//   out of flow — that is the ~1.5rem of left alignment the row was missing.
+// * `label` (cm-core/styles/controls.scss:515) adds `padding-top: .5rem` to every label on the page,
+//   the checkbox's own included, which drops "Reportable" below its box. Drop it and centre the pair.
+:host ::ng-deep .reportable-row {
+  .sympl-checkbox--hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+  }
+
+  .sympl-checkbox {
+    align-items: center;
+  }
+
+  .sympl-checkbox__label {
+    padding-top: 0;
+  }
 }

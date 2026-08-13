@@ -5,6 +5,15 @@
   padding: 1.5rem 3.5rem !important;
 }
 
+// Onset Date is the only required label in this template, and the global `.required::before`
+// (cm-core/styles/controls.scss:12) hangs its asterisk 10px into the left margin, leaving the label
+// 10px left of its input while "Infection" beside it sits on the input's edge. Add that 10px back so
+// the asterisk lands on the input's left edge — the same compensation the other modules use. Scoped
+// to this template's label, so the child tab components keep their own alignment.
+label.required {
+  padding-left: 0.625rem;
+}
+
 .bottom-buttons {
   border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
   background-color: var(--alloy-alias-color-background-default);
@@ -26,12 +35,14 @@
   width: 100%;
 }
 
-// The global `.required::before` (cm-core/styles/controls.scss) pulls the asterisk 10px left of the
-// label box (`margin-left: -0.625rem`), which inside a Bootstrap column drags it into the gutter.
-// Cancelling the pull puts the asterisk on the column's content edge, flush with the field below —
-// keeping Onset Date in line with the required labels on the General tab.
-.required {
-  padding-left: 0.625rem;
+// Content inside `.form-area` sits on one left edge, 12px in from the card's own column gutter: the
+// header band gets it from `ps-3`, the General tab from the `px-3` on its container. The tab strip
+// is the exception — ngx-bootstrap's `ul.nav` carries no padding — so give it the same 12px here.
+// Padding the `ul` rather than the `tabset` host leaves `.tab-content`, and therefore the other
+// tabs' panes, exactly where they are today.
+:host ::ng-deep .form-tabs > .nav {
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
 }
 
 .empty-grid-message {
