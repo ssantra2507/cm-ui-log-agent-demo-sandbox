@@ -325,7 +325,7 @@ export class BloodBankComponent
           if (status) {
             const commentsData = this.theForm?.get('EpisodeComments')?.value as string;
             this.sidebarCommentService.setCommentDetails({
-              showTemplateSelection: true,
+              showTemplateSelection: false, // AB#1722885: Match legacy Blood.vb:462 (TemplateType = None)
               isSecure: this.secureComments,
               templateOrigin: Dictionary?.HCMCommentsTemplates531,
               filterTemplates: DictFilter?.BloodBank,
