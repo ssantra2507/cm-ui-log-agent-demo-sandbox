@@ -162,10 +162,17 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
   /**
    * Justified selection. sympl-dropdown reports the chosen option's `key` on event.detail — reading
    * `$event.value.code` (the previous binding) always yielded undefined and never wrote the control.
+   *
+   * sympl-dropdown's `symplvalue` fires from a Stencil @Watch on its `value` property — that includes
+   * the very first Angular [value] binding, not just user selections. Without the equality guard, any
+   * row that already has a saved Justified ("Y"/"N", e.g. every record opened from Patient Explorer)
+   * dirtied the form on load, showing the pill's unsaved-changes icon before the user touched anything.
    */
   public onJustifiedChanged(event: CustomEvent<string>): void {
     const control = this.currentComponent?.get('Justified');
-    control?.setValue(event?.detail ?? '');
+    const newValue = event?.detail ?? '';
+    if (control?.value === newValue) return;
+    control?.setValue(newValue);
     control?.markAsDirty();
   }
 
