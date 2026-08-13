@@ -9,9 +9,11 @@ import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
+import { DictFilter, Dictionary } from 'projects/cm-midas-api';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { QMService } from 'src/cm-services/public-api';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { BloodBankEvent } from 'src/cm-model/public-api';
 import { buildComponentRow, buildReactionRow, buildReviewRow, buildTestRow } from '../blood-bank-row-builders';
@@ -84,6 +86,7 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
   private cv = inject(CMValidators);
   private caseManagementService = inject(CmCaseManagementService);
   private qmService = inject(QMService);
+  private uiControlService = inject(UIControlComponentService);
 
   constructor(modalService: BsModalService, cdRef: ChangeDetectorRef) {
     super(modalService, cdRef);
@@ -95,6 +98,8 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
     this.subSink.sink = this.caseManagementService.getNewRow().subscribe((value: { length: number; pTableId: string }) => {
       this.onAddRow(value?.pTableId, value?.length);
     });
+    // Configure comment templates for Review & Disposition comments (AB#1724534)
+    this.setReviewCommentsTemplate();
   }
 
   /* -------- FormArray accessors -------- */
@@ -140,6 +145,7 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
 
   public onReviewRowSelected(index: number): void {
     this.selectedReviewIndex = index ?? 0;
+    this.setReviewCommentsTemplate(); // AB#1724534: Reconfigure template params when review row changes
     this.detectChanges();
   }
 
@@ -372,5 +378,28 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
       isExpandInError: true,
       disableAddOnInvalid: false,
     };
+  }
+
+  /**
+   * Configure comment template functionality for Review & Disposition comments.
+   * Called on ngOnInit() and whenever a review row is selected.
+   * Enables the template dropdown + "Add" button for the BloodReviewComments field.
+   * AB#1724534 — Add comment template option missing in Review & Disposition grid
+   *
+   * Note: Legacy BloodMore.vb:703 sets TemplateType = CommentTemplateFunction.BloodBank,
+   * which maps to Dictionary #538 (BloodReviewTemplates_538) WITHOUT a filter
+   * (TemplateSelection.vb:140-141). This differs from AB#1722885 (EpisodeComments),
+   * which correctly has TemplateType = None.
+   */
+  private setReviewCommentsTemplate(): void {
+    this.uiControlService?.setTemplateParams({
+      showTemplateSelection: true, // AB#1724534: Enable templates for ReviewComments
+      templateOrigin: Dictionary.BloodReviewTemplates538,
+      filterTemplates: DictFilter.DefaultValue, // No specific filter - legacy TemplateSelection.vb:140-141 doesn't set one
+      templateFunction: 'BloodBank',
+      inSidebar: false,
+      showNewCommentLabel: true,
+      id: 'BloodReviewComments',
+    });
   }
 }
