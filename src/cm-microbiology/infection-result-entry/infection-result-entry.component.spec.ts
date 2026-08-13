@@ -816,22 +816,9 @@ describe('InfectionResultEntryComponent', () => {
     // functionCode must agree with the stored isInquiryMode flag (as it always does in real
     // navigation — the MICI route is what produces an isInquiryMode: true pill in the first place).
     // It also updates the footer pill text, which reads the open item's componentKey.
-    it('should restore inquiry mode from storage', () => {
-      spyOn(component['openItemsService'], 'getItem').and.returnValue({
-        componentKey: 'MICE|1|1',
-      } as never);
-
-      spyOn(component['route'].snapshot.paramMap, 'get').and.callFake(
-        (key: string) => {
-          console.log('PARAM KEY:', key);
-
-          if (key === 'FunctionCode') {
-            return 'MICI';
-          }
-
-          return null;
-        },
-      );
+    it('should disable the form in inquiry mode after restoring from storage', () => {
+      component.functionCode = 'MICI' as never;
+      spyOn(component['openItemsService'], 'getItem').and.returnValue({ componentKey: 'MICE|1|1' } as never);
 
       component['assignDataFromStorage']({
         theData: buildResult(),
