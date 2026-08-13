@@ -704,7 +704,11 @@ export class InfectionResultEntryComponent
     if (response?.ExtScreenData) {
       this.extScreenDataSig.set({ ...response.ExtScreenData });
       this.extScreenData = response.ExtScreenData;
-      this.loadedUserFields.set(true);
+      if (this.loadedUserFields()) {
+        this.uiControlComponentService.setRetrigger('microUserFields');
+      } else {
+        this.loadedUserFields.set(true);
+      }
     }
   }
 

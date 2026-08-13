@@ -20,6 +20,7 @@ import {
   WorklistService,
   HCMService,
   QMService as ApiQMService,
+  RDEService,
   MidasFunctions,
   MicrobiologyResults,
   MicrobiologyResultsExtendedScreenTuple,
@@ -152,6 +153,7 @@ describe('InfectionResultEntryComponent', () => {
         // LockingService (reached via OpenitemsService) injects the generated QMService for
         // obstetricsLockCheck; without it the whole DI chain from HelpService fails NG0201.
         ApiQMService,
+        RDEService,
         Router,
         { provide: ActivatedRoute, useValue: routeStub },
         BsModalService,
@@ -1497,6 +1499,10 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies that duplicate fetches are prevented by the _fetchInProgress flag
     it('should prevent duplicate fetches when a fetch is already in progress', () => {
+      // Clear the call recorded by the initial addNewResult() fetch in beforeEach so this
+      // assertion reflects only what happens (or doesn't) during this test.
+      microbiologyServiceMock.getMicroResult.calls.reset();
+      microbiologyServiceMock.getMicroResults.calls.reset();
       component['_fetchInProgress'] = true;
 
       component['fetchResultWithExtScreen'](10, false);
