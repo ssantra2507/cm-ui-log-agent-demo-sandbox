@@ -26,3 +26,18 @@ td.text-ellipsis.pediatrician-cell {
   text-align: center;
 }
 
+// "Add Newborn" (sympl-secondary-button). The Alloy button drops its border to `transparent` on
+// :focus/:active and shows a 2px box-shadow ring instead (sympl-secondary-button.css). Inside this
+// section's flex row that ring's right edge is clipped, so the border appears to vanish when the
+// button is focused/pressed. Keep a real, themed border in those states (the focus token, so it is
+// still a visible accessible affordance — not red) and drop the clipped box-shadow ring. Scoped to
+// .obstetrics-section because this component is ViewEncapsulation.None (styles are global).
+.obstetrics-section sympl-secondary-button [class*='sympl-secondary-button--'] {
+  &:focus,
+  &:active {
+    border-color: var(--alloy-comp-color-action-secondarycta-border-focus);
+    box-shadow: none;
+    outline: none;
+  }
+}
+

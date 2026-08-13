@@ -424,18 +424,15 @@ describe('BloodBankComponent', () => {
       expect(component.hasOldComments).toBeTrue();
     });
 
-    it('should surface LockMessage when the record is locked (LockID 0 + a message)', () => {
+    // Lock-contention notification for Blood Bank now runs pre-navigation (navigation.ts's MIDBB branch,
+    // via bloodBankLockCheck) — the same place Obstetrics/Drug Therapy/Quality Management surface it — so
+    // this component no longer opens a lock modal itself; it just renders whatever GetBlood returns.
+    it('should render the fetched data as-is regardless of LockID (lock gate runs pre-navigation)', () => {
       mockQMService.getBlood.and.returnValue(
         of({ Data: { ...mockBlood, LockID: 0, LockMessage: 'Locked by Andrew Smith.' }, ExtScreenData: null } as any)
       );
       component.loadTheData();
-      expect((component as any).openMessage).toHaveBeenCalled();
-      const args = ((component as any).openMessage as jasmine.Spy).calls.mostRecent().args;
-      expect(args[1]).toBe('Locked by Andrew Smith.');
-    });
-
-    it('should NOT surface a lock modal when the lock was acquired (LockID > 0)', () => {
-      component.loadTheData();
+      expect((component as any).assignFields).toHaveBeenCalled();
       expect((component as any).openMessage).not.toHaveBeenCalled();
     });
 
@@ -922,6 +919,92 @@ describe('BloodBankComponent', () => {
       } as any);
       expect(component.loadedUserFields).toBeTrue();
     });
+
+    it('should seed sidebarEnabled from documentSidebarState so ngAfterViewInit reopens it', () => {
+      (component as any).assignDataFromStorage({
+        theData: { ...mockBlood },
+        documentSidebarState: true,
+        isInvalidDocSidebar: false,
+      } as any);
+      expect(component.sidebarEnabled).toBeTrue();
+    });
+
+    it('should force sidebarEnabled true on restore when a document comment is invalid, even if it was closed', () => {
+      (component as any).assignDataFromStorage({
+        theData: { ...mockBlood },
+        documentSidebarState: false,
+        isInvalidDocSidebar: true,
+      } as any);
+      expect(component.isInvalidDocSidebar).toBeTrue();
+      expect(component.sidebarEnabled).toBeTrue();
+    });
+
+    it('should leave sidebarEnabled false when it was closed and no invalid comment exists', () => {
+      (component as any).assignDataFromStorage({
+        theData: { ...mockBlood },
+        documentSidebarState: false,
+        isInvalidDocSidebar: false,
+      } as any);
+      expect(component.sidebarEnabled).toBeFalse();
+    });
+  });
+
+  // ngAfterViewInit reopen — the deferred false→true transition that actually re-renders the
+  // persistent sidebar host after the restored panel has laid out.
+  describe('ngAfterViewInit document sidebar reopen', () => {
+    it('should push false then true (reopening the document sidebar) when restored open', fakeAsync(() => {
+      component.sidebarEnabled = true;
+      component.isInvalidDocSidebar = false;
+      mockSidebarCommentService.setDocumentSidebarStatus.calls.reset();
+      component.ngAfterViewInit();
+      tick(400);
+      expect(mockSidebarCommentService.setDocumentSidebarStatus).toHaveBeenCalledWith(false);
+      expect(mockSidebarCommentService.setDocumentSidebarStatus).toHaveBeenCalledWith(true);
+    }));
+
+    it('should reopen the document sidebar when a document comment is invalid', fakeAsync(() => {
+      component.sidebarEnabled = false;
+      component.isInvalidDocSidebar = true;
+      mockSidebarCommentService.setDocumentSidebarStatus.calls.reset();
+      component.ngAfterViewInit();
+      tick(400);
+      expect(mockSidebarCommentService.setDocumentSidebarStatus).toHaveBeenCalledWith(true);
+    }));
+
+    it('should NOT reopen the document sidebar when closed and no invalid comment', fakeAsync(() => {
+      component.sidebarEnabled = false;
+      component.isInvalidDocSidebar = false;
+      mockSidebarCommentService.setDocumentSidebarStatus.calls.reset();
+      component.ngAfterViewInit();
+      tick(400);
+      expect(mockSidebarCommentService.setDocumentSidebarStatus).not.toHaveBeenCalledWith(true);
+    }));
+  });
+
+  // getDataToStore — document sidebar persistence: the invalid-comment flag is derived from the
+  // document-list session cache (`invalidPage`), and the open state from the teardown snapshot.
+  describe('getDataToStore document sidebar persistence', () => {
+    it('should persist isInvalidDocSidebar=true when the doc-list session cache has an invalidPage', () => {
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({ invalidPage: 2 }));
+      component.theData = { ...mockBlood };
+      const stored = component.getDataToStore();
+      expect(stored.isInvalidDocSidebar).toBeTrue();
+    });
+
+    it('should persist isInvalidDocSidebar=false when the doc-list session cache has no invalidPage', () => {
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({}));
+      component.theData = { ...mockBlood };
+      const stored = component.getDataToStore();
+      expect(stored.isInvalidDocSidebar).toBeFalse();
+    });
+
+    it('should persist the document sidebar open state captured at teardown', () => {
+      component.theData = { ...mockBlood };
+      component.sidebarEnabled = true;
+      component.ngOnDestroy(); // snapshots lastDocumentStatus before force-closing
+      const stored = component.getDataToStore();
+      expect(stored.documentSidebarState).toBeTrue();
+    });
   });
 
   // loadTheData — patient/encounter fallback (L334-335). Blood record loads without those set;
@@ -977,10 +1060,10 @@ describe('BloodBankComponent', () => {
     });
   });
 
-  // surfaceLockMessage — the third branch (LockID === 0 && LockMessage falsy) must NOT open a modal.
-  // Complements the existing "Locked by Andrew Smith" and "LockID > 0" tests.
-  describe('surfaceLockMessage empty-message branch', () => {
-    it('should stay quiet when LockID is 0 but LockMessage is empty', () => {
+  // The component never opens a lock modal itself — lock contention is gated pre-navigation
+  // (navigation.ts's MIDBB branch). Complements the "render regardless of LockID" test above.
+  describe('loadTheData with LockID 0 and no LockMessage', () => {
+    it('should still render normally and never open a modal', () => {
       mockQMService.getBlood.and.returnValue(
         of({ Data: { ...mockBlood, LockID: 0, LockMessage: '' }, ExtScreenData: null } as any)
       );

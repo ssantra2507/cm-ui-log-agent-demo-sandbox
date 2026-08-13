@@ -3,13 +3,21 @@ import {
   ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  DoCheck,
   OnDestroy,
   OnInit,
   signal,
   viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import {
+  UntypedFormArray,
+  UntypedFormBuilder,
+  UntypedFormGroup,
+  ValidationErrors,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
@@ -36,7 +44,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { MicrobiologyStorageEntity, MicrobiologyTabs } from 'src/cm-model/microbiology';
+import { DUPLICATE_RESULT_ID_MESSAGE, MicrobiologyStorageEntity, MicrobiologyTabs } from 'src/cm-model/microbiology';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
@@ -53,8 +61,8 @@ import {
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { MicrobiologyService } from 'src/cm-services/microbiology/microbiology.service';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
-import { forkJoin, Subscription } from 'rxjs';
-import { filter, map } from 'rxjs/operators';
+import { forkJoin, Observable, of, Subscription } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, filter, finalize, map, switchMap } from 'rxjs/operators';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import {
@@ -88,7 +96,7 @@ import { GeneralTabComponent } from './general-tab/general-tab.component';
 })
 export class InfectionResultEntryComponent
   extends ModuleComponent<MicrobiologyResults, MicrobiologyStorageEntity>
-  implements OnInit, OnDestroy, AfterViewInit
+  implements OnInit, OnDestroy, AfterViewInit, DoCheck
 {
   override documentLength: number = 0;
   public documentSidebarEnabled: boolean = false;
@@ -126,6 +134,17 @@ export class InfectionResultEntryComponent
   public secureOverride: boolean = false;
   /** Track whether old comments exist for proper sidebar initialization */
   private hasOldComments: boolean = false;
+  /** Guards registerForSidebarComments() against re-subscribing on every reload */
+  private commentsSidebarRegistered: boolean = false;
+  /** Guards the saveOrTabDeferGeneric trigger below — mirrors renderedUF in Risk Event/Drug Therapy so
+   * the deferred cm-tab-user-fields build fires exactly once, on first selection of the tab. */
+  private renderedUF: boolean = false;
+  /** True when the entered Result ID is already assigned to another microbiology result. */
+  duplicateResultID = signal(false);
+  /** Last Result ID sent to the uniqueness check — keeps the loaded value from triggering a lookup. */
+  private resultIDChecked = '';
+  /** Debounce on the Result ID uniqueness check so it is not called on every keystroke. */
+  private static readonly RESULT_ID_CHECK_DEBOUNCE_MS = 300;
 
   generateDocumentsComponent = viewChild(GenerateDocumentsComponent);
 
@@ -185,6 +204,16 @@ export class InfectionResultEntryComponent
   }
 
   async ngOnInit(): Promise<void> {
+    // Opt this form out of the global Keyoti "sweep every textarea" pass, the same way Drug Therapy,
+    // Encounter, Registration and Risk Event do. cm-comment and formly-comments both call
+    // Utilities.refreshKeyotiControls() only while GenericUF is falsy (comment.component.ts:371,
+    // formly-comments.component.ts:69), and refreshKeyotiControls() → ayt_setupTextBoxes(true) reaches
+    // every textarea on the page, not just this form's. This form is the only one that fires
+    // setRetrigger('microUserFields') from the post-save reload, so without this the User Fields rebuild
+    // re-swept the shared sidebar's still-mounted New Comment textarea: Keyoti reset it to visible and
+    // only re-inserted its iframe overlay (which is what re-hides it) after the dictionary lookup
+    // resolved, leaving a bare textarea stacked under the old comments in between.
+    this.uiControlComponentService.GenericUF.next(true);
     this.isInquiryMode = this.route.snapshot.paramMap.get('FunctionCode') === MidasFunctions.MICI;
     this.canCreateInfection.set(
       this.authenticationService.hasFunctionOrWorklistFunctionSecurity('IE', true, false, true, false)
@@ -198,6 +227,7 @@ export class InfectionResultEntryComponent
       PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     };
     await this.beforeOnInit();
+    this.watchResultIDChanges();
     this.getSecureComments(); // Initialize secure comment settings
     this.functionCodeDocumentList = this.functionCode;
     if (this.functionCode?.endsWith('I')) {
@@ -205,6 +235,13 @@ export class InfectionResultEntryComponent
         this.functionCode
       ) as MidasFunctions;
     }
+  }
+
+  ngDoCheck(): void {
+    if (this.microResultForm?.dirty) {
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
+    }
+    this.openItemsService.handleDirtyStatus(this.child, this.footerItemIndex);
   }
 
   ngAfterViewInit(): void {
@@ -219,6 +256,12 @@ export class InfectionResultEntryComponent
       this.sidebarCommentService.setDocumentSidebarStatus(true);
     }
     this.registerForSidebarDocument();
+
+    // super.ngAfterViewInit() above always forces selectTab(0), so restore the tab the user was
+    // actually on (this.selectedTab, restored from the pill's session storage in beforeOnInit) once
+    // the sympl-tabs DOM has rendered — same setActiveTab() pattern used by the HCM case-management
+    // modules (certification/avoidable-denied.component.ts).
+    setTimeout(() => this.setActiveTab(), 100);
   }
 
   ngOnDestroy(): void {
@@ -262,17 +305,26 @@ export class InfectionResultEntryComponent
       commentSidebarState: this.lastCommentStatus,
       documentSidebarState: this.lastDocumentStatus,
       isInvalidDocSidebar: this.isInvalidDocSidebar,
+      isDirty: this.microResultForm?.dirty,
+      selectedTab: this.selectedTab,
     } as MicrobiologyStorageEntity;
   }
 
   /** Merges the current (possibly unsaved) form values into selectedResult() so navigating away and back retains in-progress edits. */
   private buildData(): void {
+    const current = this.selectedResult();
+
+    // Defensive check: if no current result exists, skip building data
+    if (!current) {
+      return;
+    }
+
     const general = this.microResultForm.get('GeneralTab').getRawValue();
     const comments = this.microResultForm.get('CommentsTab').value;
     const organisms = this.microResultForm.get('OrganismsTab.Organisms').value;
 
     this.selectedResult.set({
-      ...this.selectedResult(),
+      ...current,
       ResultID: general.ResultID,
       CollectDate: general.CollectDate,
       CollectTime: general.CollectTime,
@@ -291,7 +343,11 @@ export class InfectionResultEntryComponent
       ResultStatusTime: general.StatusTime,
       Comments: comments.Comments,
       Organisms: organisms,
+      LockID: current.LockID,
+      OID: current.OID,
+      LockMessage: current.LockMessage,
     });
+    this.theData = this.selectedResult();
   }
 
   /** Restore component state from pill session storage */
@@ -303,8 +359,9 @@ export class InfectionResultEntryComponent
     this.selectedResult.set(storedData.theData);
     this.theData = this.selectedResult();
 
-    // Restore inquiry mode state (similar to risk module pattern)
-    if (storedData.isInquiryMode !== undefined) {
+    // Restore inquiry mode state — but only if function code is actually inquiry mode
+    const isEntryFunction = this.route.snapshot.paramMap.get('FunctionCode') === MidasFunctions.MICE;
+    if (storedData.isInquiryMode !== undefined && !isEntryFunction) {
       this.isInquiryMode = storedData.isInquiryMode;
     }
 
@@ -333,9 +390,18 @@ export class InfectionResultEntryComponent
 
       this.populateForm();
       this.initDocumentCount(); // Initialize document list before marking pristine
-      this.microResultForm.markAsPristine();
-      this.isDirty = false;
-      this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+      // populateForm() re-writes every control, which otherwise always leaves the form dirty on
+      // restore — only re-mark it dirty when the user actually had unsaved edits before navigating
+      // away (buildData() carried those into storedData.theData; getDataToStore() flagged isDirty).
+      if (storedData.isDirty) {
+        this.microResultForm.markAsDirty();
+        this.isDirty = true;
+        this.openItemsService?.setItemIsDirty(this.footerItemIndex, true);
+      } else {
+        this.microResultForm.markAsPristine();
+        this.isDirty = false;
+        this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+      }
       this.showDetailView.set(true);
       this.isFormLoaded.set(true); // Enable generate document button
     }
@@ -379,7 +445,7 @@ export class InfectionResultEntryComponent
   private createForm(): UntypedFormGroup {
     return this.fb.group({
       GeneralTab: this.fb.group({
-        ResultID: [''],
+        ResultID: ['', [this.duplicateResultIDValidator()]],
         CollectDate: [
           '',
           [
@@ -440,6 +506,95 @@ export class InfectionResultEntryComponent
     });
   }
 
+  /** The Result ID currently entered on the General tab. */
+  private get currentResultID(): string {
+    const resultID = this.microResultForm.get('GeneralTab.ResultID')?.value as string;
+    return (resultID ?? '').trim();
+  }
+
+  /**
+   * watchResultIDChanges checks the Result ID for duplicates while the user types, so an ID that
+   * already belongs to another result on the selection popup is flagged before the save is attempted.
+   */
+  private watchResultIDChanges(): void {
+    const resultIDControl = this.microResultForm.get('GeneralTab.ResultID');
+    if (!resultIDControl) {
+      return;
+    }
+
+    this.subSink.sink = resultIDControl.valueChanges
+      .pipe(
+        map((value: string) => (value ?? '').trim()),
+        debounceTime(InfectionResultEntryComponent.RESULT_ID_CHECK_DEBOUNCE_MS),
+        distinctUntilChanged(),
+        // Skip the value that was just loaded into the form — it is the result being edited.
+        filter((resultID) => resultID !== this.resultIDChecked),
+        switchMap((resultID) => {
+          this.resultIDChecked = resultID;
+          return this.isResultIDUnique(resultID);
+        })
+      )
+      .subscribe((isUnique) => this.setDuplicateResultID(!isUnique));
+  }
+
+  /** isResultIDUnique asks the server whether the Result ID is free. A blank or read-only ID is never a duplicate. */
+  private isResultIDUnique(resultID: string): Observable<boolean> {
+    if (!resultID || this.microResultForm.get('GeneralTab.ResultID')?.disabled) {
+      return of(true);
+    }
+
+    return this.microbiologyService.getMicroResultByID(resultID).pipe(
+      map((existing) => !this.isAnotherResult(existing, resultID)),
+      // A lookup failure must not block the user — the save itself is still validated server side.
+      catchError(() => of(true))
+    );
+  }
+
+  /** isAnotherResult is true when the looked-up result exists and is not the one being edited. */
+  private isAnotherResult(existing: MicrobiologyResults, resultID: string): boolean {
+    const existingOID = existing?.OID ?? 0;
+    if (!existingOID || existingOID === (this.selectedResult()?.OID ?? 0)) {
+      return false;
+    }
+    return (existing.ResultID ?? '').trim().toUpperCase() === resultID.toUpperCase();
+  }
+
+  /** setDuplicateResultID mirrors the duplicate state onto the ResultID control so the General tab shows the error. */
+  private setDuplicateResultID(isDuplicate: boolean): void {
+    if (this.duplicateResultID() === isDuplicate) {
+      return;
+    }
+    this.duplicateResultID.set(isDuplicate);
+    this.microResultForm.get('GeneralTab.ResultID')?.updateValueAndValidity({ emitEvent: false });
+  }
+
+  /** duplicateResultIDValidator projects the duplicate flag onto the control — the lookup itself is asynchronous.
+   * The optional call is required: the base class builds the form from its own constructor, so this runs once
+   * before the duplicateResultID field initializer has executed.
+   */
+  private duplicateResultIDValidator(): ValidatorFn {
+    return (): ValidationErrors | null =>
+      this.duplicateResultID?.() ? { message: DUPLICATE_RESULT_ID_MESSAGE } : null;
+  }
+
+  /**
+   * saveIfResultIDUnique re-checks the Result ID before handing over to the save.
+   * The field-level check is debounced, so a quick Save click can outrun it.
+   */
+  private saveIfResultIDUnique(save: () => void): void {
+    this.isLoading = true;
+    this.subSink.sink = this.isResultIDUnique(this.currentResultID).subscribe((isUnique) => {
+      this.setDuplicateResultID(!isUnique);
+      if (!isUnique) {
+        this.isLoading = false;
+        this.documentGenerateSelected = null;
+        this.processInvalidSave(MicrobiologyTabs);
+        return;
+      }
+      save();
+    });
+  }
+
   loadSelectionGrid(): void {
     this.isLoading = true;
     this.showDetailView.set(false);
@@ -489,7 +644,7 @@ export class InfectionResultEntryComponent
           r.CultureSource?.Name || '',
           r.Organisms?.map((o) => o.Organism?.Name).filter(Boolean).join(', ') || '',
           r.ResultStatus || '',
-          r.ResultStatusDate ? `${r.ResultStatusDate} ${r.ResultStatusTime || ''}`.trim() : '',
+          r.LastUpdateDate ? `${r.LastUpdateDate} ${r.LastUpdateTime || ''}`.trim() : '',
           r.ResultReviewStatus?.Name || '',
         ],
         IsSecured: false,
@@ -546,27 +701,44 @@ export class InfectionResultEntryComponent
     this.fetchResultWithExtScreen(result.OID, this.isInquiryMode);
   }
 
+  private _fetchInProgress = false;
+
   /**
    * Fetches both ExtScreen (lock/structural info) and full result data in parallel,
    * then merges them for the detail view.
    */
   private fetchResultWithExtScreen(oid: number, inquiryMode: boolean): void {
+    if (this._fetchInProgress) {
+      return;
+    }
+
+    this._fetchInProgress = true;
     this.isLoading = true;
-    this.isFormLoaded.set(false); // Disable generate document button while loading
+    this.isFormLoaded.set(false);
     const encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
 
+    // Check if lock was pre-acquired by patient lookup (passed via router state)
+    const preAcquiredLockID = Number(history.state?.preAcquiredLockID);
+    const hasPreAcquiredLock = preAcquiredLockID && preAcquiredLockID > 0;
+    const useInquiryMode = hasPreAcquiredLock || inquiryMode;
+
     this.subSink.sink = forkJoin({
-      extScreen: this.microbiologyService.getMicroResult(encounterOID, oid, inquiryMode),
+      extScreen: this.microbiologyService.getMicroResult(encounterOID, oid, useInquiryMode),
       resultsList: this.microbiologyService.getMicroResults(encounterOID),
-    }).subscribe({
-      next: ({ extScreen, resultsList }) => {
-        this.onResultLoaded(extScreen, resultsList, oid);
-        this.isLoading = false;
-      },
-      error: () => {
-        this.isLoading = false;
-      },
-    });
+    })
+      .pipe(finalize(() => (this._fetchInProgress = false)))
+      .subscribe({
+        next: ({ extScreen, resultsList }) => {
+          if (hasPreAcquiredLock && extScreen?.Data) {
+            extScreen.Data.LockID = preAcquiredLockID;
+          }
+          this.onResultLoaded(extScreen, resultsList, oid);
+          this.isLoading = false;
+        },
+        error: () => {
+          this.isLoading = false;
+        },
+      });
   }
 
   private onResultLoaded(response: MicrobiologyResultsExtendedScreenTuple, resultsList?: MicroResultsList, oid?: number): void {
@@ -609,8 +781,18 @@ export class InfectionResultEntryComponent
     this.showDetailView.set(true);
     this.cd.detectChanges();
 
-    if (this.isInquiryMode) {
+
+    const isEntryFunctionCode = this.route.snapshot.paramMap.get('FunctionCode') === MidasFunctions.MICE;
+    const hasValidLock = result.LockID && result.LockID > 0;
+
+    if (hasValidLock && isEntryFunctionCode) {
+      // We have a valid lock in entry mode — ensure form is editable (reset any stale inquiry state)
+      this.isInquiryMode = false;
+    } else if (this.isInquiryMode || result.LockID === 0) {
       super.setInquiryMode(result, MidasFunctions.MICI, MidasFunctions.MICE, this.microResultForm, 'Microbiology Result Entry - Read-Only');
+      if (result.LockID === 0 && !this.isInquiryMode) {
+        this.isInquiryMode = true;
+      }
     }
 
     this.populateForm();
@@ -624,12 +806,12 @@ export class InfectionResultEntryComponent
     this.registerForSidebarComments();
 
     if (response?.ExtScreenData) {
-      const isReload = this.loadedUserFields();
-      this.extScreenDataSig.set(response.ExtScreenData);
+      this.extScreenDataSig.set({ ...response.ExtScreenData });
       this.extScreenData = response.ExtScreenData;
-      this.loadedUserFields.set(true);
-      if (isReload) {
+      if (this.loadedUserFields()) {
         this.uiControlComponentService.setRetrigger('microUserFields');
+      } else {
+        this.loadedUserFields.set(true);
       }
     }
   }
@@ -651,6 +833,10 @@ export class InfectionResultEntryComponent
   private populateForm(): void {
     const result = this.selectedResult();
     if (!result) return;
+
+    // The Result ID about to be patched in belongs to this result, so it is not a duplicate of itself.
+    this.resultIDChecked = (result.ResultID ?? '').trim();
+    this.setDuplicateResultID(false);
 
     const generalTab = this.microResultForm.get('GeneralTab');
     generalTab.patchValue({
@@ -700,7 +886,7 @@ export class InfectionResultEntryComponent
     }
 
     if (!this.isInterfaced() && !this.isInquiryMode) {
-      generalTab.get('ResultID').setValidators([Validators.required]);
+      generalTab.get('ResultID').setValidators([Validators.required, this.duplicateResultIDValidator()]);
     } else {
       generalTab.get('ResultID').clearValidators();
     }
@@ -755,6 +941,21 @@ export class InfectionResultEntryComponent
     this.isFormLoaded.set(true); // Enable generate document button
     this.registerForSidebarComments();
     this.isLoading = false;
+    this.loadExtScreenDataForNewResult();
+  }
+
+  /** New results have no OID yet, but GetMicroResult(oid=0) still returns the User Fields structure (ExtScreenID/RootField) */
+  private loadExtScreenDataForNewResult(): void {
+    const encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
+    this.subSink.sink = this.microbiologyService.getMicroResult(encounterOID, 0, this.isInquiryMode).subscribe({
+      next: (response) => {
+        if (response?.ExtScreenData) {
+          this.extScreenDataSig.set({ ...response.ExtScreenData });
+          this.extScreenData = response.ExtScreenData;
+          this.loadedUserFields.set(true);
+        }
+      },
+    });
   }
 
   private initDocumentCount(): void {
@@ -798,6 +999,11 @@ export class InfectionResultEntryComponent
       return;
     }
 
+    this.saveIfResultIDUnique(() => this.persistResult());
+  }
+
+  /** persistResult sends the validated result to the API and handles the post-save flow. */
+  private persistResult(): void {
     this.submittedInvalid = false;
     this.isLoading = true;
     const formData = this.buildSavePayload();
@@ -904,6 +1110,11 @@ export class InfectionResultEntryComponent
       return;
     }
 
+    this.saveIfResultIDUnique(() => this.persistResultAndClose());
+  }
+
+  /** persistResultAndClose sends the validated result to the API and closes the pill on success. */
+  private persistResultAndClose(): void {
     this.submittedInvalid = false;
     this.isLoading = true;
     const formData = this.buildSavePayload();
@@ -1110,9 +1321,18 @@ export class InfectionResultEntryComponent
     if (this.activeTabName === 'Organisms / Antibiotics') {
       this.hasSelectedOrganismsTab.set(true);
     }
-    if (this.activeTabName === 'User Fields' && !this.loadedUserFields() && this.extScreenDataSig()) {
-      this.loadedUserFields.set(true);
-      this.cd.detectChanges();
+    if (this.activeTabName === 'User Fields') {
+      if (!this.loadedUserFields() && this.extScreenDataSig()) {
+        this.loadedUserFields.set(true);
+        this.cd.detectChanges();
+      }
+      // GenericUF.next(true) (set in ngOnInit) puts cm-tab-user-fields into tab-deferred mode —
+      // without this explicit trigger (mirrors loadUFOnSelect in Risk Event/Drug Therapy) it never
+      // builds its fields.
+      if (!this.renderedUF) {
+        this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+        this.renderedUF = true;
+      }
     }
   }
 
@@ -1142,6 +1362,14 @@ export class InfectionResultEntryComponent
   }
 
   registerForSidebarComments(): void {
+    // Guard against re-registering on every reload (e.g. the post-save refresh) — a
+    // second subscription replays the current comment sidebar status/value, which
+    // re-dirties CommentsTab.Comments right after saveResult() marks the form pristine.
+    if (this.commentsSidebarRegistered) {
+      return;
+    }
+    this.commentsSidebarRegistered = true;
+
     // Set hasOldComments flag based on existing comment value
     if (this.microResultForm?.get('CommentsTab.Comments')?.value) {
       this.hasOldComments = true;

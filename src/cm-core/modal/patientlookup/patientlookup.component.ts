@@ -50,6 +50,7 @@ import { NavigatePillsService } from 'src/cm-services/app/navigate-pills.service
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { MicrobiologyService } from 'src/cm-services/microbiology/microbiology.service';
 import { QMService } from 'src/cm-services/qm/qm.service';
+import { NeonatalService } from 'src/cm-services/qm/neonatal.service';
 import { DictionaryEnum } from '../../classes/dictionaries';
 import { fieldMarkupText, Utilities } from '../../classes/utilities';
 import { EpisodeselectComponent } from '../episodeselect/episodeselect.component';
@@ -294,7 +295,10 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
     private microbiologyService: MicrobiologyService,
     // Passed into Navigation so the Obstetrics male/baby eligibility gate runs at the lookup, before
     // the OB form is opened (blocks navigation for a male/newborn patient instead of opening + refusing).
-    private qmService: QMService
+    private qmService: QMService,
+    // Passed into Navigation so the Neonatal mother eligibility gate runs at the lookup, before the
+    // Neonatal form is opened (blocks navigation for a mother patient instead of opening + refusing).
+    private neonatalService: NeonatalService
   ) {
     super();
   }
@@ -1167,7 +1171,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     this.openitemsService,
                     this.lockingService,
                     this.encounterService,
-                    this.qmService
+                    this.qmService,
+                    this.neonatalService
                   );
                   // Check sub-level securities
                   if (finalResponse.IsSecured) {
@@ -2397,7 +2402,7 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
                     r.CultureSource?.Name || '',
                     r.Organisms?.map((o) => o.Organism?.Name).filter(Boolean).join(', ') || '',
                     r.ResultStatus || '',
-                    r.ResultStatusDate ? `${r.ResultStatusDate} ${r.ResultStatusTime || ''}`.trim() : '',
+                    r.LastUpdateDate ? `${r.LastUpdateDate} ${r.LastUpdateTime || ''}`.trim() : '',
                     r.ResultReviewStatus?.Name || '',
                   ],
                   IsSecured: false,
@@ -2669,19 +2674,25 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           const selectedEncounterOID = episodeModal.content.episoderesult.EncounterOID;
           const selectedPatientOID = episodeModal.content.episoderesult.PatientOID || 0;
 
-          // Microbiology: check lock before navigation (only for entry mode with a selected episode)
+          // Microbiology: acquire lock before navigation and pass via router state
           if (functionCode === MidasFunctions.MICE && selectedEpisodeOID) {
             this.subSink.sink = this.microbiologyService.getMicroResult(selectedEncounterOID, selectedEpisodeOID, false).subscribe({
               next: (response) => {
                 if (response?.Data?.LockID === 0 && response?.Data?.LockMessage) {
-                  this.showMicroLockMessage(response.Data.LockMessage, selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName);
+                  this.showLockMessage(response.Data.LockMessage, selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName);
+                } else if (response?.Data?.LockID > 0) {
+                  // Lock acquired - pass to form via router state to avoid duplicate acquisition
+                  const route = `/microbiology/microresult/${functionCode}/${selectedEncounterOID}/${selectedPatientOID}/${selectedEpisodeOID}`;
+                  this.opening = true;
+                  this.navParams = null;
+                  this.router.navigate([route], { state: { preAcquiredLockID: response.Data.LockID } });
+                  this.modalRef.hide();
                 } else {
+                  // No lock info - let form handle it
                   this.openModuleForm(selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName, functionCode);
                 }
               },
-              error: () => {
-                this.openModuleForm(selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName, functionCode);
-              },
+              error: () => this.openModuleForm(selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName, functionCode),
             });
           } else {
             this.openModuleForm(selectedEncounterOID, selectedPatientOID, selectedEpisodeOID, nonPatientName, functionCode);
@@ -2690,8 +2701,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       }
     });
   }
-  /** showMicroLockMessage - displays lock message popup for microbiology when record is locked by another user */
-  private showMicroLockMessage(
+
+  private showLockMessage(
     lockMessage: string,
     encounterOID: number,
     patientOID: number,
@@ -2809,7 +2820,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
       this.openitemsService,
       this.lockingService,
       this.encounterService,
-      this.qmService
+      this.qmService,
+      this.neonatalService
     );
 
     if (this.focusDefn) {
@@ -3136,7 +3148,8 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
           this.openitemsService,
           this.lockingService,
           this.encounterService,
-          this.qmService
+          this.qmService,
+          this.neonatalService
         );
 
         this.navParams = episodeModal.content.formResult;

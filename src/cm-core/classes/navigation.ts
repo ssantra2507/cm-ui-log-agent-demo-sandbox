@@ -1,4 +1,4 @@
-import { OpenitemsService, LockingService, AuthenticationService, EncounterService } from 'src/cm-services/public-api';
+import { OpenitemsService, LockingService, AuthenticationService, EncounterService, NeonatalService } from 'src/cm-services/public-api';
 import { ToastrService } from 'ngx-toastr';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
@@ -54,7 +54,11 @@ export class Navigation {
     // Optional so the ~16 existing call sites that don't pass it keep compiling. When supplied (the
     // patient-lookup launch path), it enables the Obstetrics male/baby eligibility gate to run BEFORE
     // navigation so an ineligible patient is refused at the lookup and the OB form never opens.
-    private qmService?: QMService
+    private qmService?: QMService,
+    // Optional, same rationale. When supplied (the patient-lookup launch path), it enables the Neonatal
+    // mother eligibility gate to run BEFORE navigation so a mother is refused at the lookup and the
+    // Neonatal form never opens (mirrors the Obstetrics male/baby gate above).
+    private neonatalService?: NeonatalService
   ) {
     // Populate the cmFunctions property with the Care Management function list
     this.cmFunctions = new CareManagementFunctions();
@@ -282,6 +286,54 @@ export class Navigation {
       } else {
         this.obstetricsLockCheckAndNavigate(routeparams);
       }
+    } else if (globref === 'MIDNEO') {
+      // Neonatal mother eligibility gate (legacy Neonatal.vb NeonatalEncounterInOB / IsBabyAMother).
+      // Run it BEFORE the lock check / navigation so a mother patient is refused at the patient lookup
+      // itself — the Neonatal form is never opened and then immediately torn down. A non-empty string
+      // means the encounter already exists in Obstetrics (the patient is a mother) and is the verbatim
+      // refusal. If neonatalService wasn't provided (non-lookup launch paths) fall through to the
+      // standard lock-check-and-navigate behavior; the component keeps its load-time gate as the
+      // deep-link fallback.
+      if (this.neonatalService) {
+        this.neonatalService.neonatalEncounterInOB(this.encounterOID).subscribe(
+          (message) => {
+            if (message) {
+              this.openMessage('Neonatal', message, MessageIcon.warning, [
+                { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+              ]);
+              return;
+            }
+            this.neonatalLockCheckAndNavigate(routeparams, globref, lockCheckID, FMDictNo);
+          },
+          () => this.neonatalLockCheckAndNavigate(routeparams, globref, lockCheckID, FMDictNo)
+        );
+      } else {
+        this.neonatalLockCheckAndNavigate(routeparams, globref, lockCheckID, FMDictNo);
+      }
+    } else if (globref === 'MIDBB') {
+      // Blood Bank record-lock gate (legacy Blood.vb:588-592 loads the record via BloodGet, THEN calls
+      // HandleLockInfo — the popup must resolve BEFORE the form is shown). The MIDBB lock is keyed on the
+      // Blood record's own OID, not encounterOID/episodeOID, so bloodBankLockCheck resolves it from the
+      // encounter server-side (mirrors obstetricsLockCheckAndNavigate); on 'Locked' the Cancel /
+      // Open-as-Read-Only modal fires before navigation, and 'oaro' re-navigates BE→BI.
+      this.lockingService.bloodBankLockCheck(this.encounterOID).subscribe({
+        next: (lockStatus) => {
+          if (lockStatus.Result === 'Not Locked') {
+            this.router.navigate(routeparams, { state: { navParams: this.navParams } });
+            this.close();
+          } else if (lockStatus.Result === 'Locked') {
+            this.showRecordIsLockedMessage(lockStatus);
+          } else {
+            this.showFormIsLockedMessage(lockStatus);
+          }
+        },
+        // Lock-check call failed (network/server error) — fall through to navigation rather than
+        // leaving the modal stuck with no feedback, matching the MIDOB/MIDNEO fallback behavior.
+        error: () => {
+          this.router.navigate(routeparams, { state: { navParams: this.navParams } });
+          this.close();
+        },
+      });
     } else {
       this.lockingService.lockCheck(globref, lockCheckID, null, FMDictNo).subscribe((lockStatus) => {
         if (lockStatus.Result === 'Not Locked') {
@@ -294,6 +346,32 @@ export class Navigation {
         }
       });
     }
+  }
+
+  /** neonatalLockCheckAndNavigate - runs the standard record-lock check and, if unlocked, navigates to
+   * the Neonatal form. Extracted so it can run either directly or after the mother eligibility gate
+   * resolves. Behavior is identical to the generic lockCheck branch.
+   * @param routeparams the router navigation parameters resolved by renavigate()
+   * @param globref the global reference (MIDNEO)
+   * @param lockCheckID the encounter OID used as the lock key
+   * @param FMDictNo the FileMan dictionary number
+   */
+  private neonatalLockCheckAndNavigate(
+    routeparams: (string | number)[],
+    globref: string,
+    lockCheckID: number,
+    FMDictNo: number
+  ): void {
+    this.lockingService.lockCheck(globref, lockCheckID, null, FMDictNo).subscribe((lockStatus) => {
+      if (lockStatus.Result === 'Not Locked') {
+        this.router.navigate(routeparams, { state: { navParams: this.navParams } });
+        this.close();
+      } else if (lockStatus.Result === 'Locked') {
+        this.showRecordIsLockedMessage(lockStatus);
+      } else {
+        this.showFormIsLockedMessage(lockStatus);
+      }
+    });
   }
 
   /** obstetricsLockCheckAndNavigate - runs the MIDOB record-lock check and, if unlocked, navigates to the

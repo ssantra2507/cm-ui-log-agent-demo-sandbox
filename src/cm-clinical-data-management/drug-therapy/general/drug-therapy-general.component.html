@@ -35,17 +35,23 @@
           }
         </div>
         <div class="col-md-3 form-icon-wrapper">
-          <label class="pb-1 required" for="DateAdministered">Date</label>
+          <label class="pb-1" for="DateAdministered">Date</label>
           <cm-date
             formControlName="DateAdministered"
             ngDefaultControl
             fieldLabelText="Date"
             [readonly]="isInquiry"
+            [cmclass]="
+              theForm?.get('DateAdministered')?.hasError('dateSyntax') ||
+              theForm?.get('DateAdministered')?.hasError('yearTooHigh')
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
           ></cm-date>
-          @if(theForm?.get('DateAdministered')?.invalid && submittedInvalid){
-          <span class="text-invalid pt-0 ps-1">
-            Required
-          </span>
+          @if(theForm?.get('DateAdministered')?.hasError('dateSyntax')){
+          <span class="text-invalid pt-0 ps-1">Invalid date</span>
+          } @else if(theForm?.get('DateAdministered')?.hasError('yearTooHigh')){
+          <span class="text-invalid pt-0 ps-1">Must be before 2700</span>
           }
         </div>
         <div class="col-md-3 form-icon-wrapper">
@@ -107,7 +113,7 @@
         </div>
         <div class="col-md-3">
           <div class="multiline-frame multi-height multi-margin">
-            <label class="pb-1">Adverse Reaction</label>
+            <label >Adverse Reaction</label>
             <cm-dictionarymultr
               dictionary="MedicationReaction"
               fgName="AdverseReactions"
@@ -117,9 +123,15 @@
               [functionCode]="functionCode"
               [dictEncounterOID]="encounterOID"
               [disabled]="isInquiry"
+              [applyInvalidClass]="theForm?.get('AdverseReactions')?.hasError('duplicates')"
               (changed)="onAdverseReactionsChanged()"
             ></cm-dictionarymultr>
           </div>
+          @if(theForm?.get('AdverseReactions')?.hasError('duplicates')){
+          <div class="text-invalid pt-2 ps-0 prompt-required-error">
+            {{ validationErrors(theForm.get('AdverseReactions')) }}
+          </div>
+          }
         </div>
       </div>
     </div>
@@ -184,21 +196,17 @@
             {{ validationErrors(theForm.get('BloodLevel'), 'Blood Level', submittedInvalid) }}
           </div>
         </div>
-        <div class="col-md-3">
-          <label class="pb-1" for="Justified">Justified</label>
-          <!-- Justified persists as the STRING 'Yes'/'No'/'' — NOT a boolean (legacy round-trip). -->
-          <ng-select
-            formControlName="Justified"
-            [clearable]="true"
-            [readonly]="isInquiry"
-            labelForId="Justified"
-            placeholder=""
-          >
-            <ng-option value="Yes">Yes</ng-option>
-            <ng-option value="No">No</ng-option>
-          </ng-select>
+        <div class="col-md-3 form-icon-wrapper staticdropdown">
+          <label class="pb-1">Justified</label>
+          <cm-staticdropdown
+            [Isdisabled]="isInquiry ? true : null"
+            [optionList]="justifiedOptions"
+            [showClear]="true"
+            [value]="theForm?.get('Justified')?.value"
+            (dropdownValueChanged)="onJustifiedChanged($event)"
+          ></cm-staticdropdown>
         </div>
-        <div class="col-md-6">
+        <div class="col-md-6 form-icon-wrapper">
           <label class="pb-1" for="Tracer">Tracer</label>
           <cm-text
             maxlength="100"

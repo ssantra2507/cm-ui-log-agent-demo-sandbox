@@ -21,6 +21,7 @@ import {
   WorklistService,
   HCMService,
   QMService as ApiQMService,
+  RDEService,
   MidasFunctions,
   MicrobiologyResults,
   MicrobiologyResultsExtendedScreenTuple,
@@ -33,7 +34,8 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { MicrobiologyTabs } from 'src/cm-model/microbiology';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { DUPLICATE_RESULT_ID_MESSAGE, MicrobiologyTabs } from 'src/cm-model/microbiology';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
@@ -153,6 +155,7 @@ describe('InfectionResultEntryComponent', () => {
         // LockingService (reached via OpenitemsService) injects the generated QMService for
         // obstetricsLockCheck; without it the whole DI chain from HelpService fails NG0201.
         ApiQMService,
+        RDEService,
         Router,
         { provide: ActivatedRoute, useValue: routeStub },
         BsModalService,
@@ -564,6 +567,79 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(stored.theData.CollectRoom).toBe('4A');
     });
+
+    // Verifies that buildData preserves LockID from the current selected result
+    it('should preserve LockID when building data for storage', () => {
+      component.selectedResult.set(buildResult({ LockID: 789 }));
+
+      const stored = component['getDataToStore']() as { theData: MicrobiologyResults };
+
+      expect(stored.theData.LockID).toBe(789);
+    });
+
+    // Verifies that buildData preserves OID from the current selected result
+    it('should preserve OID when building data for storage', () => {
+      component.selectedResult.set(buildResult({ OID: 42 }));
+
+      const stored = component['getDataToStore']() as { theData: MicrobiologyResults };
+
+      expect(stored.theData.OID).toBe(42);
+    });
+
+    // Verifies that buildData preserves LockMessage from the current selected result
+    it('should preserve LockMessage when building data for storage', () => {
+      component.selectedResult.set(buildResult({ LockMessage: 'Locked by User X' }));
+
+      const stored = component['getDataToStore']() as { theData: MicrobiologyResults };
+
+      expect(stored.theData.LockMessage).toBe('Locked by User X');
+    });
+
+    // Verifies that buildData syncs theData with the updated selectedResult
+    it('should sync theData with selectedResult after building data', () => {
+      component.selectedResult.set(buildResult({ OID: 99, LockID: 888 }));
+      component.microResultForm.get('GeneralTab').patchValue({ ResultID: 'SYNC-TEST' });
+
+      component['getDataToStore']();
+
+      expect(component.theData?.OID).toBe(99);
+      expect(component.theData?.LockID).toBe(888);
+      expect(component.theData?.ResultID).toBe('SYNC-TEST');
+    });
+
+    // Verifies that sidebar states are included in the stored entity
+    it('should store sidebar states in the storage entity', () => {
+      component.lastCommentStatus = true;
+      component.lastDocumentStatus = true;
+      component.isInvalidDocSidebar = true;
+
+      const stored = component['getDataToStore']() as {
+        commentSidebarState: boolean;
+        documentSidebarState: boolean;
+        isInvalidDocSidebar: boolean;
+      };
+
+      expect(stored.commentSidebarState).toBeTrue();
+      expect(stored.documentSidebarState).toBeTrue();
+      expect(stored.isInvalidDocSidebar).toBeTrue();
+    });
+
+    // Verifies the form's dirty state is captured so assignDataFromStorage can restore it later
+    it('should store the form dirty state in the storage entity', () => {
+      component.microResultForm.get('GeneralTab.ResultID').markAsDirty();
+
+      const stored = component['getDataToStore']() as { isDirty: boolean };
+
+      expect(stored.isDirty).toBeTrue();
+    });
+
+    it('should store isDirty as false when the form is pristine', () => {
+      component.microResultForm.markAsPristine();
+
+      const stored = component['getDataToStore']() as { isDirty: boolean };
+
+      expect(stored.isDirty).toBeFalse();
+    });
   });
 
   describe('SESSION STORAGE — assignDataFromStorage()', () => {
@@ -743,8 +819,9 @@ describe('InfectionResultEntryComponent', () => {
     // navigation — the MICI route is what produces an isInquiryMode: true pill in the first place).
     // It also updates the footer pill text, which reads the open item's componentKey.
     it('should disable the form in inquiry mode after restoring from storage', () => {
+      setRouteParams({ PatientOID: '1', EncounterOID: '1', FunctionCode: 'MICI' });
       component.functionCode = 'MICI' as never;
-      spyOn(component['openItemsService'], 'getItem').and.returnValue({ componentKey: 'MICE|1|1' } as never);
+      spyOn(component['openItemsService'], 'getItem').and.returnValue({ componentKey: 'MICI|1|1' } as never);
 
       component['assignDataFromStorage']({
         theData: buildResult(),
@@ -777,6 +854,103 @@ describe('InfectionResultEntryComponent', () => {
       expect(generalTab.get('ResultID').disabled).toBeTrue();
       expect(generalTab.get('ResultReviewStatus').enabled).toBeTrue();
       expect(commentsTab.enabled).toBeTrue();
+    });
+
+    // Verifies that inquiry mode is NOT restored when function code is MICE (entry mode)
+    it('should not restore inquiry mode when function code is MICE', () => {
+      setRouteParams({ PatientOID: '1', EncounterOID: '1', FunctionCode: 'MICE' });
+      component.isInquiryMode = false;
+
+      component['assignDataFromStorage']({
+        theData: buildResult({ LockID: 0 }),
+        extScreenData: null,
+        patient: null,
+        isInquiryMode: true, // Stored as inquiry mode
+      } as never);
+
+      // Should NOT restore inquiry mode because function code is MICE
+      expect(component.isInquiryMode).toBeFalse();
+      expect(component.microResultForm.get('GeneralTab').enabled).toBeTrue();
+    });
+
+    // Verifies that inquiry mode IS restored when function code is MICI (inquiry mode)
+    it('should restore inquiry mode when function code is MICI', () => {
+      setRouteParams({ PatientOID: '1', EncounterOID: '1', FunctionCode: 'MICI' });
+      component.functionCode = 'MICI' as never;
+      spyOn(component['openItemsService'], 'getItem').and.returnValue({ componentKey: 'MICI|1|1' } as never);
+
+      component['assignDataFromStorage']({
+        theData: buildResult(),
+        extScreenData: null,
+        patient: null,
+        isInquiryMode: true,
+      } as never);
+
+      expect(component.isInquiryMode).toBeTrue();
+      expect(component.microResultForm.disabled).toBeTrue();
+    });
+
+    // Verifies that sidebar states are restored from storage
+    it('should restore sidebar states from storage', () => {
+      component['assignDataFromStorage']({
+        theData: buildResult(),
+        extScreenData: null,
+        patient: null,
+        commentSidebarState: true,
+        documentSidebarState: true,
+        isInvalidDocSidebar: true,
+      } as never);
+
+      expect(component.sidebarEnabled).toBeTrue();
+      expect(component.documentSidebarEnabled).toBeTrue();
+      expect(component.isInvalidDocSidebar).toBeTrue();
+    });
+
+    // Verifies that sidebar states default to false when not in storage
+    it('should default sidebar states to false when not in storage', () => {
+      component['assignDataFromStorage']({
+        theData: buildResult(),
+        extScreenData: null,
+        patient: null,
+      } as never);
+
+      expect(component.sidebarEnabled).toBeFalse();
+      expect(component.documentSidebarEnabled).toBeFalse();
+      expect(component.isInvalidDocSidebar).toBeFalse();
+    });
+
+    // Regression: navigating Home and back re-populates the form (dirtying every control) — restore
+    // must re-mark it dirty when the user had unsaved edits, or the footer pill's dirty icon vanishes
+    // even though nothing was saved.
+    it('should re-mark the form and footer pill dirty when the stored data had unsaved edits', () => {
+      const dirtySpy = spyOn(component['openItemsService'], 'setItemIsDirty');
+
+      component['assignDataFromStorage']({
+        theData: buildResult(),
+        extScreenData: null,
+        patient: null,
+        isDirty: true,
+      } as never);
+
+      expect(component.microResultForm.dirty).toBeTrue();
+      expect(component.isDirty).toBeTrue();
+      expect(dirtySpy).toHaveBeenCalledWith(component.footerItemIndex, true);
+    });
+
+    // Verifies the pristine path still runs (and clears any stale footer flag) when there were no edits
+    it('should leave the form pristine and clear the footer pill when there were no unsaved edits', () => {
+      const dirtySpy = spyOn(component['openItemsService'], 'setItemIsDirty');
+
+      component['assignDataFromStorage']({
+        theData: buildResult(),
+        extScreenData: null,
+        patient: null,
+        isDirty: false,
+      } as never);
+
+      expect(component.microResultForm.pristine).toBeTrue();
+      expect(component.isDirty).toBeFalse();
+      expect(dirtySpy).toHaveBeenCalledWith(component.footerItemIndex, false);
     });
   });
 
@@ -1092,26 +1266,26 @@ describe('InfectionResultEntryComponent', () => {
       expect(component['buildEpisodeLUResults']().Episodes[0].Fields[3]).toBe('');
     });
 
-    // Verifies the last-update column combines status date and time
-    it('should combine the result status date and time for the last update column', () => {
+    // Verifies the last-update column combines the last-update date and time
+    it('should combine the last update date and time for the last update column', () => {
       component.resultsList.set([
-        buildResult({ ResultStatusDate: '2026-01-16', ResultStatusTime: '11:00' }),
+        buildResult({ LastUpdateDate: '2026-01-16', LastUpdateTime: '11:00' }),
       ]);
 
       expect(component['buildEpisodeLUResults']().Episodes[0].Fields[5]).toBe('2026-01-16 11:00');
     });
 
     // Verifies the last-update ternary's false branch
-    it('should render an empty last update column when there is no status date', () => {
-      component.resultsList.set([buildResult({ ResultStatusDate: null })]);
+    it('should render an empty last update column when there is no last update date', () => {
+      component.resultsList.set([buildResult({ LastUpdateDate: null })]);
 
       expect(component['buildEpisodeLUResults']().Episodes[0].Fields[5]).toBe('');
     });
 
-    // Verifies the `|| ''` fallback when the status date exists but the status time does not
-    it('should render just the status date when there is no status time', () => {
+    // Verifies the `|| ''` fallback when the last update date exists but the time does not
+    it('should render just the last update date when there is no last update time', () => {
       component.resultsList.set([
-        buildResult({ ResultStatusDate: '2026-01-16', ResultStatusTime: null }),
+        buildResult({ LastUpdateDate: '2026-01-16', LastUpdateTime: null }),
       ]);
 
       expect(component['buildEpisodeLUResults']().Episodes[0].Fields[5]).toBe('2026-01-16');
@@ -1289,6 +1463,73 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(spy).not.toHaveBeenCalled();
       expect(component.isLoading).toBeFalse();
+    });
+
+    // Verifies that a pre-acquired lock from router state is used instead of inquiry mode
+    it('should use inquiry mode when a pre-acquired lock is present in router state', () => {
+      spyOn(component as never, 'onResultLoaded');
+      // Simulate pre-acquired lock in router state
+      Object.defineProperty(window.history, 'state', {
+        writable: true,
+        value: { preAcquiredLockID: 123 },
+      });
+
+      component['fetchResultWithExtScreen'](10, false);
+
+      expect(microbiologyServiceMock.getMicroResult).toHaveBeenCalledWith(1, 10, true);
+      Object.defineProperty(window.history, 'state', { writable: true, value: {} });
+    });
+
+    // Verifies that the pre-acquired lock ID is applied to the result data
+    it('should apply the pre-acquired lock ID to the result when present', () => {
+      microbiologyServiceMock.getMicroResult.and.returnValue(
+        of({ Data: buildResult({ LockID: 0 }), ExtScreenData: null } as MicrobiologyResultsExtendedScreenTuple),
+      );
+      const spy = spyOn(component as never, 'onResultLoaded').and.callThrough();
+      Object.defineProperty(window.history, 'state', {
+        writable: true,
+        value: { preAcquiredLockID: 456 },
+      });
+
+      component['fetchResultWithExtScreen'](10, false);
+
+      expect(spy).toHaveBeenCalled();
+      const callArgs = spy.calls.mostRecent().args as [MicrobiologyResultsExtendedScreenTuple, MicroResultsList, number];
+      expect(callArgs[0]?.Data?.LockID).toBe(456);
+      Object.defineProperty(window.history, 'state', { writable: true, value: {} });
+    });
+
+    // Verifies that duplicate fetches are prevented by the _fetchInProgress flag
+    it('should prevent duplicate fetches when a fetch is already in progress', () => {
+      // Clear the call recorded by the initial addNewResult() fetch in beforeEach so this
+      // assertion reflects only what happens (or doesn't) during this test.
+      microbiologyServiceMock.getMicroResult.calls.reset();
+      microbiologyServiceMock.getMicroResults.calls.reset();
+      component['_fetchInProgress'] = true;
+
+      component['fetchResultWithExtScreen'](10, false);
+
+      expect(microbiologyServiceMock.getMicroResult).not.toHaveBeenCalled();
+      expect(microbiologyServiceMock.getMicroResults).not.toHaveBeenCalled();
+      component['_fetchInProgress'] = false;
+    });
+
+    // Verifies that the _fetchInProgress flag is cleared after successful fetch
+    it('should clear the _fetchInProgress flag after successful fetch', () => {
+      spyOn(component as never, 'onResultLoaded');
+
+      component['fetchResultWithExtScreen'](10, false);
+
+      expect(component['_fetchInProgress']).toBeFalse();
+    });
+
+    // Verifies that the _fetchInProgress flag is cleared after failed fetch
+    it('should clear the _fetchInProgress flag after failed fetch', () => {
+      microbiologyServiceMock.getMicroResult.and.returnValue(throwError(() => new Error('down')));
+
+      component['fetchResultWithExtScreen'](10, false);
+
+      expect(component['_fetchInProgress']).toBeFalse();
     });
   });
 
@@ -1518,6 +1759,57 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(component.extScreenDataSig()).toBeNull();
       expect(component.loadedUserFields()).toBeFalse();
+    });
+
+    // Verifies that form is enabled when there's a valid lock in entry mode
+    it('should enable the form when there is a valid lock in entry mode', () => {
+      const spy = spyOn(ModuleComponent.prototype, 'setInquiryMode' as never);
+      component.selectedResult.set(buildResult({ LockID: 123 }));
+      component.isInquiryMode = false;
+      setRouteParams({ PatientOID: '1', EncounterOID: '1', FunctionCode: 'MICE' });
+
+      component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(component.isInquiryMode).toBeFalse();
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    // Verifies that inquiry mode is forced when LockID is 0 and not already in inquiry mode
+    it('should force inquiry mode when LockID is 0 and not in inquiry mode', () => {
+      const spy = spyOn(ModuleComponent.prototype, 'setInquiryMode' as never);
+      component.selectedResult.set(buildResult({ LockID: 0 }));
+      component.isInquiryMode = false;
+      setRouteParams({ PatientOID: '1', EncounterOID: '1', FunctionCode: 'MICE' });
+
+      component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(component.isInquiryMode).toBeTrue();
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies that inquiry mode is maintained when LockID is 0 and already in inquiry mode
+    it('should maintain inquiry mode when LockID is 0 and already in inquiry mode', () => {
+      const spy = spyOn(ModuleComponent.prototype, 'setInquiryMode' as never);
+      component.selectedResult.set(buildResult({ LockID: 0 }));
+      component.isInquiryMode = true;
+
+      component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(component.isInquiryMode).toBeTrue();
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies that stale inquiry state is reset when a valid lock exists in entry mode
+    it('should reset stale inquiry state when valid lock exists in entry mode', () => {
+      const spy = spyOn(ModuleComponent.prototype, 'setInquiryMode' as never);
+      component.selectedResult.set(buildResult({ LockID: 999 }));
+      component.isInquiryMode = true; // Stale inquiry state
+      setRouteParams({ PatientOID: '1', EncounterOID: '1', FunctionCode: 'MICE' });
+
+      component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(component.isInquiryMode).toBeFalse();
+      expect(spy).not.toHaveBeenCalled();
     });
   });
 
@@ -1759,6 +2051,180 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(control.errors.invalidCacheCharacters).toBe('^ or ~');
     });
+  });
+
+  // A new Result ID must not collide with a result that already exists on the selection popup.
+  describe('FORM VALIDATION — duplicate Result ID', () => {
+    /** The debounce applied to the field-level uniqueness check. */
+    const DEBOUNCE_MS = 300;
+
+    /** Types a Result ID and lets the debounced uniqueness check run. */
+    const enterResultID = (resultID: string): void => {
+      component.microResultForm.get('GeneralTab.ResultID').setValue(resultID);
+      tick(DEBOUNCE_MS);
+    };
+
+    /** Loads a saved result into the form and restarts the Result ID watcher on the loaded value. */
+    const loadResult = (result: MicrobiologyResults): void => {
+      component.selectedResult.set(result);
+      component['populateForm']();
+      // populateForm() patches the form, which emits on valueChanges. Re-subscribing afterwards drops
+      // the debounce timer that emission started outside the test's fake async zone, where tick() cannot
+      // reach it — otherwise the first value typed by a test reuses that unreachable timer.
+      component.subSink.unsubscribe();
+      component['watchResultIDChanges']();
+    };
+
+    beforeEach(() => {
+      // A saved result being edited — its own Result ID must never be reported as a duplicate.
+      // The date is in the entry format the syntax validator accepts, so the form is valid to save.
+      loadResult(buildResult({ OID: 10, ResultID: 'MR010', CollectDate: '01/15/2026' }));
+    });
+
+    // Verifies an ID already assigned to another result is flagged while the user types
+    it('should flag a Result ID that belongs to another result', fakeAsync(() => {
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of(buildResult({ OID: 99, ResultID: 'MR099' })));
+
+      enterResultID('MR099');
+
+      expect(microbiologyServiceMock.getMicroResultByID).toHaveBeenCalledWith('MR099');
+      expect(component.duplicateResultID()).toBeTrue();
+      expect(component.microResultForm.get('GeneralTab.ResultID').errors.message).toBe(DUPLICATE_RESULT_ID_MESSAGE);
+      expect(component.microResultForm.invalid).toBeTrue();
+    }));
+
+    // Verifies the check is debounced so it does not fire on every keystroke
+    it('should not call the lookup before the debounce elapses', fakeAsync(() => {
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR0');
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR09');
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR099');
+
+      expect(microbiologyServiceMock.getMicroResultByID).not.toHaveBeenCalled();
+
+      tick(DEBOUNCE_MS);
+
+      expect(microbiologyServiceMock.getMicroResultByID).toHaveBeenCalledOnceWith('MR099');
+    }));
+
+    // Verifies the ID of the result being edited is not reported as a duplicate of itself
+    it('should not flag the Result ID of the result being edited', fakeAsync(() => {
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of(buildResult({ OID: 10, ResultID: 'MR011' })));
+
+      enterResultID('MR011');
+
+      expect(component.duplicateResultID()).toBeFalse();
+      expect(component.microResultForm.get('GeneralTab.ResultID').errors).toBeNull();
+    }));
+
+    // Verifies the value loaded into the form is never sent to the lookup
+    it('should not check the Result ID that was just loaded into the form', fakeAsync(() => {
+      component.selectedResult.set(buildResult({ OID: 12, ResultID: 'MR012' }));
+      component['populateForm']();
+      tick(DEBOUNCE_MS);
+
+      expect(microbiologyServiceMock.getMicroResultByID).not.toHaveBeenCalled();
+    }));
+
+    // Verifies an unknown ID is accepted
+    it('should accept a Result ID that is not in use', fakeAsync(() => {
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of({} as MicrobiologyResults));
+
+      enterResultID('MR900');
+
+      expect(component.duplicateResultID()).toBeFalse();
+    }));
+
+    // Verifies the duplicate flag is cleared once the user corrects the ID
+    it('should clear the duplicate error when the ID is corrected', fakeAsync(() => {
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of(buildResult({ OID: 99, ResultID: 'MR099' })));
+      enterResultID('MR099');
+      expect(component.duplicateResultID()).toBeTrue();
+
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of({} as MicrobiologyResults));
+      enterResultID('MR900');
+
+      expect(component.duplicateResultID()).toBeFalse();
+      expect(component.microResultForm.get('GeneralTab.ResultID').errors).toBeNull();
+    }));
+
+    // Verifies a cleared ID is not looked up — the required validator reports it instead
+    it('should not look up a blank Result ID', fakeAsync(() => {
+      enterResultID('');
+
+      expect(microbiologyServiceMock.getMicroResultByID).not.toHaveBeenCalled();
+      expect(component.duplicateResultID()).toBeFalse();
+    }));
+
+    // Verifies a failed lookup does not block the user
+    it('should not flag a duplicate when the lookup fails', fakeAsync(() => {
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(throwError(() => new Error('down')));
+
+      enterResultID('MR099');
+
+      expect(component.duplicateResultID()).toBeFalse();
+    }));
+
+    // Verifies a Save clicked before the debounce elapses is still blocked
+    it('should block the save when the pre-save check finds a duplicate', () => {
+      const processInvalidSaveSpy = spyOn(component, 'processInvalidSave');
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of(buildResult({ OID: 99, ResultID: 'MR099' })));
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR099');
+
+      component.saveResult();
+
+      expect(component.duplicateResultID()).toBeTrue();
+      expect(processInvalidSaveSpy).toHaveBeenCalledOnceWith(MicrobiologyTabs);
+      expect(microbiologyServiceMock.setMicroResult).not.toHaveBeenCalled();
+      expect(component.isLoading).toBeFalse();
+    });
+
+    // Verifies Save & close is guarded by the same pre-save check
+    it('should block save & close when the pre-save check finds a duplicate', () => {
+      const processInvalidSaveSpy = spyOn(component, 'processInvalidSave');
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of(buildResult({ OID: 99, ResultID: 'MR099' })));
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR099');
+
+      component.saveAndClose();
+
+      expect(processInvalidSaveSpy).toHaveBeenCalledOnceWith(MicrobiologyTabs);
+      expect(microbiologyServiceMock.setMicroResult).not.toHaveBeenCalled();
+    });
+
+    // Verifies a queued document request is dropped when the save is blocked
+    it('should reset the document generation selection when the save is blocked', () => {
+      spyOn(component, 'processInvalidSave');
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of(buildResult({ OID: 99, ResultID: 'MR099' })));
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR099');
+      component.documentGenerateSelected = 'singleDocument';
+
+      component.saveResult();
+
+      expect(component.documentGenerateSelected).toBeNull();
+    });
+
+    // Verifies a unique ID reaches the API
+    it('should save when the pre-save check confirms the ID is free', () => {
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR900');
+      spyOn(component as never, 'refreshCurrentResult');
+
+      component.saveResult();
+
+      expect(microbiologyServiceMock.getMicroResultByID).toHaveBeenCalledWith('MR900');
+      expect(microbiologyServiceMock.setMicroResult).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies an interfaced (read-only) Result ID is never checked
+    it('should not check the Result ID when it is read-only', fakeAsync(() => {
+      spyOn(component as never, 'refreshCurrentResult');
+      component.isInterfaced.set(true);
+      component['populateForm']();
+      microbiologyServiceMock.getMicroResultByID.calls.reset();
+
+      component.saveResult();
+      tick(DEBOUNCE_MS);
+
+      expect(microbiologyServiceMock.getMicroResultByID).not.toHaveBeenCalled();
+    }));
   });
 
   describe('addNewResult()', () => {
@@ -2782,6 +3248,39 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.hasSelectedOrganismsTab()).toBeFalse();
       expect(component.loadedUserFields()).toBeFalse();
     });
+
+    // Verifies the deferred cm-tab-user-fields build is explicitly triggered on first selection —
+    // GenericUF.next(true) in ngOnInit puts it into tab-deferred mode, so without this it never builds
+    it('should trigger the deferred user fields build on first selection', () => {
+      const deferSpy = spyOn(uiControlService.saveOrTabDeferGeneric, 'next');
+      component.extScreenDataSig.set({ FormOID: 1 } as never);
+
+      component.selectedTabWithInfo({ detail: { name: 'User Fields' } });
+
+      expect(deferSpy).toHaveBeenCalledWith(false);
+      expect(deferSpy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies re-selecting the tab does not re-trigger the deferred build
+    it('should not re-trigger the deferred user fields build on subsequent selections', () => {
+      component.extScreenDataSig.set({ FormOID: 1 } as never);
+      component.selectedTabWithInfo({ detail: { name: 'User Fields' } });
+      const deferSpy = spyOn(uiControlService.saveOrTabDeferGeneric, 'next');
+
+      component.selectedTabWithInfo({ detail: { name: 'User Fields' } });
+
+      expect(deferSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies an unrelated tab does not trigger the deferred user fields build
+    it('should not trigger the deferred user fields build for an unrelated tab', () => {
+      const deferSpy = spyOn(uiControlService.saveOrTabDeferGeneric, 'next');
+      component.extScreenDataSig.set({ FormOID: 1 } as never);
+
+      component.selectedTabWithInfo({ detail: { name: 'Interface transaction' } });
+
+      expect(deferSpy).not.toHaveBeenCalled();
+    });
   });
 
   describe('getSecureComments()', () => {
@@ -3065,6 +3564,19 @@ describe('InfectionResultEntryComponent', () => {
       sidebarService.setCommentDetails({ commentsData: 'other', id: 'sidebarComment' } as never);
 
       expect(component.microResultForm.get('CommentsTab.Comments').value).toBe('Keep me');
+    });
+
+    // Verifies a second call (e.g. from the post-save reload) does not create a duplicate
+    // subscription that would re-publish/re-dirty the comment field behind markAsPristine()
+    it('should not re-register when called again after the initial registration', () => {
+      const spy = spyOn(sidebarService, 'setCommentDetails');
+      component.microResultForm.get('CommentsTab.Comments').setValue('Existing note');
+
+      component.registerForSidebarComments();
+      component.registerForSidebarComments();
+      sidebarService.setCommentSidebarStatus(true);
+
+      expect(spy).toHaveBeenCalledTimes(1);
     });
   });
 

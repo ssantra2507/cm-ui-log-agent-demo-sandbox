@@ -81,6 +81,7 @@
                 class="container-fluid userfields-tab-overflow"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
+                <p class="required pt-1 pb-3 asterisk-text">Asterisks indicate required fields.</p>
                 <cm-tab-user-fields
                   [formRawData]="extScreenData"
                   [isInquiry]="isInquiryMode || disableUserFieldsForm"
@@ -101,6 +102,9 @@
 <div class="container-fluid lower-button-bar bottom-buttons global-actions">
   <div class="row mx-0">
     <div class="col-lg-12 col-md-11 col-sm-12 col-xs-12 lower-btn-row form-lower-button-row bottom-buttons bottom-buttons-foo padding-right">
+      <div class="col lower-btn-row" *ngIf="cptCopyright$ | async">
+        <div class="cpt-copyright" [innerHtml]="cptCopyright$ | async | sanitizeHtml"></div>
+      </div>
       <div class="button-section lower-btn-section d-flex float-end">
         <sympl-tertiary-button
           type="button"

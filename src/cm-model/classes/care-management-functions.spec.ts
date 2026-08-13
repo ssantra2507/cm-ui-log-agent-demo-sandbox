@@ -1081,6 +1081,32 @@ describe('CareManagementFunctions', () => {
       expect(CMFunctionsTree.DrugTherapy.DefaultRoute).toBe('/clinicaldatamanagement/drug-therapy/');
     });
 
+    // Both Neonatal codes must be listed: traverseCMFunctionForAccess only tests the codes present
+    // in SubMenus, so an NNI-only (Inquiry checked, Entry unchecked) user lost the item entirely
+    // when only NNE was listed — the same defect Obstetrics was already fixed for.
+    it('Clinical Management category should have Neonatal sub-items (NNE, NNI)', () => {
+      const cm = menu.find((m) => m.FunctionCode === MidasFunctions.OBE);
+      const codes = cm.SubMenus.map((s) => s.FunctionCode);
+      expect(codes).toContain(MidasFunctions.NNE);
+      expect(codes).toContain(MidasFunctions.NNI);
+    });
+
+    it('both Neonatal sub-items collapse to the same "Neonatal" DisplayName so the menu de-dupes them', () => {
+      const cm = menu.find((m) => m.FunctionCode === MidasFunctions.OBE);
+      const neonatal = cm.SubMenus.filter(
+        (s) => s.FunctionCode === MidasFunctions.NNE || s.FunctionCode === MidasFunctions.NNI
+      );
+      expect(neonatal.length).toBe(2);
+      neonatal.forEach((s) => expect(s.DisplayName).toBe('Neonatal'));
+    });
+
+    it('Neonatal Inquiry sub-item carries LookupOptions.ReadOnly so an NNI-only launch is read-only', () => {
+      const cm = menu.find((m) => m.FunctionCode === MidasFunctions.OBE);
+      const nni = cm.SubMenus.find((s) => s.FunctionCode === MidasFunctions.NNI);
+      expect(nni.LookupOptions.ReadOnly).toBeTrue();
+      expect(nni.ClickAction).toBe('openPatientLookup');
+    });
+
     it('Patient Information category should contain DC and DI sub-items', () => {
       const patInfo = menu.find((m) => m.FunctionCode === MidasFunctions.REG);
       const codes = patInfo.SubMenus.map((s) => s.FunctionCode);
@@ -1135,16 +1161,20 @@ describe('CareManagementFunctions', () => {
       expect(cdm.columnSection).toBe(2);
     });
 
-    it('should list all eight sub-items in declaration order', () => {
+    it('should list the sub-items in the designed order (Infection → Microbiology → Neonatal → Obstetrics → Blood Bank → Drug Therapy)', () => {
       expect(cdm.SubMenus.map((s) => s.FunctionCode)).toEqual([
-        MidasFunctions.BE,
-        MidasFunctions.BI,
-        MidasFunctions.DTE,
-        MidasFunctions.DTI,
         MidasFunctions.IE,
         MidasFunctions.II,
         MidasFunctions.MICE,
         MidasFunctions.MICI,
+        MidasFunctions.NNE,
+        MidasFunctions.NNI,
+        MidasFunctions.OBE,
+        MidasFunctions.OBI,
+        MidasFunctions.BE,
+        MidasFunctions.BI,
+        MidasFunctions.DTE,
+        MidasFunctions.DTI,
       ]);
     });
 

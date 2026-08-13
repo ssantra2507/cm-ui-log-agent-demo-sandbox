@@ -12,6 +12,9 @@ export interface MicrobiologyStorageEntity extends PillEntity {
   isInvalidDocSidebar?: boolean;
 }
 
+/** Error shown on the General tab when the entered Result ID already belongs to another microbiology result. */
+export const DUPLICATE_RESULT_ID_MESSAGE = 'Result ID already assigned.';
+
 export enum MicrobiologyTabs {
   General,
   Organisms,
