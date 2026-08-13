@@ -745,21 +745,21 @@ describe('Navigation', () => {
       openItemsService.getItemByProp.and.returnValue(null);
     });
 
-    it('should use lockCheck with episodeOID directly for MICE function code', () => {
+    it('should use lockCheck with episodeOID directly for MICE function code using explicit MIDMICR constant', () => {
       lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
       const mockModuleFunction = {
         IDEdit: 'MICE',
         IDView: 'MICI',
         FeatureLevel: FeatureLevel.Encounter,
         DefaultRoute: '/microbiology/microresult',
-        GlobalReference: ['MIDMIC'],
+        GlobalReference: ['MIDMICR', 'MIDMICRE'],
         MidFMNumber: 62.41,
         GetPillKey: jasmine.createSpy().and.returnValue('MICE|100|200|300'),
         GetRouteParams: jasmine.createSpy().and.returnValue(['/microbiology/microresult', 'MICE', 200, 100, 300]),
       };
       spyOn(navigation.cmFunctions, 'getFunctionFromFunctionCode').and.returnValue(mockModuleFunction as any);
       navigation.navigate('MICE' as any, 100, 200, 300, 'name', {} as BsModalRef);
-      expect(lockingService.lockCheck).toHaveBeenCalledWith('MIDMIC', 300, null, 62.41);
+      expect(lockingService.lockCheck).toHaveBeenCalledWith('MIDMICR', 300, null, 62.41);
     });
 
     it('should navigate when MICE lock check returns Not Locked', () => {
@@ -769,7 +769,7 @@ describe('Navigation', () => {
         IDView: 'MICI',
         FeatureLevel: FeatureLevel.Encounter,
         DefaultRoute: '/microbiology/microresult',
-        GlobalReference: ['MIDMIC'],
+        GlobalReference: ['MIDMICR', 'MIDMICRE'],
         MidFMNumber: 62.41,
         GetPillKey: jasmine.createSpy().and.returnValue('MICE|100|200|300'),
         GetRouteParams: jasmine.createSpy().and.returnValue(['/microbiology/microresult', 'MICE', 200, 100, 300]),
@@ -786,7 +786,7 @@ describe('Navigation', () => {
         IDView: 'MICI',
         FeatureLevel: FeatureLevel.Encounter,
         DefaultRoute: '/microbiology/microresult',
-        GlobalReference: ['MIDMIC'],
+        GlobalReference: ['MIDMICR', 'MIDMICRE'],
         MidFMNumber: 62.41,
         GetPillKey: jasmine.createSpy().and.returnValue('MICE|100|200|300'),
         GetRouteParams: jasmine.createSpy().and.returnValue(['/microbiology/microresult', 'MICE', 200, 100, 300]),
@@ -809,7 +809,7 @@ describe('Navigation', () => {
         IDView: 'MICI',
         FeatureLevel: FeatureLevel.Encounter,
         DefaultRoute: '/microbiology/microresult',
-        GlobalReference: ['MIDMIC'],
+        GlobalReference: ['MIDMICR', 'MIDMICRE'],
         MidFMNumber: 62.41,
         GetPillKey: jasmine.createSpy().and.returnValue('MICE|100|200|300'),
         GetRouteParams: jasmine.createSpy().and.returnValue(['/microbiology/microresult', 'MICE', 200, 100, 300]),
@@ -827,7 +827,7 @@ describe('Navigation', () => {
         IDView: 'MICI',
         FeatureLevel: FeatureLevel.Encounter,
         DefaultRoute: '/microbiology/microresult',
-        GlobalReference: ['MIDMIC'],
+        GlobalReference: ['MIDMICR', 'MIDMICRE'],
         MidFMNumber: 62.41,
         GetPillKey: jasmine.createSpy().and.returnValue('MICE|100|200|300'),
         GetRouteParams: jasmine.createSpy().and.returnValue(['/microbiology/microresult', 'MICE', 200, 100, 300]),
@@ -837,21 +837,37 @@ describe('Navigation', () => {
       expect(router.navigate).toHaveBeenCalled();
     });
 
-    it('should still run lock check when episodeOID is 0 (new record)', () => {
-      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+    it('should skip lock check and navigate directly when episodeOID is 0 (new record)', () => {
       const mockModuleFunction = {
         IDEdit: 'MICE',
         IDView: 'MICI',
         FeatureLevel: FeatureLevel.Encounter,
         DefaultRoute: '/microbiology/microresult',
-        GlobalReference: ['MIDMIC'],
+        GlobalReference: ['MIDMICR', 'MIDMICRE'],
         MidFMNumber: 62.41,
         GetPillKey: jasmine.createSpy().and.returnValue('MICE|100|200|0'),
         GetRouteParams: jasmine.createSpy().and.returnValue(['/microbiology/microresult', 'MICE', 200, 100, 0]),
       };
       spyOn(navigation.cmFunctions, 'getFunctionFromFunctionCode').and.returnValue(mockModuleFunction as any);
       navigation.navigate('MICE' as any, 100, 200, 0, 'name', {} as BsModalRef);
-      expect(lockingService.lockCheck).toHaveBeenCalledWith('MIDMIC', 0, null, 62.41);
+      expect(lockingService.lockCheck).not.toHaveBeenCalled();
+      expect(router.navigate).toHaveBeenCalled();
+    });
+
+    it('should skip lock check and navigate directly when episodeOID is null (new record)', () => {
+      const mockModuleFunction = {
+        IDEdit: 'MICE',
+        IDView: 'MICI',
+        FeatureLevel: FeatureLevel.Encounter,
+        DefaultRoute: '/microbiology/microresult',
+        GlobalReference: ['MIDMICR', 'MIDMICRE'],
+        MidFMNumber: 62.41,
+        GetPillKey: jasmine.createSpy().and.returnValue('MICE|100|200|null'),
+        GetRouteParams: jasmine.createSpy().and.returnValue(['/microbiology/microresult', 'MICE', 200, 100, null]),
+      };
+      spyOn(navigation.cmFunctions, 'getFunctionFromFunctionCode').and.returnValue(mockModuleFunction as any);
+      navigation.navigate('MICE' as any, 100, 200, null, 'name', {} as BsModalRef);
+      expect(lockingService.lockCheck).not.toHaveBeenCalled();
       expect(router.navigate).toHaveBeenCalled();
     });
   });

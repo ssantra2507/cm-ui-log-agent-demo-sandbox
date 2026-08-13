@@ -339,22 +339,29 @@ export class Navigation {
       // but FeatureLevel.Encounter causes lockCheckID to resolve as encounterOID — the generic check
       // queries the wrong node. Use lockCheck with the episodeOID directly (mirrors bloodBankLockCheck).
       // When episodeOID is 0/null (new record), no existing lock is possible so skip to navigation.
-      this.lockingService.lockCheck(globref, this.episodeOID, null, FMDictNo).subscribe({
-        next: (lockStatus) => {
-          if (lockStatus.Result === 'Not Locked') {
+      // Use explicit 'MIDMICR' constant rather than globref to prevent silent breakage if GlobalReference
+      // array order changes (MIDMICR is the lock global, MIDMICRE is the extended fields global).
+      if (!this.episodeOID || this.episodeOID === 0) {
+        this.router.navigate(routeparams, { state: { navParams: this.navParams } });
+        this.close();
+      } else {
+        this.lockingService.lockCheck('MIDMICR', this.episodeOID, null, FMDictNo).subscribe({
+          next: (lockStatus) => {
+            if (lockStatus.Result === 'Not Locked') {
+              this.router.navigate(routeparams, { state: { navParams: this.navParams } });
+              this.close();
+            } else if (lockStatus.Result === 'Locked') {
+              this.showRecordIsLockedMessage(lockStatus);
+            } else {
+              this.showFormIsLockedMessage(lockStatus);
+            }
+          },
+          error: () => {
             this.router.navigate(routeparams, { state: { navParams: this.navParams } });
             this.close();
-          } else if (lockStatus.Result === 'Locked') {
-            this.showRecordIsLockedMessage(lockStatus);
-          } else {
-            this.showFormIsLockedMessage(lockStatus);
-          }
-        },
-        error: () => {
-          this.router.navigate(routeparams, { state: { navParams: this.navParams } });
-          this.close();
-        },
-      });
+          },
+        });
+      }
     } else {
       this.lockingService.lockCheck(globref, lockCheckID, null, FMDictNo).subscribe((lockStatus) => {
         if (lockStatus.Result === 'Not Locked') {

@@ -137,7 +137,7 @@ export class InfectionResultEntryComponent
   /** Guards registerForSidebarComments() against re-subscribing on every reload */
   private commentsSidebarRegistered: boolean = false;
   /** SaveOnly configuration value: 1 = Save only (don't close), null = Save & Close */
-  public saveOnly: number;
+  public saveOnly: number | null;
   /** Guards the saveOrTabDeferGeneric trigger below — mirrors renderedUF in Risk Event/Drug Therapy so
    * the deferred cm-tab-user-fields build fires exactly once, on first selection of the tab. */
   private renderedUF: boolean = false;
