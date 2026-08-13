@@ -156,7 +156,7 @@
                       @if (loadedUserFields()) {
                         <cm-tab-user-fields
                           [formRawData]="extScreenDataSig()"
-                          [isInquiry]="isInquiryMode"
+                          [isInquiry]="isInquiryMode || isInterfaced()"
                           [deferRenderUntilSelected]="true"
                           [tabIsSelected]="activeTabName === 'User Fields'"
                           [userFieldsID]="'microUserFields'">

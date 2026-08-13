@@ -131,7 +131,7 @@ describe('InfectionCtrlComponent', () => {
       'getSecureComment',
       'getEpisodes',
     ]);
-    mockAccessLogService = jasmine.createSpyObj('AccessLogService', ['add']);
+    mockAccessLogService = jasmine.createSpyObj('AccessLogService', ['add', 'setAccessLogAction']);
     mockLoaderService = jasmine.createSpyObj('LoaderService', ['show', 'hide'], {
       isLoading: new Subject<boolean>(),
     });
