@@ -41,6 +41,7 @@ import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import {
   AccessLogService,
   AuthenticationService,
@@ -113,6 +114,8 @@ export class DrugTherapyComponent
   public moduleInfo: ModuleInfo;
   /** Selected document-generation template, set by the Generate documents component */
   public documentGenerateSelected: string = null;
+  /** CPT copyright notice shown in the lower button bar */
+  public cptCopyright$ = this.commonPropertiesService?.getModuleCPTCopyrightNotice();
 
   /** constructor for the Drug Therapy parent component */
   constructor(
@@ -139,7 +142,8 @@ export class DrugTherapyComponent
     private locationcur: Location,
     private cdRef: ChangeDetectorRef,
     protected uiControlComponentService: UIControlComponentService,
-    private ngZone: NgZone
+    private ngZone: NgZone,
+    protected commonPropertiesService: CommonPropertiesService
   ) {
     super(
       authenticationService,
