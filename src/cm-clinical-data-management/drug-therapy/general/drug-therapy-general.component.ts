@@ -51,6 +51,12 @@ export class DrugTherapyGeneralComponent extends MidasTabComponent<DrugTherapy> 
   /** validationError helper for template use */
   public validationErrors = Utilities.validationError;
 
+//Justified field is the STRING 'Yes'/'No'/'' (not a boolean, see getDefaultDrugTherapyForm).
+  public justifiedOptions: Array<{ key: string; text: string }> = [
+    { key: 'Yes', text: 'Yes' },
+    { key: 'No', text: 'No' },
+  ];
+
   /** constructor */
   constructor(
     protected modalService: BsModalService,
@@ -92,5 +98,13 @@ export class DrugTherapyGeneralComponent extends MidasTabComponent<DrugTherapy> 
    * (which updates several rows at once) reflects on screen without waiting for an unrelated event. */
   public onAdverseReactionsChanged(): void {
     this.cdRef.markForCheck();
+  }
+
+  /** Justified selection. sympl-dropdown (via cm-staticdropdown) reports the chosen option's
+   * `key` on event.detail — matches Blood Bank's onJustifiedChanged pattern. */
+  public onJustifiedChanged(event: CustomEvent<string>): void {
+    const control = this.theForm?.get('Justified');
+    control?.setValue(event?.detail ?? '');
+    control?.markAsDirty();
   }
 }
