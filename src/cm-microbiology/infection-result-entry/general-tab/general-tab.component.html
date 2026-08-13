@@ -11,7 +11,9 @@
         [readonly]="isInquiry() || isInterfaced()"
         [cmclass]="hasError(theForm().get('ResultID')) ? 'form-icon-field-invalid' : 'form-icon-field'">
       </cm-text>
-      @if (hasError(theForm().get('ResultID'))) {
+      @if (duplicateResultID()) {
+        <span class="text-invalid mb-2">{{ duplicateResultIDMessage }}</span>
+      } @else if (hasError(theForm().get('ResultID'))) {
         <span class="text-invalid mb-2">{{ validationError(theForm().get('ResultID'), '') }}</span>
       }
     </div>
