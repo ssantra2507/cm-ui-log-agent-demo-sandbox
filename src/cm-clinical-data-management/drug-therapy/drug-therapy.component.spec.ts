@@ -446,10 +446,17 @@ describe('DrugTherapyComponent', () => {
       expect(form.get('Drug')?.hasError('required')).toBeTrue();
     });
 
-    it('should require DateAdministered', () => {
+    it('should NOT require DateAdministered', () => {
       const form = component.getDefaultDrugTherapyForm();
       form.get('DateAdministered')?.setValue('');
-      expect(form.get('DateAdministered')?.hasError('required')).toBeTrue();
+      expect(form.get('DateAdministered')?.hasError('required')).toBeFalse();
+      expect(form.get('DateAdministered')?.valid).toBeTrue();
+    });
+
+    it('should flag DateAdministered with invalid syntax', () => {
+      const form = component.getDefaultDrugTherapyForm();
+      form.get('DateAdministered')?.setValue('not-a-date');
+      expect(form.get('DateAdministered')?.hasError('dateSyntax')).toBeTrue();
     });
 
     it('should limit Dose to 10 characters', () => {

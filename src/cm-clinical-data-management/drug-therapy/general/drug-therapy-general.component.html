@@ -35,17 +35,23 @@
           }
         </div>
         <div class="col-md-3 form-icon-wrapper">
-          <label class="pb-1 required" for="DateAdministered">Date</label>
+          <label class="pb-1" for="DateAdministered">Date</label>
           <cm-date
             formControlName="DateAdministered"
             ngDefaultControl
             fieldLabelText="Date"
             [readonly]="isInquiry"
+            [cmclass]="
+              theForm?.get('DateAdministered')?.hasError('dateSyntax') ||
+              theForm?.get('DateAdministered')?.hasError('yearTooHigh')
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
           ></cm-date>
-          @if(theForm?.get('DateAdministered')?.invalid && submittedInvalid){
-          <span class="text-invalid pt-0 ps-1">
-            Required
-          </span>
+          @if(theForm?.get('DateAdministered')?.hasError('dateSyntax')){
+          <span class="text-invalid pt-0 ps-1">Invalid date</span>
+          } @else if(theForm?.get('DateAdministered')?.hasError('yearTooHigh')){
+          <span class="text-invalid pt-0 ps-1">Must be before 2700</span>
           }
         </div>
         <div class="col-md-3 form-icon-wrapper">
@@ -117,9 +123,15 @@
               [functionCode]="functionCode"
               [dictEncounterOID]="encounterOID"
               [disabled]="isInquiry"
+              [applyInvalidClass]="theForm?.get('AdverseReactions')?.hasError('duplicates')"
               (changed)="onAdverseReactionsChanged()"
             ></cm-dictionarymultr>
           </div>
+          @if(theForm?.get('AdverseReactions')?.hasError('duplicates')){
+          <div class="text-invalid pt-2 ps-0 prompt-required-error">
+            {{ validationErrors(theForm.get('AdverseReactions')) }}
+          </div>
+          }
         </div>
       </div>
     </div>
@@ -189,7 +201,7 @@
           <!-- Justified persists as the STRING 'Yes'/'No'/'' — NOT a boolean (legacy round-trip). -->
           <ng-select
             formControlName="Justified"
-            [clearable]="true"
+            [clearable]="!!theForm?.get('Justified')?.value"
             [readonly]="isInquiry"
             labelForId="Justified"
             placeholder=""

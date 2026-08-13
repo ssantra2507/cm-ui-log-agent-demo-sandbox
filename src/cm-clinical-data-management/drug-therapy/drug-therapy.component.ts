@@ -220,6 +220,13 @@ export class DrugTherapyComponent
       };
       this.countOfList();
       this.registerForSidebarDocument();
+      // documentList must exist as a control on theForm before the sidebar opens — registerForSidebarDocument
+      // reads this.theForm?.get('documentList') to hand the FormArray to cm-app-document-list, and without it
+      // the sidebar renders with no bound form so the API-returned rows never appear (matches Quality
+      // Management's identical addControl call in its ngOnInit).
+      if (!this.drugTherapyForm.get('documentList')) {
+        this.drugTherapyForm.addControl('documentList', this.fb.array([]));
+      }
     }
 
     this.setSecureComments();
@@ -274,15 +281,19 @@ export class DrugTherapyComponent
       {
         // Drug Details
         Drug: ['', [this.customValidators.dictionaryRequiredValidator(), Validators.required]],
-        // Design marks Date required (OQ #2 — legacy datAdminDate was NOT mandatory). Kept required per design.
-        DateAdministered: ['', [this.customValidators.dateSyntaxValidator(), Validators.required]],
+        // Date is NOT required — only its syntax is validated when a value is entered.
+        DateAdministered: ['', [this.customValidators.dateSyntaxValidator('Date')]],
         Dose: ['', [Validators.maxLength(10), this.customValidators.noInvalidCacheCharacters()]],
         // Drug Details & Reactions
         Route: [''],
         Frequency: [''],
         Duration: ['', [Validators.maxLength(10), this.customValidators.noInvalidCacheCharacters()]],
         // AdverseReactions modelled as an array on the wire regardless of the single-lookup rendering (CF-016 / OQ #6).
-        AdverseReactions: this.fb.array([this.fb.group({ Reaction: [''], ReactionName: [''] })]),
+        // noDuplicateValidator flags the same reaction picked twice, matching Indicator Graph's facilities pattern.
+        AdverseReactions: this.fb.array(
+          [this.fb.group({ Reaction: [''], ReactionName: [''] })],
+          [this.customValidators.noDuplicateValidator('Reaction')]
+        ),
         // Order Information
         Physician: [''],
         Indication: [''],
@@ -444,9 +455,32 @@ export class DrugTherapyComponent
     });
   }
 
-  /** Toggle the Comments tools-bar side panel. */
+  /** Toggle the Comments tools-bar side panel. Closes the Document List panel first — only one
+   * sidebar section should ever be open at a time (matches Quality Management's toggleCommentSidebar). */
   public toggleCommentSidebar(): void {
+    if (this.sidebarEnabled) {
+      this.sidebarEnabled = false;
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
+    }
     this.sidebarCommentService.setCommentSidebarStatus(!this.commentSidebarEnabled);
+  }
+
+  /** documentListToast opens the Document List panel, closing Comments first — only one sidebar
+   * section should ever be open at a time (matches Quality Management's documentListToast). */
+  public documentListToast(): void {
+    if (this.documentLength === 0) {
+      this.toastService.genericToast(
+        'No documents to display',
+        'No documents have been added to the document list.',
+        'warning'
+      );
+      return;
+    }
+    if (this.commentSidebarEnabled) {
+      this.commentSidebarEnabled = false;
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+    }
+    this.toggleDocumentSidebar();
   }
 
   /** Register for the shared comment side panel status + detail changes. */
