@@ -79,7 +79,7 @@ describe('RegistrationService', () => {
       const mockResponse: MedicalHistoryExtendedScreenTuple = {} as any;
       const spy = spyOn(apiRegistrationService, 'getMedicalHistory').and.returnValue(of(mockResponse) as any);
 
-      service.getMedicalHistory(123, 'PMHI' as any).subscribe((result) => {
+      service.getMedicalHistory(123, 'PMHI').subscribe((result) => {
         expect(result).toEqual(mockResponse);
       });
 
@@ -90,7 +90,7 @@ describe('RegistrationService', () => {
     it('should call apiRegistrationService.getMedicalHistory with inquiryMode=false when functionCode is PMHE', () => {
       const spy = spyOn(apiRegistrationService, 'getMedicalHistory').and.returnValue(of({}) as any);
 
-      service.getMedicalHistory(456, 'PMHE' as any).subscribe();
+      service.getMedicalHistory(456, 'PMHE').subscribe();
 
       expect(spy).toHaveBeenCalledWith(456, false);
     });

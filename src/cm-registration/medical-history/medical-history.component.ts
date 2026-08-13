@@ -118,6 +118,9 @@ export class MedicalHistoryComponent
   /** Immunization dictionary (`Immunization_510`). */
   public immunizationDict: DictLookupAndLookupResults;
 
+  /** Medication dictionary (`Formulary_47`). */
+  public medicationDict: DictLookupAndLookupResults;
+
   /** Medication frequency dictionary (`MedicationFrequency_49`). */
   public frequencyDict: DictLookupAndLookupResults;
 
@@ -215,6 +218,7 @@ export class MedicalHistoryComponent
         DictionaryEnum.Allergies,
         DictionaryEnum.MedicationReaction,
         DictionaryEnum.Immunization,
+        DictionaryEnum.Formulary,
         DictionaryEnum.MedicationFrequency,
         DictionaryEnum.MedicationRoute,
         DictionaryEnum.DrugRouteOfAdmin,
@@ -231,6 +235,9 @@ export class MedicalHistoryComponent
             .first() as DictLookupAndLookupResults;
           this.immunizationDict = lookup
             .where((r) => r.DictNum === DictionaryEnum.Immunization)
+            .first() as DictLookupAndLookupResults;
+          this.medicationDict = lookup
+            .where((r) => r.DictNum === DictionaryEnum.Formulary)
             .first() as DictLookupAndLookupResults;
           this.frequencyDict = lookup
             .where((r) => r.DictNum === DictionaryEnum.MedicationFrequency)
