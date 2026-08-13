@@ -628,7 +628,6 @@ export class MedicalHistoryComponent
   public async saveForm(saveAndClose: boolean = false): Promise<void> {
     this.saveAndCloseStatus = saveAndClose;
     this.beforeSave();
-    this.markRowsPersisted();
     this.updateModelFromForm();
     this.theForm.markAllAsTouched();
     this.rulesService.setclikedsaveformStatus(true);
@@ -685,6 +684,8 @@ export class MedicalHistoryComponent
             this.showSaveFailed();
             return;
           }
+
+          this.markRowsPersisted();
           /* CF-004 - the 4th argument must be an explicit `null`, or `afterSuccessfulSave` suppresses
            * the success toast (`undefined !== null`). */
           this.afterSuccessfulSave(true, !this.saveAndCloseStatus, null, null);
