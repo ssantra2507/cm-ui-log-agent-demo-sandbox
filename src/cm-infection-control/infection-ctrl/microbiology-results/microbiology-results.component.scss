@@ -1,11 +1,17 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.microbiology-results-container {
+  padding: 1rem 0;
+}
+
+.heading-xsmall-grid {
+  @include typography-content('headingxs', --alloy-alias-color-text-default);
+}
+
 .text-ellipsis {
   max-width: 140px !important;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   display: inline-block;
-}
-
-:host ::ng-deep .p-datatable-thead > tr > th {
-  background-color: var(--alloy-comp-color-table-background-light);
 }

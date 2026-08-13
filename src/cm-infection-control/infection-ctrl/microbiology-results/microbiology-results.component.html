@@ -1,8 +1,8 @@
 <div class="row mt-3 m-2 over-flow-x-hidden">
-  <div class="border-alloy-subtle border-rounded bg-alloy-white mt-2 ms-1 me-1 pe-3 ps-3 pt-3 pb-3">
-    <!-- Section header + right-aligned Import (design-directed — NOT the accordion-grid house style) -->
-    <div class="d-flex justify-content-between align-items-center pb-3">
-      <span class="heading-small">Microbiology Reports</span>
+  <div class="microbiology-results-container">
+    <!-- Section header + right-aligned Import -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <span class="heading-xsmall-grid">Microbiology Reports</span>
       @if (!isInquiry) {
         <sympl-secondary-button
           text="Import"
@@ -11,13 +11,10 @@
         ></sympl-secondary-button>
       }
     </div>
-    <div class="line-divider"></div>
 
     <p-table
       [value]="rows()"
-      styleClass="p-datatable-sm color-table"
-      [scrollable]="true"
-      scrollHeight="360px"
+      styleClass="p-datatable-sm p-datatable-striped"
       selectionMode="single"
       [selection]="selectedRow()"
       (selectionChange)="selectedRow.set($event)"
@@ -79,7 +76,7 @@
               icon="si-more-vertical"
               size="sm"
               aria-label="More"
-              [hidden]="!canOpenEditorFlag"
+              [hidden]="!canOpenEditor()"
               (click)="onMoreClick(row)"
             ></sympl-icon-button>
           </td>
