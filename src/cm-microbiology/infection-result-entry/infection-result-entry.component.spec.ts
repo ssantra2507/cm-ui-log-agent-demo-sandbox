@@ -44,6 +44,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { AuthenticationService, CoreService, PatientService } from 'src/cm-services/public-api';
 import { MicrobiologyService } from 'src/cm-services/microbiology/microbiology.service';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { InfectionAttachedDialogComponent } from '../infection-attached-dialog/infection-attached-dialog.component';
 import { InfectionResultEntryComponent } from './infection-result-entry.component';
@@ -61,6 +62,7 @@ describe('InfectionResultEntryComponent', () => {
   let uiControlService: UIControlComponentService;
   let authService: AuthenticationService;
   let fb: UntypedFormBuilder;
+  let accessLogService: jasmine.SpyObj<AccessLogService>;
 
   // Mutable route stub so inquiry-mode (MICI) and episode-OID branches can be re-driven
   let routeStub: { snapshot: { paramMap: ReturnType<typeof convertToParamMap> } };
@@ -168,6 +170,11 @@ describe('InfectionResultEntryComponent', () => {
         // RDEService and RdeService are needed by cm-tab-user-fields
         { provide: RDEService, useValue: jasmine.createSpyObj('RDEService', ['getUserFormLibrary', 'getUserForm']) },
         { provide: RdeService, useValue: jasmine.createSpyObj('RdeService', ['getRdeFormStateParams']) },
+        // AccessLogService is needed for audit logging in modulecomponent base class
+        {
+          provide: AccessLogService,
+          useValue: jasmine.createSpyObj('AccessLogService', ['setAccessLogAction', 'addAuditLog']),
+        },
         provideNoopAnimations(),
       ],
       teardown: { destroyAfterEach: true, rethrowErrors: false },
@@ -182,6 +189,17 @@ describe('InfectionResultEntryComponent', () => {
     uiControlService = TestBed.inject(UIControlComponentService);
     authService = TestBed.inject(AuthenticationService);
     fb = TestBed.inject(UntypedFormBuilder);
+    accessLogService = TestBed.inject(AccessLogService) as jasmine.SpyObj<AccessLogService>;
+    // Configure default return values for AccessLogService methods
+    accessLogService.setAccessLogAction.and.returnValue({
+      GenericID: null,
+      EncounterOID: null,
+      PatientOID: null,
+      FunctionCode: null,
+      NonPatientName: null,
+      FocusName: null,
+    } as any);
+    accessLogService.addAuditLog.and.returnValue(of(1));
 
     // Prevent pending HTTP from beforeOnInit()'s toPromise() calls (avoids NG0205)
     const patientSvc = TestBed.inject(PatientService);
