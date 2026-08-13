@@ -1,3 +1,6 @@
+// NOTE: a shared replacement now exists at src/cm-core/layout/form-header (cm-form-header). This copy is
+// intentionally left in place; it will be migrated separately. Do not copy this file into a new module.
+
 import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Output } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { HelpService } from 'src/cm-help/service/help.service';

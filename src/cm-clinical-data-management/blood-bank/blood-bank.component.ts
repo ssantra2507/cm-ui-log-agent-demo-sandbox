@@ -116,6 +116,14 @@ export class BloodBankComponent
   /** Comment-sidebar open state. Separate from the base class's `sidebarEnabled`, which tracks the
    * *document* sidebar (modulecomponent.ts:232,468) — sharing one flag makes the two panels fight. */
   public commentSidebarEnabled = false;
+  /** Document-sidebar open state captured at teardown (BEFORE ngOnDestroy force-closes it), so
+   * getDataToStore persists the state the user left it in — the live `sidebarEnabled` is already
+   * false by then. Mirrors avoidable-denied.lastDocumentStatus. */
+  private lastDocumentStatus = false;
+  /** True when the persisted document list has an invalid comment (session `invalidPage`). On a pill
+   * revisit this forces the document sidebar back open so the user is returned to the unresolved
+   * validation error (parity with focus-entry / avoidable-denied). */
+  public isInvalidDocSidebar = false;
 
   /** Secure-comment flags (five root/child comment fields) + the ESCM override. */
   public secureAbstract = false;
@@ -211,9 +219,24 @@ export class BloodBankComponent
       this.registerForSidebarDocument();
       this.registerForSidebarComments();
     }, 100);
+    // Reopen the restored document sidebar (parity with avoidable-denied.component.ts:278-284).
+    // The prior pill's teardown pushed the shared status false, and the persistent sidebar host only
+    // re-renders on a genuine false→true transition — so push false now, then true (with a fresh
+    // register so setDocumentDetails re-fires) after the panel has laid out. `sidebarEnabled` is the
+    // base-class document flag; the flags are seeded in assignDataFromStorage on restore.
+    if (this.isInvalidDocSidebar || this.sidebarEnabled) {
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+      setTimeout(() => {
+        this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        this.registerForSidebarDocument();
+      }, 400);
+    }
   }
 
   ngOnDestroy(): void {
+    // Snapshot the document sidebar's open state BEFORE force-closing it, so getDataToStore
+    // (invoked via super.ngOnDestroy → saveDataToSessionStorage) persists the state the user left in.
+    this.lastDocumentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     window.removeEventListener('storage', this.storageListener);
@@ -716,6 +739,10 @@ export class BloodBankComponent
   public getDataToStore(): BloodBankStorageEntity {
     if (this.child) this.extScreenData = this.child.userFieldsData();
     this.updateModelFromForm();
+    // Read the document-list's own session cache: it writes `invalidPage` when a document comment
+    // holds an invalid character (document-list.component.ts:869). Persisting that lets the pill
+    // revisit reopen the sidebar on the unresolved error (parity with avoidable-denied:672).
+    const existingData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
     return {
       theData: this.theData,
       patient: this.patient,
@@ -733,7 +760,8 @@ export class BloodBankComponent
       secureComments: this.secureComments,
       secureComponentComments: this.secureComponentComments,
       secureReviewComments: this.secureReviewComments,
-      isInvalidDocSidebar: false,
+      isInvalidDocSidebar: existingData.invalidPage ? true : false,
+      documentSidebarState: this.lastDocumentStatus,
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
     } as BloodBankStorageEntity;
@@ -753,6 +781,17 @@ export class BloodBankComponent
       this.secureComponentComments = storedData.secureComponentComments;
       this.secureReviewComments = storedData.secureReviewComments;
       if (this.extScreenData?.RootField) this.loadedUserFields = true;
+    }
+    // Document sidebar restore (parity with avoidable-denied:729-730 / focus-entry:482-484): seed the
+    // flags so ngAfterViewInit reopens the panel when the user left it open OR a document comment is
+    // still invalid (returning them to the unresolved validation error). The actual reopen is deferred
+    // to ngAfterViewInit — the persistent sidebar host isn't subscribed yet at this point in ngOnInit,
+    // and it only re-renders on a false→true transition after the panel has laid out.
+    // `sidebarEnabled` is the base-class document flag.
+    this.sidebarEnabled = storedData?.documentSidebarState ?? false;
+    this.isInvalidDocSidebar = storedData?.isInvalidDocSidebar ?? false;
+    if (this.isInvalidDocSidebar) {
+      this.sidebarEnabled = true;
     }
     this.hasOldComments = !!this.theData?.EpisodeComments;
     this.growComponentArrays(this.theData?.Components);
