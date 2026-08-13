@@ -53,11 +53,11 @@
           </div>
 
           <div class="common-grid">
-            <p-table class="color-table" [value]="groups()" [customSort]="true" (sortFunction)="customSort($event)">
+            <p-table class="color-table" [value]="groups()">
               <ng-template pTemplate="header">
                 <tr>
                   @for (col of columns(); track col.field) {
-                    <th [pSortableColumn]="col.field" class="border-gap position-relative" [style.width]="col.width">
+                    <th class="border-gap position-relative cursor-pointer" [style.width]="col.width" (click)="onHeaderClick(col.field)">
                       {{ col.header }}
                       <i
                         class="si-sm float-end"
