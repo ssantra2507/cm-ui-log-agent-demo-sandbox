@@ -93,10 +93,11 @@ describe('StandardReportTabComponent', () => {
     scheduleReportingServiceSpy.userDefnCheckMailID.and.returnValue(ret(true));
     const coreServiceSpy = jasmine.createSpyObj('CoreService', ['dictItemGet']);
     coreServiceSpy.dictItemGet.and.returnValue(ret([]));
-    const scheduledReportServiceSpy = jasmine.createSpyObj('ScheduledReportService', ['scheduleReport', 'insertIndicatorGraphData', 'insertIndicatorProfileData']);
+    const scheduledReportServiceSpy = jasmine.createSpyObj('ScheduledReportService', ['scheduleReport', 'insertIndicatorGraphData', 'insertIndicatorProfileData', 'getServerUtcOffset']);
     scheduledReportServiceSpy.scheduleReport.and.returnValue(ret(123));
     scheduledReportServiceSpy.insertIndicatorGraphData.and.returnValue(ret(123));
     scheduledReportServiceSpy.insertIndicatorProfileData.and.returnValue(ret(123));
+    scheduledReportServiceSpy.getServerUtcOffset.and.returnValue(ret(null));
     const dictionaryServiceSpy = jasmine.createSpyObj('DictionaryService', ['getDictionaryItems']);
     dictionaryServiceSpy.getDictionaryItems.and.returnValue(ret([]));
     toastServiceSpy = jasmine.createSpyObj('ToastNotificationService', ['ErrorToast']);
@@ -872,6 +873,103 @@ describe('StandardReportTabComponent', () => {
     });
   });
 
+  // ─── Encounter Types field — auto-fill and compile/schedule blocking ──────
+
+  describe('Encounter Types field (onCompile/onSchedule)', () => {
+    const encTypesRawField = {
+      FieldID: '11',
+      Mandatory: false,
+      ValidationCode: 'Enc Types',
+      Values: [{ OID: 0, Name: 'I,O,E,S,P', Code: '' }],
+      SelectItems: [],
+    };
+
+    beforeEach(() => {
+      component.selectedReport.set('508');
+      component.definitionLoaded.set(true);
+      component.onOutputChange('gen');
+      component['rawStdReport'] = { Name: 'ACCESS LOG - CM', Fields: [encTypesRawField], OID: 508 } as any;
+      component.criteriaForm.addControl('f_11', component['fb'].control(''));
+    });
+
+    it('should auto-fill a blank Encounter Types control with the default codes on compile', () => {
+      component.onCompile();
+      expect(component.criteriaForm.get('f_11')?.value).toBe('I,O,E,S,P');
+    });
+
+    it('should auto-fill a blank Encounter Types control with the default codes on schedule', () => {
+      component.criteriaForm.addControl('f_11', component['fb'].control(''));
+      component.onSchedule();
+      expect(component.criteriaForm.get('f_11')?.value).toBe('I,O,E,S,P');
+    });
+
+    it('should emit compile after auto-filling a blank Encounter Types field', () => {
+      let emitted = false;
+      component.compile.subscribe(() => (emitted = true));
+
+      component.onCompile();
+
+      expect(emitted).toBeTrue();
+    });
+
+    it('should leave a non-blank valid Encounter Types value untouched', () => {
+      component.criteriaForm.get('f_11')?.setValue('I,O');
+      component.onCompile();
+      expect(component.criteriaForm.get('f_11')?.value).toBe('I,O');
+    });
+
+    it('should block compile when Encounter Types has an invalid entry', () => {
+      component.criteriaForm.get('f_11')?.setValue('X');
+      component.criteriaForm.get('f_11')?.setErrors({ encounterTypes: { message: 'bad' } });
+      let emitted = false;
+      component.compile.subscribe(() => (emitted = true));
+
+      component.onCompile();
+
+      expect(emitted).toBeFalse();
+    });
+
+    it('should show an error toast when Encounter Types has an invalid entry on compile', () => {
+      component.criteriaForm.get('f_11')?.setValue('X');
+      component.criteriaForm.get('f_11')?.setErrors({ encounterTypes: { message: 'bad' } });
+      toastServiceSpy.ErrorToast.calls.reset();
+
+      component.onCompile();
+
+      expect(toastServiceSpy.ErrorToast).toHaveBeenCalledWith('Please fix all invalid fields');
+    });
+
+    it('should block schedule when Encounter Types has an invalid entry', () => {
+      component.criteriaForm.get('f_11')?.setValue('X');
+      component.criteriaForm.get('f_11')?.setErrors({ encounterTypes: { message: 'bad' } });
+
+      component.onSchedule();
+
+      expect(component.showScheduleSidebar()).toBeFalse();
+    });
+
+    it('should show an error toast when Encounter Types has an invalid entry on schedule', () => {
+      component.criteriaForm.get('f_11')?.setValue('X');
+      component.criteriaForm.get('f_11')?.setErrors({ encounterTypes: { message: 'bad' } });
+      toastServiceSpy.ErrorToast.calls.reset();
+
+      component.onSchedule();
+
+      expect(toastServiceSpy.ErrorToast).toHaveBeenCalledWith('Please fix all invalid fields');
+    });
+
+    it('should not throw when rawStdReport has no Enc Types field', () => {
+      component['rawStdReport'] = { Name: 'ACCESS LOG - CM', Fields: [], OID: 508 } as any;
+      expect(() => component.onCompile()).not.toThrow();
+    });
+
+    it('should not auto-fill when the control already has a value', () => {
+      component.criteriaForm.get('f_11')?.setValue('I');
+      component.onCompile();
+      expect(component.criteriaForm.get('f_11')?.value).toBe('I');
+    });
+  });
+
   // ─── onSchedule ───────────────────────────────────────────────────────────
 
   describe('onSchedule', () => {
@@ -1417,6 +1515,54 @@ describe('StandardReportTabComponent', () => {
         const field = getFirstField(cfg);
         expect(field.className).toBe('col-6');
       });
+
+      it('should attach an onInit hook with encounterTypesValidator when validationCode is Enc Types', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'TextSingle',
+          fieldId: '11',
+          validationCode: 'Enc Types',
+          defaultValue: 'I,O,E,S,P',
+        }));
+        const field = getFirstField(cfg);
+        expect(field.fieldGroup[1].hooks?.onInit).toBeDefined();
+      });
+
+      it('should not attach onInit hook when validationCode is not Enc Types', () => {
+        const cfg = applyOne(makeField({ fieldType: 'TextSingle', validationCode: undefined }));
+        const field = getFirstField(cfg);
+        expect(field.fieldGroup[1].hooks?.onInit).toBeUndefined();
+      });
+
+      it('should render the Encounter Types error template as hidden by default', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'TextSingle',
+          fieldId: '11',
+          validationCode: 'Enc Types',
+          defaultValue: 'I,O,E,S,P',
+        }));
+        const field = getFirstField(cfg);
+        const errorTemplate = field.fieldGroup[field.fieldGroup.length - 1] as any;
+        expect(errorTemplate.hide).toBeTrue();
+      });
+
+      it('should invalidate a control via the attached Enc Types validator once wired', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'TextSingle',
+          fieldId: '11',
+          validationCode: 'Enc Types',
+          defaultValue: 'I,O,E,S,P',
+        }));
+        const field = getFirstField(cfg);
+        const control = component['fb'].control('');
+
+        const onInitHook = field.fieldGroup[1].hooks?.onInit;
+        onInitHook?.({ formControl: control } as FormlyFieldConfig);
+
+        control.setValue('X');
+        expect(control.errors?.encounterTypes).toBeDefined();
+        control.setValue('I,O');
+        expect(control.errors).toBeNull();
+      });
     });
 
     describe('CheckBox', () => {
@@ -1491,6 +1637,12 @@ describe('StandardReportTabComponent', () => {
         const cfg = applyOne(makeField({ fieldType: 'SelectSingleFromList', selectItems: [] }));
         const field = getFirstField(cfg);
         expect(field.fieldGroup[1].props?.multiple).toBeFalse();
+      });
+
+      it('should set clearable false so the field always has a selected value', () => {
+        const cfg = applyOne(makeField({ fieldType: 'SelectSingleFromList', selectItems: [] }));
+        const field = getFirstField(cfg);
+        expect(field.fieldGroup[1].props?.clearable).toBeFalse();
       });
 
       it('should produce empty options array for empty selectItems', () => {

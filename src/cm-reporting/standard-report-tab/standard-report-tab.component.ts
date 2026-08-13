@@ -276,6 +276,7 @@ export class StandardReportTabComponent implements OnInit {
 
   onCompile(): void {
     this.compileAttempted.set(true);
+    this.autoFillBlankEncounterTypesFields();
     this.criteriaForm.markAllAsTouched();
     this.cdr.detectChanges();
     if (!this.selectedReport() || !this.definitionLoaded()) {
@@ -298,10 +299,44 @@ export class StandardReportTabComponent implements OnInit {
       return;
     }
 
+    if (!this.validateEncounterTypesFields()) {
+      this.toastService.ErrorToast('Please fix all invalid fields');
+      return;
+    }
+
     const payload = this.buildCompilePayload(outputVal);
     console.log('StandardReportTabComponent: compile payload', payload);
     if (!payload) return;
     this.compile.emit(payload);
+  }
+
+  /** Returns false if any Encounter Types field fails its allowed-codes validation. */
+  private validateEncounterTypesFields(): boolean {
+    const group = this.criteriaForm;
+    for (const key of Object.keys(group.controls)) {
+      if (group.get(key)?.errors?.encounterTypes) return false;
+    }
+    return true;
+  }
+
+  /** Mirrors legacy StdReports.vb FetchEncTypesDefault: a blank Encounter Types field is
+   *  silently filled with the report's default allowed-codes list rather than blocking compile. */
+  private autoFillBlankEncounterTypesFields(): void {
+    const raw = this.rawStdReport;
+    if (!raw?.Fields) return;
+    for (const f of raw.Fields) {
+      if (f.ValidationCode !== 'Enc Types') continue;
+      this.autoFillEncounterTypesField(this.fkey(String(f.FieldID)), f.Values?.[0]?.Name?.trim());
+    }
+  }
+
+  /** Fills a single Encounter Types control with the default codes if it is left blank on blur. */
+  private autoFillEncounterTypesField(key: string, defaultValue: string): void {
+    const ctrl = this.criteriaForm.get(key);
+    if (ctrl && !ctrl.value?.toString().trim() && defaultValue) {
+      ctrl.setValue(defaultValue);
+      ctrl.updateValueAndValidity();
+    }
   }
 
   private hasDictTermValue(term: DictTerm): boolean {
@@ -542,6 +577,7 @@ export class StandardReportTabComponent implements OnInit {
 
   onSchedule(): void {
     this.compileAttempted.set(true);
+    this.autoFillBlankEncounterTypesFields();
     this.criteriaForm.markAllAsTouched();
     this.cdr.detectChanges();
     if (!this.selectedReport() || !this.definitionLoaded()) {
@@ -561,6 +597,11 @@ export class StandardReportTabComponent implements OnInit {
     }
 
     if (!this.validateNoDuplicateEntries()) {
+      return;
+    }
+
+    if (!this.validateEncounterTypesFields()) {
+      this.toastService.ErrorToast('Please fix all invalid fields');
       return;
     }
 
@@ -947,6 +988,37 @@ export class StandardReportTabComponent implements OnInit {
     } as ExtendedFormlyFieldConfig;
   }
 
+  /** Returns expressions that append 'is-invalid' to the outer fieldGroup wrapper once the
+   *  Encounter Types field has been touched and fails the report's allowed-codes list (or is empty). */
+  private encounterTypesErrorClassExpressions(key: string, baseClass: string): FormlyFieldConfig['expressions'] {
+    const holder = { colClass: baseClass };
+    const expressions: FormlyFieldConfig['expressions'] & { _colHolder?: { colClass: string } } = {
+      className: () => `${holder.colClass}${this.isEncounterTypesInvalid(key) ? ' is-invalid' : ''}`,
+    };
+    expressions._colHolder = holder;
+    return expressions;
+  }
+
+  private isEncounterTypesInvalid(key: string): boolean {
+    const ctrl = this.criteriaForm.get(key);
+    if (!ctrl) return false;
+    return (ctrl.dirty || ctrl.touched || this.compileAttempted()) && ctrl.hasError('encounterTypes');
+  }
+
+  private encounterTypesErrorTemplate(key: string): ExtendedFormlyFieldConfig {
+    return {
+      template: '',
+      hide: true,
+      expressions: {
+        hide: () => !this.isEncounterTypesInvalid(key),
+        template: () => {
+          const message = (this.criteriaForm.get(key)?.errors?.encounterTypes as { message?: string })?.message ?? '';
+          return `<div class="invalid-feedback d-block mt-n2">${message}</div>`;
+        },
+      },
+    } as ExtendedFormlyFieldConfig;
+  }
+
   private duplicateErrorTemplate(key: string): ExtendedFormlyFieldConfig {
     return {
       template: '<div class="invalid-feedback d-block">Duplicate entries found</div>',
@@ -1087,9 +1159,14 @@ export class StandardReportTabComponent implements OnInit {
 
       case 'TextSingle': {
         const needsValidation = field.mandatory || field.displayStar;
+        const isEncounterTypes = field.validationCode === 'Enc Types';
         return {
           className: 'col-lg-4 col-md-4',
-          expressions: needsValidation ? this.errorClassExpressions(key, 'TextSingle', 'col-lg-4 col-md-4') : undefined,
+          expressions: isEncounterTypes
+            ? this.encounterTypesErrorClassExpressions(key, 'col-lg-4 col-md-4')
+            : needsValidation
+            ? this.errorClassExpressions(key, 'TextSingle', 'col-lg-4 col-md-4')
+            : undefined,
           fieldGroup: [
             this.labelTemplate(label, field.mandatory, field.displayStar),
             this.inputField({
@@ -1097,6 +1174,14 @@ export class StandardReportTabComponent implements OnInit {
               type: 'cm-formly-text',
               defaultValue: field.defaultValue ?? null,
               props: { label, required: field.mandatory, type: 'text' },
+              hooks: isEncounterTypes
+                ? {
+                    onInit: (f) => {
+                      f.formControl.addValidators([this.customValidators.encounterTypesValidator(field.defaultValue ?? '')]);
+                      f.formControl.updateValueAndValidity({ emitEvent: false });
+                    },
+                  }
+                : undefined,
               data: {
                 fieldID: key,
                 fieldType: 'TextSingle',
@@ -1104,9 +1189,14 @@ export class StandardReportTabComponent implements OnInit {
                 fieldWidth: '100%',
                 field: null,
                 model: null,
+                onBlur: isEncounterTypes ? () => this.autoFillEncounterTypesField(key, field.defaultValue) : undefined,
               },
             }),
-            ...(needsValidation ? [this.requiredErrorTemplate(key, 'TextSingle')] : []),
+            ...(isEncounterTypes
+              ? [this.encounterTypesErrorTemplate(key)]
+              : needsValidation
+              ? [this.requiredErrorTemplate(key, 'TextSingle')]
+              : []),
           ],
         };
       }
@@ -1211,6 +1301,7 @@ export class StandardReportTabComponent implements OnInit {
                 required: field.mandatory,
                 multiple: false,
                 hideIcons: true,
+                clearable: false,
                 options: field.selectItems.map((item) => ({
                   label: item.text,
                   value: item.key,
