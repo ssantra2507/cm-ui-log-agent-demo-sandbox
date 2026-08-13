@@ -12,6 +12,17 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 const emptyDictTerm = () => ({ OID: 0, Code: '', Name: '' });
 
 /**
+ * BloodGet round-trips Justified as the display text ("Yes"/"No") instead of the dropdown's
+ * key ("Y"/"N") that BloodSet accepts — confirmed via Network tab: POST body carries "Y", the
+ * following GET response carries "Yes". cm-staticdropdown's optionList is keyed by "Y"/"N", so
+ * an unmapped "Yes" matches no option and renders blank, even though the data itself is present.
+ */
+const normalizeJustified = (value?: string): string => {
+  const map: Record<string, string> = { Yes: 'Y', No: 'N' };
+  return map[value] ?? value ?? '';
+};
+
+/**
  * Row builders for the four Blood Bank form arrays (CF-019 — every parent-row key field present).
  *
  * `isNew` is REQUIRED on every row of every grid and is NOT a model field. cm-app-grid reads it
@@ -41,8 +52,9 @@ export const buildComponentRow = (
     TimeOfTransfusion: [row?.TimeOfTransfusion ?? '', [cv.validateTime()]],
     // Interface field: no control on either legacy form (BloodMore.vb:1012) — round-trip untouched.
     ComponentID: [row?.ComponentID ?? ''],
-    // Justified persists a 1-char string ("Yes"/"No"), NOT a boolean (cboJustified MaxLength = 1).
-    Justified: [row?.Justified ?? ''],
+    // Justified is a 1-char key string ("Y"/"N"), NOT a boolean (cboJustified MaxLength = 1).
+    // normalizeJustified() covers BloodGet's "Yes"/"No" text round-trip (see comment above).
+    Justified: [normalizeJustified(row?.Justified)],
     UnitsOrdered: [row?.UnitsOrdered ?? '', [Validators.maxLength(6), cv.noInvalidCacheCharacters()]],
     UnitsWasted: [row?.UnitsWasted ?? '', [Validators.maxLength(6), cv.noInvalidCacheCharacters()]],
     Autologous: [row?.Autologous ?? false],
