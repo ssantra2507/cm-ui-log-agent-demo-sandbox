@@ -13,9 +13,11 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import {
   AccessLogAction,
+  DictTerm,
   EpisodeLUResults,
   FileDictTerm,
   InfectionControl,
+  InfectionControlResult,
   InfectionControlSiteParameter,
   MidasFunctions,
   Surgery,
@@ -58,6 +60,7 @@ import { InfectionGeneralComponent } from './general/general.component';
 import { InfectionPhysicianComponent } from './physician/physician.component';
 import { InfectionOrganismsComponent } from './organisms/organisms.component';
 import { InfectionPriorConditionsComponent } from './prior-conditions/prior-conditions.component';
+import { InfectionMicrobiologyResultsComponent } from './microbiology-results/microbiology-results.component';
 
 /** Infection Control (IE / II) parent form component. */
 @Component({
@@ -76,6 +79,7 @@ import { InfectionPriorConditionsComponent } from './prior-conditions/prior-cond
     InfectionPhysicianComponent,
     InfectionOrganismsComponent,
     InfectionPriorConditionsComponent,
+    InfectionMicrobiologyResultsComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './infection-ctrl.component.html',
@@ -749,6 +753,78 @@ export class InfectionCtrlComponent
     (arr.at(organismIndex) as UntypedFormGroup)?.get('Results')?.setValue(EMPTY_DICT_ENTRY);
   }
 
+  /** ---------------------------------------------------------------- Microbiology Results tab (8.2 track A) */
+
+  /** importMicrobiologyResult — F5. The tab component stamps LastImportDate/Time/User directly onto
+   *  theData.Results[i] (same object reference); the host owns the mutations that land on ITS OWN form
+   *  controls: replace previously-linked Organisms rows for this result OID, add the diagnostic test,
+   *  and fill CultSource/CultureSite/DateOfOnset ONLY when currently empty (CF-018).
+   */
+  public importMicrobiologyResult(result: InfectionControlResult): void {
+    const resultOID = result?.OID;
+    this.removeOrganismsLinkedToMicroResult(resultOID);
+    (result?.Result?.Organisms ?? []).forEach((org) => this.addOrganismFromMicroResult(org.Organism, resultOID));
+    if (result?.Result?.DiagnosticTest?.OID) {
+      this.addDiagnosticFromMicroResult(result.Result.DiagnosticTest);
+    }
+    const general = this.theForm.get('General');
+    if (!general.get('CultSource')?.value?.OID && result?.Result?.CultureSource?.OID) {
+      general.get('CultSource').setValue(result.Result.CultureSource);
+    }
+    if (!general.get('CultureSite')?.value && result?.Result?.CultureSite) {
+      general.get('CultureSite').setValue(result.Result.CultureSite);
+    }
+    if (!this.theForm.get('DateOfOnset')?.value && result?.Result?.CollectDate) {
+      this.theForm.get('DateOfOnset').setValue(result.Result.CollectDate);
+    }
+    this.theForm.markAsDirty();
+  }
+
+  /** unattachMicrobiologyResult — F4 (on Yes). Removes the host Organisms rows linked to this result OID;
+   *  the imported data itself is never removed (legacy's own confirm wording). */
+  public unattachMicrobiologyResult(result: InfectionControlResult): void {
+    this.removeOrganismsLinkedToMicroResult(result?.OID);
+    this.theForm.markAsDirty();
+  }
+
+  /** removeOrganismsLinkedToMicroResult — legacy `RemoveLinkedOrganisms(ResOID)` / `RemoveAssociation`. */
+  private removeOrganismsLinkedToMicroResult(resultOID: number): void {
+    if (!resultOID) {
+      return;
+    }
+    const arr = this.theForm.get('Organisms').get('Organisms') as UntypedFormArray;
+    for (let i = (arr?.length ?? 0) - 1; i >= 0; i--) {
+      const row = arr.at(i) as UntypedFormGroup;
+      if (row.get('Results')?.value?.OID === resultOID) {
+        arr.removeAt(i);
+      }
+    }
+  }
+
+  /** addOrganismFromMicroResult — legacy `AddOrganism(org, MicOID)`. */
+  private addOrganismFromMicroResult(organism: DictTerm, resultOID: number): void {
+    if (!organism?.OID) {
+      return;
+    }
+    const arr = this.theForm.get('Organisms').get('Organisms') as UntypedFormArray;
+    const row = this.rowBuilders.Organisms(
+      { Organism: organism, Results: { OID: resultOID, Code: '', Name: '' } },
+      arr.length
+    );
+    arr.push(row);
+  }
+
+  /** addDiagnosticFromMicroResult — legacy `AddDiagnosticTest(test)`; skips a term already present. */
+  private addDiagnosticFromMicroResult(test: DictTerm): void {
+    const diag = this.theForm.get('PriorConditions').get('Diagnostics') as UntypedFormArray;
+    const already = (diag?.value ?? []).some((d: { Diagnostic?: DictTerm }) => d?.Diagnostic?.OID === test.OID);
+    if (already) {
+      return;
+    }
+    diag.push(this.rowBuilders.Diagnostics({ Diagnostic: test }, diag.length));
+    this.multiSelectData.Diagnostics = diag.value ?? [];
+  }
+
   /** ---------------------------------------------------------------- link / unlink surgery */
 
   /** selectSurgeryEpisode is the "Link Surgery Data" entry point (legacy `ShowInfectionToSurgeryEpisodes`):
@@ -1013,6 +1089,20 @@ export class InfectionCtrlComponent
     if (this.secureComments) {
       this.theData.Comments = this.prepCommentForSave(this.theData.Comments);
     }
+
+    // Microbiology Results tab (8.2 track A) — F6 / D-11. `Results` is read-only-in and is NEVER posted
+    // back as a mutation (legacy never assigns `InfectionControl.Results` on save); the host↔result
+    // association persists ONLY through `AttachedResults`, rebuilt from scratch here out of the checked
+    // rows. This runs on `theData` directly (not inside a form group) so it survives the `...value`
+    // spread above rather than being spread away with the tab groups deleted above.
+    this.theData.AttachedResults = (this.theData.Results ?? [])
+      .filter((r) => r.Attached)
+      .map((r) => ({
+        LastImportDate: r.LastImportDate,
+        LastImportTime: r.LastImportTime,
+        LastImportUser: r.LastImportUser,
+        Results: { OID: r.OID, Code: '', Name: '' },
+      }));
 
     this.cleanUpForm();
   }

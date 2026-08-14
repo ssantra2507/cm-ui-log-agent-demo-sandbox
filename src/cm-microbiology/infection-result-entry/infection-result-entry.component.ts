@@ -61,7 +61,7 @@ import {
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { MicrobiologyService } from 'src/cm-services/microbiology/microbiology.service';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
-import { forkJoin, Observable, of } from 'rxjs';
+import { forkJoin, Observable, of, Subscription } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, filter, finalize, map, switchMap } from 'rxjs/operators';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
@@ -1184,12 +1184,25 @@ export class InfectionResultEntryComponent
 
   viewAttachedEpisodes(): void {
     const result = this.selectedResult();
-    if (!result?.AttachedEpisodes?.length) return;
+    if (!result?.AttachedEpisodes?.length) {
+      // Legacy InfectionAttached.vb LoadData() refuses to open and warns rather than doing nothing —
+      // reachable when AttachImportFlag is non-empty (e.g. "I", imported-only) but AttachedEpisodes is
+      // empty, which otherwise makes an enabled button a silent dead click (D-2).
+      this.openMessage(
+        'Midas',
+        'Microbiology results are not attached to any Infection Control episodes.',
+        MessageIcon.warning
+      );
+      return;
+    }
 
+    const name = this.patient?.Info?.Name ?? '';
+    const encStartDate = this.patient?.Info?.EncStartDate ?? '';
     const initialState = {
       attachedEpisodes: result.AttachedEpisodes,
       importedEpisodes: result.ImportedEpisodes ?? [],
-      patientInfo: this.patient?.Info?.Name ?? '',
+      // Legacy PatInfo = Name & " " & EncStartDate (InfectionResult.vb:1150) — D-3.
+      patientInfo: encStartDate ? `${name} ${encStartDate}` : name,
     };
 
     const modalRef = this.modalService.show(InfectionAttachedDialogComponent, {
@@ -1197,18 +1210,39 @@ export class InfectionResultEntryComponent
       class: 'modal-md',
     });
 
-    const subscription = this.modalService.onHidden.subscribe(() => {
+    // Prefer the per-modal onHidden over the service-level emitter (D-8) — createInfectionEpisode()
+    // can invoke this method from inside ANOTHER modal's onHidden handler (the "Review" path), and a
+    // second subscriber on the shared service-level Subject risks the traverse being silently dropped.
+    // `let` (not `const`) — some Observables (e.g. a test double built on `of(...)`) emit synchronously
+    // on subscribe, which would otherwise read `subscription` before its initializer finishes.
+    let subscription: Subscription;
+    subscription = modalRef.onHidden.subscribe(() => {
       subscription.unsubscribe();
       const episodeOID = modalRef.content?.selectedEpisodeOID;
       if (episodeOID > 0) {
-        this.router.navigate(
-          CMFunctionsTree.InfectionControl.GetRouteParams(
-            CMFunctionsTree.InfectionControl.DefaultRoute,
-            MidasFunctions.II,
-            this.patient?.Info?.PatientOID || 0,
-            this.patient?.Info?.EncounterOID || 0,
-            episodeOID
-          )
+        // Route through Navigation (D-7) rather than a raw router.navigate — restores already-open-pill
+        // activation and markTraversal()/open-items registration. This does NOT add a lock check: II is
+        // IDView, so checkLock is false either way.
+        const nv = new Navigation(
+          this.toastr,
+          this.toastService,
+          this.router,
+          this.authenticationService,
+          this.modalService,
+          this.openItemsService,
+          this.lockingService,
+          this.encounterService
+        );
+        nv.navigate(
+          MidasFunctions.II,
+          this.patient?.Info?.PatientOID || 0,
+          this.patient?.Info?.EncounterOID || 0,
+          episodeOID,
+          '',
+          null,
+          null,
+          null,
+          null
         );
       }
     });
