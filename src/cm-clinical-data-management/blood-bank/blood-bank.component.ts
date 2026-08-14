@@ -52,6 +52,7 @@ import {
   buildReactionRow,
   buildReviewRow,
   buildTestRow,
+  normalizeJustified,
 } from './blood-bank-row-builders';
 import { GeneralTabComponent } from './general-tab/general-tab.component';
 import { AbstractActionsTabComponent } from './abstract-actions-tab/abstract-actions-tab.component';
@@ -325,7 +326,7 @@ export class BloodBankComponent
           if (status) {
             const commentsData = this.theForm?.get('EpisodeComments')?.value as string;
             this.sidebarCommentService.setCommentDetails({
-              showTemplateSelection: true,
+              showTemplateSelection: false, // AB#1722885: Match legacy Blood.vb:462 (TemplateType = None)
               isSecure: this.secureComments,
               templateOrigin: Dictionary?.HCMCommentsTemplates531,
               filterTemplates: DictFilter?.BloodBank,
@@ -412,6 +413,7 @@ export class BloodBankComponent
           this.loadedUserFields = true; // BEFORE assignFields() — see user-fields-pattern.md
         }
         this.hasOldComments = !!this.theData?.EpisodeComments;
+        this.normalizeJustifiedOnLoad(this.theData?.Components); // CF-025 — see comment below
         this.growComponentArrays(this.theData?.Components); // grow all four arrays BEFORE patchValue (CF-016)
         this.assignFields(false);
         // OnPush: the four FormArrays were rebuilt outside any template-bound event, so without an
@@ -444,6 +446,18 @@ export class BloodBankComponent
       this.coreService.countOfDocument?.set(false);
       this.cd.markForCheck();
     });
+  }
+
+  /**
+   * CF-025 — mutates theData.Components in place so every row's Justified is "Y"/"N" (the dropdown's
+   * key), not BloodGet's raw "Yes"/"No" display text. Without this, growComponentArrays() below sets
+   * each control to the correctly-normalized key, but the base class's onAssignedField() then calls
+   * `theForm.patchValue(this.theData)` unconditionally (modulecomponent.ts:242) — patching straight
+   * from the still-raw theData, which overwrites the normalized "Y"/"N" back to "Yes"/"No", a value
+   * no justifiedOptions entry matches. Normalizing theData itself keeps both writes in agreement.
+   */
+  private normalizeJustifiedOnLoad(rows?: BloodBankComponents[]): void {
+    (rows ?? []).forEach((row) => (row.Justified = normalizeJustified(row?.Justified)));
   }
 
   /** Grow the Components FormArray and, per component, its Reactions / Reviews / Tests arrays to the

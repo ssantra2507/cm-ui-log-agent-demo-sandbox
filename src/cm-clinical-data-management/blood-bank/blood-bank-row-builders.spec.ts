@@ -7,7 +7,13 @@ import {
   BloodBankComponentsTests,
 } from 'projects/cm-midas-api';
 
-import { buildComponentRow, buildReactionRow, buildReviewRow, buildTestRow } from './blood-bank-row-builders';
+import {
+  buildComponentRow,
+  buildReactionRow,
+  buildReviewRow,
+  buildTestRow,
+  normalizeJustified,
+} from './blood-bank-row-builders';
 
 describe('blood-bank-row-builders', () => {
   let fb: UntypedFormBuilder;
@@ -60,6 +66,14 @@ describe('blood-bank-row-builders', () => {
       expect(row.get('Justified').value).toBe('Y');
       expect(row.get('Autologous').value).toBeTrue();
       expect(row.get('ComponentComments').value).toBe('note');
+    });
+
+    // CF-025 — BloodGet returns Justified as display text; the dropdown is keyed "Y"/"N".
+    it('should normalize a raw "Yes"/"No" Justified from the server to the dropdown key', () => {
+      const yes = buildComponentRow(fb, cv, { Justified: 'Yes' } as BloodBankComponents, 0);
+      const no = buildComponentRow(fb, cv, { Justified: 'No' } as BloodBankComponents, 1);
+      expect(yes.get('Justified').value).toBe('Y');
+      expect(no.get('Justified').value).toBe('N');
     });
 
     it('should flag UnitsTransfused over the 6-char max length', () => {
@@ -205,6 +219,27 @@ describe('blood-bank-row-builders', () => {
       const row = buildTestRow(fb, cv);
       row.get('Result').setValue('normal ~ish');
       expect(row.get('Result').hasError('invalidCacheCharacters')).toBeTrue();
+    });
+  });
+
+  // === normalizeJustified (CF-025) ===
+  describe('normalizeJustified', () => {
+    it('should map the server\'s display text to the dropdown key', () => {
+      expect(normalizeJustified('Yes')).toBe('Y');
+      expect(normalizeJustified('No')).toBe('N');
+    });
+
+    it('should pass an already-normalized key through unchanged', () => {
+      expect(normalizeJustified('Y')).toBe('Y');
+      expect(normalizeJustified('N')).toBe('N');
+    });
+
+    it('should default undefined to an empty string', () => {
+      expect(normalizeJustified(undefined)).toBe('');
+    });
+
+    it('should pass through any other unmapped value as-is', () => {
+      expect(normalizeJustified('')).toBe('');
     });
   });
 });

@@ -15,4 +15,5 @@ import { UserFormForm } from './userFormForm';
 export interface MicrobiologyResultsExtendedScreenTuple { 
     Data?: MicrobiologyResults;
     ExtScreenData?: UserFormForm;
+    SaveOnly?: number;
 }

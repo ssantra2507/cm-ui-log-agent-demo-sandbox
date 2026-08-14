@@ -666,6 +666,38 @@ describe('GridComponent', () => {
         component.rowExpand(-1, false);
         expect(component.scrollToTop).toHaveBeenCalled();
       });
+
+      // Bug fix: rowExpand() is called automatically from ngAfterViewInit/ngOnChanges with an
+      // undefined index whenever the consumer never binds [expandedRowIndex] (e.g. Blood Bank). That
+      // is not a real collapse attempt, so it must not pop the "Unresolved errors" modal just because
+      // the form happens to be invalid at that moment (e.g. on every pill re-activation).
+      it('should NOT emit collapseAttempted for an undefined index even when the form is invalid', fakeAsync(() => {
+        const fa = component.theForm as unknown as UntypedFormArray;
+        fa.at(0).get('Name').setValidators(Validators.required);
+        fa.at(0).get('Name').setValue('');
+        fa.at(0).get('Name').setErrors({ required: true });
+        component.selectedRow = 0;
+        component.tableInfo = [];
+
+        spyOn(component.collapseAttempted, 'emit');
+        component.rowExpand(undefined, true);
+        tick(100);
+        expect(component.collapseAttempted.emit).not.toHaveBeenCalled();
+      }));
+
+      it('should NOT emit collapseAttempted for a negative index even when the form is invalid', fakeAsync(() => {
+        const fa = component.theForm as unknown as UntypedFormArray;
+        fa.at(0).get('Name').setValidators(Validators.required);
+        fa.at(0).get('Name').setValue('');
+        fa.at(0).get('Name').setErrors({ required: true });
+        component.selectedRow = 0;
+        component.tableInfo = [];
+
+        spyOn(component.collapseAttempted, 'emit');
+        component.rowExpand(-1, false);
+        tick(100);
+        expect(component.collapseAttempted.emit).not.toHaveBeenCalled();
+      }));
     });
 
     describe('getSelectedRow', () => {
