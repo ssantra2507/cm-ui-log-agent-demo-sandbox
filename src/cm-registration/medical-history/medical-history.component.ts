@@ -139,10 +139,10 @@ export class MedicalHistoryComponent
   /** `MedicalHistoryTabs` for the template's tab-validity icons. */
   public tabs = MedicalHistoryTabs;
 
-  public PhysicianLookup: String | Number;
+  public PhysicianLookup: string | number;
   private medicationRouteDict: DictLookupAndLookupResults;
   private drugRouteOfAdminDict: DictLookupAndLookupResults;
-  public UserOID: String | Number;
+  public UserOID: string | number;
 
   constructor(
     authenticationService: AuthenticationService,
