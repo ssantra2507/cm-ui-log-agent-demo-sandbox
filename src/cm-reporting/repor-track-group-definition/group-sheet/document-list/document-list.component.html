@@ -1,23 +1,27 @@
-<div class="document-list">
+<div class="document-list documentlist-component">
   <label class="field-label required">{{ title() }}</label>
 
-  <!-- Add a document. Dictionary switches with the resolved function code: with no function legacy
-       searches UserReportDefnReporTrackQueries, otherwise CareManagementDocuments, whose term set the
-       server rebuilds per function (CareManagementDocsLUSet). -->
-  <!-- CF-012 factor 1 wrapper class + CF-011 fieldLabelText (separate input from lookuptitle;
-       commondictionary.component.ts:77 vs :80 — the lookup modal header reads fieldLabelText). -->
-  <div class="form-icon-wrapper">
-    <cm-dictionary
-      [formControl]="documentCtrl"
-      [dictionary]="dictionary()"
-      [lookuptitle]="title()"
-      [fieldLabelText]="title()"
-      container="body"
-      [functionCode]="rtgdFunctionCode"
-      [dictDisplayFields]="documentDisplayFields"
-      (changed)="onDocumentSelected()"
-    ></cm-dictionary>
-  </div>
+  <!-- Add documents. Opens DictLookupComponent with selectionMode:'multiple' — click once to
+       select several rows and add them all. Dictionary switches with the resolved function code:
+       UserReportDefnReporTrackQueries when no function; CareManagementDocuments otherwise (term set
+       rebuilt per function by CareManagementDocsLUSet). Disabled until a Function is selected.
+       Icon pattern mirrors dictionary.component.html: sibling <button> with mt-n4 overlaps the input. -->
+  <input
+    type="text"
+    class="form-control form-icon-field cursor-pointer"
+    readonly
+    [disabled]="!dictionary()"
+    (click)="openDocumentLookup()"
+    (keydown.enter)="openDocumentLookup()"
+    [attr.aria-label]="'Add ' + title()"
+  />
+  <button
+    type="button"
+    class="fa fa-search form-icon mt-n4"
+    [disabled]="!dictionary()"
+    (click)="openDocumentLookup()"
+    tabindex="-1"
+  ></button>
 
   @if (errorMessage()) {
     <span class="text-invalid pt-1 d-block mt-1">{{ errorMessage() }}</span>
