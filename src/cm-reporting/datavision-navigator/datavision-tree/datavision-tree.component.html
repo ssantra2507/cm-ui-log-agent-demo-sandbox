@@ -1,0 +1,83 @@
+<!-- Render node list at all levels -->
+<ng-container *ngTemplateOutlet="nodeList; context: { nodes: level === 0 ? getDisplayNodes() : nodes }"></ng-container>
+
+<!-- Reusable node list template -->
+<ng-template #nodeList let-nodes="nodes">
+  <div class="tree-nodes" [style.margin-left.px]="level > 1 ? 20 : 0">
+    @for (node of nodes; track node.NodeKey) {
+      <div class="tree-node-wrapper">
+        <div
+          class="tree-node"
+          [class.selected]="isSelected(node)"
+          [class.highlighted]="shouldHighlightNode(node)"
+          [class.has-children]="node.HasChildren">
+
+          <div class="node-content">
+            @if (node.HasChildren) {
+              <button
+                class="expand-button"
+                (click)="onExpandClick($event, node)"
+                [attr.aria-label]="isExpanded(node) ? 'Collapse' : 'Expand'">
+                @if (isExpanded(node)) {
+                  <sympl-icon name="si-chevron-down"></sympl-icon>
+                } @else {
+                  <sympl-icon name="si-chevron-right"></sympl-icon>
+                }
+              </button>
+            } @else {
+              <div class="expand-spacer"></div>
+            }
+
+            <div class="node-label" (click)="onNodeClick(node)">
+              @if (node.Level === 'Indicator') {
+                <!-- Indicator-type items display the document icon -->
+                <sympl-icon name="si-file-text" class="node-icon"></sympl-icon>
+              } @else if (node.HasChildren) {
+                <!-- Items that contain other items display folder icon -->
+                @if (isExpanded(node)) {
+                  <sympl-icon name="si-folder-open" class="node-icon"></sympl-icon>
+                } @else {
+                  <sympl-icon name="si-folder" class="node-icon"></sympl-icon>
+                }
+              } @else {
+                <!-- Items that do not contain other items and are not Indicator-type display the default leaf icon -->
+                <sympl-icon name="si-file" class="node-icon"></sympl-icon>
+              }
+              <span class="node-text">{{ node.Description }}</span>
+            </div>
+
+            @if (isNodeLoading(node)) {
+              <span class="loading-indicator">
+                <sympl-icon name="si-loader"></sympl-icon>
+              </span>
+            }
+           
+          </div>
+
+          @if (getNodeError(node) && isExpanded(node)) {
+            <div class="node-error-message">
+              <sympl-icon name="si-exclamation-circle"></sympl-icon>
+              <span>{{ getNodeError(node) }}</span>
+            </div>
+          }
+        </div>
+
+        @if (hasVisibleChildren(node)) {
+          <cm-app-datavision-tree
+            [nodes]="getChildNodes(node)"
+            [searchTerm]="searchTerm"
+            [expandedKeys]="expandedKeys"
+            [nodeChildrenMap]="nodeChildrenMap"
+            [nodeLoadingKeys]="nodeLoadingKeys"
+            [nodeLoadErrors]="nodeLoadErrors"
+            [selectedNode]="selectedNode"
+            [clearHighlightsTrigger]="clearHighlightsTrigger"
+            [level]="level + 1"
+            (nodeExpanded)="nodeExpanded.emit($event)"
+            (nodeSelected)="nodeSelected.emit($event)">
+          </cm-app-datavision-tree>
+        }
+      </div>
+    }
+  </div>
+</ng-template>

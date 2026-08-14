@@ -16,6 +16,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 
 @Component({
   selector: 'cm-app-pdf-viewer',
@@ -43,6 +44,7 @@ export class PdfViewerComponent implements OnInit {
     private spinner: NgxSpinnerService,
     private sanitizer: DomSanitizer,
     private documentService: DocumentViewerService,
+    private scheduledReportService: ScheduledReportService,
     private route: ActivatedRoute,
     private modalService: BsModalService
   ) {
@@ -55,13 +57,20 @@ export class PdfViewerComponent implements OnInit {
       this.fileId = params.get('id');
       this.fileName = params.get('name');
       const filePath = params.get('filePath');
+      const schedOid = params.get('schedOid');
+      const schedGroupOid = params.get('schedGroupOid');
+      const groupIndex = params.get('index');
 
-      // Load by server file path (used by compiled reports) or by OID
+      // Load by server file path, OID, scheduled report OID, or group sub-report
       const blob$ = filePath
         ? this.documentService.downloadDocumentViewer(filePath)
         : this.fileId
-          ? this.documentService.getFileByOID(this.fileId)
-          : null;
+        ? this.documentService.getFileByOID(this.fileId)
+        : schedGroupOid && groupIndex != null
+        ? this.scheduledReportService.openSchedReportGroupItem(schedGroupOid, parseInt(groupIndex, 10))
+        : schedOid
+        ? this.scheduledReportService.openSchedReport(schedOid)
+        : null;
 
       if (blob$) {
         this.subSink.sink = blob$

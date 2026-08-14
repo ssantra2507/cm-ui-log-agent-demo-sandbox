@@ -195,6 +195,13 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   /** Form value change subscription of module component */
   formValueChangeSubscription = [];
 
+  /** Tracks which (control + appVar) pairs already have valueChanges wired up,
+   *  so reactivating a tab (which re-runs assignFields/setupAppVarsWithPromise)
+   *  doesn't stack duplicate subscribers on the same form controls.
+   *  Each duplicate would re-run the rules engine and freeze the main thread
+   *  while a dictionary modal's API response sits pending. */
+  private subscribedAppVars = new WeakMap<AbstractControl, Set<string>>();
+
   /** Came From Worklist is set in ngOnInit if this item came from the worklist. */
   cameFromWorklist: boolean;
 
@@ -225,6 +232,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   public sidebarEnabled: boolean = false;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   valueData: any;
+  forDocUtilityDiscard: boolean = false;
 
   /** resetFormArrays is used to reset the FormArrays for a form when a user arrives on the page. This is important when the page is navigated to from itself. */
   protected resetFormArrays(): void {}
@@ -618,7 +626,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           sub.unsubscribe();
         }
       });
+      this.formValueChangeSubscription = [];
     }
+    this.subscribedAppVars = new WeakMap<AbstractControl, Set<string>>();
 
     this.closeAccessLog(fromCloseEvent);
   }
@@ -938,6 +948,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
               });
             } else {
               this.rulesService.setclickedcancelformStatus(true);
+              this.forDocUtilityDiscard = true;
               // User selected "Discard Changes" in modal
               this.leavePage(theData, accessLog);
             }
@@ -960,6 +971,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @param accessLog is the access log data
    */
   leavePage(theData: T, accessLog: AccessLog) {
+    this.updateTheFlagOnPage();
     if (theData) {
       this.cleanupPage(theData.LockID);
       // auditLog
@@ -972,6 +984,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.onClosePillRemoveDocDetails(this.storageKey);
   }
 
+  public updateTheFlagOnPage(){
+    //abstract overriden at documentlist-utility
+  }
   /** setFormStatus - Used to set form clean or dirty programmatically */
   setFormStatus() {
     if (this.theForm) {
@@ -1161,6 +1176,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         }
         break;
       case MidasFunctions.RIND:
+      case MidasFunctions.MIND:
         accessLog.Action = action;
         accessLog.FunctionCode = functionCode;
         break;
@@ -1304,6 +1320,15 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    */
   private subscribeAppVar(control: AbstractControl, appVarPropertyName: string, appVarColumnPropertyName: string = '') {
     if (control) {
+      let registered = this.subscribedAppVars.get(control);
+      if (!registered) {
+        registered = new Set<string>();
+        this.subscribedAppVars.set(control, registered);
+      }
+      if (registered.has(appVarPropertyName)) {
+        return;
+      }
+      registered.add(appVarPropertyName);
       this.formValueChangeSubscription.push(
         iif(
           //check if the control is dictionaryMultr/multiselect Component by comparing it to uicontrolList
@@ -1639,7 +1664,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     let inValidField: HTMLElement;
     subTabConfig.some((config) => {
       const tab: HTMLElement =
-        this.accordionOrSubTab?._results[config.accordionParentOrderID].nativeElement?.children[config.tabOrder];
+        this.accordionOrSubTab?._results[config?.accordionParentOrderID].nativeElement?.children[config?.tabOrder];
       // eslint-disable-next-line @typescript-eslint/no-unused-expressions
       tab.classList?.contains('midastab-invalid') ? tab?.classList?.remove(`midastab-invalid`) : '';
       if (!config.isUserField) {
@@ -1656,7 +1681,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
           }
         }
       } else {
-        if (this.multipleUserfields?._results[config.userFieldID]?.theForm?.status === 'INVALID') {
+        if (this.multipleUserfields?._results[config?.userFieldID]?.theForm?.status === 'INVALID') {
           tab.classList?.add('midastab-invalid');
           this.issubtabUserFieldTabInvalid = true;
           this.addInvalidTab(config?.tabName);

@@ -25,14 +25,14 @@ import { FormlyBaseComponent } from '../formly-base.component';
             [attr.grid-name]="gridName"
             [type]="to.type"
             [placeholder]="to.placeholder"
-            (onblur)="onChange()"
+            (onblur)="onChange(); onBlurField()"
             (cleared)="onChange()"
             (changed)="onChange()"
             [maxlength]="
-              gridName.length > 0 || this.fieldData?.fieldType === 'TextSingle'
-                ? 60
-                : this.fieldData?.field?.MaxLength > 0
+              this.fieldData?.field?.MaxLength > 0
                 ? this.fieldData?.field?.MaxLength
+                : gridName.length > 0 || this.fieldData?.fieldType === 'TextSingle'
+                ? 60
                 : ''
             "
             [disabled]="to.disabled"
@@ -43,13 +43,12 @@ import { FormlyBaseComponent } from '../formly-base.component';
           <span class="text-invalid">
             {{ validationError(formControl, '', false) }}
           </span>
+          } @if (!fieldData.inGrid && shouldShowIcons()) {
+          <div class="field-icons-overlay">
+            <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
+          </div>
           }
         </div>
-        @if (!fieldData.inGrid && shouldShowIcons()) {
-        <div class="col-3 ps-3">
-          <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
-        </div>
-        }
       </div>
     </div>
   `,
@@ -60,6 +59,18 @@ import { FormlyBaseComponent } from '../formly-base.component';
       }
       .not-required {
         padding-top: 8px;
+      }
+      .form-icon-wrapper {
+        position: relative;
+        contain: layout;
+      }
+      .field-icons-overlay {
+        position: absolute;
+        left: 100%;
+        top: 0;
+        display: flex;
+        align-items: flex-start;
+        white-space: nowrap;
       }
     `,
   ],
@@ -101,6 +112,14 @@ export class FormlyTextComponent extends FormlyBaseComponent implements OnInit {
   onChange() {
     if (this.fieldData?.onChange) {
       this.fieldData.onChange(this.field.key, this.gridName);
+    }
+  }
+
+  /** triggers an optional field-specific blur callback, distinct from onChange which also
+   *  fires on every keystroke — use this for behavior that must only run when the field loses focus. */
+  onBlurField() {
+    if (this.fieldData?.onBlur) {
+      this.fieldData.onBlur(this.field.key, this.gridName);
     }
   }
 

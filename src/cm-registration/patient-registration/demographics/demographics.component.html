@@ -39,6 +39,7 @@
           <div class="col-lg-8 col-md-12 form-icon-wrapper ps-2">
             <cm-text
               formControlName="UNVID"
+              maxlength="30"
               (changed)="universalIDValidationError(theForm.get('UNVID'))"
               (onblur)="checkDuplicateID()"
               [cmclass]="hasError(theForm.get('UNVID')) ? 'form-icon-field-invalid' : 'form-icon-field'"
