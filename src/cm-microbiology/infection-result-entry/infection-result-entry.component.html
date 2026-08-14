@@ -95,7 +95,8 @@
                       [theModel]="selectedResult()"
                       [isInquiry]="isInquiryMode"
                       [isInterfaced]="isInterfaced()"
-                      [submittedInvalid]="submittedInvalid">
+                      [submittedInvalid]="submittedInvalid"
+                      [duplicateResultID]="duplicateResultID()">
                     </cm-micro-general-tab>
                   </div>
                 </sympl-tab>
@@ -156,7 +157,7 @@
                       @if (loadedUserFields()) {
                         <cm-tab-user-fields
                           [formRawData]="extScreenDataSig()"
-                          [isInquiry]="isInquiryMode"
+                          [isInquiry]="isInquiryMode || isInterfaced()"
                           [deferRenderUntilSelected]="true"
                           [tabIsSelected]="activeTabName === 'User Fields'"
                           [userFieldsID]="'microUserFields'">

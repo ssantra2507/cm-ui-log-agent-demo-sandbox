@@ -1161,16 +1161,20 @@ describe('CareManagementFunctions', () => {
       expect(cdm.columnSection).toBe(2);
     });
 
-    it('should list all eight sub-items in declaration order', () => {
+    it('should list the sub-items in the designed order (Infection → Microbiology → Neonatal → Obstetrics → Blood Bank → Drug Therapy)', () => {
       expect(cdm.SubMenus.map((s) => s.FunctionCode)).toEqual([
-        MidasFunctions.BE,
-        MidasFunctions.BI,
-        MidasFunctions.DTE,
-        MidasFunctions.DTI,
         MidasFunctions.IE,
         MidasFunctions.II,
         MidasFunctions.MICE,
         MidasFunctions.MICI,
+        MidasFunctions.NNE,
+        MidasFunctions.NNI,
+        MidasFunctions.OBE,
+        MidasFunctions.OBI,
+        MidasFunctions.BE,
+        MidasFunctions.BI,
+        MidasFunctions.DTE,
+        MidasFunctions.DTI,
       ]);
     });
 
@@ -1254,12 +1258,12 @@ describe('CareManagementFunctions', () => {
       expect(mice.LookupOptions.FormLevel).toBe('Encounter');
     });
 
-    it('should keep Clinical Management (OBE) as its own category, unmerged', () => {
-      const clinicalMgmt = menu.find((m) => m.FunctionCode === MidasFunctions.OBE);
-      expect(clinicalMgmt.DisplayName).toBe('Clinical Management');
-      const codes = clinicalMgmt.SubMenus.map((s) => s.FunctionCode);
-      expect(codes).not.toContain(MidasFunctions.IE);
-      expect(codes).not.toContain(MidasFunctions.MICE);
+    it('should keep OBE as a sub-item of Clinical Data Management, not its own category', () => {
+      // OBE was consolidated into the Clinical Data Management category
+      expect(menu.find((m) => m.FunctionCode === MidasFunctions.OBE)).toBeUndefined();
+      const codes = cdm.SubMenus.map((s) => s.FunctionCode);
+      expect(codes).toContain(MidasFunctions.OBE);
+      expect(codes).toContain(MidasFunctions.OBI);
     });
 
     it('should not leak Clinical Data Management codes into Quality Management', () => {
@@ -1437,6 +1441,22 @@ describe('CareManagementFunctions', () => {
     it('RdeDefinitionEmployee has GlobalReference with MIDPFC, MIDEMPE, MIDEMP', () => {
       expect(CMFunctionsTree.RdeDefinitionEmployee.GlobalReference).toEqual(['MIDPFC', 'MIDEMPE', 'MIDEMP']);
     });
+
+    it('InfectionControl has MidFMNumber 14', () => {
+      expect(CMFunctionsTree.InfectionControl.MidFMNumber).toBe(14);
+    });
+
+    it('InfectionControl has GlobalReference [MIDINF, MIDINFE]', () => {
+      expect(CMFunctionsTree.InfectionControl.GlobalReference).toEqual(['MIDINF', 'MIDINFE']);
+    });
+
+    it('MicroResult has MidFMNumber 25', () => {
+      expect(CMFunctionsTree.MicroResult.MidFMNumber).toBe(25);
+    });
+
+    it('MicroResult has GlobalReference [MIDMICR, MIDMICRE]', () => {
+      expect(CMFunctionsTree.MicroResult.GlobalReference).toEqual(['MIDMICR', 'MIDMICRE']);
+    });
   });
 
   // ─── CMFunctionsTree – DefaultRoute validation ──────────────────────────────
@@ -1488,6 +1508,14 @@ describe('CareManagementFunctions', () => {
 
     it('FocusSearch DefaultRoute is /focusstudy/', () => {
       expect(CMFunctionsTree.FocusSearch.DefaultRoute).toBe('/focusstudy/');
+    });
+
+    it('InfectionControl DefaultRoute is /infection-control/infection/', () => {
+      expect(CMFunctionsTree.InfectionControl.DefaultRoute).toBe('/infection-control/infection/');
+    });
+
+    it('MicroResult DefaultRoute is /microbiology/microresult/', () => {
+      expect(CMFunctionsTree.MicroResult.DefaultRoute).toBe('/microbiology/microresult/');
     });
   });
 

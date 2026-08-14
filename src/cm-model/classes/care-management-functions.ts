@@ -177,15 +177,38 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, encounterOID, patientOID, episodeOID, nonpatientName];
     },
   };
+  // TODO: After merge with Feature_RiskMgmt, this will be a duplicate - remove one instance during merge conflict resolution
+  public static ClaimsManagement: CMModuleFunction = {
+    IDEdit: MidasFunctions.CME,
+    IDView: MidasFunctions.CMI,
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/risk-mgmt/claims',
+    MidFMNumber: 19,
+    GlobalReference: ['MIDCLM', 'MIDCLME'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      _formOID: number,
+      nonpatientName: string
+    ) => {
+      return [baseRoute, functionCode, encounterOID, patientOID, episodeOID, nonpatientName];
+    },
+  };
 
   // INFECTION CONTROL
   public static InfectionControl: CMModuleFunction = {
     IDEdit: MidasFunctions.IE,
     IDView: MidasFunctions.II,
     FeatureLevel: FeatureLevel.Episode,
-    DefaultRoute: '/infection-control/infection',
+    DefaultRoute: '/infection-control/infection/',
     MidFMNumber: 14,
-    GlobalReference: ['MIDIC', 'MIDICE'],
+    GlobalReference: ['MIDINF', 'MIDINFE'],
     GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
       return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
     },
@@ -283,16 +306,16 @@ export class CMFunctionsTree {
     },
   };
 
-  // INFECTION CONTROL
-  public static InfectionResult: CMModuleFunction = {
+  // MICROBIOLOGY
+  public static MicroResult: CMModuleFunction = {
     IDEdit: MidasFunctions.MICE,
     IDView: MidasFunctions.MICI,
     FeatureLevel: FeatureLevel.Encounter,
     DefaultRoute: '/microbiology/microresult/',
-    MidFMNumber: 241,
-    GlobalReference: ['MIDIC', 'MIDICE'],
-    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
-      return functionCode + '|' + patientOID + '|' + encounterOID;
+    MidFMNumber: 25,
+    GlobalReference: ['MIDMICR', 'MIDMICRE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
     },
     GetRouteParams: (
       baseRoute: string,
@@ -1834,18 +1857,29 @@ export class CareManagementFunctions {
         FunctionCode: MidasFunctions.MICE,
         DisplayName: 'Clinical Data Management',
         icon: 'si-activity',
+        // Item order follows the approved mega-menu design: Surgery, Infection, Microbiology, Neonatal,
+        // Obstetrics, Blood Bank, Drug Therapy, Critical Care. Surgery and Critical Care are not yet
+        // migrated, so the six migrated forms keep that relative sequence.
         SubMenus: [
           {
-            FunctionCode: MidasFunctions.BE,
+            FunctionCode: MidasFunctions.IE,
           },
           {
-            FunctionCode: MidasFunctions.BI,
+            FunctionCode: MidasFunctions.II,
           },
           {
-            FunctionCode: MidasFunctions.DTE,
+            FunctionCode: MidasFunctions.MICE,
           },
           {
-            FunctionCode: MidasFunctions.DTI,
+            FunctionCode: MidasFunctions.MICI,
+          },
+          // Neonatal: both codes listed (edit NNE + inquiry NNI) so an inquiry-only user still gets the
+          // item; applyFunctionProperty strips the ' Entry'/' Inquiry' suffix so both render as 'Neonatal'.
+          {
+            FunctionCode: MidasFunctions.NNE,
+          },
+          {
+            FunctionCode: MidasFunctions.NNI,
           },
           // Obstetrics. TWO separate SubMenus (edit OBE + inquiry OBI), matching every sibling that launches
           // via patient lookup: Quality Review (QAR/QARI), Discharge (DC/DI) and Avoidable/Denied Days
@@ -1861,26 +1895,17 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.OBI,
           },
-          // D-8: a SINGLE Neonatal item (not separate Entry/Inquiry). applyFunctionProperty strips
-          // the ' Entry' suffix from the functionList DisplayName, so this renders as 'Neonatal';
-          // inquiry is reached via permission + the reflective view-from-edit map.
           {
-            FunctionCode: MidasFunctions.NNE,
+            FunctionCode: MidasFunctions.BE,
           },
           {
-            FunctionCode: MidasFunctions.NNI,
+            FunctionCode: MidasFunctions.BI,
           },
           {
-            FunctionCode: MidasFunctions.IE,
+            FunctionCode: MidasFunctions.DTE,
           },
           {
-            FunctionCode: MidasFunctions.II,
-          },
-          {
-            FunctionCode: MidasFunctions.MICE,
-          },
-          {
-            FunctionCode: MidasFunctions.MICI,
+            FunctionCode: MidasFunctions.DTI,
           },
         ],
         columnSection: 2,

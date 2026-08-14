@@ -59,24 +59,37 @@
   <!-- Susceptibilities / Lab Antimicrobial grid (detail) -->
   <div class="susceptibilities-section position-relative">
     <div class="pb-3">
-      <span class="heading-xsmall-grid pr-3">Lab antimicrobial</span>
+      <span class="heading-xsmall-grid pr-3">Lab antimicrobial{{ selectedOrganismName() ? ' - ' + selectedOrganismName() : '' }}</span>
     </div>
     @if (susceptibilitiesLoading()) {
     <div class="susceptibilities-loading-overlay">
       <sympl-spinner aria-label="Loading antimicrobials"></sympl-spinner>
     </div>
     }
-    <cm-app-grid
-      [isInquiry]="isInquiry() || !isOrganismSelected()"
-      [theForm]="selectedSusceptibilitiesArray()"
-      [expandedRowTemplateRef]="susceptibilityExpand"
-      [tableInfo]="susceptibilityTableData"
-      [pTableParam]="susceptibilityTableParam"
-      [expandedRowIndex]="susceptibilityExpandedRowIndex()"
-      [enableAddBtn]="isOrganismSelected()"
-      (getExpandedRowIndexFromStore)="setSusceptibilityExpandedRow($event)"
-      (getDeletedRow)="getDeletedSusceptibility()"
-    ></cm-app-grid>
+    @if (selectedOrganismIndex() >= 0) {
+      <ng-container
+        [ngTemplateOutlet]="susceptibilityGrid"
+        [ngTemplateOutletContext]="{ isInquiry: isInquiry(), enableAddBtn: true }"
+      ></ng-container>
+    } @else {
+      <ng-container
+        [ngTemplateOutlet]="susceptibilityGrid"
+        [ngTemplateOutletContext]="{ isInquiry: true, enableAddBtn: false }"
+      ></ng-container>
+    }
+    <ng-template #susceptibilityGrid let-isInquiry="isInquiry" let-enableAddBtn="enableAddBtn">
+      <cm-app-grid
+        [isInquiry]="isInquiry"
+        [theForm]="selectedSusceptibilitiesArray()"
+        [expandedRowTemplateRef]="susceptibilityExpand"
+        [tableInfo]="susceptibilityTableData"
+        [pTableParam]="susceptibilityTableParam"
+        [expandedRowIndex]="susceptibilityExpandedRowIndex()"
+        [enableAddBtn]="enableAddBtn"
+        (getExpandedRowIndexFromStore)="setSusceptibilityExpandedRow($event)"
+        (getDeletedRow)="getDeletedSusceptibility()"
+      ></cm-app-grid>
+    </ng-template>
   </div>
 
   <ng-template #susceptibilityExpand let-grid="data" let-index="row">
