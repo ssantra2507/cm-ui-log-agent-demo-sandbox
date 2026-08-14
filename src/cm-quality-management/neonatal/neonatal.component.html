@@ -6,7 +6,17 @@
   class="d-flex flex-column scrollbar neonatal-scroll pb-4"
   [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
 >
-  <div class="flex-grow-1 d-flex flex-column">
+  <!-- UX issue: the card's side gutters must be a FIXED offset, not percentage spacer columns.
+       The footer (`.lower-button-bar` + `.padding-right`, 2.3rem) is offset by a fixed amount, but
+       `body.sidebar-is-open .lower-button-bar { width: 75% }` (styles.scss:55) shrinks the footer
+       band to match `.left-container { width: 75% }`. A percentage gutter (the old `col` spacer +
+       `col-lg-11`) shrinks *with* the narrower content, so the card edge moved left while the
+       footer's fixed 2.3rem did not - the Favorites-sidebar-only misalignment. Obstetrics
+       (obstetrics.component.html:7) uses fixed `.padding-content` for exactly this reason. -->
+  <div
+    class="flex-grow-1 d-flex flex-column col-md-12"
+    [ngClass]="isTabDevice ? 'px-3' : 'padding-content'"
+  >
     <!-- top button bar. UX issue #6: the title lives here, on the SAME row as the tools, per the
          Figma render (548:28193) and Concurrent Review's cm-app-header/header.component.html -
          NOT in a separate row inside the white card below. The flex/space-between behaviour is
@@ -18,10 +28,9 @@
          Tools row is exactly: Generate documents / Document list (n) / Help. No Comments
          (ServerClasses.Neonatal has no comment field, so there is nothing to secure) and no
          Delete (legacy Neonatal.vb exposes no delete path). -->
-    <div class="container-fluid form-top-bar neonatal-top-bar">
+    <div class="container-fluid form-top-bar neonatal-top-bar px-0">
       <div class="row">
-        <div class="col d-sm-none d-xs-none d-md-flex"></div>
-        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12">
+        <div class="col-12">
           <div class="neonatal-title-row">
             <h1 class="page-title mt-0 mb-0">Neonatal</h1>
             <div class="d-flex align-items-center ipad-button-section">
@@ -48,7 +57,6 @@
             </div>
           </div>
         </div>
-        <div class="col d-sm-none d-xs-none d-md-flex"></div>
       </div>
     </div>
     <!-- main form pane. UX issue #5: no `fill-available` / `h-100` here and no
@@ -59,11 +67,10 @@
          cm-app/app/ui/layout/layout.component.scss:29), giving one outer scrollbar. -->
     <div
       #mainform
-      class="container-fluid no-padding alloybody form-background neonatal-form ipad-container-padding"
+      class="container-fluid no-padding alloybody form-background neonatal-form mt-3"
     >
       <div class="row">
-        <div class="col d-sm-none d-xs-none d-md-flex"></div>
-        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 form-area pt-3">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area pt-2 px-3 pb-3 bord">
           <tabset type="pills" justified="true" #formTabs class="tabset-wrapper neonatalmidas-main">
             <tab
               heading="General"
@@ -100,9 +107,9 @@
                               "
                             ></cm-text>
                             @if (hasError(theForm.get('MomName'))) {
-                            <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-                              validationError(theForm?.get('MomName'), 'Name')
-                            }}</span>
+                            <div class="text-invalid invalid-error pt-1">
+                              {{ validationError(theForm.get('MomName'), 'Name') }}
+                            </div>
                             }
                           </div>
                           <!-- 2. Mother ID - the label is facility-driven (legacy lblMotherID.Text). -->
@@ -117,9 +124,9 @@
                               "
                             ></cm-text>
                             @if (hasError(theForm.get('MomEncounterId'))) {
-                            <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-                              validationError(theForm?.get('MomEncounterId'), 'Mother ID')
-                            }}</span>
+                            <div class="text-invalid invalid-error pt-1">
+                              {{ validationError(theForm.get('MomEncounterId'), motherIdLabel()) }}
+                            </div>
                             }
                           </div>
                         </div>
@@ -175,9 +182,9 @@
                             "
                           ></cm-time>
                           @if (hasError(theForm.get('TimeOfBirth'))) {
-                          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-                            validationError(theForm?.get('TimeOfBirth'), 'Time of Birth')
-                          }}</span>
+                          <div class="text-invalid invalid-error pt-1">
+                            {{ validationError(theForm.get('TimeOfBirth'), 'Time of Birth') }}
+                          </div>
                           }
                         </div>
                         <!-- 7. Weight. The cm-text `weight` input is deliberately NOT set: it forces
@@ -196,9 +203,9 @@
                             [cmclass]="hasError(theForm.get('Weight')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                           ></cm-text>
                           @if (hasError(theForm.get('Weight'))) {
-                          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-                            validationError(theForm?.get('Weight'), 'Weight')
-                          }}</span>
+                          <div class="text-invalid invalid-error pt-1">
+                            {{ validationError(theForm.get('Weight'), 'Weight') }}
+                          </div>
                           }
                         </div>
                       </div>
@@ -218,6 +225,11 @@
                               hasError(theForm.get('TransportHospital')) ? 'form-icon-field-invalid' : 'form-icon-field'
                             "
                           ></cm-dictionary>
+                          @if (hasError(theForm.get('TransportHospital'))) {
+                          <div class="text-invalid invalid-error pt-1">
+                            {{ validationError(theForm.get('TransportHospital'), 'Transfer Hospital') }}
+                          </div>
+                          }
                         </div>
                       </div>
                       <!-- 9. Congenital Anomalies -->
@@ -236,9 +248,9 @@
                             "
                           ></cm-text>
                           @if (hasError(theForm.get('CongenitalAnomalies'))) {
-                          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-                            validationError(theForm?.get('CongenitalAnomalies'), 'Congenital Anomalies')
-                          }}</span>
+                          <div class="text-invalid invalid-error pt-1">
+                            {{ validationError(theForm.get('CongenitalAnomalies'), 'Congenital Anomalies') }}
+                          </div>
                           }
                         </div>
                       </div>
@@ -257,6 +269,11 @@
                               hasError(theForm.get('Disposition')) ? 'form-icon-field-invalid' : 'form-icon-field'
                             "
                           ></cm-dictionary>
+                          @if (hasError(theForm.get('Disposition'))) {
+                          <div class="text-invalid invalid-error pt-1">
+                            {{ validationError(theForm.get('Disposition'), 'Disposition') }}
+                          </div>
+                          }
                         </div>
                       </div>
                       <!-- 11. Pediatrician - Providers_1. D-10 (legacy right-click "add to
@@ -276,6 +293,11 @@
                               hasError(theForm.get('Physician')) ? 'form-icon-field-invalid' : 'form-icon-field'
                             "
                           ></cm-dictionary>
+                          @if (hasError(theForm.get('Physician'))) {
+                          <div class="text-invalid invalid-error pt-1">
+                            {{ validationError(theForm.get('Physician'), 'Pediatrician') }}
+                          </div>
+                          }
                         </div>
                       </div>
                       <!-- 12. Tracer -->
@@ -290,9 +312,9 @@
                           [cmclass]="hasError(theForm.get('Tracer')) ? 'form-icon-field-invalid' : 'form-icon-field'"
                           ></cm-text>
                           @if (hasError(theForm.get('Tracer'))) {
-                          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-                            validationError(theForm?.get('Tracer'), 'Tracer')
-                          }}</span>
+                          <div class="text-invalid invalid-error pt-1">
+                            {{ validationError(theForm.get('Tracer'), 'Tracer') }}
+                          </div>
                           }
                         </div>
                       </div>
@@ -315,9 +337,9 @@
                             "
                           ></cm-text>
                           @if (hasError(theForm.get('Apgar1Min'))) {
-                          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-                            validationError(theForm?.get('Apgar1Min'), '1 min')
-                          }}</span>
+                          <div class="text-invalid invalid-error pt-1">
+                            {{ validationError(theForm.get('Apgar1Min'), '1 min') }}
+                          </div>
                           }
                         </div>
                       </div>
@@ -334,9 +356,9 @@
                             "
                           ></cm-text>
                           @if (hasError(theForm.get('Apgar5Min'))) {
-                          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-                            validationError(theForm?.get('Apgar5Min'), '5 min')
-                          }}</span>
+                          <div class="text-invalid invalid-error pt-1">
+                            {{ validationError(theForm.get('Apgar5Min'), '5 min') }}
+                          </div>
                           }
                         </div>
                       </div>
@@ -353,9 +375,9 @@
                             "
                           ></cm-text>
                           @if (hasError(theForm.get('Apgar10Min'))) {
-                          <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
-                            validationError(theForm?.get('Apgar10Min'), '10 min')
-                          }}</span>
+                          <div class="text-invalid invalid-error pt-1">
+                            {{ validationError(theForm.get('Apgar10Min'), '10 min') }}
+                          </div>
                           }
                         </div>
                       </div>
@@ -440,13 +462,17 @@
             </tab>
           </tabset>
         </div>
-        <div class="col d-sm-none d-xs-none d-md-flex"></div>
       </div>
     </div>
   </div>
 </div>
-<!-- bottom bar. Every button is float-end, so DOM order Save & close / Save / Cancel renders
-     left-to-right as Cancel - Save - Save & close (matches quality-management's footer). -->
+<!-- bottom bar (footer): Cancel -> Save -> Save & close (+ inquiry Close). Every button is float-end,
+     so DOM order Save & close / Save / Cancel renders left-to-right as Cancel - Save - Save & close.
+     Structure, gating and padding classes mirror Obstetrics (obstetrics.component.html:98-146):
+     the buttons are GATED on isInquiryMode with @if rather than hidden with [hidden]. [hidden] only
+     sets the HTML hidden attribute, which Alloy's own `display` rules on the sympl-*-button host
+     outrank - so a lock-forced read-only load still left Save / Save & close occupying the row (and
+     clickable), which is also what pushed Close out of alignment. -->
 <div class="container-fluid lower-button-bar bottom-buttons global-actions">
   <div class="row">
     @if (cptCopyright$ | async) {
@@ -458,34 +484,35 @@
       <div class="row">
         <div class="col-md-12 lower-btn-row form-lower-button-row">
           <div class="button-section float-end lower-btn-section padding-right">
+            <!-- Gate on isInquiryMode, not functionCode: a lock-forced read-only load flips isInquiryMode
+                 true while functionCode stays NNE, so the Save buttons must hide in that case too. -->
+            @if (!isInquiryMode) {
             <sympl-primary-button
               type="button"
               text="Save &amp; close"
               class="text-nowrap button-pad float-end"
               (click)="saveForm(true)"
-              [hidden]="isInquiryMode"
             ></sympl-primary-button>
             <sympl-secondary-button
               type="button"
               text="Save"
               class="text-nowrap button-pad float-end"
               (click)="saveForm(false)"
-              [hidden]="isInquiryMode"
             ></sympl-secondary-button>
             <sympl-tertiary-button
               type="button"
               text="Cancel"
               class="text-nowrap button-pad float-end"
-              [hidden]="isInquiryMode"
               (click)="cancelForm(theForm, theData, accessLog); onClosePillFromCancel(storageKey)"
             ></sympl-tertiary-button>
+            } @if (isInquiryMode) {
             <sympl-secondary-button
               type="button"
               text="Close"
               class="text-nowrap button-pad float-end"
-              [hidden]="!isInquiryMode"
               (click)="closeForm()"
             ></sympl-secondary-button>
+            }
           </div>
         </div>
       </div>

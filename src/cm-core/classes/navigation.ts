@@ -294,6 +294,9 @@ export class Navigation {
       // refusal. If neonatalService wasn't provided (non-lookup launch paths) fall through to the
       // standard lock-check-and-navigate behavior; the component keeps its load-time gate as the
       // deep-link fallback.
+      // The lock handling that follows (neonatalLockCheckAndNavigate) keys on the Neonatal record OID,
+      // resolved from the encounter server-side (mirrors obstetricsLockCheckAndNavigate); on 'Locked' the
+      // Cancel / Open-as-Read-Only modal fires before navigation and 'oaro' re-navigates NNE→NNI.
       if (this.neonatalService) {
         this.neonatalService.neonatalEncounterInOB(this.encounterOID).subscribe(
           (message) => {
@@ -303,12 +306,12 @@ export class Navigation {
               ]);
               return;
             }
-            this.neonatalLockCheckAndNavigate(routeparams, globref, lockCheckID, FMDictNo);
+            this.neonatalLockCheckAndNavigate(routeparams);
           },
-          () => this.neonatalLockCheckAndNavigate(routeparams, globref, lockCheckID, FMDictNo)
+          () => this.neonatalLockCheckAndNavigate(routeparams)
         );
       } else {
-        this.neonatalLockCheckAndNavigate(routeparams, globref, lockCheckID, FMDictNo);
+        this.neonatalLockCheckAndNavigate(routeparams);
       }
     } else if (globref === 'MIDBB') {
       // Blood Bank record-lock gate (legacy Blood.vb:588-592 loads the record via BloodGet, THEN calls
@@ -348,29 +351,35 @@ export class Navigation {
     }
   }
 
-  /** neonatalLockCheckAndNavigate - runs the standard record-lock check and, if unlocked, navigates to
-   * the Neonatal form. Extracted so it can run either directly or after the mother eligibility gate
-   * resolves. Behavior is identical to the generic lockCheck branch.
+  /** neonatalLockCheckAndNavigate - runs the MIDNEO record-lock check and, if unlocked, navigates to the
+   * Neonatal form. Extracted so it can run either directly or after the mother eligibility gate resolves.
+   *
+   * It uses neonatalLockCheck, NOT the generic lockCheck(globref, lockCheckID, …): the MIDNEO lock is keyed
+   * on the Neonatal record's own OID (legacy Neonatal.vb:909-922 hands objNeo.LockID to HandleLockInfo),
+   * while renavigate() supplies the encounterOID as lockCheckID for every FeatureLevel.Encounter form — so
+   * the generic check queried the wrong node and never found the lock, letting a second user open a record
+   * another user already had open in entry mode. The WebAPI resolves the record OID from the encounter
+   * (mirrors obstetricsLockCheckAndNavigate).
    * @param routeparams the router navigation parameters resolved by renavigate()
-   * @param globref the global reference (MIDNEO)
-   * @param lockCheckID the encounter OID used as the lock key
-   * @param FMDictNo the FileMan dictionary number
    */
-  private neonatalLockCheckAndNavigate(
-    routeparams: (string | number)[],
-    globref: string,
-    lockCheckID: number,
-    FMDictNo: number
-  ): void {
-    this.lockingService.lockCheck(globref, lockCheckID, null, FMDictNo).subscribe((lockStatus) => {
-      if (lockStatus.Result === 'Not Locked') {
+  private neonatalLockCheckAndNavigate(routeparams: (string | number)[]): void {
+    this.lockingService.neonatalLockCheck(this.encounterOID).subscribe({
+      next: (lockStatus) => {
+        if (lockStatus.Result === 'Not Locked') {
+          this.router.navigate(routeparams, { state: { navParams: this.navParams } });
+          this.close();
+        } else if (lockStatus.Result === 'Locked') {
+          this.showRecordIsLockedMessage(lockStatus);
+        } else {
+          this.showFormIsLockedMessage(lockStatus);
+        }
+      },
+      // Lock-check call failed (network/server error) — fall through to navigation rather than leaving the
+      // lookup modal stuck with no feedback, matching the MIDBB branch and the eligibility-gate fallback.
+      error: () => {
         this.router.navigate(routeparams, { state: { navParams: this.navParams } });
         this.close();
-      } else if (lockStatus.Result === 'Locked') {
-        this.showRecordIsLockedMessage(lockStatus);
-      } else {
-        this.showFormIsLockedMessage(lockStatus);
-      }
+      },
     });
   }
 

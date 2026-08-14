@@ -1,9 +1,12 @@
 
-// Type-only import (erased at compile time, so no runtime dependency from cm-model on cm-services).
-// Points at the hand-written stand-in for the not-yet-generated Neonatal model; swap this line for
-// `Neonatal` from 'projects/cm-midas-api' once the client is regenerated. See neonatal.types.ts.
-import type { Neonatal } from 'src/cm-services/qm/neonatal.types';
-import { BloodBank, DrugTherapy, MidasFunctions, QualityManagement, UserFormForm } from 'projects/cm-midas-api';
+import {
+  BloodBank,
+  DrugTherapy,
+  MidasFunctions,
+  Neonatal,
+  QualityManagement,
+  UserFormForm,
+} from 'projects/cm-midas-api';
 import { PillEntity } from './core';
 import { Patient } from './patient';
 
