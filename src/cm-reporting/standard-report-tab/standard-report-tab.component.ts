@@ -37,6 +37,12 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/schedule-report/schedule-report.component';
 import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 
+type OrGroupUnit = { fieldId: string; fieldType: string }[];
+
+interface OrGroupInfo {
+  units: OrGroupUnit[];
+}
+
 export interface StandardReportCompilePayload {
   stdReport: StdReport;
   reportName: string;
@@ -59,6 +65,7 @@ export interface StandardReportTabState {
   scheduleSidebarOpen: boolean;
   scheduleReportDefinition: StdReport | null;
   scheduleComponentState: ScheduleReportState | null;
+  orGroupMembers?: [string, OrGroupInfo][];
 }
 
 @Component({
@@ -116,6 +123,16 @@ export class StandardReportTabComponent implements OnInit {
   });
   selectionCriteriaFields = signal<ExtendedFormlyFieldConfig[]>([]);
   criteriaModel: Record<string, unknown> = {};
+  // Fields under a mandatory section-header Literal (e.g. "Diagnosis:") where none of the
+  // individual fields is itself Mandatory — legacy requires at least one *unit* filled in,
+  // where consecutive same-type fields (From/To, like a date range) form a single unit that
+  // must be filled together. Keyed by the header field's id. Populated in applyFields, read by
+  // validateMandatoryFields / isOrGroupEmpty.
+  private orGroupMembers = new Map<string, OrGroupInfo>();
+  private readonly OR_GROUP_MEMBER_TYPES = new Set(['TextSingle', 'TextMultiple', 'DateField', 'MonthField']);
+  // Subset of OR_GROUP_MEMBER_TYPES that pairs into a single From/To-style unit when two
+  // consecutive members share the same type — TextMultiple (e.g. "Is Like") never pairs.
+  private readonly OR_GROUP_PAIRABLE_TYPES = new Set(['TextSingle', 'DateField', 'MonthField']);
   isLoading = signal<boolean>(false);
   isLoadingDefinition = signal<boolean>(false);
   compileAttempted = signal<boolean>(false);
@@ -189,6 +206,26 @@ export class StandardReportTabComponent implements OnInit {
 
   criteriaForm: FormGroup = this.fb.group({ output: [null] });
 
+  // AB#1724262: sympl-dropdown's own callout never scrolls to the selected item when reopened —
+  // it always renders the full unfiltered list from the top (see sympl-dropdown.js: select()
+  // clears filterString but nothing scrolls .sympl-dropdown-item-selected into view). No shadow
+  // root on this component, so a plain light-DOM query works. Bound to (click) rather than the
+  // dropdown's symplFocus event because select() never blurs the input — on reopen without an
+  // intervening blur, native focus wouldn't refire, so symplFocus would silently miss the repro.
+  scrollSelectedIntoView(dropdownEl: HTMLElement): void {
+    setTimeout(() => {
+      const selected = dropdownEl.querySelector('.sympl-dropdown-item-selected');
+      if (selected) {
+        selected.scrollIntoView({ block: 'nearest' });
+        return;
+      }
+      // No selection (e.g. value was cleared) — the list keeps whatever scroll position it had
+      // from before, so without this it can reopen scrolled partway down with nothing selected.
+      const content = dropdownEl.querySelector('.sympl-callout__content');
+      if (content) content.scrollTop = 0;
+    });
+  }
+
   getDictFilter(dictionary: string): string | null {
     return this.dictFilterMap[dictionary]?.filter ?? null;
   }
@@ -218,6 +255,7 @@ export class StandardReportTabComponent implements OnInit {
     this.helpSubReportName.set(null);
     this.selectionCriteriaFields.set([]);
     this.criteriaModel = {};
+    this.orGroupMembers.clear();
     this.definitionLoaded.set(false);
     this.compileAttempted.set(false);
     this.rawStdReport = null;
@@ -239,6 +277,7 @@ export class StandardReportTabComponent implements OnInit {
     this.helpSubReportName.set(subName);
     this.selectionCriteriaFields.set([]);
     this.criteriaModel = {};
+    this.orGroupMembers.clear();
     this.definitionLoaded.set(false);
     this.compileAttempted.set(false);
     this.criteriaForm = this.fb.group({ output: [null] });
@@ -266,6 +305,7 @@ export class StandardReportTabComponent implements OnInit {
     this.helpSubReportName.set(null);
     this.selectionCriteriaFields.set([]);
     this.criteriaModel = {};
+    this.orGroupMembers.clear();
     this.definitionLoaded.set(false);
     this.compileAttempted.set(false);
     this.rawStdReport = null;
@@ -276,6 +316,7 @@ export class StandardReportTabComponent implements OnInit {
 
   onCompile(): void {
     this.compileAttempted.set(true);
+    this.autoFillBlankEncounterTypesFields();
     this.criteriaForm.markAllAsTouched();
     this.cdr.detectChanges();
     if (!this.selectedReport() || !this.definitionLoaded()) {
@@ -298,10 +339,44 @@ export class StandardReportTabComponent implements OnInit {
       return;
     }
 
+    if (!this.validateEncounterTypesFields()) {
+      this.toastService.ErrorToast('Please fix all invalid fields');
+      return;
+    }
+
     const payload = this.buildCompilePayload(outputVal);
     console.log('StandardReportTabComponent: compile payload', payload);
     if (!payload) return;
     this.compile.emit(payload);
+  }
+
+  /** Returns false if any Encounter Types field fails its allowed-codes validation. */
+  private validateEncounterTypesFields(): boolean {
+    const group = this.criteriaForm;
+    for (const key of Object.keys(group.controls)) {
+      if (group.get(key)?.errors?.encounterTypes) return false;
+    }
+    return true;
+  }
+
+  /** Mirrors legacy StdReports.vb FetchEncTypesDefault: a blank Encounter Types field is
+   *  silently filled with the report's default allowed-codes list rather than blocking compile. */
+  private autoFillBlankEncounterTypesFields(): void {
+    const raw = this.rawStdReport;
+    if (!raw?.Fields) return;
+    for (const f of raw.Fields) {
+      if (f.ValidationCode !== 'Enc Types') continue;
+      this.autoFillEncounterTypesField(this.fkey(String(f.FieldID)), f.Values?.[0]?.Name?.trim());
+    }
+  }
+
+  /** Fills a single Encounter Types control with the default codes if it is left blank on blur. */
+  private autoFillEncounterTypesField(key: string, defaultValue: string): void {
+    const ctrl = this.criteriaForm.get(key);
+    if (ctrl && !ctrl.value?.toString().trim() && defaultValue) {
+      ctrl.setValue(defaultValue);
+      ctrl.updateValueAndValidity();
+    }
   }
 
   private hasDictTermValue(term: DictTerm): boolean {
@@ -347,7 +422,107 @@ export class StandardReportTabComponent implements OnInit {
       if ((f.FieldType as string) === 'Literal') continue;
       if (this.collectFieldValues(f).length === 0) return false;
     }
+    for (const [groupKey] of this.orGroupMembers) {
+      if (this.isOrGroupEmpty(groupKey)) return false;
+    }
     return true;
+  }
+
+  /** True when no unit in the given OR-group (see orGroupMembers) is fully filled — a unit is
+   *  either a single field or a paired From/To-style range, and either counts on its own. */
+  private isOrGroupEmpty(groupKey: string): boolean {
+    const group = this.orGroupMembers.get(groupKey);
+    if (!group) return false;
+    return !group.units.some((unit) => this.isUnitFilled(unit));
+  }
+
+  private isUnitFilled(unit: OrGroupUnit): boolean {
+    return unit.every((m) => !this.isFieldValueEmpty(this.fkey(m.fieldId), m.fieldType));
+  }
+
+  /** Star visibility for one OR-group member: stays on a field's own unit (even once that unit
+   *  is fully filled) and only drops once some *other* unit in the group is satisfied — so
+   *  filling From/To keeps the star on From/To and clears it from Is-Like, and vice versa. */
+  private shouldShowOrGroupStar(groupKey: string, fieldId: string): boolean {
+    const group = this.orGroupMembers.get(groupKey);
+    if (!group) return false;
+    const ownUnit = group.units.find((unit) => unit.some((m) => m.fieldId === fieldId));
+    const otherUnitSatisfied = group.units.some((unit) => unit !== ownUnit && this.isUnitFilled(unit));
+    return !otherUnitSatisfied;
+  }
+
+  /** A mandatory plain-Literal section header (not a Begin/End title, which is always forced
+   *  non-mandatory — see the Begin/End preprocessing above) means "at least one of the units
+   *  below is required," not "every field is required." Collects the run of input fields
+   *  following such a header, stopping at the first lookup/select/checkbox field or the next
+   *  section header, and pairs consecutive same-type fields (e.g. From/To) into one unit that
+   *  must be filled together — mirrors the date-range pairing used for row layout. */
+  private detectOrGroups(fields: SubReportField[]): { headerId: string; units: OrGroupUnit[] }[] {
+    const groups: { headerId: string; units: OrGroupUnit[] }[] = [];
+    for (let i = 0; i < fields.length; i++) {
+      const header = fields[i];
+      if (header.fieldType !== 'Literal' || !header.mandatory) continue;
+      const units: OrGroupUnit[] = [];
+      let j = i + 1;
+      while (j < fields.length) {
+        const f = fields[j];
+        if (f.fieldType === 'Literal') {
+          if (f.mandatory) break;
+          j++;
+          continue;
+        }
+        if (!this.OR_GROUP_MEMBER_TYPES.has(f.fieldType)) break;
+        const lastUnit = units[units.length - 1];
+        const pairsWithPrev =
+          lastUnit?.length === 1 && this.OR_GROUP_PAIRABLE_TYPES.has(f.fieldType) && lastUnit[0].fieldType === f.fieldType;
+        if (pairsWithPrev) {
+          lastUnit.push({ fieldId: f.fieldId, fieldType: f.fieldType });
+        } else {
+          units.push([{ fieldId: f.fieldId, fieldType: f.fieldType }]);
+        }
+        j++;
+      }
+      if (units.length > 0) {
+        groups.push({ headerId: header.fieldId, units });
+      }
+    }
+    return groups;
+  }
+
+  /** Returns expressions that red-border a field's wrapper once compile was attempted and its
+   *  whole OR-group (see detectOrGroups) is still empty. */
+  private orGroupErrorClassExpressions(groupKey: string, baseClass: string): FormlyFieldConfig['expressions'] {
+    const holder = { colClass: baseClass };
+    const expressions: FormlyFieldConfig['expressions'] & { _colHolder?: { colClass: string } } = {
+      className: () => `${holder.colClass}${this.compileAttempted() && this.isOrGroupEmpty(groupKey) ? ' is-invalid' : ''}`,
+    };
+    expressions._colHolder = holder;
+    return expressions;
+  }
+
+  /** Per-field 'Required' message for an OR-group member — visible under the same condition as
+   *  its star (see orGroupLabelTemplate): no unit in the group is fully filled yet. */
+  private orGroupErrorTemplate(groupKey: string): ExtendedFormlyFieldConfig {
+    return {
+      template: '<div class="invalid-feedback d-block">Required</div>',
+      hide: true,
+      expressions: {
+        hide: () => !this.compileAttempted() || !this.isOrGroupEmpty(groupKey),
+      },
+    } as ExtendedFormlyFieldConfig;
+  }
+
+  /** Label for an OR-group member with a live star — stays on a field's own unit (From/To, or
+   *  Is-Like) even once that unit is filled, and only clears once some *other* unit in the
+   *  group is satisfied (see shouldShowOrGroupStar). Unlike labelTemplate's star, this reacts
+   *  on every value change, not just after compile is attempted. */
+  private orGroupLabelTemplate(label: string, groupKey: string, fieldId: string): ExtendedFormlyFieldConfig {
+    const render = () =>
+      `<label class="form-label mb-1">${label}${this.shouldShowOrGroupStar(groupKey, fieldId) ? ' <span class="text-danger">*</span>' : ''}</label>`;
+    return {
+      template: render(),
+      expressions: { template: () => render() },
+    } as ExtendedFormlyFieldConfig;
   }
 
   /** Returns false if any SelectMultipleFromLookup field has duplicate selected entries. */
@@ -542,6 +717,7 @@ export class StandardReportTabComponent implements OnInit {
 
   onSchedule(): void {
     this.compileAttempted.set(true);
+    this.autoFillBlankEncounterTypesFields();
     this.criteriaForm.markAllAsTouched();
     this.cdr.detectChanges();
     if (!this.selectedReport() || !this.definitionLoaded()) {
@@ -561,6 +737,11 @@ export class StandardReportTabComponent implements OnInit {
     }
 
     if (!this.validateNoDuplicateEntries()) {
+      return;
+    }
+
+    if (!this.validateEncounterTypesFields()) {
+      this.toastService.ErrorToast('Please fix all invalid fields');
       return;
     }
 
@@ -620,6 +801,7 @@ export class StandardReportTabComponent implements OnInit {
       scheduleSidebarOpen: this.showScheduleSidebar(),
       scheduleReportDefinition: this.scheduleReportDefinition(),
       scheduleComponentState: this.scheduleReportRef()?.getStateForStorage() ?? this.savedComponentState,
+      orGroupMembers: Array.from(this.orGroupMembers.entries()),
     };
   }
 
@@ -635,6 +817,7 @@ export class StandardReportTabComponent implements OnInit {
     this.criteriaModel = { ...state.criteriaModel };
     this.selectionCriteriaFields.set(state.selectionCriteriaFields);
     this.rawStdReport = state.rawStdReport ?? null;
+    this.orGroupMembers = new Map(state.orGroupMembers ?? []);
     this.definitionLoaded.set(state.definitionLoaded);
     this.formKey.update((k) => k + 1);
 
@@ -929,8 +1112,16 @@ export class StandardReportTabComponent implements OnInit {
       return !value;
     }
     if (fieldType === 'TextMultiple') {
+      // cm-multitext (see formly-multitext.component.ts) stores rows as { value: string }
+      // objects, not plain strings — check both shapes.
       if (Array.isArray(value)) {
-        return value.filter((v: unknown) => typeof v === 'string' && v.trim()).length === 0;
+        return (
+          value.filter((v: unknown) => {
+            if (typeof v === 'string') return v.trim().length > 0;
+            if (v && typeof v === 'object') return !!String((v as { value?: unknown }).value ?? '').trim();
+            return false;
+          }).length === 0
+        );
       }
       return true;
     }
@@ -943,6 +1134,37 @@ export class StandardReportTabComponent implements OnInit {
       hide: true,
       expressions: {
         hide: () => !this.compileAttempted() || !this.isFieldValueEmpty(key, fieldType),
+      },
+    } as ExtendedFormlyFieldConfig;
+  }
+
+  /** Returns expressions that append 'is-invalid' to the outer fieldGroup wrapper once the
+   *  Encounter Types field has been touched and fails the report's allowed-codes list (or is empty). */
+  private encounterTypesErrorClassExpressions(key: string, baseClass: string): FormlyFieldConfig['expressions'] {
+    const holder = { colClass: baseClass };
+    const expressions: FormlyFieldConfig['expressions'] & { _colHolder?: { colClass: string } } = {
+      className: () => `${holder.colClass}${this.isEncounterTypesInvalid(key) ? ' is-invalid' : ''}`,
+    };
+    expressions._colHolder = holder;
+    return expressions;
+  }
+
+  private isEncounterTypesInvalid(key: string): boolean {
+    const ctrl = this.criteriaForm.get(key);
+    if (!ctrl) return false;
+    return (ctrl.dirty || ctrl.touched || this.compileAttempted()) && ctrl.hasError('encounterTypes');
+  }
+
+  private encounterTypesErrorTemplate(key: string): ExtendedFormlyFieldConfig {
+    return {
+      template: '',
+      hide: true,
+      expressions: {
+        hide: () => !this.isEncounterTypesInvalid(key),
+        template: () => {
+          const message = (this.criteriaForm.get(key)?.errors?.encounterTypes as { message?: string })?.message ?? '';
+          return `<div class="invalid-feedback d-block mt-n2">${message}</div>`;
+        },
       },
     } as ExtendedFormlyFieldConfig;
   }
@@ -988,9 +1210,13 @@ export class StandardReportTabComponent implements OnInit {
         const dateDefault = rawDate && !isNaN(rawDate.getTime()) ? rawDate : null;
         return {
           className: 'col-lg-3 col-md-4',
-          expressions: field.mandatory ? this.errorClassExpressions(key, 'DateField', 'col-lg-3 col-md-4') : undefined,
+          expressions: field.orGroupKey
+            ? this.orGroupErrorClassExpressions(field.orGroupKey, 'col-lg-3 col-md-4')
+            : field.mandatory
+            ? this.errorClassExpressions(key, 'DateField', 'col-lg-3 col-md-4')
+            : undefined,
           fieldGroup: [
-            this.labelTemplate(label, field.mandatory, field.displayStar),
+            field.orGroupKey ? this.orGroupLabelTemplate(label, field.orGroupKey, field.fieldId) : this.labelTemplate(label, field.mandatory, field.displayStar),
             this.inputField({
               key,
               type: 'cm-formly-date',
@@ -1011,7 +1237,11 @@ export class StandardReportTabComponent implements OnInit {
                 model: null,
               },
             }),
-            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'DateField')] : []),
+            ...(field.orGroupKey
+              ? [this.orGroupErrorTemplate(field.orGroupKey)]
+              : field.mandatory
+              ? [this.requiredErrorTemplate(key, 'DateField')]
+              : []),
           ],
         };
       }
@@ -1019,9 +1249,13 @@ export class StandardReportTabComponent implements OnInit {
       case 'MonthField':
         return {
           className: 'col-lg-3 col-md-4',
-          expressions: field.mandatory ? this.errorClassExpressions(key, 'MonthField', 'col-lg-3 col-md-4') : undefined,
+          expressions: field.orGroupKey
+            ? this.orGroupErrorClassExpressions(field.orGroupKey, 'col-lg-3 col-md-4')
+            : field.mandatory
+            ? this.errorClassExpressions(key, 'MonthField', 'col-lg-3 col-md-4')
+            : undefined,
           fieldGroup: [
-            this.labelTemplate(label, field.mandatory, field.displayStar),
+            field.orGroupKey ? this.orGroupLabelTemplate(label, field.orGroupKey, field.fieldId) : this.labelTemplate(label, field.mandatory, field.displayStar),
             this.inputField({
               key,
               type: 'cm-formly-date',
@@ -1058,7 +1292,11 @@ export class StandardReportTabComponent implements OnInit {
                 model: null,
               },
             }),
-            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'MonthField')] : []),
+            ...(field.orGroupKey
+              ? [this.orGroupErrorTemplate(field.orGroupKey)]
+              : field.mandatory
+              ? [this.requiredErrorTemplate(key, 'MonthField')]
+              : []),
           ],
         };
 
@@ -1087,16 +1325,31 @@ export class StandardReportTabComponent implements OnInit {
 
       case 'TextSingle': {
         const needsValidation = field.mandatory || field.displayStar;
+        const isEncounterTypes = field.validationCode === 'Enc Types';
         return {
           className: 'col-lg-4 col-md-4',
-          expressions: needsValidation ? this.errorClassExpressions(key, 'TextSingle', 'col-lg-4 col-md-4') : undefined,
+          expressions: isEncounterTypes
+            ? this.encounterTypesErrorClassExpressions(key, 'col-lg-4 col-md-4')
+            : field.orGroupKey
+            ? this.orGroupErrorClassExpressions(field.orGroupKey, 'col-lg-4 col-md-4')
+            : needsValidation
+            ? this.errorClassExpressions(key, 'TextSingle', 'col-lg-4 col-md-4')
+            : undefined,
           fieldGroup: [
-            this.labelTemplate(label, field.mandatory, field.displayStar),
+            field.orGroupKey ? this.orGroupLabelTemplate(label, field.orGroupKey, field.fieldId) : this.labelTemplate(label, field.mandatory, field.displayStar),
             this.inputField({
               key,
               type: 'cm-formly-text',
               defaultValue: field.defaultValue ?? null,
               props: { label, required: field.mandatory, type: 'text' },
+              hooks: isEncounterTypes
+                ? {
+                    onInit: (f) => {
+                      f.formControl.addValidators([this.customValidators.encounterTypesValidator(field.defaultValue ?? '')]);
+                      f.formControl.updateValueAndValidity({ emitEvent: false });
+                    },
+                  }
+                : undefined,
               data: {
                 fieldID: key,
                 fieldType: 'TextSingle',
@@ -1104,9 +1357,16 @@ export class StandardReportTabComponent implements OnInit {
                 fieldWidth: '100%',
                 field: null,
                 model: null,
+                onBlur: isEncounterTypes ? () => this.autoFillEncounterTypesField(key, field.defaultValue) : undefined,
               },
             }),
-            ...(needsValidation ? [this.requiredErrorTemplate(key, 'TextSingle')] : []),
+            ...(isEncounterTypes
+              ? [this.encounterTypesErrorTemplate(key)]
+              : field.orGroupKey
+              ? [this.orGroupErrorTemplate(field.orGroupKey)]
+              : needsValidation
+              ? [this.requiredErrorTemplate(key, 'TextSingle')]
+              : []),
           ],
         };
       }
@@ -1167,11 +1427,13 @@ export class StandardReportTabComponent implements OnInit {
       case 'TextMultiple':
         return {
           className: 'col-lg-6 col-md-6',
-          expressions: field.mandatory
+          expressions: field.orGroupKey
+            ? this.orGroupErrorClassExpressions(field.orGroupKey, 'col-lg-6 col-md-6')
+            : field.mandatory
             ? this.errorClassExpressions(key, 'TextMultiple', 'col-lg-6 col-md-6')
             : undefined,
           fieldGroup: [
-            this.labelTemplate(label, field.mandatory, field.displayStar),
+            field.orGroupKey ? this.orGroupLabelTemplate(label, field.orGroupKey, field.fieldId) : this.labelTemplate(label, field.mandatory, field.displayStar),
             this.inputField({
               key,
               type: 'cm-formly-multitext',
@@ -1186,7 +1448,11 @@ export class StandardReportTabComponent implements OnInit {
                 model: null,
               },
             }),
-            ...(field.mandatory ? [this.requiredErrorTemplate(key, 'TextMultiple')] : []),
+            ...(field.orGroupKey
+              ? [this.orGroupErrorTemplate(field.orGroupKey)]
+              : field.mandatory
+              ? [this.requiredErrorTemplate(key, 'TextMultiple')]
+              : []),
           ],
         };
 
@@ -1211,6 +1477,7 @@ export class StandardReportTabComponent implements OnInit {
                 required: field.mandatory,
                 multiple: false,
                 hideIcons: true,
+                clearable: false,
                 options: field.selectItems.map((item) => ({
                   label: item.text,
                   value: item.key,
@@ -1472,6 +1739,17 @@ export class StandardReportTabComponent implements OnInit {
         continue;
       }
       processed.push(field);
+    }
+
+    this.orGroupMembers.clear();
+    const orGroups = this.detectOrGroups(processed);
+    for (const group of orGroups) {
+      this.orGroupMembers.set(group.headerId, { units: group.units });
+      const allMemberIds = group.units.flat().map((m) => m.fieldId);
+      for (let i = 0; i < processed.length; i++) {
+        if (!allMemberIds.includes(processed[i].fieldId)) continue;
+        processed[i] = { ...processed[i], orGroupKey: group.headerId };
+      }
     }
 
     // Row grouping rules:
