@@ -36,6 +36,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DrugTherapyComponent } from './drug-therapy.component';
 
@@ -96,6 +97,7 @@ describe('DrugTherapyComponent', () => {
   let mockLocation: jasmine.SpyObj<Location>;
   let mockDocumentService: jasmine.SpyObj<DocumentService>;
   let mockSidebarCommentService: jasmine.SpyObj<SidebarCommentsService>;
+  let mockCommonPropertiesService: jasmine.SpyObj<CommonPropertiesService>;
 
   const mockUser: any = { OID: 1, UserOID: 1, UserName: 'testuser', AuthFunctionsObj: {}, WorklistFunctionsObj: {} };
 
@@ -272,6 +274,9 @@ describe('DrugTherapyComponent', () => {
     mockSidebarCommentService.getDocumentSidebarStatus.and.returnValue(of(false));
     mockSidebarCommentService.getCommentDetails.and.returnValue(of(''));
 
+    mockCommonPropertiesService = jasmine.createSpyObj('CommonPropertiesService', ['getModuleCPTCopyrightNotice']);
+    mockCommonPropertiesService.getModuleCPTCopyrightNotice.and.returnValue(of(''));
+
     await TestBed.configureTestingModule({
       declarations: [
         DrugTherapyComponent,
@@ -314,6 +319,7 @@ describe('DrugTherapyComponent', () => {
         { provide: UIControlComponentService, useValue: mockUIControlComponentService },
         { provide: DocumentService, useValue: mockDocumentService },
         { provide: SidebarCommentsService, useValue: mockSidebarCommentService },
+        { provide: CommonPropertiesService, useValue: mockCommonPropertiesService },
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     }).compileComponents();
@@ -509,7 +515,8 @@ describe('DrugTherapyComponent', () => {
     it('should return the Drug Therapy tab reference', () => {
       const refs = (component as any).getTabReferences();
       expect(refs.ByField.Drug).toBe(DrugTherapyTabs.General);
-      expect(refs.ByTab.General).toEqual(['Drug', 'DateAdministered']);
+      expect(refs.ByField.AdverseReactions).toBe(DrugTherapyTabs.General);
+      expect(refs.ByTab.General).toEqual(['Drug', 'DateAdministered', 'AdverseReactions']);
     });
   });
 
