@@ -1,0 +1,9 @@
+// Critical Care — Consultants / Admit Reasons tab.
+//
+// Both panels are col-md-6 wrapped in cm-dictionarymultr's own `multiline-frame multi-height
+// multi-margin` div with a <label> above, per the Drug Therapy markup this tab is copied from. Those
+// three classes are globally defined; nothing is restated here.
+
+:host {
+  display: block;
+}

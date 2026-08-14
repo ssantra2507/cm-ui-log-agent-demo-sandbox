@@ -1,0 +1,55 @@
+// Critical Care — Support Systems / Monitors tab. Default (Emulated) encapsulation, so the expanded-row
+// and divider rules this template uses must be declared HERE: they otherwise exist only in
+// cm-case-management/avoidable-denied and certification stylesheets, whose components are
+// ViewEncapsulation.None — those rules leak globally only while one of those components happens to be
+// loaded, so the grids and expanded rows would render unstyled on this screen.
+//
+// Same set Blood Bank's general tab restates for exactly the same reason.
+:host {
+  display: block;
+}
+
+.grid-padding-bottom {
+  padding-bottom: 1rem;
+}
+
+// Standalone hairline rule ELEMENT between the two grid sections. A `border-top` on the wrapper instead
+// would read as the top edge of a box, and any inherited `border-radius` (e.g. from `form-area`) would
+// visibly round the rule's ends. Matches Avoidable/Denied's `.line-divider`.
+.line-divider {
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  margin-top: 0.625rem;
+}
+
+// Section title + "+ Add entry" button on one line: title left, button right.
+//
+// The shared cm-app-grid puts its Add button in a <p> as `float-end` with
+// `.add_icon { margin-top: -45px !important }` — that lift exists to overlap a full-width header line
+// Avoidable/Denied has and this form does not. Two consequences: the floated button overflows the <p>'s
+// text-height line box and collides with the grid below it, and the -45px leaves its hit box out of sync
+// with where it is drawn (only the icon responds to a click, not the label).
+//
+// Making the <p> a flex row fixes both. cm-app-grid is ViewEncapsulation.None, hence ::ng-deep;
+// :host-scoped so this cannot reach a .criticalcare-grid anywhere else in the app.
+:host ::ng-deep .criticalcare-grid > cm-app-grid p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+
+  .add_icon {
+    // margin-left: auto (not justify-content) so the button still sits hard right on a grid that passes
+    // no title into <ng-content> and is the row's only child.
+    margin-top: 0 !important;
+    margin-left: auto;
+    float: none !important;
+    padding-bottom: 0 !important;
+  }
+}
+
+// Expanded-row card surface — the verified tokens from grid.component.scss:13-27.
+:host ::ng-deep .expandedContainer {
+  background: var(--alloy-alias-color-background-light);
+  border: 0.063rem solid var(--alloy-comp-color-table-border-default);
+  border-radius: 0.25rem;
+}

@@ -1,0 +1,45 @@
+@if (theForm) {
+<div class="container-fluid form-section text-wrap pt-1 over-flow-x-hidden criticalcare-consultants" [formGroup]="theForm">
+  <div class="row pt-2">
+    <!-- ============ Consultants ============ -->
+    <!-- CF-017: distinct fgName, distinct templateItem key, distinct parentArray snapshot.
+         CF-014: [disabled] (NOT readonly) is what the control's setter uses to disable/enable the whole
+         FormArray AND to gate openDictionarySearch / the clear-X / the row contextual menu. -->
+    <div class="col-md-6">
+      <div class="multiline-frame multi-height multi-margin">
+        <label class="pb-1">Consultant</label>
+        <cm-dictionarymultr
+          dictionary="Providers"
+          searchIndices="CodeOtherNosName"
+          fgName="Consultants"
+          [parentArray]="consultantsData"
+          [templateItem]="{ Consultant: [''], ConsultantName: '' }"
+          fieldLabelText="Consultant"
+          [functionCode]="functionCode"
+          [dictEncounterOID]="encounterOID"
+          [disabled]="isInquiry"
+          (changed)="onListChanged()"
+        ></cm-dictionarymultr>
+      </div>
+    </div>
+
+    <!-- ============ Admit Reasons ============ -->
+    <div class="col-md-6">
+      <div class="multiline-frame multi-height multi-margin">
+        <label class="pb-1">Admit Reasons</label>
+        <cm-dictionarymultr
+          dictionary="CritAdmissionReason"
+          fgName="AdmissionReasons"
+          [parentArray]="admissionReasonsData"
+          [templateItem]="{ Reason: [''], ReasonName: '' }"
+          fieldLabelText="Admit Reason"
+          [functionCode]="functionCode"
+          [dictEncounterOID]="encounterOID"
+          [disabled]="isInquiry"
+          (changed)="onListChanged()"
+        ></cm-dictionarymultr>
+      </div>
+    </div>
+  </div>
+</div>
+}
