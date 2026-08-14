@@ -177,6 +177,29 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, encounterOID, patientOID, episodeOID, nonpatientName];
     },
   };
+  // TODO: After merge with Feature_RiskMgmt, this will be a duplicate - remove one instance during merge conflict resolution
+  public static ClaimsManagement: CMModuleFunction = {
+    IDEdit: MidasFunctions.CME,
+    IDView: MidasFunctions.CMI,
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/risk-mgmt/claims',
+    MidFMNumber: 19,
+    GlobalReference: ['MIDCLM', 'MIDCLME'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      _formOID: number,
+      nonpatientName: string
+    ) => {
+      return [baseRoute, functionCode, encounterOID, patientOID, episodeOID, nonpatientName];
+    },
+  };
 
   // INFECTION CONTROL
   public static InfectionControl: CMModuleFunction = {

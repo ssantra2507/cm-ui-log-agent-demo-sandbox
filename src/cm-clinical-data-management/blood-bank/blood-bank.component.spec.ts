@@ -523,6 +523,14 @@ describe('BloodBankComponent', () => {
       expect(details.inSidebar).toBeTrue();
     });
 
+    it('should disable template selection for EpisodeComments (AB#1722885 - legacy Blood.vb:462 TemplateType = None)', () => {
+      component.theForm.get('EpisodeComments').setValue('test');
+      mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(true));
+      component.registerForSidebarComments();
+      const details = mockSidebarCommentService.setCommentDetails.calls.mostRecent().args[0] as any;
+      expect(details.showTemplateSelection).toBe(false);
+    });
+
     it('should NOT publish details while the sidebar is closed', () => {
       component.registerForSidebarComments();
       expect(mockSidebarCommentService.setCommentDetails).not.toHaveBeenCalled();
