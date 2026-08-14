@@ -505,7 +505,7 @@
               class="text-nowrap button-pad float-end"
               (click)="cancelForm(theForm, theData, accessLog); onClosePillFromCancel(storageKey)"
             ></sympl-tertiary-button>
-            } @if (isInquiryMode) {
+            } @else {
             <sympl-secondary-button
               type="button"
               text="Close"
