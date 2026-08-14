@@ -542,7 +542,11 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
             '#contextMenuSelector_' + this.pTableParam?.id + this.currentIndex
           );
           if (currentElement?.lastChild) {
-            currentElement.lastChild.visible = false;
+            /* `hide()` (not the `visible` property) - setting `visible` directly only updates
+             * `sympl-contextual-menu`'s internal state and skips its `menuClose` emit, so
+             * `sympl-quick-menu` never learns the menu closed and its ellipsis button is stuck
+             * showing the `--open` (selected-looking) state with no popup left to dismiss it. */
+            (currentElement.lastChild as HTMLElement & { hide?: () => Promise<void> })?.hide?.();
             const currentTable = this.elementRef?.nativeElement?.querySelector(
               '#' + this.pTableParam?.id + ' .p-datatable-thead'
             );
