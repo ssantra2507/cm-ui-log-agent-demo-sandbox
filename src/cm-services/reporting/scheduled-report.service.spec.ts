@@ -535,6 +535,35 @@ describe('ScheduledReportService', () => {
       expect(mockModalService.show).toHaveBeenCalled();
     });
 
+    it('should call removeLock when recurrence scope modal is dismissed without a selection', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport({ LockID: 42 })) as any);
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 5 })) as any);
+      const continueClicked = new Subject<any>();
+      const onHidden = new Subject<void>();
+      (mockModalRef as any).content = { continueClicked };
+      mockModalRef.onHidden = onHidden as any;
+
+      service.initiateEditFlow('1001', 'Report').subscribe();
+      onHidden.next();
+
+      expect(mockLockingService.removeLock).toHaveBeenCalledWith(42);
+    });
+
+    it('should NOT call removeLock via modal dismiss when user makes a selection first', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport({ LockID: 42 })) as any);
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 5 })) as any);
+      const continueClicked = new Subject<any>();
+      const onHidden = new Subject<void>();
+      (mockModalRef as any).content = { continueClicked };
+      mockModalRef.onHidden = onHidden as any;
+
+      service.initiateEditFlow('1001', 'Report').subscribe();
+      continueClicked.next('this-occurrence');
+      onHidden.next();
+
+      expect(mockLockingService.removeLock).not.toHaveBeenCalled();
+    });
+
     it('should build recipientList from report.Recipient with MailAlert true', () => {
       mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport({ MailAlert: true })) as any);
       mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 1 })) as any);
@@ -595,6 +624,35 @@ describe('ScheduledReportService', () => {
       service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
 
       expect(result).toBeNull();
+    });
+
+    it('should include lockID from the report in the emitted result', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport({ LockID: 55 })) as any);
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 1 })) as any);
+
+      let result: any;
+      service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
+
+      expect(result?.lockID).toBe(55);
+    });
+
+    // ─── releaseLock ──────────────────────────────────────────────────────────
+
+    describe('releaseLock', () => {
+      it('should call lockingService.removeLock when lockID is greater than 0', () => {
+        service.releaseLock(42);
+        expect(mockLockingService.removeLock).toHaveBeenCalledWith(42);
+      });
+
+      it('should NOT call lockingService.removeLock when lockID is 0', () => {
+        service.releaseLock(0);
+        expect(mockLockingService.removeLock).not.toHaveBeenCalled();
+      });
+
+      it('should NOT call lockingService.removeLock when lockID is negative', () => {
+        service.releaseLock(-1);
+        expect(mockLockingService.removeLock).not.toHaveBeenCalled();
+      });
     });
   });
 
