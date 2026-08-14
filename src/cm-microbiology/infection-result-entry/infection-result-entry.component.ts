@@ -37,7 +37,6 @@ import {
 } from 'projects/cm-midas-api';
 import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { Navigation } from 'src/cm-core/classes/navigation';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';

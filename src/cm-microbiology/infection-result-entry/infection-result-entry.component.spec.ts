@@ -29,7 +29,6 @@ import {
 } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
-import { Navigation } from 'src/cm-core/classes/navigation';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { Navigation } from 'src/cm-core/classes/navigation';
