@@ -809,6 +809,7 @@ export class BloodBankComponent
     }
     this.hasOldComments = !!this.theData?.EpisodeComments;
     this.growComponentArrays(this.theData?.Components);
+    this.assignFields(true);
     this.spinner?.hide();
   }
 }
