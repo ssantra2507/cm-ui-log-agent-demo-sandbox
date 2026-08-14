@@ -85,8 +85,9 @@ mark{
       white-space: nowrap;
 
       .node-text-match {
-        background-color: #007793;
-        color: #fff;
+        color: var(--alloy-alias-color-text-on-bold, #fff);
+        background-color:var(---alloy-alias-color-background-primary-strong, #007793);
+        
       }
     }
   }
