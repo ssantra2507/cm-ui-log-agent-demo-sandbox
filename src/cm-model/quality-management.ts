@@ -3,7 +3,14 @@
 // Points at the hand-written stand-in for the not-yet-generated Neonatal model; swap this line for
 // `Neonatal` from 'projects/cm-midas-api' once the client is regenerated. See neonatal.types.ts.
 import type { Neonatal } from 'src/cm-services/qm/neonatal.types';
-import { BloodBank, DrugTherapy, MidasFunctions, QualityManagement, UserFormForm } from 'projects/cm-midas-api';
+import {
+  BloodBank,
+  CriticalCare,
+  DrugTherapy,
+  MidasFunctions,
+  QualityManagement,
+  UserFormForm,
+} from 'projects/cm-midas-api';
 import { PillEntity } from './core';
 import { Patient } from './patient';
 
@@ -19,12 +26,14 @@ export enum QMEventTabs {
   UserFields,
 }
 
-/** QMEventTabs enum for validation checking and navigation */
+/** CriticalCareTabs enum for validation checking and navigation.
+ * `Comments` is deliberately absent: legacy's Comments tab became the right-hand sidebar sheet (D-3),
+ * so the built tabset is General / Consultants / Support / User Fields. A stale member here shifts
+ * every numeric index and breaks processInvalidSave's tab lookup. */
 export enum CriticalCareTabs {
   General,
   Consultants,
   Support,
-  Comments,
   UserFields,
 }
 
@@ -293,6 +302,98 @@ export interface BloodBankStorageEntity extends PillEntity {
   secureReviewComments: boolean;
   isInvalidUf: boolean;
   hasMandatoryUserFieldsRules: boolean;
+}
+
+/** Critical Care Entry Interface — the root CriticalCare record plus its extended (User Fields) screen. */
+export interface CriticalCareEvent extends CriticalCare {
+  /** Extended Screen Data */
+  ExtScreen?: UserFormForm;
+}
+
+/** Pill-storage entity for the Critical Care form. Mirrors BloodBankStorageEntity.
+ * `secureComments` / `secureOverride` MUST be persisted: they default to false on the base class and
+ * are NOT re-fetched on restore, so a reopened pill would otherwise silently show privileged text.
+ * The two `expanded*RowIndex` fields keep each grid's selected row independent (CF-017). */
+export interface CriticalCareStorageEntity extends PillEntity {
+  isDocumentSidebarOpen?: boolean;
+  documentLength?: number;
+  isInvalidDocSidebar: boolean;
+  documentSidebarState?: boolean;
+  /** Comment-sidebar open state, captured before ngOnDestroy forces it closed. */
+  lastCommentSidebarState?: boolean;
+  formValue?: Partial<CriticalCareEvent>;
+  formDirtyState?: boolean;
+  formTouchedState?: boolean;
+  functionCode: MidasFunctions;
+  isInquiryMode: boolean;
+  encounterOID: number;
+  patientOID: number;
+  episodeOID: number;
+  patient: Patient;
+  theData: CriticalCareEvent;
+  extScreenData: UserFormForm;
+  updatedEpisodeOID: number;
+  expandedSupportRowIndex: number;
+  expandedMonitorRowIndex: number;
+  secureOverride: boolean;
+  secureComments: boolean;
+  isInvalidUf: boolean;
+  hasMandatoryUserFieldsRules: boolean;
+  /** UF-clicked state (user-fields-pattern.md item 6). */
+  userfieldsClicked?: boolean;
+}
+
+/** GetCriticalCareTabReference returns the JSON object containing validation fields for tabs for
+ * Critical Care. Only fields that participate in validation are listed, mapped to the tab that renders
+ * them, so processInvalidSave can navigate to the first invalid tab.
+ *
+ * `Comments` maps to the General tab rather than a tab of its own: the field lives in the sidebar sheet
+ * (D-3) and has no tab to navigate to, so the flag lands on the first tab while saveForm separately
+ * opens the sidebar (D-9 — a required field the user cannot see is otherwise unfixable). */
+// eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+export function GetCriticalCareTabReference() {
+  return {
+    ByField: {
+      // General tab
+      Location: CriticalCareTabs.General,
+      Room: CriticalCareTabs.General,
+      FromLocation: CriticalCareTabs.General,
+      Specialty: CriticalCareTabs.General,
+      Physician: CriticalCareTabs.General,
+      DateOfAdmission: CriticalCareTabs.General,
+      DateOfDischarge: CriticalCareTabs.General,
+      CriticalCareLOS: CriticalCareTabs.General,
+      CodeStatus: CriticalCareTabs.General,
+      Disposition: CriticalCareTabs.General,
+      Acuity: CriticalCareTabs.General,
+      // Comments lives in the sidebar sheet, not a tab — flagged on General (see note above).
+      Comments: CriticalCareTabs.General,
+      // Consultants / Admit Reasons tab
+      Consultants: CriticalCareTabs.Consultants,
+      AdmissionReasons: CriticalCareTabs.Consultants,
+      // Support Systems / Monitors tab
+      Supports: CriticalCareTabs.Support,
+      Monitors: CriticalCareTabs.Support,
+    },
+    ByTab: {
+      General: [
+        'Location',
+        'Room',
+        'FromLocation',
+        'Specialty',
+        'Physician',
+        'DateOfAdmission',
+        'DateOfDischarge',
+        'CriticalCareLOS',
+        'CodeStatus',
+        'Disposition',
+        'Acuity',
+        'Comments',
+      ],
+      Consultants: ['Consultants', 'AdmissionReasons'],
+      Support: ['Supports', 'Monitors'],
+    },
+  };
 }
 
 /** GetBloodBankTabReference returns the JSON object containing validation fields for tabs for Blood Bank.

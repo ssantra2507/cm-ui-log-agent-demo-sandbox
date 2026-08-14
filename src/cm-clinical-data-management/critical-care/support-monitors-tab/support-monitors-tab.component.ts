@@ -12,7 +12,7 @@ import { AbstractControl, ReactiveFormsModule, UntypedFormArray, UntypedFormBuil
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { delay, of, take } from 'rxjs';
-import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
+import { customTable, expandRowDetail, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
@@ -71,6 +71,31 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
   public selectedSupportIndex = 0;
   public selectedMonitorIndex = 0;
 
+  /**
+   * The `[expandedRowIndex]` each grid is restored to. MUST be bound (CF-021): left unbound the shared
+   * chrome runs `rowExpand(undefined, true, undefined)` from its own ngAfterViewInit / ngOnChanges
+   * (grid.component.ts:154-161, :170-188), which falls through every branch to the `else` at :267-276
+   * and fires `collapseAttempted` whenever ANY loaded row is invalid — a spurious "Unresolved errors"
+   * modal on a plain form load. With `{ ID: 0, Status: false }` that programmatic call takes the
+   * isRowExpanded branch instead, and `Status: false` keeps it from auto-expanding a row on load.
+   *
+   * MUTATED IN PLACE, never reassigned: a new object reference would re-fire the grid's ngOnChanges and
+   * re-run rowExpand, re-opening (or re-closing) a row behind the user's back.
+   */
+  public readonly supportsExpandedRow: expandRowDetail = { ID: 0, Status: false };
+  public readonly monitorsExpandedRow: expandRowDetail = { ID: 0, Status: false };
+
+  /**
+   * Whether the user has actually interacted with this grid yet, per grid.
+   *
+   * `collapseAttempted` is emitted by the shared chrome on its programmatic restore path as well as on a
+   * real refusal (and on a SUCCESSFUL collapse — grid.component.ts:321), so a raw pass-through announces
+   * "unresolved errors" for a record the user has not touched. The flag keeps the modal on user-driven
+   * paths only, without a timer and without another shared-grid change.
+   */
+  public supportsUserActed = false;
+  public monitorsUserActed = false;
+
   /** Two-way flag for the appSelectFirstInvalid directive — focuses the first invalid entry field. */
   public focusInvalidInEntry = false;
 
@@ -118,14 +143,53 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
   /* -------- Row selection -------- */
   public onSupportRowSelected(index: number): void {
     this.selectedSupportIndex = index ?? 0;
+    this.supportsExpandedRow.ID = this.selectedSupportIndex;
     this.supportRowSelected.emit(this.selectedSupportIndex);
     this.detectChanges();
   }
 
   public onMonitorRowSelected(index: number): void {
     this.selectedMonitorIndex = index ?? 0;
+    this.monitorsExpandedRow.ID = this.selectedMonitorIndex;
     this.monitorRowSelected.emit(this.selectedMonitorIndex);
     this.detectChanges();
+  }
+
+  /** Expand/collapse state from the grid. Mutates the bound object rather than replacing it (see the
+   * field's comment) and keeps the selected index in step. */
+  public onSupportExpansionChanged(detail?: expandRowDetail): void {
+    this.supportsExpandedRow.Status = detail?.Status ?? false;
+    this.onSupportRowSelected(detail?.ID);
+  }
+
+  public onMonitorExpansionChanged(detail?: expandRowDetail): void {
+    this.monitorsExpandedRow.Status = detail?.Status ?? false;
+    this.onMonitorRowSelected(detail?.ID);
+  }
+
+  /* -------- Invalid-row containment surface (CF-021) -------- */
+  /**
+   * 1-based row numbers whose FormGroup is invalid.
+   *
+   * Replaces the previous `hasError(<FormArray>)` title indicator, which was DEAD: `Utilities.hasError`
+   * short-circuits on `!field.errors` (utilities.ts:423-426) and a FormArray whose ROWS are invalid
+   * carries no errors of its own, so the icon could never render. This walks the rows instead.
+   */
+  public invalidRowNumbers(array: UntypedFormArray): number[] {
+    return (array?.controls ?? []).reduce<number[]>((rows, row, i) => {
+      if (row?.invalid) rows.push(i + 1);
+      return rows;
+    }, []);
+  }
+
+  /** Names the offending rows, so a row that is invalid while COLLAPSED still has a stated cause —
+   * `disableAddOnInvalid: false` means the Add button no longer explains the block (CF-021 path 4). */
+  public invalidRowHint(array: UntypedFormArray): string {
+    const rows = this.invalidRowNumbers(array);
+    if (!rows.length) return '';
+    return rows.length === 1
+      ? `Entry ${rows[0]} has unresolved errors`
+      : `Entries ${rows.join(', ')} have unresolved errors`;
   }
 
   /* -------- Add row (shared grid -> service -> here) -------- */
@@ -196,11 +260,14 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
   }
 
   /* -------- Collapse block, per grid (CF-021) -------- */
+  /** Only user-driven blocks reach the parent's modal — see supportsUserActed. */
   public onSupportsCollapseAttempted(): void {
+    if (!this.supportsUserActed) return;
     this.supportsCollapseAttempted.emit();
   }
 
   public onMonitorsCollapseAttempted(): void {
+    if (!this.monitorsUserActed) return;
     this.monitorsCollapseAttempted.emit();
   }
 
@@ -249,6 +316,10 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
       // `true` would permanently disable Add after the first row. Containment rests on
       // requiredExpandRowValidation instead (see the template).
       disableAddOnInvalid: false,
+      // CF-021's visual half. Because Add stays enabled (above), an invalid row the user collapsed would
+      // otherwise be completely unmarked; this marks it in the collapsed row, and the title carries the
+      // matching `invalidRowHint`.
+      highlightInvalidRows: true,
     };
 
     // D-11: the design's column header is plural 'Monitors'; legacy's caption is singular 'Monitor'.
@@ -278,6 +349,7 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
       SelectionRequired: true,
       isExpandInError: true,
       disableAddOnInvalid: false,
+      highlightInvalidRows: true,
     };
   }
 }

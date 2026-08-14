@@ -20,15 +20,18 @@ import { ToastrService } from 'ngx-toastr';
 import { delay, filter, map, of, take } from 'rxjs';
 import {
   AccessLogAction,
+  BaseFieldTypes,
   CriticalCare,
   CriticalCareExtendedScreenTuple,
   CriticalCareMonitors,
   CriticalCareSupports,
   MidasFunctions,
   ReporTrackDocumentListQuery,
+  UserFormField,
   UserFormForm,
 } from 'projects/cm-midas-api';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -124,9 +127,22 @@ export class CriticalCareComponent
   public selectedSupportIndex = 0;
   public selectedMonitorIndex = 0;
 
-  /** User Fields validation state. */
+  /** User Fields validation state.
+   *  - `isInvalidUF` drives the UF tab's invalid highlight (bound in the template);
+   *  - `hasMandatoryUserFields` is the RULE-driven mandatory flag (an OnLoadChange rule marking a field
+   *    mandatory), `hasMandatory` the DEFINITION-driven one (Mandatory + empty in the ext-screen data).
+   * All three were dead state until the save gate below started writing them: with
+   * `[deferRenderUntilSelected]="true"` a user who never opens the tab presents an EMPTY, VALID child
+   * form, so the save posted a record with unfilled mandatory extended-screen fields where legacy hard
+   * refuses (`If Not UserFieldsValidate() Then Return False`, CriticalCare.vb:1296). */
   public isInvalidUF = false;
   public hasMandatoryUserFields: boolean;
+  public hasMandatory: boolean;
+  /** True once the User Fields tab has been opened in this session (so its form really is built and its
+   * own validation is meaningful). Persisted to the pill as `userfieldsClicked`. */
+  public renderedUF = false;
+  /** The restored `userfieldsClicked` from pill storage. */
+  public storedRenderedUf: boolean;
 
   /** Document-list query + the edit-mode function code the list is keyed on (an `…I` inquiry code must
    * map back to its edit code or the count comes back 0). */
@@ -339,6 +355,11 @@ export class CriticalCareComponent
               isInquiryMode: this.isInquiryMode,
               hasOldComments: this.hasOldComments || !!commentsData,
               label: 'Comments',
+              // CF-001: the sheet is the ONLY place this field exists, so the required error has to
+              // render THERE — the validator was wired (D-9) with no message anywhere on screen, and
+              // quality-management.ts flags the General tab for a field that tab does not contain.
+              // Derived from the control so the flag cannot drift from the validator.
+              isMandatory: !!this.theForm?.get('Comments')?.hasValidator(Validators.required),
               encounterOID: this.encounterOID,
               functionCode: this.functionCode,
               patientOID: this.patientOID,
@@ -464,10 +485,39 @@ export class CriticalCareComponent
   }
 
   /**
+   * updateModelFromForm — OVERRIDDEN to serialise with `getRawValue()` instead of `theForm.value`.
+   *
+   * This is CF-018's second half, and without it the first half is dead. Angular's `FormGroup.value`
+   * OMITS DISABLED CONTROLS, and all three of this form's persisted computed values are built
+   * `disabled: true` — `CriticalCareLOS` (:421) and each row's `SupportTotalDays` / `MonitorTotalDays`
+   * (critical-care-row-builders.ts:67, :102). The base implementation (modulecomponent.ts:1768-1776)
+   * uses `theForm.value`, so with it:
+   *
+   *   - `CriticalCareLOS` is ABSENT from the spread, so `{...theData, ...formValue}` silently retains
+   *     whatever LOS the record was LOADED with — edit the dates and the old LOS is what gets saved;
+   *   - `formValue.Supports` / `.Monitors` REPLACE the whole array with row objects that have no
+   *     `*TotalDays` key at all, so every save blanks Total Days in the legacy client — including on
+   *     rows legacy itself authored and that loaded here correctly.
+   *
+   * `getRawValue()` includes disabled controls, which is exactly why the three recalc paths `setValue`
+   * onto these controls rather than into display-only state. It also pulls in the sidebar's
+   * `documentList` array and the grid-only `isNew` / `FieldID` keys — both already handled downstream by
+   * `cleanUpForm()` (below) and `stripTransientKeys()` (:731) respectively.
+   */
+  public override updateModelFromForm(): void {
+    if (this.child) {
+      this.extScreenData = this.child.userFieldsData();
+    }
+    const formValue = this.theForm.getRawValue() as Partial<CriticalCareEvent>;
+    this.theData = { ...this.theData, ...formValue };
+    this.cleanUpForm();
+  }
+
+  /**
    * cleanUpForm — abstract hook invoked by the base class at the end of updateModelFromForm.
    *
    * Two obligations:
-   *  1. drop the sidebar's `documentList` FormArray, which the `{...theData, ...theForm.value}` spread
+   *  1. drop the sidebar's `documentList` FormArray, which the `{...theData, ...getRawValue()}` spread
    *     would otherwise carry into the CriticalCareSet payload.
    *  2. strip cm-dictionarymultr's TRAILING EMPTY ROW from both single-term collections. The control
    *     always keeps one empty row (fillLastItem) — that row IS the design's search box — and it would
@@ -495,21 +545,32 @@ export class CriticalCareComponent
           if (this.patientOID && !this.theData.PatientOID) this.theData.PatientOID = this.patientOID;
           if (this.encounterOID && !this.theData.EncounterOID) this.theData.EncounterOID = this.encounterOID;
           // CF-024, variant (b): NEW ENTRY UNDER CONTENTION.
-          // Legacy computes bNewEntry = (objCritCare.OID = 0), hands it to HandleLockInfo, and REFUSES
-          // the load outright when the record could not be locked — `If Not bContinue Then Return False`
-          // (CriticalCare.vb:1256-1259), whose own comment names the case: "don't load form if adding new
-          // episode and there is lock contention w/UF defintion". A blank read-only form is useless, so
-          // do not fall through to setInquiryMode's silent degrade here.
-          if (!this.isInquiryMode && this.theData?.OID === 0 && this.theData?.LockID === 0) {
-            this.refuseLockedNewEntry(this.theData?.LockMessage);
+          //
+          // The DISCRIMINATOR IS `LockMessage`, NOT `LockID`. Legacy's HandleLockInfo gates the whole
+          // branch on `If sLockMsg <> String.Empty` and only then lets bNewEntry choose refuse-vs-readonly
+          // (ModuleBaseForm.vb:2309-2330), and its own comment is explicit that the uncontended case has
+          // no message: "note that a new entry (Add) usually returns an empty sLockMsg" (:2311). Keying on
+          // `LockID === 0` instead would refuse EVERY new episode — the normal, uncontended path — with
+          // "Data cannot be entered at this time." Contention is what legacy names as reachable here: the
+          // User Fields definition being open locks the function itself (FO-LOCK, :2315-2318).
+          //
+          // Legacy computes bNewEntry = (objCritCare.OID = 0) and REFUSES the load outright —
+          // `If Not bContinue Then Return False` (CriticalCare.vb:1256-1259), whose comment names the
+          // case: "don't load form if adding new episode and there is lock contention w/UF defintion".
+          // A blank read-only form is useless, so do not fall through to setInquiryMode's silent degrade.
+          const lockMessage = this.theData?.LockMessage ?? '';
+          if (!this.isInquiryMode && this.theData?.OID === 0 && lockMessage !== '') {
+            this.refuseLockedNewEntry(lockMessage);
             return;
           }
           // CF-024, mechanism 3: ANNOUNCE the degrade, don't let it happen silently.
           // setInquiryMode forces read-only from `LockID === 0` alone and NEVER reads LockMessage, even
           // though the payload carries it — where legacy's HandleLockInfo shows the message
-          // unconditionally as part of the conversion to inquiry mode.
-          if (!this.isInquiryMode && this.theData?.OID > 0 && this.theData?.LockID === 0) {
-            this.announceLockedReadOnly(this.theData?.LockMessage);
+          // unconditionally as part of the conversion to inquiry mode. Announce on EITHER signal: the
+          // message is legacy's own trigger, and `LockID === 0` is what the base class silently degrades
+          // on, so covering both means no read-only load is ever unexplained.
+          if (!this.isInquiryMode && this.theData?.OID > 0 && (lockMessage !== '' || this.theData?.LockID === 0)) {
+            this.announceLockedReadOnly(lockMessage);
           }
           if (res?.ExtScreenData?.RootField) {
             this.extScreenData = { ...res.ExtScreenData };
@@ -656,6 +717,43 @@ export class CriticalCareComponent
     if (this.child) this.updateFormValidity(this.child.theForm);
     this.rulesService.setclikedsaveformStatus(true);
     this.theForm.markAllAsTouched();
+
+    // MANDATORY USER FIELDS ON A NEVER-VISITED TAB (user-fields-pattern.md item 9).
+    //
+    // `[deferRenderUntilSelected]="true"` means the child's formly form is not built until the tab is
+    // selected, so `child.theForm` is EMPTY and VALID for a user who never opened it — the checks below
+    // therefore read the RAW ext-screen payload (MandatoryFieldChecker is written for exactly this: "works
+    // even if user fields tab hasn't been visited") rather than the child's controls.
+    //
+    // Deviation from risk-event, recorded deliberately: it awaits `child.processOnSaveRules()` inside this
+    // block. Here the block instead navigates to the tab, which is what triggers the child to render at
+    // all (`[tabIsSelected]`), so running save rules against a form that is mid-build would race it. The
+    // non-blocked path below still runs them.
+    this.updateMandatoryFlags();
+    this.hasMandatory = this.hasMandatoryField(this.extScreenData?.RootField?.Fields ?? []);
+    if (
+      this.theForm.valid &&
+      (this.hasMandatory || this.hasMandatoryUserFields) &&
+      !this.renderedUF &&
+      !this.isInquiryMode
+    ) {
+      // Only block when a mandatory field will actually be VISIBLE once the OnLoad rules run — a
+      // mandatory field a rule hides is unreachable, and blocking on it would make the form unsaveable.
+      if (this.hasVisibleMandatoryUserFields()) {
+        // Same reset the invalid-save branch does: a blocked save must not leave a document selection
+        // armed for whatever the NEXT save turns out to be (CF-009).
+        this.documentGenerateSelected = null;
+        this.isInvalidUF = true;
+        if (this.invalidTabAndFields?.clear) this.invalidTabAndFields.clear();
+        this.navigateToUserFieldsTab();
+        this.processInvalidSave(CriticalCareTabs);
+        this.spinner?.hide();
+        this.cd.markForCheck();
+        return;
+      }
+    }
+    this.isInvalidUF = false;
+
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
 
     if (
@@ -675,25 +773,108 @@ export class CriticalCareComponent
   }
 
   /**
-   * Two validation scopes, so save lands the user ON the error rather than only toasting.
+   * ONE processInvalidSave call over the whole form, with `checkForFormArrays: true` so the two grids'
+   * rows are walked in the same pass.
    *
-   *  1. the two row grids, with `checkForFormArrays: true` so FormArray rows are walked and
-   *     `displayMessage: false` so only ONE toast fires;
-   *  2. everything else.
+   * It used to be three calls ("grids" then "everything else"), but that split was NOMINAL, not real:
+   * `processInvalidSave` resolves its scope as `customForm?.controls ?? this.theForm.controls`
+   * (modulecomponent.ts:1562), and
+   *  - the two grid calls passed a ROW FormGroup whose control names (`Support`, `SupportStartDate`, …)
+   *    are absent from `ByField` (quality-management.ts:356-377), so every one of them resolved
+   *    `tabsEnum[undefined]` and `addInvalidTab` dropped it — the row scope flagged no tab at all;
+   *  - the third call passed a PLAIN OBJECT (`Object.fromEntries(...)`) with no `.controls`, so it fell
+   *    back to the whole form anyway, grids included.
+   * One honest call does what all three together actually did, and `displayMessage: true` on it keeps the
+   * single toast the split was arranging by hand.
    *
    * Then the D-9 consequence: `Comments` is REQUIRED but lives in the sidebar sheet, not a tab. Without
-   * the third step the user gets "one or more problems found" with the offending field off-screen and no
-   * way to discover it — so an invalid Comments forces the sheet open.
+   * the second step the user gets "one or more problems found" with the offending field off-screen and no
+   * way to discover it — so an invalid Comments forces the sheet open (where CF-001's message now
+   * renders, via `isMandatory` on the comment details).
    */
   private processInvalidSaveForCriticalCare(): void {
-    this.processInvalidSave(CriticalCareTabs, false, this.getCurrentSupportForm, true);
-    this.processInvalidSave(CriticalCareTabs, false, this.getCurrentMonitorForm, true);
-    const otherFields = Object.fromEntries(
-      Object.entries(this.theForm.controls).filter(([key]) => key !== 'Supports' && key !== 'Monitors')
-    );
-    this.processInvalidSave(CriticalCareTabs, true, otherFields);
+    this.processInvalidSave(CriticalCareTabs, true, null, true);
     if (this.theForm.get('Comments')?.invalid) {
       this.openCommentSidebar();
+    }
+  }
+
+  /* -------- User Fields mandatory gate (user-fields-pattern.md item 9 + helpers) -------- */
+  /** Tab-click handler for the User Fields tab: once opened, the child's form is really built, so its own
+   * validation takes over from the raw-payload gate. */
+  public loadUFOnSelect(event?: unknown): void {
+    if (event) this.renderedUF = true;
+  }
+
+  /** The data the gate validates against: the child's live data once the tab has been opened, otherwise
+   * the RAW payload. `userFieldsData()` rebuilds `formRawData` from the child's controls
+   * (user-fields.component.ts:404-408), which on an unrendered tab are empty — reading it there would
+   * report every mandatory field as satisfied, which is the bug this gate exists to close. */
+  private currentUserFieldsData(): UserFormForm {
+    return this.renderedUF && this.child ? this.child.userFieldsData() : this.extScreenData;
+  }
+
+  /** Rule-driven mandatory flag, plus the reset half: once nothing is outstanding the UF tab stops
+   * rendering as invalid. */
+  private updateMandatoryFlags(): void {
+    if (!this.extScreenData) return;
+    this.hasMandatoryUserFields = MandatoryFieldChecker.checkMandatoryFromRawData(
+      this.currentUserFieldsData(),
+      this.theForm
+    );
+    if (!this.hasMandatory && !this.hasMandatoryUserFields) this.isInvalidUF = false;
+  }
+
+  /** Any mandatory ext-screen field that is still empty AND not hidden by an OnLoad rule. */
+  private hasVisibleMandatoryUserFields(): boolean {
+    if (!this.extScreenData) return false;
+    return MandatoryFieldChecker.hasVisibleMandatoryFields(this.currentUserFieldsData(), this.theForm);
+  }
+
+  /**
+   * Definition-driven mandatory check over the raw ext-screen field tree (ported from
+   * risk-event.component.ts:581-641, the pattern's reference implementation).
+   *
+   * A mandatory GRID is treated specially: grid values are stored against the CHILD field ids, not the
+   * grid's own, so "empty" means no row carries a value for any child field.
+   */
+  private hasMandatoryField(fields: UserFormField[]): boolean {
+    if (!Array.isArray(fields)) return false;
+    return fields.some((field) => {
+      if (field?.Mandatory === true) {
+        if (field?.Type === BaseFieldTypes.Grid) {
+          const childFieldIDs = (field?.Fields ?? []).map((f) => f.FieldID);
+          if (!childFieldIDs.length) return true;
+          const gridData = (this.extScreenData?.Data ?? []).filter((d) => childFieldIDs.includes(d.FieldID));
+          if (!gridData.length) return true;
+          if (!gridData.some((rowData) => this.hasExtScreenValue(rowData?.DisplayValue ?? rowData?.LogicalValue))) {
+            return true;
+          }
+          return this.hasMandatoryField(field.Fields);
+        }
+        const fieldData = (this.extScreenData?.Data ?? []).find((d) => d.FieldID === field.FieldID);
+        if (!fieldData) return true;
+        if (!this.hasExtScreenValue(fieldData?.DisplayValue ?? fieldData?.LogicalValue)) return true;
+      }
+      // A non-mandatory container can still hold mandatory children.
+      return Array.isArray(field?.Fields) && this.hasMandatoryField(field.Fields);
+    });
+  }
+
+  /** An ext-screen value counts as filled unless it is blank, '0', or a dictionary term with OID 0 —
+   * the same three empty states risk-event's copy tests for. */
+  private hasExtScreenValue(value: unknown): boolean {
+    if (!value || value === '' || value === '0') return false;
+    return !(typeof value === 'object' && (value as { OID?: number })?.OID === 0);
+  }
+
+  /** Select the User Fields tab and flag it. Selecting it is also what makes the child RENDER (the tab's
+   * `[tabIsSelected]` input), so the user lands on the fields they have to fill. */
+  private navigateToUserFieldsTab(): void {
+    this.addInvalidTab('UserFields', 'UserFields');
+    if (this.formTabs?.tabs?.length > CriticalCareTabs.UserFields) {
+      this.selectTab(CriticalCareTabs.UserFields);
+      this.renderedUF = true;
     }
   }
 
@@ -951,6 +1132,9 @@ export class CriticalCareComponent
       isInvalidDocSidebar: false,
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
+      // user-fields-pattern.md items 6-7: without this the mandatory-UF gate would re-arm on every pill
+      // restore and re-block a save for a tab the user HAS already filled in.
+      userfieldsClicked: this.renderedUF,
     } as CriticalCareStorageEntity;
   }
 
@@ -965,6 +1149,12 @@ export class CriticalCareComponent
       this.secureOverride = storedData.secureOverride;
       this.secureComments = storedData.secureComments;
       this.lastCommentSidebarState = storedData.lastCommentSidebarState ?? false;
+      // UF state (user-fields-pattern.md item 5): restore the clicked flag and the mandatory flags, or the
+      // save gate treats an already-visited tab as never visited.
+      this.storedRenderedUf = storedData.userfieldsClicked;
+      this.renderedUF = storedData.userfieldsClicked ?? false;
+      this.isInvalidUF = storedData.isInvalidUf ?? false;
+      this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
       if (this.extScreenData?.RootField) this.loadedUserFields = true;
     }
     this.hasOldComments = !!this.theData?.Comments;

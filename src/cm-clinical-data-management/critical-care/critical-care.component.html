@@ -135,7 +135,7 @@
             <tab
               id="UserFields"
               heading="User Fields"
-              (selectTab)="onTabSelect($event)"
+              (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
               [customClass]="!isTabValid('UserFields') || isInvalidUF ? 'midastab-invalid' : 'midastab'"
             >
               <div

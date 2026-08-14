@@ -264,6 +264,47 @@ export class CMFunctionsTree {
     },
   };
 
+  /**
+   * CRITICAL CARE (Clinical Data Management group; QM arity/order — patientOID BEFORE encounterOID,
+   * which is the OPPOSITE of Claims. Mixing the two loads the wrong record from some launch paths while
+   * working from others).
+   *
+   * Episode-scoped, copying Blood Bank's shape verbatim: the record IS episode-keyed
+   * (CriticalCareGet(EncOID, EpOID) — CriticalCare.vb:1252, and FormDataSave writes
+   * .OID = FormPatientInfo.EpisodeOID at :1301), so the episode stays in both the pill key and the route
+   * and the episode-select modal continues to resolve it for CE/CI.
+   *
+   * MidFMNumber 13 + globref MIDCC/MIDCCE come from the extended-screen definition block
+   * (care-management-functions.ts, `19013 --> CRITICAL CARE EXTENDED (MIDCCE) --> 13 (MIDCC)`) — the same
+   * source that supplied Blood Bank's 15 / MIDBB,MIDBBE. There is no MIDCC literal in the legacy VB source
+   * to cross-check against, so verify it against a live instance before relying on the lock: a wrong
+   * globref makes the check answer "Not Locked" always and two users edit silently.
+   *
+   * The MIDCC lock is NOT taken through the generic lockCheck — navigation.ts has a dedicated MIDCC arm
+   * calling criticalCareLockCheck(encounterOID, episodeOID), because the lock rides the critical-care
+   * RECORD's OID rather than the OID this FeatureLevel yields (CF-024).
+   */
+  public static CriticalCare: CMModuleFunction = {
+    IDEdit: MidasFunctions.CE,
+    IDView: MidasFunctions.CI,
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/clinicaldatamanagement/criticalcare/',
+    MidFMNumber: 13,
+    GlobalReference: ['MIDCC', 'MIDCCE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
+    },
+  };
+
   /** Neonatal - the baby side of the Obstetrics/Neonatal pair. Encounter-scoped (the record hangs
    * off the newborn's encounter, not an episode), so it uses the 3-arg Certification shape.
    * MidFMNumber 21 and globref MIDNEO/MIDNEOE come from legacy Quality/Neonatal.vb.
@@ -1223,6 +1264,29 @@ export class CareManagementFunctions {
         EventLabel: 'Blood bank',
       },
     },
+    // Critical Care — BOTH codes registered even though the mega menu carries only CE (D-15). The
+    // Favorites rail, LookupTitle and getViewFromEdit's secured-episode read-only launch all resolve
+    // through THIS list, not the menu tree: getFavoriteListDataForItem uses firstOrDefault and returns
+    // null otherwise, and getUserFavoriteObject then silently drops the favourite while the mega menu
+    // keeps working (CF-023). CI's LookupOptions.ReadOnly is the unconditional signal that survives every
+    // patientlookup branch and forces the read-only route.
+    {
+      DisplayName: 'Critical Care Entry',
+      FunctionCode: MidasFunctions.CE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+      },
+    },
+    {
+      DisplayName: 'Critical Care Inquiry',
+      FunctionCode: MidasFunctions.CI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        ReadOnly: true,
+        FormLevel: 'Encounter',
+      },
+    },
     {
       DisplayName: 'Concurrent Review Entry',
       FunctionCode: MidasFunctions.URE,
@@ -1877,6 +1941,23 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.BI,
+          },
+          // Critical Care: ONE sub-menu entry, keyed on the EDIT code only — deliberately unlike the
+          // OBE/OBI and BE/BI pairs above, and matching Neonatal's reasoning and legacy's own menu map
+          // ("Critical Care Entry | MenuItem | CE/CI … Entry and Inquiry use same form").
+          // applyFunctionProperty strips the ' Entry' suffix from the functionList DisplayName, so this
+          // renders as plain 'Critical Care' with no extra config.
+          //
+          // Cost, carried deliberately: menu.service.ts traverseCMFunctionForAccess filters each sub-menu
+          // on its own FunctionCode, so a user holding ONLY CI sees no Critical Care item here.
+          // AlternateFunctionCodes: [CI] would restore VISIBILITY but not the launch — openPatientLookup
+          // hands cmFunction to the modal unresolved and patientlookup never derives read-only from "the
+          // user lacks the edit code", so the item would fire CE and open in EDIT mode (the Obstetrics bug
+          // recorded above). Inquiry-only users therefore arrive via a CI favourite, the worklist, a
+          // rule-email link, or the secured-episode getViewFromEdit route — the same position Neonatal
+          // ships with.
+          {
+            FunctionCode: MidasFunctions.CE,
           },
           {
             FunctionCode: MidasFunctions.DTE,
