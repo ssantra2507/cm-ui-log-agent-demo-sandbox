@@ -89,7 +89,9 @@ describe('MedicalHistoryComponent', () => {
   };
 
   const authenticationServiceMock = {
-    hasFunctionOrWorklistFunctionSecurity: jasmine.createSpy('hasFunctionOrWorklistFunctionSecurity').and.returnValue(false),
+    hasFunctionOrWorklistFunctionSecurity: jasmine
+      .createSpy('hasFunctionOrWorklistFunctionSecurity')
+      .and.returnValue(false),
     cmFunctions: { getEditFromView: jasmine.createSpy('getEditFromView').and.returnValue('PMHE') },
     getAuthUser: jasmine.createSpy('getAuthUser').and.returnValue({ UserOID: 1 }),
     authUser: { UserOID: 1 },
@@ -100,9 +102,9 @@ describe('MedicalHistoryComponent', () => {
     clearPatient: jasmine.createSpy('clearPatient'),
     clearNonPatient: jasmine.createSpy('clearNonPatient'),
     setPatient: jasmine.createSpy('setPatient'),
-    getPatDemo: jasmine.createSpy('getPatDemo').and.returnValue(
-      of({ Info: { Name: 'Doe, John', PatientOID: 1, EncounterOID: 0 }, PrivacyProfileInfo: {} })
-    ),
+    getPatDemo: jasmine
+      .createSpy('getPatDemo')
+      .and.returnValue(of({ Info: { Name: 'Doe, John', PatientOID: 1, EncounterOID: 0 }, PrivacyProfileInfo: {} })),
     expanded: false,
   };
 
@@ -114,10 +116,15 @@ describe('MedicalHistoryComponent', () => {
   };
 
   const spinnerMock = { show: jasmine.createSpy('show'), hide: jasmine.createSpy('hide') };
-  const lockingServiceMock = { removeLock: jasmine.createSpy('removeLock'), lockRecord: jasmine.createSpy('lockRecord').and.returnValue(of(null)) };
+  const lockingServiceMock = {
+    removeLock: jasmine.createSpy('removeLock'),
+    lockRecord: jasmine.createSpy('lockRecord').and.returnValue(of(null)),
+  };
   const accessLogServiceMock = {
     addAuditLog: jasmine.createSpy('addAuditLog').and.returnValue(of({})),
-    setAccessLogAction: jasmine.createSpy('setAccessLogAction').and.callFake((action, id, accessLog) => ({ ...accessLog, Action: action })),
+    setAccessLogAction: jasmine
+      .createSpy('setAccessLogAction')
+      .and.callFake((action, id, accessLog) => ({ ...accessLog, Action: action })),
   };
   const helpServiceMock = { loadHelpDocument: jasmine.createSpy('loadHelpDocument') };
 
@@ -127,10 +134,21 @@ describe('MedicalHistoryComponent', () => {
     getInterQualValue: jasmine.createSpy('getInterQualValue').and.returnValue(of()),
   };
 
-  const fieldRulesServiceMock = { getFieldRules: jasmine.createSpy('getFieldRules').and.returnValue(of([])), showRules$: new BehaviorSubject<boolean>(false) };
+  const fieldRulesServiceMock = {
+    getFieldRules: jasmine.createSpy('getFieldRules').and.returnValue(of([])),
+    showRules$: new BehaviorSubject<boolean>(false),
+  };
   const loaderServiceMock = { isLoading: new BehaviorSubject<boolean>(false) };
-  const toastServiceMock = { successToast: jasmine.createSpy('successToast'), ErrorToast: jasmine.createSpy('ErrorToast'), genericToast: jasmine.createSpy('genericToast') };
-  const commonPropertiesServiceMock = { getModuleCPTCopyrightNotice: jasmine.createSpy('getModuleCPTCopyrightNotice').and.returnValue(of('CPT copyright 2025')) };
+  const toastServiceMock = {
+    successToast: jasmine.createSpy('successToast'),
+    ErrorToast: jasmine.createSpy('ErrorToast'),
+    genericToast: jasmine.createSpy('genericToast'),
+  };
+  const commonPropertiesServiceMock = {
+    getModuleCPTCopyrightNotice: jasmine
+      .createSpy('getModuleCPTCopyrightNotice')
+      .and.returnValue(of('CPT copyright 2025')),
+  };
 
   const cmcasemanagementMock = {
     getNewRow: jasmine.createSpy('getNewRow').and.returnValue(of(null)),
@@ -143,7 +161,9 @@ describe('MedicalHistoryComponent', () => {
     navigate: jasmine.createSpy('navigate'),
     routeReuseStrategy: { shouldReuseRoute: null as any },
     url: '#/registration/PMHE/1',
-    parseUrl: jasmine.createSpy('parseUrl').and.returnValue({ root: { children: { primary: { segments: [{ path: 'registration' }, { path: 'PMHE' }, { path: '1' }] } } } }),
+    parseUrl: jasmine.createSpy('parseUrl').and.returnValue({
+      root: { children: { primary: { segments: [{ path: 'registration' }, { path: 'PMHE' }, { path: '1' }] } } },
+    }),
     serializeUrl: jasmine.createSpy('serializeUrl').and.returnValue('#/registration/PMHE/1'),
     events: of(),
   };
@@ -153,51 +173,70 @@ describe('MedicalHistoryComponent', () => {
   beforeEach(async () => {
     await TestBed.overrideComponent(MedicalHistoryComponent, {
       set: { template: '<div></div>' },
-    }).configureTestingModule({
-      declarations: [MedicalHistoryComponent],
-      imports: [
-        ReactiveFormsModule, FormsModule, HttpClientTestingModule, RouterTestingModule,
-        ToastrModule.forRoot({ positionClass: 'toast-bottom-center', preventDuplicates: true, timeOut: 4000, closeButton: true, tapToDismiss: true }),
-        NgIdleKeepaliveModule.forRoot(),
-      ],
-      providers: [
-        UntypedFormBuilder, CMValidators, BsModalService, BsModalRef,
-        ApiRegistrationService, ApiPatientService, ApiCoreService, ApiAuthService, ApiHelpService, DocumentListService,
-        { provide: OpenitemsService, useValue: openItemsServiceMock },
-        { provide: RegistrationService, useValue: registrationServiceMock },
-        { provide: DictionaryService, useValue: dictionaryServiceMock },
-        { provide: AuthenticationService, useValue: authenticationServiceMock },
-        { provide: PatientService, useValue: patientServiceMock },
-        { provide: CoreService, useValue: coreServiceMock },
-        { provide: NgxSpinnerService, useValue: spinnerMock },
-        { provide: LockingService, useValue: lockingServiceMock },
-        { provide: AccessLogService, useValue: accessLogServiceMock },
-        { provide: HelpService, useValue: helpServiceMock },
-        { provide: RulesService, useValue: rulesServiceMock },
-        { provide: FieldRulesService, useValue: fieldRulesServiceMock },
-        { provide: LoaderService, useValue: loaderServiceMock },
-        { provide: ToastNotificationService, useValue: toastServiceMock },
-        { provide: CommonPropertiesService, useValue: commonPropertiesServiceMock },
-        { provide: CmCaseManagementService, useValue: cmcasemanagementMock },
-        { provide: Location, useValue: locationMock },
-        { provide: Router, useValue: routerMock },
-        { provide: ChangeDetectorRef, useValue: cdMock },
-        {
-          provide: ActivatedRoute,
-          useValue: {
-            snapshot: {
-              paramMap: {
-                get: (key: string) => {
-                  const map = { FunctionCode: 'PMHE', EpisodeOID: '0', PatientOID: '1', EncounterOID: '0' };
-                  return map[key] || null;
+    })
+      .configureTestingModule({
+        declarations: [MedicalHistoryComponent],
+        imports: [
+          ReactiveFormsModule,
+          FormsModule,
+          HttpClientTestingModule,
+          RouterTestingModule,
+          ToastrModule.forRoot({
+            positionClass: 'toast-bottom-center',
+            preventDuplicates: true,
+            timeOut: 4000,
+            closeButton: true,
+            tapToDismiss: true,
+          }),
+          NgIdleKeepaliveModule.forRoot(),
+        ],
+        providers: [
+          UntypedFormBuilder,
+          CMValidators,
+          BsModalService,
+          BsModalRef,
+          ApiRegistrationService,
+          ApiPatientService,
+          ApiCoreService,
+          ApiAuthService,
+          ApiHelpService,
+          DocumentListService,
+          { provide: OpenitemsService, useValue: openItemsServiceMock },
+          { provide: RegistrationService, useValue: registrationServiceMock },
+          { provide: DictionaryService, useValue: dictionaryServiceMock },
+          { provide: AuthenticationService, useValue: authenticationServiceMock },
+          { provide: PatientService, useValue: patientServiceMock },
+          { provide: CoreService, useValue: coreServiceMock },
+          { provide: NgxSpinnerService, useValue: spinnerMock },
+          { provide: LockingService, useValue: lockingServiceMock },
+          { provide: AccessLogService, useValue: accessLogServiceMock },
+          { provide: HelpService, useValue: helpServiceMock },
+          { provide: RulesService, useValue: rulesServiceMock },
+          { provide: FieldRulesService, useValue: fieldRulesServiceMock },
+          { provide: LoaderService, useValue: loaderServiceMock },
+          { provide: ToastNotificationService, useValue: toastServiceMock },
+          { provide: CommonPropertiesService, useValue: commonPropertiesServiceMock },
+          { provide: CmCaseManagementService, useValue: cmcasemanagementMock },
+          { provide: Location, useValue: locationMock },
+          { provide: Router, useValue: routerMock },
+          { provide: ChangeDetectorRef, useValue: cdMock },
+          {
+            provide: ActivatedRoute,
+            useValue: {
+              snapshot: {
+                paramMap: {
+                  get: (key: string) => {
+                    const map = { FunctionCode: 'PMHE', EpisodeOID: '0', PatientOID: '1', EncounterOID: '0' };
+                    return map[key] || null;
+                  },
                 },
               },
             },
           },
-        },
-      ],
-      schemas: [NO_ERRORS_SCHEMA],
-    }).compileComponents();
+        ],
+        schemas: [NO_ERRORS_SCHEMA],
+      })
+      .compileComponents();
 
     fixture = TestBed.createComponent(MedicalHistoryComponent);
     component = fixture.componentInstance;
@@ -269,7 +308,11 @@ describe('MedicalHistoryComponent', () => {
 
     // data-driven construction carries the persisted values through
     it('should build an Allergies row from persisted data', () => {
-      const data = { Allergy: { OID: 1, Code: 'A', Name: 'Peanuts' }, DateOfReaction: '1/1/2025', Reaction: { OID: 2, Code: 'R', Name: 'Rash' } };
+      const data = {
+        Allergy: { OID: 1, Code: 'A', Name: 'Peanuts' },
+        DateOfReaction: '1/1/2025',
+        Reaction: { OID: 2, Code: 'R', Name: 'Rash' },
+      };
       const row = component['Allergies'](data, 3);
       expect(row.get('Allergy').value).toEqual(data.Allergy);
       expect(row.get('FieldID').value).toBe(3);
@@ -316,7 +359,17 @@ describe('MedicalHistoryComponent', () => {
     // MedHxGet returns OID 0 when the patient has no Medical History yet - the route's patient id wins
     it('should set PatientOID from the route when the response has none', () => {
       registrationServiceMock.getMedicalHistory.and.returnValue(
-        of({ Data: { OID: 0, Allergies: [], Immunizations: [], PatientIdentifiedIllnesses: [], Medications: [], DiagnosticTests: [] }, ExtScreenData: {} })
+        of({
+          Data: {
+            OID: 0,
+            Allergies: [],
+            Immunizations: [],
+            PatientIdentifiedIllnesses: [],
+            Medications: [],
+            DiagnosticTests: [],
+          },
+          ExtScreenData: {},
+        })
       );
       component['patientOID'] = 42;
       spyOn(component, 'addAdditionalControls');
@@ -331,7 +384,18 @@ describe('MedicalHistoryComponent', () => {
     // when MedHxGet already returns a PatientOID, the route value must not override it
     it('should not override an existing PatientOID', () => {
       registrationServiceMock.getMedicalHistory.and.returnValue(
-        of({ Data: { OID: 1, PatientOID: 7, Allergies: [], Immunizations: [], PatientIdentifiedIllnesses: [], Medications: [], DiagnosticTests: [] }, ExtScreenData: {} })
+        of({
+          Data: {
+            OID: 1,
+            PatientOID: 7,
+            Allergies: [],
+            Immunizations: [],
+            PatientIdentifiedIllnesses: [],
+            Medications: [],
+            DiagnosticTests: [],
+          },
+          ExtScreenData: {},
+        })
       );
       component['patientOID'] = 42;
       spyOn(component, 'addAdditionalControls');
@@ -377,38 +441,22 @@ describe('MedicalHistoryComponent', () => {
   });
 
   describe('logEntryAccess (via loadTheData)', () => {
-    // PMHI writes no access log at all, matching legacy MedHxInquiry
-    it('should not call accessLogAdd for PMHI', () => {
-      component['functionCode'] = 'PMHI' as any;
-      spyOn(component, 'addAdditionalControls');
-      spyOn(component as any, 'assignFields');
-      const accessLogSpy = spyOn(component as any, 'accessLogAdd');
-
-      component.loadTheData();
-
-      expect(accessLogSpy).not.toHaveBeenCalled();
-    });
-
-    // all five grids empty -> Create; matches MedHxEntry.vb:814-818
-    it('should log Create when all five grids are empty for PMHE', () => {
+    // Action is always Access on open now; formState (not the log action) carries the New/Modify distinction
+    it('should log Access and set formState to New when all five grids are empty for PMHE', () => {
       component['functionCode'] = 'PMHE' as any;
       registrationServiceMock.getMedicalHistory.and.returnValue(
-        of({ Data: { OID: 1, PatientOID: 1, Allergies: [], Immunizations: [], PatientIdentifiedIllnesses: [], Medications: [], DiagnosticTests: [] }, ExtScreenData: {} })
-      );
-      spyOn(component, 'addAdditionalControls');
-      spyOn(component as any, 'assignFields');
-      const accessLogSpy = spyOn(component as any, 'accessLogAdd');
-
-      component.loadTheData();
-
-      expect(accessLogSpy).toHaveBeenCalledWith('Create' as any, jasmine.anything(), 'PMHE', jasmine.anything());
-    });
-
-    // at least one populated grid -> Access
-    it('should log Access when any grid is populated for PMHE', () => {
-      component['functionCode'] = 'PMHE' as any;
-      registrationServiceMock.getMedicalHistory.and.returnValue(
-        of({ Data: { OID: 1, PatientOID: 1, Allergies: [{ Allergy: {} }], Immunizations: [], PatientIdentifiedIllnesses: [], Medications: [], DiagnosticTests: [] }, ExtScreenData: {} })
+        of({
+          Data: {
+            OID: 1,
+            PatientOID: 1,
+            Allergies: [],
+            Immunizations: [],
+            PatientIdentifiedIllnesses: [],
+            Medications: [],
+            DiagnosticTests: [],
+          },
+          ExtScreenData: {},
+        })
       );
       spyOn(component, 'addAdditionalControls');
       spyOn(component as any, 'assignFields');
@@ -417,6 +465,69 @@ describe('MedicalHistoryComponent', () => {
       component.loadTheData();
 
       expect(accessLogSpy).toHaveBeenCalledWith('Access' as any, jasmine.anything(), 'PMHE', jasmine.anything());
+      expect(component['formState']).toBe('New');
+    });
+
+    // at least one populated grid -> Access, formState Modify
+    it('should log Access and set formState to Modify when any grid is populated for PMHE', () => {
+      component['functionCode'] = 'PMHE' as any;
+      registrationServiceMock.getMedicalHistory.and.returnValue(
+        of({
+          Data: {
+            OID: 1,
+            PatientOID: 1,
+            Allergies: [{ Allergy: {} }],
+            Immunizations: [],
+            PatientIdentifiedIllnesses: [],
+            Medications: [],
+            DiagnosticTests: [],
+          },
+          ExtScreenData: {},
+        })
+      );
+      spyOn(component, 'addAdditionalControls');
+      spyOn(component as any, 'assignFields');
+      const accessLogSpy = spyOn(component as any, 'accessLogAdd');
+
+      component.loadTheData();
+
+      expect(accessLogSpy).toHaveBeenCalledWith('Access' as any, jasmine.anything(), 'PMHE', jasmine.anything());
+      expect(component['formState']).toBe('Modify');
+    });
+  });
+
+  describe('getFormNewState', () => {
+    // no rows in any of the five owned collections -> New
+    it('should return New when all five grids are empty', () => {
+      component.theData = {
+        Allergies: [],
+        Immunizations: [],
+        PatientIdentifiedIllnesses: [],
+        Medications: [],
+        DiagnosticTests: [],
+      } as any;
+
+      expect(component['getFormNewState']()).toBe('New');
+    });
+
+    // absent collections (undefined) are also treated as empty
+    it('should return New when the collections are undefined', () => {
+      component.theData = {} as any;
+
+      expect(component['getFormNewState']()).toBe('New');
+    });
+
+    // any one populated collection -> Modify
+    it('should return Modify when at least one grid has rows', () => {
+      component.theData = {
+        Allergies: [],
+        Immunizations: [],
+        PatientIdentifiedIllnesses: [],
+        Medications: [{}],
+        DiagnosticTests: [],
+      } as any;
+
+      expect(component['getFormNewState']()).toBe('Modify');
     });
   });
 
@@ -475,10 +586,11 @@ describe('MedicalHistoryComponent', () => {
   describe('getDataToStore', () => {
     // getRawValue() (not theForm.value) is required so an inquiry-mode snapshot does not blank
     // every disabled grid
-    it('should return the storage entity with theData, patient and gridState', () => {
+    it('should return the storage entity with theData, patient, gridState and formState', () => {
       component.theData = { OID: 1, PatientOID: 1 } as any;
       component['patient'] = { Info: { Name: 'Doe' } } as any;
       component.selectedTabIndex = 2;
+      component['formState'] = 'Modify';
 
       const result = component.getDataToStore();
 
@@ -486,6 +598,7 @@ describe('MedicalHistoryComponent', () => {
       expect(result.patient).toBeDefined();
       expect(result.selectedTabIndex).toBe(2);
       expect(result.customGridState).toBe(component.gridState);
+      expect(result.formState).toBe('Modify');
     });
 
     // child.userFieldsData() refreshes extScreenData before the snapshot is taken
@@ -512,6 +625,7 @@ describe('MedicalHistoryComponent', () => {
         patient: { Info: { Name: 'Restored' } } as any,
         selectedTabIndex: 2,
         customGridState: component.gridState,
+        formState: 'Modify',
       } as any;
 
       component['assignDataFromStorage'](storedData);
@@ -519,6 +633,7 @@ describe('MedicalHistoryComponent', () => {
       expect(component.theData).toEqual(storedData.theData);
       expect(component.extScreenData).toEqual(storedData.extScreenData);
       expect(component.selectedTabIndex).toBe(2);
+      expect(component['formState']).toBe('Modify');
     });
 
     // no stored data (fresh load) leaves selectedTabIndex at its default
@@ -547,7 +662,13 @@ describe('MedicalHistoryComponent', () => {
     // drops rows the user added and left completely blank, mirroring EmptyRowsIgnore
     it('should call clearEmpty for all five collections', () => {
       const clearEmptySpy = spyOn(component, 'clearEmpty');
-      component.theData = { Allergies: [{}], Immunizations: [{}], PatientIdentifiedIllnesses: [{}], Medications: [{}], DiagnosticTests: [{}] } as any;
+      component.theData = {
+        Allergies: [{}],
+        Immunizations: [{}],
+        PatientIdentifiedIllnesses: [{}],
+        Medications: [{}],
+        DiagnosticTests: [{}],
+      } as any;
 
       component['cleanUpForm']();
 
@@ -708,6 +829,22 @@ describe('MedicalHistoryComponent', () => {
 
       expect(failedSpy).toHaveBeenCalled();
       expect(component.saveBtnDisabledStatus).toBeFalse();
+    });
+
+    // logSaveModify() now returns an Observable that saveData subscribes to - a failure there is logged,
+    // not surfaced as a save failure, since the record itself was already saved successfully
+    it('should log an error when the audit log call fails, without affecting the successful save', () => {
+      registrationServiceMock.saveMedicalHistory.and.returnValue(of(1));
+      accessLogServiceMock.addAuditLog.and.returnValue(throwError(() => new Error('audit failure')));
+      component.saveAndCloseStatus = false;
+      const consoleErrorSpy = spyOn(console, 'error');
+
+      component.saveData(false);
+
+      expect(consoleErrorSpy).toHaveBeenCalledWith('Audit log failed', jasmine.anything());
+      expect(component.afterSuccessfulSave).toHaveBeenCalled();
+
+      accessLogServiceMock.addAuditLog.and.returnValue(of({}));
     });
   });
 
@@ -987,6 +1124,37 @@ describe('MedicalHistoryComponent', () => {
       component['logSaveModify']();
 
       expect(component['accessLog'].OID).toBeNull();
+    });
+
+    // DataSaved marks the audit entry as tied to an actual save, not a plain access
+    it('should mark the access log DataSaved true', () => {
+      component.theData = { OID: 55 } as any;
+      component['accessLog'] = { OID: null, Action: null } as any;
+
+      component['logSaveModify']();
+
+      expect(component['accessLog'].DataSaved).toBeTrue();
+    });
+
+    // was New but rows were added before Save -> Create action, audit call fires, formState becomes Modify
+    it('should log Create and move to Modify when a New record now has rows', () => {
+      component.theData = {
+        OID: 55,
+        Allergies: [{}],
+        Immunizations: [],
+        PatientIdentifiedIllnesses: [],
+        Medications: [],
+        DiagnosticTests: [],
+      } as any;
+      component['formState'] = 'New';
+      component['accessLog'] = { OID: null, Action: null } as any;
+
+      const result = component['logSaveModify']();
+
+      expect(component['accessLog'].Action).toBe('Create' as any);
+      expect(accessLogServiceMock.addAuditLog).toHaveBeenCalled();
+      expect(component['formState']).toBe('Modify');
+      expect(result).toBeTruthy();
     });
   });
 });

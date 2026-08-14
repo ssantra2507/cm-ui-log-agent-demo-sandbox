@@ -4,7 +4,7 @@ import { FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators 
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { Observable, tap } from 'rxjs';
+import { Observable, of, tap } from 'rxjs';
 import { from } from 'linq-to-typescript';
 import {
   AccessLogAction,
@@ -713,7 +713,7 @@ export class MedicalHistoryComponent
     this.accessLog.OID = this.theData?.OID ?? null;
     if (this.formState === 'New' && this.getFormNewState() === 'New') {
       this.formState = 'New';
-      return;
+      return of(null);
     }
     this.formState = 'Modify';
     return this.accesslogService.addAuditLog(this.accessLog);
