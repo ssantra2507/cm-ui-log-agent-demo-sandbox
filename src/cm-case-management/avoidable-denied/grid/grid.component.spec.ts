@@ -1172,7 +1172,10 @@ describe('GridComponent', () => {
 
     describe('tableScrollBar', () => {
       it('should hide context menu on p-datatable-wrapper scroll', fakeAsync(() => {
-        const lastChild = { visible: true };
+        // hide() (not the `visible` property) is what fires sympl-contextual-menu's menuClose event -
+        // setting `visible` directly skips that emit, so sympl-quick-menu never learns the menu closed
+        // and its ellipsis button stays stuck showing the "open"/selected state.
+        const lastChild = { hide: jasmine.createSpy('hide') };
         const currentTable = {};
         component.elementRef = {
           nativeElement: {
@@ -1189,7 +1192,7 @@ describe('GridComponent', () => {
         component.tableScrollBar({ target: { className: 'p-datatable-wrapper' } });
         tick(300);
 
-        expect(lastChild.visible).toBeFalse();
+        expect(lastChild.hide).toHaveBeenCalled();
         expect(component['renderer'].setAttribute).toHaveBeenCalledWith(currentTable, 'style', 'z-index:566 !important;');
       }));
 
