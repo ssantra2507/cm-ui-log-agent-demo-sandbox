@@ -48,6 +48,9 @@ export class MedicalHistoryMedicationsComponent implements OnChanges {
   /** Restored row-expansion state. */
   @Input() expandedRowIndex: expandRowDetail;
 
+  /** Medication dictionary (`Formulary_47`). */
+  @Input() medicationDict: DictLookupAndLookupResults;
+
   /** Frequency dictionary (`MedicationFrequency_49`). */
   @Input() frequencyDict: DictLookupAndLookupResults;
 

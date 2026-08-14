@@ -70,6 +70,13 @@ describe('MedicalHistoryMedicationsComponent', () => {
   });
 
   describe('INPUT / OUTPUT BINDINGS', () => {
+    // medicationDict @Input carries the Formulary_47 dictionary the host resolves
+    it('should accept medicationDict input', () => {
+      const dict = { DictNum: 47 } as any;
+      component.medicationDict = dict;
+      expect(component.medicationDict).toBe(dict);
+    });
+
     // frequencyDict @Input carries the MedicationFrequency_49 dictionary the host resolves
     it('should accept frequencyDict input', () => {
       const dict = { DictNum: 49 } as any;

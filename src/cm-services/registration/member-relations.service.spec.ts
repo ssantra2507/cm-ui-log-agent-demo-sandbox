@@ -52,18 +52,22 @@ describe('MemberRelationsService', () => {
   });
 
   describe('setMemberRelations', () => {
-    // The legacy setter is MemberRelSet(obj, SessionID) - no SaveOnly.  ExtScreenData carries the User Fields tab
-    // and is always present on the request body, defaulting to null when the form has no extended screen (or the
-    // tab was never rendered) rather than being omitted.
+    // ExtScreenData carries the User Fields tab and is always present on the request body, defaulting to null
+    // when the form has no extended screen (or the tab was never rendered) rather than being omitted.  SaveOnly
+    // defaults to undefined when the caller (a test, here) doesn't pass one - finishSave() always supplies it.
     it('should wrap the payload in Data and default ExtScreenData to null when none is given', () => {
       mockApi.setMemberRelations.and.returnValue(of(7) as never);
       const payload = { OID: 3 } as MemberRelations;
 
       service.setMemberRelations(payload).subscribe();
 
-      expect(mockApi.setMemberRelations).toHaveBeenCalledWith({ Data: payload, ExtScreenData: null } as never);
+      expect(mockApi.setMemberRelations).toHaveBeenCalledWith({
+        Data: payload,
+        ExtScreenData: null,
+        SaveOnly: undefined,
+      } as never);
       const body = mockApi.setMemberRelations.calls.mostRecent().args[0] as Record<string, unknown>;
-      expect(Object.keys(body)).toEqual(['Data', 'ExtScreenData']);
+      expect(Object.keys(body)).toEqual(['Data', 'ExtScreenData', 'SaveOnly']);
     });
 
     // A rendered User Fields tab supplies its own extended-screen payload, which must be posted alongside Data
@@ -75,7 +79,26 @@ describe('MemberRelationsService', () => {
 
       service.setMemberRelations(payload, extScreenData).subscribe();
 
-      expect(mockApi.setMemberRelations).toHaveBeenCalledWith({ Data: payload, ExtScreenData: extScreenData } as never);
+      expect(mockApi.setMemberRelations).toHaveBeenCalledWith({
+        Data: payload,
+        ExtScreenData: extScreenData,
+        SaveOnly: undefined,
+      } as never);
+    });
+
+    // SaveOnly distinguishes the two footer actions on the same MemberRelSet call - finishSave() passes 1 for a
+    // plain Save and 0 for Save & Close - so both values have to reach the request body untouched.
+    it('should pass a supplied SaveOnly value through unchanged', () => {
+      mockApi.setMemberRelations.and.returnValue(of(7) as never);
+      const payload = { OID: 3 } as MemberRelations;
+
+      service.setMemberRelations(payload, null, 1).subscribe();
+
+      expect(mockApi.setMemberRelations).toHaveBeenCalledWith({
+        Data: payload,
+        ExtScreenData: null,
+        SaveOnly: 1,
+      } as never);
     });
 
     it('should return the new OID from the API', () => {
