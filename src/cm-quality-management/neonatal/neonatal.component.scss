@@ -64,15 +64,6 @@
   font-weight: var(--alloy-alias-type-headingsm-weight) !important;
 }
 
-// UX issue #1: Circumcision/Phototherapy/Special Care Nursery (.checkboxinput in the template)
-// had no local rule, so they fell back to the browser default input padding-left and rendered
-// out of step with the section's other left-aligned controls. Every sibling form that reuses
-// this class (fields-tab, forms-tab, risk-event/general) resets it the same way.
-.checkboxinput {
-  padding-left: 0 !important;
-  display: flex;
-  align-items: center;
-}
 
 .checkbox-indent {
   padding-left: 0.75rem !important;
@@ -160,6 +151,10 @@
 
 .bottom-buttons {
   border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+.check-box-label {
+  @include typography-content('bodymd', --alloy-alias-color-text-default);
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
