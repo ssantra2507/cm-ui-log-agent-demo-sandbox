@@ -1,4 +1,5 @@
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { EventEmitter } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { UntypedFormArray, UntypedFormBuilder } from '@angular/forms';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -3020,30 +3021,38 @@ describe('InfectionResultEntryComponent', () => {
   });
 
   describe('viewAttachedEpisodes()', () => {
-    // Verifies the button does nothing when nothing is attached
-    it('should not open the dialog when there are no attached episodes', () => {
-      const spy = spyOn(modalService, 'show');
+    // D-2: legacy LoadData() refuses to open and warns rather than doing nothing (the AttachImportFlag
+    // "I"-only case would otherwise leave the button an enabled-but-silent dead click).
+    it('should warn instead of opening the dialog when there are no attached episodes', () => {
+      const spy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
       component.selectedResult.set(buildResult({ AttachedEpisodes: [] }));
 
       component.viewAttachedEpisodes();
 
-      expect(spy).not.toHaveBeenCalled();
+      expect(spy.calls.mostRecent().args[0]).toBe(MessageComponent as never);
+      const options = spy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> };
+      expect(options.initialState.message).toContain(
+        'Microbiology results are not attached to any Infection Control episodes.'
+      );
     });
 
-    // Verifies the null guard on the attached-episodes collection
-    it('should not open the dialog when the attached episodes are missing', () => {
-      const spy = spyOn(modalService, 'show');
+    // Verifies the null guard on the attached-episodes collection also warns
+    it('should warn when the attached episodes are missing', () => {
+      const spy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
       component.selectedResult.set(buildResult({ AttachedEpisodes: null }));
 
       component.viewAttachedEpisodes();
 
-      expect(spy).not.toHaveBeenCalled();
+      expect(spy.calls.mostRecent().args[0]).toBe(MessageComponent as never);
     });
 
-    // Verifies the dialog receives the attached and imported episodes plus the patient name
+    // Verifies the dialog receives the attached and imported episodes plus the patient name + enc start date (D-3)
     it('should open the dialog with the attached and imported episodes', () => {
-      const spy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
-      component.patient = { Info: { Name: 'Doe,Jane' } } as never;
+      const spy = spyOn(modalService, 'show').and.returnValue({
+        content: {},
+        onHidden: new EventEmitter<void>(),
+      } as never);
+      component.patient = { Info: { Name: 'Doe,Jane', EncStartDate: '1/2/2026' } } as never;
       component.selectedResult.set(
         buildResult({
           AttachedEpisodes: [{ OID: 1 }] as never,
@@ -3058,12 +3067,15 @@ describe('InfectionResultEntryComponent', () => {
         .initialState;
       expect(initialState.attachedEpisodes).toEqual([{ OID: 1 }] as never);
       expect(initialState.importedEpisodes).toEqual([{ OID: 2 }] as never);
-      expect(initialState.patientInfo).toBe('Doe,Jane');
+      expect(initialState.patientInfo).toBe('Doe,Jane 1/2/2026');
     });
 
     // Verifies the `?? []` fallback for a result with no imported episodes
     it('should pass an empty imported list when there are none', () => {
-      const spy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
+      const spy = spyOn(modalService, 'show').and.returnValue({
+        content: {},
+        onHidden: new EventEmitter<void>(),
+      } as never);
       component.selectedResult.set(
         buildResult({ AttachedEpisodes: [{ OID: 1 }] as never, ImportedEpisodes: null }),
       );
@@ -3077,7 +3089,10 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies the `?? ''` fallback when no patient is loaded
     it('should pass an empty patient name when no patient is loaded', () => {
-      const spy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
+      const spy = spyOn(modalService, 'show').and.returnValue({
+        content: {},
+        onHidden: new EventEmitter<void>(),
+      } as never);
       component.patient = null;
       component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never }));
 
@@ -3088,114 +3103,65 @@ describe('InfectionResultEntryComponent', () => {
       expect(initialState.patientInfo).toBe('');
     });
 
-    // Verifies choosing an episode traverses to the Infection Control inquiry screen
-    it('should navigate to the selected infection episode', () => {
-      spyOn(modalService, 'show').and.returnValue({ content: { selectedEpisodeOID: 88 } } as never);
-      const navSpy = spyOn(router, 'navigate');
+    // D-7: choosing an episode traverses through the Navigation class, not a raw router.navigate — it
+    // restores already-open-pill activation and markTraversal(). Assert on the Navigation call itself
+    // rather than the router, since Navigation owns everything downstream of it (lock/pill checks).
+    it('should traverse to the selected infection episode via Navigation, targeting II', () => {
+      const onHidden = new EventEmitter<void>();
+      spyOn(modalService, 'show').and.returnValue({ content: { selectedEpisodeOID: 88 }, onHidden } as never);
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
       component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
       component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never }));
 
       component.viewAttachedEpisodes();
-      modalService.onHidden.emit(null);
+      onHidden.emit();
 
-      expect(navSpy).toHaveBeenCalledOnceWith(['/infection-control/infection/', 'II', 5, 6, 88]);
+      expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.II, 5, 6, 88, '', null, null, null, null);
     });
 
     // Verifies the `|| 0` fallbacks when the patient context is missing
-    it('should navigate with zero patient and encounter when no patient is loaded', () => {
-      spyOn(modalService, 'show').and.returnValue({ content: { selectedEpisodeOID: 88 } } as never);
-      const navSpy = spyOn(router, 'navigate');
+    it('should traverse with zero patient and encounter when no patient is loaded', () => {
+      const onHidden = new EventEmitter<void>();
+      spyOn(modalService, 'show').and.returnValue({ content: { selectedEpisodeOID: 88 }, onHidden } as never);
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
       component.patient = null;
       component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never }));
 
       component.viewAttachedEpisodes();
-      modalService.onHidden.emit(null);
+      onHidden.emit();
 
-      expect(navSpy).toHaveBeenCalledOnceWith(['/infection-control/infection/', 'II', 0, 0, 88]);
+      expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.II, 0, 0, 88, '', null, null, null, null);
     });
 
-    // Verifies closing the dialog without a selection does not navigate
-    it('should not navigate when the dialog is dismissed without a selection', () => {
-      spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
-      const navSpy = spyOn(router, 'navigate');
+    // Verifies closing the dialog without a selection does not traverse
+    it('should not traverse when the dialog is dismissed without a selection', () => {
+      const onHidden = new EventEmitter<void>();
+      spyOn(modalService, 'show').and.returnValue({ content: {}, onHidden } as never);
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
       component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never }));
 
       component.viewAttachedEpisodes();
-      modalService.onHidden.emit(null);
+      onHidden.emit();
 
       expect(navSpy).not.toHaveBeenCalled();
     });
-  });
 
-  // The redirect target moved from the legacy '/InfectionControl' path to the lazy
-  // '/infection-control/infection' route registered by CM_INFECTION_CONTROL_ROUTES.
-  describe('viewAttachedEpisodes() – Infection Control redirection', () => {
-    /** Drives the dialog to a confirmed selection and returns the navigate() arguments. */
-    const navigateWithSelection = (episodeOID: number): unknown[] => {
-      spyOn(modalService, 'show').and.returnValue({ content: { selectedEpisodeOID: episodeOID } } as never);
-      const navSpy = spyOn(router, 'navigate');
+    // D-8: prefers the per-modal onHidden over the service-level emitter — a stray emission on the
+    // shared service-level Subject (e.g. from another modal closing) must not trigger this traverse.
+    it('should read the result from the per-modal onHidden, not the service-level emitter', () => {
+      const onHidden = new EventEmitter<void>();
+      spyOn(modalService, 'show').and.returnValue({ content: { selectedEpisodeOID: 88 }, onHidden } as never);
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
       component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never }));
 
       component.viewAttachedEpisodes();
+      // A spurious service-level emission (e.g. from an unrelated modal) must not fire the traverse.
       modalService.onHidden.emit(null);
+      expect(navSpy).not.toHaveBeenCalled();
 
-      return navSpy.calls.mostRecent().args[0] as unknown[];
-    };
-
-    it('should navigate to the InfectionControl module DefaultRoute', () => {
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-
-      expect(navigateWithSelection(88)[0]).toBe(CMFunctionsTree.InfectionControl.DefaultRoute);
-    });
-
-    it('should not use the legacy /InfectionControl path', () => {
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-
-      expect(navigateWithSelection(88)[0]).not.toBe('/InfectionControl');
-    });
-
-    it('should open the episode in inquiry mode using MidasFunctions.II', () => {
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-
-      const args = navigateWithSelection(88);
-      expect(args[1]).toBe(MidasFunctions.II);
-      expect(args[1]).toBe(CMFunctionsTree.InfectionControl.IDView);
-    });
-
-    it('should not open the episode in edit mode (IE)', () => {
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-
-      expect(navigateWithSelection(88)[1]).not.toBe(MidasFunctions.IE);
-    });
-
-    it('should supply the four params the infection route declares', () => {
-      // Route: infection/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-
-      const args = navigateWithSelection(88);
-      expect(args.length).toBe(5);
-      expect(args.slice(1)).toEqual([MidasFunctions.II, 5, 6, 88]);
-    });
-
-    it('should build the same params as InfectionControl.GetRouteParams', () => {
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-
-      expect(navigateWithSelection(88)).toEqual(
-        CMFunctionsTree.InfectionControl.GetRouteParams(
-          CMFunctionsTree.InfectionControl.DefaultRoute,
-          MidasFunctions.II,
-          5,
-          6,
-          88
-        )
-      );
-    });
-
-    it('should pass the episode OID chosen in the dialog as the last param', () => {
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-
-      const args = navigateWithSelection(1234);
-      expect(args[args.length - 1]).toBe(1234);
+      onHidden.emit();
+      expect(navSpy).toHaveBeenCalledTimes(1);
     });
   });
 
