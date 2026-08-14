@@ -458,36 +458,39 @@ export class ScheduleReportComponent {
     }
   }
 
-  // Flow 1: no recurrence toggle — update date/time and recipients via SchedReportMaint MOption:1
+  // Flow 1: no recurrence toggle — one SchedReportMaint call per recipient with its own OID and MailAlert
   private onMaintenanceSaveWithoutRecurrence(data: SidebarReportDetail): void {
     const selectedOids = this.editSelectedOids();
     const occurrences = this.buildMaintSchedReports(data, selectedOids);
-    const mailAlert = this.validRecipients()
-      .map((r) => (r.sendEmail ? 'True' : 'False'))
-      .join('~');
-    const payload = {
-      MOption: 1,
-      SchobjList: occurrences.map((o) => ({ SchedReport: [o] })),
-      MailAlert: mailAlert,
-    } as unknown as SchedReportMaintRequest;
+    const validRecipients = this.validRecipients();
+
+    const calls = occurrences.map((o, i) => {
+      const mailAlert = validRecipients[i]?.sendEmail ? 'True' : 'False';
+      return this.scheduleReportingService.schedReportMaint({
+        MOption: 1,
+        SchobjList: [{ SchedReport: [o] }],
+        MailAlert: mailAlert,
+      } as unknown as SchedReportMaintRequest);
+    });
 
     this.isSaving.set(true);
-    this.scheduleReportingService
-      .schedReportMaint(payload)
+    forkJoin(calls)
       .pipe(
         // Bug fix: reset isSaving even when takeUntilDestroyed silently completes on destroy
         finalize(() => this.isSaving.set(false)),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
-        next: (response) => {
-          const hasError = response?.Items?.some((item) => !!item.Result?.MessageError);
+        next: (responses) => {
+          const hasError = responses.some((r) => r?.Items?.some((item) => !!item.Result?.MessageError));
           if (hasError) {
             this.toastService.genericToast('Save failed', 'Unable to save changes. Please try again.', 'error');
             return;
           }
-          const warnings = response?.Items?.map((item) => item.Result?.MessageWarning).filter(Boolean);
-          if (warnings?.length) {
+          const warnings = responses.flatMap(
+            (r) => r?.Items?.map((item) => item.Result?.MessageWarning).filter(Boolean) ?? []
+          );
+          if (warnings.length) {
             this.toastService.genericToast('Save completed with warnings', warnings.join(' '), 'warning');
           }
           this.toastService.genericToast(this.scheduleMessages.maintenance.success, '', 'success');
@@ -556,36 +559,39 @@ export class ScheduleReportComponent {
     const effectiveTime = this.serverTime() || this.startTimeCtrl.value;
     const scheduledStart = this.formatMaintStart(effectiveDate, effectiveTime);
     const recurrenceOID = Number(data.recurrencePatternOID) || 0;
-
+    const primaryOid = selectedOids[0] ?? data.oid;
     const validRecipients = this.validRecipients();
-    const recipientOIDs = validRecipients.map((r) => r.id);
+    const recipientOIDs = validRecipients.map((r) => r.id).join('~');
+    const originalRecipients = this.editRecipientList();
 
-    const base: Omit<SchedReport, 'OID'> = {
-      Compress: data.compress,
-      LockID: data.lockID,
-      ProcessingStarted: ',',
-      RecurrencePatternOID: recurrenceOID,
-      ReportName: data.reportName,
-      ReportType: data.reportType,
-      ReportStyle: data.reportStyle,
-      ScheduledStart: scheduledStart,
-      UserReportName: data.userReportName || data.reportName,
-      ReportGroupComplete: data.reportGroupComplete,
-      ReportGroupIdentifier: data.reportGroupIdentifier,
-      IsSchedReportInFuture: data.isSchedReportInFuture,
-      Recipient: {
-        OID: recipientOIDs[recipientOIDs.length - 1] ?? 0,
-        Name: recipientOIDs.join('~'),
-      },
-      MailAlert: (this.editRecipientList()[0]?.MailAlert ? 'True' : 'False') as unknown as boolean,
-    };
+    const existingRecipients = validRecipients.filter((r) =>
+      originalRecipients.some((er) => er.Recipient?.OID === r.id)
+    );
 
-    const oidsToUpdate = selectedOids.length > 0 ? selectedOids : [data.oid];
-    return oidsToUpdate.map((oid, i) => ({
-      ...base,
-      OID: oid,
-      MailAlert: (this.editRecipientList()[i]?.MailAlert ? 'True' : 'False') as unknown as boolean,
-    }));
+    return existingRecipients.map((recipient) => {
+      const existingIndex = originalRecipients.findIndex((r) => r.Recipient?.OID === recipient.id);
+      const schedReportOid = existingIndex >= 0 ? (selectedOids[existingIndex] ?? primaryOid) : primaryOid;
+      return {
+        Compress: data.compress,
+        LockID: data.lockID,
+        ProcessingStarted: ',',
+        RecurrencePatternOID: recurrenceOID,
+        ReportName: data.reportName,
+        ReportType: data.reportType,
+        ReportStyle: data.reportStyle,
+        ScheduledStart: scheduledStart,
+        UserReportName: data.userReportName || data.reportName,
+        ReportGroupComplete: data.reportGroupComplete,
+        ReportGroupIdentifier: data.reportGroupIdentifier,
+        IsSchedReportInFuture: data.isSchedReportInFuture,
+        OID: schedReportOid,
+        Recipient: {
+          OID: recipient.id,
+          Name: recipientOIDs,
+        },
+        MailAlert: (recipient.sendEmail ? 'True' : 'False') as unknown as boolean,
+      };
+    });
   }
 
   private formatMaintStart(date: string, time: string): string {
