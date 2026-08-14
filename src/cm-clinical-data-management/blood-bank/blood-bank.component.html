@@ -114,7 +114,9 @@
   </div>
 </div>
 
-<!-- Footer: Cancel -> Save -> Save & close (no Delete). Save buttons are NOT [disabled] — D-18.
+<!-- Footer: Cancel -> Save -> Save & close (no Delete). In inquiry mode only Close shows — Cancel,
+     Save and Save & close are all hidden (parity with Infection Control / Risk Event).
+     Save buttons are NOT [disabled] — D-18.
      DOM order IS visual order: .lower-btn-section is display:flex, and floats do not apply to flex
      items, so the float-end-on-each-button/reversed-DOM idiom does not work here. -->
 <div class="container-fluid lower-button-bar bottom-buttons global-actions">
@@ -127,13 +129,14 @@
               type="button"
               text="Cancel"
               class="text-nowrap button-pad"
+              [hidden]="!isInquiryMode"
               (click)="cancelForm(theForm, theData, accessLog)"
             ></sympl-tertiary-button>
             <sympl-secondary-button
               type="button"
               text="Close"
               class="text-nowrap button-pad"
-              [hidden]="!isInquiryMode"
+              [hidden]="isInquiryMode"
               (click)="closeForm()"
             ></sympl-secondary-button>
             <sympl-secondary-button

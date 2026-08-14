@@ -32,6 +32,7 @@ import {
   QMService as ApiQMService,
   MicrobiologyResults,
 } from 'projects/cm-midas-api';
+import { DUPLICATE_RESULT_ID_MESSAGE } from 'src/cm-model/microbiology';
 import { GeneralTabComponent } from './general-tab.component';
 
 describe('GeneralTabComponent', () => {
@@ -150,9 +151,20 @@ describe('GeneralTabComponent', () => {
       expect(component.submittedInvalid()).toBeFalse();
     });
 
+    // Verifies the duplicate Result ID flag starts clear (the parent sets it after its uniqueness check)
+    it('should default duplicateResultID to false', () => {
+      expect(component.duplicateResultID()).toBeFalse();
+    });
+
     // Verifies the asterisks legend text is taken from the shared RDE constant
     it('should expose the asterisks message', () => {
       expect(component.asterisksMessage).toBeDefined();
+    });
+
+    // Verifies the message shown for a duplicate Result ID comes from the shared constant,
+    // so the template and the parent's validator cannot drift apart
+    it('should expose the shared duplicate Result ID message', () => {
+      expect(component.duplicateResultIDMessage).toBe(DUPLICATE_RESULT_ID_MESSAGE);
     });
   });
 
@@ -367,6 +379,78 @@ describe('GeneralTabComponent', () => {
     it('should render without error when submittedInvalid is true', () => {
       fixture.componentRef.setInput('submittedInvalid', true);
       expect(() => fixture.detectChanges()).not.toThrow();
+    });
+  });
+
+  // Duplicate Result ID message — the parent flags the duplicate, this tab renders it
+  describe('TEMPLATE — duplicate Result ID message', () => {
+    /** The visible inline validation messages currently rendered by the tab. */
+    const renderedErrors = (): string[] => {
+      const host = fixture.nativeElement as HTMLElement;
+      return Array.from(host.querySelectorAll('span.text-invalid')).map((span) => (span.textContent ?? '').trim());
+    };
+
+    // Verifies no duplicate message is shown while the flag is clear
+    it('should not render the duplicate message by default', () => {
+      fixture.detectChanges();
+
+      expect(renderedErrors()).not.toContain(DUPLICATE_RESULT_ID_MESSAGE);
+    });
+
+    // Verifies the message appears as soon as the parent flags the entered Result ID as taken
+    it('should render the duplicate message when the flag is set', () => {
+      fixture.componentRef.setInput('duplicateResultID', true);
+      fixture.detectChanges();
+
+      expect(renderedErrors()).toContain(DUPLICATE_RESULT_ID_MESSAGE);
+    });
+
+    // Verifies the OnPush view refreshes when the asynchronous check clears the flag again
+    it('should remove the duplicate message when the flag is cleared', () => {
+      fixture.componentRef.setInput('duplicateResultID', true);
+      fixture.detectChanges();
+      expect(renderedErrors()).toContain(DUPLICATE_RESULT_ID_MESSAGE);
+
+      fixture.componentRef.setInput('duplicateResultID', false);
+      fixture.detectChanges();
+
+      expect(renderedErrors()).not.toContain(DUPLICATE_RESULT_ID_MESSAGE);
+    });
+
+    // Verifies the @else if branch: the duplicate message wins over the generic message and
+    // the field is not double-reported
+    it('should show only the duplicate message when the control also has another error', () => {
+      const control = theForm.get('ResultID')!;
+      control.setValidators(Validators.required);
+      control.updateValueAndValidity();
+      fixture.componentRef.setInput('submittedInvalid', true);
+      fixture.componentRef.setInput('duplicateResultID', true);
+      fixture.detectChanges();
+
+      const resultIDErrors = renderedErrors().filter((text) => text === DUPLICATE_RESULT_ID_MESSAGE);
+      expect(resultIDErrors.length).toBe(1);
+    });
+
+    // Verifies the required message still surfaces when the Result ID is simply blank
+    it('should fall back to the generic validation message when there is no duplicate', () => {
+      const control = theForm.get('ResultID')!;
+      control.setValidators(Validators.required);
+      control.updateValueAndValidity();
+      fixture.componentRef.setInput('submittedInvalid', true);
+      fixture.detectChanges();
+
+      const errors = renderedErrors();
+      expect(errors).not.toContain(DUPLICATE_RESULT_ID_MESSAGE);
+      expect(errors.some((text) => !!text)).toBeTrue();
+    });
+
+    // Verifies the red-border class is applied while the duplicate error sits on the control
+    it('should mark the Result ID field invalid while the duplicate error is set', () => {
+      const control = theForm.get('ResultID')!;
+      control.setErrors({ message: DUPLICATE_RESULT_ID_MESSAGE });
+      control.markAsDirty();
+
+      expect(component.hasError(control)).toBeTrue();
     });
   });
 });

@@ -14,18 +14,18 @@
   >
     <ng-template pTemplate="header">
       <tr>
-        <th>Date</th>
-        <th>Infection</th>
-        <th>Infection type</th>
-        <th>Attach/Import</th>
+        <th pSortableColumn="Date">Date <p-sortIcon field="Date"></p-sortIcon></th>
+        <th pSortableColumn="Infection">Infection <p-sortIcon field="Infection"></p-sortIcon></th>
+        <th pSortableColumn="InfectionType">Infection type <p-sortIcon field="InfectionType"></p-sortIcon></th>
+        <th class="text-center" pSortableColumn="Flag">Attach/Import <p-sortIcon field="Flag"></p-sortIcon></th>
       </tr>
     </ng-template>
     <ng-template pTemplate="body" let-row>
       <tr [pSelectableRow]="row">
-        <td>{{ row.Date }}</td>
-        <td>{{ row.Infection }}</td>
-        <td>{{ row.InfectionType }}</td>
-        <td>{{ row.Flag }}</td>
+        <td class="text-ellipsis" [tooltip]="row.Date" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row.Date }}</td>
+        <td class="text-ellipsis" [tooltip]="row.Infection" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row.Infection }}</td>
+        <td class="text-ellipsis" [tooltip]="row.InfectionType" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row.InfectionType }}</td>
+        <td class="text-center">{{ row.Flag }}</td>
       </tr>
     </ng-template>
     <ng-template pTemplate="emptymessage">

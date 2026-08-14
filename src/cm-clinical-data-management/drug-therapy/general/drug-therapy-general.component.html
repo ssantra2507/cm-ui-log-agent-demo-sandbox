@@ -113,7 +113,7 @@
         </div>
         <div class="col-md-3">
           <div class="multiline-frame multi-height multi-margin">
-            <label class="pb-1">Adverse Reaction</label>
+            <label >Adverse Reaction</label>
             <cm-dictionarymultr
               dictionary="MedicationReaction"
               fgName="AdverseReactions"
@@ -196,21 +196,17 @@
             {{ validationErrors(theForm.get('BloodLevel'), 'Blood Level', submittedInvalid) }}
           </div>
         </div>
-        <div class="col-md-3">
-          <label class="pb-1" for="Justified">Justified</label>
-          <!-- Justified persists as the STRING 'Yes'/'No'/'' — NOT a boolean (legacy round-trip). -->
-          <ng-select
-            formControlName="Justified"
-            [clearable]="!!theForm?.get('Justified')?.value"
-            [readonly]="isInquiry"
-            labelForId="Justified"
-            placeholder=""
-          >
-            <ng-option value="Yes">Yes</ng-option>
-            <ng-option value="No">No</ng-option>
-          </ng-select>
+        <div class="col-md-3 form-icon-wrapper staticdropdown">
+          <label class="pb-1">Justified</label>
+          <cm-staticdropdown
+            [Isdisabled]="isInquiry ? true : null"
+            [optionList]="justifiedOptions"
+            [showClear]="true"
+            [value]="theForm?.get('Justified')?.value"
+            (dropdownValueChanged)="onJustifiedChanged($event)"
+          ></cm-staticdropdown>
         </div>
-        <div class="col-md-6">
+        <div class="col-md-6 form-icon-wrapper">
           <label class="pb-1" for="Tracer">Tracer</label>
           <cm-text
             maxlength="100"

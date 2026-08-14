@@ -1,9 +1,17 @@
 .modal-body {
-  min-height: 23.5rem;
+  min-height: 19rem;
 }
 
 .modal-footer {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.text-ellipsis {
+  max-width: 150px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: inline-block;
 }
