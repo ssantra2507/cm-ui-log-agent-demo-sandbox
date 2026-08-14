@@ -151,12 +151,20 @@
           <cm-dictionary
             formControlName="OrderingPhysician"
             dictionary="Physicians"
+            fetch="DefaultValue"
+            showDeactivate="false"
             container="body"
             fieldLabelText="Physician"
             lookuptitle="Physicians"
             [searchIndices]="physicianSearchIndex"
+            sortColumnDirection="Descending"
+            [dictLookupID]="PhysicianLookup"
+            filter="DefaultValue"
             [disabled]="isInquiry"
+            [functionCode]="functionCode"
             [id]="'cm_OrderingPhysician' + index"
+            IndexExactMatch="FirstSecond"
+            [UserOID]="UserOID"
             [cmclass]="
               grid?.get('OrderingPhysician')?.invalid && grid?.get('OrderingPhysician')?.touched
                 ? 'form-icon-field-invalid'
