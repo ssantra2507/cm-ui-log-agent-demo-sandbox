@@ -1,6 +1,9 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <div class="position-relative">
-  <div class="d-flex flex-column fill-available">
+  <div
+    class="d-flex flex-column scrollbar"
+    [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
+  >
     <div class="flex-grow-1 d-flex flex-column form-background">
       <!-- top button bar -->
       <div class="container-fluid form-top-bar mb-3">
@@ -45,7 +48,12 @@
       </div>
 
       <!-- main form pane -->
-      <div #mainform class="container-fluid no-padding fill-available alloybody ipad-container-padding">
+      <!-- `flex-grow-1`, not `fill-available` (height: -webkit-fill-available): that resolved the card
+           to the height of the visible area, so once the page became one scroll region a tall tab's
+           content ran past the bottom of the card — past its white background and past the wrapper's
+           bottom padding. As a flex child of the column above it, `flex-grow-1` fills the area when a
+           tab is short and, because a flex item won't shrink below its content, grows with a tall one. -->
+      <div #mainform class="container-fluid no-padding flex-grow-1 alloybody ipad-container-padding">
         <div class="row">
           <div class="col-12 form-area">
             <!-- header band: Onset Date + Infection sit above the tabs and apply to every tab -->
@@ -89,6 +97,12 @@
               </div>
             </form>
 
+            <!-- The tab bodies below deliberately carry no `overflow-*` class, and neither do the tab
+                 components' own root divs: `.scrollbar` above is the single scroll region for this
+                 screen. Any `overflow-x` here would make the tab body a scroll container in BOTH axes
+                 (CSS sets the `visible` axis to `auto` when the other axis is not `visible`), putting a
+                 second scrollbar inside the page scroll — which is what each tab used to have. Wide
+                 grids still scroll on their own: p-table is `[scrollable]="true"` (cm-app-grid). -->
             <sympl-tabs
               class="form-tabs"
               has-separator="false"
@@ -103,10 +117,7 @@
                 selected="false"
                 [icon]="isTabValid('General') ? '' : 'si-alert-triangle'"
               >
-                <div
-                  class="over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
+                <div>
                   @if (!resettingForm) {
                   <cm-infection-general
                     [theForm]="theForm.get('General')"
@@ -125,10 +136,7 @@
                 selected="false"
                 [icon]="isTabValid('Physician') ? '' : 'si-alert-triangle'"
               >
-                <div
-                  class="over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
+                <div>
                   @if (!resettingForm) {
                   <cm-infection-physician
                     [theForm]="theForm.get('Physician')"
@@ -159,10 +167,7 @@
                 selected="false"
                 [icon]="isTabValid('Organisms') ? '' : 'si-alert-triangle'"
               >
-                <div
-                  class="over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
+                <div>
                   @if (!resettingForm) {
                   <cm-infection-organisms
                     [theForm]="theForm.get('Organisms')"
@@ -181,10 +186,7 @@
                 selected="false"
                 [icon]="isTabValid('PriorConditions') ? '' : 'si-alert-triangle'"
               >
-                <div
-                  class="over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
+                <div>
                   @if (!resettingForm) {
                   <cm-infection-prior-conditions
                     [theForm]="theForm.get('PriorConditions')"
@@ -203,10 +205,7 @@
                 selected="false"
                 [icon]="isTabValid('Microbiology') ? '' : 'si-alert-triangle'"
               >
-                <div
-                  class="over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
+                <div>
                   <!-- Microbiology Results is a separate form (frmMicrobiologyResults) and is out of
                        scope for this task; the tab exists so the tab order matches the design. -->
                   <div class="row mt-3 m-2">
@@ -222,10 +221,7 @@
                 selected="false"
                 [icon]="(!isTabValid('UserFields') || isInvalidUF) ? 'si-alert-triangle' : ''"
               >
-                <div
-                  class="over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
+                <div>
                   @if (loadedUserFields) {
                   <cm-tab-user-fields
                     [formRawData]="extScreenData"
