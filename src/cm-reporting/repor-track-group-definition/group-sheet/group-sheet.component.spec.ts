@@ -392,7 +392,12 @@ describe('GroupSheetComponent', () => {
       component.saveForm();
       expect(component.documentsError()).toBe('At least one document must be chosen for the group.');
       expect(mockReportingService.saveDocumentGroup).not.toHaveBeenCalled();
-      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Unable to save the form');
+      // AB#1722252 issue 4 — the repo-standard two-line validation toast, not a single-line ErrorToast.
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Cannot Save Form',
+        'One or more problems found',
+        'error'
+      );
     });
 
     it('should block a save with no name and mark the form submitted', () => {
@@ -481,7 +486,11 @@ describe('GroupSheetComponent', () => {
       component.documents.set([{ ReportName: 'Doc One', ReportOID: 11 }]);
       component.saveForm();
       expect(spy).not.toHaveBeenCalled();
-      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Unable to save New Group');
+      // A second line so a server refusal is not a single-line toast either (AB#1722252 issue 4).
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith(
+        'Unable to save New Group',
+        'The server rejected the save.'
+      );
       expect(component.isSaving()).toBeFalse();
     });
 
@@ -491,7 +500,7 @@ describe('GroupSheetComponent', () => {
       component.documents.set([{ ReportName: 'Doc One', ReportOID: 11 }]);
       component.saveForm();
       expect(component.isSaving()).toBeFalse();
-      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Unable to save New Group');
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Unable to save New Group', 'Please try again.');
     });
 
     it('should save an existing group as not-new', () => {
@@ -527,7 +536,7 @@ describe('GroupSheetComponent', () => {
     it('should stay open when the confirm is cancelled', () => {
       const spy = jasmine.createSpy('closed');
       component.closed.subscribe(spy);
-      component.theForm.markAsDirty();
+      component.theForm.get('groupName')?.setValue('Changed');
       const hidden = modalRefWith('Cancel');
       component.onCancel();
       hidden.next(null);
@@ -588,6 +597,229 @@ describe('GroupSheetComponent', () => {
       const field = component.theForm.get('groupName');
       field?.setValue('Bad^Name');
       expect(component.hasError(field)).toBeTrue();
+    });
+  });
+
+  /**
+   * AB#1722252 issue 1 — the dirty signal the parent turns into the footer pill's save badge.
+   *
+   * The editable form lives here, not in the pill-owning parent, and the parent extends `OpenComponent`
+   * which does none of `ModuleComponent`'s automatic dirty tracking — so this output is the only path.
+   */
+  describe('dirtyChanged output (AB#1722252 issue 1)', () => {
+    let dirty: jasmine.Spy;
+
+    beforeEach(() => {
+      setData({ mode: 'create', group: null });
+      dirty = jasmine.createSpy('dirtyChanged');
+      component.dirtyChanged.subscribe(dirty);
+    });
+
+    it('should report dirty when a form field is edited', () => {
+      component.theForm.get('groupName')?.setValue('New Group');
+      component.theForm.get('groupName')?.markAsDirty();
+      expect(dirty).toHaveBeenCalledWith(true);
+    });
+
+    // The document collection is outside `theForm`, so `valueChanges` cannot see it — the handler
+    // publishes explicitly or a documents-only edit never lights the badge.
+    it('should report dirty when documents are added', () => {
+      component.onDocumentsChanged([{ ReportName: 'Doc One', ReportOID: 11 }]);
+      expect(dirty).toHaveBeenCalledWith(true);
+    });
+
+    // Dirty is measured by comparing against the values seeded at load, so an edit that puts a field back
+    // to what it started as reports clean again — the badge tracks whether anything is actually unsaved.
+    it('should report NOT dirty once an edit is reverted to the seeded value', () => {
+      const name = component.theForm.get('groupName');
+      name?.setValue('Typed');
+      name?.markAsDirty();
+      expect(dirty).toHaveBeenCalledWith(true);
+      dirty.calls.reset();
+      name?.setValue('');
+      expect(dirty).toHaveBeenCalledWith(false);
+    });
+
+    /**
+     * Regression, found by these tests: `{ emitEvent: false }` keeps the change *handlers* quiet but does
+     * NOT keep the form pristine — `cm-dictionary` is a ControlValueAccessor and dirties its control from
+     * its own value setter. `onRowClick` seeds twice by design (from the row, then again when
+     * `DocumentGroupGet` lands), so without an explicit `markAsPristine` merely OPENING a group lit the
+     * save badge with nothing unsaved.
+     */
+    it('should NOT report dirty merely because a group was loaded', () => {
+      dirty.calls.reset();
+      setData({ mode: 'edit', group: existingGroup });
+      expect(component.theForm.dirty).toBeFalse();
+      expect(dirty).toHaveBeenCalledWith(false);
+      expect(dirty).not.toHaveBeenCalledWith(true);
+    });
+
+    // The double seed is the real path a row click takes, so it gets its own assertion.
+    it('should NOT report dirty when the same group is seeded twice', () => {
+      setData({ mode: 'edit', group: { GroupName: 'Alpha Group', FunctionName: 'Risk Entry', Items: [] } });
+      dirty.calls.reset();
+      setData({ mode: 'edit', group: existingGroup });
+      expect(component.theForm.dirty).toBeFalse();
+      expect(dirty).not.toHaveBeenCalledWith(true);
+    });
+
+    it('should clear the dirty flag after a successful save', () => {
+      component.theForm.get('groupName')?.setValue('New Group');
+      component.theForm.get('groupName')?.markAsDirty();
+      component.documents.set([{ ReportName: 'Doc One', ReportOID: 11 }]);
+      dirty.calls.reset();
+      component.saveForm();
+      expect(dirty).toHaveBeenCalledWith(false);
+      expect(component.theForm.dirty).toBeFalse();
+    });
+  });
+
+  /**
+   * AB#1722252 issue 2 — the state the parent round-trips through the pill's session storage.
+   *
+   * Pushed up via `stateChanged` rather than pulled from a `viewChild` at destroy time, because the
+   * parent's `ngOnDestroy` can run before this child's.
+   */
+  describe('state round-trip (AB#1722252 issue 2)', () => {
+    beforeEach(() => setData({ mode: 'create', group: null }));
+
+    it('should snapshot every persisted field', () => {
+      component.theForm.get('groupName')?.setValue('New Group');
+      component.theForm.get('functionTerm')?.setValue({ OID: 0, Name: 'Risk Entry', Code: '' });
+      component.functionCode.set('RE');
+      component.documents.set([{ ReportName: 'Doc One', ReportOID: 11 }]);
+      component.submittedInvalid.set(true);
+      const state = component.getStateForStorage();
+      expect(state.groupName).toBe('New Group');
+      expect(state.functionTerm?.Name).toBe('Risk Entry');
+      expect(state.functionCode).toBe('RE');
+      expect(state.documents.length).toBe(1);
+      expect(state.submittedInvalid).toBeTrue();
+    });
+
+    // Deep-copied, or a later edit to the live collection would mutate the persisted snapshot.
+    it('should copy the document rows rather than share the live references', () => {
+      const row = { ReportName: 'Doc One', ReportOID: 11 };
+      component.documents.set([row]);
+      const state = component.getStateForStorage();
+      expect(state.documents[0]).not.toBe(row);
+      expect(state.documents[0]).toEqual(row);
+    });
+
+    it('should push state up whenever a form field changes', () => {
+      const pushed = jasmine.createSpy('stateChanged');
+      component.stateChanged.subscribe(pushed);
+      component.theForm.get('groupName')?.setValue('New Group');
+      expect(pushed).toHaveBeenCalled();
+      expect(pushed.calls.mostRecent().args[0].groupName).toBe('New Group');
+    });
+
+    it('should push state up when documents change', () => {
+      const pushed = jasmine.createSpy('stateChanged');
+      component.stateChanged.subscribe(pushed);
+      component.onDocumentsChanged([{ ReportName: 'Doc One', ReportOID: 11 }]);
+      expect(pushed.calls.mostRecent().args[0].documents.length).toBe(1);
+    });
+
+    it('should re-apply restored values over the loaded record', () => {
+      setData({
+        mode: 'edit',
+        group: existingGroup,
+        restoredState: {
+          groupName: 'Alpha Group',
+          functionTerm: { OID: 0, Name: 'Risk Entry', Code: '' },
+          focusTerm: null,
+          functionCode: 'RE',
+          // One row, where the saved record has two — the user had removed one before navigating away.
+          documents: [{ ReportName: 'Doc One', ReportOID: 11 }],
+          submittedInvalid: true,
+          documentsError: 'At least one document must be chosen for the group.',
+          isDirty: true,
+        },
+      });
+      expect(component.documents().length).toBe(1);
+      expect(component.functionCode()).toBe('RE');
+      expect(component.submittedInvalid()).toBeTrue();
+      expect(component.documentsError()).toBe('At least one document must be chosen for the group.');
+    });
+
+    /**
+     * The restore writes are all `{ emitEvent: false }` (they have to be — `cm-dictionary` emits `changed`
+     * from its own value setter regardless, which would pop the Change Function confirm and clear the very
+     * documents being restored), so neither the form's dirty tracking nor `valueChanges` notices them.
+     * `markAsDirty` is what keeps the restored pill's badge.
+     */
+    it('should mark a restored form dirty so the pill keeps its badge', () => {
+      const dirty = jasmine.createSpy('dirtyChanged');
+      component.dirtyChanged.subscribe(dirty);
+      setData({
+        mode: 'create',
+        group: null,
+        restoredState: {
+          groupName: 'Half Typed',
+          functionTerm: null,
+          focusTerm: null,
+          functionCode: '',
+          documents: [],
+          submittedInvalid: false,
+          documentsError: '',
+          isDirty: true,
+        },
+      });
+      expect(component.theForm.get('groupName')?.value).toBe('Half Typed');
+      expect(component.theForm.dirty).toBeTrue();
+      expect(dirty).toHaveBeenCalledWith(true);
+    });
+
+    it('should not mark a restored form dirty when the persisted state was clean', () => {
+      const dirty = jasmine.createSpy('dirtyChanged');
+      component.dirtyChanged.subscribe(dirty);
+      setData({
+        mode: 'edit',
+        group: existingGroup,
+        restoredState: {
+          groupName: 'Alpha Group',
+          functionTerm: { OID: 0, Name: 'Risk Entry', Code: '' },
+          focusTerm: null,
+          functionCode: 'RE',
+          documents: existingGroup.Items ?? [],
+          submittedInvalid: false,
+          documentsError: '',
+          isDirty: false,
+        },
+      });
+      // Asserted through the published flag rather than `theForm.dirty`: the control flag is not the
+      // authority here (see `isDirty` in the component) — the persisted `isDirty` is.
+      expect(dirty).toHaveBeenCalledWith(false);
+      expect(dirty).not.toHaveBeenCalledWith(true);
+    });
+
+    // A restore that clears the Function must not leave a stale resolved code behind.
+    it('should tolerate a restored state with empty values', () => {
+      setData({
+        mode: 'create',
+        group: null,
+        restoredState: {
+          groupName: '',
+          functionTerm: null,
+          focusTerm: null,
+          functionCode: '',
+          documents: [],
+          submittedInvalid: false,
+          documentsError: '',
+          isDirty: false,
+        },
+      });
+      expect(component.theForm.get('groupName')?.value).toBe('');
+      expect(component.functionCode()).toBe('');
+      expect(component.documents()).toEqual([]);
+    });
+
+    it('should seed normally when no restored state is supplied', () => {
+      setData({ mode: 'edit', group: existingGroup });
+      expect(component.documents().length).toBe(2);
+      expect(component.theForm.dirty).toBeFalse();
     });
   });
 });
