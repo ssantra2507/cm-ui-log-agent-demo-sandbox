@@ -88,6 +88,9 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
   /** display both displayFields on select */
   @Input() displayBoth = false;
 
+  /** when true, prefer the dictionary entry's DisplayValue field over Description when composing the display name */
+  @Input() preferDisplayValue = false;
+
   /** dictionary title  */
   @Input() lookuptitle: string;
 
@@ -181,7 +184,7 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
     this.dictDataResults = null;
     if (value) {
       if (value.Results?.Results) {
-        this.dictDataResults = Dictionaries.parseDictionary(value.Results);
+        this.dictDataResults = Dictionaries.parseDictionary(value.Results, undefined, this.preferDisplayValue);
       }
 
       if (this.dictDataResults) {
@@ -324,6 +327,9 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
     } else {
       this.valueName = null;
     }
+    if (this.preferDisplayValue && val?.DisplayValue) {
+      this.valueName = val.DisplayValue;
+    }
     if (tChanged) {
       this.onChangeFn(val);
       this.changed.emit(val);
@@ -447,6 +453,10 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
   onSelect(event) {
     if (event?.item) {
       this.valueName = event.item.Name;
+      //if preferDisplayValue is true, then use DisplayValue for the valueName
+      if (this.preferDisplayValue && event?.item?.DisplayValue) {
+        this.valueName = event.item.DisplayValue;
+      }
       this.haveData = true;
       this.onChange(event.item);
     } else {
@@ -566,6 +576,7 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
         ignoreList,
         localDataSearch,
         data,
+        preferDisplayValue: this.preferDisplayValue,
       },
       'dictionary-lookup-modal',
       false
@@ -658,8 +669,10 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
   getInputDetails(event) {
     this.tWidth = Math.max(event.srcElement?.clientWidth - 30, 270);
     const elemSides = event.target?.getBoundingClientRect();
-    if ((window.innerWidth - 15 < (elemSides?.left + this.tWidth))) {
-      this.dictionaryDropdownLeftAlignment('-' + ((window.innerWidth - elemSides.right) + (elemSides.left + this.tWidth - window.innerWidth) + 20) + 'px');
+    if (window.innerWidth - 15 < elemSides?.left + this.tWidth) {
+      this.dictionaryDropdownLeftAlignment(
+        '-' + (window.innerWidth - elemSides.right + (elemSides.left + this.tWidth - window.innerWidth) + 20) + 'px'
+      );
     } else {
       this.dictionaryDropdownLeftAlignment('0px');
       this.typeAh.updateTypeAheadPosition();

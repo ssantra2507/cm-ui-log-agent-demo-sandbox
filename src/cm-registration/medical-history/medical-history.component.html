@@ -1,6 +1,6 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <form
-id="mh_history_ref"
+  id="mh_history_ref"
   [formGroup]="theForm"
   autocomplete="off"
   autocorrect="off"
@@ -86,6 +86,9 @@ id="mh_history_ref"
                     [routeDict]="routeDict"
                     (expandedRowIndexChange)="setGridState('Medications', $event)"
                     (blockedRowErrors)="onBlockedRowErrors($event)"
+                    [PhysicianLookup]="PhysicianLookup"
+                    [functionCode]="functionCode"
+                    [UserOID]="UserOID"
                   ></cm-mh-medications>
 
                   <div class="pb-2 pt-4"><span class="modal-title">Diagnostic Test History</span></div>

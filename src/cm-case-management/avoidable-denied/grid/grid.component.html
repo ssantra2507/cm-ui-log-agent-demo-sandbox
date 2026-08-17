@@ -138,7 +138,11 @@
               [id]="'cm_' + control?.formControl + index"
               (click)="theForm.status !== 'PENDING' ? rowExpand(index, false) : ''"
               [ngClass]="pTableParam?.tooltipEnable ? 'text-ellipsis' : ''"
-              [tooltip]="grid?.get(control?.formControl)?.value?.Name || grid?.get(control?.formControl)?.value"
+              [tooltip]="
+                (control?.preferDisplayValue && grid?.get(control?.formControl)?.value?.DisplayValue) ||
+                grid?.get(control?.formControl)?.value?.Name ||
+                grid?.get(control?.formControl)?.value
+              "
               [container]="pTableParam?.tooltipEnable ? 'body' : null"
               [adaptivePosition]="false"
               triggers="mouseenter:mouseleave"
@@ -204,7 +208,11 @@
               } @else if(!control?.isMultyDictionary){
               {{ ', &nbsp;' }}
               } } }} } @else if(isAnObject(grid?.get(control?.formControl)?.value) && !control?.isHyperLink) {
-              {{ grid?.get(control?.formControl)?.value?.Name || '—' }}
+              {{
+                (control?.preferDisplayValue && grid?.get(control?.formControl)?.value?.DisplayValue) ||
+                  grid?.get(control?.formControl)?.value?.Name ||
+                  '—'
+              }}
               } @else{
               {{ grid?.get(control?.formControl)?.value || '—' }}
               }}
