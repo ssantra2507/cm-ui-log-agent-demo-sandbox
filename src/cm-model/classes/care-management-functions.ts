@@ -177,15 +177,38 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, encounterOID, patientOID, episodeOID, nonpatientName];
     },
   };
+  // TODO: After merge with Feature_RiskMgmt, this will be a duplicate - remove one instance during merge conflict resolution
+  public static ClaimsManagement: CMModuleFunction = {
+    IDEdit: MidasFunctions.CME,
+    IDView: MidasFunctions.CMI,
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/risk-mgmt/claims',
+    MidFMNumber: 19,
+    GlobalReference: ['MIDCLM', 'MIDCLME'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      _formOID: number,
+      nonpatientName: string
+    ) => {
+      return [baseRoute, functionCode, encounterOID, patientOID, episodeOID, nonpatientName];
+    },
+  };
 
   // INFECTION CONTROL
   public static InfectionControl: CMModuleFunction = {
     IDEdit: MidasFunctions.IE,
     IDView: MidasFunctions.II,
     FeatureLevel: FeatureLevel.Episode,
-    DefaultRoute: '/infection-control/infection',
+    DefaultRoute: '/infection-control/infection/',
     MidFMNumber: 14,
-    GlobalReference: ['MIDIC', 'MIDICE'],
+    GlobalReference: ['MIDINF', 'MIDINFE'],
     GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
       return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
     },
@@ -324,16 +347,16 @@ export class CMFunctionsTree {
     },
   };
 
-  // INFECTION CONTROL
-  public static InfectionResult: CMModuleFunction = {
+  // MICROBIOLOGY
+  public static MicroResult: CMModuleFunction = {
     IDEdit: MidasFunctions.MICE,
     IDView: MidasFunctions.MICI,
     FeatureLevel: FeatureLevel.Encounter,
     DefaultRoute: '/microbiology/microresult/',
-    MidFMNumber: 241,
-    GlobalReference: ['MIDIC', 'MIDICE'],
-    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
-      return functionCode + '|' + patientOID + '|' + encounterOID;
+    MidFMNumber: 25,
+    GlobalReference: ['MIDMICR', 'MIDMICRE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
     },
     GetRouteParams: (
       baseRoute: string,

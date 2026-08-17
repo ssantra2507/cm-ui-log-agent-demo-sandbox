@@ -442,6 +442,53 @@ describe('BloodBankComponent', () => {
       expect(component.theData.OID).toBe(0);
       expect(component.components.length).toBe(0);
     });
+
+    // CF-025: BloodGet round-trips Justified as display text ("Yes"/"No"), not the dropdown's key
+    // ("Y"/"N"). theData must be normalized in place — otherwise the base class's onAssignedField()
+    // re-patches every control straight from theData and clobbers the key growComponentArrays() set.
+    it("should normalize theData.Components[].Justified from BloodGet's display text to the dropdown key", () => {
+      mockQMService.getBlood.and.returnValue(
+        of({
+          Data: { ...mockBlood, Components: [{ ...mockBlood.Components[0], Justified: 'Yes' }] },
+          ExtScreenData: null,
+        } as any)
+      );
+      component.loadTheData();
+      expect(component.theData.Components[0].Justified).toBe('Y');
+    });
+
+    // End-to-end regression guard: with assignFields() calling through to the real base-class
+    // onAssignedField() (theForm.patchValue(this.theData)), the Justified control must still end up
+    // as "Y", not get overwritten back to the raw "Yes" that theData carried before normalization.
+    it('should keep the Justified control on the dropdown key after the real patchValue runs (CF-025 regression)', () => {
+      (component as any).assignFields.and.callThrough();
+      mockQMService.getBlood.and.returnValue(
+        of({
+          Data: { ...mockBlood, Components: [{ ...mockBlood.Components[0], Justified: 'Yes' }] },
+          ExtScreenData: null,
+        } as any)
+      );
+      component.loadTheData();
+      expect(component.components.at(0).get('Justified').value).toBe('Y');
+    });
+
+    it('should map "No" to "N" and leave an already-normalized "Y" unchanged', () => {
+      mockQMService.getBlood.and.returnValue(
+        of({
+          Data: {
+            ...mockBlood,
+            Components: [
+              { ...mockBlood.Components[0], Justified: 'No' },
+              { ...mockBlood.Components[0], Justified: 'Y' },
+            ],
+          },
+          ExtScreenData: null,
+        } as any)
+      );
+      component.loadTheData();
+      expect(component.theData.Components[0].Justified).toBe('N');
+      expect(component.theData.Components[1].Justified).toBe('Y');
+    });
   });
 
   // === Secure comments ===
@@ -474,6 +521,14 @@ describe('BloodBankComponent', () => {
       expect(details.commentsData).toBe('existing note');
       expect(details.label).toBe('Comments');
       expect(details.inSidebar).toBeTrue();
+    });
+
+    it('should disable template selection for EpisodeComments (AB#1722885 - legacy Blood.vb:462 TemplateType = None)', () => {
+      component.theForm.get('EpisodeComments').setValue('test');
+      mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(true));
+      component.registerForSidebarComments();
+      const details = mockSidebarCommentService.setCommentDetails.calls.mostRecent().args[0] as any;
+      expect(details.showTemplateSelection).toBe(false);
     });
 
     it('should NOT publish details while the sidebar is closed', () => {
@@ -919,6 +974,92 @@ describe('BloodBankComponent', () => {
       } as any);
       expect(component.loadedUserFields).toBeTrue();
     });
+
+    it('should seed sidebarEnabled from documentSidebarState so ngAfterViewInit reopens it', () => {
+      (component as any).assignDataFromStorage({
+        theData: { ...mockBlood },
+        documentSidebarState: true,
+        isInvalidDocSidebar: false,
+      } as any);
+      expect(component.sidebarEnabled).toBeTrue();
+    });
+
+    it('should force sidebarEnabled true on restore when a document comment is invalid, even if it was closed', () => {
+      (component as any).assignDataFromStorage({
+        theData: { ...mockBlood },
+        documentSidebarState: false,
+        isInvalidDocSidebar: true,
+      } as any);
+      expect(component.isInvalidDocSidebar).toBeTrue();
+      expect(component.sidebarEnabled).toBeTrue();
+    });
+
+    it('should leave sidebarEnabled false when it was closed and no invalid comment exists', () => {
+      (component as any).assignDataFromStorage({
+        theData: { ...mockBlood },
+        documentSidebarState: false,
+        isInvalidDocSidebar: false,
+      } as any);
+      expect(component.sidebarEnabled).toBeFalse();
+    });
+  });
+
+  // ngAfterViewInit reopen — the deferred false→true transition that actually re-renders the
+  // persistent sidebar host after the restored panel has laid out.
+  describe('ngAfterViewInit document sidebar reopen', () => {
+    it('should push false then true (reopening the document sidebar) when restored open', fakeAsync(() => {
+      component.sidebarEnabled = true;
+      component.isInvalidDocSidebar = false;
+      mockSidebarCommentService.setDocumentSidebarStatus.calls.reset();
+      component.ngAfterViewInit();
+      tick(400);
+      expect(mockSidebarCommentService.setDocumentSidebarStatus).toHaveBeenCalledWith(false);
+      expect(mockSidebarCommentService.setDocumentSidebarStatus).toHaveBeenCalledWith(true);
+    }));
+
+    it('should reopen the document sidebar when a document comment is invalid', fakeAsync(() => {
+      component.sidebarEnabled = false;
+      component.isInvalidDocSidebar = true;
+      mockSidebarCommentService.setDocumentSidebarStatus.calls.reset();
+      component.ngAfterViewInit();
+      tick(400);
+      expect(mockSidebarCommentService.setDocumentSidebarStatus).toHaveBeenCalledWith(true);
+    }));
+
+    it('should NOT reopen the document sidebar when closed and no invalid comment', fakeAsync(() => {
+      component.sidebarEnabled = false;
+      component.isInvalidDocSidebar = false;
+      mockSidebarCommentService.setDocumentSidebarStatus.calls.reset();
+      component.ngAfterViewInit();
+      tick(400);
+      expect(mockSidebarCommentService.setDocumentSidebarStatus).not.toHaveBeenCalledWith(true);
+    }));
+  });
+
+  // getDataToStore — document sidebar persistence: the invalid-comment flag is derived from the
+  // document-list session cache (`invalidPage`), and the open state from the teardown snapshot.
+  describe('getDataToStore document sidebar persistence', () => {
+    it('should persist isInvalidDocSidebar=true when the doc-list session cache has an invalidPage', () => {
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({ invalidPage: 2 }));
+      component.theData = { ...mockBlood };
+      const stored = component.getDataToStore();
+      expect(stored.isInvalidDocSidebar).toBeTrue();
+    });
+
+    it('should persist isInvalidDocSidebar=false when the doc-list session cache has no invalidPage', () => {
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(JSON.stringify({}));
+      component.theData = { ...mockBlood };
+      const stored = component.getDataToStore();
+      expect(stored.isInvalidDocSidebar).toBeFalse();
+    });
+
+    it('should persist the document sidebar open state captured at teardown', () => {
+      component.theData = { ...mockBlood };
+      component.sidebarEnabled = true;
+      component.ngOnDestroy(); // snapshots lastDocumentStatus before force-closing
+      const stored = component.getDataToStore();
+      expect(stored.documentSidebarState).toBeTrue();
+    });
   });
 
   // loadTheData — patient/encounter fallback (L334-335). Blood record loads without those set;
@@ -1192,6 +1333,33 @@ describe('BloodBankComponent', () => {
     it('should use empty array fallback when rows is null', () => {
       (component as any).growComponentArrays(null);
       expect(component.components.length).toBe(0);
+    });
+  });
+
+  // CF-025 — the mutate-in-place helper loadTheData() calls before growComponentArrays()/assignFields().
+  describe('normalizeJustifiedOnLoad', () => {
+    it('should map display text to the dropdown key for every row', () => {
+      const rows = [{ Justified: 'Yes' }, { Justified: 'No' }] as any[];
+      (component as any).normalizeJustifiedOnLoad(rows);
+      expect(rows[0].Justified).toBe('Y');
+      expect(rows[1].Justified).toBe('N');
+    });
+
+    it('should leave an already-normalized key unchanged', () => {
+      const rows = [{ Justified: 'Y' }] as any[];
+      (component as any).normalizeJustifiedOnLoad(rows);
+      expect(rows[0].Justified).toBe('Y');
+    });
+
+    it('should default a missing Justified to an empty string', () => {
+      const rows = [{}] as any[];
+      (component as any).normalizeJustifiedOnLoad(rows);
+      expect(rows[0].Justified).toBe('');
+    });
+
+    it('should no-op on undefined/null rows', () => {
+      expect(() => (component as any).normalizeJustifiedOnLoad(undefined)).not.toThrow();
+      expect(() => (component as any).normalizeJustifiedOnLoad(null)).not.toThrow();
     });
   });
 

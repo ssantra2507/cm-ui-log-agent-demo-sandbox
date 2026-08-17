@@ -273,7 +273,11 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + expandRowIndex + ` input`, index);
     } else {
       this.setFocus(`#cm_` + this.tableInfo[0]?.formControl + this.selectedRow + ` input`, this.selectedRow);
-      if (this.theForm?.invalid) {
+      // Only a real row index means the user actually attempted to collapse a row. `index` is
+      // undefined on the automatic ngAfterViewInit/ngOnChanges restore call (no [expandedRowIndex]
+      // bound), and without this guard that lifecycle call — not a user click — was popping the
+      // "Unresolved errors" modal every time the form was invalid, including on pill re-activation.
+      if (index >= 0 && this.theForm?.invalid) {
         this.entrySelectedRow = [];
         setTimeout(() => {
           this.collapseAttempted.emit();

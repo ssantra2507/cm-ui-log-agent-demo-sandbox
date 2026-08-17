@@ -161,9 +161,10 @@ export function GetDrugTherapyTabReference() {
       // General Tab
       Drug: DrugTherapyTabs.General,
       DateAdministered: DrugTherapyTabs.General,
+      AdverseReactions: DrugTherapyTabs.General,
     },
     ByTab: {
-      General: ['Drug', 'DateAdministered'],
+      General: ['Drug', 'DateAdministered', 'AdverseReactions'],
     },
   };
 }

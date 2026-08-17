@@ -13,7 +13,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 When implementing features or refactoring code, **always use Angular 21 capabilities and patterns**:
 
 **Component Patterns**:
-- Use standalone components by default (`standalone: true`)
+- **Every new component MUST be `standalone: true`** — no exceptions. This is enforced even when the component lives inside an existing NgModule: do **not** add new components to an NgModule's `declarations`. Instead import the standalone component into the module's (or another standalone component's) `imports`. Existing `standalone: false` components are legacy and are migrated separately; never create new ones.
+- **Subscription cleanup: use `takeUntilDestroyed()`** (from `@angular/core/rxjs-interop`), **not `SubSink`**, in all new components. Pipe every subscription through `takeUntilDestroyed()` (pass a captured `DestroyRef` when subscribing outside an injection context) so teardown is automatic and no manual `ngOnDestroy`/`SubSink.unsubscribe()` is needed. `SubSink` is legacy — do not introduce it in new code.
 - Prefer signal-based reactive primitives (`signal()`, `computed()`, `effect()`) over RxJS where appropriate
 - Use `@if`, `@for`, `@switch`, `@empty` control flow syntax instead of `*ngIf`, `*ngFor`, `*ngSwitch`
 - Leverage `@defer` with triggers (`on viewport`, `on idle`, `on interaction`, `on hover`, `on timer`) for lazy loading
@@ -206,7 +207,7 @@ Hooks location: `.git/hooks/`
 ### Module Structure
 Domain-driven modules organized by business capability:
 - `cm-app/` - Application shell and routing
-- `cm-core/` - Shared components, controls, guards, modals, directives, pipes
+- `cm-core/` - Shared components, controls, guards, modals, directives, pipes, layout (shared page chrome)
 - `cm-services/` - Centralized domain services (exported via `public-api.ts`)
 - `cm-model/` - Shared TypeScript models and types
 - `cm-{feature}/` - 15+ lazy-loaded feature modules (case-management, dashboard, encounter, quality-management, registration, risk-mgmt, worklist, pt-explorer, rde, focus, form-definition, etc.)
@@ -217,7 +218,7 @@ Domain-driven modules organized by business capability:
 
 **Service Layer**: Domain-organized services in `cm-services/` (app, core, encounter, qm, registration, risk-mgmt, worklist, user-field-definition)
 
-**State Management**: Service-based with RxJS BehaviorSubjects/Subjects. Use `SubSink` for subscription cleanup. No Redux/NgRx.
+**State Management**: Service-based with RxJS BehaviorSubjects/Subjects. No Redux/NgRx. For subscription cleanup in **new** components use `takeUntilDestroyed()` (`@angular/core/rxjs-interop`), not `SubSink` (legacy — see Angular 21 Development Standards → Component Patterns).
 
 **Pill Navigation & State Management**:
 - **Pills** represent open modules/forms displayed in the footer, allowing multi-tab-like navigation between different features
@@ -303,7 +304,8 @@ Domain-driven modules organized by business capability:
 - **Don't skip** `CmCoreModule` imports when using shared controls/modals in feature modules
 - **Avoid** forgetting `AuthenticationGuard` on protected routes
 - **Don't use** global state management libraries (Redux/NgRx) - use RxJS service pattern
-- **Avoid** forgetting `SubSink` for subscription cleanup in components
+- **Never create** a new `standalone: false` component, and never add a new component to an NgModule's `declarations` — new components are always `standalone: true` and go in `imports` (even inside existing modules)
+- **Don't use** `SubSink` in new components — clean up subscriptions with `takeUntilDestroyed()` (`@angular/core/rxjs-interop`). `SubSink` remains only in legacy components
 - **Don't ignore** 30MB bundle size budget - monitor with `npm run build-stats`
 - **Avoid** skipping timestamp injection in production builds - use `dev-build`, `qa-build`, or `prod-build` scripts
 
@@ -324,6 +326,14 @@ cd projects/cm-midas-api && ./build.bat
 - Component: `src/cm-{feature}/{component}/{component}.component.ts`
 - Control: `src/cm-core/controls/{name}/{name}.component.ts`
 - Modal: `src/cm-core/modal/{name}/{name}.component.ts`
+- Shared page chrome: `src/cm-core/layout/{name}/{name}.component.ts`
+
+**Shared form chrome**: new form modules use the standalone `cm-form-header` / `cm-form-footer`
+(`src/cm-core/layout/`) instead of copying a `cm-app-header`/`cm-app-footer` pair into the feature
+folder — six such copies exist (`cm-case-management/*`, `cm-dashboard`) and are being retired.
+`cm-core` must never import from `cm-app` or a feature module, so tools that live there
+(`cm-app-generate-documents`, `app-hcm-careport-launch`) are **projected** into the header's
+`[toolsStart]`/`[toolsMain]`/`[toolsEnd]`/`[titleAfter]` slots, not imported.
 
 ## Security & Configuration
 

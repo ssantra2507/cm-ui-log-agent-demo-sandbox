@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, OnInit, inj
 import { CommonModule } from '@angular/common';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { TableModule } from 'primeng/table';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { MicroInfectionEpisode } from 'projects/cm-midas-api';
 
 export interface AttachedEpisodeRow {
@@ -18,7 +19,7 @@ export interface AttachedEpisodeRow {
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './infection-attached-dialog.component.html',
   styleUrls: ['./infection-attached-dialog.component.scss'],
-  imports: [CommonModule, TableModule],
+  imports: [CommonModule, TableModule, TooltipModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class InfectionAttachedDialogComponent implements OnInit {
