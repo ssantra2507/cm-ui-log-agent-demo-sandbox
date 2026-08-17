@@ -3,6 +3,8 @@ import {
   ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  effect,
+  EffectRef,
   OnDestroy,
   OnInit,
   viewChild,
@@ -25,6 +27,7 @@ import {
   InfectionControl,
   InfectionControlSiteParameter,
   MidasFunctions,
+  ReporTrackDocumentListQuery,
   Surgery,
 } from 'projects/cm-midas-api';
 import { filter, map } from 'rxjs';
@@ -111,6 +114,21 @@ export class InfectionCtrlComponent
    *  side panel); re-declaring it here would shadow the base field. */
   public hasOldComments: boolean = false;
   public lastCommentStatus: boolean = false;
+  /** document list side panel. Its open state is tracked SEPARATELY from `sidebarEnabled` (which this
+   *  form uses for the comments panel): the two panels share one slot in the shell, so both states are
+   *  needed to close one when the other opens. */
+  public documentSidebarEnabled: boolean = false;
+  public lastDocumentStatus: boolean = false;
+  /** A document row left invalid in the side panel — remembered so a pill switch restores the block. */
+  public isInvalidDocSidebar: boolean = false;
+  /** Re-declared from ModuleComponent only to seed it: the tool-bar label reads it before the first
+   *  count comes back, and the base field is left undefined ("Document list (undefined)"). */
+  public documentLength: number = 0;
+  /** The document list is keyed by the ENTRY function code: an episode opened read-only (`II`) must
+   *  still list the documents that were generated against `IE`. */
+  public functionCodeDocumentList: MidasFunctions;
+  /** Refreshes the tool-bar count whenever the side panel reports the list changed. */
+  private countEffect: EffectRef;
   /** Guards registerForSidebarComments against subscribing twice: a second subscription replays the
    *  current sidebar status/value and re-dirties Comments right after a save marks the form pristine. */
   private commentsSidebarRegistered: boolean = false;
@@ -209,6 +227,9 @@ export class InfectionCtrlComponent
     );
     this.rowBuilders = new InfectionCtrlRowBuilders(this.fb, this.customValidators);
     this.navStartEventSubscribe();
+    // Adding or deleting a document happens inside the shared side panel, which raises
+    // `coreService.countOfDocument`; commonEffect() re-reads the count so the tool-bar label follows.
+    this.countEffect = effect(() => this.commonEffect());
   }
 
   /** ngOnInit — route params, form construction, pill tracking, data load. */
@@ -235,10 +256,47 @@ export class InfectionCtrlComponent
     // Built AFTER initializePageTracking: a restored pill overwrites the identity fields from session
     // storage, so reading them off the route here would point the document lookups at the wrong episode.
     this.buildModuleInfo();
+    this.initDocumentList();
 
     if (!this.theData) {
       this.getInfectionFromDB();
     }
+  }
+
+  /** initDocumentList prepares everything the Document list tool needs: the form array the side panel
+   *  binds its rows to, the query the count/list are read with, and the session key its page state is
+   *  held under. Called from ngOnInit (after initializePageTracking, for the same reason
+   *  buildModuleInfo is) and re-stamped from finishSave once a new episode has its real OID. */
+  private initDocumentList(): void {
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode?.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
+    // The side panel writes the rows it loads into this array, so it must exist before the panel opens.
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
+    }
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      FunctionCode: this.functionCodeDocumentList,
+      PatientOID: this.patientOID,
+      EncounterOID: this.encounterOID,
+      FocusOID: null,
+    } as ReporTrackDocumentListQuery;
+    this.setValueData(this.valueData);
+    this.setDocumentStorageKey();
+    this.countOfList();
+  }
+
+  /** setDocumentStorageKey mirrors the key cm-app-document-list builds for its own page state
+   *  (document-list.component.ts: `docList_{patient}_{encounter}_{formOID || episodeOID}`) — the base
+   *  class purges every entry under this prefix when the pill closes, so the two must agree. */
+  private setDocumentStorageKey(): void {
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
   }
 
   /** buildModuleInfo (re)stamps the context the Generate documents lookups run against. */
@@ -261,12 +319,24 @@ export class InfectionCtrlComponent
     if (this.sidebarEnabled) {
       this.sidebarCommentService.setCommentSidebarStatus(true);
     }
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService.setDocumentSidebarStatus(true);
+    }
+    // Unlike the comments panel, the document panel publishes no form value that has to be loaded
+    // first — it reads the list itself — so registering here is enough, and it also covers the pill
+    // whose record never loaded.
+    this.registerForSidebarDocument();
   }
 
-  /** ngOnDestroy — remember the panel state and release both locks. */
+  /** ngOnDestroy — remember the panel states and release both locks. */
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
+    this.lastDocumentStatus = this.documentSidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
+    }
+    this.countEffect?.destroy();
     super.ngOnDestroy();
   }
 
@@ -374,6 +444,9 @@ export class InfectionCtrlComponent
         this.secureComments = storedData.secureComments;
         this.secureOverride = storedData.secureOverride;
         this.sidebarEnabled = storedData.commentSidebarState ?? false;
+        this.documentSidebarEnabled = storedData.documentSidebarState ?? false;
+        this.isInvalidDocSidebar = storedData.isInvalidDocSidebar ?? false;
+        this.documentLength = storedData.documentLength ?? 0;
         this.AccessLogID = storedData.accessLogID as number;
         this.submittedInvalid = storedData.submittedInvalid;
         this.invalidTabAndFields = storedData.invalidTabAndFields ?? this.invalidTabAndFields;
@@ -1001,6 +1074,9 @@ export class InfectionCtrlComponent
           // Legacy stamps the new OID back onto the form's episode identity.
           this.theData.OID = response;
           this.episodeOID = response;
+          // A brand-new episode was saved under OID 0 — re-key the document panel's session state off
+          // the real OID so closing the pill purges it (and so the panel is not left on the OID 0 key).
+          this.setDocumentStorageKey();
           this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
           this.AccessLogSaved = true;
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
@@ -1139,6 +1215,10 @@ export class InfectionCtrlComponent
       // ngOnDestroy copies sidebarEnabled into lastCommentStatus BEFORE super.ngOnDestroy() runs this,
       // so the panel reopens on the pill it was left open on (PillEntity.commentSidebarState).
       commentSidebarState: this.lastCommentStatus,
+      // Same for the document list panel (lastDocumentStatus / documentSidebarEnabled).
+      documentSidebarState: this.lastDocumentStatus,
+      isInvalidDocSidebar: this.isInvalidDocSidebar,
+      documentLength: this.documentLength,
       userfieldsClicked: this.renderedUF,
       hasMandatoryField: this.hasMandatory,
       isInvalidUf: this.isInvalidUF,
@@ -1288,7 +1368,67 @@ export class InfectionCtrlComponent
     if (this.sidebarEnabled && ctrl?.enabled && ctrl?.invalid) {
       return;
     }
+    const docCtrl = this.theForm?.get('documentList');
+    // Both panels share one slot in the shell: opening comments closes the document list, unless a
+    // document row is invalid — swapping the panels would strand that error off screen.
+    if (!this.sidebarEnabled && this.documentSidebarEnabled) {
+      if (docCtrl?.enabled && docCtrl?.invalid) {
+        this.isInvalidDocSidebar = true;
+        return;
+      }
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
+    }
     this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+  }
+
+  /** registerForSidebarDocument publishes this episode's identity and document array into the shared
+   *  side panel. Overrides the base version, which tracks the panel's open state on `sidebarEnabled` —
+   *  the field this form already uses for the COMMENTS panel, so the base implementation would report
+   *  the document panel open whenever comments were. */
+  public registerForSidebarDocument(): void {
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        map((status: boolean) => {
+          this.documentSidebarEnabled = status;
+          if (status) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.theForm?.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              formOID: null,
+              episodeOID: this.episodeOID,
+              documentLength: this.documentLength,
+              functionCode: this.functionCodeDocumentList,
+              isInquiryMode: this.isInquiryMode,
+              id: 'sidebarDocument',
+            });
+          }
+        })
+      )
+      .subscribe();
+  }
+
+  /** documentListToast (base) shows a warning when the list is empty and otherwise calls this. The two
+   *  panels share one slot in the shell, so opening this one closes comments; a document row left
+   *  invalid blocks the close, exactly as an over-length comment does for the comments panel. */
+  public toggleDocumentSidebar(): void {
+    const docCtrl = this.theForm?.get('documentList');
+    const commentsCtrl = this.theForm?.get('Comments');
+    if (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) {
+      this.isInvalidDocSidebar = true;
+      return;
+    }
+    // Opening the document panel would swap the comments panel out from under an invalid comment,
+    // stranding the error where the user cannot see it.
+    if (!this.documentSidebarEnabled && this.sidebarEnabled && commentsCtrl?.enabled && commentsCtrl?.invalid) {
+      return;
+    }
+    this.isInvalidDocSidebar = false;
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+    }
+    this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
   }
 
   /** loadHelpDocument opens this form's help topic. */

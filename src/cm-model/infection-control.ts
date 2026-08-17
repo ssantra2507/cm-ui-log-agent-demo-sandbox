@@ -28,7 +28,9 @@ export interface InfectionControlStorageEntity extends PillEntity {
   /** Lock held on the linked surgery record (must be released on every exit path) */
   surgeryLockID?: number;
   patientStatusOID?: number;
-  /** Comment side-panel open state is `PillEntity.commentSidebarState`; this form has no document panel. */
+  /** Comment side-panel open state is `PillEntity.commentSidebarState`. The document list panel is
+   *  tracked separately (`documentSidebarState`) because the two panels share one slot in the shell. */
+  documentSidebarState?: boolean;
   documentLength?: number;
   secureComments?: boolean;
   secureOverride?: boolean;

@@ -92,7 +92,15 @@ describe('InfectionCtrlComponent', () => {
     mockAuthService = jasmine.createSpyObj('AuthenticationService', [
       'hasFunctionOrWorklistFunctionSecurity',
       'getUser',
-    ]);
+      // ModuleComponent.ngOnDestroy calls this on every fixture teardown.
+      'isUserLoggedIn',
+    ], {
+      // Document list is keyed by the ENTRY code, so an inquiry function is mapped through
+      // cmFunctions.getEditFromView (initDocumentList).
+      cmFunctions: {
+        getEditFromView: jasmine.createSpy('getEditFromView').and.returnValue('IE'),
+      },
+    });
     mockPatientService = jasmine.createSpyObj('PatientService', [
       'getPatDemo',
       'setPatient',
@@ -125,13 +133,31 @@ describe('InfectionCtrlComponent', () => {
       pillCloseEvent: new Subject<closePillEventData>(),
     });
     mockLockingService = jasmine.createSpyObj('LockingService', ['releaseLock']);
-    mockDocumentService = jasmine.createSpyObj('DocumentService', ['getDocuments', 'uploadDocument']);
+    // `documentCount` feeds the Document list tool's label (initDocumentList -> countOfList).
+    mockDocumentService = jasmine.createSpyObj('DocumentService', [
+      'getDocuments',
+      'uploadDocument',
+      'documentCount',
+    ]);
+    // countOfDocument/listOfDocument are signals on the real service, read by ModuleComponent's
+    // commonEffect (which this component runs in an effect) — same double the base spec uses.
+    const countOfDocumentSignal = Object.assign(
+      jasmine.createSpy('countOfDocument').and.returnValue(false),
+      { set: jasmine.createSpy('set') }
+    );
     mockCoreService = jasmine.createSpyObj('CoreService', [
       'setCommonCodes',
       'getSecureComment',
       'getEpisodes',
+    ], {
+      countOfDocument: countOfDocumentSignal,
+      listOfDocument: { set: jasmine.createSpy('set') },
+    });
+    mockAccessLogService = jasmine.createSpyObj('AccessLogService', [
+      'add',
+      'setAccessLogAction',
+      'addAuditLog',
     ]);
-    mockAccessLogService = jasmine.createSpyObj('AccessLogService', ['add']);
     mockLoaderService = jasmine.createSpyObj('LoaderService', ['show', 'hide'], {
       isLoading: new Subject<boolean>(),
     });
@@ -143,10 +169,12 @@ describe('InfectionCtrlComponent', () => {
       'successToast',
       'ErrorToast',
       'WarningToast',
+      'genericToast',
     ]);
     mockHelpService = jasmine.createSpyObj('HelpService', ['loadHelpDocument']);
     mockCommonPropertiesService = jasmine.createSpyObj('CommonPropertiesService', ['getProperties', 'getModuleCPTCopyrightNotice']);
-    mockUIControlService = jasmine.createSpyObj('UIControlComponentService', [], {
+    // clearUIControlList is called from ModuleComponent.ngOnDestroy, i.e. on every fixture teardown.
+    mockUIControlService = jasmine.createSpyObj('UIControlComponentService', ['clearUIControlList'], {
       GenericUF: new Subject<boolean>(),
       saveOrTabDeferGeneric: new Subject<boolean>(),
     });
@@ -179,6 +207,7 @@ describe('InfectionCtrlComponent', () => {
       WorklistFunctionsObj: {}
     } as any);
     mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+    mockAuthService.isUserLoggedIn.and.returnValue(false);
     mockPatientService.getPatDemo.and.returnValue(of(mockPatientData));
     mockInfectionService.getSiteParameter.and.returnValue(
       of({ IsEntryAllowedByInfection: true, SurgeryDaysBack: 30 })
@@ -189,6 +218,9 @@ describe('InfectionCtrlComponent', () => {
     mockInfectionService.buildProcedureLookup.and.returnValue(of(true));
     mockInfectionService.saveInfectionControl.and.returnValue(of(1));
     mockInfectionService.setFocusDate.and.returnValue(of(true));
+    mockDocumentService.documentCount.and.returnValue(of(0));
+    mockAccessLogService.setAccessLogAction.and.returnValue({} as any);
+    mockAccessLogService.addAuditLog.and.returnValue(of(1));
     mockCoreService.getSecureComment.and.returnValue(of({ Secured: false }));
     mockCoreService.getEpisodes.and.returnValue(of({ Episodes: [] } as EpisodeLUResults));
     mockCmCaseManagementService.getNewRow.and.returnValue(new Subject());
@@ -1753,6 +1785,135 @@ describe('InfectionCtrlComponent', () => {
           episodeOID: '789',
         })
       );
+    });
+  });
+
+  describe('document list', () => {
+    beforeEach(() => {
+      component.theForm = component.getDefaultForm();
+      component.patientOID = 123;
+      component.encounterOID = 456;
+      component.episodeOID = 789;
+      component.functionCode = 'II' as MidasFunctions;
+      component.isInquiryMode = true;
+    });
+
+    it('should add the array the side panel binds its rows to', () => {
+      component['initDocumentList']();
+
+      expect(component.theForm.get('documentList')).toBeTruthy();
+    });
+
+    it('should look the list up under the entry function code', () => {
+      component['initDocumentList']();
+
+      expect(mockAuthService.cmFunctions.getEditFromView).toHaveBeenCalledWith('II');
+      expect(component.functionCodeDocumentList).toBe('IE' as MidasFunctions);
+      expect(mockDocumentService.documentCount).toHaveBeenCalledWith(
+        jasmine.objectContaining({ FunctionCode: 'IE', PatientOID: 123, EncounterOID: 456 })
+      );
+    });
+
+    it('should key its session state the way cm-app-document-list does', () => {
+      component['initDocumentList']();
+
+      expect(component.storageKey).toBe('docList_123_456_789');
+    });
+
+    it('should read the count into the tool-bar label', () => {
+      mockDocumentService.documentCount.and.returnValue(of(3));
+
+      component['initDocumentList']();
+
+      expect(component.documentLength).toBe(3);
+    });
+
+    it('should warn instead of opening the panel when there is nothing to show', () => {
+      component.documentLength = 0;
+      spyOn(component, 'toggleDocumentSidebar');
+
+      component.documentListToast();
+
+      expect(mockToastService.genericToast).toHaveBeenCalled();
+      expect(component.toggleDocumentSidebar).not.toHaveBeenCalled();
+    });
+
+    it('should close the comment panel when the document panel opens - both share one slot', () => {
+      const commentSpy = spyOn(component['sidebarCommentService'], 'setCommentSidebarStatus');
+      const documentSpy = spyOn(component['sidebarCommentService'], 'setDocumentSidebarStatus');
+      component.sidebarEnabled = true;
+      component.documentSidebarEnabled = false;
+
+      component.toggleDocumentSidebar();
+
+      expect(commentSpy).toHaveBeenCalledWith(false);
+      expect(documentSpy).toHaveBeenCalledWith(true);
+    });
+
+    it('should not swap the panels while a comment is invalid', () => {
+      const documentSpy = spyOn(component['sidebarCommentService'], 'setDocumentSidebarStatus');
+      component.sidebarEnabled = true;
+      component.documentSidebarEnabled = false;
+      component.theForm.get('Comments')?.setErrors({ maxlength: true });
+
+      component.toggleDocumentSidebar();
+
+      expect(documentSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not close the document panel while a document row is invalid', () => {
+      const documentSpy = spyOn(component['sidebarCommentService'], 'setDocumentSidebarStatus');
+      component['initDocumentList']();
+      component.documentSidebarEnabled = true;
+      component.theForm.get('documentList')?.setErrors({ required: true });
+
+      component.toggleDocumentSidebar();
+
+      expect(documentSpy).not.toHaveBeenCalled();
+      expect(component.isInvalidDocSidebar).toBeTrue();
+    });
+
+    it('should publish the record identity when the panel reports itself open', () => {
+      const detailsSpy = spyOn(component['sidebarCommentService'], 'setDocumentDetails');
+      component['initDocumentList']();
+
+      component.registerForSidebarDocument();
+      component['sidebarCommentService'].setDocumentSidebarStatus(true);
+
+      expect(component.documentSidebarEnabled).toBeTrue();
+      expect(detailsSpy).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          patientOID: 123,
+          encounterOID: 456,
+          episodeOID: 789,
+          functionCode: 'IE',
+          id: 'sidebarDocument',
+        })
+      );
+    });
+
+    it('should re-key the session state once a new episode has its real OID', () => {
+      component.episodeOID = 0;
+      component['initDocumentList']();
+      component.episodeOID = 555;
+
+      component['setDocumentStorageKey']();
+
+      expect(component.storageKey).toBe('docList_123_456_555');
+    });
+
+    it('should remember the panel state for the pill', () => {
+      component.theData = mockInfectionData;
+      component.patient = mockPatientData;
+      component.lastDocumentStatus = true;
+      component.documentLength = 2;
+      component.isInvalidDocSidebar = true;
+
+      const stored = component['getDataToStore']();
+
+      expect(stored.documentSidebarState).toBeTrue();
+      expect(stored.documentLength).toBe(2);
+      expect(stored.isInvalidDocSidebar).toBeTrue();
     });
   });
 
