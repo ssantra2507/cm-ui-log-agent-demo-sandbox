@@ -36,8 +36,8 @@
         <cm-text
           formControlName="CultureSite"
           [readonly]="isInquiry() || isInterfaced()"
-          [cmclass]="hasError(theForm().get('CultureSite')) ? 'form-icon-field-invalid' : 'form-icon-field'">
-          [maxlength]="50"
+          [cmclass]="hasError(theForm().get('CultureSite')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [maxlength]="50">
         </cm-text>
         @if (hasError(theForm().get('CultureSite'))) {
           <span class="text-invalid mb-2">{{ validationError(theForm().get('CultureSite'), 'Culture site') }}</span>
