@@ -169,15 +169,23 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
 
   /* -------- Invalid-row containment surface (CF-021) -------- */
   /**
-   * 1-based row numbers whose FormGroup is invalid.
+   * 1-based row numbers with at least one VISIBLY erroring control.
    *
    * Replaces the previous `hasError(<FormArray>)` title indicator, which was DEAD: `Utilities.hasError`
    * short-circuits on `!field.errors` (utilities.ts:423-426) and a FormArray whose ROWS are invalid
    * carries no errors of its own, so the icon could never render. This walks the rows instead.
+   *
+   * Uses `hasError()` per control, not raw `row.invalid`: `Utilities.hasError` hides a LONE `required`
+   * error until `submittedInvalid` is set (utilities.ts:432), which is exactly what suppresses the red
+   * box on a freshly-added, untouched row's fields. Checking `row.invalid` directly ignored that
+   * suppression, so a brand-new entry with no visible field errors still got flagged "Entry 1 has
+   * unresolved errors" the instant it was added.
    */
   public invalidRowNumbers(array: UntypedFormArray): number[] {
     return (array?.controls ?? []).reduce<number[]>((rows, row, i) => {
-      if (row?.invalid) rows.push(i + 1);
+      const rowGroup = row as UntypedFormGroup;
+      const hasVisibleError = Object.values(rowGroup?.controls ?? {}).some((control) => this.hasError(control));
+      if (hasVisibleError) rows.push(i + 1);
       return rows;
     }, []);
   }
@@ -281,15 +289,14 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
     // (CriticalCare.resx grdSupports.ColumnProperties) and the design's four <th>. Widths sum to 12.
     this.supportsTableData = [
       {
-        tableHeader: { headerName: 'Support System', headerCssClass: 'col-4', isMandatory: true },
+        tableHeader: { headerName: 'Support System', headerCssClass: 'col-4' },
         formControl: 'Support',
       },
       {
-        tableHeader: { headerName: 'Start Date', headerCssClass: 'col-3', isMandatory: true },
+        tableHeader: { headerName: 'Start Date', headerCssClass: 'col-3' },
         formControl: 'SupportStartDate',
       },
-      // isMandatory reflects D-9 (design-required), not legacy — legacy has End Date optional.
-      { tableHeader: { headerName: 'End Date', headerCssClass: 'col-3', isMandatory: true }, formControl: 'SupportEndDate' },
+      { tableHeader: { headerName: 'End Date', headerCssClass: 'col-3' }, formControl: 'SupportEndDate' },
       { tableHeader: { headerName: 'Total Days', headerCssClass: 'col-2' }, formControl: 'SupportTotalDays' },
     ];
     this.supportsTableParam = {
@@ -313,23 +320,26 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
       // An already-invalid row RE-EXPANDS rather than hiding its error behind a summary row.
       isExpandInError: true,
       // Two mandatory columns (three under D-9) mean a fresh row is invalid the instant it is added, so
-      // `true` would permanently disable Add after the first row. Containment rests on
-      // requiredExpandRowValidation instead (see the template).
+      // `true` would permanently disable Add after the first row. Matches Blood Bank, which leaves this
+      // false and relies on the shared Close/Duplicate button [disabled] state + the reactive
+      // "Unresolved errors" modal for containment (see onSupportsCollapseAttempted).
       disableAddOnInvalid: false,
-      // CF-021's visual half. Because Add stays enabled (above), an invalid row the user collapsed would
-      // otherwise be completely unmarked; this marks it in the collapsed row, and the title carries the
-      // matching `invalidRowHint`.
-      highlightInvalidRows: true,
+      // Deliberately NOT set (unlike an earlier revision): it marks a COLLAPSED row red purely from
+      // `grid?.invalid`, with no touched/submitted gate. A brand-new row is invalid from construction
+      // (blank required fields), so every collapse triggered by PrimeNG's `rowExpandMode="single"`
+      // auto-swap (e.g. adding a 2nd entry auto-collapses the 1st) painted an untouched row red, and the
+      // ~150ms window between the row's push and its rowExpand()-driven expand rendered it collapsed+red
+      // for a moment on every Add. Blood Bank never sets this flag for the same reason.
     };
 
     // D-11: the design's column header is plural 'Monitors'; legacy's caption is singular 'Monitor'.
     this.monitorsTableData = [
-      { tableHeader: { headerName: 'Monitors', headerCssClass: 'col-4', isMandatory: true }, formControl: 'Monitor' },
+      { tableHeader: { headerName: 'Monitors', headerCssClass: 'col-4' }, formControl: 'Monitor' },
       {
-        tableHeader: { headerName: 'Start Date', headerCssClass: 'col-3', isMandatory: true },
+        tableHeader: { headerName: 'Start Date', headerCssClass: 'col-3' },
         formControl: 'MonitorStartDate',
       },
-      { tableHeader: { headerName: 'End Date', headerCssClass: 'col-3', isMandatory: true }, formControl: 'MonitorEndDate' },
+      { tableHeader: { headerName: 'End Date', headerCssClass: 'col-3' }, formControl: 'MonitorEndDate' },
       { tableHeader: { headerName: 'Total Days', headerCssClass: 'col-2' }, formControl: 'MonitorTotalDays' },
     ];
     this.monitorsTableParam = {
@@ -349,7 +359,6 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
       SelectionRequired: true,
       isExpandInError: true,
       disableAddOnInvalid: false,
-      highlightInvalidRows: true,
     };
   }
 }
