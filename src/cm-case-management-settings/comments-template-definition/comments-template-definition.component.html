@@ -3,239 +3,147 @@
     <div class="container-fluid no-padding alloybody form-background pb-3">
       <div class="d-flex flex-column pt-4 pb-1">
         <div class="d-flex justify-content-between align-items-center">
-          <div class="form-header page-title">Comments Template Definition</div>
+          <div class="form-header page-title">{{ title }}</div>
           <sympl-tertiary-button
             icon="si-help-circle"
             text="Help"
+            aria-label="Open Help Document"
             class="mirror-sympl-tools-menu comments-temp-help"
+            (click)="loadHelpDocument()"
           ></sympl-tertiary-button>
         </div>
       </div>
 
-      <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area accordion-border form-section">
-        <form [formGroup]="theForm" autocomplete="off" class="pt-3 pb-3 px-3">
-          <!-- Description + Code row -->
-          <div class="row">
-            <div class="col-lg-6 col-md-12">
-              <label for="inpDescriptionText">Description <span class="text-danger req-color">*</span></label>
+      <!-- Toolbar -->
+      <div class="ctd-toolbar">
+        <div class="ctd-search">
+          <sympl-search-box
+            autofocus="false"
+            disabled="false"
+            label="Search"
+            max-results="null"
+            pre-filter=""
+            placeholder="Search templates..."
+            search-icon="Search"
+            show-icon="true"
+            [value]="search()"
+            (symplvalue)="onSearchChange($event?.detail)"
+          ></sympl-search-box>
+        </div>
+        <sympl-primary-button
+          type="button"
+          icon="si-plus"
+          text="Add Template"
+          class="text-nowrap"
+          (click)="openNewPanel()"
+        ></sympl-primary-button>
+      </div>
 
-              @if (isAddMode) {
-              <cm-text
-                id="inpDescriptionText"
-                formControlName="Description"
-                maxlength="100"
-                (change)="onDescriptionChange()"
-              ></cm-text>
-              } @else {
-              <cm-dictionary
-                id="inpDescription"
-                dictionary="HCMCommentsTemplates"
-                formControlName="Description"
-                fieldLabelText="Description"
-                showDeactivate="true"
-                (changed)="onDescriptionSelected($event)"
-              ></cm-dictionary>
-              }
-            </div>
-            <div class="col-lg-6 col-md-12">
-              <label for="inpCode">Code <span class="text-danger req-color">*</span></label>
-              <cm-text id="inpCode" formControlName="Code" maxlength="50" [disabled]="!fieldsEnabled"></cm-text>
-            </div>
-          </div>
-
-          <!-- Functions card -->
-          <div class="row mt-3">
-            <div class="col-lg-12 col-12">
-              <div class="ctd-card">
-                <div class="ctd-functions-header">
-                  <label class="mb-0">Functions</label>
-                </div>
-                <div class="ctd-card-body" formArrayName="Functions">
-                  <!-- Search/typeahead row -->
-                  <div class="ctd-search-row">
-                    <cm-dictionary
-                      dictionary="CommentsTmplLocations"
-                      [filter]="'CareManagement'"
-                      [formControl]="functionSearchControl"
-                      fieldLabelText="Functions"
-                      container="body"
-                      class="w-100"
-                      [disabled]="!fieldsEnabled"
-                      (changed)="onFunctionSearchSelected($event)"
-                    ></cm-dictionary>
-                  </div>
-                  <!-- Function items list -->
-                  @for (entry of getFilledFunctionControls(); track entry.index) {
-                  <div class="ctd-list-row grid-row-border" [formGroupName]="entry.index">
-                    <span class="ctd-list-text">{{ entry.control.get('Function')?.value?.Name }}</span>
-                    <div class="menu-button">
-                      <sympl-icon
-                        [id]="'menuFn' + entry.index"
-                        name="si-more-horizontal"
-                        class="action-button-dropdown"
-                        data-bs-toggle="dropdown"
-                        aria-haspopup="true"
-                        aria-expanded="false"
-                      ></sympl-icon>
-                      <ul
-                        class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
-                        container="body"
-                        [attr.aria-labelledby]="'menuFn' + entry.index"
-                      >
-                        <li class="dropdown-header text-body">Row Actions</li>
-                        <br />
-                        <li
-                          class="dropdown-item horizontal-dropdown-item"
-                          [ngClass]="!canDeleteItem(entry.index, entry.control) ? 'dropdown-item-disabled' : ''"
-                          (click)="removeItem(entry.index, entry.control, functionsTemplate)"
-                        >
-                          <sympl-icon name="si-trash-2" size="sm">
-                            <sympl-tooltip
-                              [text]="!canDeleteItem(entry.index, entry.control) ? '' : 'Delete Row'"
-                            ></sympl-tooltip>
-                          </sympl-icon>
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
+      <!-- Grid -->
+      <div class="grid-table">
+        <table class="w-100 border-view">
+          <colgroup>
+            <col />
+            <col class="ctd-col-code" />
+            <col />
+            <col class="ctd-col-actions" />
+          </colgroup>
+          <thead>
+            <tr class="ctd-header-row">
+              <th class="ctd-header-cell">
+                <button type="button" class="ctd-sort-button" (click)="toggleSort()">
+                  Template Name
+                  <sympl-icon [name]="sortAscending() ? 'si-arrow-up' : 'si-arrow-down'" size="sm"></sympl-icon>
+                </button>
+              </th>
+              <th class="ctd-header-cell">Code</th>
+              <th class="ctd-header-cell">Applicable areas</th>
+              <th class="ctd-header-cell">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (totalCount() === 0) {
+              <tr class="grid-row-border">
+                <td colspan="4" class="ctd-empty-cell">
+                  {{ search() ? 'No templates match your search.' : 'No templates have been created yet.' }}
+                </td>
+              </tr>
+            }
+            @for (row of pagedTemplates(); track row.OID) {
+              <tr
+                class="grid-row-border align-middle ctd-row"
+                [class.ctd-row-selected]="panelOpen() && editingOID() === row.OID"
+                id="TemplateGrid{{ row.OID }}"
+                (click)="openEditPanel(row)"
+              >
+                <td class="ctd-cell">
+                  {{ row.Name }}
+                  @if (row.Deactivated) {
+                    <span class="ctd-deactivated-badge">Deactivated</span>
                   }
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Review Comment section -->
-          <div class="row mt-3">
-            <div class="col-lg-12 col-12">
-              <div class="ctd-card">
-                <!-- Section header with Add Comment button -->
-                <div class="ctd-review-comment-header d-flex align-items-center justify-content-between gap-3">
-                  <label class="mb-0"> Review Comment </label>
-                  <sympl-secondary-button
-                    icon="si-plus"
-                    text="Add Comment"
-                    size="sm"
-                    [disabled]="!fieldsEnabled"
-                    (click)="addReviewComment()"
-                  ></sympl-secondary-button>
-                </div>
-
-                <!-- Column header row -->
-                <div class="ctd-col-headers">
-                  <div class="ctd-col-header-chevron"></div>
-                  <div class="ctd-col-header-comment referral-header">Comment</div>
-                  <div class="ctd-col-header-lines referral-header">Lines</div>
-                  <div class="ctd-col-header-actions referral-header">Actions</div>
-                </div>
-
-                <!-- Rows -->
-                <div formArrayName="ReviewComment">
-                  @for (item of getReviewCommentControls(); track item; let i = $index) { @if (hasValue(item) || i ===
-                  expandedReviewCommentIndex) {
-                  <div [formGroupName]="i">
-                    @if (i !== expandedReviewCommentIndex) {
-                    <!-- Collapsed row -->
-                    <div class="ctd-collapsed-row grid-row-border" id="ReviewCommentGrid{{ i }}">
-                      <div class="ctd-chevron-cell cursor-pointer" (click)="expandReviewCommentRow(i)">
-                        <sympl-icon name="si-chevron-right" size="sm" class="cm-focus"></sympl-icon>
-                      </div>
-                      <div class="ctd-comment-cell text-truncate">{{ item.get('Comments')?.value }}</div>
-                      <div class="ctd-lines-cell">{{ item.get('Lines')?.value }}</div>
-                      <div class="ctd-actions-cell menu-button">
-                        <sympl-icon
-                          [id]="'menuRc' + i"
-                          name="si-more-horizontal"
-                          class="action-button-dropdown"
-                          data-bs-toggle="dropdown"
-                          aria-haspopup="true"
-                          aria-expanded="false"
-                        ></sympl-icon>
-                        <ul
-                          class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
-                          container="body"
-                          [attr.aria-labelledby]="'menuRc' + i"
-                        >
-                          <li class="dropdown-header text-body">Row Actions</li>
-                          <br />
-                          <li
-                            class="dropdown-item horizontal-dropdown-item"
-                            [ngClass]="!canDeleteItem(i, item) ? 'dropdown-item-disabled' : ''"
-                            (click)="removeItem(i, item, reviewCommentTemplate)"
-                          >
-                            <sympl-icon name="si-trash-2" size="sm">
-                              <sympl-tooltip [text]="!canDeleteItem(i, item) ? '' : 'Delete Row'"></sympl-tooltip>
-                            </sympl-icon>
-                          </li>
-                        </ul>
-                      </div>
+                </td>
+                <td class="ctd-cell ctd-cell-code">{{ row.Code }}</td>
+                <td class="ctd-cell">
+                  @if (row.Functions.length === 0) {
+                    <span class="ctd-muted">&mdash;</span>
+                  } @else {
+                    <div class="ctd-pills">
+                      @for (area of visibleAreas(row); track area.OID) {
+                        <span class="ctd-pill">{{ area.Name }}</span>
+                      }
+                      @if (overflowAreas(row).length) {
+                        <div class="ctd-overflow">
+                          <button type="button" class="ctd-overflow-button" (click)="toggleOverflow(row, $event)">
+                            +{{ overflowAreas(row).length }} more
+                            <sympl-icon name="si-chevron-down" size="sm"></sympl-icon>
+                          </button>
+                          @if (overflowOID() === row.OID) {
+                            <div class="ctd-overflow-callout">
+                              @for (area of overflowAreas(row); track area.OID) {
+                                <div class="ctd-overflow-item">{{ area.Name }}</div>
+                              }
+                            </div>
+                          }
+                        </div>
+                      }
                     </div>
-                    } @else {
-                    <!-- Expanded row -->
-                    <div class="ctd-expanded-row grid-row-border" id="ReviewCommentGridExpanded{{ i }}">
-                      <!-- Expanded toolbar -->
-                      <div class="ctd-expanded-toolbar">
-                        <div class="d-flex align-items-center gap-1">
-                          <sympl-icon
-                            name="si-chevron-down"
-                            size="md"
-                            class="cm-focus cursor-pointer"
-                            (click)="closeReviewCommentRow()"
-                          ></sympl-icon>
-                          <span class="heading-xsmall ms-1">Add Comment</span>
-                        </div>
-                        <div class="d-flex align-items-center gap-2">
-                          <sympl-tertiary-button
-                            icon="si-trash-2"
-                            text="Delete"
-                            [disabled]="!fieldsEnabled"
-                            (click)="removeItem(i, item, reviewCommentTemplate); closeReviewCommentRow()"
-                          ></sympl-tertiary-button>
-                          <sympl-tertiary-button
-                            icon="si-copy"
-                            text="Duplicate"
-                            [disabled]="!hasValue(item)"
-                            (click)="duplicateReviewComment(i)"
-                          ></sympl-tertiary-button>
-                          <sympl-secondary-button
-                            icon="si-x"
-                            text="Close"
-                            size="sm"
-                            (click)="closeReviewCommentRow()"
-                          ></sympl-secondary-button>
-                        </div>
-                      </div>
-                      <!-- Expanded form fields -->
-                      <div class="ctd-expanded-fields">
-                        <div class="ctd-field-comment">
-                          <label class="form-label">Comment</label>
-                          <cm-text
-                            name="Comments"
-                            formControlName="Comments"
-                            maxlength="255"
-                            class="w-100"
-                            [disabled]="!fieldsEnabled"
-                          ></cm-text>
-                        </div>
-                        <div class="ctd-field-lines">
-                          <label class="form-label">Lines</label>
-                          <cm-text
-                            name="Lines"
-                            formControlName="Lines"
-                            maxlength="3"
-                            class="w-100"
-                            [disabled]="!fieldsEnabled"
-                          ></cm-text>
-                        </div>
-                      </div>
-                    </div>
-                    }
+                  }
+                </td>
+                <td class="ctd-cell">
+                  <div class="ctd-actions">
+                    <button
+                      type="button"
+                      class="ctd-action ctd-action-edit"
+                      (click)="$event.stopPropagation(); openEditPanel(row)"
+                    >
+                      <sympl-icon name="si-edit-2" size="sm"></sympl-icon>
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="ctd-action ctd-action-danger"
+                      (click)="confirmActivationChange(row, $event)"
+                    >
+                      <sympl-icon [name]="row.Deactivated ? 'si-refresh-cw' : 'si-slash'" size="sm"></sympl-icon>
+                      {{ activationLabel(row) }}
+                    </button>
                   </div>
-                  } }
-                </div>
-              </div>
-            </div>
-          </div>
-        </form>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        @if (totalCount() > pageSize) {
+          <sympl-paginator
+            class="pt-2"
+            compact=""
+            [current]="currentPage()"
+            [pageSize]="pageSize"
+            [total]="totalCount()"
+            (paginate)="onPageChange($event)"
+          ></sympl-paginator>
+        }
       </div>
     </div>
   </div>
@@ -246,41 +154,9 @@
       <div class="col">
         <div class="col-md-12 lower-btn-row form-lower-button-row">
           <div class="button-section float-end lower-btn-section padding-right">
-            <sympl-primary-button
-              type="button"
-              text="Save & close"
-              class="text-nowrap button-pad float-end"
-              [disabled]="saveDisabled"
-              (click)="save(true)"
-            ></sympl-primary-button>
-            <sympl-secondary-button
-              type="button"
-              text="Save"
-              class="text-nowrap button-pad float-end"
-              [disabled]="saveDisabled"
-              (click)="save(false)"
-            ></sympl-secondary-button>
-            @if (!isAddMode && !isDescriptionSelected) {
-            <sympl-secondary-button
-              type="button"
-              text="Add"
-              class="text-nowrap button-pad float-end"
-              [disabled]="false"
-              (click)="onAddClicked()"
-            ></sympl-secondary-button>
-            } @else if (isDescriptionSelected) {
-            <sympl-secondary-button
-              type="button"
-              [text]="isDeactivated ? 'Activate' : 'Deactivate'"
-              class="text-nowrap button-pad float-end"
-              [disabled]="false"
-              (click)="toggleActivation()"
-            ></sympl-secondary-button>
-
-            }
             <sympl-tertiary-button
               type="button"
-              text="Cancel"
+              text="Close"
               class="text-nowrap button-pad float-end"
               (click)="cancelForm()"
             ></sympl-tertiary-button>

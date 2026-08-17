@@ -1,26 +1,42 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  computed,
+  CUSTOM_ELEMENTS_SCHEMA,
+  HostListener,
+  inject,
+  NgZone,
+  OnDestroy,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import {
-  AbstractControl,
-  FormArray,
-  FormBuilder,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { MidasFunctions } from 'projects/cm-midas-api';
+import { catchError, forkJoin, map, Observable, of, switchMap, take, tap } from 'rxjs';
+import { CommentTemplate, Dictionary, DictTerm, HCMService, MidasFunctions } from 'projects/cm-midas-api';
+import { Dictionaries, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { CommentTemplate, Dictionary, DictTerm, HCMService } from 'projects/cm-midas-api';
-import { hasValue } from 'src/cm-core/classes/utilities';
-import { CMValidators } from 'src/cm-core/classes/validators';
-import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
-import { DictionaryService, OpenitemsService } from 'src/cm-services/public-api';
+import { AuthenticationService, DictionaryService, OpenitemsService } from 'src/cm-services/public-api';
+import {
+  CommentTemplatePromptRow,
+  CommentTemplateSaveRequest,
+  CommentTemplateSidebarDetails,
+  SidebarCommentsService,
+} from 'src/cm-services/app/sidebar-comments.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { PillEntity } from 'src/cm-model/core';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -29,6 +45,34 @@ export interface CommentsTemplateDefinitionStorageEntity extends PillEntity {
   Title: string;
 }
 
+/** A row of the templates grid. Detail fields stay empty until the row's page is fetched. */
+interface TemplateRow {
+  OID: number;
+  /** Name with any deactivation marker stripped — what the grid and the panel display. */
+  Name: string;
+  Code: string;
+  Deactivated: boolean;
+  Functions: DictTerm[];
+  Prompts: { Comments: string; Lines: string }[];
+  LockID?: number;
+  /** True once HCMCmtTemplDefnGet has filled Functions/Prompts for this row. */
+  detailLoaded: boolean;
+}
+
+type PanelMode = 'new' | 'edit';
+
+/** Dictionary lookup is unpaged — high enough to cover every template in a tenant. */
+const TEMPLATE_MAX_TO_RETURN = 10000;
+
+/** Rows shown per page. Applicable areas are fetched one request per row, so the page bounds the fan-out. */
+const PAGE_SIZE = 10;
+
+/** Applicable-area pills rendered inline before the rest collapse into a "+N more" callout. */
+const MAX_VISIBLE_AREAS = 3;
+
+/** Suffix the API uses to mark a template as deactivated. */
+const DEACTIVATED_SUFFIX = ' @';
+
 @Component({
   selector: 'cm-comments-template-definition',
   templateUrl: './comments-template-definition.component.html',
@@ -36,70 +80,78 @@ export interface CommentsTemplateDefinitionStorageEntity extends PillEntity {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
-  providers: [CMValidators],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CommentsTemplateDefinitionComponent
   extends OpenComponent<CommentsTemplateDefinitionStorageEntity>
   implements OnInit, OnDestroy
 {
-  title: string = 'Comments Template Definition';
+  title = 'Comments Template Definition';
   functionCode: MidasFunctions;
 
-  theForm: FormGroup;
+  readonly pageSize = PAGE_SIZE;
+  readonly maxVisibleAreas = MAX_VISIBLE_AREAS;
 
-  hasValue = hasValue;
+  readonly templates = signal<TemplateRow[]>([]);
+  readonly search = signal('');
+  readonly sortAscending = signal(true);
+  readonly currentPage = signal(1);
 
-  private clipboard: Record<string, AbstractControl> = {};
+  /** OID whose "+N more" callout is expanded, or null when every callout is closed. */
+  readonly overflowOID = signal<number | null>(null);
 
-  functionsTemplate: { Function: [{ OID: number; Name: string; Code: string }, ...unknown[]] };
-  reviewCommentTemplate = { Comments: [''], Lines: [''] };
+  readonly panelOpen = signal(false);
+  readonly panelMode = signal<PanelMode>('new');
+  readonly editingOID = signal<number | null>(null);
 
-  isDescriptionSelected = false;
-  isAddMode = false;
+  readonly filteredTemplates = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    const matches = term
+      ? this.templates().filter(
+          (row) => row.Name.toLowerCase().includes(term) || (row.Code ?? '').toLowerCase().includes(term)
+        )
+      : this.templates();
+    const direction = this.sortAscending() ? 1 : -1;
+    return [...matches].sort((a, b) => a.Name.localeCompare(b.Name) * direction);
+  });
 
-  /** standalone search control for the Functions typeahead — not part of the FormArray */
-  functionSearchControl = new FormControl<DictTerm | null>(null);
+  readonly totalCount = computed(() => this.filteredTemplates().length);
 
-  /** index of the currently expanded Review Comment accordion row; null = all collapsed */
-  expandedReviewCommentIndex: number | null = null;
+  readonly pagedTemplates = computed(() => {
+    const start = (this.currentPage() - 1) * this.pageSize;
+    return this.filteredTemplates().slice(start, start + this.pageSize);
+  });
 
-  private closeAfterSave = false;
-  private currentLockID: number | undefined;
+  private readonly hcmApiService = inject(HCMService);
+  private readonly dictionaryService = inject(DictionaryService);
+  private readonly toastService = inject(ToastNotificationService);
+  private readonly helpService = inject(HelpService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly ngZone = inject(NgZone);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly sidebarCommentsService = inject(SidebarCommentsService);
+  private readonly authenticationService = inject(AuthenticationService);
+
+  /** True while the drawer is open, so reopening it does not re-announce the status. */
+  private sidebarEnabled = false;
+
+  /** Areas and content the drawer last handed over, read back while that save is in flight. */
+  private pendingFunctions: DictTerm[] = [];
+  private pendingPrompts: CommentTemplatePromptRow[] = [];
 
   constructor(
     openItemsService: OpenitemsService,
     modalService: BsModalService,
     router: Router,
     fieldRulesService: FieldRulesService,
-    sessionStorage: SessionStorageService,
-    private fb: FormBuilder,
-    private hcmApiService: HCMService,
-    private dictonaryService: DictionaryService,
-    private toastService: ToastNotificationService,
-    private customValidators: CMValidators,
-    private route: ActivatedRoute,
-    private helpService: HelpService
+    sessionStorage: SessionStorageService
   ) {
     super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
-    this.functionsTemplate = {
-      Function: [{ OID: 0, Name: '', Code: '' }],
-    };
-  }
-
-  /** loadHelpDocument - opens the help doc for this page */
-  public loadHelpDocument(): void {
-    this.helpService.loadHelpDocument('');
   }
 
   ngOnInit(): void {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
-
-    this.theForm = this.fb.group({
-      Code: [null, Validators.required],
-      Description: [null, Validators.required],
-      Functions: this.fb.array([], Validators.required),
-      ReviewComment: this.fb.array([], Validators.required),
-    });
+    this.registerForTemplateSidebar();
 
     const moduleFunction = CMFunctionsTree.CommonTemplateDefinition;
     const pillKey = moduleFunction.GetPillKey(this.functionCode, 0);
@@ -113,16 +165,35 @@ export class CommentsTemplateDefinitionComponent
     });
 
     if (foundPill) {
-      const storedData = this.getStoredData();
-      if (storedData) {
-        this.title = storedData.Title;
-      }
+      this.title = this.getStoredData()?.Title ?? this.title;
     }
 
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm();
       }
+    });
+
+    this.loadTemplates();
+  }
+
+  override ngOnDestroy(): void {
+    this.sidebarCommentsService.setCommentTemplateSidebarStatus(false);
+    super.ngOnDestroy();
+  }
+
+  /** Tracks the drawer's open state and applies whatever it hands back on save. */
+  private registerForTemplateSidebar(): void {
+    this.subSink.sink = this.sidebarCommentsService.getCommentTemplateSidebarStatus().subscribe((status) => {
+      this.sidebarEnabled = status;
+      if (!status && this.panelOpen()) {
+        this.closePanel();
+        this.cdr.markForCheck();
+      }
+    });
+
+    this.subSink.sink = this.sidebarCommentsService.commentTemplateSave$.subscribe((request) => {
+      this.savePanel(request);
     });
   }
 
@@ -131,344 +202,408 @@ export class CommentsTemplateDefinitionComponent
     this.router.navigate([this.getReturnRoute()]);
   }
 
-  protected getDataToStore(): CommentsTemplateDefinitionStorageEntity {
-    return { Title: this.title };
+  loadHelpDocument(): void {
+    this.helpService?.loadHelpDocument('');
   }
 
-  override ngOnDestroy(): void {
-    super.ngOnDestroy();
+  // ── Grid ────────────────────────────────────────────────────────────────────
+
+  onSearchChange(value: string): void {
+    this.ngZone.run(() => {
+      this.search.set(value ?? '');
+      this.currentPage.set(1);
+      this.overflowOID.set(null);
+      this.loadVisibleDetails();
+    });
   }
 
-  get functionsFormArray(): FormArray {
-    return this.theForm.get('Functions') as FormArray;
+  /** Paging away leaves the edited row off screen, so the drawer closes with the page change. */
+  onPageChange(event: CustomEvent<{ page?: number; current?: number }>): void {
+    const detail = event?.detail ?? {};
+    this.ngZone.run(() => {
+      this.currentPage.set(detail.page ?? detail.current ?? 1);
+      this.overflowOID.set(null);
+      this.closePanel();
+      this.loadVisibleDetails();
+    });
   }
 
-  get reviewCommentFormArray(): FormArray {
-    return this.theForm.get('ReviewComment') as FormArray;
+  toggleSort(): void {
+    this.sortAscending.update((ascending) => !ascending);
+    this.currentPage.set(1);
+    this.overflowOID.set(null);
+    this.loadVisibleDetails();
   }
 
-  getFunctionsControls(): AbstractControl[] {
-    return this.functionsFormArray.controls;
+  visibleAreas(row: TemplateRow): DictTerm[] {
+    return row.Functions.slice(0, this.maxVisibleAreas);
   }
 
-  getReviewCommentControls(): AbstractControl[] {
-    return this.reviewCommentFormArray.controls;
+  overflowAreas(row: TemplateRow): DictTerm[] {
+    return row.Functions.slice(this.maxVisibleAreas);
   }
 
-  /** Returns only filled function rows with their original FormArray index */
-  getFilledFunctionControls(): { control: AbstractControl; index: number }[] {
-    return this.functionsFormArray.controls
-      .map((control, index) => ({ control, index }))
-      .filter(({ control }) => hasValue(control));
+  toggleOverflow(row: TemplateRow, event: Event): void {
+    event.stopPropagation();
+    this.overflowOID.update((oid) => (oid === row.OID ? null : row.OID));
   }
 
-  /** Called when a value is selected from the function search input; appends it to the FormArray */
-  onFunctionSearchSelected(fn: DictTerm): void {
-    if (!fn?.OID) return;
-    const fa = this.functionsFormArray;
-    if (fa.length > 0 && !hasValue(fa.controls[fa.length - 1])) {
-      fa.removeAt(fa.length - 1);
+  /**
+   * Closes the "+N more" callout on any click that is not the toggle itself — the toggle stops
+   * propagation, so a click that reaches the document is by definition a click elsewhere.
+   */
+  @HostListener('document:click')
+  closeOverflow(): void {
+    if (this.overflowOID() !== null) {
+      this.overflowOID.set(null);
     }
-    fa.push(this.fb.group({ Function: [fn, this.customValidators.dictionaryRequiredValidator()] }));
-    this.fillLastItem(fa, this.functionsTemplate);
-    this.functionSearchControl.reset(null, { emitEvent: false });
   }
 
-  expandReviewCommentRow(index: number): void {
-    this.expandedReviewCommentIndex = index;
+  /** Label of the row action that stands in for a hard delete — the API only supports deactivation. */
+  activationLabel(row: TemplateRow): string {
+    return row.Deactivated ? 'Activate' : 'Deactivate';
   }
 
-  closeReviewCommentRow(): void {
-    this.expandedReviewCommentIndex = null;
+  // ── Side panel ──────────────────────────────────────────────────────────────
+
+  openNewPanel(): void {
+    this.panelMode.set('new');
+    this.editingOID.set(null);
+    this.panelOpen.set(true);
+    this.pushToSidebar({ mode: 'new', name: '', code: '', functions: [], prompts: [{ Comments: '', Lines: '' }] });
   }
 
-  /** Adds a new Review Comment row and expands it; reuses the existing empty last row if present */
-  addReviewComment(): void {
-    if (!this.fieldsEnabled) return;
-    const fa = this.reviewCommentFormArray;
-    const lastIndex = fa.length - 1;
-    if (lastIndex >= 0 && !hasValue(fa.controls[lastIndex])) {
-      this.expandedReviewCommentIndex = lastIndex;
-      return;
-    }
-    fa.push(this.fb.group({ ...this.reviewCommentTemplate }));
-    this.expandedReviewCommentIndex = fa.length - 1;
-  }
-
-  /** Duplicates the Review Comment row at the given index and opens the duplicate */
-  duplicateReviewComment(index: number): void {
-    const item = this.reviewCommentFormArray.controls[index];
-    if (!hasValue(item)) return;
-    const dup = this.fb.group({ ...item.value });
-    this.reviewCommentFormArray.insert(index + 1, dup);
-    this.fillLastItem(this.reviewCommentFormArray, this.reviewCommentTemplate);
-    this.expandedReviewCommentIndex = index + 1;
-  }
-
-  /** canDeleteItem takes an item and its index and returns whether it can be deleted. */
-  canDeleteItem(index: number, item: AbstractControl): boolean {
-    if (!item) {
-      return false;
-    }
-    const fa = item.parent as FormArray;
-    if (hasValue(item) || fa.length > index + 1) {
-      return true;
-    }
-    if (fa.length - 2 >= 0 && !hasValue(fa.controls[fa.length - 2])) {
-      return true;
-    }
-    return false;
-  }
-
-  /** removeItem removes an item at an indexed value */
-  removeItem(index: number, item: AbstractControl, itemTemplate: {}): void {
-    const fa = item.parent as FormArray;
-    if (fa.length === 1) {
-      this.clearItem(item);
-      return;
-    }
-    if (index === fa.length - 1 && !hasValue(item) && fa.length - 2 >= 0 && hasValue(fa.controls[fa.length - 2])) {
-      return;
-    }
-    fa.removeAt(index);
-    this.fillLastItem(fa, itemTemplate);
-  }
-
-  /** insertItem inserts a new empty row after the given index */
-  insertItem(index: number, item: AbstractControl, itemTemplate: {}): void {
-    const fa = item.parent as FormArray;
-    fa.insert(index + 1, this.fb.group({ ...itemTemplate }));
-    this.clearItem(fa.controls[index + 1]);
-  }
-
-  /** cutItem removes an item and places it on the clipboard */
-  cutItem(index: number, item: AbstractControl, itemName: string, itemTemplate: {}): void {
-    if (!hasValue(item)) {
-      return;
-    }
-    const fa = item.parent as FormArray;
-    if (fa.length === 1) {
-      return;
-    }
-    this.clipboard[itemName] = fa.controls[index];
-    this.removeItem(index, item, itemTemplate);
-  }
-
-  /** copyItem copies an item to the clipboard */
-  copyItem(index: number, item: AbstractControl, itemName: string): void {
-    if (!hasValue(item)) {
-      return;
-    }
-    const fa = item.parent as FormArray;
-    this.clipboard[itemName] = fa.controls[index];
-  }
-
-  /** pasteItem takes what is on the clipboard and pastes it into the given position */
-  pasteItem(index: number, item: AbstractControl, itemName: string, itemTemplate: {}): void {
-    const fa = item.parent as FormArray;
-    const fc = this.clipboard[itemName];
-    if (!fc) {
-      return;
-    }
-    const pasteGroup = this.fb.group({ ...fc.value });
-    if (hasValue(item)) {
-      fa.insert(index + 1, pasteGroup);
-    } else {
-      item.setValue(pasteGroup.value);
-    }
-    this.fillLastItem(fa, itemTemplate);
-  }
-
-  /** isClipboardEmpty checks if the clipboard has no data for the given item name */
-  isClipboardEmpty(itemName: string): boolean {
-    return !this.clipboard || this.clipboard[itemName] == null;
-  }
-
-  private clearItem(item: AbstractControl): void {
-    const group = item as FormGroup;
-    Object.keys(group.controls).forEach((key) => {
-      if (!Array.isArray(group.get(key)?.value)) {
-        group.get(key)?.setValue('');
+  /** Opens the drawer for a row, fetching its detail first when the grid has only the summary. */
+  openEditPanel(row: TemplateRow): void {
+    this.subSink.sink = this.ensureDetail(row).subscribe((detailed) => {
+      if (!detailed) {
+        return;
       }
+      this.panelMode.set('edit');
+      this.editingOID.set(detailed.OID);
+      this.panelOpen.set(true);
+      this.pushToSidebar({
+        mode: 'edit',
+        name: detailed.Name,
+        code: detailed.Code,
+        functions: [...detailed.Functions],
+        prompts: detailed.Prompts.map((prompt) => ({ ...prompt })),
+      });
+      this.cdr.markForCheck();
     });
   }
 
-  private fillLastItem(fa: FormArray, itemTemplate: {}): void {
-    if (fa.length < 1 || hasValue(fa.controls[fa.length - 1])) {
-      fa.insert(fa.length, this.fb.group({ ...itemTemplate }));
+  /** Forces the sidebar container open, then hands the drawer the template to edit. */
+  private pushToSidebar(details: CommentTemplateSidebarDetails): void {
+    if (!this.authenticationService.getSideBarState()) {
+      this.authenticationService.setSideBarState(true, false);
+    }
+    if (!this.sidebarEnabled) {
+      this.sidebarCommentsService.setCommentTemplateSidebarStatus(true);
+    }
+    this.sidebarCommentsService.setCommentTemplateDetails(details);
+  }
+
+  closePanel(): void {
+    this.panelOpen.set(false);
+    this.editingOID.set(null);
+    if (this.sidebarEnabled) {
+      this.sidebarCommentsService.setCommentTemplateSidebarStatus(false);
     }
   }
 
-  onDescriptionChange(): void {
-    this.dictonaryService.getAutoAssignCode(Dictionary.HCMCommentsTemplates531).subscribe({
-      next: (autoAssignCode: string) => {
-        this.theForm.get('Code')?.setValue(autoAssignCode);
+  /** Validates, resolves the code, checks it for duplicates and persists what the drawer sent. */
+  private savePanel(edited: CommentTemplateSaveRequest): void {
+    const oid = this.editingOID();
+    const name = edited.name?.trim();
+    if (!name) {
+      return;
+    }
+    const isNew = this.panelMode() === 'new';
+    this.pendingFunctions = edited.functions;
+    this.pendingPrompts = edited.prompts.filter((prompt) => !!prompt.Comments?.trim());
+
+    this.subSink.sink = this.resolveCode(edited.code)
+      .pipe(
+        switchMap((code) =>
+          this.hcmApiService.codeCheckDuplicate(Dictionary.HCMCommentsTemplates531, code, oid ?? undefined).pipe(
+            switchMap((duplicateMessage: string) => {
+              if (duplicateMessage) {
+                this.toastService.ErrorToast('Unable to save the template', duplicateMessage);
+                return of(false);
+              }
+              return this.persist(oid, this.applyDeactivation(name, oid), code).pipe(
+                tap(() => {
+                  this.toastService.genericToast(
+                    isNew ? 'Template created' : 'Template saved',
+                    `"${name}" has been ${isNew ? 'created' : 'updated'}.`,
+                    'success'
+                  );
+                  this.closePanel();
+                }),
+                map(() => true)
+              );
+            })
+          )
+        ),
+        catchError((error: { message?: string }) => {
+          this.toastService.ErrorToast('Unable to save the template', error?.message ?? 'Please try again.');
+          return of(false);
+        })
+      )
+      .subscribe(() => this.cdr.markForCheck());
+  }
+
+  // ── Activation ──────────────────────────────────────────────────────────────
+
+  /**
+   * Confirms and then flips the row's activation marker. This is the row action the prototype
+   * shows as Delete — the comment-template API exposes no delete, so deactivation stands in for it.
+   */
+  confirmActivationChange(row: TemplateRow, event: Event): void {
+    event.stopPropagation();
+    const deactivating = !row.Deactivated;
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: deactivating ? 'Deactivate Template' : 'Activate Template',
+        message: deactivating
+          ? `Are you sure you want to deactivate "${row.Name}"? It will no longer be offered when entering comments.`
+          : `Are you sure you want to activate "${row.Name}"? It will be offered again when entering comments.`,
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+          {
+            text: deactivating ? 'Deactivate' : 'Activate',
+            value: 'Confirm',
+            buttonType: MessageButtonType.primary,
+            action: MessageAction.save,
+          },
+        ],
       },
-    });
+      'message-dialog'
+    );
+    modalOptions.ignoreBackdropClick = true;
+    const modalRef = this.modalService.show(MessageComponent, modalOptions);
+
+    this.subSink.sink = this.modalService.onHidden
+      .pipe(
+        take(1),
+        switchMap(() => (modalRef.content?.value === 'Confirm' ? this.changeActivation(row, deactivating) : of(false)))
+      )
+      .subscribe(() => this.cdr.markForCheck());
   }
 
-  get fieldsEnabled(): boolean {
-    if (this.isAddMode) {
-      return !!this.theForm?.get('Description')?.value;
-    }
-    return this.isDescriptionSelected;
-  }
-
-  get saveDisabled(): boolean {
-    if (this.isAddMode || this.isDescriptionSelected) {
-      if (
-        this.getFilledFunctionControls().length === 0 ||
-        this.getReviewCommentControls().filter((item) => !!item.value.Comments && !!item.value.Lines).length === 0
-      ) {
-        return true;
-      } else {
-        return false;
-      }
-    } else {
-      return true;
-    }
-  }
-
-  private get isDeactivated(): boolean {
-    const description = this.theForm?.get('Description')?.value as DictTerm;
-    return !!description?.Name?.endsWith('@');
-  }
-
-  get addButtonLabel(): string {
-    if (!this.isDescriptionSelected) {
-      return 'Add';
-    }
-    return this.isDeactivated ? 'Activate' : 'Deactivate';
-  }
-
-  onAddOrDeactivateClicked(): void {
-    if (this.isDescriptionSelected) {
-      this.toggleActivation();
-      return;
-    }
-    this.onAddClicked();
-  }
-
-  private toggleActivation(): void {
-    const descriptionControl = this.theForm.get('Description');
-    const description = descriptionControl.value as DictTerm;
-    if (!description?.Name) {
-      return;
-    }
-    const newName = this.isDeactivated ? description.Name.slice(0, -1) : `${description.Name} @`;
-    descriptionControl.setValue({ ...description, Name: newName });
-    descriptionControl.markAsDirty();
-  }
-
-  onAddClicked(): void {
-    this.isAddMode = true;
-    this.isDescriptionSelected = false;
-    this.expandedReviewCommentIndex = null;
-    this.currentLockID = undefined;
-    this.theForm.reset();
-
-    this.functionsFormArray.clear();
-    this.functionsFormArray.push(this.fb.group({ ...this.functionsTemplate }));
-
-    this.reviewCommentFormArray.clear();
-    this.reviewCommentFormArray.push(this.fb.group({ ...this.reviewCommentTemplate }));
-  }
-
-  onDescriptionSelected(item: DictTerm): void {
-    if (!item?.OID) {
-      return;
-    }
-    this.isDescriptionSelected = true;
-    this.expandedReviewCommentIndex = null;
-    this.hcmApiService.hCMCmtTemplDefnGet(item.OID).subscribe({
-      next: (response: CommentTemplate) => {
-        this.patchFormFromResponse(response);
-        this.theForm.markAsPristine();
-      },
-      error: () => {
-        this.isDescriptionSelected = false;
-        this.toastService.ErrorToast('Failed to load template', 'Please try again.');
-      },
-    });
-  }
-
-  save(closeAfter = false): void {
-    if (!this.theForm.valid) {
-      this.theForm.markAllAsTouched();
-      return;
-    }
-    this.closeAfterSave = closeAfter;
-    const description = this.theForm.get('Description').value;
-    const code = this.theForm.get('Code').value as string;
-
-    this.hcmApiService.codeCheckDuplicate(Dictionary.HCMCommentsTemplates531, code, description?.OID).subscribe({
-      next: (duplicateMessage: string) => {
-        if (duplicateMessage) {
-          this.toastService.ErrorToast('Unable to save the form', duplicateMessage);
-          return;
+  /**
+   * Rewrites the row's name with or without the deactivation marker. The full record has to be
+   * resent, so the detail is fetched first — otherwise the save would blank out areas and content.
+   */
+  private changeActivation(row: TemplateRow, deactivating: boolean): Observable<boolean> {
+    return this.ensureDetail(row).pipe(
+      switchMap((detailed) => {
+        if (!detailed) {
+          return of(false);
         }
-        this.setCommentTemplate();
-      },
-      error: (err) => this.toastService.ErrorToast('Duplicate check failed', err?.message ?? 'An error occurred'),
-    });
+        const name = deactivating ? `${detailed.Name}${DEACTIVATED_SUFFIX}` : detailed.Name;
+        return this.persist(detailed.OID, name, detailed.Code, detailed).pipe(
+          tap(() => {
+            this.toastService.genericToast(
+              deactivating ? 'Template deactivated' : 'Template activated',
+              `"${detailed.Name}" has been ${deactivating ? 'deactivated' : 'activated'}.`,
+              'success'
+            );
+            if (this.editingOID() === detailed.OID) {
+              this.closePanel();
+            }
+          }),
+          map(() => true)
+        );
+      }),
+      catchError((error: { message?: string }) => {
+        this.toastService.ErrorToast(
+          deactivating ? 'Unable to deactivate the template' : 'Unable to activate the template',
+          error?.message ?? 'Please try again.'
+        );
+        return of(false);
+      })
+    );
   }
 
-  private setCommentTemplate(): void {
-    const description = this.theForm.get('Description').value;
-    const isDescriptionObject = typeof description === 'object';
+  // ── Persistence ─────────────────────────────────────────────────────────────
+
+  /**
+   * Sends the template and reloads the grid so the rows always reflect what the server holds.
+   * `source` supplies the areas and content when saving outside the drawer (activation changes).
+   */
+  private persist(oid: number | null, name: string, code: string, source?: TemplateRow): Observable<number> {
+    const functions = source ? source.Functions : this.pendingFunctions;
+    const prompts = source ? source.Prompts : this.pendingPrompts;
+
     const request: CommentTemplate = {
-      OID: isDescriptionObject ? description?.OID : undefined,
-      LockID: this.currentLockID,
-      Name: isDescriptionObject ? description?.Name : description,
-      Code: this.theForm.get('Code').value,
-      Functions: this.functionsFormArray.controls
-        .filter((fn) => hasValue(fn))
-        .map((fn) => ({ CTFunction: fn.get('Function').value })),
+      OID: oid ?? undefined,
+      LockID: source?.LockID ?? this.templates().find((row) => row.OID === oid)?.LockID,
+      Name: name,
+      Code: code,
       AllServices: false,
-      Prompts: this.reviewCommentFormArray.controls
-        .filter((prompt) => hasValue(prompt))
-        .map((prompt) => ({ Comments: prompt.get('Comments').value, Lines: prompt.get('Lines').value })),
+      Functions: functions.map((fn) => ({ CTFunction: fn })),
+      Prompts: prompts,
     };
 
-    this.hcmApiService.hCMCmtTemplDefnSet(request).subscribe((oid: number) => {
-      this.theForm.get('Description').setValue({ OID: oid, Name: request.Name, Code: request.Code });
-      this.isAddMode = false;
-      this.isDescriptionSelected = true;
-      this.expandedReviewCommentIndex = null;
-      this.theForm.markAsPristine();
-      this.toastService.successToast();
-      if (this.closeAfterSave) {
-        this.cancelForm();
-      }
+    // Reload with the saved row's cached detail dropped, so the grid re-reads the areas and content
+    // it just changed instead of redisplaying what was on screen before the save.
+    return this.hcmApiService
+      .hCMCmtTemplDefnSet(request)
+      .pipe(tap((savedOID: number) => this.loadTemplates(savedOID ?? oid ?? undefined)));
+  }
+
+  /** Uses the typed code, or asks the dictionary for the next one when the field was left blank. */
+  private resolveCode(typedCode: string): Observable<string> {
+    const typed = typedCode?.trim();
+    if (typed) {
+      return of(typed);
+    }
+    return this.dictionaryService.getAutoAssignCode(Dictionary.HCMCommentsTemplates531);
+  }
+
+  /** Keeps an already-deactivated template deactivated when it is edited and resaved. */
+  private applyDeactivation(name: string, oid: number | null): string {
+    const wasDeactivated = oid != null && this.templates().find((row) => row.OID === oid)?.Deactivated;
+    return wasDeactivated ? `${name}${DEACTIVATED_SUFFIX}` : name;
+  }
+
+  // ── Loading ─────────────────────────────────────────────────────────────────
+
+  /**
+   * Reads every template name/code from the dictionary, then fills in the visible page's detail.
+   * @param staleOID row whose cached detail must be discarded so it is re-read from the server.
+   */
+  private loadTemplates(staleOID?: number): void {
+    this.subSink.sink = this.dictionaryService
+      .getDictionary(
+        DictionaryEnum.HCMCommentsTemplates,
+        { MaxToReturn: TEMPLATE_MAX_TO_RETURN, ShowDeactivatedTerms: true },
+        false
+      )
+      .pipe(
+        map((results) => Dictionaries.parseDictionary(results)),
+        catchError(() => {
+          this.toastService.ErrorToast('Failed to load templates', 'Please try again.');
+          return of([] as DictTerm[]);
+        })
+      )
+      .subscribe((terms) => {
+        const detailByOID = new Map(this.templates().map((row) => [row.OID, row]));
+        if (staleOID != null) {
+          detailByOID.delete(Number(staleOID));
+        }
+        this.templates.set(
+          terms
+            .filter((term) => term?.OID != null)
+            .map((term) => this.toRow(term, detailByOID.get(Number(term.OID))))
+        );
+        this.clampPage();
+        this.loadVisibleDetails();
+        this.cdr.markForCheck();
+      });
+  }
+
+  /**
+   * Builds a grid row from a dictionary term, carrying over detail already fetched for that OID so
+   * a save does not blank out the areas of rows the user has already seen.
+   */
+  private toRow(term: DictTerm, previous?: TemplateRow): TemplateRow {
+    const rawName = term.Name ?? '';
+    const deactivated = rawName.trimEnd().endsWith('@');
+    return {
+      OID: Number(term.OID),
+      Name: deactivated ? rawName.replace(/\s*@\s*$/, '') : rawName,
+      Code: term.Code ?? '',
+      Deactivated: deactivated,
+      Functions: previous?.Functions ?? [],
+      Prompts: previous?.Prompts ?? [],
+      LockID: previous?.LockID,
+      detailLoaded: previous?.detailLoaded ?? false,
+    };
+  }
+
+  /** Fetches areas and content for the rows on screen, one request per row that has none yet. */
+  private loadVisibleDetails(): void {
+    const pending = this.pagedTemplates().filter((row) => !row.detailLoaded);
+    if (!pending.length) {
+      return;
+    }
+    this.subSink.sink = forkJoin(pending.map((row) => this.fetchDetail(row.OID))).subscribe((details) => {
+      this.mergeDetails(details);
+      this.cdr.markForCheck();
     });
   }
 
-  private patchFormFromResponse(response: CommentTemplate): void {
-    this.currentLockID = response?.LockID;
-    this.theForm.patchValue({
-      Code: response?.Code,
-    });
+  /** Resolves a row that is guaranteed to carry areas and content, fetching only when needed. */
+  private ensureDetail(row: TemplateRow): Observable<TemplateRow | null> {
+    if (row.detailLoaded) {
+      return of(row);
+    }
+    return this.fetchDetail(row.OID).pipe(
+      map((detail) => {
+        if (!detail) {
+          return null;
+        }
+        this.mergeDetails([detail]);
+        return this.templates().find((candidate) => candidate.OID === row.OID) ?? null;
+      })
+    );
+  }
 
-    this.functionsFormArray.clear();
-    (response?.Functions ?? []).forEach((fn) => {
-      this.functionsFormArray.push(
-        this.fb.group({
-          Function: [
-            fn?.CTFunction ?? { OID: 0, Name: '', Code: '' },
-            this.customValidators.dictionaryRequiredValidator(),
-          ],
-        })
-      );
-    });
+  private fetchDetail(oid: number): Observable<CommentTemplate | null> {
+    return this.hcmApiService.hCMCmtTemplDefnGet(oid).pipe(
+      catchError(() => {
+        this.toastService.ErrorToast('Failed to load template', 'Please try again.');
+        return of(null);
+      })
+    );
+  }
 
-    this.reviewCommentFormArray.clear();
-    (response?.Prompts ?? []).forEach((prompt) => {
-      this.reviewCommentFormArray.push(
-        this.fb.group({
-          Comments: [prompt?.Comments],
-          Lines: [prompt?.Lines],
-        })
-      );
+  private mergeDetails(details: (CommentTemplate | null)[]): void {
+    const byOID = new Map<number, CommentTemplate>();
+    details.forEach((detail) => {
+      if (detail?.OID != null) {
+        byOID.set(Number(detail.OID), detail);
+      }
     });
+    if (!byOID.size) {
+      return;
+    }
+    this.templates.update((rows) =>
+      rows.map((row) => {
+        const detail = byOID.get(row.OID);
+        if (!detail) {
+          return row;
+        }
+        return {
+          ...row,
+          Code: detail.Code ?? row.Code,
+          LockID: detail.LockID,
+          Functions: (detail.Functions ?? [])
+            .map((fn) => fn?.CTFunction)
+            .filter((fn): fn is DictTerm => fn?.OID != null),
+          Prompts: (detail.Prompts ?? []).map((prompt) => ({
+            Comments: prompt?.Comments ?? '',
+            Lines: prompt?.Lines ?? '',
+          })),
+          detailLoaded: true,
+        };
+      })
+    );
+  }
+
+  /** Keeps the paginator on a page that still has rows after a reload or a filter change. */
+  private clampPage(): void {
+    const lastPage = Math.max(1, Math.ceil(this.totalCount() / this.pageSize));
+    if (this.currentPage() > lastPage) {
+      this.currentPage.set(lastPage);
+    }
+  }
+
+  protected getDataToStore(): CommentsTemplateDefinitionStorageEntity {
+    return { Title: this.title };
   }
 }

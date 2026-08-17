@@ -41,6 +41,7 @@ import {
 } from 'src/cm-services/public-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import {
+  CommentTemplateSidebarDetails,
   SidebarCommentsService,
   SysRuleFunctionRow,
   SysRuleFunctionsSidebarDetails,
@@ -127,6 +128,12 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public activeRuleInfoIndex: number | null = null;
 
 
+  public showCommentTemplate: boolean = false;
+  public commentTemplateDetails: CommentTemplateSidebarDetails | null = null;
+  public commentTemplateForm: FormGroup;
+  /** Applicable areas chosen in the drawer. Kept outside the form — it is a list, not an input. */
+  public commentTemplateFunctions: DictTerm[] = [];
+
   public showSysRuleFunctions: boolean = false;
   public sysRuleFunctionsDetails: SysRuleFunctionsSidebarDetails | null = null;
   lookupID: number;
@@ -211,6 +218,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.registerSidebarDocument();
     this.registerSidebarDashboards();
     this.registerSidebarAssignmentRules();
+    this.registerSidebarCommentTemplate();
     this.registerSidebarRescheduleDetails();
     this.registerSidebarSysRuleFunctions();
     this.registerSidebarRescheduleReview();
@@ -1166,6 +1174,133 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       this.sidebarState = false;
     }
     this.sidebarCommentStatus.setAssignmentRulesSidebarStatus(false);
+  }
+
+  // ── Comments Template Definition drawer ─────────────────────────────────────
+
+  public registerSidebarCommentTemplate(): void {
+    this.commentTemplateForm = this.buildCommentTemplateForm();
+
+    this.subSink.sink = this.sidebarCommentStatus
+      .getCommentTemplateSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          // The drawer force-opens the sidebar container, so collapse it again on every close path —
+          // otherwise the Favorites section shows through underneath. Guarded on the drawer having
+          // been open, so the initial `false` does not close a sidebar the user opened themselves.
+          if (!status && this.showCommentTemplate) {
+            this.authenticationService?.setSideBarState(false, false);
+          }
+          this.showCommentTemplate = status;
+          this.toggleSidebarVisibility(status);
+        }),
+        switchMap((status: boolean) =>
+          status
+            ? this.sidebarCommentStatus.getCommentTemplateDetails()
+            : (EMPTY as Observable<CommentTemplateSidebarDetails | null>)
+        ),
+        tap((details) => {
+          this.commentTemplateDetails = details;
+          this.commentTemplateFunctions = [...(details?.functions ?? [])];
+          this.commentTemplateForm = this.buildCommentTemplateForm(details);
+        })
+      )
+      .subscribe();
+  }
+
+  private buildCommentTemplateForm(details?: CommentTemplateSidebarDetails | null): FormGroup {
+    return this.fb.group({
+      Name: [details?.name ?? '', Validators.required],
+      Code: [details?.code ?? ''],
+      Prompts: this.fb.array(
+        (details?.prompts ?? []).map((prompt) =>
+          this.fb.group({ Comments: [prompt.Comments ?? ''], Lines: [prompt.Lines ?? ''] })
+        )
+      ),
+    });
+  }
+
+  /** Heading and save-button label both key off whether the drawer was opened for a new template. */
+  get commentTemplateIsNew(): boolean {
+    return this.commentTemplateDetails?.mode === 'new';
+  }
+
+  get commentTemplatePromptsArray(): FormArray {
+    return this.commentTemplateForm?.get('Prompts') as FormArray;
+  }
+
+  getCommentTemplatePromptControls(): AbstractControl[] {
+    return this.commentTemplatePromptsArray?.controls ?? [];
+  }
+
+  addCommentTemplatePrompt(): void {
+    this.commentTemplatePromptsArray.push(this.fb.group({ Comments: [''], Lines: [''] }));
+  }
+
+  removeCommentTemplatePrompt(index: number): void {
+    this.commentTemplatePromptsArray.removeAt(index);
+  }
+
+  removeCommentTemplateFunction(oid: number): void {
+    this.commentTemplateFunctions = this.commentTemplateFunctions.filter((fn) => fn.OID !== oid);
+  }
+
+  /** Opens the multi-select areas lookup and appends whatever comes back that is not already chosen. */
+  openCommentTemplateAreasLookup(): void {
+    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
+      {
+        dictionary: DictionaryEnum.CommentsTmplLocations,
+        lookuptitle: null,
+        fieldLabelText: 'Applicable areas',
+        filter: 'CareManagement',
+        selectionMode: 'multiple',
+        searchSelectors: ['Code', 'Description'],
+        ignoreList: this.commentTemplateFunctions.map((fn) => fn.OID).filter((oid): oid is number => oid != null),
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+    this.bsModalRef = this.modalService.show(DictLookupComponent, modalOptions);
+
+    const sub = this.modalService.onHide.subscribe(() => {
+      sub.unsubscribe();
+      const selected: DictTerm[] = (this.bsModalRef as BsModalRef<DictLookupComponent>).content?.selectedData ?? [];
+      if (!selected.length) {
+        return;
+      }
+      const known = new Set(this.commentTemplateFunctions.map((fn) => fn.OID));
+      this.commentTemplateFunctions = [
+        ...this.commentTemplateFunctions,
+        ...selected.filter((fn) => fn?.OID != null && !known.has(fn.OID)),
+      ];
+      this.sysRuleCdRef.detectChanges();
+    });
+  }
+
+  /** Hands the edited template to the Comments Template Definition screen, which owns persistence. */
+  saveCommentTemplate(): void {
+    if (this.commentTemplateForm.invalid) {
+      this.commentTemplateForm.markAllAsTouched();
+      return;
+    }
+    this.sidebarCommentStatus.requestCommentTemplateSave({
+      name: (this.commentTemplateForm.get('Name').value as string) ?? '',
+      code: (this.commentTemplateForm.get('Code').value as string) ?? '',
+      functions: [...this.commentTemplateFunctions],
+      prompts: this.getCommentTemplatePromptControls().map((control) => ({
+        Comments: (control.get('Comments').value as string) ?? '',
+        Lines: (control.get('Lines').value as string)?.toString() ?? '',
+      })),
+    });
+  }
+
+  closeCommentTemplate(): void {
+    const popOutElem = this.document.body?.querySelector('.side-bar-popout');
+    if (popOutElem) {
+      this.renderer?.removeClass(popOutElem, 'side-bar-popout');
+      this.sidebarState = false;
+    }
+    this.sidebarCommentStatus.setCommentTemplateSidebarStatus(false);
   }
 
   public registerSidebarDashboards() {
