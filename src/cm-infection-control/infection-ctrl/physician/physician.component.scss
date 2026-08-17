@@ -1,1 +1,11 @@
 /* Layout comes from the shared Alloy/care-management utility classes; nothing form-specific yet. */
+@use 'src/cm-app/commonmixins' as *;
+
+.separator {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+}
+
+.heading-xsmall-grid {
+  @include typography-content('headingxs', --alloy-alias-color-text-default);
+}
