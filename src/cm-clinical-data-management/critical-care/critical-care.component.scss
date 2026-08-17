@@ -63,11 +63,15 @@
   overflow-y: visible !important;
 }
 
-// Per-tab scroll containers (common-layout-pattern.md §6). padding-bottom clears the footer band.
+// No per-tab scroll container — matches Blood Bank: the tab bodies flow to their natural height and
+// only the outer `.scrollbar` page container (below) scrolls. The global `.form-section-nonmodal` /
+// `.form-section-nonmodal-expanded` still cap height via calc(100dvh - ...), so overflow-y is neutralized
+// here to stop that fixed height from producing a second, nested scrollbar inside the content area.
+// padding-bottom clears the footer band.
 .form-section-nonmodal,
 .form-section-nonmodal-expanded {
-  overflow-y: auto;
-  min-height: 0;
+  height: auto;
+  overflow-y: visible;
   padding-bottom: 5rem;
 }
 
