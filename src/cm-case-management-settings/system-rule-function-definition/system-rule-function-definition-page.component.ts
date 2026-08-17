@@ -11,6 +11,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { OpenitemsService } from 'src/cm-services/public-api';
 import { PatientService } from 'src/cm-services/core/patient.service';
+import { HelpService } from 'src/cm-help/service/help.service';
 import { SystemRuleFunctionDefinitionComponent } from './system-rule-function-definition.component';
 
 interface SystemRuleFunctionDefinitionStorageEntity extends PillEntity {
@@ -35,6 +36,7 @@ export class SystemRuleFunctionDefinitionPageComponent
   functionCode: MidasFunctions;
 
   private patientService = inject(PatientService);
+  private helpService = inject(HelpService);
 
   constructor(
     openItemsService: OpenitemsService,
@@ -84,12 +86,20 @@ export class SystemRuleFunctionDefinitionPageComponent
   }
 
   saveForm(): void {
-    this.srfChild?.onSave();
+    this.subSink.sink = this.srfChild?.onSave().subscribe();
   }
 
+  /** Closes only once the save is confirmed and persisted — a cancelled confirmation keeps the pill open. */
   saveAndCloseForm(): void {
-    this.srfChild?.onSave();
-    this.cancelForm();
+    this.subSink.sink = this.srfChild?.onSave().subscribe((saved) => {
+      if (saved) {
+        this.cancelForm();
+      }
+    });
+  }
+
+  loadHelpDocument(): void {
+    this.helpService?.loadHelpDocument('HCMSystemRuleDefinition_SRF');
   }
 
   protected getDataToStore(): SystemRuleFunctionDefinitionStorageEntity {

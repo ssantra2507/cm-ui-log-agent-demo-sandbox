@@ -1,29 +1,62 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, inject, NgZone, OnDestroy, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
-import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { forkJoin } from 'rxjs';
 import {
-  DictTerm,
-  FunctionListFavorites,
-  FunctionListItem,
-  HCMService,
-  MidasFunctions,
-  SmarTrackWorklistFromRulesToFavorites,
-} from 'projects/cm-midas-api';
-import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { CmCoreModule } from 'src/cm-core/cm-core.module';
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  CUSTOM_ELEMENTS_SCHEMA,
+  inject,
+  NgZone,
+  OnDestroy,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { catchError, forkJoin, map, Observable, of, switchMap, take } from 'rxjs';
+import { SubSink } from 'subsink';
+import { DictTerm, FunctionListFavorites, FunctionListItem, HCMService } from 'projects/cm-midas-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
-import { hasValue, Utilities } from 'src/cm-core/classes/utilities';
-import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
-import { SidebarCommentsService, SysRuleFunctionRow } from 'src/cm-services/app/sidebar-comments.service';
-import { AuthenticationService } from 'src/cm-services/core/authentication.service';
-import { PillEntity } from 'src/cm-model/core';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
-export interface SystemRuleFunctionDefinitionStorageEntity extends PillEntity {
-  Title: string;
+/** Worklist rule codes backing the two rule columns of the grid. */
+export type SystemRuleCode = 'URE' | 'URSE';
+
+/** A single rule column rendered in the facility grid. */
+interface SystemRuleColumn {
+  code: SystemRuleCode;
+  label: string;
 }
+
+/** Enablement state of one facility across every system rule. */
+type FacilityRuleState = Record<SystemRuleCode, boolean>;
+
+/** A facility row of the grid. */
+interface FacilityRow {
+  OID: number;
+  Name: string;
+  Code: string;
+}
+
+/** Shape of a facility term returned by the Facility dictionary lookup. */
+interface FacilityDictItem {
+  OID?: number;
+  DisplayValue?: string;
+  Code?: string;
+}
+
+/** Facility dictionary is loaded unpaged — high enough to cover every facility in a tenant. */
+const FACILITY_MAX_TO_RETURN = 10000;
+
+/** Rows shown per page of the facility grid. */
+const PAGE_SIZE = 10;
 
 @Component({
   selector: 'cm-system-rule-function-definition',
@@ -31,343 +64,243 @@ export interface SystemRuleFunctionDefinitionStorageEntity extends PillEntity {
   styleUrls: ['./system-rule-function-definition.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
+  imports: [CommonModule, CmCoreModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy {
-  theForm: FormGroup;
-
-  hasValue = hasValue;
-
-  systemRuleOptions: Array<{ key: string; text: string }> = [
-    { key: 'URE', text: 'Concurrent Review' },
-    { key: 'URSE', text: 'Support Services' },
+  readonly ruleColumns: SystemRuleColumn[] = [
+    { code: 'URE', label: 'Concurrent review' },
+    { code: 'URSE', label: 'Support services' },
   ];
 
-  selectedFacilityIndex: number | null = null;
-  private facilitiesClipboard: DictTerm | null = null;
+  readonly pageSize = PAGE_SIZE;
 
-  public userOID: number;
+  /** Every facility available to the tenant, sorted by name. */
+  readonly facilities = signal<FacilityRow[]>([]);
 
-  private ruleFavorites: SmarTrackWorklistFromRulesToFavorites | null = null;
+  /** Enablement state as persisted on the server. A `true` here can never be turned off. */
+  readonly savedState = signal<Record<number, FacilityRuleState>>({});
 
-  private bsModalRef: BsModalRef<DictLookupComponent>;
-  private authService = inject(AuthenticationService);
-  private hcmApiService = inject(HCMService);
-  private sidebarCommentsService = inject(SidebarCommentsService);
-  private toastService = inject(ToastNotificationService);
-  private ngZone = inject(NgZone);
-  private cdRef = inject(ChangeDetectorRef);
-  private reportList: DictTerm[] = [];
-  private route = inject(ActivatedRoute);
-  functionCode: MidasFunctions;
+  /** Enablement state as edited in the grid, not yet persisted. */
+  readonly pendingState = signal<Record<number, FacilityRuleState>>({});
 
-  constructor(private fb: FormBuilder, private modalService: BsModalService) {}
+  readonly filterText = signal('');
+
+  readonly currentPage = signal(1);
+
+  readonly filteredFacilities = computed(() => {
+    const term = this.filterText().trim().toLowerCase();
+    return term ? this.facilities().filter((facility) => facility.Name.toLowerCase().includes(term)) : this.facilities();
+  });
+
+  readonly totalCount = computed(() => this.filteredFacilities().length);
+
+  readonly pagedFacilities = computed(() => {
+    const start = (this.currentPage() - 1) * this.pageSize;
+    return this.filteredFacilities().slice(start, start + this.pageSize);
+  });
+
+  /** True while any checkbox differs from what the server holds. */
+  readonly isDirty = computed(() => {
+    const saved = this.savedState();
+    const pending = this.pendingState();
+    return this.facilities().some((facility) =>
+      this.ruleColumns.some(
+        (column) => (pending[facility.OID]?.[column.code] ?? false) !== (saved[facility.OID]?.[column.code] ?? false)
+      )
+    );
+  });
+
+  private readonly subSink = new SubSink();
+
+  /** Rule functions already configured per rule and facility, preserved untouched on save. */
+  private readonly ruleItems = new Map<string, FunctionListItem[]>();
+
+  private readonly hcmApiService = inject(HCMService);
+  private readonly dictionaryService = inject(DictionaryService);
+  private readonly modalService = inject(BsModalService);
+  private readonly toastService = inject(ToastNotificationService);
+  private readonly ngZone = inject(NgZone);
 
   ngOnInit(): void {
-    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
-
-    this.theForm = this.fb.group({
-      SystemRule: ['URE'], // Default to Concurrent Review
-      Facilities: this.fb.array([]),
-    });
-
-    this.userOID = this.authService.getUser()?.OID;
-
-    // Load Concurrent Review facilities on initialization
-    this.loadRuleFavoritesAndReports();
-  }
-
-  onSystemRuleChanged(event: CustomEvent<string | number> | string | number): void {
-    const value =
-      event && typeof event === 'object' && 'detail' in event
-        ? (event as CustomEvent<string | number>).detail
-        : (event as string | number);
-    this.ngZone.run(() => {
-      // Close sidebar when switching tabs
-      this.selectedFacilityIndex = null;
-      if (this.authService.getSideBarState()) {
-        this.sidebarCommentsService.setSysRuleFunctionsSidebarStatus(false);
-        this.authService.setSideBarState(false, false);
-      }
-
-      this.theForm.get('SystemRule')?.setValue(value ?? null);
-      this.cdRef.detectChanges();
-      this.loadRuleFavoritesAndReports();
-    });
-  }
-
-  private loadRuleFavoritesAndReports(): void {
-    const systemRule = (this.theForm.get('SystemRule')?.value as string) ?? '';
-    if (!systemRule) {
-      return;
-    }
-    forkJoin({
-      rules: this.hcmApiService.sysRuleFunctionsGet(systemRule, false),
-      reports: this.hcmApiService.reportListGet('SRF'),
-    }).subscribe({
-      next: ({ rules, reports }) => {
-
-        this.ruleFavorites = rules;
-
-        this.reportList =
-          reports?.Reports?.map(r => ({
-            OID: r.OID,
-            Name: r.Name,
-            Code: r.FunctionCode
-          })) ?? [];
-
-        this.populateFacilitiesFromRules();
-      },
-    });
-  }
-
-  private populateFacilitiesFromRules(): void {
-    const facilities: DictTerm[] = (this.ruleFavorites?.RuleFavorites ?? [])
-      .map((group) => group?.Facility)
-      .filter((f): f is DictTerm => !!f?.OID);
-
-    this.facilitiesArray.clear();
-    facilities.forEach((f) => this.facilitiesArray.push(this.fb.group({ Facility: [f], IsNew: [false] })));
-    this.selectedFacilityIndex = null;
-  }
-
-  get facilitiesArray(): FormArray {
-    return this.theForm.get('Facilities') as FormArray;
-  }
-
-  getFacilitiesControls(): AbstractControl[] {
-    return this.facilitiesArray.controls;
-  }
-
-  openAddFacilityLookup(): void {
-    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
-      {
-        dictionary: DictionaryEnum.Facility,
-        lookuptitle: null,
-        fieldLabelText: 'Facility',
-        selectionMode: 'multiple',
-        searchSelectors: ['Code', 'Description'],
-        ignoreList: this.facilitiesArray.controls
-          .map((c) => (c.get('Facility').value as DictTerm)?.OID)
-          .filter((oid): oid is number => oid != null),
-      },
-      'dictionary-lookup-modal',
-      false
-    );
-    this.bsModalRef = this.modalService.show(DictLookupComponent, modalOptions);
-
-    const finishedSubscriber = this.modalService.onHide.subscribe(() => {
-      finishedSubscriber.unsubscribe();
-      const selected: DictTerm[] = this.bsModalRef.content?.selectedData ?? [];
-      selected.forEach((item) => this.addFacility(item));
-      if (selected.length) {
-        this.theForm.markAsDirty();
-      }
-    });
-  }
-
-  selectFacility(index: number): void {
-    this.selectedFacilityIndex = index;
-    this.cdRef.detectChanges();
-    const facility = this.facilitiesArray.at(index)?.get('Facility').value as DictTerm;
-    if (!facility) {
-      return;
-    }
-    this.showRuleFunctionsForFacility(facility);
-  }
-
-  private showRuleFunctionsForFacility(facility: DictTerm): void {
-    if (!this.ruleFavorites) {
-      this.loadRuleFavoritesAndReports();
-      return;
-    }
-    if (!this.authService.getSideBarState()) {
-      this.authService.setSideBarState(true, false);
-    }
-    const rows = this.buildRuleFunctionRows(this.ruleFavorites, facility);
-    this.sidebarCommentsService.setSysRuleFunctionsDetails({
-      title: `HCM Concurrent Review Rule Functions for ${facility.Name ?? ''}`,
-      functions: rows,
-      reports: this.reportList
-    });
-    this.sidebarCommentsService.setSysRuleFunctionsSidebarStatus(true);
-  }
-
-  insertFacility(index: number): void {
-    const newFacility = this.fb.group({ Facility: [null] });
-    this.facilitiesArray.insert(index + 1, newFacility);
-    this.theForm.markAsDirty();
-  }
-
-  cutFacility(index: number): void {
-    const facility = this.facilitiesArray.at(index)?.get('Facility')?.value as DictTerm;
-    if (facility?.OID) {
-      this.facilitiesClipboard = facility;
-      this.removeFacility(index);
-    }
-  }
-
-  copyFacility(index: number): void {
-    const facility = this.facilitiesArray.at(index)?.get('Facility')?.value as DictTerm;
-    if (facility?.OID) {
-      this.facilitiesClipboard = facility;
-    }
-  }
-
-  pasteFacility(): void {
-    if (this.facilitiesClipboard?.OID) {
-      this.addFacility(this.facilitiesClipboard);
-    }
-  }
-
-  hasFacilityValue(item: AbstractControl): boolean {
-    const facility = item.get('Facility')?.value as DictTerm;
-    return !!facility?.OID;
-  }
-
-  canDeleteFacility(): boolean {
-    return this.facilitiesArray.length > 1;
-  }
-
-  isClipboardEmpty(): boolean {
-    return !this.facilitiesClipboard?.OID;
-  }
-
-  removeFacility(index: number): void {
-    this.facilitiesArray.removeAt(index);
-    if (this.selectedFacilityIndex === index) {
-      this.selectedFacilityIndex = null;
-      this.sidebarCommentsService.setSysRuleFunctionsSidebarStatus(false);
-    }
-    this.theForm.markAsDirty();
-  }
-
-  removeFacilityByControl(control: AbstractControl): void {
-    const index = this.facilitiesArray.controls.indexOf(control);
-    if (index !== -1) {
-      this.removeFacility(index);
-    }
+    this.loadFacilitiesAndRules();
   }
 
   ngOnDestroy(): void {
-    this.sidebarCommentsService.setSysRuleFunctionsSidebarStatus(false);
-    this.sidebarCommentsService.setSysRuleFunctionsDetails(null);
-    this.authService.setSideBarState(false, false);
+    this.subSink.unsubscribe();
   }
 
-  onCancel(): void {
-    this.theForm.reset({ SystemRule: null });
-    this.facilitiesArray.clear();
-    this.selectedFacilityIndex = null;
-    this.sidebarCommentsService.setSysRuleFunctionsSidebarStatus(false);
+  /** A saved-enabled rule is locked — the grid renders a badge instead of a checkbox. */
+  isEnabled(facilityOID: number, rule: SystemRuleCode): boolean {
+    return this.savedState()[facilityOID]?.[rule] === true;
   }
 
-  onSave(): void {
-    const systemRule = (this.theForm.get('SystemRule')?.value as string) ?? '';
-    if (!systemRule) return;
-
-    // Get live sidebar rows for the currently-selected facility
-    const selectedFacility = this.selectedFacilityIndex != null
-      ? this.facilitiesArray.at(this.selectedFacilityIndex)?.get('Facility')?.value as DictTerm
-      : null;
-    const liveRows = this.sidebarCommentsService.sysRuleFunctionsDetails.getValue()?.functions ?? [];
-
-    // Build payload from facilitiesArray — covers both existing and newly-added facilities
-    const ruleFavorites: FunctionListFavorites[] = this.facilitiesArray.controls
-      .map((ctrl) => {
-        const facility = ctrl.get('Facility')?.value as DictTerm;
-        if (!facility?.OID) return null;
-
-        // For the selected facility use live sidebar rows; for others use what the API returned
-        const isSelected = facility.OID === selectedFacility?.OID;
-        const rows = isSelected
-          ? liveRows
-          : (this.ruleFavorites?.RuleFavorites?.find((g) => g.Facility?.OID === facility.OID)?.Items ?? []).map(
-              (item): SysRuleFunctionRow => ({
-                Function: item._Function?.Name ?? item.ButtonText ?? '',
-                FunctionDictTerm: {
-                  OID: item._Function?.OID ?? item.FunctionOID ?? 0,
-                  Name: item._Function?.Name ?? item.ButtonText ?? '',
-                  Code: item._Function?.Code ?? (item.FunctionCode as string) ?? '',
-                },
-                FocusOrReportName: item.Focus?.Name ?? '',
-              })
-            );
-
-        const items: FunctionListItem[] = rows
-          .filter((r) => r.FunctionDictTerm?.OID)
-          .map((r): FunctionListItem => {
-            const functionTerm = { OID: Number(r.FunctionDictTerm.OID), Name: r.FunctionDictTerm.Name, Code: r.FunctionDictTerm.Code };
-            const item: FunctionListItem = {
-              ButtonText: r.FunctionDictTerm.Name,
-              FunctionCode: r.FunctionDictTerm.Code as MidasFunctions,
-              FunctionMenuText: r.FunctionDictTerm.Name,
-              FunctionOID: Number(r.FunctionDictTerm.OID),
-              _Function: functionTerm,
-              Focus: { OID: Number(r.ReportDictTerm?.OID ?? 0), Name: r.ReportDictTerm?.Name ?? r.FocusOrReportName ?? '' },
-              SubreportOID: Number(r.ReportDictTerm?.OID ?? 0),
-            };
-            // Server's JSON deserializer expects "Function" key, not "_Function"
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/dot-notation
-            (item as any)['Function'] = functionTerm;
-            return item;
-          });
-
-        return { Items: items, WorklistRule: systemRule, Facility: { ...facility, OID: Number(facility.OID) } } as FunctionListFavorites;
-      })
-      .filter((g): g is FunctionListFavorites => g !== null);
-
-    this.hcmApiService.sysRuleFunctionsSet(systemRule, { RuleFavorites: ruleFavorites }).subscribe({
-      next: () => {
-        this.toastService.successToast();
-        this.theForm.markAsPristine();
-        // Mark all facilities as saved (not new)
-        this.facilitiesArray.controls.forEach(ctrl => ctrl.get('IsNew')?.setValue(false));
-      },
-      error: () => this.toastService.ErrorToast('Save failed', 'Unable to save rule functions. Please try again.'),
-    });
+  isChecked(facilityOID: number, rule: SystemRuleCode): boolean {
+    return this.pendingState()[facilityOID]?.[rule] === true;
   }
 
-
-  private buildRuleFunctionRows(
-    rules: SmarTrackWorklistFromRulesToFavorites,
-    facility: DictTerm
-  ): SysRuleFunctionRow[] {
-    const matchedGroup = rules?.RuleFavorites?.find((g) => g.Facility?.OID === facility.OID);
-    if (!matchedGroup) {
-      return [];
-    }
-    const items: FunctionListItem[] = matchedGroup.Items ?? [];
-
-    return items.map((item) => {
-      const functionName = item?._Function?.Name || item?.ButtonText || item?.FunctionMenuText || '';
-      const functionOID = item?._Function?.OID ?? item?.FunctionOID ?? 0;
-      const functionCode = item?._Function?.Code ?? item?.FunctionCode ?? '';
-      return {
-        Function: functionName,
-        FunctionDictTerm: { OID: functionOID, Name: functionName, Code: functionCode },
-        FocusOrReportName: item?.Focus?.Name ?? '',
-      };
-    });
-  }
-
-  private addFacility(item: DictTerm): void {
-    const alreadyAdded = this.facilitiesArray.controls.some(
-      (c) => (c.get('Facility').value as DictTerm)?.OID === item.OID
-    );
-    if (alreadyAdded) {
+  toggle(facilityOID: number, rule: SystemRuleCode): void {
+    if (this.isEnabled(facilityOID, rule)) {
       return;
     }
-    this.facilitiesArray.push(this.fb.group({ Facility: [item], IsNew: [true] }));
+    this.pendingState.update((state) => ({
+      ...state,
+      [facilityOID]: { ...state[facilityOID], [rule]: !state[facilityOID]?.[rule] },
+    }));
   }
 
-  isNewFacility(item: AbstractControl): boolean {
-    return item.get('IsNew')?.value === true;
+  onFilterChange(value: string): void {
+    this.ngZone.run(() => {
+      this.filterText.set(value ?? '');
+      this.currentPage.set(1);
+    });
   }
 
-  getActiveTabLabel(): string {
-    const systemRule = this.theForm.get('SystemRule')?.value as string;
-    const option = this.systemRuleOptions.find(opt => opt.key === systemRule);
-    return option?.text ?? '';
+  onPageChange(event: CustomEvent<{ page?: number; current?: number }>): void {
+    const detail = event?.detail ?? {};
+    this.ngZone.run(() => this.currentPage.set(detail.page ?? detail.current ?? 1));
+  }
+
+  /** Discards pending edits and returns the grid to its persisted state. */
+  onCancel(): void {
+    this.pendingState.set({ ...this.savedState() });
+    this.filterText.set('');
+    this.currentPage.set(1);
+  }
+
+  /**
+   * Confirms the irreversible enablement with the user, then persists both rules.
+   * @returns `true` once the save succeeded (or there was nothing to save), `false` if the
+   * user cancelled the confirmation or the save failed. Callers use this to decide whether
+   * closing the pill is safe.
+   */
+  onSave(): Observable<boolean> {
+    if (!this.isDirty()) {
+      return of(true);
+    }
+    return this.confirmSave().pipe(switchMap((confirmed) => (confirmed ? this.persist() : of(false))));
+  }
+
+  private confirmSave(): Observable<boolean> {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Confirm Save',
+        message: 'Once saved, enabled settings cannot be disabled. Do you want to continue?',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+          { text: 'Continue', value: 'Continue', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+    modalOptions.ignoreBackdropClick = true;
+    const modalRef = this.modalService.show(MessageComponent, modalOptions);
+
+    return this.modalService.onHidden.pipe(
+      take(1),
+      map(() => modalRef.content?.value === 'Continue')
+    );
+  }
+
+  private persist(): Observable<boolean> {
+    const pending = this.pendingState();
+    const facilitiesByOID = new Map(this.facilities().map((facility) => [facility.OID, facility]));
+
+    const payloads = this.ruleColumns.map((column) => {
+      const ruleFavorites: FunctionListFavorites[] = [...facilitiesByOID.values()]
+        .filter((facility) => pending[facility.OID]?.[column.code])
+        .map((facility) => ({
+          Items: this.ruleItems.get(this.itemsKey(column.code, facility.OID)) ?? [],
+          WorklistRule: column.code,
+          Facility: { OID: facility.OID, Name: facility.Name, Code: facility.Code },
+        }));
+      return { rule: column.code, ruleFavorites };
+    });
+
+    return forkJoin(
+      payloads.map((payload) => this.hcmApiService.sysRuleFunctionsSet(payload.rule, { RuleFavorites: payload.ruleFavorites }))
+    ).pipe(
+      map(() => {
+        payloads.forEach((payload) =>
+          payload.ruleFavorites.forEach((favorite) =>
+            this.ruleItems.set(this.itemsKey(payload.rule, favorite.Facility.OID), favorite.Items ?? [])
+          )
+        );
+        this.savedState.set({ ...pending });
+        this.toastService.successToast();
+        return true;
+      }),
+      catchError(() => {
+        this.toastService.ErrorToast('Save failed', 'Unable to save the system rule definitions. Please try again.');
+        return of(false);
+      })
+    );
+  }
+
+  private loadFacilitiesAndRules(): void {
+    this.subSink.sink = forkJoin({
+      facilities: this.dictionaryService.getDictionary(
+        DictionaryEnum.Facilities,
+        { MaxToReturn: FACILITY_MAX_TO_RETURN },
+        false
+      ),
+      concurrentReview: this.hcmApiService.sysRuleFunctionsGet('URE', false),
+      supportServices: this.hcmApiService.sysRuleFunctionsGet('URSE', false),
+    }).subscribe({
+      next: ({ facilities, concurrentReview, supportServices }) => {
+        const dictItems = ((facilities?.Results as { Dict?: FacilityDictItem[] })?.Dict ?? []).filter(
+          (item) => item?.OID != null
+        );
+
+        const rows = new Map<number, FacilityRow>(
+          dictItems.map((item) => [
+            Number(item.OID),
+            { OID: Number(item.OID), Name: item.DisplayValue ?? '', Code: item.Code ?? '' },
+          ])
+        );
+
+        const state: Record<number, FacilityRuleState> = {};
+        rows.forEach((row) => (state[row.OID] = { URE: false, URSE: false }));
+
+        this.ruleItems.clear();
+        this.applyRule('URE', concurrentReview?.RuleFavorites ?? [], rows, state);
+        this.applyRule('URSE', supportServices?.RuleFavorites ?? [], rows, state);
+
+        this.facilities.set([...rows.values()].sort((a, b) => a.Name.localeCompare(b.Name)));
+        this.savedState.set(state);
+        this.pendingState.set({ ...state });
+        this.currentPage.set(1);
+      },
+    });
+  }
+
+  /**
+   * Marks the facilities already enrolled in `rule` and caches their rule functions. A facility
+   * enrolled in a rule but missing from the dictionary (typically deactivated) is added to the
+   * grid so its locked state stays visible instead of silently dropping out of the payload.
+   */
+  private applyRule(
+    rule: SystemRuleCode,
+    ruleFavorites: FunctionListFavorites[],
+    rows: Map<number, FacilityRow>,
+    state: Record<number, FacilityRuleState>
+  ): void {
+    ruleFavorites.forEach((favorite) => {
+      const facility: DictTerm = favorite?.Facility;
+      if (!facility?.OID) {
+        return;
+      }
+      const oid = Number(facility.OID);
+      if (!rows.has(oid)) {
+        rows.set(oid, { OID: oid, Name: facility.Name ?? '', Code: facility.Code ?? '' });
+      }
+      state[oid] = { ...(state[oid] ?? { URE: false, URSE: false }), [rule]: true } as FacilityRuleState;
+      this.ruleItems.set(this.itemsKey(rule, oid), favorite.Items ?? []);
+    });
+  }
+
+  private itemsKey(rule: SystemRuleCode, facilityOID: number): string {
+    return `${rule}|${facilityOID}`;
   }
 }
