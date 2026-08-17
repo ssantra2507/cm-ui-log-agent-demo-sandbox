@@ -596,6 +596,35 @@ describe('GridComponent', () => {
         expect(component.getExpandedRowIndexFromStore.emit).toHaveBeenCalled();
       });
 
+      // addNewRow pushes an empty (invalid) row and expands it while nothing else is expanded.
+      // FormArray.at(-1) wraps to the last row, so the guard used to validate the new row itself
+      // and return before expanding it.
+      it('should skip the expand-row validation and still expand when no row is selected', () => {
+        component.requiredExpandRowValidation = true;
+        component.pTableParam.isExpandInError = true;
+        component.selectedRow = -1;
+        const fa = component.theForm as unknown as UntypedFormArray;
+        fa.at(2).get('Name').setValidators(Validators.required);
+        fa.at(2).get('Name').setValue('');
+        fa.at(2).get('Name').updateValueAndValidity();
+        spyOn(component, 'triggerExpandRowValidation').and.callThrough();
+
+        component.rowExpand(2, false);
+
+        expect(component.triggerExpandRowValidation).not.toHaveBeenCalled();
+        expect(component.customGrid.toggleRow).toHaveBeenCalled();
+      });
+
+      it('should skip the expand-row validation when re-expanding the already selected row', () => {
+        component.requiredExpandRowValidation = true;
+        component.selectedRow = 1;
+        spyOn(component, 'triggerExpandRowValidation').and.callThrough();
+
+        component.rowExpand(1, false);
+
+        expect(component.triggerExpandRowValidation).not.toHaveBeenCalled();
+      });
+
       it('should toggle row and emit when isExpandInError, control invalid, index >= 0, not isRowExpanded', () => {
         component.pTableParam.isExpandInError = true;
         const fa = component.theForm as unknown as UntypedFormArray;

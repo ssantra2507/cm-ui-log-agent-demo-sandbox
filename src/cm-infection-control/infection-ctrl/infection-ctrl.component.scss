@@ -61,6 +61,14 @@ label.required {
   left: 0;
   right: 0;
   width: 100%;
+  // PrimeNG makes the scrollable table's header `position: sticky; z-index: 2` (primeng-table.mjs),
+  // and the global `.lower-button-bar` (styles.scss:1254) is `position: fixed` with no z-index at
+  // all on desktop. Both sit in the root stacking context, so `z-index: 2` beat `auto` and every
+  // grid header scrolled OVER this bar and its `border-top`. 900 is the value the same class
+  // already carries in the iPad media query (styles.scss:1274) and the one the open-items pill bar
+  // uses, and it stays well under the row-action menus (1200), tooltips (1201) and dropdowns
+  // (1300), so those still open above the bar.
+  z-index: 900;
 }
 
 // NOTE: the overrides for elements this component does not own — Alloy's runtime-built tab strip

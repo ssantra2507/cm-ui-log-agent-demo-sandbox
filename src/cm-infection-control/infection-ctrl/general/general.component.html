@@ -10,11 +10,11 @@
     <!-- Infection details — no card per the design frame; col-md-6 two-up, blocks separated by line-divider -->
     <div class="row mt-2">
       <div class="form-group col-md-6 form-icon-wrapper pr-3">
-        <label class="pb-1 required" for="cm_InfectionType">Infection Type</label>
+        <label class="pb-1 required" for="cm_InfectionType">Infection type</label>
         <cm-dictionary
           formControlName="InfectionType"
           dictionary="InfInfectionTypes"
-          fieldLabelText="Infection Type"
+          fieldLabelText="Infection type"
           id="cm_InfectionType"
           [readonly]="isInquiry"
           [cmclass]="isInvalid('InfectionType') ? 'form-icon-field-invalid' : 'form-icon-field'"
@@ -31,17 +31,17 @@
 
     <div class="row">
       <div class="form-group col-md-6 form-icon-wrapper pr-3">
-        <label class="pb-1" for="cm_CultSource">Culture Source</label>
+        <label class="pb-1" for="cm_CultSource">Culture source</label>
         <cm-dictionary
           formControlName="CultSource"
           dictionary="InfCultSource"
-          fieldLabelText="Culture Source"
+          fieldLabelText="Culture source"
           id="cm_CultSource"
           [readonly]="isInquiry"
         ></cm-dictionary>
       </div>
       <div class="form-group col-md-6 form-icon-wrapper pr-3">
-        <label class="pb-1" for="cm_CultureSite">Culture Site</label>
+        <label class="pb-1" for="cm_CultureSite">Culture site</label>
         <cm-text
           formControlName="CultureSite"
           id="cm_CultureSite"
@@ -113,7 +113,7 @@
 
     <!-- Predisposing Treatments grid -->
     <div class="grid-section">
-      <div class="pb-2"><span class="heading-xsmall-grid">Predisposing Treatments</span></div>
+      <div class="pb-2"><span class="heading-xsmall-grid">Predisposing treatments</span></div>
       <cm-app-grid
         [theForm]="treatmentForm"
         [tableInfo]="treatmentTable"
@@ -159,7 +159,7 @@
           }
         </div>
         <div class="form-group col-md-4 form-icon-wrapper pr-3">
-          <label class="pb-1">Reported Date</label>
+          <label class="pb-1">Reported date</label>
           <cm-date
             formControlName="ReportedDate"
             [id]="'cm_ReportedDate' + index"
@@ -201,7 +201,7 @@
           }
         </div>
         <div class="form-group col-md-3 form-icon-wrapper pr-3">
-          <label class="pb-1">Start Date</label>
+          <label class="pb-1">Start date</label>
           <cm-date
             formControlName="DateTreatmentStarts"
             [id]="'cm_DateTreatmentStarts' + index"
@@ -215,7 +215,7 @@
           }
         </div>
         <div class="form-group col-md-3 form-icon-wrapper pr-3">
-          <label class="pb-1">End Date</label>
+          <label class="pb-1">End date</label>
           <cm-date
             formControlName="DateTreatmentStops"
             [id]="'cm_DateTreatmentStops' + index"
@@ -229,7 +229,7 @@
           }
         </div>
         <div class="form-group col-md-2 form-icon-wrapper">
-          <label class="pb-1">Total Days</label>
+          <label class="pb-1">Total days</label>
           <cm-text
             formControlName="TreatmentTotalDays"
             [id]="'cm_TreatmentTotalDays' + index"
