@@ -8,12 +8,14 @@
     class="min-w-100-percent"
   >
     <div class="row">
-      <!-- left column: physician + surgery entry -->
       <div class="col-md-8">
-        <div class="border-alloy-subtle border-rounded bg-alloy-white mt-2 ms-1 me-1 pe-3 ps-3 pt-3 pb-3">
-          <div class="row">
-            <div class="form-group col-md-8 form-icon-wrapper pr-3">
+        <!-- Physician Card -->
+        <div class="border-alloy-subtle border-rounded bg-alloy-white mt-2 ms-1 me-1 p-3">
+          <!-- Physician -->
+          <div class="row ms-0 me-0">
+            <div class="form-group col-md-12 form-icon-wrapper pe-0 ps-0">
               <label class="pb-1" for="cm_Physician">Physician</label>
+
               <cm-dictionary
                 formControlName="Physician"
                 dictionary="Physicians"
@@ -22,144 +24,258 @@
                 [readonly]="isInquiry"
               ></cm-dictionary>
             </div>
-            <div class="form-group col-md-4 d-flex align-items-end pb-1">
+          </div>
+
+          <!-- Link / Unlink buttons -->
+          <div class="row pt-3">
+            <div class="form-group col-md-12 d-flex justify-content-end align-items-end pb-1">
               <sympl-secondary-button
                 text="Link Surgery Data"
-                class="text-nowrap button-pad"
-                [disabled]="!canLink"
+                [disabled]="!canLink()"
                 (click)="linkSurgery.emit()"
+                class="pe-3"
               ></sympl-secondary-button>
+
               <sympl-secondary-button
                 text="Unlink Surgery Data"
-                class="text-nowrap button-pad ms-2"
-                [disabled]="!canUnlink"
+                [disabled]="!canUnlink()"
                 (click)="unlinkSurgery.emit()"
               ></sympl-secondary-button>
             </div>
           </div>
+        </div>
 
-          <div class="row">
-            <div class="form-group col-md-4 form-icon-wrapper pr-3">
-              <label class="pb-1" for="cm_ORRoom">OR Room</label>
-              <cm-dictionary
-                formControlName="ORRoom"
-                dictionary="SurgOperatingRooms"
-                fieldLabelText="OR Room"
-                id="cm_ORRoom"
-                [readonly]="surgeryReadOnly"
-              ></cm-dictionary>
-            </div>
-            <div class="form-group col-md-4 form-icon-wrapper pr-3">
-              <label class="pb-1" for="cm_AnesType">Anesthesia Type</label>
-              <cm-dictionary
-                formControlName="AnesType"
-                dictionary="AnesthesiaTypes"
-                fieldLabelText="Anesthesia Type"
-                id="cm_AnesType"
-                [readonly]="surgeryReadOnly"
-              ></cm-dictionary>
-            </div>
-            <div class="form-group col-md-4 form-icon-wrapper pr-3">
-              <label class="pb-1" for="cm_AnesRisk">Anesthesia Risk</label>
-              <cm-dictionary
-                formControlName="AnesRisk"
-                dictionary="AnesthesiaRisk"
-                fieldLabelText="Anesthesia Risk"
-                id="cm_AnesRisk"
-                [readonly]="surgeryReadOnly"
-                (changed)="nnisInputChanged.emit()"
-              ></cm-dictionary>
-            </div>
+        <!-- Surgery fields -->
+        <div class="row mt-3 ms-1 me-1">
+          <!-- OR Room -->
+          <div class="form-group col-md-4 form-icon-wrapper pe-3 ps-0">
+            <label class="pb-1" for="cm_ORRoom">OR Room</label>
+
+            <cm-dictionary
+              formControlName="ORRoom"
+              dictionary="SurgOperatingRooms"
+              fieldLabelText="OR Room"
+              id="cm_ORRoom"
+              [readonly]="surgeryReadOnly()"
+            ></cm-dictionary>
+          </div>
+
+          <!-- Anesthesia Type -->
+          <div class="form-group col-md-4 form-icon-wrapper pe-3 ps-0">
+            <label class="pb-1" for="cm_AnesType">Anesthesia Type</label>
+
+            <cm-dictionary
+              formControlName="AnesType"
+              dictionary="AnesthesiaTypes"
+              fieldLabelText="Anesthesia Type"
+              id="cm_AnesType"
+              [readonly]="surgeryReadOnly()"
+            ></cm-dictionary>
+          </div>
+
+          <!-- Anesthesia Risk -->
+          <div class="form-group col-md-4 form-icon-wrapper pe-0 ps-0">
+            <label class="pb-1" for="cm_AnesRisk">Anesthesia Risk</label>
+
+            <cm-dictionary
+              formControlName="AnesRisk"
+              dictionary="AnesthesiaRisk"
+              fieldLabelText="Anesthesia Risk"
+              id="cm_AnesRisk"
+              [readonly]="surgeryReadOnly()"
+              (changed)="nnisInputChanged.emit()"
+            ></cm-dictionary>
           </div>
         </div>
 
-        <!-- Surgery Procedure grid -->
-        <div class="border-alloy-subtle border-rounded bg-alloy-white mt-3 ms-1 me-1 pe-3 ps-3 pt-3 pb-3">
-          <div class="pb-3"><span class="heading-xsmall-grid pr-3"> Surgery Procedure </span></div>
-          <div class="line-divider"></div>
-          <cm-app-grid
-            [theForm]="proceduresForm"
-            [tableInfo]="proceduresTable"
-            [pTableParam]="proceduresParam"
-            [expandedRowTemplateRef]="proceduresExpand"
-            [isInquiry]="proceduresReadOnly"
-            [expandedRowIndex]="proceduresExpandedRow"
-          ></cm-app-grid>
+        <!-- Divider -->
+        <sympl-separator type="horizontal" class="separator"></sympl-separator>
+
+        <!-- ==================== Surgery Procedure Table ==================== -->
+        <div class="w-100">
+          <div class="d-flex align-items-center pb-3">
+            <div class="fw-semibold">Surgery Procedure</div>
+          </div>
+
+          <p-table [value]="proceduresForm.controls" [tableStyle]="{ 'min-width': '100%' }" styleClass="color-table">
+            <ng-template pTemplate="header">
+              <tr>
+                <th class="typeWidth">Surgery Procedure</th>
+                <th style="width: 10rem" class="text-center">Attribution</th>
+                <th style="width: 12rem">NHSN</th>
+                <th style="width: 5rem" class="text-center">Actions</th>
+              </tr>
+            </ng-template>
+
+            <ng-template pTemplate="body" let-rowGroup let-rowIndex="rowIndex">
+              <tr [formGroup]="rowGroup">
+                <td>
+                  {{ rowGroup.get('Procedure')?.value?.Name || '--' }}
+                </td>
+
+                <td class="text-center">
+                  <sympl-check-box
+                    formControlName="InfectionAttribution"
+                    [readOnly]="proceduresReadOnly()"
+                    (symplvalue)="onAttribution('Procedures', 'InfectionAttribution', rowIndex)"
+                  ></sympl-check-box>
+                </td>
+
+                <td>
+                  {{ rowGroup.get('NnisRiskFactor')?.value || '--' }}
+                </td>
+
+                <td class="text-center">
+                  <sympl-icon-button
+                    icon="si-trash-2"
+                    size="sm"
+                    (click)="deleteRowAction('Procedures', rowIndex)"
+                  ></sympl-icon-button>
+                </td>
+              </tr>
+            </ng-template>
+
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="4" class="text-center">No surgery procedures have been added.</td>
+              </tr>
+            </ng-template>
+          </p-table>
         </div>
 
-        <!-- Encounter Procedure grid -->
-        <div class="border-alloy-subtle border-rounded bg-alloy-white mt-3 ms-1 me-1 pe-3 ps-3 pt-3 pb-3">
-          <div class="pb-3"><span class="heading-xsmall-grid pr-3"> Encounter Procedure </span></div>
-          <div class="line-divider"></div>
-          <cm-app-grid
-            [theForm]="encounterProceduresForm"
-            [tableInfo]="encounterTable"
-            [pTableParam]="encounterParam"
-            [expandedRowTemplateRef]="encounterProceduresExpand"
-            [isInquiry]="encounterProceduresReadOnly"
-            [expandedRowIndex]="encounterProceduresExpandedRow"
-          ></cm-app-grid>
+        <!-- Divider -->
+        <sympl-separator type="horizontal" class="separator"></sympl-separator>
+
+        <!-- ==================== Encounter Procedure Table ==================== -->
+        <div class="w-100">
+          <div class="d-flex align-items-center pb-3">
+            <div class="fw-semibold">Encounter Procedure</div>
+          </div>
+
+          <p-table
+            [value]="encounterProceduresForm.controls"
+            [tableStyle]="{ 'min-width': '100%' }"
+            styleClass="color-table"
+          >
+            <ng-template pTemplate="header">
+              <tr>
+                <th class="typeWidth">Encounter Procedure</th>
+                <th style="width: 10rem" class="text-center">Attribution</th>
+                <th style="width: 12rem">NHSN</th>
+                <th style="width: 5rem" class="text-center">Actions</th>
+              </tr>
+            </ng-template>
+
+            <ng-template pTemplate="body" let-rowGroup let-rowIndex="rowIndex">
+              <tr [formGroup]="rowGroup">
+                <td>
+                  {{ rowGroup.get('Procedure')?.value?.Name || '--' }}
+                </td>
+
+                <td class="text-center">
+                  <sympl-check-box
+                    formControlName="ProcedureAttribution"
+                    [readOnly]="encounterProceduresReadOnly()"
+                    (symplvalue)="onAttribution('EncounterProcedures', 'ProcedureAttribution', rowIndex)"
+                  ></sympl-check-box>
+                </td>
+
+                <td>
+                  {{ rowGroup.get('NhsnScore')?.value || '--' }}
+                </td>
+
+                <td class="text-center">
+                  <sympl-icon-button
+                    icon="si-trash-2"
+                    size="sm"
+                    (click)="deleteRowAction('EncounterProcedures', rowIndex)"
+                  ></sympl-icon-button>
+                </td>
+              </tr>
+            </ng-template>
+
+            <ng-template pTemplate="emptymessage">
+              <tr>
+                <td colspan="4" class="text-center">No encounter procedures have been added.</td>
+              </tr>
+            </ng-template>
+          </p-table>
         </div>
       </div>
 
-      <!-- right column: surgery detail -->
+      <!-- ==================== RIGHT COLUMN ==================== -->
       <div class="col-md-4">
         <div class="border-alloy-subtle border-rounded bg-alloy-white mt-2 ms-1 me-1 pe-3 ps-3 pt-3 pb-3">
+          <!-- Start Time -->
           <div class="row">
             <div class="form-group col-md-12 form-icon-wrapper">
-              <label class="pb-1" for="cm_SurgStartTime">Start Time</label>
+              <label class="pb-1" for="cm_SurgStartTime"> Start Time </label>
+
               <cm-time
                 formControlName="SurgStartTime"
                 id="cm_SurgStartTime"
-                [readonly]="surgeryReadOnly"
+                [readonly]="surgeryReadOnly()"
                 (changed)="surgeryTimeChanged.emit()"
               ></cm-time>
             </div>
           </div>
+
+          <!-- Class -->
           <div class="row">
             <div class="form-group col-md-12 form-icon-wrapper">
-              <label class="pb-1" for="cm_SurgClass">Class</label>
+              <label class="pb-1" for="cm_SurgClass"> Class </label>
+
               <cm-dictionary
                 formControlName="SurgClass"
                 dictionary="SurgicalClass"
                 fieldLabelText="Class"
                 id="cm_SurgClass"
-                [readonly]="surgeryReadOnly"
+                [readonly]="surgeryReadOnly()"
                 (changed)="nnisInputChanged.emit()"
               ></cm-dictionary>
             </div>
           </div>
+
+          <!-- End Time -->
           <div class="row">
             <div class="form-group col-md-12 form-icon-wrapper">
-              <label class="pb-1" for="cm_SurgEndTime">End Time</label>
+              <label class="pb-1" for="cm_SurgEndTime"> End Time </label>
+
               <cm-time
                 formControlName="SurgEndTime"
                 id="cm_SurgEndTime"
-                [readonly]="surgeryReadOnly"
+                [readonly]="surgeryReadOnly()"
                 (changed)="surgeryTimeChanged.emit()"
               ></cm-time>
             </div>
           </div>
+
+          <!-- Date -->
           <div class="row">
             <div class="form-group col-md-12 form-icon-wrapper">
-              <label class="pb-1" for="cm_DateOfSurgery">Date</label>
+              <label class="pb-1" for="cm_DateOfSurgery"> Date </label>
+
               <cm-date
                 formControlName="DateOfSurgery"
                 id="cm_DateOfSurgery"
-                [readonly]="surgeryReadOnly"
+                [readonly]="surgeryReadOnly()"
                 (onfocus)="surgeryDateFocused.emit()"
                 (changed)="surgeryDateChanged.emit()"
               ></cm-date>
+
               @if (theForm?.get('DateOfSurgery')?.invalid) {
-              <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-                validationError(theForm?.get('DateOfSurgery'))
-              }}</span>
+              <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">
+                {{ validationError(theForm?.get('DateOfSurgery')) }}
+              </span>
               }
             </div>
           </div>
+
+          <!-- Elapsed -->
           <div class="row">
             <div class="form-group col-md-12 form-icon-wrapper">
-              <label class="pb-1" for="cm_SurgTime">Elapsed</label>
+              <label class="pb-1" for="cm_SurgTime"> Elapsed </label>
+
               <cm-text formControlName="SurgTime" id="cm_SurgTime" [readonly]="true"></cm-text>
             </div>
           </div>
@@ -168,87 +284,3 @@
     </div>
   </form>
 </div>
-
-<!-- Surgery Procedure expanded-row editor -->
-<ng-template #proceduresExpand let-grid="data" let-index="row">
-  @if (grid) {
-  <form [formGroup]="grid">
-    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
-      <div class="row">
-        <div class="form-group col-md-6 form-icon-wrapper pr-3">
-          <label class="pb-1 required">Surgery Procedure</label>
-          <cm-dictionary
-            formControlName="Procedure"
-            dictionary="SurgSurgicalProcedures"
-            container="body"
-            fieldLabelText="Surgery Procedure"
-            [id]="'cm_SurgeryProcedure' + index"
-            [readonly]="proceduresReadOnly"
-            (changed)="onProcedure('Procedures', index)"
-            [cmclass]="grid?.get('Procedure').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-          ></cm-dictionary>
-          @if (grid?.get('Procedure').invalid) {
-          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-            validationError(grid?.get('Procedure'))
-          }}</span>
-          }
-        </div>
-        <div class="form-group col-md-3">
-          <label class="pb-1 d-block">Attribution</label>
-          <sympl-check-box
-            [id]="'cm_InfectionAttribution' + index"
-            formControlName="InfectionAttribution"
-            (symplvalue)="onAttribution('Procedures', 'InfectionAttribution', index)"
-          ></sympl-check-box>
-        </div>
-        <div class="form-group col-md-3 form-icon-wrapper">
-          <label class="pb-1">NHSN</label>
-          <cm-text formControlName="NnisRiskFactor" [id]="'cm_NnisRiskFactor' + index" [readonly]="true"></cm-text>
-        </div>
-      </div>
-    </div>
-  </form>
-  }
-</ng-template>
-
-<!-- Encounter Procedure expanded-row editor -->
-<ng-template #encounterProceduresExpand let-grid="data" let-index="row">
-  @if (grid) {
-  <form [formGroup]="grid">
-    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
-      <div class="row">
-        <div class="form-group col-md-6 form-icon-wrapper pr-3">
-          <label class="pb-1 required">Encounter Procedure</label>
-          <cm-dictionary
-            formControlName="Procedure"
-            dictionary="EncounterProcedures"
-            container="body"
-            fieldLabelText="Encounter Procedure"
-            [id]="'cm_EncounterProcedure' + index"
-            [readonly]="encounterProceduresReadOnly"
-            (changed)="onProcedure('EncounterProcedures', index)"
-            [cmclass]="grid?.get('Procedure').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
-          ></cm-dictionary>
-          @if (grid?.get('Procedure').invalid) {
-          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-            validationError(grid?.get('Procedure'))
-          }}</span>
-          }
-        </div>
-        <div class="form-group col-md-3">
-          <label class="pb-1 d-block">Attribution</label>
-          <sympl-check-box
-            [id]="'cm_ProcedureAttribution' + index"
-            formControlName="ProcedureAttribution"
-            (symplvalue)="onAttribution('EncounterProcedures', 'ProcedureAttribution', index)"
-          ></sympl-check-box>
-        </div>
-        <div class="form-group col-md-3 form-icon-wrapper">
-          <label class="pb-1">NHSN</label>
-          <cm-text formControlName="NhsnScore" [id]="'cm_NhsnScore' + index" [readonly]="true"></cm-text>
-        </div>
-      </div>
-    </div>
-  </form>
-  }
-</ng-template>

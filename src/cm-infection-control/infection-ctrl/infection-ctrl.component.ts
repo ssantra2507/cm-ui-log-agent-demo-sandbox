@@ -286,10 +286,7 @@ export class InfectionCtrlComponent
       SurgeryOID: [0],
       SurgeryLockID: [0],
       // header band + comments (comments live in the side panel, not a tab)
-      DateOfOnset: [
-        '',
-        [Validators.required, this.customValidators.dateSyntaxValidator('Onset Date')],
-      ],
+      DateOfOnset: ['', [Validators.required, this.customValidators.dateSyntaxValidator('Onset Date')]],
       Infection: [EMPTY_DICT_ENTRY],
       Comments: ['', [Validators.maxLength(32500)]],
       Files: this.fb.array([]),
@@ -422,8 +419,7 @@ export class InfectionCtrlComponent
       }
     }
     this.updateMyFooter({
-      componentKey:
-        this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.episodeOID,
+      componentKey: this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.episodeOID,
     });
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
@@ -531,7 +527,10 @@ export class InfectionCtrlComponent
     this.theForm.get('Physician').patchValue(this.theData ?? {});
     this.theForm.get('Organisms').patchValue(this.theData ?? {});
     this.theForm.get('PriorConditions').patchValue(this.theData ?? {});
-    this.theForm.get('Organisms').get('Organisms').patchValue(this.theData?.Organisms ?? []);
+    this.theForm
+      .get('Organisms')
+      .get('Organisms')
+      .patchValue(this.theData?.Organisms ?? []);
 
     // Computed / server-owned fields are never user-editable.
     this.theForm.get('Physician').get('SurgTime').disable();
@@ -575,7 +574,7 @@ export class InfectionCtrlComponent
   public applySurgeryEntryModel(): void {
     if (this.siteParameter?.IsEntryAllowedByInfection === false) {
       const physician = this.theForm.get('Physician') as UntypedFormGroup;
-      ['Physician', 'ORRoom', 'AnesType', 'AnesRisk', 'SurgStartTime', 'SurgClass', 'SurgEndTime', 'DateOfSurgery'].forEach(
+      ['ORRoom', 'AnesType', 'AnesRisk', 'SurgStartTime', 'SurgClass', 'SurgEndTime', 'DateOfSurgery'].forEach(
         (field) => physician.get(field)?.disable()
       );
     }
@@ -725,11 +724,7 @@ export class InfectionCtrlComponent
     const onset = this.theForm.get('DateOfOnset');
     const surg = this.theForm.get('Physician').get('DateOfSurgery')?.value as string;
     if (onset?.value && surg && new Date(onset.value) < new Date(surg)) {
-      this.openMessage(
-        'Midas',
-        'Infection Onset Date may not be before Surgery Date of ' + surg,
-        MessageIcon.warning
-      );
+      this.openMessage('Midas', 'Infection Onset Date may not be before Surgery Date of ' + surg, MessageIcon.warning);
       onset.setValue(this.cachedOnsetDate);
     }
   }
@@ -739,11 +734,7 @@ export class InfectionCtrlComponent
     const surg = this.theForm.get('Physician').get('DateOfSurgery');
     const onset = this.theForm.get('DateOfOnset')?.value as string;
     if (surg?.value && onset && new Date(surg.value) > new Date(onset)) {
-      this.openMessage(
-        'Midas',
-        'Surgery Date may not be after infection Onset Date of ' + onset,
-        MessageIcon.warning
-      );
+      this.openMessage('Midas', 'Surgery Date may not be after infection Onset Date of ' + onset, MessageIcon.warning);
       surg.setValue(this.cachedSurgeryDate);
     }
   }
@@ -845,7 +836,7 @@ export class InfectionCtrlComponent
       this.openMessage('Midas', 'No surgery cases qualify', MessageIcon.info);
       return;
     }
-    // Release any lock we already hold and zero both fields BEFORE fetching (legacy btnLink_Click).
+
     this.infectionService.removeLock(this.surgeryLockID);
     this.surgeryLockID = 0;
     this.surgeryOID = 0;
@@ -856,6 +847,7 @@ export class InfectionCtrlComponent
         if (!surgery) {
           return;
         }
+
         if (surgery.LockMessage) {
           this.openMessage(
             'Midas',
@@ -864,10 +856,13 @@ export class InfectionCtrlComponent
           );
           return;
         }
+
         this.surgeryOID = surgery.OID ?? 0;
         this.surgeryLockID = surgery.LockID ?? 0;
         this.patientStatusOID = surgery.Status?.OID ?? 0;
+
         const physician = this.theForm.get('Physician') as UntypedFormGroup;
+
         physician.patchValue({
           ORRoom: surgery.ORRoom ?? EMPTY_DICT_ENTRY,
           AnesType: surgery.AnesType ?? EMPTY_DICT_ENTRY,
@@ -877,20 +872,29 @@ export class InfectionCtrlComponent
           SurgEndTime: surgery.SurgEndTime ?? '',
           DateOfSurgery: surgery.DateOfSurgery ?? '',
         });
-        // Surgeon fills Physician only when Physician is still empty.
+
         if (!physician.get('Physician')?.value?.OID && surgery.Surgeon) {
           physician.get('Physician').setValue(surgery.Surgeon);
         }
+
+        // Rebuild procedure grids after linking surgery.
+        this.rebuildSurgeryProcedureArrays(surgery);
+
         this.recalcSurgTime();
+
         this.subSink.sink = this.infectionService
           .buildProcedureLookup(this.encounterOID, this.surgeryOID)
           .subscribe((found: boolean) => {
             this.hasProcs = !!found;
             this.applySurgeryEntryModel();
+            this.calcNNIS();
+            this.cd.detectChanges();
           });
+
         this.subSink.sink = this.infectionService
           .setFocusDate(String(this.theData?.OID ?? 0), physician.get('DateOfSurgery')?.value as string)
           .subscribe();
+
         this.theForm.markAsDirty();
       });
   }
@@ -910,23 +914,20 @@ export class InfectionCtrlComponent
     this.surgeryLockID = 0;
     this.surgeryOID = 0;
     this.subSink.sink = this.infectionService.setFocusDate(String(this.theData?.OID ?? 0), '').subscribe();
-    this.subSink.sink = this.infectionService
-      .buildProcedureLookup(this.encounterOID, 0)
-      .subscribe((found: boolean) => {
-        this.hasProcs = !!found;
-        this.applySurgeryEntryModel();
-      });
+    this.subSink.sink = this.infectionService.buildProcedureLookup(this.encounterOID, 0).subscribe((found: boolean) => {
+      this.hasProcs = !!found;
+      this.applySurgeryEntryModel();
+    });
     this.theForm.markAsDirty();
   }
 
   /** canLinkSurgery — Link is available only while no surgery is linked. */
   public get canLinkSurgery(): boolean {
-    return !this.surgeryOID && !this.surgeryFieldsReadOnly;
+    return !this.surgeryOID && !this.isInquiryMode;
   }
 
-  /** canUnlinkSurgery — Unlink is DISABLED (never hidden) until a surgery is linked. */
   public get canUnlinkSurgery(): boolean {
-    return !!this.surgeryOID && !this.surgeryFieldsReadOnly;
+    return !!this.surgeryOID && !this.isInquiryMode;
   }
 
   /** ---------------------------------------------------------------- save / cancel */
@@ -989,11 +990,7 @@ export class InfectionCtrlComponent
       .subscribe(
         (response: number) => {
           if (response < 0 || response === null || response === undefined) {
-            this.openMessage(
-              'Midas',
-              'There was a problem with the save.  Data was not saved.',
-              MessageIcon.error
-            );
+            this.openMessage('Midas', 'There was a problem with the save.  Data was not saved.', MessageIcon.error);
             this.toastService.ErrorToast();
             this.documentGenerateSelected = null;
             return;
@@ -1332,6 +1329,24 @@ export class InfectionCtrlComponent
       this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
       this.renderedUF = true;
     }
+  }
+
+  private rebuildSurgeryProcedureArrays(surgery: Surgery): void {
+    const physician = this.theForm.get('Physician') as UntypedFormGroup;
+
+    const procedures = physician.get('Procedures') as UntypedFormArray;
+    const encounterProcedures = physician.get('EncounterProcedures') as UntypedFormArray;
+
+    procedures.clear();
+    encounterProcedures.clear();
+
+    (surgery.Procedures ?? []).forEach((procedure, index) => {
+      procedures.push(this.rowBuilders.Procedures(procedure, index));
+    });
+
+    (surgery.EncounterProcedures ?? []).forEach((procedure, index) => {
+      encounterProcedures.push(this.rowBuilders.EncounterProcedures(procedure, index));
+    });
   }
 
   /** updateMandatoryFlags recomputes hasMandatoryUserFields from the child's current raw data. */
