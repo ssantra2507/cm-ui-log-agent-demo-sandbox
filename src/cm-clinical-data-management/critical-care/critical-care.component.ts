@@ -453,11 +453,11 @@ export class CriticalCareComponent
       ],
       // --- Child collections.
       // Consultants / AdmissionReasons are PLACEHOLDERS: cm-dictionarymultr replaces each control with
-      // its own UntypedFormArray (setMultiSelectControl) and re-applies whatever validator was here.
-      // No noDuplicateValidator — legacy's MGrid does not block duplicates and adding the rule was left
-      // unspecified (open question 5), so legacy behaviour is preserved.
-      Consultants: this.fb.array([]),
-      AdmissionReasons: this.fb.array([]),
+      // its own UntypedFormArray (setMultiSelectControl) and re-applies whatever validator was here
+      // (dictionarymultr.component.ts:242) — matching the noDuplicateValidator wiring drug-therapy's
+      // AdverseReactions uses (drug-therapy.component.ts:297-300).
+      Consultants: this.fb.array([], [this.customValidators.noDuplicateValidator('Consultant')]),
+      AdmissionReasons: this.fb.array([], [this.customValidators.noDuplicateValidator('Reason')]),
       // Grid arrays — no rowRequired(): neither grid has a minimum-row rule in legacy
       // (CheckMandatoryColumns is called for both, but only over rows that exist).
       Supports: this.fb.array([]),

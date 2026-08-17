@@ -18,9 +18,15 @@
           [functionCode]="functionCode"
           [dictEncounterOID]="encounterOID"
           [disabled]="isInquiry"
+          [applyInvalidClass]="consultants?.hasError('duplicates')"
           (changed)="onListChanged()"
         ></cm-dictionarymultr>
       </div>
+      @if (consultants?.hasError('duplicates')) {
+      <div class="text-invalid pt-2 ps-0 prompt-required-error">
+        {{ validationError(consultants) }}
+      </div>
+      }
     </div>
 
     <!-- ============ Admit Reasons ============ -->
@@ -36,9 +42,15 @@
           [functionCode]="functionCode"
           [dictEncounterOID]="encounterOID"
           [disabled]="isInquiry"
+          [applyInvalidClass]="admissionReasons?.hasError('duplicates')"
           (changed)="onListChanged()"
         ></cm-dictionarymultr>
       </div>
+      @if (admissionReasons?.hasError('duplicates')) {
+      <div class="text-invalid pt-2 ps-0 prompt-required-error">
+        {{ validationError(admissionReasons) }}
+      </div>
+      }
     </div>
   </div>
 </div>
