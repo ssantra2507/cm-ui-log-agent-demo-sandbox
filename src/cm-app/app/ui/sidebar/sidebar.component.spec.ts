@@ -104,6 +104,9 @@ describe('SidebarComponent', () => {
   const sysRuleFunctionsSidebarStatusSubject = new BehaviorSubject<boolean>(false);
   const rescheduleDetailsSidebarStatusSubject = new BehaviorSubject<boolean>(false);
   const rescheduleReviewSidebarStatusSubject = new BehaviorSubject<boolean>(false);
+  const commentTemplateSidebarStatusSubject = new BehaviorSubject<boolean>(false);
+  const commentTemplateDetailsSubject = new Subject<any>();
+  const commentTemplateSaveSubject = new Subject<any>();
 
   const sidebarCommentsServiceMock = {
     getCommentSidebarStatus: jasmine.createSpy('getCommentSidebarStatus').and.returnValue(commentSidebarStatusSubject.asObservable()),
@@ -137,6 +140,12 @@ describe('SidebarComponent', () => {
     requestReassignmentProcessingReassign: jasmine.createSpy('requestReassignmentProcessingReassign'),
     requestAssignmentRuleAddFromLookup: jasmine.createSpy('requestAssignmentRuleAddFromLookup'),
     requestAssignmentRuleDeleteSilent: jasmine.createSpy('requestAssignmentRuleDeleteSilent'),
+    getCommentTemplateSidebarStatus: jasmine.createSpy('getCommentTemplateSidebarStatus').and.returnValue(commentTemplateSidebarStatusSubject.asObservable()),
+    setCommentTemplateSidebarStatus: jasmine.createSpy('setCommentTemplateSidebarStatus'),
+    getCommentTemplateDetails: jasmine.createSpy('getCommentTemplateDetails').and.returnValue(commentTemplateDetailsSubject.asObservable()),
+    setCommentTemplateDetails: jasmine.createSpy('setCommentTemplateDetails'),
+    commentTemplateSave$: commentTemplateSaveSubject.asObservable(),
+    requestCommentTemplateSave: jasmine.createSpy('requestCommentTemplateSave'),
     doclistComments: doclistCommentsSubject,
     adjustCommentSectionHeight: jasmine.createSpy('adjustCommentSectionHeight').and.returnValue({
       hostElem: null, elemHeight: 100, elemWidth: 200,
