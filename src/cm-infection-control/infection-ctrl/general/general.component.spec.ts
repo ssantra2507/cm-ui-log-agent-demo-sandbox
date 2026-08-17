@@ -52,8 +52,8 @@ describe('InfectionGeneralComponent', () => {
       expect(component.agencyParam.lazy).toBeTrue();
       expect(component.agencyParam.emptyGridMessage).toBe('No agencies have been added.');
       expect(component.agencyParam.actionsRowFrozen).toBeFalse();
-      expect(component.agencyParam.addText).toBe('Add Agency');
-      expect(component.agencyParam.editText).toBe('Add Agency');
+      expect(component.agencyParam.addText).toBe('Add agency');
+      expect(component.agencyParam.editText).toBe('Add agency');
       expect(component.agencyParam.deleteText).toBe('agency');
       expect(component.agencyParam.deleteTitle).toBe('agency?');
       expect(component.agencyParam.tableHeight).toBe('228px');
@@ -69,11 +69,11 @@ describe('InfectionGeneralComponent', () => {
       expect(component.treatmentTable[0].tableHeader.isMandatory).toBeTrue();
       expect(component.treatmentTable[0].formControl).toBe('Treatment');
       expect(component.treatmentTable[0].rowCssClass).toBe('word-break-all');
-      expect(component.treatmentTable[1].tableHeader.headerName).toBe('Start Date');
+      expect(component.treatmentTable[1].tableHeader.headerName).toBe('Start date');
       expect(component.treatmentTable[1].formControl).toBe('DateTreatmentStarts');
-      expect(component.treatmentTable[2].tableHeader.headerName).toBe('End Date');
+      expect(component.treatmentTable[2].tableHeader.headerName).toBe('End date');
       expect(component.treatmentTable[2].formControl).toBe('DateTreatmentStops');
-      expect(component.treatmentTable[3].tableHeader.headerName).toBe('Total Days');
+      expect(component.treatmentTable[3].tableHeader.headerName).toBe('Total days');
       expect(component.treatmentTable[3].formControl).toBe('TreatmentTotalDays');
       expect(component.treatmentTable[3].rowCssClass).toBe('text-end');
     });
@@ -86,8 +86,8 @@ describe('InfectionGeneralComponent', () => {
       expect(component.treatmentParam.lazy).toBeTrue();
       expect(component.treatmentParam.emptyGridMessage).toBe('No treatments have been added.');
       expect(component.treatmentParam.actionsRowFrozen).toBeFalse();
-      expect(component.treatmentParam.addText).toBe('Add Treatments');
-      expect(component.treatmentParam.editText).toBe('Add Treatments');
+      expect(component.treatmentParam.addText).toBe('Add treatments');
+      expect(component.treatmentParam.editText).toBe('Add treatments');
       expect(component.treatmentParam.deleteText).toBe('treatment');
       expect(component.treatmentParam.deleteTitle).toBe('treatment?');
       expect(component.treatmentParam.tableHeight).toBe('228px');
