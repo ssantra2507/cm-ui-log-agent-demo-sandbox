@@ -134,8 +134,8 @@
   <form [formGroup]="grid">
     <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
       <div class="row">
-        <div class="form-group col-md-4 form-icon-wrapper pr-3">
-          <label class="pb-1 required">Antimicrobial</label>
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label class="pb-1 pt-0 required">Antimicrobial</label>
           <cm-dictionary
             formControlName="PreopAntimicrobial"
             dictionary="InfAntimicrobials"
@@ -143,16 +143,20 @@
             fieldLabelText="Antimicrobial"
             [id]="'cm_PreopAntimicrobial' + index"
             [readonly]="isInquiry"
-            [cmclass]="grid?.get('PreopAntimicrobial').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [cmclass]="
+              grid?.get('PreopAntimicrobial').invalid && grid?.get('PreopAntimicrobial').dirty
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
           ></cm-dictionary>
-          @if (grid?.get('PreopAntimicrobial').invalid) {
+          @if (grid?.get('PreopAntimicrobial').invalid && grid?.get('PreopAntimicrobial').dirty) {
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
             validationError(grid?.get('PreopAntimicrobial'))
           }}</span>
           }
         </div>
-        <div class="form-group col-md-4 form-icon-wrapper pr-3">
-          <label class="pb-1">Dose</label>
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label class="pb-1 pt-0">Dose</label>
           <cm-text
             formControlName="PreopAntimicrobialDose"
             [id]="'cm_PreopAntimicrobialDose' + index"
@@ -165,8 +169,8 @@
           }}</span>
           }
         </div>
-        <div class="form-group col-md-4 form-icon-wrapper pr-3">
-          <label class="pb-1">Route</label>
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label class="pb-1 pt-0">Route</label>
           <cm-dictionary
             formControlName="PreopAntimicrobialRoute"
             dictionary="DrugRouteOfAdmin"
@@ -178,8 +182,8 @@
         </div>
       </div>
       <div class="row">
-        <div class="form-group col-md-4 form-icon-wrapper pr-3">
-          <label class="pb-1">Date Given</label>
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label class="pb-1 pt-0">Date Given</label>
           <cm-date
             formControlName="PreopAntimicrobialDateGiven"
             [id]="'cm_PreopAntimicrobialDateGiven' + index"
@@ -191,8 +195,8 @@
           }}</span>
           }
         </div>
-        <div class="form-group col-md-4 form-icon-wrapper pr-3">
-          <label class="pb-1">Time Given</label>
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label class="pb-1 pt-0">Time Given</label>
           <cm-time
             formControlName="PreopAntimicrobialTimeGiven"
             [id]="'cm_PreopAntimicrobialTimeGiven' + index"

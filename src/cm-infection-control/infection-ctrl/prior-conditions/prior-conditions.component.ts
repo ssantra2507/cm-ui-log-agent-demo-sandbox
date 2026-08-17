@@ -78,6 +78,7 @@ export class InfectionPriorConditionsComponent
       editText: 'Add Antimicrobial',
       deleteText: 'antimicrobial',
       deleteTitle: 'antimicrobial?',
+      isExpandInError: true,
     };
   }
 
