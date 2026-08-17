@@ -29,6 +29,7 @@ import { getStyledText, Utilities } from '../classes/utilities';
 export interface DictTermItem extends DictTerm {
   label?: string;
   NonPatientName?: string;
+  DisplayValue?: string;
 }
 
 @Component({
