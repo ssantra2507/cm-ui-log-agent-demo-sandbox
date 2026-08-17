@@ -4,7 +4,7 @@ import { FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators 
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { tap } from 'rxjs';
+import { Observable, of, tap } from 'rxjs';
 import { from } from 'linq-to-typescript';
 import {
   AccessLogAction,
@@ -425,23 +425,8 @@ export class MedicalHistoryComponent
   /** Access log on open: Create when the patient has no Medical History at all, else Access - matching
    *  `MedHxEntry.vb:814-818`. `PMHI` writes no log at all, matching `MedHxInquiry`. */
   private logEntryAccess(): void {
-    if (this.isInquiryModeCode()) {
-      return;
-    }
-    const isEmptyRecord = !(
-      this.theData?.Allergies?.length ||
-      this.theData?.Immunizations?.length ||
-      this.theData?.PatientIdentifiedIllnesses?.length ||
-      this.theData?.Medications?.length ||
-      this.theData?.DiagnosticTests?.length
-    );
-    this.accessLogAdd(
-      isEmptyRecord ? AccessLogAction.Create : AccessLogAction.Access,
-      this.accessLog,
-      this.functionCode,
-      this.theData
-    );
-    this.formState = isEmptyRecord ? 'Modify' : this.formState;
+    this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+    this.formState = this.getFormNewState();
   }
 
   /** True when the screen was launched with the inquiry function code. Distinct from `isInquiryMode`,
@@ -490,6 +475,7 @@ export class MedicalHistoryComponent
       extScreenData: this.extScreenData,
       selectedTabIndex: this.selectedTabIndex,
       customGridState: this.gridState,
+      formState: this.formState,
     } as MedicalHistoryStorageEntity;
   }
 
@@ -507,6 +493,7 @@ export class MedicalHistoryComponent
       this.patient = storedData.patient;
       this.selectedTabIndex = storedData.selectedTabIndex ?? 1;
       this.gridState = storedData.customGridState ?? this.gridState;
+      this.formState = storedData.formState;
     }
     /* FormArrays are rebuilt first, then the restored indices are clamped against them - the template
      * re-binds `[expandedRowIndex]="gridState.X"` on the next change-detection pass, so the index must
@@ -693,13 +680,19 @@ export class MedicalHistoryComponent
           /* CF-004 - the 4th argument must be an explicit `null`, or `afterSuccessfulSave` suppresses
            * the success toast (`undefined !== null`). */
           this.afterSuccessfulSave(true, !this.saveAndCloseStatus, null, null);
-          this.logSaveModify();
-          if (!this.saveAndCloseStatus) {
-            this.submittedInvalid = false;
-            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-            this.theForm?.markAsPristine();
-            this.child?.theForm?.markAsPristine();
-          }
+          this.logSaveModify().subscribe({
+            next: () => {
+              if (!this.saveAndCloseStatus) {
+                this.submittedInvalid = false;
+                this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+                this.theForm?.markAsPristine();
+                this.child?.theForm?.markAsPristine();
+              }
+            },
+            error: (err) => {
+              console.error('Audit log failed', err);
+            },
+          });
         },
         error: () => {
           this.saveBtnDisabledStatus = false;
@@ -717,10 +710,30 @@ export class MedicalHistoryComponent
 
   /** Audit trail on a successful save. `afterSuccessfulSave` is called with `noAccessLog = true` so
    *  the Modify entry is written once, here, with the record's own id. */
-  private logSaveModify(): void {
-    this.accessLog.Action = AccessLogAction.Modify;
+
+  private logSaveModify(): Observable<number> {
+    this.accessLog.Action = this.formState === 'New' ? AccessLogAction.Create : AccessLogAction.Modify;
+    this.accessLog.DataSaved = true;
     this.accessLog.OID = this.theData?.OID ?? null;
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe();
+    if (this.formState === 'New' && this.getFormNewState() === 'New') {
+      this.formState = 'New';
+      return of(null);
+    }
+    this.formState = 'Modify';
+    return this.accesslogService.addAuditLog(this.accessLog);
+  }
+
+  /**Get Form New State */
+  private getFormNewState(): string {
+    const isEmptyRecord = !(
+      this.theData?.Allergies?.length ||
+      this.theData?.Immunizations?.length ||
+      this.theData?.PatientIdentifiedIllnesses?.length ||
+      this.theData?.Medications?.length ||
+      this.theData?.DiagnosticTests?.length
+    );
+
+    return isEmptyRecord ? 'New' : 'Modify';
   }
 
   /** Subscribes the grids' shared Add-row channel. Each grid's `pTableParam.id` names both the
