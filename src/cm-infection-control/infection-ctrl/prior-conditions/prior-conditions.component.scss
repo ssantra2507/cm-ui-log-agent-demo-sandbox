@@ -6,7 +6,8 @@
 
 .line-divider {
   border-top: 0.05rem solid var(--alloy-alias-color-border-subtle);
-  margin-top: 1rem;
+  margin-top: 2rem;
+  margin-bottom: 2rem;
 }
 
 // sympl-check-box renders its label in light DOM, so the global `label { padding-top: 0.5rem }`
