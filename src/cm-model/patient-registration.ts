@@ -17,9 +17,9 @@ export interface RegistrationStorageEntity extends PillEntity {
   contactsTabBtnClicked: boolean;
   isContactDependentGridExpanded: boolean;
   isInsuranceDependentGridExpanded: boolean;
-  hasMandatoryField:boolean;
-  isInvalidUf:boolean;
-  hasMandatoryUserFieldsRules:boolean;
+  hasMandatoryField: boolean;
+  isInvalidUf: boolean;
+  hasMandatoryUserFieldsRules: boolean;
   documentSidebarState: boolean;
   isInvalidDocSidebar?: boolean;
 }
@@ -35,6 +35,7 @@ export interface MedicalHistoryStorageEntity extends PillEntity {
   patient: Patient;
   selectedTabIndex: number;
   customGridState: MedicalHistoryGridState;
+  formState: string;
 }
 
 /** Expansion state of one Medical History grid.
