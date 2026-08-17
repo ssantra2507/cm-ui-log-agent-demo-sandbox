@@ -96,7 +96,7 @@ describe('InfectionResultEntryComponent', () => {
       AttachedEpisodes: [],
       ImportedEpisodes: [],
       ...over,
-    }) as MicrobiologyResults;
+    } as MicrobiologyResults);
 
   const setRouteParams = (params: Record<string, string>): void => {
     routeStub.snapshot.paramMap = convertToParamMap(params);
@@ -118,7 +118,7 @@ describe('InfectionResultEntryComponent', () => {
     Object.values(microbiologyServiceMock).forEach((spy) => spy.calls.reset());
     microbiologyServiceMock.getMicroResults.and.returnValue(of({ Results: [] } as MicroResultsList));
     microbiologyServiceMock.getMicroResult.and.returnValue(
-      of({ Data: buildResult(), ExtScreenData: null } as MicrobiologyResultsExtendedScreenTuple),
+      of({ Data: buildResult(), ExtScreenData: null } as MicrobiologyResultsExtendedScreenTuple)
     );
     microbiologyServiceMock.getMicroResultByID.and.returnValue(of({} as MicrobiologyResults));
     microbiologyServiceMock.getMicroResultByOID.and.returnValue(of({ Results: [] } as MicroResultsList));
@@ -207,7 +207,7 @@ describe('InfectionResultEntryComponent', () => {
     // Prevent pending HTTP from beforeOnInit()'s toPromise() calls (avoids NG0205)
     const patientSvc = TestBed.inject(PatientService);
     spyOn(patientSvc, 'getPatDemo').and.returnValue(
-      of({ Info: { EpisodeOID: 0, PatientOID: 1, EncounterOID: 1, Name: 'Doe,Jane' } } as never),
+      of({ Info: { EpisodeOID: 0, PatientOID: 1, EncounterOID: 1, Name: 'Doe,Jane' } } as never)
     );
     const coreSvc = TestBed.inject(CoreService);
     spyOn(coreSvc, 'getFunctionDefn').and.returnValue(of({} as never));
@@ -235,13 +235,15 @@ describe('InfectionResultEntryComponent', () => {
 
     fixture.detectChanges();
     await fixture.whenStable();
-    httpMock.match(() => true).forEach((req) => {
-      try {
-        req.flush(null);
-      } catch {
-        /* already handled */
-      }
-    });
+    httpMock
+      .match(() => true)
+      .forEach((req) => {
+        try {
+          req.flush(null);
+        } catch {
+          /* already handled */
+        }
+      });
     await new Promise((resolve) => setTimeout(resolve, 100));
   });
 
@@ -398,7 +400,7 @@ describe('InfectionResultEntryComponent', () => {
           EncounterOID: '1',
           PatientOID: '1',
           PageSize: 5,
-        }),
+        })
       );
     });
   });
@@ -435,7 +437,7 @@ describe('InfectionResultEntryComponent', () => {
       const documentStatusSpy = spyOn(sidebarService, 'setDocumentSidebarStatus');
       (component as unknown as { registerForSidebarDocument: () => void }).registerForSidebarDocument = () => {};
       spyOn(component['cd'], 'detectChanges');
-      component.documentSidebarEnabled = true;
+      component.isDoclistOpen = true;
 
       component.ngAfterViewInit();
 
@@ -513,9 +515,7 @@ describe('InfectionResultEntryComponent', () => {
       const stored = component['getDataToStore']();
 
       expect(spy).toHaveBeenCalledTimes(1);
-      expect(stored).toEqual(
-        jasmine.objectContaining({ theData: component.selectedResult() }),
-      );
+      expect(stored).toEqual(jasmine.objectContaining({ theData: component.selectedResult() }));
     });
 
     // Verifies the `if (selectedResult())` false branch skips the merge
@@ -981,7 +981,6 @@ describe('InfectionResultEntryComponent', () => {
     });
   });
 
-
   describe('loadTheData()', () => {
     // Verifies a deep link with an episode OID loads that result directly
     it('should load the result by OID when the route carries an EpisodeOID', () => {
@@ -1080,9 +1079,7 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies existing results open the standard episode-selection popup
     it('should open episode selection when the encounter has results', () => {
-      microbiologyServiceMock.getMicroResults.and.returnValue(
-        of({ Results: [buildResult()] } as MicroResultsList),
-      );
+      microbiologyServiceMock.getMicroResults.and.returnValue(of({ Results: [buildResult()] } as MicroResultsList));
       const spy = spyOn(component as never, 'openEpisodeSelection');
 
       component.loadSelectionGrid();
@@ -1149,9 +1146,7 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies the detail view is hidden while the grid loads
     it('should hide the detail view while loading', () => {
-      microbiologyServiceMock.getMicroResults.and.returnValue(
-        of({ Results: [buildResult()] } as MicroResultsList),
-      );
+      microbiologyServiceMock.getMicroResults.and.returnValue(of({ Results: [buildResult()] } as MicroResultsList));
       spyOn(component as never, 'openEpisodeSelection');
       component.showDetailView.set(true);
 
@@ -1238,10 +1233,7 @@ describe('InfectionResultEntryComponent', () => {
     it('should join multiple organism names', () => {
       component.resultsList.set([
         buildResult({
-          Organisms: [
-            { Organism: { Name: 'E coli' } },
-            { Organism: { Name: 'S aureus' } },
-          ] as never,
+          Organisms: [{ Organism: { Name: 'E coli' } }, { Organism: { Name: 'S aureus' } }] as never,
         }),
       ]);
 
@@ -1268,9 +1260,7 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies the last-update column combines the last-update date and time
     it('should combine the last update date and time for the last update column', () => {
-      component.resultsList.set([
-        buildResult({ LastUpdateDate: '2026-01-16', LastUpdateTime: '11:00' }),
-      ]);
+      component.resultsList.set([buildResult({ LastUpdateDate: '2026-01-16', LastUpdateTime: '11:00' })]);
 
       expect(component['buildEpisodeLUResults']().Episodes[0].Fields[5]).toBe('2026-01-16 11:00');
     });
@@ -1284,9 +1274,7 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies the `|| ''` fallback when the last update date exists but the time does not
     it('should render just the last update date when there is no last update time', () => {
-      component.resultsList.set([
-        buildResult({ LastUpdateDate: '2026-01-16', LastUpdateTime: null }),
-      ]);
+      component.resultsList.set([buildResult({ LastUpdateDate: '2026-01-16', LastUpdateTime: null })]);
 
       expect(component['buildEpisodeLUResults']().Episodes[0].Fields[5]).toBe('2026-01-16');
     });
@@ -1387,8 +1375,7 @@ describe('InfectionResultEntryComponent', () => {
 
       component['openEpisodeSelection']({ Episodes: [] } as never);
 
-      const initialState = (spy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> })
-        .initialState;
+      const initialState = (spy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> }).initialState;
       expect(spy.calls.mostRecent().args[0]).toBe(EpisodeselectComponent as never);
       expect(initialState.patient).toEqual(jasmine.objectContaining({ OID: 1, Name: 'Doe,Jane' }));
       expect(initialState.encounter).toEqual(jasmine.objectContaining({ OID: 2 }));
@@ -1401,8 +1388,7 @@ describe('InfectionResultEntryComponent', () => {
 
       component['openEpisodeSelection']({ Episodes: [] } as never);
 
-      const initialState = (spy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> })
-        .initialState;
+      const initialState = (spy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> }).initialState;
       expect(initialState.patient).toBeNull();
       expect(initialState.encounter).toBeNull();
     });
@@ -1463,9 +1449,7 @@ describe('InfectionResultEntryComponent', () => {
     // Verifies the ext-screen and full-result calls are issued in parallel and merged
     it('should fetch the extended screen and results list together', () => {
       const spy = spyOn(component as never, 'onResultLoaded');
-      microbiologyServiceMock.getMicroResults.and.returnValue(
-        of({ Results: [buildResult()] } as MicroResultsList),
-      );
+      microbiologyServiceMock.getMicroResults.and.returnValue(of({ Results: [buildResult()] } as MicroResultsList));
 
       component['fetchResultWithExtScreen'](10, false);
 
@@ -1569,7 +1553,7 @@ describe('InfectionResultEntryComponent', () => {
       component['onResultLoaded'](
         extScreen as MicrobiologyResultsExtendedScreenTuple,
         { Results: [buildResult({ OID: 999 })] } as MicroResultsList,
-        10,
+        10
       );
 
       expect(component.selectedResult()?.CollectRoom).toBe('EXT');
@@ -1590,7 +1574,7 @@ describe('InfectionResultEntryComponent', () => {
 
       component['onResultLoaded'](
         extScreen as MicrobiologyResultsExtendedScreenTuple,
-        { Results: [buildResult({ CollectRoom: 'LIST' })] } as MicroResultsList,
+        { Results: [buildResult({ CollectRoom: 'LIST' })] } as MicroResultsList
       );
 
       expect(component.selectedResult()?.CollectRoom).toBe('EXT');
@@ -1820,7 +1804,6 @@ describe('InfectionResultEntryComponent', () => {
       expect(spy).not.toHaveBeenCalled();
     });
 
-
     // Verifies the `if (response?.ExtScreenData)` false branch leaves the signal alone
     it('should leave the extended screen signal untouched when no user fields came back', () => {
       component.selectedResult.set(buildResult());
@@ -1900,7 +1883,7 @@ describe('InfectionResultEntryComponent', () => {
           ReceivedDate: '2026-02-02',
           ReceivedTime: '10:00',
           ResultStatus: 'Final',
-        }),
+        })
       );
 
       component['populateForm']();
@@ -1921,9 +1904,7 @@ describe('InfectionResultEntryComponent', () => {
     // Verifies the status date/time controls are named StatusDate/StatusTime but sourced
     // from the API's ResultStatusDate/ResultStatusTime fields
     it('should map ResultStatusDate/Time onto the StatusDate/StatusTime controls', () => {
-      component.selectedResult.set(
-        buildResult({ ResultStatusDate: '2026-02-03', ResultStatusTime: '13:45' }),
-      );
+      component.selectedResult.set(buildResult({ ResultStatusDate: '2026-02-03', ResultStatusTime: '13:45' }));
 
       component['populateForm']();
       const general = component.microResultForm.get('GeneralTab').getRawValue();
@@ -1975,7 +1956,7 @@ describe('InfectionResultEntryComponent', () => {
             { File: { OID: 5, Name: 'a.pdf', Code: '' } },
             { File: { OID: 6, Name: 'b.pdf', Code: '' } },
           ] as never,
-        }),
+        })
       );
 
       component['populateForm']();
@@ -2322,6 +2303,22 @@ describe('InfectionResultEntryComponent', () => {
     });
   });
 
+  describe('loadExtScreenDataForNewResult()', () => {
+    it('should load and expose extended screen data for a new result', () => {
+      const extScreenData = { FormOID: 42 } as never;
+      microbiologyServiceMock.getMicroResult.and.returnValue(
+        of({ Data: buildResult({ OID: 0 }), ExtScreenData: extScreenData } as MicrobiologyResultsExtendedScreenTuple)
+      );
+
+      component['loadExtScreenDataForNewResult']();
+
+      expect(component.extScreenDataSig()).toEqual(extScreenData);
+      expect(component.extScreenData).toEqual(extScreenData);
+      expect(component.loadedUserFields()).toBeTrue();
+      expect(microbiologyServiceMock.getMicroResult).toHaveBeenCalledWith(1, 0, component.isInquiryMode);
+    });
+  });
+
   describe('initNewResult()', () => {
     // Verifies a new result is keyed to the route's patient/encounter with OID 0
     it('should build an unsaved result for the route patient and encounter', () => {
@@ -2337,7 +2334,7 @@ describe('InfectionResultEntryComponent', () => {
           Response: [],
           AttachedEpisodes: [],
           ImportedEpisodes: [],
-        }),
+        })
       );
       expect(component.theData?.OID).toBe(0);
     });
@@ -2400,7 +2397,7 @@ describe('InfectionResultEntryComponent', () => {
           PatientOID: 1,
           EncounterOID: 1,
           EpisodeOID: 17,
-        }),
+        })
       );
     });
 
@@ -2457,6 +2454,90 @@ describe('InfectionResultEntryComponent', () => {
       component['initDocumentCount']();
 
       expect(spy).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('countOfList()', () => {
+    it('should update document length and not reopen the sidebar when it is closed', fakeAsync(() => {
+      const documentService = TestBed.inject(DocumentService);
+      const markForCheckSpy = spyOn(component['cd'], 'markForCheck');
+      const detectChangesSpy = spyOn(component['cd'], 'detectChanges');
+
+      (documentService.documentCount as jasmine.Spy).and.returnValue(of(7));
+      component.isDoclistOpen = false;
+
+      component.countOfList();
+      tick();
+
+      expect(component.documentLength).toBe(7);
+      expect(markForCheckSpy).toHaveBeenCalled();
+      expect(detectChangesSpy).toHaveBeenCalled();
+      expect(sidebarService.setDocumentSidebarStatus).not.toHaveBeenCalledWith(true);
+    }));
+
+    it('should reopen the document sidebar after the count is refreshed when it was open', fakeAsync(() => {
+      const documentService = TestBed.inject(DocumentService);
+      const documentSpy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+
+      (documentService.documentCount as jasmine.Spy).and.returnValue(of(9));
+      component.isDoclistOpen = true;
+
+      component.countOfList();
+      tick();
+
+      expect(component.documentLength).toBe(9);
+      expect(documentSpy).toHaveBeenCalledWith(true);
+    }));
+  });
+
+  describe('storageListener()', () => {
+    it('should refresh document count and mark the document list as updated for doc-updated events', () => {
+      const countSpy = spyOn(component, 'countOfList');
+      const listSpy = spyOn(component['coreService'].listOfDocument, 'set');
+
+      component.selectedResult.set(buildResult({ OID: 27 }));
+      component.documentSidebarEnabled = true;
+
+      component.storageListener(new StorageEvent('storage', { key: 'doc-updated' }));
+
+      expect(component.storageKey).toBe('docList_1_1_27');
+      expect(countSpy).toHaveBeenCalledWith(component.valueData);
+      expect(listSpy).toHaveBeenCalledWith(true);
+      expect(component.isDoclistOpen).toBeTrue();
+    });
+
+    it('should ignore unrelated storage events', () => {
+      const countSpy = spyOn(component, 'countOfList');
+      const listSpy = spyOn(component['coreService'].listOfDocument, 'set');
+
+      component.storageListener(new StorageEvent('storage', { key: 'other-key' }));
+
+      expect(countSpy).not.toHaveBeenCalled();
+      expect(listSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('ngDoCheck()', () => {
+    it('should mark the footer item dirty when the form is dirty', () => {
+      const dirtySpy = spyOn(component['openItemsService'], 'setItemIsDirty');
+      const handleSpy = spyOn(component['openItemsService'], 'handleDirtyStatus');
+
+      component.microResultForm.markAsDirty();
+      component.ngDoCheck();
+
+      expect(dirtySpy).toHaveBeenCalledWith(component.footerItemIndex, true);
+      expect(handleSpy).toHaveBeenCalledWith(component.child, component.footerItemIndex);
+    });
+
+    it('should not mark the footer item dirty when the form is pristine', () => {
+      const dirtySpy = spyOn(component['openItemsService'], 'setItemIsDirty');
+      const handleSpy = spyOn(component['openItemsService'], 'handleDirtyStatus');
+
+      component.microResultForm.markAsPristine();
+      component.ngDoCheck();
+
+      expect(dirtySpy).not.toHaveBeenCalled();
+      expect(handleSpy).toHaveBeenCalledWith(component.child, component.footerItemIndex);
     });
   });
 
@@ -2573,8 +2654,8 @@ describe('InfectionResultEntryComponent', () => {
         loadSingleDocument: jasmine.createSpy('loadSingleDocument'),
         loadGroupDocument: jasmine.createSpy('loadGroupDocument'),
       };
-      (component as unknown as { generateDocumentsComponent: () => unknown }).generateDocumentsComponent =
-        () => generate;
+      (component as unknown as { generateDocumentsComponent: () => unknown }).generateDocumentsComponent = () =>
+        generate;
       component.documentGenerateSelected = 'singleDocument';
 
       component.saveResult();
@@ -2592,8 +2673,8 @@ describe('InfectionResultEntryComponent', () => {
         loadSingleDocument: jasmine.createSpy('loadSingleDocument'),
         loadGroupDocument: jasmine.createSpy('loadGroupDocument'),
       };
-      (component as unknown as { generateDocumentsComponent: () => unknown }).generateDocumentsComponent =
-        () => generate;
+      (component as unknown as { generateDocumentsComponent: () => unknown }).generateDocumentsComponent = () =>
+        generate;
       component.documentGenerateSelected = 'groupDocument';
 
       component.saveResult();
@@ -2604,8 +2685,10 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies the newly saved episode OID reaches the document generator
     it('should update the moduleInfo episode OID before generating documents', () => {
-      (component as unknown as { generateDocumentsComponent: () => unknown }).generateDocumentsComponent =
-        () => ({ loadSingleDocument: () => undefined, loadGroupDocument: () => undefined });
+      (component as unknown as { generateDocumentsComponent: () => unknown }).generateDocumentsComponent = () => ({
+        loadSingleDocument: () => undefined,
+        loadGroupDocument: () => undefined,
+      });
       component.selectedResult.set(buildResult({ OID: 31 }));
       component.documentGenerateSelected = 'singleDocument';
 
@@ -2616,8 +2699,8 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies the optional-chained viewChild cannot throw before the child renders
     it('should not throw when the document generator is not rendered', () => {
-      (component as unknown as { generateDocumentsComponent: () => unknown }).generateDocumentsComponent =
-        () => undefined;
+      (component as unknown as { generateDocumentsComponent: () => unknown }).generateDocumentsComponent = () =>
+        undefined;
       component.documentGenerateSelected = 'singleDocument';
 
       expect(() => component.saveResult()).not.toThrow();
@@ -2630,8 +2713,8 @@ describe('InfectionResultEntryComponent', () => {
         loadSingleDocument: jasmine.createSpy('loadSingleDocument'),
         loadGroupDocument: jasmine.createSpy('loadGroupDocument'),
       };
-      (component as unknown as { generateDocumentsComponent: () => unknown }).generateDocumentsComponent =
-        () => generate;
+      (component as unknown as { generateDocumentsComponent: () => unknown }).generateDocumentsComponent = () =>
+        generate;
       component.documentGenerateSelected = 'somethingElse';
 
       component.saveResult();
@@ -3048,14 +3131,13 @@ describe('InfectionResultEntryComponent', () => {
         buildResult({
           AttachedEpisodes: [{ OID: 1 }] as never,
           ImportedEpisodes: [{ OID: 2 }] as never,
-        }),
+        })
       );
 
       component.viewAttachedEpisodes();
 
       expect(spy.calls.mostRecent().args[0]).toBe(InfectionAttachedDialogComponent as never);
-      const initialState = (spy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> })
-        .initialState;
+      const initialState = (spy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> }).initialState;
       expect(initialState.attachedEpisodes).toEqual([{ OID: 1 }] as never);
       expect(initialState.importedEpisodes).toEqual([{ OID: 2 }] as never);
       expect(initialState.patientInfo).toBe('Doe,Jane');
@@ -3064,14 +3146,11 @@ describe('InfectionResultEntryComponent', () => {
     // Verifies the `?? []` fallback for a result with no imported episodes
     it('should pass an empty imported list when there are none', () => {
       const spy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
-      component.selectedResult.set(
-        buildResult({ AttachedEpisodes: [{ OID: 1 }] as never, ImportedEpisodes: null }),
-      );
+      component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never, ImportedEpisodes: null }));
 
       component.viewAttachedEpisodes();
 
-      const initialState = (spy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> })
-        .initialState;
+      const initialState = (spy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> }).initialState;
       expect(initialState.importedEpisodes).toEqual([]);
     });
 
@@ -3083,8 +3162,7 @@ describe('InfectionResultEntryComponent', () => {
 
       component.viewAttachedEpisodes();
 
-      const initialState = (spy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> })
-        .initialState;
+      const initialState = (spy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> }).initialState;
       expect(initialState.patientInfo).toBe('');
     });
 
@@ -3269,7 +3347,9 @@ describe('InfectionResultEntryComponent', () => {
       expect(modalSpy.calls.mostRecent().args[0]).toBe(MessageComponent as never);
       const options = modalSpy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> };
       expect(options.initialState.title).toBe('Midas');
-      expect(options.initialState.message).toContain('This microbiology result is attached to an infection control episode.');
+      expect(options.initialState.message).toContain(
+        'This microbiology result is attached to an infection control episode.'
+      );
     });
 
     // Verifies the multi-episode wording is used when the flag indicates more than one attachment
@@ -3282,7 +3362,7 @@ describe('InfectionResultEntryComponent', () => {
 
       const options = modalSpy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> };
       expect(options.initialState.message).toContain(
-        'This microbiology result is attached to multiple infection control episodes.',
+        'This microbiology result is attached to multiple infection control episodes.'
       );
     });
 
@@ -3679,7 +3759,7 @@ describe('InfectionResultEntryComponent', () => {
           showNewCommentLabel: true,
           isInquiryMode: false,
           hasOldComments: true,
-        }),
+        })
       );
     });
 
@@ -3691,9 +3771,7 @@ describe('InfectionResultEntryComponent', () => {
       component.registerForSidebarComments();
       sidebarService.setCommentSidebarStatus(true);
 
-      expect(spy.calls.mostRecent().args[0]).toEqual(
-        jasmine.objectContaining({ hasOldComments: false }),
-      );
+      expect(spy.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ hasOldComments: false }));
     });
 
     // Verifies closing the sidebar only clears the flag, without republishing details
@@ -3766,7 +3844,7 @@ describe('InfectionResultEntryComponent', () => {
           functionCode: 'MICE',
           isInquiryMode: false,
           id: 'sidebarDocument',
-        }),
+        })
       );
     });
 
@@ -3778,9 +3856,7 @@ describe('InfectionResultEntryComponent', () => {
       component.registerForSidebarDocument();
       sidebarService.setDocumentSidebarStatus(true);
 
-      expect(spy.calls.mostRecent().args[0]).toEqual(
-        jasmine.objectContaining({ episodeOID: null }),
-      );
+      expect(spy.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ episodeOID: null }));
     });
 
     // Verifies closing the sidebar only clears the flag

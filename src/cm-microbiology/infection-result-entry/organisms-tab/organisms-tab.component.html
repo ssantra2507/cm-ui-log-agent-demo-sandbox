@@ -66,7 +66,7 @@
       <sympl-spinner aria-label="Loading antimicrobials"></sympl-spinner>
     </div>
     }
-    @if (selectedOrganismIndex() >= 0) {
+    @if (selectedOrganismName() !== '') {
       <ng-container
         [ngTemplateOutlet]="susceptibilityGrid"
         [ngTemplateOutletContext]="{ isInquiry: isInquiry(), enableAddBtn: true }"

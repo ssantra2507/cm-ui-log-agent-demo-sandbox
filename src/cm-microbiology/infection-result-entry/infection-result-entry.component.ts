@@ -4,8 +4,10 @@ import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   DoCheck,
+  EffectRef,
   OnDestroy,
   OnInit,
+  effect,
   signal,
   viewChild,
 } from '@angular/core';
@@ -33,6 +35,7 @@ import {
   MicroResultsList,
   PatLUResultsEncounter,
   PatLUResultsPatient,
+  ReporTrackDocumentListQuery,
   UserFormForm,
 } from 'projects/cm-midas-api';
 import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
@@ -60,6 +63,7 @@ import {
 } from 'src/cm-services/public-api';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { MicrobiologyService } from 'src/cm-services/microbiology/microbiology.service';
+import { DocumentService } from 'src/cm-services/core/document.service';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { forkJoin, Observable, of } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, filter, finalize, map, switchMap } from 'rxjs/operators';
@@ -101,6 +105,8 @@ export class InfectionResultEntryComponent
   override documentLength: number = 0;
   public documentSidebarEnabled: boolean = false;
   public storageKey: string;
+  public valueData: ReporTrackDocumentListQuery;
+  countEffect: EffectRef;
   moduleInitialized = signal(false);
   showDetailView = signal(false);
   resultsList = signal<MicrobiologyResults[]>([]);
@@ -128,6 +134,8 @@ export class InfectionResultEntryComponent
   /** Track sidebar states for persistence across pill navigation (similar to discharge planning pattern) */
   public lastCommentStatus: boolean = false;
   public lastDocumentStatus: boolean = false;
+  /** Tracks document-list open state independently from the shared sidebar service. */
+  public isDoclistOpen: boolean = false;
   public isInvalidDocSidebar: boolean = false;
   /** Secure comment flags */
   public secureComments: boolean = false;
@@ -155,6 +163,7 @@ export class InfectionResultEntryComponent
     public patientService: PatientService,
     protected fb: UntypedFormBuilder,
     private microbiologyService: MicrobiologyService,
+    public documentService: DocumentService,
     protected router: Router,
     protected route: ActivatedRoute,
     protected toastr: ToastrService,
@@ -172,7 +181,7 @@ export class InfectionResultEntryComponent
     protected encounterService: EncounterService,
     protected rulesService: RulesService,
     protected toastService: ToastNotificationService,
-    protected uiControlComponentService: UIControlComponentService,
+    protected uiControlComponentService: UIControlComponentService
   ) {
     super(
       authenticationService,
@@ -196,9 +205,16 @@ export class InfectionResultEntryComponent
       helpService,
       toastService,
       undefined,
-      uiControlComponentService,
+      uiControlComponentService
     );
     this.microResultForm = this.theForm;
+
+    this.countEffect = effect(() => {
+      const triggerCount = this.coreService.countOfDocument();
+      if (triggerCount) {
+        this.countOfList(this.valueData);
+      }
+    });
   }
 
   protected getReactiveForm(): UntypedFormGroup {
@@ -237,6 +253,15 @@ export class InfectionResultEntryComponent
         this.functionCode
       ) as MidasFunctions;
     }
+
+    // beforeOnInit() can restore the component from pill session storage before
+    // functionCodeDocumentList is initialized. Rebuild the document query now
+    // with the correct function code so document count is restored correctly.
+    if (this.selectedResult()) {
+      this.initDocumentCount();
+    }
+
+    window.addEventListener('storage', this.storageListener);
   }
 
   ngDoCheck(): void {
@@ -249,14 +274,16 @@ export class InfectionResultEntryComponent
   ngAfterViewInit(): void {
     super.ngAfterViewInit();
 
-    // Reopen sidebars if they were open before (similar to discharge planning pattern)
+    // Reopen sidebars if they were open before (same lifecycle as Concurrent Review/Support Services).
     if (this.sidebarEnabled) {
       this.sidebarCommentService.setCommentSidebarStatus(true);
       this.registerForSidebarComments();
     }
-    if (this.documentSidebarEnabled) {
+
+    if (this.isDoclistOpen) {
       this.sidebarCommentService.setDocumentSidebarStatus(true);
     }
+
     this.registerForSidebarDocument();
 
     // super.ngAfterViewInit() above always forces selectTab(0), so restore the tab the user was
@@ -279,6 +306,16 @@ export class InfectionResultEntryComponent
     if (this.documentSidebarEnabled) {
       this.sidebarCommentService.setDocumentSidebarStatus(false);
     }
+    this.isDoclistOpen = false;
+
+    this.coreService.countOfDocument?.set(false);
+    this.countEffect?.destroy();
+    window.removeEventListener('storage', this.storageListener);
+
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
+
     super.ngOnDestroy();
   }
 
@@ -372,6 +409,11 @@ export class InfectionResultEntryComponent
     this.documentSidebarEnabled = storedData?.documentSidebarState ?? false;
     this.isInvalidDocSidebar = storedData?.isInvalidDocSidebar ?? false;
 
+    // Restore the document-list open state strictly from the saved sidebar state.
+    // isInvalidDocSidebar only represents the invalid/validation state and must
+    // not cause the document sidebar to open.
+    this.isDoclistOpen = this.documentSidebarEnabled;
+
     if (storedData.extScreenData) {
       this.extScreenDataSig.set(storedData.extScreenData);
       this.extScreenData = storedData.extScreenData;
@@ -387,7 +429,13 @@ export class InfectionResultEntryComponent
 
       // Re-apply inquiry mode to form only when actually in inquiry mode (similar to risk module pattern)
       if (this.isInquiryMode) {
-        super.setInquiryMode(result, MidasFunctions.MICI, MidasFunctions.MICE, this.microResultForm, 'Microbiology Result Entry - Read-Only');
+        super.setInquiryMode(
+          result,
+          MidasFunctions.MICI,
+          MidasFunctions.MICE,
+          this.microResultForm,
+          'Microbiology Result Entry - Read-Only'
+        );
       }
 
       this.populateForm();
@@ -637,20 +685,33 @@ export class InfectionResultEntryComponent
       PatientOID: Number(this.route.snapshot.paramMap.get('PatientOID')),
       EncounterOID: Number(this.route.snapshot.paramMap.get('EncounterOID')),
       Caption: 'Microbiology results',
-      ColumnHeaders: ['Collect date/time', 'Test', 'Culture source', 'Organism', 'Status', 'Last update', 'Review status'],
-      Episodes: this.resultsList().map((r) => ({
-        OID: r.OID,
-        Fields: [
-          r.CollectDate ? `${r.CollectDate} ${r.CollectTime || ''}`.trim() : '',
-          r.DiagnosticTest?.Name || '',
-          r.CultureSource?.Name || '',
-          r.Organisms?.map((o) => o.Organism?.Name).filter(Boolean).join(', ') || '',
-          r.ResultStatus || '',
-          r.LastUpdateDate ? `${r.LastUpdateDate} ${r.LastUpdateTime || ''}`.trim() : '',
-          r.ResultReviewStatus?.Name || '',
-        ],
-        IsSecured: false,
-      } as EpisodeLUResultsEpisode)),
+      ColumnHeaders: [
+        'Collect date/time',
+        'Test',
+        'Culture source',
+        'Organism',
+        'Status',
+        'Last update',
+        'Review status',
+      ],
+      Episodes: this.resultsList().map(
+        (r) =>
+          ({
+            OID: r.OID,
+            Fields: [
+              r.CollectDate ? `${r.CollectDate} ${r.CollectTime || ''}`.trim() : '',
+              r.DiagnosticTest?.Name || '',
+              r.CultureSource?.Name || '',
+              r.Organisms?.map((o) => o.Organism?.Name)
+                .filter(Boolean)
+                .join(', ') || '',
+              r.ResultStatus || '',
+              r.LastUpdateDate ? `${r.LastUpdateDate} ${r.LastUpdateTime || ''}`.trim() : '',
+              r.ResultReviewStatus?.Name || '',
+            ],
+            IsSecured: false,
+          } as EpisodeLUResultsEpisode)
+      ),
     };
   }
 
@@ -693,21 +754,12 @@ export class InfectionResultEntryComponent
           this.encounterService
         );
 
-        const episodeOID = episodeModal.content.formResult === 'NEW'
-          ? 0
-          : (episodeModal.content.formResult as EpisodeLUResultsEpisode)?.OID || 0;
+        const episodeOID =
+          episodeModal.content.formResult === 'NEW'
+            ? 0
+            : (episodeModal.content.formResult as EpisodeLUResultsEpisode)?.OID || 0;
 
-        nv.navigate(
-          this.functionCode,
-          patientOID,
-          encounterOID,
-          episodeOID,
-          '',
-          null,
-          episodeModal,
-          {},
-          0
-        );
+        nv.navigate(this.functionCode, patientOID, encounterOID, episodeOID, '', null, episodeModal, {}, 0);
       } else {
         this.spinner.hide();
         this.cancelForm(this.theForm, this.theData);
@@ -757,7 +809,11 @@ export class InfectionResultEntryComponent
       });
   }
 
-  private onResultLoaded(response: MicrobiologyResultsExtendedScreenTuple, resultsList?: MicroResultsList, oid?: number): void {
+  private onResultLoaded(
+    response: MicrobiologyResultsExtendedScreenTuple,
+    resultsList?: MicroResultsList,
+    oid?: number
+  ): void {
     let result = response?.Data;
 
     // Merge: use full field data from MicroResultsGet, preserve lock/ExtScreen info from ExtScreen response
@@ -791,7 +847,6 @@ export class InfectionResultEntryComponent
     this.initializeDetailView(response);
   }
 
-
   private initializeDetailView(response: MicrobiologyResultsExtendedScreenTuple): void {
     const result = this.selectedResult();
     this.moduleInitialized.set(true);
@@ -804,7 +859,13 @@ export class InfectionResultEntryComponent
     this.cd.detectChanges();
 
     if (this.isInquiryMode) {
-      super.setInquiryMode(result, MidasFunctions.MICI, MidasFunctions.MICE, this.microResultForm, 'Microbiology Result Entry - Read-Only');
+      super.setInquiryMode(
+        result,
+        MidasFunctions.MICI,
+        MidasFunctions.MICE,
+        this.microResultForm,
+        'Microbiology Result Entry - Read-Only'
+      );
     }
 
     this.populateForm();
@@ -823,7 +884,6 @@ export class InfectionResultEntryComponent
       this.loadedUserFields.set(true);
     }
   }
-
 
   private populateForm(): void {
     const result = this.selectedResult();
@@ -961,7 +1021,6 @@ export class InfectionResultEntryComponent
       CommitteeOID: 0,
       FunctionCode: this.functionCodeDocumentList,
       PatientOID: this.patientOID,
-      EpisodeOID: this.selectedResult()?.OID || null,
       EncounterOID: this.encounterOID,
       FocusOID: null,
     };
@@ -974,6 +1033,38 @@ export class InfectionResultEntryComponent
     this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.selectedResult()?.OID || 0}`;
     this.countOfList();
   }
+
+  public countOfList(valueOfData?: ReporTrackDocumentListQuery): void {
+    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+
+      this.cd.markForCheck();
+
+      // Restore the document sidebar after the document count is available.
+      // Use the local flag, as Concurrent Review does, because the shared service
+      // can be reset while the pill/component is being recreated.
+      if (this.isDoclistOpen) {
+        setTimeout(() => {
+          this.sidebarCommentService.setDocumentSidebarStatus(true);
+        });
+      }
+
+      this.cd.detectChanges();
+    });
+  }
+
+  public storageListener = (event: StorageEvent): void => {
+    if (event.key === 'doc-updated') {
+      this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.selectedResult()?.OID || 0}`;
+      this.countOfList(this.valueData);
+      this.coreService.listOfDocument.set(true);
+
+      if (this.documentSidebarEnabled) {
+        this.isDoclistOpen = true;
+      }
+    }
+  };
 
   saveResult(): void {
     // Clear invalid tabs and fields prior to save attempt, then re-run group validators.
@@ -1003,6 +1094,8 @@ export class InfectionResultEntryComponent
     this.submittedInvalid = false;
     this.isLoading = true;
     this.saveOnly = 1; // Save only (don't close after save)
+    this.sharedProcessSessionStorageData();
+    this.sharedDocumentListSave();
     const formData = this.buildSavePayload();
 
     this.subSink.sink = this.microbiologyService.setMicroResult(formData).subscribe({
@@ -1115,6 +1208,8 @@ export class InfectionResultEntryComponent
   private persistResultAndClose(): void {
     this.submittedInvalid = false;
     this.isLoading = true;
+    this.sharedProcessSessionStorageData();
+    this.sharedDocumentListSave();
     const formData = this.buildSavePayload();
 
     this.subSink.sink = this.microbiologyService.setMicroResult(formData).subscribe({
@@ -1447,6 +1542,8 @@ export class InfectionResultEntryComponent
     // Close comment sidebar (mutual exclusion)
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarEnabled = false;
-    this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
+
+    this.isDoclistOpen = !this.documentSidebarEnabled;
+    this.sidebarCommentService.setDocumentSidebarStatus(this.isDoclistOpen);
   }
 }
