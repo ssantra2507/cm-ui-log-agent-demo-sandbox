@@ -535,7 +535,8 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
       if (
         mySeed === this.value.Name ||
         mySeed === this.value.Code ||
-        mySeed === `${this.value.Code} ${this.value.Name}`
+        mySeed === `${this.value.Code} ${this.value.Name}` ||
+        mySeed === this.value.DisplayValue
       ) {
         mySeed = null;
       }
