@@ -2,7 +2,7 @@
   <div class="microbiology-results-container">
     <!-- Section header + right-aligned Import -->
     <div class="d-flex justify-content-between align-items-center mb-3">
-      <span class="heading-xsmall-grid">Microbiology Reports</span>
+      <span class="heading-xsmall-grid">Microbiology reports</span>
       @if (!isInquiry) {
         <sympl-secondary-button
           text="Import"
@@ -26,9 +26,9 @@
           <th>Test</th>
           <th>Date</th>
           <th>Source</th>
-          <th>Last Update</th>
-          <th>Last Import</th>
-          <th>Review Status</th>
+          <th>Last update</th>
+          <th>Last import</th>
+          <th>Review status</th>
           <th class="text-center">Attach</th>
           <th class="text-center">More</th>
         </tr>
@@ -45,7 +45,7 @@
           >
             {{ displayValue(row, 'Test') }}
           </td>
-          <td>{{ row.result?.Result?.CollectDate }}</td>
+          <td>{{ row.result?.Result?.CollectDate | date: 'MM/dd/yyyy'}}</td>
           <td
             class="text-ellipsis"
             [tooltip]="displayValue(row, 'Source')"
@@ -55,8 +55,8 @@
           >
             {{ displayValue(row, 'Source') }}
           </td>
-          <td>{{ row.result?.Result?.LastUpdateDate }}</td>
-          <td>{{ row.result?.LastImportDate }}</td>
+          <td>{{ row.result?.Result?.LastUpdateDate | date: 'MM/dd/yyyy'}}</td>
+          <td>{{ row.result?.LastImportDate | date: 'MM/dd/yyyy'}}</td>
           <td
             class="text-ellipsis"
             [tooltip]="displayValue(row, 'ReviewStatus')"

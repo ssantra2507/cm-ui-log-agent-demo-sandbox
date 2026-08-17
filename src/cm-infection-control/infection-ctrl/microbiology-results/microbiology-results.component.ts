@@ -12,7 +12,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, DatePipe } from '@angular/common';
 import { FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { TableModule } from 'primeng/table';
@@ -60,7 +60,7 @@ export interface MicroResultRowVM {
   standalone: true,
   selector: 'cm-infection-microbiology-results',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, AlloyFormsModule, TableModule, TooltipModule],
+  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, AlloyFormsModule, TableModule, TooltipModule, DatePipe],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './microbiology-results.component.html',
   styleUrls: ['./microbiology-results.component.scss'],

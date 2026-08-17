@@ -59,11 +59,11 @@ export class InfectionPriorConditionsComponent
       { tableHeader: { headerName: 'Dose', headerCssClass: 'col-2' }, formControl: 'PreopAntimicrobialDose' },
       { tableHeader: { headerName: 'Route', headerCssClass: 'col-2' }, formControl: 'PreopAntimicrobialRoute' },
       {
-        tableHeader: { headerName: 'Date Given', headerCssClass: 'col-2' },
+        tableHeader: { headerName: 'Date given', headerCssClass: 'col-2' },
         formControl: 'PreopAntimicrobialDateGiven',
       },
       {
-        tableHeader: { headerName: 'Time Given', headerCssClass: 'col-2' },
+        tableHeader: { headerName: 'Time given', headerCssClass: 'col-2' },
         formControl: 'PreopAntimicrobialTimeGiven',
       },
     ];
