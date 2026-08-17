@@ -2050,6 +2050,26 @@ describe('CareManagementFunctions', () => {
       expect(regiItem.LookupOptions.ReadOnly).toBeTrue();
     });
 
+    // AB#1728745: Blood Bank Patient Lookup configuration should have HideEventNumberField and ShowFacilitySearch
+    it('should configure Blood Bank Entry (BE) with HideEventNumberField and ShowFacilitySearch', () => {
+      const cdmMenu = menu.find((m) => m.FunctionCode === MidasFunctions.MICE);
+      const beItem = cdmMenu.SubMenus.find((s) => s.FunctionCode === MidasFunctions.BE);
+      expect(beItem.LookupOptions.HideEventNumberField).toBeTrue();
+      expect(beItem.LookupOptions.ShowFacilitySearch).toBeTrue();
+      expect(beItem.LookupOptions.FormLevel).toBe('Encounter');
+      expect(beItem.LookupOptions.EventLabel).toBeUndefined(); // Should NOT have EventLabel
+    });
+
+    it('should configure Blood Bank Inquiry (BI) with HideEventNumberField, ShowFacilitySearch, and ReadOnly', () => {
+      const cdmMenu = menu.find((m) => m.FunctionCode === MidasFunctions.MICE);
+      const biItem = cdmMenu.SubMenus.find((s) => s.FunctionCode === MidasFunctions.BI);
+      expect(biItem.LookupOptions.HideEventNumberField).toBeTrue();
+      expect(biItem.LookupOptions.ShowFacilitySearch).toBeTrue();
+      expect(biItem.LookupOptions.ReadOnly).toBeTrue();
+      expect(biItem.LookupOptions.FormLevel).toBe('Encounter');
+      expect(biItem.LookupOptions.EventLabel).toBeUndefined(); // Should NOT have EventLabel
+    });
+
     it('should copy all template properties via Object.assign', () => {
       const patInfo = menu.find((m) => m.FunctionCode === MidasFunctions.REG);
       const navItem = patInfo.SubMenus.find((s) => s.FunctionCode === MidasFunctions.NAV);
