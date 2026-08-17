@@ -887,16 +887,15 @@
   <div class="comments-template-section reschedule-review-template-section">
     <div class="popout-overlay modal-backdrop" (click)="closeRescheduleReview()"></div>
     <div id="side-bar-section" class="side-bar-wrapper container pe-0" [ngClass]="!sidebarState ? 'pt-2' : ''">
-      @if (sidebarState) {
-      <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
-        <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeRescheduleReview()"></sympl-icon>
-      </div>
-      }
+      <!-- Single close affordance in the heading; the popped-out view no longer repeats it above -->
       <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
         <div class="col px-0 pb-1">
           <div class="body-lg--bold mb-0 review-comments">
             {{ rescheduleReviewDetails?.title || 'Review Details' }}
           </div>
+          @if (rescheduleReviewDetails?.EncounterNo) {
+            <div class="reschedule-review-subtitle">{{ rescheduleReviewDetails.EncounterNo }}</div>
+          }
         </div>
         <div class="col-auto pe-0 pb-1 popout-section">
           <sympl-tertiary-button
@@ -938,7 +937,7 @@
             id="inpComments"
             formControlName="Comments"
             class="form-control reschedule-comments-box"
-            rows="4"
+            rows="5"
             placeholder="Add any notes about this reschedule..."
           ></textarea>
         </div>
@@ -952,7 +951,7 @@
         ></sympl-tertiary-button>
         <sympl-primary-button
           type="button"
-          text="Save"
+          text="Reschedule"
           class="col-auto"
           [disabled]="rescheduleReviewForm.invalid"
           (click)="saveRescheduleReview()"

@@ -137,7 +137,7 @@ export class ConcurrentReviewStaffAssignmentComponent
     if (this.activeTab === 'Pending Reviews') {
       return !this.pendingReviews?.isDirty || !this.pendingReviews?.hasPendingCases() || !this.pendingReviews?.allReviewersAssigned();
     }
-    if (this.activeTab === 'Staff Worklist Reschedule Reviews') {
+    if (this.activeTab === 'Reschedule Reviews') {
       return this.rescheduleReviews?.saveDisabled() ?? true;
     }
     return false;
@@ -152,7 +152,7 @@ export class ConcurrentReviewStaffAssignmentComponent
           this.pendingReviews.isDirty = false;
         },
       });
-    } else if (this.activeTab === 'Staff Worklist Reschedule Reviews') {
+    } else if (this.activeTab === 'Reschedule Reviews') {
       this.subSink.sink = this.rescheduleReviews?.save().subscribe({
         next: () => {
           this.rescheduleReviews.isDirty = false;
@@ -172,7 +172,7 @@ export class ConcurrentReviewStaffAssignmentComponent
       });
       return;
     }
-    if (this.activeTab === 'Staff Worklist Reschedule Reviews') {
+    if (this.activeTab === 'Reschedule Reviews') {
       this.subSink.sink = this.rescheduleReviews?.save().subscribe({
         next: () => this.cancelForm(),
       });
@@ -189,7 +189,7 @@ export class ConcurrentReviewStaffAssignmentComponent
 
   cancelForm(): void {
     this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
-    this.sidebarCommentsService.setRescheduleDetailsSidebarStatus(false);
+    this.sidebarCommentsService.setRescheduleReviewSidebarStatus(false);
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
@@ -215,8 +215,8 @@ export class ConcurrentReviewStaffAssignmentComponent
       if (tabName !== 'Assignment Definition') {
         this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
       }
-      if (tabName !== 'Staff Worklist Reschedule Reviews') {
-        this.sidebarCommentsService.setRescheduleDetailsSidebarStatus(false);
+      if (tabName !== 'Reschedule Reviews') {
+        this.sidebarCommentsService.setRescheduleReviewSidebarStatus(false);
       }
       this.activeTab = tabName;
       this.updateMyFooter({ description: tabName });

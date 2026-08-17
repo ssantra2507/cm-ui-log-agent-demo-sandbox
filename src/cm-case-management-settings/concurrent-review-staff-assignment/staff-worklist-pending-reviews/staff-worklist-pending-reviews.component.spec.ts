@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, throwError, BehaviorSubject } from 'rxjs';
+import moment from 'moment';
 import { HCMPendingReview, HCMService } from 'projects/cm-midas-api';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -42,6 +43,8 @@ describe('StaffWorklistPendingReviewsComponent', () => {
       'hCMPendingReviewGet',
       'hCMPendingReviewSet',
     ]);
+    // save() re-reads the list, so every save test needs a benign default here
+    hcmService.hCMPendingReviewGet.and.returnValue(of(null) as never);
     modalService = jasmine.createSpyObj<BsModalService>('BsModalService', ['show'], {
       onHidden: new EventEmitter(),
       onHide: new EventEmitter(),
@@ -87,6 +90,11 @@ describe('StaffWorklistPendingReviewsComponent', () => {
     expect(component.theForm.get('Reviewer')).toBeTruthy();
   });
 
+  it('should default Date to today and leave Reviewer empty', () => {
+    expect(component.theForm.get('Date')?.value).toBe(moment().format('MM/DD/YYYY'));
+    expect(component.theForm.get('Reviewer')?.value).toBeNull();
+  });
+
   it('pendingCount should reflect the number of non-removed cases', () => {
     expect(component.pendingCount).toBe(0);
     component.pendingCases = [buildRow(), buildRow({ Remove: true }), buildRow()];
@@ -97,6 +105,7 @@ describe('StaffWorklistPendingReviewsComponent', () => {
 
   describe('loadPendingCases', () => {
     it('should not call the API when no date is set', () => {
+      component.theForm.get('Date')?.setValue('');
       component.loadPendingCases();
       expect(hcmService.hCMPendingReviewGet).not.toHaveBeenCalled();
     });
@@ -122,6 +131,42 @@ describe('StaffWorklistPendingReviewsComponent', () => {
       expect(component.visibleCases.length).toBe(1);
     });
 
+    it('should drop cases assigned to a different reviewer', () => {
+      component.theForm.get('Date')?.setValue('01/01/2026');
+      component.theForm.get('Reviewer')?.setValue({ OID: 10, Name: 'Nurse A' });
+      hcmService.hCMPendingReviewGet.and.returnValue(
+        of({
+          ReviewDate: '01-01-2026',
+          Cases: [
+            { PatientName: 'Mine', Reviewer: { OID: 10, Name: 'Nurse A' } },
+            { PatientName: 'Reassigned', Reviewer: { OID: 20, Name: 'Nurse B' } },
+            { PatientName: 'Unassigned', Reviewer: null },
+          ],
+        }) as never
+      );
+
+      component.loadPendingCases();
+
+      expect(component.pendingCases.map((c) => c.PatientName)).toEqual(['Mine', 'Unassigned']);
+    });
+
+    it('should keep every case when no reviewer filter is set', () => {
+      component.theForm.get('Date')?.setValue('01/01/2026');
+      hcmService.hCMPendingReviewGet.and.returnValue(
+        of({
+          ReviewDate: '01-01-2026',
+          Cases: [
+            { PatientName: 'A', Reviewer: { OID: 10, Name: 'Nurse A' } },
+            { PatientName: 'B', Reviewer: { OID: 20, Name: 'Nurse B' } },
+          ],
+        }) as never
+      );
+
+      component.loadPendingCases();
+
+      expect(component.pendingCases.length).toBe(2);
+    });
+
     it('should reset state on error', () => {
       component.theForm.get('Date')?.setValue('01/01/2026');
       component.pendingCases = [buildRow()];
@@ -139,13 +184,6 @@ describe('StaffWorklistPendingReviewsComponent', () => {
     beforeEach(() => {
       component.pendingCases = [buildRow({ ReviewOID: 1 }), buildRow({ ReviewOID: 2 })];
       component.isDirty = false;
-    });
-
-    it('insertCase should add a blank row below the index and mark dirty', () => {
-      component.insertCase(0);
-      expect(component.pendingCases.length).toBe(3);
-      expect(component.pendingCases[1].ReviewOID).toBe(0);
-      expect(component.isDirty).toBeTrue();
     });
 
     it('removeCase should keep the object but mark Remove = true and mark dirty', () => {
@@ -174,57 +212,6 @@ describe('StaffWorklistPendingReviewsComponent', () => {
       expect(component.visibleCases).toContain(target);
     });
 
-    it('copyCase should fill the clipboard and mark dirty', () => {
-      component.copyCase(component.pendingCases[0]);
-      expect(component.clipboardEmpty).toBeFalse();
-      expect(component.isDirty).toBeTrue();
-    });
-
-    it('cutCase should copy to clipboard then mark the row removed', () => {
-      const target = component.pendingCases[0];
-      component.cutCase(target);
-      expect(component.clipboardEmpty).toBeFalse();
-      expect(target.Remove).toBeTrue();
-      expect(component.visibleCases).not.toContain(target);
-    });
-
-    it('pasteCase should do nothing when clipboard is empty', () => {
-      const before = component.pendingCases.length;
-      component.pasteCase(0);
-      expect(component.pendingCases.length).toBe(before);
-    });
-
-    it('pasteCase should insert the clipboard row below the index', () => {
-      component.copyCase(component.pendingCases[0]);
-      const before = component.pendingCases.length;
-      component.pasteCase(0);
-      expect(component.pendingCases.length).toBe(before + 1);
-      expect(component.isDirty).toBeTrue();
-    });
-  });
-
-  describe('menu toggle', () => {
-    it('toggleActions should open then close the same row', () => {
-      const evt = new Event('click');
-      const row = buildRow();
-      component.toggleActions(1, row, evt);
-      expect(component.openActionsIndex).toBe(1);
-      expect(component.selectedCase).toBe(row);
-      component.toggleActions(1, row, evt);
-      expect(component.openActionsIndex).toBeNull();
-    });
-
-    it('closeActions should clear the open index', () => {
-      component.openActionsIndex = 2;
-      component.closeActions();
-      expect(component.openActionsIndex).toBeNull();
-    });
-
-    it('onDocumentClick should close an open menu', () => {
-      component.openActionsIndex = 0;
-      component.onDocumentClick();
-      expect(component.openActionsIndex).toBeNull();
-    });
   });
 
   describe('onReviewerChange', () => {
@@ -241,6 +228,145 @@ describe('StaffWorklistPendingReviewsComponent', () => {
       component.onReviewerChange(row, { Name: 'Nurse B' } as never);
       expect(row.Reviewer).toBe('Nurse B');
       expect(component.isDirty).toBeTrue();
+    });
+
+    it('should clear the reviewer when the selection is removed', () => {
+      const row = buildRow({ Reviewer: 'Nurse A' });
+      component.onReviewerChange(row, null);
+      expect(row.Reviewer).toBe('');
+      expect(component.isDirty).toBeTrue();
+    });
+  });
+
+  describe('confirmRemoveCase', () => {
+    beforeEach(() => {
+      component.pendingCases = [buildRow({ ReviewOID: 1 }), buildRow({ ReviewOID: 2 })];
+      component.markDirty();
+      component.isDirty = false;
+    });
+
+    it('should remove the row when the dialog is confirmed', () => {
+      modalService.show.and.returnValue({ content: { value: 'Confirm' } } as never);
+      const target = component.pendingCases[0];
+
+      component.confirmRemoveCase(target);
+      expect(modalService.show).toHaveBeenCalled();
+
+      modalService.onHidden.emit();
+      expect(target.Remove).toBeTrue();
+      expect(component.isDirty).toBeTrue();
+    });
+
+    it('should leave the row alone when the dialog is cancelled', () => {
+      modalService.show.and.returnValue({ content: { value: 'Cancel' } } as never);
+      const target = component.pendingCases[0];
+
+      component.confirmRemoveCase(target);
+      modalService.onHidden.emit();
+
+      expect(target.Remove).toBeFalse();
+      expect(component.isDirty).toBeFalse();
+    });
+
+    it('should escape patient data in the dialog message', () => {
+      modalService.show.and.returnValue({ content: { value: 'Cancel' } } as never);
+      component.confirmRemoveCase(buildRow({ PatientName: '<img src=x>' }));
+
+      const message: string = modalService.show.calls.mostRecent().args[1].initialState['message'];
+      expect(message).toContain('&lt;img src=x&gt;');
+      expect(message).not.toContain('<img');
+    });
+  });
+
+  describe('sorting', () => {
+    beforeEach(() => {
+      component.pendingCases = [
+        buildRow({ PatientName: 'Carter, Bob', StartDate: '03/01/2026' }),
+        buildRow({ PatientName: 'Adams, Ann', StartDate: '01/15/2026' }),
+        buildRow({ PatientName: 'Brown, Cid', StartDate: '02/20/2026' }),
+      ];
+      component.markDirty();
+    });
+
+    it('should sort by patient name ascending by default', () => {
+      expect(component.pagedCases.map((r) => r.PatientName)).toEqual([
+        'Adams, Ann',
+        'Brown, Cid',
+        'Carter, Bob',
+      ]);
+    });
+
+    it('toggleSort should flip the direction of the active column', () => {
+      component.toggleSort('PatientName');
+      expect(component.sortAscending).toBeFalse();
+      expect(component.pagedCases[0].PatientName).toBe('Carter, Bob');
+    });
+
+    it('toggleSort should switch column and reset to ascending', () => {
+      component.toggleSort('PatientName');
+      component.toggleSort('Location');
+      expect(component.sortColumn).toBe('Location');
+      expect(component.sortAscending).toBeTrue();
+    });
+
+    it('should sort start dates chronologically, not alphabetically', () => {
+      component.toggleSort('StartDate');
+      expect(component.pagedCases.map((r) => r.StartDate)).toEqual([
+        '01/15/2026',
+        '02/20/2026',
+        '03/01/2026',
+      ]);
+    });
+
+    it('sortIcon and sortDirection should reflect the active column', () => {
+      expect(component.sortIcon('PatientName')).toBe('si-arrow-up');
+      expect(component.sortDirection('PatientName')).toBe('ascending');
+      expect(component.sortIcon('Location')).toBe('si-arrow-up-down');
+      expect(component.sortDirection('Location')).toBe('none');
+
+      component.toggleSort('PatientName');
+      expect(component.sortIcon('PatientName')).toBe('si-arrow-down');
+      expect(component.sortDirection('PatientName')).toBe('descending');
+    });
+  });
+
+  describe('paging', () => {
+    beforeEach(() => {
+      // 12 rows so there is a second, partial page
+      component.pendingCases = Array.from({ length: 12 }, (_, i) =>
+        buildRow({ PatientName: `Patient ${String(i).padStart(2, '0')}`, ReviewOID: i })
+      );
+      component.markDirty();
+    });
+
+    it('should show only one page worth of rows', () => {
+      expect(component.pagedCases.length).toBe(component.pageSize);
+      expect(component.pagedCases[0].PatientName).toBe('Patient 00');
+    });
+
+    it('onPageChange should move to the requested page', () => {
+      component.onPageChange(new CustomEvent('paginate', { detail: { page: 2 } }));
+      expect(component.currentPage).toBe(2);
+      expect(component.pagedCases.length).toBe(2);
+      expect(component.pagedCases[0].PatientName).toBe('Patient 10');
+    });
+
+    it('onPageChange should fall back to page one without a detail', () => {
+      component.currentPage = 2;
+      component.onPageChange(new CustomEvent('paginate'));
+      expect(component.currentPage).toBe(1);
+    });
+
+    it('toggleSort should return to the first page', () => {
+      component.currentPage = 2;
+      component.toggleSort('Location');
+      expect(component.currentPage).toBe(1);
+    });
+
+    it('should clamp the page when removals empty the last page', () => {
+      component.currentPage = 2;
+      component.pendingCases.slice(10).forEach((row) => component.removeCase(row));
+      expect(component.currentPage).toBe(1);
     });
   });
 
@@ -274,6 +400,29 @@ describe('StaffWorklistPendingReviewsComponent', () => {
       expect(toastService.ErrorToast).not.toHaveBeenCalled();
     });
 
+    it('should reload the filtered list after a successful save', () => {
+      hcmService.hCMPendingReviewSet.and.returnValue(of(1) as never);
+      hcmService.hCMPendingReviewGet.and.returnValue(
+        of({ ReviewDate: '01-01-2026', Cases: [] }) as never
+      );
+      component.theForm.get('Date')?.setValue('01/01/2026');
+      component.theForm.get('Reviewer')?.setValue({ OID: 10, Name: 'Nurse A' });
+      // Reassigned to Nurse B, so the reload must not bring it back
+      component.pendingCases = [buildRow({ ReviewerTerm: { OID: 20, Name: 'Nurse B' } as never })];
+
+      component.save().subscribe();
+
+      expect(hcmService.hCMPendingReviewGet).toHaveBeenCalledWith('01-01-2026', 10);
+      expect(component.pendingCases.length).toBe(0);
+      expect(component.pendingCount).toBe(0);
+    });
+
+    it('should not reload when the save fails', () => {
+      hcmService.hCMPendingReviewSet.and.returnValue(of(0) as never);
+      component.save().subscribe();
+      expect(hcmService.hCMPendingReviewGet).not.toHaveBeenCalled();
+    });
+
     it('should show error toast when response is not 1', () => {
       hcmService.hCMPendingReviewSet.and.returnValue(of(0) as never);
       component.save().subscribe();
@@ -289,6 +438,7 @@ describe('StaffWorklistPendingReviewsComponent', () => {
 
     it('should send an empty ReviewDate when no date is set', () => {
       hcmService.hCMPendingReviewSet.and.returnValue(of(1) as never);
+      component.theForm.get('Date')?.setValue('');
       component.pendingCases = [buildRow()];
       component.save();
       const payload: HCMPendingReview = hcmService.hCMPendingReviewSet.calls.mostRecent().args[0];
@@ -339,36 +489,6 @@ describe('StaffWorklistPendingReviewsComponent', () => {
         SelectedEncounter: null,
       });
       expect(component.pendingCases.length).toBe(before);
-    });
-  });
-
-  describe('openReviewerLookup', () => {
-    it('should open the dictionary modal and set the selected case', () => {
-      const dictRef = { content: { selectedData: [{ Name: 'Nurse Z' }] } };
-      modalService.show.and.returnValue(dictRef as never);
-      const row = buildRow({ Reviewer: 'Nurse A' });
-      const evt = new Event('click');
-
-      component.openReviewerLookup(row, evt);
-      expect(component.selectedCase).toBe(row);
-      expect(modalService.show).toHaveBeenCalled();
-
-      modalService.onHide.emit();
-      expect(row.Reviewer).toBe('Nurse Z');
-      expect(component.isDirty).toBeTrue();
-    });
-
-    it('should not change the reviewer when nothing is selected', () => {
-      const dictRef = { content: { selectedData: [] } };
-      modalService.show.and.returnValue(dictRef as never);
-      const row = buildRow({ Reviewer: 'Nurse A' });
-      component.isDirty = false;
-
-      component.openReviewerLookup(row, new Event('click'));
-      modalService.onHide.emit();
-
-      expect(row.Reviewer).toBe('Nurse A');
-      expect(component.isDirty).toBeFalse();
     });
   });
 

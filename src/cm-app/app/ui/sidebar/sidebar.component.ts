@@ -16,7 +16,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { DictTerm, DictLookupResults, FunctionListItem, HomePageUpdate, HCMService, HCMReschReview, HCMReschReviewCase, ReminderNoteUserNotes } from 'projects/cm-midas-api';
+import { DictTerm, DictLookupResults, FunctionListItem, HomePageUpdate, HCMService, ReminderNoteUserNotes } from 'projects/cm-midas-api';
 import { ReporTrackService } from 'projects/cm-midas-api';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { BehaviorSubject, EMPTY, Observable, Subscription, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs';
@@ -809,31 +809,24 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   public registerSidebarRescheduleReview() {
+    // Reason and Comments stay editable regardless of the date; only Reschedule is gated on it.
     this.rescheduleReviewForm = this.fb.group({
       ReviewDate: [{ value: null, disabled: true }],
       RescheduledDate: [null, [Validators.required, this.customValidators?.noPastDateValidator()]],
-      RescheduledReason: [{ value: null, disabled: true }],
-      Comments: [{ value: null, disabled: true }],
-    });
-
-    // Enable Reason + Comments only once Rescheduled Date has a valid (non-past) value
-    const rescheduledDate = this.rescheduleReviewForm.get('RescheduledDate');
-    this.subSink.sink = rescheduledDate?.valueChanges.subscribe((value) => {
-      const reason = this.rescheduleReviewForm.get('RescheduledReason');
-      const comments = this.rescheduleReviewForm.get('Comments');
-      if (value && rescheduledDate?.valid) {
-        reason?.enable({ emitEvent: false });
-        comments?.enable({ emitEvent: false });
-      } else {
-        reason?.disable({ emitEvent: false });
-        comments?.disable({ emitEvent: false });
-      }
+      RescheduledReason: [null],
+      Comments: [null],
     });
 
     this.subSink.sink = this.sidebarCommentStatus
       .getRescheduleReviewSidebarStatus()
       .pipe(
         tap((status: boolean) => {
+          // The drawer force-opens the sidebar container, so collapse it again on every close path —
+          // otherwise the Favorites section shows through underneath. Guarded on the drawer having
+          // been open, so the initial `false` does not close a sidebar the user opened themselves.
+          if (!status && this.showRescheduleReview) {
+            this.authenticationService?.setSideBarState(false, false);
+          }
           this.showRescheduleReview = status;
           this.toggleSidebarVisibility(status);
           // Always open a fresh form on load; do not retain previous values
@@ -844,14 +837,21 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
               RescheduledReason: null,
               Comments: null,
             });
-            this.rescheduleReviewForm.get('RescheduledReason')?.disable({ emitEvent: false });
-            this.rescheduleReviewForm.get('Comments')?.disable({ emitEvent: false });
           }
         }),
         switchMap((status: boolean) => (status ? this.sidebarCommentStatus.getRescheduleReviewDetails() : EMPTY as Observable<RescheduleReviewSidebarDetails | null>)),
         tap((details) => {
           this.rescheduleReviewDetails = details;
-          this.rescheduleReviewForm.get('ReviewDate')?.setValue(details?.ReviewDate ?? null);
+          // Reopening a row shows the reschedule values it already carries.
+          this.rescheduleReviewForm.patchValue(
+            {
+              ReviewDate: details?.ReviewDate ?? null,
+              RescheduledDate: details?.RescheduleDate || null,
+              RescheduledReason: details?.ReschReason ?? null,
+              Comments: details?.Comments ?? null,
+            },
+            { emitEvent: false }
+          );
         })
       )
       .subscribe();
@@ -872,6 +872,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.sidebarCommentStatus.setRescheduleReviewSidebarStatus(false);
   }
 
+  /** saveRescheduleReview - hands the entered values to the owning tab, which applies them to the
+   * grid row and persists them with the screen's Save. */
   saveRescheduleReview() {
     if (this.rescheduleReviewForm.invalid) {
       this.rescheduleReviewForm.markAllAsTouched();
@@ -879,31 +881,14 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     }
 
     const form = this.rescheduleReviewForm.getRawValue();
-    const details = this.rescheduleReviewDetails;
 
-    const reschCase: HCMReschReviewCase = {
-      PatientName: details?.PatientName ?? '',
-      EncounterNumber: details?.EncounterNo ?? '',
-      ReviewOID: details?.ReviewOID ?? 0,
-      ReviewSubOID: details?.ReviewSubOID ?? 0,
-      EncounterOID: details?.EncounterOID ?? 0,
-      PreviousReviewDate: details?.ReviewDate ?? '',
-      ReviewDate: form.RescheduledDate ?? '',
-      ReschReason: form.RescheduledReason ?? null,
-      Comments: form.Comments ?? '',
-    };
-
-    const body: HCMReschReview = {
-      Option: 'Add',
-      Cases: [reschCase],
-    };
-
-    this.subSink.sink = this.hcmService.hCMReschReviewSet(body).subscribe({
-      next: () => {
-        this.toastService.success('Review rescheduled successfully.');
-        this.closeRescheduleReview();
-      },
+    this.sidebarCommentStatus.requestRescheduleReviewSave({
+      index: this.rescheduleReviewDetails?.index ?? 0,
+      rescheduleDate: form.RescheduledDate ?? '',
+      reschReason: form.RescheduledReason ?? null,
+      comments: form.Comments ?? '',
     });
+    this.closeRescheduleReview();
   }
 
   public registerSidebarAssignmentRules() {

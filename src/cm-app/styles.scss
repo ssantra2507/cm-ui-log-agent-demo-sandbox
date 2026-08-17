@@ -1997,3 +1997,13 @@ body.timeline-sidebar-open .left-container {
   color: var(--Alias-Text-subtle, #627388);
   font-weight: 600;
 }
+
+// Case detail block in the pending reviews remove confirmation
+.message-dialog .swpr-remove-detail {
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.25rem;
+  background: var(--alloy-comp-color-table-background-subtle, #f1f1f1);
+  font-size: 0.8125rem;
+  text-align: left;
+}

@@ -81,6 +81,20 @@ export interface RescheduleReviewSidebarDetails {
   ReviewSubOID?: number;
   EncounterOID?: number;
   Option?: string;
+  /** Index of the grid row the drawer was opened for, so edits can be applied back to it. */
+  index?: number;
+  /** In-progress reschedule values, so reopening a row shows what was already entered. */
+  RescheduleDate?: string;
+  ReschReason?: DictTerm | null;
+  Comments?: string;
+}
+
+/** Reschedule values applied in the drawer, flowing back to the Reschedule Reviews tab. */
+export interface RescheduleReviewSaveRequest {
+  index: number;
+  rescheduleDate: string;
+  reschReason: DictTerm | null;
+  comments: string;
 }
 
 /** Selected item from sidebar (crosstab or provider) */
@@ -138,6 +152,9 @@ export class SidebarCommentsService {
   showRescheduleReviewSidebar = new BehaviorSubject<boolean>(false);
 
   rescheduleReviewDetails = new BehaviorSubject<RescheduleReviewSidebarDetails | null>(null);
+
+  readonly #rescheduleReviewSave = new Subject<RescheduleReviewSaveRequest>();
+  readonly rescheduleReviewSave$ = this.#rescheduleReviewSave.asObservable();
 
   readonly #assignmentRuleAdd = new Subject<void>();
   readonly assignmentRuleAdd$ = this.#assignmentRuleAdd.asObservable();
@@ -340,6 +357,11 @@ export class SidebarCommentsService {
 
   setRescheduleReviewDetails(details: RescheduleReviewSidebarDetails | null): void {
     this.rescheduleReviewDetails.next(details);
+  }
+
+  /** requestRescheduleReviewSave - drawer asks the owning tab to apply the reschedule to its row. */
+  requestRescheduleReviewSave(request: RescheduleReviewSaveRequest): void {
+    this.#rescheduleReviewSave.next(request);
   }
 
   getCrossTabSidebarStatus(): Observable<boolean> {

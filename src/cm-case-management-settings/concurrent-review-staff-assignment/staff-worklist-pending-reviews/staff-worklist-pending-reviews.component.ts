@@ -1,18 +1,23 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, inject, OnDestroy, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { filter, Observable, skip, take, takeUntil, tap } from 'rxjs';
+import moment from 'moment';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
-import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
-import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { CMFunction } from 'src/cm-model/classes/care-management-functions';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { PatientLookupDetails } from 'src/cm-model/patient';
-import { Dictionary, DictTerm, HCMPendingReview, HCMPendingReviewCase, HCMService, MidasFunctions } from 'projects/cm-midas-api';
+import { DictTerm, HCMPendingReview, HCMPendingReviewCase, HCMService, MidasFunctions } from 'projects/cm-midas-api';
 import { SubSink } from 'subsink';
 
 export interface PendingReviewRow {
@@ -30,6 +35,12 @@ export interface PendingReviewRow {
   ReviewOID: number;
   ReviewSubOID: number;
 }
+
+/** Columns the pending cases grid can be sorted by. */
+export type PendingReviewSortColumn = 'PatientName' | 'EncounterNo' | 'Location' | 'StartDate' | 'Reviewer';
+
+/** Rows per page. Matches the other tabs of this screen. */
+const PAGE_SIZE = 10;
 
 @Component({
   selector: 'cm-staff-worklist-pending-reviews',
@@ -50,14 +61,20 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
   patientEncDetails: { PatientOID: number; EncounterOID: number }[] = [];
   casesLoaded = false;
   isDirty = false;
-  openActionsIndex: number | null = null;
-  private clipboardCase: PendingReviewRow | null = null;
 
-  /** markDirty - flags the table as having unsaved row changes */
-  markDirty(): void {
-    this.isDirty = true;
-    this.updatePendingCount();
-  }
+  readonly pageSize = PAGE_SIZE;
+  currentPage = 1;
+  sortColumn: PendingReviewSortColumn = 'PatientName';
+  sortAscending = true;
+
+  /** Grid columns rendered as sort buttons, in display order. */
+  readonly sortableColumns: { key: PendingReviewSortColumn; label: string }[] = [
+    { key: 'PatientName', label: 'Patient Name' },
+    { key: 'EncounterNo', label: 'Encounter No.' },
+    { key: 'Location', label: 'Location' },
+    { key: 'StartDate', label: 'Start Date' },
+    { key: 'Reviewer', label: 'Reviewer' },
+  ];
 
   /** onReviewerChange - updates the row reviewer, marking dirty only on a real change */
   onReviewerChange(row: PendingReviewRow, term: DictTerm): void {
@@ -67,6 +84,12 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
     }
     row.Reviewer = newName;
     this.markDirty();
+  }
+
+  /** markDirty - flags the table as having unsaved row changes */
+  markDirty(): void {
+    this.isDirty = true;
+    this.updatePendingCount();
   }
 
   /** save - persist pending review cases via hCMPendingReviewSet */
@@ -98,6 +121,9 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
         next: (response) => {
           if (response === 1) {
             this.toastService.successToast();
+            // A case reassigned to someone else now belongs to that reviewer's queue, and removed
+            // cases are gone, so re-read the filtered list rather than keeping the pre-save rows.
+            this.loadPendingCases();
           } else {
             this.toastService.ErrorToast();
           }
@@ -114,8 +140,9 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    // Date defaults to today so the reviewer is the only thing the user has to pick before loading.
     this.theForm = this.fb.group({
-      Date: [null],
+      Date: [moment().format('MM/DD/YYYY')],
       Reviewer: [null],
     });
   }
@@ -131,6 +158,74 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
   private updatePendingCount(): void {
     this.visibleCases = this.pendingCases?.filter((c) => !c.Remove) ?? [];
     this.pendingCount = this.visibleCases.length;
+    this.clampPage();
+  }
+
+  /** sortedCases - the visible cases in the current sort order */
+  get sortedCases(): PendingReviewRow[] {
+    const direction = this.sortAscending ? 1 : -1;
+    return [...this.visibleCases].sort((a, b) => this.compareRows(a, b) * direction);
+  }
+
+  get pagedCases(): PendingReviewRow[] {
+    const start = (this.currentPage - 1) * this.pageSize;
+    return this.sortedCases.slice(start, start + this.pageSize);
+  }
+
+  /** Start Date sorts chronologically; every other column sorts as text. */
+  private compareRows(a: PendingReviewRow, b: PendingReviewRow): number {
+    if (this.sortColumn === 'StartDate') {
+      return moment(a.StartDate, 'MM/DD/YYYY').valueOf() - moment(b.StartDate, 'MM/DD/YYYY').valueOf();
+    }
+    return (a[this.sortColumn] ?? '').localeCompare(b[this.sortColumn] ?? '');
+  }
+
+  /** Sort affordance for a column header: direction when active, the both-ways arrow when not. */
+  sortIcon(column: PendingReviewSortColumn): string {
+    if (this.sortColumn !== column) {
+      return 'si-arrow-up-down';
+    }
+    return this.sortAscending ? 'si-arrow-up' : 'si-arrow-down';
+  }
+
+  /** Sort state for the header's `aria-sort`. */
+  sortDirection(column: PendingReviewSortColumn): string {
+    if (this.sortColumn !== column) {
+      return 'none';
+    }
+    return this.sortAscending ? 'ascending' : 'descending';
+  }
+
+  toggleSort(column: PendingReviewSortColumn): void {
+    if (this.sortColumn === column) {
+      this.sortAscending = !this.sortAscending;
+    } else {
+      this.sortColumn = column;
+      this.sortAscending = true;
+    }
+    this.currentPage = 1;
+  }
+
+  onPageChange(event: CustomEvent<{ page?: number; current?: number }>): void {
+    const detail = event?.detail ?? {};
+    this.currentPage = detail.page ?? detail.current ?? 1;
+  }
+
+  /** clampPage - keeps the paginator on a page that still has rows after rows are removed */
+  private clampPage(): void {
+    const lastPage = Math.max(1, Math.ceil(this.pendingCount / this.pageSize));
+    if (this.currentPage > lastPage) {
+      this.currentPage = lastPage;
+    }
+  }
+
+  /**
+   * belongsToSelectedReviewer - the grid shows one reviewer's queue, so a case reassigned to
+   * somebody else is dropped. Cases with no reviewer yet stay visible so they can be assigned.
+   */
+  private belongsToSelectedReviewer(pendingCase: HCMPendingReviewCase, reviewerOID: number): boolean {
+    const caseReviewerOID = pendingCase.Reviewer?.OID ?? 0;
+    return !reviewerOID || !caseReviewerOID || caseReviewerOID === reviewerOID;
   }
 
   loadPendingCases(): void {
@@ -141,11 +236,15 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
     const reviewDate = rawDate.replace(/\//g, '-');
     const reviewer: DictTerm = this.theForm.get('Reviewer')?.value;
     const reviewerOID = reviewer?.OID ?? 0;
+    // A fresh load is a different result set, so start the grid back at page one.
+    this.currentPage = 1;
 
     this.SubSink.sink = this.hcmApiService.hCMPendingReviewGet(reviewDate, reviewerOID).subscribe({
       next: (response) => {
         if(response){
-          this.pendingCases = (response?.Cases ?? []).filter((c: HCMPendingReviewCase) => !c.Remove).map((c: HCMPendingReviewCase) => ({
+          this.pendingCases = (response?.Cases ?? []).filter((c: HCMPendingReviewCase) => !c.Remove)
+          .filter((c: HCMPendingReviewCase) => this.belongsToSelectedReviewer(c, reviewerOID))
+          .map((c: HCMPendingReviewCase) => ({
           PatientName: c.PatientName ?? '',
           EncounterNo: c.EncounterNumber ?? '',
           Location: c.Location ?? '',
@@ -209,32 +308,54 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
       });
   }
 
-  /** openReviewerLookup - opens the Employees dictionary lookup for the clicked row's reviewer */
-  openReviewerLookup(row: PendingReviewRow, event: Event): void {
-    event.stopPropagation();
-    this.selectedCase = row;
-    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
+  /** confirmRemoveCase - asks before dropping the row, echoing back which case is affected */
+  confirmRemoveCase(row: PendingReviewRow): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
-        dictionary: DictionaryEnum.Employees as unknown as Dictionary,
-        lookuptitle: 'Employees',
-        fieldLabelText: 'Employees',
-        selectionMode: 'single',
-        searchSelectors: ['Code', 'Description'],
-        addlParams: {},
+        title: 'Remove Case',
+        message: this.buildRemoveMessage(row),
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+          { text: 'Remove', value: 'Confirm', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+        ],
       },
-      'dictionary-lookup-modal',
-      false
+      'message-dialog'
     );
-    const dictRef = this.modalService.show(DictLookupComponent, modalOptions);
+    const modalRef = this.modalService.show(MessageComponent, modalOptions);
 
-    const finished = this.modalService.onHide.subscribe(() => {
+    const finished = this.modalService.onHidden.subscribe(() => {
       finished.unsubscribe();
-      const selected: DictTerm = dictRef.content?.selectedData?.[0];
-      if (selected) {
-        row.Reviewer = selected.Name;
-        this.markDirty();
+      if (modalRef.content?.value === 'Confirm') {
+        this.removeCase(row);
       }
     });
+  }
+
+  /** buildRemoveMessage - detail block for the confirmation dialog (rendered via innerHTML) */
+  private buildRemoveMessage(row: PendingReviewRow): string {
+    const detail = [
+      ['Patient', row.PatientName],
+      ['Encounter No.', row.EncounterNo],
+      ['Location', row.Location],
+      ['Reviewer', row.Reviewer],
+    ]
+      .map(([label, value]) => `<div><strong>${label}:</strong> ${this.escapeHtml(value)}</div>`)
+      .join('');
+
+    return (
+      '<p>This case will be removed from the pending reviews list when you save.</p>' +
+      `<div class="swpr-remove-detail">${detail}</div>`
+    );
+  }
+
+  /** escapeHtml - the dialog binds `message` with innerHTML, so patient data is escaped first */
+  private escapeHtml(value: string): string {
+    return (value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
   /** removeCase - marks the selected pending review case as removed (Remove = true) */
@@ -245,83 +366,6 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
       this.pendingCount = this.pendingCases?.filter((c) => !c.Remove).length ?? 0;
     }
     this.markDirty();
-  }
-
-  /** toggleActions - opens/closes the row actions menu for the given row */
-  toggleActions(index: number, row: PendingReviewRow, event: Event): void {
-    event.stopPropagation();
-    this.selectedCase = row;
-    this.openActionsIndex = this.openActionsIndex === index ? null : index;
-  }
-
-  /** closeActions - closes the row actions menu */
-  closeActions(): void {
-    this.openActionsIndex = null;
-  }
-
-  /** onDocumentClick - closes the row actions menu when clicking outside the table */
-  @HostListener('document:click')
-  onDocumentClick(): void {
-    if (this.openActionsIndex !== null) {
-      this.openActionsIndex = null;
-    }
-  }
-
-  /** clipboardEmpty - true when no case is on the clipboard */
-  get clipboardEmpty(): boolean {
-    return !this.clipboardCase;
-  }
-
-  /** insertCase - inserts a new blank case row below the given index */
-  insertCase(index: number): void {
-    const newRow = this.createBlankRow();
-    this.pendingCases = [...this.pendingCases.slice(0, index + 1), newRow, ...this.pendingCases.slice(index + 1)];
-    this.selectedCase = newRow;
-    this.casesLoaded = true;
-    this.markDirty();
-  }
-
-  /** cutCase - copies the row to the clipboard and removes it */
-  cutCase(row: PendingReviewRow): void {
-    this.clipboardCase = { ...row };
-    this.removeCase(row);
-  }
-
-  /** copyCase - copies the row to the clipboard */
-  copyCase(row: PendingReviewRow): void {
-    this.clipboardCase = { ...row };
-    this.markDirty();
-  }
-
-  /** pasteCase - inserts the clipboard case below the given index */
-  pasteCase(index: number): void {
-    if (!this.clipboardCase) {
-      return;
-    }
-    const pasted: PendingReviewRow = { ...this.clipboardCase };
-    this.pendingCases = [...this.pendingCases.slice(0, index + 1), pasted, ...this.pendingCases.slice(index + 1)];
-    this.selectedCase = pasted;
-    this.casesLoaded = true;
-    this.markDirty();
-  }
-
-  /** createBlankRow - returns an empty pending review row */
-  private createBlankRow(): PendingReviewRow {
-    return {
-      PatientName: '',
-      EncounterNo: '',
-      Location: '',
-      StartDate: '',
-      Reviewer: '',
-      ReviewerTerm: null,
-      OriginalReviewerTerm: null,
-      Remove: false,
-      PatientOID: 0,
-      EncounterOID: 0,
-      ReviewDate: '',
-      ReviewOID: 0,
-      ReviewSubOID: 0,
-    };
   }
 
   /** addSelectedCaseRow - inserts a new row at the top of the table from the lookup selection */
