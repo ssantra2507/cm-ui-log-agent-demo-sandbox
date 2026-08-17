@@ -129,14 +129,14 @@
               type="button"
               text="Cancel"
               class="text-nowrap button-pad"
-              [hidden]="!isInquiryMode"
+              [hidden]="isInquiryMode"
               (click)="cancelForm(theForm, theData, accessLog)"
             ></sympl-tertiary-button>
             <sympl-secondary-button
               type="button"
               text="Close"
               class="text-nowrap button-pad"
-              [hidden]="isInquiryMode"
+              [hidden]="!isInquiryMode"
               (click)="closeForm()"
             ></sympl-secondary-button>
             <sympl-secondary-button
