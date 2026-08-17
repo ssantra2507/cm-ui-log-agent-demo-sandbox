@@ -219,15 +219,6 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
     }
   }
 
-  /**
-   * belongsToSelectedReviewer - the grid shows one reviewer's queue, so a case reassigned to
-   * somebody else is dropped. Cases with no reviewer yet stay visible so they can be assigned.
-   */
-  private belongsToSelectedReviewer(pendingCase: HCMPendingReviewCase, reviewerOID: number): boolean {
-    const caseReviewerOID = pendingCase.Reviewer?.OID ?? 0;
-    return !reviewerOID || !caseReviewerOID || caseReviewerOID === reviewerOID;
-  }
-
   loadPendingCases(): void {
     const rawDate: string = this.theForm.get('Date')?.value;
     if (!rawDate) {
@@ -241,24 +232,25 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
 
     this.SubSink.sink = this.hcmApiService.hCMPendingReviewGet(reviewDate, reviewerOID).subscribe({
       next: (response) => {
-        if(response){
-          this.pendingCases = (response?.Cases ?? []).filter((c: HCMPendingReviewCase) => !c.Remove)
-          .filter((c: HCMPendingReviewCase) => this.belongsToSelectedReviewer(c, reviewerOID))
+        // Map unconditionally: an empty or absent result set is a valid answer and must still land
+        // in the grid as "no cases", otherwise Load Cases looks like it did nothing.
+        this.pendingCases = (response?.Cases ?? [])
+          .filter((c: HCMPendingReviewCase) => !c.Remove)
           .map((c: HCMPendingReviewCase) => ({
-          PatientName: c.PatientName ?? '',
-          EncounterNo: c.EncounterNumber ?? '',
-          Location: c.Location ?? '',
-          StartDate: c.StartDate ?? '',
-          Reviewer: c.Reviewer?.Name ?? '',
-          ReviewerTerm: c.Reviewer ?? null,
-          OriginalReviewerTerm: c.OriginalReviewer ?? null,
-          Remove: c.Remove ?? false,
-          PatientOID: c.PatientOID ?? 0,
-          EncounterOID: c.EncounterOID ?? 0,
-          ReviewDate: response?.ReviewDate ?? '',
-          ReviewOID: c.ReviewOID ?? 0,
-          ReviewSubOID: c.ReviewSubOID ?? 0,
-        }));
+            PatientName: c.PatientName ?? '',
+            EncounterNo: c.EncounterNumber ?? '',
+            Location: c.Location ?? '',
+            StartDate: c.StartDate ?? '',
+            Reviewer: c.Reviewer?.Name ?? '',
+            ReviewerTerm: c.Reviewer ?? null,
+            OriginalReviewerTerm: c.OriginalReviewer ?? null,
+            Remove: c.Remove ?? false,
+            PatientOID: c.PatientOID ?? 0,
+            EncounterOID: c.EncounterOID ?? 0,
+            ReviewDate: response?.ReviewDate ?? '',
+            ReviewOID: c.ReviewOID ?? 0,
+            ReviewSubOID: c.ReviewSubOID ?? 0,
+          }));
         // Preselect the first row on load
         this.selectedCase = this.pendingCases[0] ?? null;
         this.patientEncDetails = (response?.Cases ?? []).map((c: HCMPendingReviewCase) => ({
@@ -268,7 +260,6 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
         this.casesLoaded = true;
         this.isDirty = false;
         this.updatePendingCount();
-        }
       },
       error: () => {
         this.pendingCases = [];

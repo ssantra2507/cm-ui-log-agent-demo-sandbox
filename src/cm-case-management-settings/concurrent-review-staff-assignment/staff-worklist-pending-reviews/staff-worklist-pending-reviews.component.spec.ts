@@ -131,7 +131,7 @@ describe('StaffWorklistPendingReviewsComponent', () => {
       expect(component.visibleCases.length).toBe(1);
     });
 
-    it('should drop cases assigned to a different reviewer', () => {
+    it('should pass the reviewer OID to the API and map back every case it returns', () => {
       component.theForm.get('Date')?.setValue('01/01/2026');
       component.theForm.get('Reviewer')?.setValue({ OID: 10, Name: 'Nurse A' });
       hcmService.hCMPendingReviewGet.and.returnValue(
@@ -139,7 +139,7 @@ describe('StaffWorklistPendingReviewsComponent', () => {
           ReviewDate: '01-01-2026',
           Cases: [
             { PatientName: 'Mine', Reviewer: { OID: 10, Name: 'Nurse A' } },
-            { PatientName: 'Reassigned', Reviewer: { OID: 20, Name: 'Nurse B' } },
+            { PatientName: 'Other', Reviewer: { OID: 20, Name: 'Nurse B' } },
             { PatientName: 'Unassigned', Reviewer: null },
           ],
         }) as never
@@ -147,7 +147,22 @@ describe('StaffWorklistPendingReviewsComponent', () => {
 
       component.loadPendingCases();
 
-      expect(component.pendingCases.map((c) => c.PatientName)).toEqual(['Mine', 'Unassigned']);
+      // Filtering by reviewer is the API's job - the grid renders whatever comes back, so a
+      // reviewer OID the client does not recognise can never blank out the result set.
+      expect(hcmService.hCMPendingReviewGet).toHaveBeenCalledWith('01-01-2026', 10);
+      expect(component.pendingCases.map((c) => c.PatientName)).toEqual(['Mine', 'Other', 'Unassigned']);
+    });
+
+    it('should show an empty grid rather than doing nothing when the API returns no result', () => {
+      component.theForm.get('Date')?.setValue('01/01/2026');
+      component.pendingCases = [buildRow()];
+      hcmService.hCMPendingReviewGet.and.returnValue(of(null) as never);
+
+      component.loadPendingCases();
+
+      expect(component.pendingCases).toEqual([]);
+      expect(component.casesLoaded).toBeTrue();
+      expect(component.pendingCount).toBe(0);
     });
 
     it('should keep every case when no reviewer filter is set', () => {
@@ -443,20 +458,6 @@ describe('StaffWorklistPendingReviewsComponent', () => {
       component.save();
       const payload: HCMPendingReview = hcmService.hCMPendingReviewSet.calls.mostRecent().args[0];
       expect(payload.ReviewDate).toBe('');
-    });
-  });
-
-  describe('loadPendingCases falsy response', () => {
-    it('should leave state untouched when the response is falsy', () => {
-      component.theForm.get('Date')?.setValue('01/01/2026');
-      component.pendingCases = [buildRow()];
-      component.casesLoaded = false;
-      hcmService.hCMPendingReviewGet.and.returnValue(of(null) as never);
-
-      component.loadPendingCases();
-
-      expect(component.pendingCases.length).toBe(1);
-      expect(component.casesLoaded).toBeFalse();
     });
   });
 
