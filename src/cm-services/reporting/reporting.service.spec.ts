@@ -113,6 +113,77 @@ describe('ReportingService (17.15 Report Group definition)', () => {
     });
   });
 
+  describe('getAllDocumentGroups', () => {
+    it('should request all rows with empty SearchTerm, PageNumber 1, and PageSize 9999', (done) => {
+      documentViewer.documentGroupList.and.returnValue(
+        of({
+          Rows: [
+            { GroupName: 'Alpha', FunctionName: 'Risk Entry' },
+            { GroupName: 'Beta' },
+          ],
+          TotalCount: 2,
+          PageNumber: 1,
+          PageSize: 9999,
+        }) as never
+      );
+
+      service.getAllDocumentGroups().subscribe((rows) => {
+        expect(documentViewer.documentGroupList).toHaveBeenCalledWith({
+          SearchTerm: '',
+          PageNumber: 1,
+          PageSize: 9999,
+        });
+        expect(rows).toEqual([
+          { groupName: 'Alpha', functionName: 'Risk Entry' },
+          { groupName: 'Beta', functionName: '' },
+        ]);
+        done();
+      });
+    });
+
+    it('should coerce a null FunctionName to an empty string', (done) => {
+      documentViewer.documentGroupList.and.returnValue(
+        of({ Rows: [{ GroupName: 'Alpha', FunctionName: null }] }) as never
+      );
+      service.getAllDocumentGroups().subscribe((rows) => {
+        expect(rows[0].functionName).toBe('');
+        done();
+      });
+    });
+
+    it('should return an empty array for a null response body', (done) => {
+      documentViewer.documentGroupList.and.returnValue(of(null) as never);
+      service.getAllDocumentGroups().subscribe((rows) => {
+        expect(rows).toEqual([]);
+        done();
+      });
+    });
+
+    it('should return an empty array when Rows is absent from the response', (done) => {
+      documentViewer.documentGroupList.and.returnValue(
+        of({ TotalCount: 0, PageNumber: 1, PageSize: 9999 }) as never
+      );
+      service.getAllDocumentGroups().subscribe((rows) => {
+        expect(rows).toEqual([]);
+        done();
+      });
+    });
+
+    it('should return all rows without applying a search term filter', (done) => {
+      const serverRows = Array.from({ length: 5 }, (_, i) => ({
+        GroupName: `Group ${i + 1}`,
+        FunctionName: '',
+      }));
+      documentViewer.documentGroupList.and.returnValue(of({ Rows: serverRows }) as never);
+      service.getAllDocumentGroups().subscribe((rows) => {
+        expect(rows.length).toBe(5);
+        const call = documentViewer.documentGroupList.calls.mostRecent().args[0] as { SearchTerm: string };
+        expect(call.SearchTerm).toBe('');
+        done();
+      });
+    });
+  });
+
   describe('getDocumentGroups', () => {
     it('should map the response rows and echo the paging back', (done) => {
       documentViewer.documentGroupList.and.returnValue(
