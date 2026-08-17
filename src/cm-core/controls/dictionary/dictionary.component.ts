@@ -324,15 +324,9 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
       this.fieldLabelText = Utilities.getFieldLabelText(elementSelector$);
     }
 
-    const CODE_FIRST_INDICES = new Set(['Code', 'CodeName', 'CodeOtherNosName']);
+    const CODE_FIRST_INDICES = new Set(['Code', 'CodeName']);
     let initialSearchBy = CODE_FIRST_INDICES.has(this.searchIndices as string) ? 'Code' : 'Description';
-    let searchSelectorsList = ['Code', 'Description'];
-
-    if (this.fetch === 'DefaultValue') {
-      searchSelectorsList = ['', 'Code', 'Description'];
-      initialSearchBy = '';
-    }
-
+    const searchSelectorsList = ['Code', 'Description'];
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
       {
         dictionary: this.dictionaryList[this.dictionary],

@@ -535,7 +535,7 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
       if (
         mySeed === this.value.Name ||
         mySeed === this.value.Code ||
-        mySeed === `${this.value.Code} ${this.value.Name}` ||
+        mySeed === `${this.value.Code} ${this.value.Name} ${this.value.DisplayValue}` ||
         mySeed === this.value.DisplayValue
       ) {
         mySeed = null;
@@ -546,6 +546,7 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
     if (
       this.value &&
       (this.typeahead.nativeElement.value === this.value.Name ||
+        this.typeahead.nativeElement.value === this.value.DisplayValue ||
         this.typeahead.nativeElement.value === this.composeValue(this.value))
     ) {
       ignoreList = [...ignoreList, this.value];
