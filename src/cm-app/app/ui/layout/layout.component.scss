@@ -171,10 +171,11 @@ body.no-fixed-header-padding {
     height: calc(100dvh - 6.4rem) !important;
   }
 }
+// The Reschedule Review drawer is a narrow single-column form, so it keeps the default 25% width
+// rather than the 35% the wider Reassigned Reviews / Assignment Rules drawers need.
 .sidebar-is-open {
   .sidebar-section-visible:has(.reassigned-reviews-template-section),
-  .sidebar-section-visible:has(.assignment-rules-template-section),
-  .sidebar-section-visible:has(.reschedule-review-template-section) {
+  .sidebar-section-visible:has(.assignment-rules-template-section) {
     .left-container:has(cm-concurrent-review-staff-assignment) {
       width: 65%;
     }
@@ -189,8 +190,10 @@ body.no-fixed-header-padding {
     height: calc(100dvh - 5.4rem) !important;
   }
 }
-.sidebar-section-visible:has(.reassigned-reviews-template-section),
-.sidebar-section-visible:has(.reschedule-review-template-section) {
+// The Reschedule Review drawer is excluded here: it pins Cancel / Reschedule to the bottom of the
+// panel, so it needs the 5.4rem height above, which ends just over the screen's action footer.
+// At 2.4rem the panel runs past the footer and those buttons are cut off.
+.sidebar-section-visible:has(.reassigned-reviews-template-section) {
   .left-container:has(cm-staff-worklist-reschedule-reviews) + .side-bar {
     height: calc(100dvh - 2.4rem) !important;
   }

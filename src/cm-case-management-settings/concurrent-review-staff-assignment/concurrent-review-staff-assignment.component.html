@@ -51,18 +51,22 @@
   <div class="container-fluid bottom-buttons global-actions py-2 px-0">
     <div class="col-md-12 lower-btn-row row form-lower-button-row">
       <div class="float-end lower-btn-section padding-right">
-        <sympl-primary-button
-          text="Save & close"
-          class="text-nowrap button-pad float-end"
-          [disabled]="saveDisabled"
-          (click)="saveAndClose()"
-        ></sympl-primary-button>
-        <sympl-secondary-button
-          text="Save"
-          class="text-nowrap button-pad float-end"
-          [disabled]="saveDisabled"
-          (click)="saveForm()"
-        ></sympl-secondary-button>
+        <!-- Reschedule Reviews commits from the drawer's own Reschedule button, so it has no
+             screen-level Save. Every other tab keeps the standard Save / Save & close pair. -->
+        @if (activeTab !== 'Reschedule Reviews') {
+          <sympl-primary-button
+            text="Save & close"
+            class="text-nowrap button-pad float-end"
+            [disabled]="saveDisabled"
+            (click)="saveAndClose()"
+          ></sympl-primary-button>
+          <sympl-secondary-button
+            text="Save"
+            class="text-nowrap button-pad float-end"
+            [disabled]="saveDisabled"
+            (click)="saveForm()"
+          ></sympl-secondary-button>
+        }
         <sympl-tertiary-button
           text="Cancel"
           class="text-nowrap button-pad float-end"
