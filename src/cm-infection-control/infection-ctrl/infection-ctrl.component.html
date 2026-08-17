@@ -29,6 +29,14 @@
               >
               </cm-app-generate-documents>
               <sympl-tertiary-button
+                icon="si-folder-open"
+                [text]="'Document list (' + documentLength + ')'"
+                class="mirror-sympl-tools-menu"
+                aria-label="Open Document List Panel"
+                (click)="documentListToast()"
+              >
+              </sympl-tertiary-button>
+              <sympl-tertiary-button
                 icon="si-paperclip"
                 [text]="'Attachments (' + CountFiles() + ')'"
                 class="mirror-sympl-tools-menu"
@@ -64,7 +72,10 @@
            tab is short and, because a flex item won't shrink below its content, grows with a tall one. -->
       <div #mainform class="container-fluid no-padding flex-grow-1 alloybody ipad-container-padding">
         <div class="row">
-          <div class="col-12 form-area">
+          <!-- One card outline around the whole content area — the header band AND the tabs — matching
+               the reference module's single pane (`bg-white form-area card-border`,
+               infection-result-entry.component.html). The band no longer carries its own border. -->
+          <div class="col-12 form-area bg-white card-border">
             <!-- header band: Onset Date + Infection sit above the tabs and apply to every tab -->
             <form
               [formGroup]="theForm"
@@ -74,7 +85,11 @@
               spellcheck="false"
               class="min-w-100-percent"
             >
-              <div class="bg-alloy-white mt-2 pe-3 ps-3 pt-3 pb-3">
+              <!-- No border of its own: the band sits inside the card drawn by `.form-area.card-border`
+                   above. Its padding stays — that is what insets the fields from the card's top and
+                   side edges, and `pb-3` is the gap between the band and the tab strip below it.
+                   `mt-2` is gone: the band is no longer a separate card needing a gap above it. -->
+              <div class="pe-3 ps-3 pt-3 pb-3">
                 <div class="row gap-3">
                   <div class="form-group col-md-4 form-icon-wrapper pr-3">
                     <label class="pb-1 required" for="cm_DateOfOnset">Onset Date</label>
@@ -112,9 +127,17 @@
                  (CSS sets the `visible` axis to `auto` when the other axis is not `visible`), putting a
                  second scrollbar inside the page scroll — which is what each tab used to have. Wide
                  grids still scroll on their own: p-table is `[scrollable]="true"` (cm-app-grid). -->
+            <!-- `has-separator` draws the subtle rule under EVERY tab header (Alloy adds
+                 `.sympl-tab__header__separator`), so the unselected tabs sit on the same line the
+                 selected one marks with its strong border — the reference module's tab strip
+                 (infection-result-entry.component.html). `has-extended-separator` stays off so the
+                 rule stops at the last tab instead of running the full width of the pane.
+                 `infection-ctrl-tabs` is the hook for the Alloy-internal padding rules, which live in
+                 the global stylesheet (src/cm-app/styles.scss) because sympl-tabs builds its DOM at
+                 runtime and those elements never receive this component's scoping attribute. -->
             <sympl-tabs
-              class="form-tabs"
-              has-separator="false"
+              class="infection-ctrl-tabs"
+              has-separator="true"
               has-extended-separator="false"
               active-index="0"
               #cmAlloyTabs
@@ -214,14 +237,23 @@
                 selected="false"
                 [icon]="isTabValid('Microbiology') ? '' : 'si-alert-triangle'"
               >
-                <div>
-                  <!-- Microbiology Results is a separate form (frmMicrobiologyResults) and is out of
-                       scope for this task; the tab exists so the tab order matches the design. -->
-                  <div class="row mt-3 m-2">
-                    <div class="col-md-12 text-center empty-grid-message">
-                      Microbiology results are not available in this release.
-                    </div>
-                  </div>
+                <div
+                  class="over-flow-x-auto"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                >
+                  @if (!resettingForm) {
+                  <cm-infection-microbiology-results
+                    [theForm]="theForm"
+                    [theModel]="theData"
+                    [isInquiry]="isInquiryMode"
+                    [submittedInvalid]="submittedInvalid"
+                    [functionCode]="functionCode"
+                    [encounterOID]="encounterOID"
+                    [patientOID]="patientOID"
+                    (importResult)="importMicrobiologyResult($event)"
+                    (unattachResult)="unattachMicrobiologyResult($event)"
+                  ></cm-infection-microbiology-results>
+                  }
                 </div>
               </sympl-tab>
               <sympl-tab
@@ -230,7 +262,11 @@
                 selected="false"
                 [icon]="(!isTabValid('UserFields') || isInvalidUF) ? 'si-alert-triangle' : ''"
               >
-                <div>
+                <!-- `infection-ctrl-user-fields` is the hook for the formly `.tab-body` height
+                     override in the global stylesheet (src/cm-app/styles.scss) — that element belongs
+                     to the shared cm-tab-user-fields component, so this component's scoped styles
+                     cannot reach it. -->
+                <div class="infection-ctrl-user-fields">
                   @if (loadedUserFields) {
                   <cm-tab-user-fields
                     [formRawData]="extScreenData"

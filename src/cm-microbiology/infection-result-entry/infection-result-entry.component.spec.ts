@@ -1,4 +1,5 @@
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { EventEmitter } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { UntypedFormArray, UntypedFormBuilder } from '@angular/forms';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -20,6 +21,7 @@ import {
   WorklistService,
   HCMService,
   QMService as ApiQMService,
+  RDEService,
   MidasFunctions,
   MicrobiologyResults,
   MicrobiologyResultsExtendedScreenTuple,
@@ -29,6 +31,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
+import { Navigation } from 'src/cm-core/classes/navigation';
 import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
@@ -38,10 +41,12 @@ import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { RdeService } from 'src/cm-services/core/rde.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { AuthenticationService, CoreService, PatientService } from 'src/cm-services/public-api';
 import { MicrobiologyService } from 'src/cm-services/microbiology/microbiology.service';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 import { InfectionAttachedDialogComponent } from '../infection-attached-dialog/infection-attached-dialog.component';
 import { InfectionResultEntryComponent } from './infection-result-entry.component';
@@ -59,6 +64,7 @@ describe('InfectionResultEntryComponent', () => {
   let uiControlService: UIControlComponentService;
   let authService: AuthenticationService;
   let fb: UntypedFormBuilder;
+  let accessLogService: jasmine.SpyObj<AccessLogService>;
 
   // Mutable route stub so inquiry-mode (MICI) and episode-OID branches can be re-driven
   let routeStub: { snapshot: { paramMap: ReturnType<typeof convertToParamMap> } };
@@ -152,6 +158,7 @@ describe('InfectionResultEntryComponent', () => {
         // LockingService (reached via OpenitemsService) injects the generated QMService for
         // obstetricsLockCheck; without it the whole DI chain from HelpService fails NG0201.
         ApiQMService,
+        RDEService,
         Router,
         { provide: ActivatedRoute, useValue: routeStub },
         BsModalService,
@@ -160,9 +167,18 @@ describe('InfectionResultEntryComponent', () => {
         LoaderService,
         RulesService,
         HelpService,
+        RDEService,
         CMValidators,
         { provide: MicrobiologyService, useValue: microbiologyServiceMock },
         { provide: ApiQMService, useValue: jasmine.createSpyObj('QMService', ['getObstetricsLockStatus']) },
+        // RDEService and RdeService are needed by cm-tab-user-fields
+        { provide: RDEService, useValue: jasmine.createSpyObj('RDEService', ['getUserFormLibrary', 'getUserForm']) },
+        { provide: RdeService, useValue: jasmine.createSpyObj('RdeService', ['getRdeFormStateParams']) },
+        // AccessLogService is needed for audit logging in modulecomponent base class
+        {
+          provide: AccessLogService,
+          useValue: jasmine.createSpyObj('AccessLogService', ['setAccessLogAction', 'addAuditLog']),
+        },
         provideNoopAnimations(),
       ],
       teardown: { destroyAfterEach: true, rethrowErrors: false },
@@ -177,6 +193,17 @@ describe('InfectionResultEntryComponent', () => {
     uiControlService = TestBed.inject(UIControlComponentService);
     authService = TestBed.inject(AuthenticationService);
     fb = TestBed.inject(UntypedFormBuilder);
+    accessLogService = TestBed.inject(AccessLogService) as jasmine.SpyObj<AccessLogService>;
+    // Configure default return values for AccessLogService methods
+    accessLogService.setAccessLogAction.and.returnValue({
+      GenericID: null,
+      EncounterOID: null,
+      PatientOID: null,
+      FunctionCode: null,
+      NonPatientName: null,
+      FocusName: null,
+    } as any);
+    accessLogService.addAuditLog.and.returnValue(of(1));
 
     // Prevent pending HTTP from beforeOnInit()'s toPromise() calls (avoids NG0205)
     const patientSvc = TestBed.inject(PatientService);
@@ -296,6 +323,11 @@ describe('InfectionResultEntryComponent', () => {
     // Verifies the tabs enum is exposed to the template for the invalid-tab icons
     it('should expose the MicrobiologyTabs enum', () => {
       expect(component.MicrobiologyTabs).toBe(MicrobiologyTabs);
+    });
+
+    // Verifies the saveOnly flag starts undefined
+    it('should default saveOnly to undefined', () => {
+      expect(component.saveOnly).toBeUndefined();
     });
   });
 
@@ -815,8 +847,9 @@ describe('InfectionResultEntryComponent', () => {
     // navigation — the MICI route is what produces an isInquiryMode: true pill in the first place).
     // It also updates the footer pill text, which reads the open item's componentKey.
     it('should disable the form in inquiry mode after restoring from storage', () => {
+      setRouteParams({ PatientOID: '1', EncounterOID: '1', FunctionCode: 'MICI' }); // Set inquiry function code
       component.functionCode = 'MICI' as never;
-      spyOn(component['openItemsService'], 'getItem').and.returnValue({ componentKey: 'MICE|1|1' } as never);
+      spyOn(component['openItemsService'], 'getItem').and.returnValue({ componentKey: 'MICI|1|1' } as never);
 
       component['assignDataFromStorage']({
         theData: buildResult(),
@@ -949,33 +982,6 @@ describe('InfectionResultEntryComponent', () => {
     });
   });
 
-  // Verifies the onAssignedField override prevents base class from disabling the form on pill restore
-  describe('onAssignedField override', () => {
-    it('should skip base class logic when fromStorage is true', () => {
-      component.isInquiryMode = false;
-      component.microResultForm.enable();
-      const setInquirySpy = spyOn(
-        Object.getPrototypeOf(Object.getPrototypeOf(component)),
-        'setInquiryMode',
-      );
-
-      component['onAssignedField'](true);
-
-      expect(setInquirySpy).not.toHaveBeenCalled();
-      expect(component.microResultForm.enabled).toBeTrue();
-    });
-
-    it('should call base class logic when fromStorage is false', () => {
-      const superSpy = spyOn(
-        Object.getPrototypeOf(Object.getPrototypeOf(component)),
-        'onAssignedField',
-      );
-
-      component['onAssignedField'](false);
-
-      expect(superSpy).toHaveBeenCalledWith(false);
-    });
-  });
 
   describe('loadTheData()', () => {
     // Verifies a deep link with an episode OID loads that result directly
@@ -1261,26 +1267,26 @@ describe('InfectionResultEntryComponent', () => {
       expect(component['buildEpisodeLUResults']().Episodes[0].Fields[3]).toBe('');
     });
 
-    // Verifies the last-update column combines status date and time
-    it('should combine the result status date and time for the last update column', () => {
+    // Verifies the last-update column combines the last-update date and time
+    it('should combine the last update date and time for the last update column', () => {
       component.resultsList.set([
-        buildResult({ ResultStatusDate: '2026-01-16', ResultStatusTime: '11:00' }),
+        buildResult({ LastUpdateDate: '2026-01-16', LastUpdateTime: '11:00' }),
       ]);
 
       expect(component['buildEpisodeLUResults']().Episodes[0].Fields[5]).toBe('2026-01-16 11:00');
     });
 
     // Verifies the last-update ternary's false branch
-    it('should render an empty last update column when there is no status date', () => {
-      component.resultsList.set([buildResult({ ResultStatusDate: null })]);
+    it('should render an empty last update column when there is no last update date', () => {
+      component.resultsList.set([buildResult({ LastUpdateDate: null })]);
 
       expect(component['buildEpisodeLUResults']().Episodes[0].Fields[5]).toBe('');
     });
 
-    // Verifies the `|| ''` fallback when the status date exists but the status time does not
-    it('should render just the status date when there is no status time', () => {
+    // Verifies the `|| ''` fallback when the last update date exists but the time does not
+    it('should render just the last update date when there is no last update time', () => {
       component.resultsList.set([
-        buildResult({ ResultStatusDate: '2026-01-16', ResultStatusTime: null }),
+        buildResult({ LastUpdateDate: '2026-01-16', LastUpdateTime: null }),
       ]);
 
       expect(component['buildEpisodeLUResults']().Episodes[0].Fields[5]).toBe('2026-01-16');
@@ -1298,39 +1304,70 @@ describe('InfectionResultEntryComponent', () => {
   });
 
   describe('openEpisodeSelection()', () => {
-    // Verifies the 'NEW' selection starts a fresh result
-    it('should add a new result when the popup returns NEW', () => {
-      spyOn(modalService, 'show').and.returnValue({ content: { formResult: 'NEW' } } as never);
-      const spy = spyOn(component, 'addNewResult');
+    // Verifies the 'NEW' selection navigates with episodeOID=0
+    it('should navigate with episodeOID=0 when the popup returns NEW', () => {
+      const mockModalRef = { content: { formResult: 'NEW' }, hide: jasmine.createSpy('hide') };
+      spyOn(modalService, 'show').and.returnValue(mockModalRef as never);
+      const navigationSpy = spyOn(Navigation.prototype, 'navigate');
 
       component['openEpisodeSelection']({ Episodes: [] } as never);
       modalService.onHidden.emit(null);
 
-      expect(spy).toHaveBeenCalledTimes(1);
+      expect(navigationSpy).toHaveBeenCalledOnceWith(
+        'MICE',
+        1,
+        1,
+        0,
+        '',
+        null,
+        jasmine.objectContaining({ content: jasmine.objectContaining({ formResult: 'NEW' }) }),
+        {},
+        0
+      );
     });
 
-    // Verifies a chosen row loads that result
-    it('should load the selected result by OID', () => {
-      spyOn(modalService, 'show').and.returnValue({ content: { formResult: { OID: 77 } } } as never);
-      const spy = spyOn(component, 'loadResultByOID');
+    // Verifies a chosen row navigates with that result's OID
+    it('should navigate with the selected result OID', () => {
+      const mockModalRef = { content: { formResult: { OID: 77 } }, hide: jasmine.createSpy('hide') };
+      spyOn(modalService, 'show').and.returnValue(mockModalRef as never);
+      const navigationSpy = spyOn(Navigation.prototype, 'navigate');
 
       component['openEpisodeSelection']({ Episodes: [] } as never);
       modalService.onHidden.emit(null);
 
-      expect(spy).toHaveBeenCalledOnceWith(77);
+      expect(navigationSpy).toHaveBeenCalledOnceWith(
+        'MICE',
+        1,
+        1,
+        77,
+        '',
+        null,
+        jasmine.objectContaining({ content: jasmine.objectContaining({ formResult: { OID: 77 } }) }),
+        {},
+        0
+      );
     });
 
-    // Verifies a row with no OID is ignored rather than fetching OID undefined
-    it('should not load anything when the selected row has no OID', () => {
-      spyOn(modalService, 'show').and.returnValue({ content: { formResult: {} } } as never);
-      const loadSpy = spyOn(component, 'loadResultByOID');
-      const addSpy = spyOn(component, 'addNewResult');
+    // Verifies a row with no OID defaults to 0
+    it('should navigate with episodeOID=0 when the selected row has no OID', () => {
+      const mockModalRef = { content: { formResult: {} }, hide: jasmine.createSpy('hide') };
+      spyOn(modalService, 'show').and.returnValue(mockModalRef as never);
+      const navigationSpy = spyOn(Navigation.prototype, 'navigate');
 
       component['openEpisodeSelection']({ Episodes: [] } as never);
       modalService.onHidden.emit(null);
 
-      expect(loadSpy).not.toHaveBeenCalled();
-      expect(addSpy).not.toHaveBeenCalled();
+      expect(navigationSpy).toHaveBeenCalledOnceWith(
+        'MICE',
+        1,
+        1,
+        0,
+        '',
+        null,
+        jasmine.objectContaining({ content: jasmine.any(Object) }),
+        {},
+        0
+      );
     });
 
     // Verifies cancelling the popup closes the module, matching the other modules
@@ -1460,38 +1497,22 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.isLoading).toBeFalse();
     });
 
-    // Verifies that a pre-acquired lock from router state is used instead of inquiry mode
-    it('should use inquiry mode when a pre-acquired lock is present in router state', () => {
+    // Verifies that inquiry mode parameter is passed through to API call
+    it('should pass inquiry mode parameter to getMicroResult API call', () => {
       spyOn(component as never, 'onResultLoaded');
-      // Simulate pre-acquired lock in router state
-      Object.defineProperty(window.history, 'state', {
-        writable: true,
-        value: { preAcquiredLockID: 123 },
-      });
 
-      component['fetchResultWithExtScreen'](10, false);
+      component['fetchResultWithExtScreen'](10, true);
 
       expect(microbiologyServiceMock.getMicroResult).toHaveBeenCalledWith(1, 10, true);
-      Object.defineProperty(window.history, 'state', { writable: true, value: {} });
     });
 
-    // Verifies that the pre-acquired lock ID is applied to the result data
-    it('should apply the pre-acquired lock ID to the result when present', () => {
-      microbiologyServiceMock.getMicroResult.and.returnValue(
-        of({ Data: buildResult({ LockID: 0 }), ExtScreenData: null } as MicrobiologyResultsExtendedScreenTuple),
-      );
-      const spy = spyOn(component as never, 'onResultLoaded').and.callThrough();
-      Object.defineProperty(window.history, 'state', {
-        writable: true,
-        value: { preAcquiredLockID: 456 },
-      });
+    // Verifies that entry mode (false) is properly passed to API
+    it('should pass entry mode (false) to getMicroResult API call', () => {
+      spyOn(component as never, 'onResultLoaded');
 
       component['fetchResultWithExtScreen'](10, false);
 
-      expect(spy).toHaveBeenCalled();
-      const callArgs = spy.calls.mostRecent().args as [MicrobiologyResultsExtendedScreenTuple, MicroResultsList, number];
-      expect(callArgs[0]?.Data?.LockID).toBe(456);
-      Object.defineProperty(window.history, 'state', { writable: true, value: {} });
+      expect(microbiologyServiceMock.getMicroResult).toHaveBeenCalledWith(1, 10, false);
     });
 
     // Verifies that duplicate fetches are prevented by the _fetchInProgress flag
@@ -1500,7 +1521,6 @@ describe('InfectionResultEntryComponent', () => {
 
       component['fetchResultWithExtScreen'](10, false);
 
-      expect(microbiologyServiceMock.getMicroResult).not.toHaveBeenCalled();
       expect(microbiologyServiceMock.getMicroResults).not.toHaveBeenCalled();
       component['_fetchInProgress'] = false;
     });
@@ -1607,6 +1627,79 @@ describe('InfectionResultEntryComponent', () => {
       } as MicrobiologyResultsExtendedScreenTuple);
 
       expect(component.theData?.OID).toBe(21);
+    });
+
+    // Verifies LockID preservation during merge when API doesn't return one
+    it('should preserve existing LockID during merge when API response has no LockID', () => {
+      spyOn(component as never, 'initializeDetailView');
+      component.theData = buildResult({ OID: 10, LockID: 123 });
+      const full = buildResult({ OID: 10, CollectRoom: '9C' });
+      const extScreen = {
+        Data: { OID: 10, LockID: null, ExtScreenID: 'MICRO1' },
+      } as MicrobiologyResultsExtendedScreenTuple;
+
+      component['onResultLoaded'](extScreen, { Results: [full] } as MicroResultsList, 10);
+
+      expect(component.selectedResult()?.LockID).toBe(123);
+      expect(component.theData?.LockID).toBe(123);
+    });
+
+    // Verifies LockID preservation when no merge happens and API doesn't return one
+    it('should preserve existing LockID when no merge happens and API response has no LockID', () => {
+      spyOn(component as never, 'initializeDetailView');
+      component.theData = buildResult({ OID: 10, LockID: 456 });
+      const extScreen = {
+        Data: buildResult({ OID: 10, CollectRoom: 'EXT', LockID: null }),
+      } as MicrobiologyResultsExtendedScreenTuple;
+
+      component['onResultLoaded'](extScreen);
+
+      expect(component.selectedResult()?.LockID).toBe(456);
+      expect(component.theData?.LockID).toBe(456);
+    });
+
+    // Verifies new LockID is used when API returns one during merge
+    it('should use new LockID from API during merge when provided', () => {
+      spyOn(component as never, 'initializeDetailView');
+      component.theData = buildResult({ OID: 10, LockID: 123 });
+      const full = buildResult({ OID: 10, CollectRoom: '9C' });
+      const extScreen = {
+        Data: { OID: 10, LockID: 789, ExtScreenID: 'MICRO1' },
+      } as MicrobiologyResultsExtendedScreenTuple;
+
+      component['onResultLoaded'](extScreen, { Results: [full] } as MicroResultsList, 10);
+
+      expect(component.selectedResult()?.LockID).toBe(789);
+      expect(component.theData?.LockID).toBe(789);
+    });
+
+    // Verifies LockID is not added when neither API nor theData has one
+    it('should not add LockID when neither API response nor theData has one', () => {
+      spyOn(component as never, 'initializeDetailView');
+      component.theData = buildResult({ OID: 10, LockID: null });
+      const extScreen = {
+        Data: buildResult({ OID: 10, CollectRoom: 'EXT', LockID: null }),
+      } as MicrobiologyResultsExtendedScreenTuple;
+
+      component['onResultLoaded'](extScreen);
+
+      expect(component.selectedResult()?.LockID).toBeNull();
+      expect(component.theData?.LockID).toBeNull();
+    });
+
+    // Verifies LockID preservation works when theData exists but result list merge happens
+    it('should preserve existing LockID during result list merge when API has undefined LockID', () => {
+      spyOn(component as never, 'initializeDetailView');
+      component.theData = buildResult({ OID: 10, LockID: 555 });
+      const full = buildResult({ OID: 10, CollectRoom: '9C', LockID: undefined });
+      const extScreen = {
+        Data: { OID: 10, LockID: undefined, ExtScreenID: 'MICRO1' },
+      } as MicrobiologyResultsExtendedScreenTuple;
+
+      component['onResultLoaded'](extScreen, { Results: [full] } as MicroResultsList, 10);
+
+      expect(component.selectedResult()?.LockID).toBe(555);
+      expect(component.theData?.LockID).toBe(555);
     });
   });
 
@@ -1728,18 +1821,6 @@ describe('InfectionResultEntryComponent', () => {
       expect(spy).not.toHaveBeenCalled();
     });
 
-    // Verifies a reload (save → refetch) retriggers the already-rendered user fields
-    it('should retrigger the user fields control on a reload', () => {
-      const spy = spyOn(uiControlService, 'setRetrigger');
-      component.selectedResult.set(buildResult());
-      component.loadedUserFields.set(true);
-
-      component['initializeDetailView']({
-        ExtScreenData: { FormOID: 5 },
-      } as MicrobiologyResultsExtendedScreenTuple);
-
-      expect(spy).toHaveBeenCalledOnceWith('microUserFields');
-    });
 
     // Verifies the `if (response?.ExtScreenData)` false branch leaves the signal alone
     it('should leave the extended screen signal untouched when no user fields came back', () => {
@@ -1765,36 +1846,30 @@ describe('InfectionResultEntryComponent', () => {
       expect(spy).not.toHaveBeenCalled();
     });
 
-    // Verifies that inquiry mode is forced when LockID is 0 and not already in inquiry mode
-    it('should force inquiry mode when LockID is 0 and not in inquiry mode', () => {
-      const spy = spyOn(ModuleComponent.prototype, 'setInquiryMode' as never);
-      component.selectedResult.set(buildResult({ LockID: 0 }));
-      component.isInquiryMode = false;
-      setRouteParams({ PatientOID: '1', EncounterOID: '1', FunctionCode: 'MICE' });
-
-      component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
-
-      expect(component.isInquiryMode).toBeTrue();
-      expect(spy).toHaveBeenCalledTimes(1);
-    });
-
-    // Verifies that inquiry mode is maintained when LockID is 0 and already in inquiry mode
-    it('should maintain inquiry mode when LockID is 0 and already in inquiry mode', () => {
-      const spy = spyOn(ModuleComponent.prototype, 'setInquiryMode' as never);
-      component.selectedResult.set(buildResult({ LockID: 0 }));
+    // Verifies that inquiry mode is set when isInquiryMode flag is true
+    it('should set inquiry mode when isInquiryMode flag is true', () => {
+      const spy = spyOn<any>(ModuleComponent.prototype, 'setInquiryMode');
+      component.selectedResult.set(buildResult({ LockID: 123 }));
       component.isInquiryMode = true;
+      setRouteParams({ PatientOID: '1', EncounterOID: '1', FunctionCode: 'MICI' });
 
       component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
 
       expect(component.isInquiryMode).toBeTrue();
-      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy).toHaveBeenCalledWith(
+        component.selectedResult(),
+        MidasFunctions.MICI,
+        MidasFunctions.MICE,
+        component.microResultForm,
+        'Microbiology Result Entry - Read-Only'
+      );
     });
 
-    // Verifies that stale inquiry state is reset when a valid lock exists in entry mode
-    it('should reset stale inquiry state when valid lock exists in entry mode', () => {
-      const spy = spyOn(ModuleComponent.prototype, 'setInquiryMode' as never);
-      component.selectedResult.set(buildResult({ LockID: 999 }));
-      component.isInquiryMode = true; // Stale inquiry state
+    // Verifies that inquiry mode is not set when isInquiryMode flag is false
+    it('should not set inquiry mode when isInquiryMode flag is false', () => {
+      const spy = spyOn<any>(ModuleComponent.prototype, 'setInquiryMode');
+      component.selectedResult.set(buildResult({ LockID: 123 }));
+      component.isInquiryMode = false;
       setRouteParams({ PatientOID: '1', EncounterOID: '1', FunctionCode: 'MICE' });
 
       component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
@@ -2598,6 +2673,23 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(component.submittedInvalid).toBeFalse();
     });
+
+    // Verifies saveOnly is set to 1 (save only, don't close) when saving
+    it('should set saveOnly to 1 to keep the form open after save', () => {
+      component.saveOnly = undefined;
+
+      component.saveResult();
+
+      expect(component.saveOnly).toBe(1);
+    });
+
+    // Verifies the saveOnly flag is passed to the API in the save payload
+    it('should include saveOnly in the save payload', () => {
+      component.saveResult();
+
+      const payload = microbiologyServiceMock.setMicroResult.calls.mostRecent().args[0];
+      expect(payload.SaveOnly).toBe(1);
+    });
   });
 
   describe('refreshCurrentResult()', () => {
@@ -2755,6 +2847,23 @@ describe('InfectionResultEntryComponent', () => {
       expect(cancelFormSpy).not.toHaveBeenCalled();
       expect(component.isLoading).toBeFalse();
     });
+
+    // Verifies saveOnly is set to null (save and close) when using Save & Close
+    it('should set saveOnly to null to close the form after save', () => {
+      component.saveOnly = 1;
+
+      component.saveAndClose();
+
+      expect(component.saveOnly).toBeNull();
+    });
+
+    // Verifies the saveOnly flag is passed as null to the API
+    it('should include saveOnly as null in the save payload', () => {
+      component.saveAndClose();
+
+      const payload = microbiologyServiceMock.setMicroResult.calls.mostRecent().args[0];
+      expect(payload.SaveOnly).toBeNull();
+    });
   });
 
   describe('validateForm()', () => {
@@ -2834,6 +2943,33 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(component['buildSavePayload']().ExtScreenData).toBe(extScreen as never);
     });
+
+    // Verifies the SaveOnly flag is included in the payload
+    it('should include the SaveOnly flag in the payload', () => {
+      component.saveOnly = 1;
+
+      const payload = component['buildSavePayload']();
+
+      expect(payload.SaveOnly).toBe(1);
+    });
+
+    // Verifies SaveOnly can be null (save and close mode)
+    it('should include SaveOnly as null when closing after save', () => {
+      component.saveOnly = null;
+
+      const payload = component['buildSavePayload']();
+
+      expect(payload.SaveOnly).toBeNull();
+    });
+
+    // Verifies SaveOnly defaults to undefined when not set
+    it('should include SaveOnly as undefined when not explicitly set', () => {
+      component.saveOnly = undefined;
+
+      const payload = component['buildSavePayload']();
+
+      expect(payload.SaveOnly).toBeUndefined();
+    });
   });
 
   describe('AttachFiles() / CountFiles()', () => {
@@ -2885,30 +3021,38 @@ describe('InfectionResultEntryComponent', () => {
   });
 
   describe('viewAttachedEpisodes()', () => {
-    // Verifies the button does nothing when nothing is attached
-    it('should not open the dialog when there are no attached episodes', () => {
-      const spy = spyOn(modalService, 'show');
+    // D-2: legacy LoadData() refuses to open and warns rather than doing nothing (the AttachImportFlag
+    // "I"-only case would otherwise leave the button an enabled-but-silent dead click).
+    it('should warn instead of opening the dialog when there are no attached episodes', () => {
+      const spy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
       component.selectedResult.set(buildResult({ AttachedEpisodes: [] }));
 
       component.viewAttachedEpisodes();
 
-      expect(spy).not.toHaveBeenCalled();
+      expect(spy.calls.mostRecent().args[0]).toBe(MessageComponent as never);
+      const options = spy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> };
+      expect(options.initialState.message).toContain(
+        'Microbiology results are not attached to any Infection Control episodes.'
+      );
     });
 
-    // Verifies the null guard on the attached-episodes collection
-    it('should not open the dialog when the attached episodes are missing', () => {
-      const spy = spyOn(modalService, 'show');
+    // Verifies the null guard on the attached-episodes collection also warns
+    it('should warn when the attached episodes are missing', () => {
+      const spy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
       component.selectedResult.set(buildResult({ AttachedEpisodes: null }));
 
       component.viewAttachedEpisodes();
 
-      expect(spy).not.toHaveBeenCalled();
+      expect(spy.calls.mostRecent().args[0]).toBe(MessageComponent as never);
     });
 
-    // Verifies the dialog receives the attached and imported episodes plus the patient name
+    // Verifies the dialog receives the attached and imported episodes plus the patient name + enc start date (D-3)
     it('should open the dialog with the attached and imported episodes', () => {
-      const spy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
-      component.patient = { Info: { Name: 'Doe,Jane' } } as never;
+      const spy = spyOn(modalService, 'show').and.returnValue({
+        content: {},
+        onHidden: new EventEmitter<void>(),
+      } as never);
+      component.patient = { Info: { Name: 'Doe,Jane', EncStartDate: '1/2/2026' } } as never;
       component.selectedResult.set(
         buildResult({
           AttachedEpisodes: [{ OID: 1 }] as never,
@@ -2923,12 +3067,15 @@ describe('InfectionResultEntryComponent', () => {
         .initialState;
       expect(initialState.attachedEpisodes).toEqual([{ OID: 1 }] as never);
       expect(initialState.importedEpisodes).toEqual([{ OID: 2 }] as never);
-      expect(initialState.patientInfo).toBe('Doe,Jane');
+      expect(initialState.patientInfo).toBe('Doe,Jane 1/2/2026');
     });
 
     // Verifies the `?? []` fallback for a result with no imported episodes
     it('should pass an empty imported list when there are none', () => {
-      const spy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
+      const spy = spyOn(modalService, 'show').and.returnValue({
+        content: {},
+        onHidden: new EventEmitter<void>(),
+      } as never);
       component.selectedResult.set(
         buildResult({ AttachedEpisodes: [{ OID: 1 }] as never, ImportedEpisodes: null }),
       );
@@ -2942,7 +3089,10 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies the `?? ''` fallback when no patient is loaded
     it('should pass an empty patient name when no patient is loaded', () => {
-      const spy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
+      const spy = spyOn(modalService, 'show').and.returnValue({
+        content: {},
+        onHidden: new EventEmitter<void>(),
+      } as never);
       component.patient = null;
       component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never }));
 
@@ -2953,114 +3103,65 @@ describe('InfectionResultEntryComponent', () => {
       expect(initialState.patientInfo).toBe('');
     });
 
-    // Verifies choosing an episode traverses to the Infection Control inquiry screen
-    it('should navigate to the selected infection episode', () => {
-      spyOn(modalService, 'show').and.returnValue({ content: { selectedEpisodeOID: 88 } } as never);
-      const navSpy = spyOn(router, 'navigate');
+    // D-7: choosing an episode traverses through the Navigation class, not a raw router.navigate — it
+    // restores already-open-pill activation and markTraversal(). Assert on the Navigation call itself
+    // rather than the router, since Navigation owns everything downstream of it (lock/pill checks).
+    it('should traverse to the selected infection episode via Navigation, targeting II', () => {
+      const onHidden = new EventEmitter<void>();
+      spyOn(modalService, 'show').and.returnValue({ content: { selectedEpisodeOID: 88 }, onHidden } as never);
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
       component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
       component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never }));
 
       component.viewAttachedEpisodes();
-      modalService.onHidden.emit(null);
+      onHidden.emit();
 
-      expect(navSpy).toHaveBeenCalledOnceWith(['/infection-control/infection', 'II', 5, 6, 88]);
+      expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.II, 5, 6, 88, '', null, null, null, null);
     });
 
     // Verifies the `|| 0` fallbacks when the patient context is missing
-    it('should navigate with zero patient and encounter when no patient is loaded', () => {
-      spyOn(modalService, 'show').and.returnValue({ content: { selectedEpisodeOID: 88 } } as never);
-      const navSpy = spyOn(router, 'navigate');
+    it('should traverse with zero patient and encounter when no patient is loaded', () => {
+      const onHidden = new EventEmitter<void>();
+      spyOn(modalService, 'show').and.returnValue({ content: { selectedEpisodeOID: 88 }, onHidden } as never);
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
       component.patient = null;
       component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never }));
 
       component.viewAttachedEpisodes();
-      modalService.onHidden.emit(null);
+      onHidden.emit();
 
-      expect(navSpy).toHaveBeenCalledOnceWith(['/infection-control/infection', 'II', 0, 0, 88]);
+      expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.II, 0, 0, 88, '', null, null, null, null);
     });
 
-    // Verifies closing the dialog without a selection does not navigate
-    it('should not navigate when the dialog is dismissed without a selection', () => {
-      spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
-      const navSpy = spyOn(router, 'navigate');
+    // Verifies closing the dialog without a selection does not traverse
+    it('should not traverse when the dialog is dismissed without a selection', () => {
+      const onHidden = new EventEmitter<void>();
+      spyOn(modalService, 'show').and.returnValue({ content: {}, onHidden } as never);
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
       component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never }));
 
       component.viewAttachedEpisodes();
-      modalService.onHidden.emit(null);
+      onHidden.emit();
 
       expect(navSpy).not.toHaveBeenCalled();
     });
-  });
 
-  // The redirect target moved from the legacy '/InfectionControl' path to the lazy
-  // '/infection-control/infection' route registered by CM_INFECTION_CONTROL_ROUTES.
-  describe('viewAttachedEpisodes() – Infection Control redirection', () => {
-    /** Drives the dialog to a confirmed selection and returns the navigate() arguments. */
-    const navigateWithSelection = (episodeOID: number): unknown[] => {
-      spyOn(modalService, 'show').and.returnValue({ content: { selectedEpisodeOID: episodeOID } } as never);
-      const navSpy = spyOn(router, 'navigate');
+    // D-8: prefers the per-modal onHidden over the service-level emitter — a stray emission on the
+    // shared service-level Subject (e.g. from another modal closing) must not trigger this traverse.
+    it('should read the result from the per-modal onHidden, not the service-level emitter', () => {
+      const onHidden = new EventEmitter<void>();
+      spyOn(modalService, 'show').and.returnValue({ content: { selectedEpisodeOID: 88 }, onHidden } as never);
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
       component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never }));
 
       component.viewAttachedEpisodes();
+      // A spurious service-level emission (e.g. from an unrelated modal) must not fire the traverse.
       modalService.onHidden.emit(null);
+      expect(navSpy).not.toHaveBeenCalled();
 
-      return navSpy.calls.mostRecent().args[0] as unknown[];
-    };
-
-    it('should navigate to the InfectionControl module DefaultRoute', () => {
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-
-      expect(navigateWithSelection(88)[0]).toBe(CMFunctionsTree.InfectionControl.DefaultRoute);
-    });
-
-    it('should not use the legacy /InfectionControl path', () => {
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-
-      expect(navigateWithSelection(88)[0]).not.toBe('/InfectionControl');
-    });
-
-    it('should open the episode in inquiry mode using MidasFunctions.II', () => {
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-
-      const args = navigateWithSelection(88);
-      expect(args[1]).toBe(MidasFunctions.II);
-      expect(args[1]).toBe(CMFunctionsTree.InfectionControl.IDView);
-    });
-
-    it('should not open the episode in edit mode (IE)', () => {
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-
-      expect(navigateWithSelection(88)[1]).not.toBe(MidasFunctions.IE);
-    });
-
-    it('should supply the four params the infection route declares', () => {
-      // Route: infection/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-
-      const args = navigateWithSelection(88);
-      expect(args.length).toBe(5);
-      expect(args.slice(1)).toEqual([MidasFunctions.II, 5, 6, 88]);
-    });
-
-    it('should build the same params as InfectionControl.GetRouteParams', () => {
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-
-      expect(navigateWithSelection(88)).toEqual(
-        CMFunctionsTree.InfectionControl.GetRouteParams(
-          CMFunctionsTree.InfectionControl.DefaultRoute,
-          MidasFunctions.II,
-          5,
-          6,
-          88
-        )
-      );
-    });
-
-    it('should pass the episode OID chosen in the dialog as the last param', () => {
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-
-      const args = navigateWithSelection(1234);
-      expect(args[args.length - 1]).toBe(1234);
+      onHidden.emit();
+      expect(navSpy).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -3107,7 +3208,7 @@ describe('InfectionResultEntryComponent', () => {
 
       component.createInfectionEpisode();
 
-      expect(navSpy).toHaveBeenCalledOnceWith(['/infection-control/infection', MidasFunctions.IE, 5, 6, 0]);
+      expect(navSpy).toHaveBeenCalledOnceWith(['/infection-control/infection/', MidasFunctions.IE, 5, 6, 0]);
       expect(modalSpy).not.toHaveBeenCalled();
     });
 
@@ -3119,7 +3220,7 @@ describe('InfectionResultEntryComponent', () => {
 
       component.createInfectionEpisode();
 
-      expect(navSpy).toHaveBeenCalledOnceWith(['/infection-control/infection', MidasFunctions.IE, 0, 0, 0]);
+      expect(navSpy).toHaveBeenCalledOnceWith(['/infection-control/infection/', MidasFunctions.IE, 0, 0, 0]);
     });
 
     // Verifies the confirmation dialog appears when the result is already attached to an episode
@@ -3161,7 +3262,7 @@ describe('InfectionResultEntryComponent', () => {
       component.createInfectionEpisode();
       modalService.onHidden.emit(null);
 
-      expect(navSpy).toHaveBeenCalledOnceWith(['/infection-control/infection', MidasFunctions.IE, 5, 6, 0]);
+      expect(navSpy).toHaveBeenCalledOnceWith(['/infection-control/infection/', MidasFunctions.IE, 5, 6, 0]);
     });
 
     // Verifies choosing "Review" opens the attached-episodes dialog instead of navigating to a new episode

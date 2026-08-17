@@ -29,6 +29,19 @@ label.required {
   padding-left: 0.625rem;
 }
 
+// Card outline round the whole content pane — the Onset Date/Infection band and the tabs together,
+// not each separately. Copied from the reference module (infection-result-entry.component.scss); the
+// fallback hex is the token's own value, for the themes that do not register the custom property.
+// No padding is paired with it here (the reference adds `.form-area { padding: 1rem }`) because this
+// pane is a `.col-12`: Bootstrap's 0.75rem gutter padding is already inside the border, and the
+// content's left inset is tuned against it (`.sympl-tabs__header`, styles.scss). The 0.25rem radius
+// has to win over the global `.form-area` 10px (cm-core/styles/module-form.scss), which it does:
+// same specificity, and component styles are appended after the global sheet.
+.card-border {
+  border: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf);
+  border-radius: 0.25rem;
+}
+
 .bottom-buttons {
   border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
   background-color: var(--alloy-alias-color-background-default);
@@ -50,38 +63,11 @@ label.required {
   width: 100%;
 }
 
-// Content inside `.form-area` sits on one left edge, 12px in from the card's own column gutter: the
-// header band gets it from `ps-3`, the General tab from the `px-3` on its container. The tab strip
-// is the exception — Alloy's `ul.sympl-tabs__header` sets `padding-inline: 0` — so give it the same
-// 12px here. `sympl-tabs` renders its own DOM at runtime, so these elements never receive Angular's
-// scoping attribute and need `::ng-deep`.
-:host ::ng-deep .form-tabs {
-  .sympl-tabs__header {
-    padding-left: 0.75rem;
-    padding-right: 0.75rem;
-  }
-
-  // Alloy pads the selected pane by 1rem (sympl-tab.scss). Every tab body here already carries its own
-  // top/side padding, so zero those to leave the panes exactly where they were under the ngx-bootstrap
-  // tabset, whose `.tab-pane` had none. The bottom is the exception: it keeps the last row of each tab
-  // off the card's bottom edge, which is what the tab bodies' own `padding-bottom: 3rem` did before
-  // they stopped being fixed-height scroll boxes. 24px = the design's space-300, so it reads as the
-  // same gap as the one below the card.
-  .sympl-tab--selected {
-    padding: 0 0 1.5rem;
-  }
-}
-
-// The User Fields tab renders the shared formly `.tab-body`, which caps its height with an inline
-// max-height ([ngStyle], formly-tabs.component.ts) plus `overflow-y: auto`
-// (formly-tabs.component.scss) — a nested scrollbar inside the `.scrollbar` page scroll. Neutralize it
-// here only (`:host`-scoped) so the content flows to full height and only the page scrolls; the shared
-// component is left alone so focus/RDE/risk keep their intentional fixed-height sub-tab scroll. Same
-// fix as Blood Bank (blood-bank.component.scss).
-:host ::ng-deep .tab-body {
-  max-height: none !important;
-  overflow-y: visible !important;
-}
+// NOTE: the overrides for elements this component does not own — Alloy's runtime-built tab strip
+// (`.sympl-tabs__header`, `.sympl-tab--selected`) and the shared formly `.tab-body` — are NOT here.
+// Emulated encapsulation cannot reach them, and `:host ::ng-deep` is deliberately not used, so they
+// live in the global stylesheet scoped to this form's own hook classes (`.infection-ctrl-tabs`,
+// `.infection-ctrl-user-fields` — see src/cm-app/styles.scss).
 
 .empty-grid-message {
   color: var(--alloy-alias-color-text-subtle);

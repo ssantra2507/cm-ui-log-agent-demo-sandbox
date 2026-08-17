@@ -15,6 +15,7 @@ import { GeneralTabComponent } from './general-tab.component';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { QMService } from 'src/cm-services/public-api';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { ComponentCriteriaComponent } from '../component-criteria/component-criteria.component';
 import { buildComponentRow, buildReactionRow, buildReviewRow, buildTestRow } from '../blood-bank-row-builders';
 
@@ -24,6 +25,7 @@ describe('GeneralTabComponent', () => {
   let mockModalService: jasmine.SpyObj<BsModalService>;
   let mockCaseService: jasmine.SpyObj<CmCaseManagementService>;
   let mockQMService: jasmine.SpyObj<QMService>;
+  let mockUIControlService: jasmine.SpyObj<UIControlComponentService>;
   let newRow$: Subject<{ length: number; pTableId: string }>;
   let fb: UntypedFormBuilder;
   let cv: CMValidators;
@@ -44,6 +46,7 @@ describe('GeneralTabComponent', () => {
     mockCaseService.getNewRow.and.returnValue(newRow$.asObservable());
     mockQMService = jasmine.createSpyObj('QMService', ['getBloodComponentCriteria']);
     mockQMService.getBloodComponentCriteria.and.returnValue(of('criteria text'));
+    mockUIControlService = jasmine.createSpyObj('UIControlComponentService', ['setTemplateParams']);
 
     await TestBed.configureTestingModule({
       imports: [GeneralTabComponent],
@@ -53,6 +56,7 @@ describe('GeneralTabComponent', () => {
         { provide: BsModalService, useValue: mockModalService },
         { provide: CmCaseManagementService, useValue: mockCaseService },
         { provide: QMService, useValue: mockQMService },
+        { provide: UIControlComponentService, useValue: mockUIControlService },
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     })
@@ -215,6 +219,26 @@ describe('GeneralTabComponent', () => {
     it('should fall back to an empty string when the event carries no detail', () => {
       component.onJustifiedChanged({ detail: undefined } as any);
       expect(component.currentComponent.get('Justified').value).toBe('');
+    });
+
+    // sympl-dropdown's `symplvalue` fires from a Stencil @Watch on `value`, including the very first
+    // Angular [value] binding — not just user clicks. Without this guard, a row loaded with an
+    // existing Justified ("Y"/"N") got marked dirty on load, showing the pill's unsaved-changes icon
+    // before the user touched anything.
+    it('should not write or mark dirty when the emitted value equals the current control value', () => {
+      const ctrl = component.currentComponent.get('Justified');
+      ctrl.patchValue('Y'); // simulate the initial [value] binding — patchValue never marks dirty
+      component.onJustifiedChanged({ detail: 'Y' } as CustomEvent<string>);
+      expect(ctrl.value).toBe('Y');
+      expect(ctrl.dirty).toBeFalse();
+    });
+
+    it('should still write and mark dirty when a real user selection changes the value', () => {
+      const ctrl = component.currentComponent.get('Justified');
+      ctrl.patchValue('Y');
+      component.onJustifiedChanged({ detail: 'N' } as CustomEvent<string>);
+      expect(ctrl.value).toBe('N');
+      expect(ctrl.dirty).toBeTrue();
     });
   });
 
@@ -471,6 +495,34 @@ describe('GeneralTabComponent', () => {
       const spy = spyOn(component as any, 'openMessage');
       component.onChildCollapseAttempted(null as any);
       expect(spy).not.toHaveBeenCalled();
+    });
+  });
+
+  // === Review Comments Template Configuration (AB#1724534) ===
+  describe('setReviewCommentsTemplate', () => {
+    it('should be called on ngOnInit to configure template params for ReviewComments', () => {
+      component.ngOnInit();
+      expect(mockUIControlService.setTemplateParams).toHaveBeenCalled();
+      const params = mockUIControlService.setTemplateParams.calls.mostRecent().args[0];
+      expect(params.showTemplateSelection).toBeTrue();
+      expect(params.id).toBe('BloodReviewComments');
+      expect(params.templateFunction).toBe('BloodBank');
+    });
+
+    it('should be called when onReviewRowSelected changes the selected review row', () => {
+      spyOn(component as any, 'detectChanges'); // Prevent template rendering which needs full component setup
+      mockUIControlService.setTemplateParams.calls.reset();
+      component.onReviewRowSelected(2);
+      expect(mockUIControlService.setTemplateParams).toHaveBeenCalled();
+      const params = mockUIControlService.setTemplateParams.calls.mostRecent().args[0];
+      expect(params.showTemplateSelection).toBeTrue();
+    });
+
+    it('should enable template selection matching legacy BloodMore.vb:703 (TemplateType = BloodBank)', () => {
+      component.ngOnInit();
+      const params = mockUIControlService.setTemplateParams.calls.mostRecent().args[0];
+      expect(params.showTemplateSelection).toBeTrue();
+      expect(params.templateFunction).toBe('BloodBank');
     });
   });
 
