@@ -29,13 +29,6 @@ describe('ReporTrackGroupDefinitionComponent', () => {
   let mockToastService: jasmine.SpyObj<ToastNotificationService>;
   let mockPatientService: jasmine.SpyObj<PatientService>;
 
-  /**
-   * The component loads the whole set once (`getAllDocumentGroups`) and filters, sorts and pages it in
-   * memory, so a "page" of rows is just an array — there is no server envelope to build.
-   */
-  const rows = (...names: Array<[string, string]>) =>
-    names.map(([groupName, functionName]) => ({ groupName, functionName }));
-
   beforeEach(async () => {
     mockOpenitemsService = {
       pillCloseEvent: new Subject<any>(),
@@ -73,8 +66,9 @@ describe('ReporTrackGroupDefinitionComponent', () => {
     mockReportingService.getAllDocumentGroups.and.returnValue(
       of([{ groupName: 'Alpha Group', functionName: 'Risk Entry' }])
     );
+    // Not used by this component — stubbed only so the "never called" assertions have a spy to check.
     mockReportingService.getDocumentGroups.and.returnValue(
-      of(page([{ groupName: 'Alpha Group', functionName: 'Risk Entry' }]))
+      of([{ groupName: 'Alpha Group', functionName: 'Risk Entry' }] as any)
     );
 
     await TestBed.configureTestingModule({
