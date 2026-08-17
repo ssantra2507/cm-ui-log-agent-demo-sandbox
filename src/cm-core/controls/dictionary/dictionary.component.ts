@@ -58,6 +58,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
   @Input() removeCode: boolean = false;
   @Input() IsDisabledTooltip: boolean = false;
   @Input() IsDocUtilityScreen: boolean = false;
+
   private elementTODisaplay;
   /** autofocus attribute declaration */
   @HostBinding('attr.autofocus') protected autoFocus: string = null;
@@ -105,7 +106,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
 
   /** Readonly controls the control's read only state. */
   private pReadOnly: boolean = null;
-  private _valueNamePatient: string ='';
+  private _valueNamePatient: string = '';
   @Input()
   set valueNamePatient(value: string) {
     this._valueNamePatient = value;
@@ -249,7 +250,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     } else {
       this.valueName = null;
       this.onChange({ OID: 0, Name: '', Code: '' });
-      if(this.IsDocUtilityScreen){
+      if (this.IsDocUtilityScreen) {
         return;
       }
     }
@@ -324,7 +325,14 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     }
 
     const CODE_FIRST_INDICES = new Set(['Code', 'CodeName', 'CodeOtherNosName']);
-    const initialSearchBy = CODE_FIRST_INDICES.has(this.searchIndices as string) ? 'Code' : 'Description';
+    let initialSearchBy = CODE_FIRST_INDICES.has(this.searchIndices as string) ? 'Code' : 'Description';
+    let searchSelectorsList = ['Code', 'Description'];
+
+    if (this.fetch === 'DefaultValue') {
+      searchSelectorsList = ['', 'Code', 'Description'];
+      initialSearchBy = '';
+    }
+
     const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
       {
         dictionary: this.dictionaryList[this.dictionary],
@@ -332,7 +340,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
         fieldLabelText: this.fieldLabelText,
         seedValue: mySeed,
         selectionMode,
-        searchSelectors: ['Code', 'Description'],
+        searchSelectors: searchSelectorsList,
         dictSearchBy: initialSearchBy,
         ignoreList,
         addlParams: this.addPayerAndContext(this.elementTODisaplay),

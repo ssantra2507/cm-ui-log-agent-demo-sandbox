@@ -9,7 +9,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { AbstractControl, FormGroup } from '@angular/forms';
-import { DictSearchIndices } from 'projects/cm-midas-api';
+import { DictSearchIndices, MidasFunctions } from 'projects/cm-midas-api';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { customTable, expandRowDetail, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { DictLookupAndLookupResults } from 'src/cm-core/classes/dictionaries';
@@ -63,6 +63,10 @@ export class MedicalHistoryMedicationsComponent implements OnChanges {
   /** CF-021 - an affordance was refused because of unresolved row errors. */
   @Output() blockedRowErrors = new EventEmitter<string>();
 
+  @Input() PhysicianLookup: string | number;
+  @Input() functionCode: MidasFunctions;
+  @Input() UserOID: string | number;
+
   /** Physician lookup search index - legacy `MedHxEntry.resx` sets `SearchIndices = CodeOtherNosName`
    *  on the Physician column, which `commondictionary.component.ts:526-530` maps to a Code-first search.
    */
@@ -74,6 +78,7 @@ export class MedicalHistoryMedicationsComponent implements OnChanges {
       tableHeader: { headerName: 'Medication', headerCssClass: 'mh-col-20', isMandatory: true, isSortEnabled: true },
       formControl: 'Medications',
       rowCssClass: 'word-break-all',
+      preferDisplayValue: true,
     },
     {
       tableHeader: { headerName: 'Dose', headerCssClass: 'mh-col-15', isSortEnabled: true },

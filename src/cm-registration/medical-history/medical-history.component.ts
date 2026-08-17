@@ -139,8 +139,10 @@ export class MedicalHistoryComponent
   /** `MedicalHistoryTabs` for the template's tab-validity icons. */
   public tabs = MedicalHistoryTabs;
 
+  public PhysicianLookup: string | number;
   private medicationRouteDict: DictLookupAndLookupResults;
   private drugRouteOfAdminDict: DictLookupAndLookupResults;
+  public UserOID: string | number;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -204,6 +206,8 @@ export class MedicalHistoryComponent
     this.rulesService.setValidationDisplayStatus(this.submittedInvalid);
     this.rulesService.setclikedsaveformStatus(false);
     this.rulesService.setValidationDisplayStatus(false);
+    this.PhysicianLookup = this.authenticationService.getSessionId();
+    this.UserOID = this.authenticationService.getUser().OID;
     this.addNewEntry();
   }
 

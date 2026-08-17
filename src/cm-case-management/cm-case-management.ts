@@ -13,6 +13,7 @@ export interface customTable {
   isFormArray?: boolean;
   formArray?: string;
   isMultyDictionary?: boolean;
+  preferDisplayValue?: boolean; // show the dictionary value's DisplayValue instead of Name when collapsed
 }
 
 export interface customGridStateManagement {
