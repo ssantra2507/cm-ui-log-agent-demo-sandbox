@@ -8,99 +8,104 @@
     class="min-w-100-percent"
   >
     <!-- Risk & Clinical History -->
-    <div class="border-alloy-subtle border-rounded bg-alloy-white mt-2 ms-1 me-1 pe-3 ps-3 pt-3 pb-3">
-      <div class="pb-3"><span class="heading-xsmall-grid pr-3"> Risk &amp; Clinical History </span></div>
-      <div class="line-divider"></div>
+    <div class="mt-3">
+      <div class="pb-3"><span class="heading-xsmall-grid">Risk &amp; Clinical History</span></div>
+
+      <div class="form-group pb-3">
+        <sympl-check-box label="Readmit < 30" formControlName="Readmit"></sympl-check-box>
+      </div>
+
+      <div class="row">
+        <div class="form-group col-md-6">
+          <div class="border-alloy-subtle border-rounded bg-alloy-white p-3 pt-2 form-icon-wrapper">
+            <label class="pb-1 pt-0">Risk Factor</label>
+            <cm-dictionarymultr
+              dictionary="InfRiskFactors"
+              fgName="RiskFactors"
+              [parentArray]="multiSelect().RiskFactors"
+              [templateItem]="{ Factor: [''], FactorName: '' }"
+              displayField="RiskFactors"
+              [disabled]="isInquiry"
+              fieldLabelText="Risk Factor"
+              (changed)="detect()"
+            ></cm-dictionarymultr>
+            @if (theForm?.get('RiskFactors')?.invalid) {
+            <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+              validationError(theForm?.get('RiskFactors'))
+            }}</span>
+            }
+          </div>
+        </div>
+        <div class="form-group col-md-6">
+          <div class="border-alloy-subtle border-rounded bg-alloy-white p-3 pt-2 form-icon-wrapper">
+            <label class="pb-1 pt-0">Diagnostic</label>
+            <cm-dictionarymultr
+              dictionary="InfDiagnostics"
+              fgName="Diagnostics"
+              [parentArray]="multiSelect().Diagnostics"
+              [templateItem]="{ Diagnostic: [''], DiagnosticName: '' }"
+              displayField="Diagnostics"
+              [disabled]="isInquiry"
+              fieldLabelText="Diagnostic"
+              (changed)="detect()"
+            ></cm-dictionarymultr>
+            @if (theForm?.get('Diagnostics')?.invalid) {
+            <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+              validationError(theForm?.get('Diagnostics'))
+            }}</span>
+            }
+          </div>
+        </div>
+      </div>
 
       <div class="row pt-3">
-        <div class="form-group col-md-12">
-          <sympl-check-box label="Readmit < 30" formControlName="Readmit"></sympl-check-box>
-        </div>
-      </div>
-
-      <div class="row">
-        <div class="form-group col-md-6 form-icon-wrapper pr-3">
-          <label class="pb-1">Risk Factor</label>
-          <cm-dictionarymultr
-            dictionary="InfRiskFactors"
-            fgName="RiskFactors"
-            [parentArray]="multiSelect.RiskFactors"
-            [templateItem]="{ Factor: [''], FactorName: '' }"
-            displayField="RiskFactors"
-            [disabled]="isInquiry"
-            fieldLabelText="Risk Factor"
-            (changed)="detect()"
-          ></cm-dictionarymultr>
-          @if (theForm?.get('RiskFactors')?.invalid) {
-          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-            validationError(theForm?.get('RiskFactors'))
-          }}</span>
-          }
-        </div>
-        <div class="form-group col-md-6 form-icon-wrapper pr-3">
-          <label class="pb-1">Diagnostic</label>
-          <cm-dictionarymultr
-            dictionary="InfDiagnostics"
-            fgName="Diagnostics"
-            [parentArray]="multiSelect.Diagnostics"
-            [templateItem]="{ Diagnostic: [''], DiagnosticName: '' }"
-            displayField="Diagnostics"
-            [disabled]="isInquiry"
-            fieldLabelText="Diagnostic"
-            (changed)="detect()"
-          ></cm-dictionarymultr>
-          @if (theForm?.get('Diagnostics')?.invalid) {
-          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-            validationError(theForm?.get('Diagnostics'))
-          }}</span>
-          }
-        </div>
-      </div>
-
-      <div class="row">
-        <div class="form-group col-md-6 form-icon-wrapper pr-3">
-          <label class="pb-1">Implant</label>
-          <cm-dictionarymultr
-            dictionary="InfImplants"
-            fgName="Implants"
-            [parentArray]="multiSelect.Implants"
-            [templateItem]="{ Implant: [''], ImplantName: '' }"
-            displayField="Implants"
-            [disabled]="isInquiry"
-            fieldLabelText="Implant"
-            (changed)="detect()"
-          ></cm-dictionarymultr>
-          @if (theForm?.get('Implants')?.invalid) {
-          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-            validationError(theForm?.get('Implants'))
-          }}</span>
-          }
+        <div class="form-group col-md-6">
+          <div class="border-alloy-subtle border-rounded bg-alloy-white p-3 pt-2 form-icon-wrapper">
+            <label class="pb-1 pt-0">Implant</label>
+            <cm-dictionarymultr
+              dictionary="InfImplants"
+              fgName="Implants"
+              [parentArray]="multiSelect().Implants"
+              [templateItem]="{ Implant: [''], ImplantName: '' }"
+              displayField="Implants"
+              [disabled]="isInquiry"
+              fieldLabelText="Implant"
+              (changed)="detect()"
+            ></cm-dictionarymultr>
+            @if (theForm?.get('Implants')?.invalid) {
+            <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+              validationError(theForm?.get('Implants'))
+            }}</span>
+            }
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- Preop Antimicrobial (section, not a card) -->
-    <div class="mt-3 ms-1 me-1">
-      <div class="pb-3"><span class="heading-xsmall-grid pr-3"> Preop Antimicrobial </span></div>
-      <div class="line-divider"></div>
+    <div class="line-divider"></div>
+
+    <!-- Preop Antimicrobial -->
+    <div class="mt-3">
+      <div class="pb-3"><span class="heading-xsmall-grid">Preop Antimicrobial</span></div>
       <cm-app-grid
         [theForm]="preopForm"
         [tableInfo]="preopTable"
         [pTableParam]="preopParam"
         [expandedRowTemplateRef]="preopExpand"
         [isInquiry]="isInquiry"
-        [expandedRowIndex]="preopExpandedRow"
+        [expandedRowIndex]="preopExpandedRow()"
         [enableAddBtn]="true"
       ></cm-app-grid>
     </div>
 
+    <div class="line-divider"></div>
+
     <!-- Source & Tracking -->
-    <div class="border-alloy-subtle border-rounded bg-alloy-white mt-3 ms-1 me-1 pe-3 ps-3 pt-3 pb-3">
-      <div class="pb-3"><span class="heading-xsmall-grid pr-3"> Source &amp; Tracking </span></div>
-      <div class="line-divider"></div>
-      <div class="row pt-3">
-        <div class="form-group col-md-6 form-icon-wrapper pr-3">
-          <label class="pb-1" for="cm_InfoSource">Info Source</label>
+    <div class="mt-3">
+      <div class="pb-3"><span class="heading-xsmall-grid">Source &amp; Tracking</span></div>
+      <div class="row">
+        <div class="form-group col-md-6 form-icon-wrapper">
+          <label class="pb-1 pt-0" for="cm_InfoSource">Info Source</label>
           <cm-dictionary
             formControlName="InfoSource"
             dictionary="InformationSources"
@@ -109,8 +114,8 @@
             [readonly]="isInquiry"
           ></cm-dictionary>
         </div>
-        <div class="form-group col-md-6 form-icon-wrapper pr-3">
-          <label class="pb-1" for="cm_Tracer">Tracer</label>
+        <div class="form-group col-md-6 form-icon-wrapper">
+          <label class="pb-1 pt-0" for="cm_Tracer">Tracer</label>
           <cm-text formControlName="Tracer" id="cm_Tracer" [maxlength]="100" [readonly]="isInquiry"></cm-text>
           @if (theForm?.get('Tracer')?.invalid) {
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{

@@ -72,13 +72,14 @@
             </form>
           </td>
           <td class="text-center">
-            <sympl-icon-button
-              icon="si-more-vertical"
+            <sympl-icon
+              name="si-chevron-right"
               size="sm"
-              aria-label="More"
+              class="clickable"
+              aria-label="Open microbiology result"
               [hidden]="!canOpenEditor()"
               (click)="onMoreClick(row)"
-            ></sympl-icon-button>
+            ></sympl-icon>
           </td>
         </tr>
       </ng-template>
