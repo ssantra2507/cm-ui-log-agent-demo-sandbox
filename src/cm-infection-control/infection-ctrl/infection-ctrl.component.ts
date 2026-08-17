@@ -164,8 +164,7 @@ export class InfectionCtrlComponent
     { tab: 'Physician', grid: 'Procedures' },
     { tab: 'Physician', grid: 'EncounterProcedures' },
   ];
-  /** User Fields tab state (extended-screen pattern — mirrors risk-event.component.ts) */
-  public loadedUserFields: boolean = false;
+  /** User Fields tab state */
   public renderedUF: boolean = false;
   public storedRenderedUf: boolean;
   public hasMandatory: boolean;
@@ -453,7 +452,6 @@ export class InfectionCtrlComponent
         this.invalidTabAndFields = storedData.invalidTabAndFields ?? this.invalidTabAndFields;
         this.isDirty = storedData.isDirty;
         this.storedRenderedUf = storedData.userfieldsClicked;
-        this.loadedUserFields = true;
         this.hasMandatory = storedData.hasMandatoryField;
         this.isInvalidUF = storedData.isInvalidUf;
         this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
@@ -535,8 +533,7 @@ export class InfectionCtrlComponent
           this.surgeryLockID = this.theData.SurgeryLockID ?? 0;
           if (response.ExtScreenData?.RootField) {
             this.extScreenData = { ...response.ExtScreenData };
-            this.loadedUserFields = true;
-          }
+              }
           this.cd.detectChanges();
           // Legacy loads the procedure lookup BEFORE the procedure grids bind (FormDataLoad step 4).
           if (this.surgeryOID) {
@@ -1082,54 +1079,122 @@ export class InfectionCtrlComponent
   /** ---------------------------------------------------------------- save / cancel */
 
   /** saveForm validates and saves. `saveOnly = 1` keeps the page (and the locks) open. */
-  public async saveForm(saveAndClose?: boolean): Promise<void> {
-    this.updateMandatoryFlags();
-    this.hasMandatory = this.hasMandatoryField(this.extScreenData?.RootField?.Fields || []);
-    if (this.theForm.valid && (this.hasMandatory || this.hasMandatoryUserFields) && !this.renderedUF) {
-      // Check if mandatory fields will be visible after OnLoad rules before forcing the tab open.
-      if (this.hasVisibleMandatoryUserFields()) {
+  public async saveForm(saveAndClose: boolean = false): Promise<void> {
+    this.saveAndClose = saveAndClose;
+    this.saveOnly = saveAndClose ? 0 : 1;
+    this.closeEvent = 'Save';
+
+    this.rulesService.setValidationDisplayStatus(true);
+    this.rulesService.setclikedsaveformStatus(true);
+
+    // Keep ExtScreenData synchronized whenever the deferred User Fields child exists.
+    this.syncUserFieldsData();
+
+    // Raw mandatory validation works even when User Fields has never been opened.
+    this.hasMandatory = this.hasMandatoryField(
+      this.extScreenData?.RootField?.Fields ?? []
+    );
+
+    /*
+     * If User Fields has not been initialized, do not treat its child-level
+     * validation as passed. If raw data indicates a mandatory User Field
+     * requirement, open the tab and let the deferred child initialize.
+     */
+    if (!this.child) {
+      if (
+        this.theForm.valid &&
+        (this.hasMandatory || this.hasMandatoryUserFields)
+      ) {
         this.isInvalidUF = true;
         this.invalidTabAndFields.clear();
+
         this.navigateToUserFieldsTab();
-        this.processInvalidSave(InfectionControlTabs, true, null, true);
+        this.processInvalidSave(
+          InfectionControlTabs,
+          true,
+          null,
+          true
+        );
+
         this.documentGenerateSelected = null;
         return;
       }
     }
+
+    let userFieldRulesPassed = true;
+    let userFieldsValid = true;
+
+    /*
+     * Once the child exists, use its real Angular form and OnSave rules.
+     * This covers grid, multi-dictionary and other child-level validation.
+     */
+    if (this.child) {
+      this.updateMandatoryFlags();
+
+      userFieldRulesPassed =
+        (await this.child.processOnSaveRules()) ?? true;
+
+      // OnSave rules may have changed/set User Field values.
+      this.syncUserFieldsData();
+
+      // Recalculate mandatory state after OnSave processing.
+      this.updateMandatoryFlags();
+
+      userFieldsValid =
+        !!this.child.theForm?.valid &&
+        userFieldRulesPassed;
+    }
+
+    // User Fields child validation failed.
+    if (!userFieldsValid) {
+      this.isInvalidUF = true;
+      this.invalidTabAndFields.clear();
+
+      this.navigateToUserFieldsTab();
+      this.processInvalidSave(
+        InfectionControlTabs,
+        true,
+        null,
+        true
+      );
+
+      this.documentGenerateSelected = null;
+      return;
+    }
+
     this.isInvalidUF = false;
 
-    // Run User Fields on-save rules (grid/multi-dict validation, setValue rules) before validating the tab.
-    const userFieldRulesPassed = await this.child?.processOnSaveRules();
-    const userFieldsValid = !this.child || (this.child?.theForm?.valid && userFieldRulesPassed);
+    // Recursively update nested parent-form validity before the final save.
+    updateFormValidity(this.theForm);
 
-    this.saveAndClose = saveAndClose;
-    this.saveOnly = saveAndClose ? 0 : 1;
-    setTimeout(() => {
-      this.closeEvent = 'Save';
-      this.buildData();
-      this.invalidTabAndFields.clear();
-      updateFormValidity(this.theForm);
-      if (this.theForm.valid && userFieldsValid) {
-        this.submittedInvalid = false;
-        this.finishSave(saveAndClose);
-      } else {
-        // Organisms -> Sensitivities is a nested FormArray; without checkForFormArrays a failure
-        // there never routes the user to the Organisms tab.
-        if (!userFieldsValid) {
-          this.isInvalidUF = true;
-          this.navigateToUserFieldsTab();
-        }
-        // Comments has no tab of its own, so processInvalidSave has nowhere to navigate for it — open
-        // the side panel instead, or an over-length comment blocks the save with nothing on screen.
-        if (this.theForm?.get('Comments')?.enabled && this.theForm?.get('Comments')?.invalid && !this.sidebarEnabled) {
-          this.sidebarCommentService.setCommentSidebarStatus(true);
-        }
-        this.processInvalidSave(InfectionControlTabs, true, null, true);
-        // The save the Generate documents menu asked for did not happen — drop the request rather than
-        // letting it open the lookup on the next (unrelated) successful save.
-        this.documentGenerateSelected = null;
+    if (!this.theForm.valid) {
+      const commentsControl = this.theForm?.get('Comments');
+
+      if (
+        commentsControl?.enabled &&
+        commentsControl.invalid &&
+        !this.sidebarEnabled
+      ) {
+        this.sidebarCommentService.setCommentSidebarStatus(true);
       }
-    }, 10);
+
+      this.processInvalidSave(
+        InfectionControlTabs,
+        true,
+        null,
+        true
+      );
+
+      this.documentGenerateSelected = null;
+      return;
+    }
+
+    // All validation passed. Build the final payload synchronously.
+    this.invalidTabAndFields.clear();
+    this.submittedInvalid = false;
+
+    this.buildData();
+    this.finishSave(saveAndClose);
   }
 
   /** finishSave posts the payload and handles the legacy failure contract (OID < 0 == failure). */
@@ -1169,11 +1234,20 @@ export class InfectionCtrlComponent
       );
   }
 
-  /** buildData folds every tab group onto theData and applies the save-time business rules in legacy order. */
-  public buildData(): void {
+  private dataLoaded(): void {
+  this.theForm?.markAsPristine();
+}
+
+  /** Synchronizes parent ExtScreenData with the current deferred User Fields child. */
+  private syncUserFieldsData(): void {
     if (this.child) {
       this.extScreenData = this.child.userFieldsData();
     }
+  }
+
+  /** buildData folds every tab group onto theData and applies the save-time business rules in legacy order. */
+  public buildData(): void {
+    this.syncUserFieldsData();
     // Computed / disabled controls must contribute to the payload.
     const surgTime = this.theForm.get('Physician').get('SurgTime');
     const wasDisabled = surgTime.disabled;

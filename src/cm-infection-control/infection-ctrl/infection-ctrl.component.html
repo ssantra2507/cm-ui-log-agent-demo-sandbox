@@ -259,23 +259,19 @@
               <sympl-tab
                 name="User Fields"
                 disabled="false"
+                [icon]="isTabValid('UserFields') ? '' : 'si-alert-triangle'"
                 selected="false"
-                [icon]="(!isTabValid('UserFields') || isInvalidUF) ? 'si-alert-triangle' : ''"
               >
-                <!-- `infection-ctrl-user-fields` is the hook for the formly `.tab-body` height
-                     override in the global stylesheet (src/cm-app/styles.scss) — that element belongs
-                     to the shared cm-tab-user-fields component, so this component's scoped styles
-                     cannot reach it. -->
-                <div class="infection-ctrl-user-fields">
-                  @if (loadedUserFields) {
-                  <cm-tab-user-fields
-                    [formRawData]="extScreenData"
-                    [isInquiry]="isInquiryMode"
-                    [deferRenderUntilSelected]="true"
-                    [tabIsSelected]="activeTabHeading === 'User Fields'"
-                  ></cm-tab-user-fields>
-                  }
-                </div>
+                @if (extScreenData?.RootField) {
+                <cm-tab-user-fields
+                  [formRawData]="extScreenData"
+                  [isInquiry]="isInquiryMode"
+                  [deferRenderUntilSelected]="true"
+                  [tabIsSelected]="activeTabHeading === 'User Fields'"
+                  [userFieldsID]="'infectionUserFields'"
+                  (loaded)="dataLoaded()"
+                ></cm-tab-user-fields>
+                }
               </sympl-tab>
             </sympl-tabs>
           </div>
