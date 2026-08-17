@@ -237,14 +237,23 @@
                 selected="false"
                 [icon]="isTabValid('Microbiology') ? '' : 'si-alert-triangle'"
               >
-                <div>
-                  <!-- Microbiology Results is a separate form (frmMicrobiologyResults) and is out of
-                       scope for this task; the tab exists so the tab order matches the design. -->
-                  <div class="row mt-3 m-2">
-                    <div class="col-md-12 text-center empty-grid-message">
-                      Microbiology results are not available in this release.
-                    </div>
-                  </div>
+                <div
+                  class="over-flow-x-auto"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                >
+                  @if (!resettingForm) {
+                  <cm-infection-microbiology-results
+                    [theForm]="theForm"
+                    [theModel]="theData"
+                    [isInquiry]="isInquiryMode"
+                    [submittedInvalid]="submittedInvalid"
+                    [functionCode]="functionCode"
+                    [encounterOID]="encounterOID"
+                    [patientOID]="patientOID"
+                    (importResult)="importMicrobiologyResult($event)"
+                    (unattachResult)="unattachMicrobiologyResult($event)"
+                  ></cm-infection-microbiology-results>
+                  }
                 </div>
               </sympl-tab>
               <sympl-tab

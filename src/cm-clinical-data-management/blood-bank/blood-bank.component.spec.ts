@@ -442,6 +442,53 @@ describe('BloodBankComponent', () => {
       expect(component.theData.OID).toBe(0);
       expect(component.components.length).toBe(0);
     });
+
+    // CF-025: BloodGet round-trips Justified as display text ("Yes"/"No"), not the dropdown's key
+    // ("Y"/"N"). theData must be normalized in place — otherwise the base class's onAssignedField()
+    // re-patches every control straight from theData and clobbers the key growComponentArrays() set.
+    it("should normalize theData.Components[].Justified from BloodGet's display text to the dropdown key", () => {
+      mockQMService.getBlood.and.returnValue(
+        of({
+          Data: { ...mockBlood, Components: [{ ...mockBlood.Components[0], Justified: 'Yes' }] },
+          ExtScreenData: null,
+        } as any)
+      );
+      component.loadTheData();
+      expect(component.theData.Components[0].Justified).toBe('Y');
+    });
+
+    // End-to-end regression guard: with assignFields() calling through to the real base-class
+    // onAssignedField() (theForm.patchValue(this.theData)), the Justified control must still end up
+    // as "Y", not get overwritten back to the raw "Yes" that theData carried before normalization.
+    it('should keep the Justified control on the dropdown key after the real patchValue runs (CF-025 regression)', () => {
+      (component as any).assignFields.and.callThrough();
+      mockQMService.getBlood.and.returnValue(
+        of({
+          Data: { ...mockBlood, Components: [{ ...mockBlood.Components[0], Justified: 'Yes' }] },
+          ExtScreenData: null,
+        } as any)
+      );
+      component.loadTheData();
+      expect(component.components.at(0).get('Justified').value).toBe('Y');
+    });
+
+    it('should map "No" to "N" and leave an already-normalized "Y" unchanged', () => {
+      mockQMService.getBlood.and.returnValue(
+        of({
+          Data: {
+            ...mockBlood,
+            Components: [
+              { ...mockBlood.Components[0], Justified: 'No' },
+              { ...mockBlood.Components[0], Justified: 'Y' },
+            ],
+          },
+          ExtScreenData: null,
+        } as any)
+      );
+      component.loadTheData();
+      expect(component.theData.Components[0].Justified).toBe('N');
+      expect(component.theData.Components[1].Justified).toBe('Y');
+    });
   });
 
   // === Secure comments ===
@@ -474,6 +521,14 @@ describe('BloodBankComponent', () => {
       expect(details.commentsData).toBe('existing note');
       expect(details.label).toBe('Comments');
       expect(details.inSidebar).toBeTrue();
+    });
+
+    it('should disable template selection for EpisodeComments (AB#1722885 - legacy Blood.vb:462 TemplateType = None)', () => {
+      component.theForm.get('EpisodeComments').setValue('test');
+      mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(true));
+      component.registerForSidebarComments();
+      const details = mockSidebarCommentService.setCommentDetails.calls.mostRecent().args[0] as any;
+      expect(details.showTemplateSelection).toBe(false);
     });
 
     it('should NOT publish details while the sidebar is closed', () => {
@@ -1278,6 +1333,33 @@ describe('BloodBankComponent', () => {
     it('should use empty array fallback when rows is null', () => {
       (component as any).growComponentArrays(null);
       expect(component.components.length).toBe(0);
+    });
+  });
+
+  // CF-025 — the mutate-in-place helper loadTheData() calls before growComponentArrays()/assignFields().
+  describe('normalizeJustifiedOnLoad', () => {
+    it('should map display text to the dropdown key for every row', () => {
+      const rows = [{ Justified: 'Yes' }, { Justified: 'No' }] as any[];
+      (component as any).normalizeJustifiedOnLoad(rows);
+      expect(rows[0].Justified).toBe('Y');
+      expect(rows[1].Justified).toBe('N');
+    });
+
+    it('should leave an already-normalized key unchanged', () => {
+      const rows = [{ Justified: 'Y' }] as any[];
+      (component as any).normalizeJustifiedOnLoad(rows);
+      expect(rows[0].Justified).toBe('Y');
+    });
+
+    it('should default a missing Justified to an empty string', () => {
+      const rows = [{}] as any[];
+      (component as any).normalizeJustifiedOnLoad(rows);
+      expect(rows[0].Justified).toBe('');
+    });
+
+    it('should no-op on undefined/null rows', () => {
+      expect(() => (component as any).normalizeJustifiedOnLoad(undefined)).not.toThrow();
+      expect(() => (component as any).normalizeJustifiedOnLoad(null)).not.toThrow();
     });
   });
 
