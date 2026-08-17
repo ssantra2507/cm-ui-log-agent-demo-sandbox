@@ -19,6 +19,15 @@
                 (click)="openInfectionComments()"
               >
               </sympl-tertiary-button>
+              <!-- The tool saves the episode first and opens the document lookup from finishSave —
+                   see validateForm()/openGenerateDocumentLookup(). -->
+              <cm-app-generate-documents
+                [Inquiry]="isInquiryMode"
+                [moduleInfo]="moduleInfo"
+                [disabledGenerateDocument]="isLoading"
+                (isFormValid)="validateForm($event)"
+              >
+              </cm-app-generate-documents>
               <sympl-tertiary-button
                 icon="si-paperclip"
                 [text]="'Attachments (' + CountFiles() + ')'"

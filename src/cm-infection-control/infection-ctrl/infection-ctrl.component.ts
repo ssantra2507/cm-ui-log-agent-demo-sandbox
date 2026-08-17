@@ -1,4 +1,12 @@
-import { AfterViewInit, ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import {
+  AfterViewInit,
+  ChangeDetectorRef,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  OnDestroy,
+  OnInit,
+  viewChild,
+} from '@angular/core';
 import { ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import _cloneDeep from 'lodash/cloneDeep';
@@ -36,6 +44,8 @@ import {
   InfectionControlTabs,
 } from 'src/cm-model/infection-control';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
@@ -74,6 +84,7 @@ import { InfectionPriorConditionsComponent } from './prior-conditions/prior-cond
     InfectionPhysicianComponent,
     InfectionOrganismsComponent,
     InfectionPriorConditionsComponent,
+    GenerateDocumentsComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './infection-ctrl.component.html',
@@ -96,10 +107,13 @@ export class InfectionCtrlComponent
   public surgeryLockID: number = 0;
   /** patient status OID copied from the linked surgery — an NNIS input */
   public patientStatusOID: number = 0;
-  /** comments side panel */
-  public sidebarEnabled: boolean = false;
+  /** comments side panel — `sidebarEnabled` itself lives on ModuleComponent (shared with the document
+   *  side panel); re-declaring it here would shadow the base field. */
   public hasOldComments: boolean = false;
   public lastCommentStatus: boolean = false;
+  /** Guards registerForSidebarComments against subscribing twice: a second subscription replays the
+   *  current sidebar status/value and re-dirties Comments right after a save marks the form pristine. */
+  private commentsSidebarRegistered: boolean = false;
   public activeTabHeadingLocal: string;
   /** form-array reset guard */
   public resettingForm = false;
@@ -135,6 +149,14 @@ export class InfectionCtrlComponent
   public hasMandatory: boolean;
   public isInvalidUF: boolean = false;
   public hasMandatoryUserFields: boolean;
+  /** Route/episode context the Generate documents tool passes to the document lookups. */
+  public moduleInfo: ModuleInfo;
+  /** Which entry of the Generate documents menu was picked ('singleDocument' | 'groupDocument').
+   *  Non-null means a save is running on behalf of that menu entry and must open the lookup when it
+   *  succeeds — legacy always saves the episode before generating, so the document has data to merge. */
+  public documentGenerateSelected: string = null;
+  /** The Generate documents tool button — the lookup is opened on it AFTER the save completes. */
+  private generateDocumentsComponent = viewChild(GenerateDocumentsComponent);
 
   /** Construct current instance. */
   constructor(
@@ -210,16 +232,35 @@ export class InfectionCtrlComponent
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
 
+    // Built AFTER initializePageTracking: a restored pill overwrites the identity fields from session
+    // storage, so reading them off the route here would point the document lookups at the wrong episode.
+    this.buildModuleInfo();
+
     if (!this.theData) {
       this.getInfectionFromDB();
     }
   }
 
-  /** ngAfterViewInit — register the comments side panel. */
+  /** buildModuleInfo (re)stamps the context the Generate documents lookups run against. */
+  private buildModuleInfo(): void {
+    this.moduleInfo = {
+      functionCode: this.functionCode,
+      PatientOID: String(this.patientOID),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: String(this.episodeOID),
+      UserOID: this.authenticationService.getUser()?.OID,
+      PageSize: 5,
+    };
+  }
+
+  /** ngAfterViewInit — reopen the comments side panel the pill was left on.
+   *  Registration itself happens from onAssignedField (i.e. AFTER the comment value is on the form) so
+   *  `hasOldComments` is right; `showCommentSidebar` is a BehaviorSubject, so setting the status here
+   *  and subscribing later still replays this state into the panel. */
   ngAfterViewInit(): void {
-    setTimeout(() => {
-      this.registerForSidebarComments();
-    }, 100);
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(true);
+    }
   }
 
   /** ngOnDestroy — remember the panel state and release both locks. */
@@ -332,6 +373,7 @@ export class InfectionCtrlComponent
         this.patientStatusOID = storedData.patientStatusOID ?? 0;
         this.secureComments = storedData.secureComments;
         this.secureOverride = storedData.secureOverride;
+        this.sidebarEnabled = storedData.commentSidebarState ?? false;
         this.AccessLogID = storedData.accessLogID as number;
         this.submittedInvalid = storedData.submittedInvalid;
         this.invalidTabAndFields = storedData.invalidTabAndFields ?? this.invalidTabAndFields;
@@ -496,6 +538,9 @@ export class InfectionCtrlComponent
 
     this.applySurgeryEntryModel();
     this.setFormStatus();
+    // Register the side panel here (not in ngAfterViewInit): the Comments control has just been patched,
+    // which is what hasOldComments is read from. Re-entry is a no-op (commentsSidebarRegistered).
+    this.registerForSidebarComments();
     if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
     }
@@ -897,6 +942,7 @@ export class InfectionCtrlComponent
         this.invalidTabAndFields.clear();
         this.navigateToUserFieldsTab();
         this.processInvalidSave(InfectionControlTabs, true, null, true);
+        this.documentGenerateSelected = null;
         return;
       }
     }
@@ -923,7 +969,15 @@ export class InfectionCtrlComponent
           this.isInvalidUF = true;
           this.navigateToUserFieldsTab();
         }
+        // Comments has no tab of its own, so processInvalidSave has nowhere to navigate for it — open
+        // the side panel instead, or an over-length comment blocks the save with nothing on screen.
+        if (this.theForm?.get('Comments')?.enabled && this.theForm?.get('Comments')?.invalid && !this.sidebarEnabled) {
+          this.sidebarCommentService.setCommentSidebarStatus(true);
+        }
         this.processInvalidSave(InfectionControlTabs, true, null, true);
+        // The save the Generate documents menu asked for did not happen — drop the request rather than
+        // letting it open the lookup on the next (unrelated) successful save.
+        this.documentGenerateSelected = null;
       }
     }, 10);
   }
@@ -941,6 +995,7 @@ export class InfectionCtrlComponent
               MessageIcon.error
             );
             this.toastService.ErrorToast();
+            this.documentGenerateSelected = null;
             return;
           }
           // Legacy stamps the new OID back onto the form's episode identity.
@@ -951,6 +1006,7 @@ export class InfectionCtrlComponent
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
           this.theForm?.markAsPristine();
           this.child?.theForm?.markAsPristine();
+          this.openGenerateDocumentLookup();
           if (saveAndClose) {
             // BOTH locks are released on this exit path.
             this.infectionService.removeLock(this.surgeryLockID);
@@ -1080,7 +1136,9 @@ export class InfectionCtrlComponent
       submittedInvalid: this.submittedInvalid,
       invalidTabAndFields: this.invalidTabAndFields,
       isInquiryMode: this.isInquiryMode,
-      documentSidebarState: this.lastCommentStatus,
+      // ngOnDestroy copies sidebarEnabled into lastCommentStatus BEFORE super.ngOnDestroy() runs this,
+      // so the panel reopens on the pill it was left open on (PillEntity.commentSidebarState).
+      commentSidebarState: this.lastCommentStatus,
       userfieldsClicked: this.renderedUF,
       hasMandatoryField: this.hasMandatory,
       isInvalidUf: this.isInvalidUF,
@@ -1107,6 +1165,36 @@ export class InfectionCtrlComponent
   public AttachFiles(): void {
     const f = new Filefunctions();
     f.AttachFile(this.theForm, this.attachModalRef, this.isInquiryMode, 'Infection Control', this.modalService);
+  }
+
+  /** validateForm is the (isFormValid) handler of `cm-app-generate-documents`: the tool does not
+   *  generate anything itself, it reports WHICH menu entry was picked and asks the form to save. The
+   *  document lookup is opened from finishSave once the episode is on the database — a document merged
+   *  against an unsaved (or OID 0) episode would come back empty. `saveForm()` is called without
+   *  `saveAndClose` so `saveOnly = 1` and the record, its lock and this pill all stay open behind the
+   *  lookup. */
+  public validateForm(event: string): void {
+    this.documentGenerateSelected = event;
+    void this.saveForm();
+  }
+
+  /** openGenerateDocumentLookup opens the single/group document lookup for a save that the Generate
+   *  documents menu requested, and is a no-op for every other save. */
+  private openGenerateDocumentLookup(): void {
+    if (!this.documentGenerateSelected) {
+      return;
+    }
+    // A brand-new episode was saved under OID 0; finishSave has just stamped the real OID, and the
+    // lookup filters the document list by episode, so re-stamp the context before opening it.
+    this.buildModuleInfo();
+    this.cd.detectChanges();
+
+    if (this.documentGenerateSelected === 'singleDocument') {
+      this.generateDocumentsComponent()?.loadSingleDocument();
+    } else if (this.documentGenerateSelected === 'groupDocument') {
+      this.generateDocumentsComponent()?.loadGroupDocument();
+    }
+    this.documentGenerateSelected = null;
   }
 
   /** infectionSelected reports whether the header Infection dictionary has a value
@@ -1137,8 +1225,16 @@ export class InfectionCtrlComponent
     this.infectionCommentsRef = this.modalService.show(InfectionCommentsModalComponent, modalOptions);
   }
 
-  /** registerForSidebarComments publishes the comment control into the shared side panel. */
+  /** registerForSidebarComments publishes the comment control into the shared side panel.
+   *  Called from onAssignedField — i.e. only once the loaded (or session-restored) comment is on the
+   *  form — because `hasOldComments` is what switches on the side panel's "don't overwrite an existing
+   *  comment with an empty value" guard (sidebar.component.ts:601). */
   public registerForSidebarComments(): void {
+    if (this.commentsSidebarRegistered) {
+      return;
+    }
+    this.commentsSidebarRegistered = true;
+
     if (this.theForm?.get('Comments')?.value) {
       this.hasOldComments = true;
     }
@@ -1158,6 +1254,15 @@ export class InfectionCtrlComponent
               isInquiryMode: this.isInquiryMode,
               hasOldComments: this.hasOldComments,
               label: 'Comments',
+              // The side panel lives in the app shell, so cm-comment cannot read this record's identity
+              // off the route: without these its old-comment expand/collapse session keys are built from
+              // blanks and collide with every other module's (comment.component.ts:530). Strings, to
+              // match CommentTemplateOptions — the keys are built by concatenating these with the
+              // route-derived fallbacks.
+              encounterOID: String(this.encounterOID),
+              functionCode: this.functionCode,
+              patientOID: String(this.patientOID),
+              episodeOID: String(this.episodeOID),
             });
           }
         })
@@ -1175,6 +1280,10 @@ export class InfectionCtrlComponent
 
   /** toggleCommentSidebar opens/closes the comments panel, refusing to close over an invalid comment. */
   public toggleCommentSidebar(): void {
+    // onAssignedField normally registers the panel; do it here too (no-op when already registered) so the
+    // button still works on the paths where the record never loaded — a failed fetch, or a restored pill
+    // whose stored entity carried no data.
+    this.registerForSidebarComments();
     const ctrl = this.theForm?.get('Comments');
     if (this.sidebarEnabled && ctrl?.enabled && ctrl?.invalid) {
       return;

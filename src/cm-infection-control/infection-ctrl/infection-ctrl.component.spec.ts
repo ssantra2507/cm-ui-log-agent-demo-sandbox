@@ -1576,14 +1576,23 @@ describe('InfectionCtrlComponent', () => {
   });
 
   describe('ngAfterViewInit', () => {
-    it('should register sidebar comments after delay', fakeAsync(() => {
-      spyOn(component, 'registerForSidebarComments');
+    it('should reopen the comment side panel for a pill that was left with it open', () => {
+      const statusSpy = spyOn(component['sidebarCommentService'], 'setCommentSidebarStatus');
+      component.sidebarEnabled = true;
 
       component.ngAfterViewInit();
-      tick(100);
 
-      expect(component.registerForSidebarComments).toHaveBeenCalled();
-    }));
+      expect(statusSpy).toHaveBeenCalledWith(true);
+    });
+
+    it('should leave the comment side panel closed otherwise', () => {
+      const statusSpy = spyOn(component['sidebarCommentService'], 'setCommentSidebarStatus');
+      component.sidebarEnabled = false;
+
+      component.ngAfterViewInit();
+
+      expect(statusSpy).not.toHaveBeenCalled();
+    });
   });
 
   describe('initializePageTracking - fresh navigation', () => {
@@ -1715,6 +1724,35 @@ describe('InfectionCtrlComponent', () => {
       component.registerForSidebarComments();
 
       expect(component.hasOldComments).toBeFalse();
+    });
+
+    it('should only subscribe once so a reload cannot re-dirty the comment', () => {
+      const statusSpy = spyOn(component['sidebarCommentService'], 'getCommentSidebarStatus').and.callThrough();
+
+      component.registerForSidebarComments();
+      component.registerForSidebarComments();
+
+      expect(statusSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should pass the record identity so the sidebar comment keys are not shared across modules', () => {
+      const detailsSpy = spyOn(component['sidebarCommentService'], 'setCommentDetails');
+      component.functionCode = 'IE' as MidasFunctions;
+      component.patientOID = 123;
+      component.encounterOID = 456;
+      component.episodeOID = 789;
+
+      component.registerForSidebarComments();
+      component['sidebarCommentService'].setCommentSidebarStatus(true);
+
+      expect(detailsSpy).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          functionCode: 'IE',
+          patientOID: '123',
+          encounterOID: '456',
+          episodeOID: '789',
+        })
+      );
     });
   });
 
