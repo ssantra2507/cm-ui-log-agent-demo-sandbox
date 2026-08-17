@@ -90,7 +90,14 @@
                    side edges, and `pb-3` is the gap between the band and the tab strip below it.
                    `mt-2` is gone: the band is no longer a separate card needing a gap above it. -->
               <div class="pe-3 ps-3 pt-3 pb-3">
-                <div class="row gap-3">
+                <!-- 16px between Onset Date and Infection via the row's own gutter (`gx-3` =
+                     `--bs-gutter-x: 1rem`), not `gap-3`: a flex `gap` is ADDED to the gutter the
+                     `.row` already puts on its children (2 x 0.75rem), so `gap-3` rendered 24 + 16 =
+                     40px. The gutter route also keeps the band's outer alignment untouched — the
+                     row's negative margin is always half the gutter, so it cancels the columns'
+                     padding at either edge. `gy-3` keeps the 16px vertical gap `gap-3` gave the two
+                     fields when they stack below `md`. -->
+                <div class="row gx-3 gy-3">
                   <div class="form-group col-md-4 form-icon-wrapper pr-3">
                     <label class="pb-1 required" for="cm_DateOfOnset">Onset Date</label>
                     <cm-date
