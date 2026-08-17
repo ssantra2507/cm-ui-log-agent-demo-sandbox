@@ -78,6 +78,7 @@ export class MedicalHistoryMedicationsComponent implements OnChanges {
       tableHeader: { headerName: 'Medication', headerCssClass: 'mh-col-20', isMandatory: true, isSortEnabled: true },
       formControl: 'Medications',
       rowCssClass: 'word-break-all',
+      preferDisplayValue: true,
     },
     {
       tableHeader: { headerName: 'Dose', headerCssClass: 'mh-col-15', isSortEnabled: true },
