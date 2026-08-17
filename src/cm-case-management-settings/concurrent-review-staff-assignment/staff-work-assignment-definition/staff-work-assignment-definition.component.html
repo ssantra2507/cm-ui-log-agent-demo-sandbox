@@ -1,78 +1,103 @@
 <div class="container-fluid py-3">
-  <form [formGroup]="theForm" autocomplete="off" class="mt-3">
+  <form [formGroup]="theForm" autocomplete="off">
 
-    <!-- Facility Section -->
-    <div class="mb-4">
-      <div class="d-flex align-items-center justify-content-between mb-3">
-        <h2 class="section-heading fw-bold mb-0">Facilities</h2>
-        <sympl-secondary-button
-          type="button"
-          text="Add facility"
-          (click)="openAddFacilityLookup()"
-        ></sympl-secondary-button>
-      </div>
-
-      <!-- Facility Table -->
-      <div class="facility-table-container">
-        <table class="table table-borderless mb-0">
-          <thead>
-            <tr>
-              <th class="facility-table-header">Facility</th>
-              <th class="facility-table-header facility-rules-col">Rules</th>
-              @if (hasNewFacilities()) {
-                <th class="facility-table-header facility-actions-col"></th>
-              }
-            </tr>
-          </thead>
-          <tbody formArrayName="Facilities">
-            @if (getFacilitiesControls().length === 0) {
-              <tr>
-                <td [attr.colspan]="hasNewFacilities() ? 3 : 2" class="text-center py-4 facility-empty-state">
-                  No facilities added. Click "Add facility" to get started.
-                </td>
-              </tr>
-            } @else {
-              @for (item of getFacilitiesControls(); track item; let i = $index) {
-                <tr
-                  class="facility-table-row"
-                  [class.facility-row-selected]="selectedFacilityIndex === i"
-                  [formGroupName]="i"
-                  (click)="selectFacility(i)"
-                  role="button"
-                >
-                  <td class="facility-table-cell">
-                    {{ item.get('Facility')?.value?.Name || item.get('Facility')?.value?.Description }}
-                  </td>
-                  <td class="facility-table-cell facility-rules-cell">
-                    @if ($any(item.get('Rules'))?.controls?.length === 0) {
-                      <span class="text-subtle">No rules</span>
-                    } @else {
-                      <span>{{ $any(item.get('Rules'))?.controls?.length }} {{ $any(item.get('Rules'))?.controls?.length === 1 ? 'rule' : 'rules' }}</span>
-                    }
-                  </td>
-                  @if (hasNewFacilities()) {
-                    <td class="facility-table-cell facility-actions-cell" (click)="$event.stopPropagation()">
-                      @if (item.get('isNew')?.value) {
-                        <button
-                          type="button"
-                          class="btn-remove-facility"
-                          [attr.aria-label]="'Remove ' + (item.get('Facility')?.value?.Name || 'facility')"
-                          title="Remove"
-                          (click)="removeFacility(i)"
-                        >
-                          Remove
-                          <i class="si si-x ms-1"></i>
-                        </button>
-                      }
-                    </td>
-                  }
-                </tr>
-              }
-            }
-          </tbody>
-        </table>
+    <!-- Facility name filter -->
+    <div class="row mb-3">
+      <div class="col-lg-4 col-md-6 col-sm-12 px-0">
+        <sympl-search-box
+          autofocus="false"
+          disabled="false"
+          label="Filter"
+          max-results="null"
+          pre-filter=""
+          placeholder="Facility name..."
+          show-icon="false"
+          [value]="filterText"
+          (symplvalue)="onFilterChange($event?.detail)"
+        ></sympl-search-box>
       </div>
     </div>
+
+    <!-- Facility table -->
+    <div class="facility-table-container">
+      <table class="table table-borderless mb-0">
+        <colgroup>
+          <col />
+          <col class="facility-rules-col" />
+          <col class="facility-actions-col" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th class="facility-table-header" [attr.aria-sort]="sortDirection('facility')">
+              <button type="button" class="facility-sort-button" (click)="toggleSort('facility')">
+                Facility
+                <sympl-icon [name]="sortIcon('facility')" size="sm"></sympl-icon>
+              </button>
+            </th>
+            <th class="facility-table-header" [attr.aria-sort]="sortDirection('rules')">
+              <button type="button" class="facility-sort-button" (click)="toggleSort('rules')">
+                Rules applied
+                <sympl-icon [name]="sortIcon('rules')" size="sm"></sympl-icon>
+              </button>
+            </th>
+            <th class="facility-table-header">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (totalCount === 0) {
+            <tr>
+              <td colspan="3" class="text-center py-4 facility-empty-state">
+                {{ getFacilitiesControls().length ? 'No facilities match your filter.' : 'No facilities are available.' }}
+              </td>
+            </tr>
+          } @else {
+            @for (row of pagedFacilityRows; track row.oid) {
+              <tr
+                class="facility-table-row"
+                [class.facility-row-selected]="selectedFacilityIndex === row.index"
+                id="FacilityGrid{{ row.oid }}"
+                (click)="selectFacility(row.index)"
+                role="button"
+              >
+                <td class="facility-table-cell">{{ row.name }}</td>
+                <td class="facility-table-cell facility-rules-cell">
+                  @if (row.ruleCount === 0) {
+                    <span class="facility-no-rules">No rules setup</span>
+                  } @else {
+                    <span
+                      class="facility-rule-count"
+                      [attr.aria-label]="row.ruleCount + (row.ruleCount === 1 ? ' rule applied' : ' rules applied')"
+                    >{{ row.ruleCount }}</span>
+                  }
+                </td>
+                <td class="facility-table-cell facility-actions-cell" (click)="$event.stopPropagation()">
+                  <button
+                    type="button"
+                    class="btn-edit-rules"
+                    [attr.aria-label]="'Edit rules for ' + row.name"
+                    (click)="selectFacility(row.index)"
+                  >
+                    <sympl-icon name="si-edit-2" size="sm"></sympl-icon>
+                    Edit rules
+                  </button>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (totalCount > pageSize) {
+      <sympl-paginator
+        class="pt-2"
+        [current]="currentPage"
+        [pageSize]="pageSize"
+        [total]="totalCount"
+        [showSizeChanger]="false"
+        (paginate)="onPageChange($event)"
+      ></sympl-paginator>
+    }
 
   </form>
 </div>
