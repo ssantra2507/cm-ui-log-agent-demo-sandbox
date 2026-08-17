@@ -1,0 +1,46 @@
+<div class="surgery-section border-alloy-subtle border-rounded bg-alloy-white mt-3 pe-3 ps-3 pt-3 pb-3">
+  <div class="pb-3"><span class="heading-xsmall-grid pr-3">{{ procedureCaption === 'Surgery' ? 'Surgery Procedures' : 'Encounter Procedures' }}</span></div>
+  <div class="line-divider"></div>
+  <cm-app-grid
+    [theForm]="gridArray"
+    [tableInfo]="tableInfo"
+    [pTableParam]="pTableParam"
+    [expandedRowTemplateRef]="procedureExpand"
+    [isInquiry]="gridReadOnly"
+    [enableAddBtn]="allowAdd && !gridReadOnly"
+    [expandedRowIndex]="expandedRow"
+  ></cm-app-grid>
+</div>
+
+<!-- expanded-row editor: the in-row procedure lookup + the read-only, persisted NHSN score. No
+     Attribution column (D-4). -->
+<ng-template #procedureExpand let-grid="data" let-index="row">
+  @if (grid) {
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="form-group col-md-8 form-icon-wrapper pr-3">
+          <label class="pb-1">{{ procedureCaption }}</label>
+          <cm-dictionary
+            formControlName="Procedure"
+            [dictionary]="dictionaryKey"
+            container="body"
+            [fieldLabelText]="procedureCaption"
+            [id]="'cm_' + arrayName + 'Procedure' + index"
+            [readonly]="gridReadOnly"
+            (changed)="onProcedure(index)"
+          ></cm-dictionary>
+        </div>
+        <div class="form-group col-md-4 form-icon-wrapper">
+          <label class="pb-1">NHSN</label>
+          <cm-text
+            [formControlName]="scoreControl"
+            [id]="'cm_' + arrayName + 'Score' + index"
+            [readonly]="true"
+          ></cm-text>
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>

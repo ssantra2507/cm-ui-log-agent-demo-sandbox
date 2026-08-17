@@ -1,0 +1,54 @@
+<div class="surgery-section border-alloy-subtle border-rounded bg-alloy-white mt-3 pe-3 ps-3 pt-3 pb-3">
+  <div class="pb-3"><span class="heading-xsmall-grid pr-3">{{ sectionTitle }}</span></div>
+  <div class="line-divider"></div>
+  <cm-app-grid
+    [theForm]="gridArray"
+    [tableInfo]="tableInfo"
+    [pTableParam]="pTableParam"
+    [expandedRowTemplateRef]="staffExpand"
+    [isInquiry]="isInquiry"
+    [enableAddBtn]="!isInquiry"
+    [requiredExpandRowValidation]="true"
+    [expandedRowIndex]="expandedRow"
+  ></cm-app-grid>
+</div>
+
+<!-- expanded-row editor: mandatory Name + optional Position -->
+<ng-template #staffExpand let-grid="data" let-index="row">
+  @if (grid) {
+  <form [formGroup]="grid">
+    <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+      <div class="row">
+        <div class="form-group col-md-6 form-icon-wrapper pr-3">
+          <label class="pb-1 required">Name</label>
+          <cm-dictionary
+            [formControlName]="nameControl"
+            [dictionary]="nameDictionaryKey"
+            container="body"
+            fieldLabelText="Name"
+            [id]="'cm_' + arrayName + 'Name' + index"
+            [readonly]="isInquiry"
+            [cmclass]="grid?.get(nameControl)?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-dictionary>
+          @if (grid?.get(nameControl)?.invalid) {
+          <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+            validationError(grid?.get(nameControl))
+          }}</span>
+          }
+        </div>
+        <div class="form-group col-md-6 form-icon-wrapper">
+          <label class="pb-1">Position</label>
+          <cm-dictionary
+            [formControlName]="positionControl"
+            [dictionary]="positionDictionaryKey"
+            container="body"
+            fieldLabelText="Position"
+            [id]="'cm_' + arrayName + 'Position' + index"
+            [readonly]="isInquiry"
+          ></cm-dictionary>
+        </div>
+      </div>
+    </div>
+  </form>
+  }
+</ng-template>
