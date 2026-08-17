@@ -380,6 +380,14 @@ export class PtExplorerComponent
                   ) {
                     this.selectedRecord = eachRecord;
                   }
+                  // Select Critical Care record (episode-level, check episodeOID only)
+                  if (
+                    eachRecord.episodeOID === this.episodeOID &&
+                    (this.functioncode === CMFunctionsTree.CriticalCare.IDEdit ||
+                      this.functioncode === CMFunctionsTree.CriticalCare.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
                   // Select Discharge
                   if (
                     eachRecord.encounterOID === this.encounterOID &&
@@ -702,6 +710,12 @@ export class PtExplorerComponent
         label === 'Blood Bank' &&
         (functioncode === CMFunctionsTree.BloodBank.IDEdit ||
           functioncode === CMFunctionsTree.BloodBank.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'Critical Care' &&
+        (functioncode === CMFunctionsTree.CriticalCare.IDEdit ||
+          functioncode === CMFunctionsTree.CriticalCare.IDView)
       ) {
         return true;
       } else if (
