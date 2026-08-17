@@ -412,10 +412,7 @@ export class CriticalCareComponent
       EncounterOID: [''],
       // --- Critical Care Details
       Location: [this.emptyDictEntry, [this.customValidators.dictionaryRequiredValidator()]],
-      Room: [
-        '',
-        [Validators.required, Validators.maxLength(10), this.customValidators.noInvalidCacheCharacters()],
-      ],
+      Room: ['', [Validators.maxLength(10), this.customValidators.noInvalidCacheCharacters()]],
       FromLocation: [this.emptyDictEntry],
       Specialty: [this.emptyDictEntry],
       Physician: [this.emptyDictEntry],
@@ -431,8 +428,6 @@ export class CriticalCareComponent
       DateOfDischarge: [
         '',
         [
-          // D-9: design-required. Legacy has it optional and conditional on Admit Date.
-          Validators.required,
           this.customValidators.dateSyntaxValidator('Discharge Date'),
           this.customValidators.notBeforeOtherDateValidator('DateOfAdmission', 'Admit Date', 'Discharge Date'),
         ],
@@ -446,7 +441,6 @@ export class CriticalCareComponent
       Acuity: [
         '',
         [
-          Validators.required,
           Validators.maxLength(8),
           this.customValidators.nonNegativeNumeric(),
           this.customValidators.noInvalidCacheCharacters(),

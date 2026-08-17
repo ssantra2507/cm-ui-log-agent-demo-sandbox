@@ -1,10 +1,10 @@
 @if (theForm) {
-<div class="container-fluid form-section text-wrap pt-1 over-flow-x-hidden criticalcare-basic-info" [formGroup]="theForm">
+<div class="container-fluid form-section text-wrap pt-3 over-flow-x-hidden criticalcare-basic-info" [formGroup]="theForm">
   <!-- Required-fields helper line (common-layout-pattern.md §7) -->
   <div class="row">
     <div class="col-md-12 basic-info-helper">
-      <span class="text-nowrap">* Asterisks indicate required fields.</span>
-      <span class="ms-3">Edits are not saved until you either 'Save' or 'Save &amp; close'.</span>
+      <div>* Asterisks indicate required fields.</div>
+      <div>Edits are not saved until you either 'Save' or 'Save &amp; close'.</div>
     </div>
   </div>
 
@@ -15,8 +15,8 @@
       <!-- CF-011: three fields share this .row, and THREE controls on this form use Locations_5, so
            every cm-dictionary carries its own fieldLabelText or the lookup popup shows a neighbour's
            label. CF-012: form-icon-wrapper or the search/calendar icon renders invisible. -->
-      <div class="col-md-4 form-icon-wrapper">
-        <label for="cm_Location" class="pb-1 required">Critical Care Location</label>
+      <div class="col-md-8 form-icon-wrapper">
+        <label for="cm_Location" class="pb-1 required-after">Critical Care Location</label>
         <cm-dictionary
           dictionary="Locations"
           formControlName="Location"
@@ -31,9 +31,9 @@
         }
       </div>
 
-      <!-- D-9: design-required (legacy optional). MaxLength 10 + invalid-cache-chars (~ ^ \). -->
+      <!-- MaxLength 10 + invalid-cache-chars (~ ^ \). -->
       <div class="col-md-4">
-        <label for="cm_Room" class="pb-1 required">Room</label>
+        <label for="cm_Room" class="pb-1">Room</label>
         <cm-text
           id="cm_Room"
           formControlName="Room"
@@ -45,7 +45,9 @@
         <span class="d-block text-invalid">{{ validationError(theForm.get('Room'), 'Room') }}</span>
         }
       </div>
+    </div>
 
+    <div class="row pt-2">
       <div class="col-md-4 form-icon-wrapper">
         <label for="cm_FromLocation" class="pb-1">From Location</label>
         <cm-dictionary
@@ -61,9 +63,7 @@
         <span class="d-block text-invalid">{{ validationError(theForm.get('FromLocation'), 'From Location') }}</span>
         }
       </div>
-    </div>
 
-    <div class="row pt-2">
       <div class="col-md-4 form-icon-wrapper">
         <label for="cm_Specialty" class="pb-1">Specialty</label>
         <cm-dictionary
@@ -100,7 +100,6 @@
         <span class="d-block text-invalid">{{ validationError(theForm.get('Physician'), 'Physician') }}</span>
         }
       </div>
-      <div class="col-md-4"></div>
     </div>
   </div>
 
@@ -111,7 +110,7 @@
       <!-- Legacy-mandatory (SetMandatory, CriticalCare.vb:571 + bold label). Cannot be cleared while a
            Discharge Date exists — carried by notAfterOtherDateValidator + the parent's cross-revalidate. -->
       <div class="col-md-4 form-icon-wrapper">
-        <label for="cm_DateOfAdmission" class="pb-1 required">Admit Date</label>
+        <label for="cm_DateOfAdmission" class="pb-1 required-after">Admit Date</label>
         <cm-date
           formControlName="DateOfAdmission"
           [id]="'cm_DateOfAdmission'"
@@ -124,11 +123,10 @@
         }
       </div>
 
-      <!-- D-9: design-required (legacy optional). Legacy's two conditional rules are KEPT alongside the
-           required: it cannot be entered before Admit Date, and Admit Date cannot be cleared while it
-           is populated (CriticalCare.vb:1547-1577). -->
+      <!-- Legacy's two conditional rules are kept: it cannot be entered before Admit Date, and Admit
+           Date cannot be cleared while it is populated (CriticalCare.vb:1547-1577). -->
       <div class="col-md-4 form-icon-wrapper">
-        <label for="cm_DateOfDischarge" class="pb-1 required">Discharge Date</label>
+        <label for="cm_DateOfDischarge" class="pb-1">Discharge Date</label>
         <cm-date
           formControlName="DateOfDischarge"
           [id]="'cm_DateOfDischarge'"
@@ -144,12 +142,9 @@
       </div>
 
       <!-- LOS: computed + read-only, but PERSISTED (ServerClasses.vb CriticalCare.CriticalCareLOS) —
-           the parent setValue()s this control so getRawValue() carries it (CF-018).
-           D-9: the design's asterisk is rendered, but NO blocking validator is attached: the control is
-           built disabled and is always populated whenever both dates are, so a required would be
-           unsatisfiable by the user and would create a save the user cannot complete. -->
+           the parent setValue()s this control so getRawValue() carries it (CF-018). -->
       <div class="col-md-4">
-        <label for="cm_CriticalCareLOS" class="pb-1 required">LOS</label>
+        <label for="cm_CriticalCareLOS" class="pb-1">LOS</label>
         <cm-text id="cm_CriticalCareLOS" formControlName="CriticalCareLOS" [readonly]="true" [maxlength]="5"></cm-text>
       </div>
     </div>
@@ -193,9 +188,9 @@
         }
       </div>
 
-      <!-- D-9: design-required (legacy optional). NonNegativeNumeric + MaxLength 8 + invalid-cache-chars. -->
+      <!-- NonNegativeNumeric + MaxLength 8 + invalid-cache-chars. -->
       <div class="col-md-4">
-        <label for="cm_Acuity" class="pb-1 required">Acuity</label>
+        <label for="cm_Acuity" class="pb-1">Acuity</label>
         <cm-text
           id="cm_Acuity"
           formControlName="Acuity"
