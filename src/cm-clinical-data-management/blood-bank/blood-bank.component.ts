@@ -429,6 +429,12 @@ export class BloodBankComponent
           EncounterOID: this.encounterOID,
           Components: [],
         } as BloodBankEvent;
+        // AB#1729094: Initialize User Fields even on load failure.
+        // If ExtScreenData exists (cached/default), make it reachable.
+        if (this.extScreenData?.RootField) {
+          this.theData.ExtScreen = this.extScreenData;
+          this.loadedUserFields = true;
+        }
         this.growComponentArrays([]);
         this.assignFields(false);
         this.cd.markForCheck();
