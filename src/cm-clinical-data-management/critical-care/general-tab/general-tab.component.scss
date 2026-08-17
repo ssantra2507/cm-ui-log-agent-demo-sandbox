@@ -11,8 +11,8 @@
   display: block;
 }
 
-// Section card + divider, per common-layout-pattern.md §7. The title typography token is `headingsm`
-// on --alloy-alias-color-text-strong; the divider is the shared subtle border. No new design tokens.
+// Section card, per common-layout-pattern.md §7. The title typography token is `headingsm` on
+// --alloy-alias-color-text-strong. No new design tokens.
 .criticalcare-section {
   padding-top: 1rem;
   padding-bottom: 0.5rem;
@@ -23,9 +23,7 @@
   font-weight: 600;
   line-height: 1.5rem;
   color: var(--alloy-alias-color-text-strong);
-  padding-bottom: 0.5rem;
   margin-bottom: 0.75rem;
-  border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
 }
 
 .basic-info-helper {
