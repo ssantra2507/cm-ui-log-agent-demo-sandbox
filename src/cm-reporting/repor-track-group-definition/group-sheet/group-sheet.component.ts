@@ -49,6 +49,32 @@ import { DocumentListComponent } from './document-list/document-list.component';
 export interface GroupSheetData {
   mode: 'create' | 'edit';
   group: ReporTrackGroupItemList | null;
+  /**
+   * In-progress values restored from session storage (AB#1722252 issue 2).
+   *
+   * Present only on a pill restore. When set it is applied AFTER `group`, so the user's unsaved edits win
+   * over the persisted record — which is the whole point of restoring. `group` is still needed alongside
+   * it because `restorePreviousFunction` and `documentsDirty` both read `data().group` as the baseline.
+   */
+  restoredState?: GroupSheetState | null;
+}
+
+/**
+ * The Sheet's own state, round-tripped through the parent's pill session storage.
+ *
+ * Plain data only — it goes through `JSON.stringify`, so no signals, controls or class instances.
+ */
+export interface GroupSheetState {
+  groupName: string;
+  functionTerm: DictTermItem | null;
+  focusTerm: DictTermItem | null;
+  functionCode: string;
+  documents: ReporTrackGroupItem[];
+  /** Preserved so a restored Sheet still shows the errors the user had already triggered. */
+  submittedInvalid: boolean;
+  documentsError: string;
+  /** Whether the user had unsaved edits, so the restored pill keeps its dirty badge. */
+  isDirty: boolean;
 }
 
 /**
@@ -72,6 +98,23 @@ export class GroupSheetComponent {
   readonly data = input<GroupSheetData | null>(null);
   readonly closed = output<void>();
   readonly saved = output<void>();
+  /**
+   * Unsaved-changes state, for the footer pill's save badge (AB#1722252 issue 1).
+   *
+   * The badge is driven by the open-item's `isDirty` prop, which only the pill-owning parent can write —
+   * and the editable form lives here, not there. `ModuleComponent` would have fed the prop automatically
+   * (`modulecomponent.ts`:1904); this screen extends `OpenComponent`, which assigns no common flags
+   * (`opencomponent.ts`:238-240), so the signal has to be carried up explicitly.
+   */
+  readonly dirtyChanged = output<boolean>();
+  /**
+   * Emitted whenever something worth persisting changes, so the parent always holds a current copy.
+   *
+   * Pushed rather than pulled at destroy time: the parent's `ngOnDestroy` can run before this child's, so
+   * a `viewChild` read from there is not reliable. Same reasoning as
+   * `scheduled-report-maintenance.component.ts`:103-110.
+   */
+  readonly stateChanged = output<GroupSheetState>();
 
   private formBuilder = inject(UntypedFormBuilder);
   private reportingService = inject(ReportingService);
@@ -85,6 +128,32 @@ export class GroupSheetComponent {
   // `DestroyRef` is captured here and passed to `takeUntilDestroyed` explicitly.
   private destroyRef = inject(DestroyRef);
   private customValidators = new CMValidators();
+
+  /**
+   * The field values as last seeded, i.e. what "no unsaved changes" looks like. `isDirty` compares against
+   * this instead of `theForm.dirty` — see `isDirty` for why the control flag cannot be trusted here.
+   */
+  private pristineValues: { groupName: string; functionName: string; focusOID: number } | null = null;
+
+  /**
+   * Set when a pill restore brought back edits that were unsaved when the user navigated away.
+   *
+   * The restored values become the new comparison baseline (there is nothing else to compare them to —
+   * the record they diverge from is not re-fetched field by field), so the dirty state has to be carried
+   * across the round-trip as a flag rather than re-derived. Cleared on save and on any fresh seed.
+   */
+  private restoredDirty = false;
+
+  /**
+   * Set while a seed is in flight, to stop `valueChanges` publishing a half-seeded state.
+   *
+   * `cm-dictionary`'s ControlValueAccessor propagates the value it is handed back through its own
+   * `onChange`, so a `patchValue(..., { emitEvent: false })` still produces `valueChanges` emissions —
+   * *during* the patch, one per dictionary control, before the seeding method can record its baseline.
+   * Those emissions compared the incoming values against the previous record's baseline and reported a
+   * plain load as dirty. Each seeding path clears the flag and publishes exactly once when it is done.
+   */
+  private seeding = false;
 
   /**
    * Dictionary names for `cm-dictionary`.
@@ -293,9 +362,109 @@ export class GroupSheetComponent {
       // an effect becomes a dependency. Only `data()` above should re-trigger this.
       untracked(() => this.applyIncoming(incoming));
     });
+
+    // Dirty + persistable state both change on any field edit. `takeUntilDestroyed` with the argless
+    // overload is valid here because the constructor IS the injection context.
+    // Seeding writes are `{ emitEvent: false }` (`patchWithoutDictionaryEvents`), so a restore or a load
+    // does not trip this — only a real user edit does.
+    this.theForm.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.publishState());
+  }
+
+  /**
+   * Push the current dirty flag and persistable state to the parent.
+   *
+   * Called from every mutation path — form edits, document add/remove, mode changes and save — so the
+   * parent's cached copy and the pill's badge never lag behind what is on screen.
+   */
+  private publishState(): void {
+    if (this.seeding) {
+      return;
+    }
+    this.dirtyChanged.emit(this.isDirty());
+    this.stateChanged.emit(this.getStateForStorage());
+  }
+
+  /**
+   * True when the user has unsaved edits — either form fields or the document collection.
+   *
+   * Deliberately NOT `theForm.dirty`. `cm-dictionary` is a ControlValueAccessor that dirties its control
+   * from its own value setter, and it does so *after* the seeding call returns, so neither
+   * `{ emitEvent: false }` nor a `markAsPristine()` at the end of `applyIncoming` survives it. Since
+   * `onRowClick` seeds twice by design (row values first, then the fetched group), relying on the control
+   * flag made merely OPENING a group report dirty — a false positive on the very badge AB#1722252 issue 1
+   * adds, and a spurious "Changes have not been saved" confirm on the way out. Comparing values against
+   * the baseline captured at seed time is immune to that ordering.
+   */
+  private isDirty(): boolean {
+    return this.restoredDirty || this.formValuesChanged() || this.documentsDirty();
+  }
+
+  /** Form fields differ from the values seeded by the last `applyIncoming` / `applyRestoredState`. */
+  private formValuesChanged(): boolean {
+    const baseline = this.pristineValues;
+    if (!baseline) {
+      return this.theForm.dirty;
+    }
+    const current = this.currentValues();
+    return (
+      current.groupName !== baseline.groupName ||
+      current.functionName !== baseline.functionName ||
+      current.focusOID !== baseline.focusOID
+    );
+  }
+
+  /** The three comparable field values, read the same way by `formValuesChanged` and `captureBaseline`. */
+  private currentValues(): { groupName: string; functionName: string; focusOID: number } {
+    return {
+      groupName: (this.theForm.get('groupName')?.value as string) ?? '',
+      functionName: (this.theForm.get('functionTerm')?.value as DictTermItem)?.Name ?? '',
+      focusOID: Number((this.theForm.get('focusTerm')?.value as DictTermItem)?.OID ?? 0),
+    };
+  }
+
+  /**
+   * Snapshot the seeded values so `isDirty` has something to compare against. Called at the end of every
+   * seeding path, once the patch has landed.
+   */
+  private captureBaseline(): void {
+    this.pristineValues = this.currentValues();
+  }
+
+  /**
+   * Snapshot for the parent's session storage (AB#1722252 issue 2).
+   *
+   * `getRawValue` is not used: the form is untyped and no control is disabled, so `.value` already
+   * carries every field.
+   */
+  getStateForStorage(): GroupSheetState {
+    return {
+      groupName: (this.theForm.get('groupName')?.value as string) ?? '',
+      functionTerm: (this.theForm.get('functionTerm')?.value as DictTermItem) ?? null,
+      focusTerm: (this.theForm.get('focusTerm')?.value as DictTermItem) ?? null,
+      functionCode: this.functionCode(),
+      documents: this.documents().map((row) => ({ ...row })),
+      submittedInvalid: this.submittedInvalid(),
+      documentsError: this.documentsError(),
+      isDirty: this.isDirty(),
+    };
   }
 
   private applyIncoming(incoming: GroupSheetData): void {
+    // Nothing publishes until the whole seed has landed — see `seeding`. `try/finally` so an unexpected
+    // throw mid-seed cannot leave the component permanently unable to report its state.
+    this.seeding = true;
+    try {
+      this.seedFrom(incoming);
+    } finally {
+      this.seeding = false;
+    }
+
+    // Exactly one publication per seed, now that the baseline is in place. A restore has already asserted
+    // its own dirty flag inside `applyRestoredState`, so this reports it rather than overwriting it.
+    this.publishState();
+  }
+
+  private seedFrom(incoming: GroupSheetData): void {
     this.mode.set(incoming.mode);
     this.submittedInvalid.set(false);
     this.documentsError.set('');
@@ -330,6 +499,11 @@ export class GroupSheetComponent {
     });
     this.syncSelectedNames();
 
+    // A load is not an edit: the values just seeded ARE the clean baseline `isDirty` measures against.
+    this.theForm.markAsPristine();
+    this.restoredDirty = false;
+    this.captureBaseline();
+
     // Legacy rebuilds the document term set when an existing group is opened, not only when the
     // Function is changed (`dicName_Validated`:300 `CareManagementDocsLUSet(SessionID, sC, itm.FocusName,
     // itm.FocusOID)`). Without it the Documents lookup in edit mode searches whatever term set the
@@ -339,6 +513,45 @@ export class GroupSheetComponent {
     }
 
     this.applyMode(incoming.mode);
+
+    // A pill restore overlays the user's unsaved edits on top of the loaded record (AB#1722252 issue 2).
+    // Applied last, so it wins over `group` on every field it carries.
+    if (incoming.restoredState) {
+      this.applyRestoredState(incoming.restoredState);
+    }
+  }
+
+  /**
+   * Re-apply the values the user had on screen before navigating away.
+   *
+   * Written through `patchWithoutDictionaryEvents` for the same reason `applyIncoming` is: `cm-dictionary`
+   * emits `changed` from its own value setter regardless of `emitEvent`, so a bare patch here would fire
+   * `onFunctionChanged` and pop the Change Function confirm — clearing the very documents being restored.
+   *
+   * `markAsDirty` is explicit because those writes are all `{ emitEvent: false }`, so neither the form's
+   * own dirty tracking nor the `valueChanges` subscription would notice them. Without it a restored pill
+   * would come back with its edits but no save badge.
+   */
+  private applyRestoredState(state: GroupSheetState): void {
+    this.functionCode.set(state.functionCode ?? '');
+    this.documents.set((state.documents ?? []).map((row) => ({ ...row })));
+    this.patchWithoutDictionaryEvents({
+      groupName: state.groupName ?? '',
+      functionTerm: state.functionTerm ?? null,
+      focusTerm: state.focusTerm ?? null,
+    });
+    this.syncSelectedNames();
+    this.submittedInvalid.set(state.submittedInvalid ?? false);
+    this.documentsError.set(state.documentsError ?? '');
+    // The restored values ARE the new baseline, so the dirty state cannot be re-derived from them — it is
+    // carried across the round-trip in `state.isDirty` and re-asserted here.
+    this.captureBaseline();
+    this.restoredDirty = state.isDirty ?? false;
+    if (this.restoredDirty) {
+      this.theForm.markAsDirty();
+    }
+    // No emit here — `applyIncoming` publishes once after this returns, which is what re-asserts the badge
+    // on the restored pill (the parent cleared it while the pill was inactive).
   }
 
   /**
@@ -478,6 +691,7 @@ export class GroupSheetComponent {
     const functionName = this.selectedFunctionName();
     if (!functionName) {
       this.functionCode.set('');
+      this.publishState();
       return;
     }
 
@@ -490,6 +704,9 @@ export class GroupSheetComponent {
           if (!ReportingService.FocusFunctionCodes.includes(code ?? '')) {
             this.refreshDocumentLookup();
           }
+          // The resolved code is persisted state, and the document clear above is invisible to
+          // `theForm.valueChanges`.
+          this.publishState();
           // For a Focus-type function legacy waits for the Focus term before calling
           // CareManagementDocsLUSet, because the term set is scoped by FocusName/FocusOID too.
         },
@@ -509,6 +726,8 @@ export class GroupSheetComponent {
     this.documents.set([]);
     this.documentsError.set('');
     this.refreshDocumentLookup();
+    // Clearing the collection is a state change `theForm.valueChanges` cannot see.
+    this.publishState();
   }
 
   private refreshDocumentLookup(): void {
@@ -527,6 +746,9 @@ export class GroupSheetComponent {
     if (rows.length > 0) {
       this.documentsError.set('');
     }
+    // The collection is not part of `theForm`, so its `valueChanges` never fires for a document
+    // add/remove. Publish explicitly or the pill badge misses a documents-only edit.
+    this.publishState();
   }
 
   /** Error text for a control, surfaced in the template. */
@@ -542,7 +764,9 @@ export class GroupSheetComponent {
   }
 
   onCancel(): void {
-    if (!this.theForm.dirty && !this.documentsDirty()) {
+    // Same `isDirty` the badge uses, so the confirm and the badge can never disagree — and so opening a
+    // group and closing it again does not pop a bogus "Changes have not been saved" (see `isDirty`).
+    if (!this.isDirty()) {
       this.closed.emit();
       return;
     }
@@ -593,7 +817,15 @@ export class GroupSheetComponent {
     }
 
     if (this.theForm.invalid || this.documentsError()) {
-      this.toastService.ErrorToast('Unable to save the form');
+      // The repo-standard failed-validation toast is the two-line pair `processInvalidSave` raises
+      // (`modulecomponent.ts`:1648) — matched by focus-entry:672, rde-parameter-lookup:129 and others.
+      // `ErrorToast(primary)` leaves `secondaryText` undefined (`toast-notification.service.ts`:29-31),
+      // which renders as a single header line and does not match any other screen's save-blocked toast.
+      // This Sheet cannot call `processInvalidSave` — no ModuleComponent, no tabs enum — so it raises the
+      // same toast directly. See `common-validator-pattern.md` §4.
+      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+      // Republish so the badge reflects the errors now surfaced on the restored/blocked form.
+      this.publishState();
       return;
     }
 
@@ -638,15 +870,21 @@ export class GroupSheetComponent {
           this.isSaving.set(false);
           if (ok === false) {
             this.spinner.hide();
-            this.toastService.ErrorToast(`Unable to save ${groupName}`);
+            // Second line so a server-side failure is not a single-line toast either (AB#1722252 issue 4).
+            this.toastService.ErrorToast(`Unable to save ${groupName}`, 'The server rejected the save.');
             return;
           }
+          // Saved values are the new baseline, so the pill badge must drop before the parent reloads.
+          this.theForm.markAsPristine();
+          this.restoredDirty = false;
+          this.captureBaseline();
+          this.dirtyChanged.emit(false);
           this.saved.emit();
         },
         error: () => {
           this.isSaving.set(false);
           this.spinner.hide();
-          this.toastService.ErrorToast(`Unable to save ${groupName}`);
+          this.toastService.ErrorToast(`Unable to save ${groupName}`, 'Please try again.');
         },
       });
   }

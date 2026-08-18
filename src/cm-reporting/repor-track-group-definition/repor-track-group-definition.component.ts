@@ -8,6 +8,7 @@ import {
   OnDestroy,
   OnInit,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
@@ -35,7 +36,7 @@ import { DocumentGroupRow, ReportingService } from 'src/cm-services/reporting/re
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { GroupSheetComponent, GroupSheetData } from './group-sheet/group-sheet.component';
+import { GroupSheetComponent, GroupSheetData, GroupSheetState } from './group-sheet/group-sheet.component';
 
 /** Sheet mode — a new group, or an existing one opened from the list. */
 export type GroupSheetMode = 'create' | 'edit';
@@ -45,6 +46,18 @@ export interface ReporTrackGroupDefinitionPillState extends PillEntity {
   functionCode: string;
   searchTerm: string;
   pageNumber: number;
+  /**
+   * Sheet open/closed state and its in-progress edits (AB#1722252 issue 2).
+   *
+   * The Sheet is destroyed by the template's `@if (sheetOpen())`, so nothing about it survives a
+   * navigate-away in memory; it has to be persisted here or the drawer comes back closed with the user's
+   * changes silently discarded. `sheetGroupName` identifies the record an edit-mode Sheet was open on,
+   * since a report group has no OID (`ReporTrack_GroupItemList` is keyed on the name).
+   */
+  sheetOpen?: boolean;
+  sheetMode?: GroupSheetMode;
+  sheetGroupName?: string;
+  sheetState?: GroupSheetState | null;
 }
 
 /** Fixed page size — the design shows "1-10 of 20". */
@@ -117,6 +130,25 @@ export class ReporTrackGroupDefinitionComponent
   readonly sheetOpen = signal(false);
   readonly sheetMode = signal<GroupSheetMode>('create');
   readonly sheetData = signal<GroupSheetData | null>(null);
+
+  /**
+   * The live Sheet, when one is open.
+   *
+   * Needed so a row re-click can close it through the Sheet's own `onCancel()` — which runs the
+   * unsaved-changes confirm — rather than by dropping `sheetOpen`, which would discard edits silently.
+   * `viewChild` (signal form) matches the newer usages in this module
+   * (`report-table.component.ts`:76, `schedule-report.component.ts`:148) rather than the decorator.
+   */
+  private readonly groupSheet = viewChild(GroupSheetComponent);
+
+  /**
+   * Latest Sheet state, pushed up by `stateChanged` (AB#1722252 issue 2).
+   *
+   * Cached rather than read from `groupSheet()` at destroy time: the parent's `ngOnDestroy` can run before
+   * the child's, so the live reference may already be gone when `getDataToStore` needs it. Same reasoning
+   * as `scheduled-report-maintenance.component.ts`:103-110.
+   */
+  private cachedSheetState: GroupSheetState | null = null;
 
   /** Column definitions for the list table. */
   readonly columns = signal<Array<{ field: string; header: string; width: string }>>([
@@ -197,6 +229,7 @@ export class ReporTrackGroupDefinitionComponent
       if (storedData) {
         this.searchTerm.set(storedData.searchTerm ?? '');
         this.currentPage.set(storedData.pageNumber || 1);
+        this.restoreSheet(storedData);
       }
     }
 
@@ -212,6 +245,58 @@ export class ReporTrackGroupDefinitionComponent
   private closePill(): void {
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
+  }
+
+  /**
+   * Re-open the Sheet the user left open, with the edits they left in it (AB#1722252 issue 2).
+   *
+   * The Sheet still gets a `group` alongside `restoredState`, not just the state blob: it reads
+   * `data().group` as the baseline for `documentsDirty()` and for `restorePreviousFunction()` on a
+   * cancelled Function change. No `DocumentGroupGet` is re-issued — the persisted state already holds the
+   * document rows, and re-fetching would race the restore and overwrite the user's edits with the stored
+   * record (the same identity re-seed that made issue 3 destructive).
+   */
+  private restoreSheet(storedData: ReporTrackGroupDefinitionPillState): void {
+    if (!storedData.sheetOpen) {
+      return;
+    }
+    const mode: GroupSheetMode = storedData.sheetMode ?? 'create';
+    const state = storedData.sheetState ?? null;
+    const groupName = storedData.sheetGroupName ?? state?.groupName ?? '';
+
+    this.cachedSheetState = state;
+    this.sheetMode.set(mode);
+    this.sheetData.set({
+      mode,
+      group:
+        mode === 'edit'
+          ? {
+              GroupName: groupName,
+              FunctionName: state?.functionTerm?.Name ?? '',
+              Items: (state?.documents ?? []).map((row) => ({ ...row })),
+            }
+          : null,
+      restoredState: state,
+    });
+    this.sheetOpen.set(true);
+    // The pill's badge is restored by the Sheet itself once it has re-applied the state, since only it
+    // knows whether those values differ from the saved record.
+  }
+
+  /**
+   * Write the unsaved-changes flag onto this pill, driving the footer's save badge.
+   *
+   * `setItemIsDirty` directly rather than `updateMyFooter({ isDirty })`: that helper gates every field on
+   * truthiness (`opencomponent.ts`:187 `if (parameters.isDirty)`), so passing `false` is a silent no-op and
+   * the badge could be set but never cleared.
+   */
+  onSheetDirtyChanged(isDirty: boolean): void {
+    this.openItemsService.setItemIsDirty(this.footerItemIndex, isDirty);
+  }
+
+  /** Cache the Sheet's pushed state so `getDataToStore` always has a current copy. */
+  onSheetStateChanged(state: GroupSheetState): void {
+    this.cachedSheetState = state;
   }
 
   /**
@@ -344,6 +429,7 @@ export class ReporTrackGroupDefinitionComponent
 
   /** `+ New definition` — open the Sheet in create mode. */
   onNewDefinition(): void {
+    this.cachedSheetState = null;
     this.sheetMode.set('create');
     this.sheetData.set({ mode: 'create', group: null });
     this.sheetOpen.set(true);
@@ -364,6 +450,23 @@ export class ReporTrackGroupDefinitionComponent
    * the same `applyIncoming` path.
    */
   onRowClick(row: DocumentGroupRow): void {
+    // Second click on the row the Sheet is already open on = close it (AB#1722252 issue 3). Routed
+    // through the Sheet's own `onCancel()` so the unsaved-changes confirm still fires — dropping
+    // `sheetOpen` here instead would discard the user's edits with no prompt, which is what the X and
+    // Cancel buttons deliberately don't do. Returning also avoids the pointless second
+    // `DocumentGroupGet` the old unconditional-open path issued, and the identity re-seed that came with
+    // it (which overwrote in-progress edits).
+    if (this.sheetOpen() && this.sheetMode() === 'edit' && this.sheetData()?.group?.GroupName === row.groupName) {
+      const sheet = this.groupSheet();
+      if (sheet) {
+        sheet.onCancel();
+      } else {
+        this.onSheetClosed();
+      }
+      return;
+    }
+
+    this.cachedSheetState = null;
     this.sheetMode.set('edit');
     this.sheetData.set({
       mode: 'edit',
@@ -390,6 +493,11 @@ export class ReporTrackGroupDefinitionComponent
   onSheetClosed(): void {
     this.sheetOpen.set(false);
     this.sheetData.set(null);
+    // Nothing is pending once the drawer is gone, so the pill's save badge has to come off with it and the
+    // cached state has to go — otherwise `getDataToStore` would persist a closed Sheet's edits and the
+    // badge would outlive the form that justified it.
+    this.cachedSheetState = null;
+    this.onSheetDirtyChanged(false);
   }
 
   onSheetSaved(): void {
@@ -464,8 +572,13 @@ export class ReporTrackGroupDefinitionComponent
             this.toastService.ErrorToast(`Unable to delete ${row.groupName}`);
             return;
           }
-          // Legacy shows "<name> deleted." (btnDelete_Click:163) — surfaced as the standard toast.
-          this.toastService.genericToast(`${row.groupName} deleted.`, undefined, 'success');
+          // Legacy shows "<name> deleted." (btnDelete_Click:163) — surfaced as the standard toast's
+          // DETAIL line, under a header of its own (AB#1723150 issue 1). `genericToast`'s first arg is
+          // the header and the second the secondary text (`toast-notification.service.ts`:33-47, fed
+          // straight into ToastConfig at `toast.component.ts`:31-38), so passing the legacy sentence as
+          // arg 1 with `undefined` after it rendered the group name IN the header slot with no title
+          // above it — the same mis-assigned-argument shape as AB#1722252 issue 4 on the save path.
+          this.toastService.genericToast('Deleted successfully', `${row.groupName} deleted.`, 'success');
           // The deleted group no longer exists, so an open Sheet on it must not survive: its Save calls
           // DocumentGroupSet, an upsert keyed on the group name (ServerFactory.vb:11377 — there is no
           // OID on ReporTrack_GroupItemList), which would silently recreate the record. Compared on
@@ -542,10 +655,21 @@ export class ReporTrackGroupDefinitionComponent
   }
 
   protected getDataToStore(): ReporTrackGroupDefinitionPillState {
+    const sheetOpen = this.sheetOpen();
+    // The cached copy is used in preference to `groupSheet()?.getStateForStorage()`: this runs from
+    // `ngOnDestroy`, and the parent's can fire before the child's, so the live view reference may already
+    // be detached. `stateChanged` has pushed a copy on every edit, which is what makes the restore
+    // reliable (same reasoning as `scheduled-report-maintenance.component.ts`:103-110). The live Sheet is
+    // still consulted first when it *is* present, since it is by definition never staler than the cache.
+    const state = sheetOpen ? (this.groupSheet()?.getStateForStorage() ?? this.cachedSheetState) : null;
     return {
       functionCode: this.functionCode(),
       searchTerm: this.searchTerm(),
       pageNumber: this.currentPage(),
+      sheetOpen,
+      sheetMode: this.sheetMode(),
+      sheetGroupName: this.sheetData()?.group?.GroupName ?? state?.groupName ?? '',
+      sheetState: state,
     };
   }
 }

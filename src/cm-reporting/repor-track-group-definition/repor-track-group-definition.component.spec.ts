@@ -29,13 +29,6 @@ describe('ReporTrackGroupDefinitionComponent', () => {
   let mockToastService: jasmine.SpyObj<ToastNotificationService>;
   let mockPatientService: jasmine.SpyObj<PatientService>;
 
-  const page = (rows: Array<{ groupName: string; functionName: string }>, totalCount = rows.length) => ({
-    rows,
-    totalCount,
-    pageNumber: 1,
-    pageSize: 10,
-  });
-
   beforeEach(async () => {
     mockOpenitemsService = {
       pillCloseEvent: new Subject<any>(),
@@ -48,6 +41,8 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       getTraversalIndex: jasmine.createSpy('getTraversalIndex').and.returnValue(0),
       getPreviousAvailablePill: jasmine.createSpy('getPreviousAvailablePill').and.returnValue(0),
       getItemProp: jasmine.createSpy('getItemProp').and.returnValue('/home'),
+      // The only writer of the open-item `isDirty` prop the footer's save badge renders from.
+      setItemIsDirty: jasmine.createSpy('setItemIsDirty'),
       accessArray: [],
     };
 
@@ -71,8 +66,9 @@ describe('ReporTrackGroupDefinitionComponent', () => {
     mockReportingService.getAllDocumentGroups.and.returnValue(
       of([{ groupName: 'Alpha Group', functionName: 'Risk Entry' }])
     );
+    // Not used by this component — stubbed only so the "never called" assertions have a spy to check.
     mockReportingService.getDocumentGroups.and.returnValue(
-      of(page([{ groupName: 'Alpha Group', functionName: 'Risk Entry' }]))
+      of([{ groupName: 'Alpha Group', functionName: 'Risk Entry' }] as any)
     );
 
     await TestBed.configureTestingModule({
@@ -128,6 +124,14 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       expect(component.totalCount()).toBe(1);
     });
 
+    // Legacy FormDataLoad primes three session lookup sets before the list is usable, and the list call
+    // is chained after them rather than fired in parallel.
+    it('should prime the group lookups before loading the list', () => {
+      fixture.detectChanges();
+      expect(mockReportingService.primeGroupLookups).toHaveBeenCalled();
+      expect(mockReportingService.getAllDocumentGroups).toHaveBeenCalled();
+    });
+
     it('should surface a load failure as an error toast and empty the list', () => {
       mockReportingService.getAllDocumentGroups.and.returnValue(throwError(() => new Error('boom')));
       fixture.detectChanges();
@@ -154,7 +158,17 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       const rows = Array.from({ length: 25 }, (_, i) => ({ groupName: `Group ${i + 1}`, functionName: '' }));
       mockReportingService.getAllDocumentGroups.and.returnValue(of(rows));
       fixture.detectChanges();
+      expect(component.totalCount()).toBe(25);
       expect(component.pageCount()).toBe(3);
+      // Only the first page's slice is handed to p-table.
+      expect(component.groups().length).toBe(10);
+    });
+
+    // A report group is a system-level definition, so a previous pill's patient banner must be dropped.
+    it('should clear both the patient and non-patient header context', () => {
+      fixture.detectChanges();
+      expect(mockPatientService.clearPatient).toHaveBeenCalled();
+      expect(mockPatientService.clearNonPatient).toHaveBeenCalled();
     });
   });
 
@@ -700,7 +714,16 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       component.searchTerm.set('alpha');
       component.currentPage.set(3);
       const state = (component as any).getDataToStore();
-      expect(state).toEqual({ functionCode: 'RTGD', searchTerm: 'alpha', pageNumber: 3 });
+      expect(state).toEqual({
+        functionCode: 'RTGD',
+        searchTerm: 'alpha',
+        pageNumber: 3,
+        // Sheet fields are always present; with no drawer open they carry the closed defaults.
+        sheetOpen: false,
+        sheetMode: 'create',
+        sheetGroupName: '',
+        sheetState: null,
+      });
     });
 
     it('should return a portalled menu to its host on destroy', () => {
