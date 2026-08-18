@@ -134,8 +134,6 @@ export class InfectionResultEntryComponent
   /** Track sidebar states for persistence across pill navigation (similar to discharge planning pattern) */
   public lastCommentStatus: boolean = false;
   public lastDocumentStatus: boolean = false;
-  /** Tracks document-list open state independently from the shared sidebar service. */
-  public isDoclistOpen: boolean = false;
   public isInvalidDocSidebar: boolean = false;
   /** Secure comment flags */
   public secureComments: boolean = false;
@@ -256,12 +254,10 @@ export class InfectionResultEntryComponent
       ) as MidasFunctions;
     }
 
-    // beforeOnInit() can restore the component from pill session storage before
-    // functionCodeDocumentList is initialized. Rebuild the document query now
-    // with the correct function code so document count is restored correctly.
-    if (this.selectedResult()) {
-      this.initDocumentCount();
-    }
+    // beforeOnInit() can restore the component from pill session storage. Build the
+    // document-list context only after that restore so patient/encounter/episode
+    // and the function code used by the document list are the restored values.
+    this.initDocumentList();
 
     window.addEventListener('storage', this.storageListener);
   }
@@ -282,7 +278,7 @@ export class InfectionResultEntryComponent
       this.registerForSidebarComments();
     }
 
-    if (this.isDoclistOpen) {
+    if (this.documentSidebarEnabled) {
       this.sidebarCommentService.setDocumentSidebarStatus(true);
     }
 
@@ -308,8 +304,6 @@ export class InfectionResultEntryComponent
     if (this.documentSidebarEnabled) {
       this.sidebarCommentService.setDocumentSidebarStatus(false);
     }
-    this.isDoclistOpen = false;
-
     this.coreService.countOfDocument?.set(false);
     this.countEffect?.destroy();
     window.removeEventListener('storage', this.storageListener);
@@ -399,6 +393,9 @@ export class InfectionResultEntryComponent
     this.patientService?.setPatient(this.patient);
     this.selectedResult.set(storedData.theData);
     this.theData = this.selectedResult();
+    if (this.selectedResult()?.OID) {
+      this.episodeOID = this.selectedResult().OID;
+    }
 
     // Restore inquiry mode state — but only if function code is actually inquiry mode
     const isEntryFunction = this.route.snapshot.paramMap.get('FunctionCode') === MidasFunctions.MICE;
@@ -414,8 +411,6 @@ export class InfectionResultEntryComponent
     // Restore the document-list open state strictly from the saved sidebar state.
     // isInvalidDocSidebar only represents the invalid/validation state and must
     // not cause the document sidebar to open.
-    this.isDoclistOpen = this.documentSidebarEnabled;
-
     if (storedData.extScreenData) {
       this.extScreenDataSig.set(storedData.extScreenData);
       this.extScreenData = storedData.extScreenData;
@@ -441,7 +436,7 @@ export class InfectionResultEntryComponent
       }
 
       this.populateForm();
-      this.initDocumentCount(); // Initialize document list before marking pristine
+      this.initDocumentList(); // Initialize document list before marking pristine
       // populateForm() re-writes every control, which otherwise always leaves the form dirty on
       // restore — only re-mark it dirty when the user actually had unsaved edits before navigating
       // away (buildData() carried those into storedData.theData; getDataToStore() flagged isDirty).
@@ -685,8 +680,8 @@ export class InfectionResultEntryComponent
   private buildEpisodeLUResults(): EpisodeLUResults {
     return {
       FunctionCode: this.functionCode,
-      PatientOID: Number(this.route.snapshot.paramMap.get('PatientOID')),
-      EncounterOID: Number(this.route.snapshot.paramMap.get('EncounterOID')),
+      PatientOID: this.patientOID,
+      EncounterOID: this.encounterOID,
       Caption: 'Microbiology results',
       ColumnHeaders: [
         'Collect date/time',
@@ -724,7 +719,10 @@ export class InfectionResultEntryComponent
       {
         episoderesult: episodeResults,
         encounter: this.patient?.Info
-          ? ({ OID: this.patient.Info.EncounterOID, StartDate: this.patient.Info.EncStartDate } as PatLUResultsEncounter)
+          ? ({
+              OID: this.patient.Info.EncounterOID,
+              StartDate: this.patient.Info.EncStartDate,
+            } as PatLUResultsEncounter)
           : null,
         patient: this.patient?.Info
           ? ({ Name: this.patient.Info.Name, OID: this.patient.Info.PatientOID } as PatLUResultsPatient)
@@ -858,6 +856,8 @@ export class InfectionResultEntryComponent
     this.showResponsesTab.set(!!(result.Response && result.Response.length > 0));
     this.canViewAttached.set(this.canCreateInfection() && !!result.AttachImportFlag);
 
+    this.episodeOID = result.OID || this.episodeOID;
+    this.setDocumentStorageKey();
     this.showDetailView.set(true);
     this.cd.detectChanges();
 
@@ -872,7 +872,7 @@ export class InfectionResultEntryComponent
     }
 
     this.populateForm();
-    this.initDocumentCount(); // Initialize document list before marking pristine
+    this.initDocumentList(); // Initialize document list before marking pristine
     this.microResultForm.markAsPristine();
     this.isDirty = false;
     this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
@@ -968,8 +968,8 @@ export class InfectionResultEntryComponent
   private initNewResult(resultId: string): void {
     const newResult: MicrobiologyResults = {
       OID: 0,
-      PatientOID: Number(this.route.snapshot.paramMap.get('PatientOID')),
-      EncounterOID: Number(this.route.snapshot.paramMap.get('EncounterOID')),
+      PatientOID: this.patientOID,
+      EncounterOID: this.encounterOID,
       ResultID: resultId,
       Organisms: [],
       Response: [],
@@ -977,6 +977,7 @@ export class InfectionResultEntryComponent
       ImportedEpisodes: [],
     };
     this.selectedResult.set(newResult);
+    this.episodeOID = 0;
 
     this.theData = newResult;
     this.moduleInitialized.set(true);
@@ -991,10 +992,11 @@ export class InfectionResultEntryComponent
     }
 
     this.populateForm();
-    this.initDocumentCount(); // Initialize document list before marking pristine
+    this.initDocumentList(); // Initialize document list before marking pristine
     this.microResultForm.markAsPristine();
     this.isDirty = false;
     this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+    this.setDocumentStorageKey();
     this.showDetailView.set(true);
     this.isFormLoaded.set(true); // Enable generate document button
     this.registerForSidebarComments();
@@ -1017,7 +1019,26 @@ export class InfectionResultEntryComponent
     });
   }
 
-  private initDocumentCount(): void {
+  /**
+   * Initializes everything required by the shared document-list sidebar.
+   *
+   * This deliberately follows the Infection Control implementation: the method
+   * is called after pill/session restoration, so the restored patient/encounter/
+   * episode context is used for the document query and storage key.
+   */
+  private initDocumentList(): void {
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode?.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
+
+    // The shared document sidebar writes its rows into this FormArray.
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
+    }
+
     this.valueData = {
       ProviderOID: 0,
       OrgOID: 0,
@@ -1026,15 +1047,15 @@ export class InfectionResultEntryComponent
       PatientOID: this.patientOID,
       EncounterOID: this.encounterOID,
       FocusOID: null,
-    };
+    } as ReporTrackDocumentListQuery;
 
-    // Add documentList FormArray to the form if it doesn't exist
-    if (!this.theForm.get('documentList')) {
-      this.theForm.addControl('documentList', this.fb.array([]));
-    }
-
-    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.selectedResult()?.OID || 0}`;
+    this.setDocumentStorageKey();
     this.countOfList();
+  }
+
+  /** Keep the document-list storage key aligned with the pill/document-list identity. */
+  private setDocumentStorageKey(): void {
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
   }
 
   public countOfList(valueOfData?: ReporTrackDocumentListQuery): void {
@@ -1044,28 +1065,15 @@ export class InfectionResultEntryComponent
 
       this.cd.markForCheck();
 
-      // Restore the document sidebar after the document count is available.
-      // Use the local flag, as Concurrent Review does, because the shared service
-      // can be reset while the pill/component is being recreated.
-      if (this.isDoclistOpen) {
-        setTimeout(() => {
-          this.sidebarCommentService.setDocumentSidebarStatus(true);
-        });
-      }
-
       this.cd.detectChanges();
     });
   }
 
   public storageListener = (event: StorageEvent): void => {
     if (event.key === 'doc-updated') {
-      this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.selectedResult()?.OID || 0}`;
+      this.setDocumentStorageKey();
       this.countOfList(this.valueData);
       this.coreService.listOfDocument.set(true);
-
-      if (this.documentSidebarEnabled) {
-        this.isDoclistOpen = true;
-      }
     }
   };
 
@@ -1556,7 +1564,7 @@ export class InfectionResultEntryComponent
               patientOID: this.patientOID,
               encounterOID: this.encounterOID,
               formOID: null,
-              episodeOID: this.selectedResult()?.OID || null,
+              episodeOID: this.episodeOID || null,
               documentLength: this.documentLength,
               functionCode: this.functionCodeDocumentList,
               isInquiryMode: this.isInquiryMode,
@@ -1611,7 +1619,7 @@ export class InfectionResultEntryComponent
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarEnabled = false;
 
-    this.isDoclistOpen = !this.documentSidebarEnabled;
-    this.sidebarCommentService.setDocumentSidebarStatus(this.isDoclistOpen);
+    this.documentSidebarEnabled = !this.documentSidebarEnabled;
+    this.sidebarCommentService.setDocumentSidebarStatus(this.documentSidebarEnabled);
   }
 }
