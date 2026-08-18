@@ -173,6 +173,7 @@ interface ReportProcessingPillState {
   scheduleGroupDefinitions?: GroupItemDefinition[];
   scheduleComponentState?: ScheduleReportState;
 }
+const crystalTabs = new Map<number, Window>();
 
 const OUTPUT_DEVICE_MAP: Record<string, string> = {
   gen: 'Standard Window',
@@ -186,6 +187,7 @@ const OUTPUT_OPTIONS_BY_TYPE: Record<string, string[]> = {
   'reportrack document': ['gen', 'pdf'],
   'reportrack group': ['gen'],
   'reportrack report': ['excel', 'pdf', 'text', 'standard'],
+  crystal: ['standard'],
 };
 
 @Component({
@@ -565,6 +567,7 @@ export class UserReportProcessComponent
 
   closeForm() {
     this.patientService.patientLookupDetails.next(null);
+    this.purgeClosedCrystalTabs();
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
@@ -895,6 +898,7 @@ export class UserReportProcessComponent
             this.spinner.hide();
             this.clearSelectionCriteria();
             criteria.reportType.setValue(typeInfo?.ReportType || '');
+            this.filterOutputOptions(typeInfo?.ReportType);
             if (typeInfo?.ReportType === 'Crystal') {
               this.loadUserReportSelectionCriteria(typeInfo);
             }
@@ -1525,11 +1529,26 @@ export class UserReportProcessComponent
     }
   }
 
-  // Monotonic per-tab instance id shared by all Crystal viewers.
+  // Frees the payload of viewer tabs the user closed. Open tabs are untouched: sessionStorage is
+  // cloned into them at open time, so only this tab's copy goes away.
+  private purgeClosedCrystalTabs(): void {
+    crystalTabs.forEach((tab, instance) => {
+      if (tab.closed) {
+        crystalTabs.delete(instance);
+        this.sessionStorage.removeItem(`user-report-parameters|${instance}`);
+      }
+    });
+  }
+
   private nextCrystalInstance(): number {
-    const next = (Number(sessionStorage.getItem('crystalReportInstance')) || 0) + 1;
-    sessionStorage.setItem('crystalReportInstance', next.toString());
-    return next;
+    let instance = 1;
+    while (!crystalTabs.get(instance)?.closed) {
+      if (!crystalTabs.has(instance)) {
+        return instance;
+      }
+      instance++;
+    }
+    return instance;
   }
 
   /**
@@ -1538,10 +1557,17 @@ export class UserReportProcessComponent
    * it iframes) can read the payload back by instance.
    */
   private openCrystalViewerTab(payload: Record<string, unknown>): void {
+    this.purgeClosedCrystalTabs();
     const instance = this.nextCrystalInstance();
     this.sessionStorage.setItem(`user-report-parameters|${instance}`, JSON.stringify(payload));
     const baseHref = window.location.href.split('#')[0];
-    window.open(`${baseHref}#/crystal-viewer?instance=${instance}`, '_blank');
+    const tab = window.open(`${baseHref}#/crystal-viewer?instance=${instance}`, '_blank');
+    if (tab) {
+      crystalTabs.set(instance, tab);
+    } else {
+      crystalTabs.delete(instance);
+      this.sessionStorage.removeItem(`user-report-parameters|${instance}`);
+    }
   }
   /**
    * Compile a Standard Report (M/MUMPS text → PDF). Emitted by the Standard reports tab with a
