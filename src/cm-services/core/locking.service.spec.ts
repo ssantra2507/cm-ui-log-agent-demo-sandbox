@@ -1,12 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { CoreService, QMService } from 'projects/cm-midas-api';
+import { CoreService, NeonatalService, QMService } from 'projects/cm-midas-api';
 import { LockingService } from 'src/cm-services/public-api';
 
 describe('LockingService', () => {
   let service: LockingService;
   let apiCoreServiceSpy: jasmine.SpyObj<CoreService>;
   let apiQMServiceSpy: jasmine.SpyObj<QMService>;
+  let apiNeonatalServiceSpy: jasmine.SpyObj<NeonatalService>;
 
   beforeEach(() => {
     apiCoreServiceSpy = jasmine.createSpyObj<CoreService>('CoreService', [
@@ -15,17 +16,20 @@ describe('LockingService', () => {
       'checkLockInfo',
     ]);
     apiQMServiceSpy = jasmine.createSpyObj<QMService>('QMService', ['getObstetricsLockStatus']);
+    apiNeonatalServiceSpy = jasmine.createSpyObj<NeonatalService>('NeonatalService', ['getNeonatalLockStatus']);
 
     apiCoreServiceSpy.lock.and.returnValue(of(null) as any);
     apiCoreServiceSpy.unlockFunction.and.returnValue(of(null) as any);
     apiCoreServiceSpy.checkLockInfo.and.returnValue(of(null) as any);
     apiQMServiceSpy.getObstetricsLockStatus.and.returnValue(of(null) as any);
+    apiNeonatalServiceSpy.getNeonatalLockStatus.and.returnValue(of(null) as any);
 
     TestBed.configureTestingModule({
       providers: [
         LockingService,
         { provide: CoreService, useValue: apiCoreServiceSpy },
         { provide: QMService, useValue: apiQMServiceSpy },
+        { provide: NeonatalService, useValue: apiNeonatalServiceSpy },
       ],
     });
 
