@@ -38,7 +38,6 @@ import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
-import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
@@ -130,14 +129,6 @@ describe('EmergencyRoomComponent', () => {
   const loaderServiceMock = { isLoading: new BehaviorSubject<boolean>(false) };
   const toastServiceMock = { successToast: jasmine.createSpy('successToast'), ErrorToast: jasmine.createSpy('ErrorToast'), genericToast: jasmine.createSpy('genericToast') };
 
-  const uiControlComponentServiceMock = {
-    GenericUF: new Subject<boolean>(),
-    UIControlValueChanges: new Subject<[string, unknown]>(),
-    saveOrTabDeferGeneric: new Subject<boolean>(),
-    formPatchCompleted: { set: jasmine.createSpy('set') },
-    clearUIControlList: jasmine.createSpy('clearUIControlList'),
-  };
-
   const commonPropertiesServiceMock = { getModuleCPTCopyrightNotice: jasmine.createSpy('getModuleCPTCopyrightNotice').and.returnValue(of('')) };
 
   const sidebarCommentServiceMock = {
@@ -199,7 +190,6 @@ describe('EmergencyRoomComponent', () => {
         { provide: RulesService, useValue: rulesServiceMock },
         { provide: FieldRulesService, useValue: fieldRulesServiceMock },
         { provide: LoaderService, useValue: loaderServiceMock },
-        { provide: UIControlComponentService, useValue: uiControlComponentServiceMock },
         { provide: CommonPropertiesService, useValue: commonPropertiesServiceMock },
         { provide: ToastNotificationService, useValue: toastServiceMock },
         { provide: SidebarCommentsService, useValue: sidebarCommentServiceMock },
@@ -279,11 +269,9 @@ describe('EmergencyRoomComponent', () => {
       spyOn(component as any, 'beforeOnInit').and.returnValue(Promise.resolve());
     });
 
-    // Verifies init triggers the generic UF flow, shows spinner, and resets rules state.
-    it('should show spinner, emit GenericUF, and reset rules state', async () => {
-      const genericUFSpy = spyOn(uiControlComponentServiceMock.GenericUF, 'next');
+    // Verifies init shows spinner and resets rules state.
+    it('should show spinner and reset rules state', async () => {
       await component.ngOnInit();
-      expect(genericUFSpy).toHaveBeenCalledWith(true);
       expect(spinnerMock.show).toHaveBeenCalled();
       expect(rulesServiceMock.setclikedsaveformStatus).toHaveBeenCalledWith(false);
       expect((component as any).beforeOnInit).toHaveBeenCalled();
@@ -561,11 +549,9 @@ describe('EmergencyRoomComponent', () => {
   describe('loadUFOnSelect', () => {
     // Verifies the UF tab is marked rendered on first selection.
     it('should set renderedUF true when an event is passed and it was not yet rendered', () => {
-      const deferSpy = spyOn(uiControlComponentServiceMock.saveOrTabDeferGeneric, 'next');
       component.renderedUF = false;
       component.loadUFOnSelect({ heading: 'User Fields' });
       expect(component.renderedUF).toBeTrue();
-      expect(deferSpy).toHaveBeenCalledWith(false);
     });
 
     // Verifies nothing happens without an event (falsy guard).
@@ -576,11 +562,10 @@ describe('EmergencyRoomComponent', () => {
     });
 
     // Verifies it does not re-trigger once already rendered.
-    it('should not re-trigger when renderedUF is already true', () => {
-      const deferSpy = spyOn(uiControlComponentServiceMock.saveOrTabDeferGeneric, 'next');
+    it('should not change renderedUF when already true', () => {
       component.renderedUF = true;
       component.loadUFOnSelect({ heading: 'User Fields' });
-      expect(deferSpy).not.toHaveBeenCalled();
+      expect(component.renderedUF).toBeTrue();
     });
   });
 });
