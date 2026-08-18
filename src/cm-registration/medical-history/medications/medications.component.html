@@ -34,13 +34,13 @@
             [disabled]="isInquiry"
             [id]="'cm_Medications' + index"
             [cmclass]="
-              grid?.get('Medications')?.invalid && grid?.get('Medications')?.touched
+              grid?.get('Medications')?.invalid && grid?.get('Medications')?.touched && submittedInvalid
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
             maxToReturn="100000"
           ></cm-dictionary>
-          @if (grid?.get('Medications')?.invalid && grid?.get('Medications')?.touched) {
+          @if (grid?.get('Medications')?.invalid && grid?.get('Medications')?.touched && submittedInvalid) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
             validationError(grid?.get('Medications'))
           }}</span>

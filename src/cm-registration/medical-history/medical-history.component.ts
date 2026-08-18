@@ -451,7 +451,9 @@ export class MedicalHistoryComponent
   }
 
   ngDoCheck(): void {
-    if (this.isInquiryMode) { return; }
+    if (this.isInquiryMode) {
+      return;
+    }
     super.ngDoCheck();
   }
 
@@ -636,7 +638,9 @@ export class MedicalHistoryComponent
       this.theData.OID = this.theData.PatientOID;
       this.stripRowMetadata();
       this.saveData(saveAndClose);
+      this.submittedInvalid = false;
     } else {
+      this.submittedInvalid = true;
       this.processInvalidSave(MedicalHistoryTabs, true, null, true);
       this.focusInvalidField = true;
       this.spinner?.hide();

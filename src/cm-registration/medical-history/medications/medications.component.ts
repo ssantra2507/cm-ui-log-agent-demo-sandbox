@@ -42,6 +42,8 @@ export class MedicalHistoryMedicationsComponent implements OnChanges {
   /** The `Medications` FormArray. */
   @Input() theForm: FormGroup;
 
+  @Input() submittedInvalid: boolean = false;
+
   /** Inquiry (`PMHI`) mode. */
   @Input() isInquiry: boolean;
 
