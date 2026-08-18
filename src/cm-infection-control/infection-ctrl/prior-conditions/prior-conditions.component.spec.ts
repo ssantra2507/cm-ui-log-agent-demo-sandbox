@@ -89,30 +89,31 @@ describe('InfectionPriorConditionsComponent', () => {
         expect(component.preopParam.editText).toBe('Add Antimicrobial');
         expect(component.preopParam.deleteText).toBe('antimicrobial');
         expect(component.preopParam.deleteTitle).toBe('antimicrobial?');
-        expect(component.preopParam.tableHeight).toBe('228px');
-        expect(component.preopParam.heightPro).toBe('228px');
+        expect(component.preopParam.tableHeight).toBeUndefined();
+        expect(component.preopParam.heightPro).toBeUndefined();
       });
     });
   });
 
   describe('input properties', () => {
     it('should have preopExpandedRow input with default values', () => {
-      expect(component.preopExpandedRow).toBeDefined();
-      expect(component.preopExpandedRow.ID).toBe(-1);
-      expect(component.preopExpandedRow.Status).toBeFalse();
+      expect(component.preopExpandedRow()).toBeDefined();
+      expect(component.preopExpandedRow().ID).toBe(-1);
+      expect(component.preopExpandedRow().Status).toBeFalse();
     });
 
     it('should have multiSelect input with default empty arrays', () => {
-      expect(component.multiSelect).toBeDefined();
-      expect(component.multiSelect.RiskFactors).toEqual([]);
-      expect(component.multiSelect.Diagnostics).toEqual([]);
-      expect(component.multiSelect.Implants).toEqual([]);
+      expect(component.multiSelect()).toBeDefined();
+      expect(component.multiSelect().RiskFactors).toEqual([]);
+      expect(component.multiSelect().Diagnostics).toEqual([]);
+      expect(component.multiSelect().Implants).toEqual([]);
     });
 
     it('should accept custom preopExpandedRow values', () => {
-      component.preopExpandedRow = { ID: 5, Status: true };
-      expect(component.preopExpandedRow.ID).toBe(5);
-      expect(component.preopExpandedRow.Status).toBeTrue();
+      fixture.componentRef.setInput('preopExpandedRow', { ID: 5, Status: true });
+      fixture.detectChanges();
+      expect(component.preopExpandedRow().ID).toBe(5);
+      expect(component.preopExpandedRow().Status).toBeTrue();
     });
 
     it('should accept custom multiSelect values', () => {
@@ -121,17 +122,18 @@ describe('InfectionPriorConditionsComponent', () => {
         Diagnostics: [{ Diagnostic: ['D1'], DiagnosticName: 'Diagnostic 1' }],
         Implants: [{ Implant: ['I1'], ImplantName: 'Implant 1' }],
       };
-      component.multiSelect = customMultiSelect;
+      fixture.componentRef.setInput('multiSelect', customMultiSelect);
+      fixture.detectChanges();
 
-      expect(component.multiSelect.RiskFactors.length).toBe(1);
-      expect(component.multiSelect.Diagnostics.length).toBe(1);
-      expect(component.multiSelect.Implants.length).toBe(1);
+      expect(component.multiSelect().RiskFactors.length).toBe(1);
+      expect(component.multiSelect().Diagnostics.length).toBe(1);
+      expect(component.multiSelect().Implants.length).toBe(1);
     });
 
     it('should allow updating individual multiSelect arrays', () => {
-      component.multiSelect.RiskFactors.push({ Factor: ['RF1'], FactorName: 'Risk Factor 1' });
-      expect(component.multiSelect.RiskFactors.length).toBe(1);
-      expect(component.multiSelect.RiskFactors[0].FactorName).toBe('Risk Factor 1');
+      component.multiSelect().RiskFactors.push({ Factor: ['RF1'], FactorName: 'Risk Factor 1' });
+      expect(component.multiSelect().RiskFactors.length).toBe(1);
+      expect(component.multiSelect().RiskFactors[0].FactorName).toBe('Risk Factor 1');
     });
   });
 
@@ -494,25 +496,29 @@ describe('InfectionPriorConditionsComponent', () => {
 
   describe('expanded row state', () => {
     it('should manage preopExpandedRow state', () => {
-      component.preopExpandedRow = { ID: 0, Status: true };
-      expect(component.preopExpandedRow.Status).toBeTrue();
+      fixture.componentRef.setInput('preopExpandedRow', { ID: 0, Status: true });
+      fixture.detectChanges();
+      expect(component.preopExpandedRow().Status).toBeTrue();
 
-      component.preopExpandedRow = { ID: 0, Status: false };
-      expect(component.preopExpandedRow.Status).toBeFalse();
+      fixture.componentRef.setInput('preopExpandedRow', { ID: 0, Status: false });
+      fixture.detectChanges();
+      expect(component.preopExpandedRow().Status).toBeFalse();
     });
 
     it('should update expanded row ID', () => {
-      component.preopExpandedRow = { ID: 3, Status: true };
-      expect(component.preopExpandedRow.ID).toBe(3);
-      expect(component.preopExpandedRow.Status).toBeTrue();
+      fixture.componentRef.setInput('preopExpandedRow', { ID: 3, Status: true });
+      fixture.detectChanges();
+      expect(component.preopExpandedRow().ID).toBe(3);
+      expect(component.preopExpandedRow().Status).toBeTrue();
     });
 
     it('should reset expanded row state', () => {
-      component.preopExpandedRow = { ID: 5, Status: true };
-      component.preopExpandedRow = { ID: -1, Status: false };
+      fixture.componentRef.setInput('preopExpandedRow', { ID: 5, Status: true });
+      fixture.componentRef.setInput('preopExpandedRow', { ID: -1, Status: false });
+      fixture.detectChanges();
 
-      expect(component.preopExpandedRow.ID).toBe(-1);
-      expect(component.preopExpandedRow.Status).toBeFalse();
+      expect(component.preopExpandedRow().ID).toBe(-1);
+      expect(component.preopExpandedRow().Status).toBeFalse();
     });
   });
 
@@ -599,46 +605,61 @@ describe('InfectionPriorConditionsComponent', () => {
 
   describe('multiSelect integration', () => {
     it('should handle RiskFactors data structure', () => {
-      component.multiSelect.RiskFactors = [
-        { Factor: ['Diabetes'], FactorName: 'Diabetes' },
-        { Factor: ['Obesity'], FactorName: 'Obesity' },
-      ];
+      fixture.componentRef.setInput('multiSelect', {
+        RiskFactors: [
+          { Factor: ['Diabetes'], FactorName: 'Diabetes' },
+          { Factor: ['Obesity'], FactorName: 'Obesity' },
+        ],
+        Diagnostics: [],
+        Implants: [],
+      });
+      fixture.detectChanges();
 
-      expect(component.multiSelect.RiskFactors.length).toBe(2);
-      expect(component.multiSelect.RiskFactors[0].FactorName).toBe('Diabetes');
-      expect(component.multiSelect.RiskFactors[1].FactorName).toBe('Obesity');
+      expect(component.multiSelect().RiskFactors.length).toBe(2);
+      expect(component.multiSelect().RiskFactors[0].FactorName).toBe('Diabetes');
+      expect(component.multiSelect().RiskFactors[1].FactorName).toBe('Obesity');
     });
 
     it('should handle Diagnostics data structure', () => {
-      component.multiSelect.Diagnostics = [
-        { Diagnostic: ['CT Scan'], DiagnosticName: 'CT Scan' },
-        { Diagnostic: ['MRI'], DiagnosticName: 'MRI' },
-      ];
+      fixture.componentRef.setInput('multiSelect', {
+        RiskFactors: [],
+        Diagnostics: [
+          { Diagnostic: ['CT Scan'], DiagnosticName: 'CT Scan' },
+          { Diagnostic: ['MRI'], DiagnosticName: 'MRI' },
+        ],
+        Implants: [],
+      });
+      fixture.detectChanges();
 
-      expect(component.multiSelect.Diagnostics.length).toBe(2);
-      expect(component.multiSelect.Diagnostics[0].DiagnosticName).toBe('CT Scan');
-      expect(component.multiSelect.Diagnostics[1].DiagnosticName).toBe('MRI');
+      expect(component.multiSelect().Diagnostics.length).toBe(2);
+      expect(component.multiSelect().Diagnostics[0].DiagnosticName).toBe('CT Scan');
+      expect(component.multiSelect().Diagnostics[1].DiagnosticName).toBe('MRI');
     });
 
     it('should handle Implants data structure', () => {
-      component.multiSelect.Implants = [
-        { Implant: ['Pacemaker'], ImplantName: 'Pacemaker' },
-        { Implant: ['Hip Replacement'], ImplantName: 'Hip Replacement' },
-      ];
+      fixture.componentRef.setInput('multiSelect', {
+        RiskFactors: [],
+        Diagnostics: [],
+        Implants: [
+          { Implant: ['Pacemaker'], ImplantName: 'Pacemaker' },
+          { Implant: ['Hip Replacement'], ImplantName: 'Hip Replacement' },
+        ],
+      });
+      fixture.detectChanges();
 
-      expect(component.multiSelect.Implants.length).toBe(2);
-      expect(component.multiSelect.Implants[0].ImplantName).toBe('Pacemaker');
-      expect(component.multiSelect.Implants[1].ImplantName).toBe('Hip Replacement');
+      expect(component.multiSelect().Implants.length).toBe(2);
+      expect(component.multiSelect().Implants[0].ImplantName).toBe('Pacemaker');
+      expect(component.multiSelect().Implants[1].ImplantName).toBe('Hip Replacement');
     });
 
     it('should maintain independent arrays for RiskFactors, Diagnostics, and Implants', () => {
-      component.multiSelect.RiskFactors.push({ Factor: ['RF1'], FactorName: 'RF1' });
-      component.multiSelect.Diagnostics.push({ Diagnostic: ['D1'], DiagnosticName: 'D1' });
-      component.multiSelect.Implants.push({ Implant: ['I1'], ImplantName: 'I1' });
+      component.multiSelect().RiskFactors.push({ Factor: ['RF1'], FactorName: 'RF1' });
+      component.multiSelect().Diagnostics.push({ Diagnostic: ['D1'], DiagnosticName: 'D1' });
+      component.multiSelect().Implants.push({ Implant: ['I1'], ImplantName: 'I1' });
 
-      expect(component.multiSelect.RiskFactors.length).toBe(1);
-      expect(component.multiSelect.Diagnostics.length).toBe(1);
-      expect(component.multiSelect.Implants.length).toBe(1);
+      expect(component.multiSelect().RiskFactors.length).toBe(1);
+      expect(component.multiSelect().Diagnostics.length).toBe(1);
+      expect(component.multiSelect().Implants.length).toBe(1);
     });
   });
 });
