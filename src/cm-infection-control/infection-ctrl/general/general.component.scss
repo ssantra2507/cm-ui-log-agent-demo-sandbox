@@ -41,28 +41,3 @@ sympl-separator {
   margin-top: 2rem;
 }
 
-// Two global rules leak into the Alloy checkbox and knock it off the tab's left edge:
-//
-// * `input[type='checkbox']` (cm-core/styles/controls.scss:926) outranks Alloy's own
-//   `.sympl-checkbox--hidden` on specificity and gives the hidden native input `position: relative`,
-//   `width: 1.125rem` and `margin-right: .5rem`. It's still painted off-screen by `left: -9999px`,
-//   but it is back IN FLOW, so its ~26px box shoves the visible checkbox that far right. Put it back
-//   out of flow — that is the ~1.5rem of left alignment the row was missing.
-// * `label` (cm-core/styles/controls.scss:515) adds `padding-top: .5rem` to every label on the page,
-//   the checkbox's own included, which drops "Reportable" below its box. Drop it and centre the pair.
-:host ::ng-deep .reportable-row {
-  .sympl-checkbox--hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: 0;
-  }
-
-  .sympl-checkbox {
-    align-items: center;
-  }
-
-  .sympl-checkbox__label {
-    padding-top: 0;
-  }
-}
