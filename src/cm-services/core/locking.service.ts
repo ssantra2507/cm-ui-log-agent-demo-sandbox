@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { CoreService, LockFunction, QMService, UIUXLockStatus } from 'projects/cm-midas-api';
+import { CoreService, LockFunction, NeonatalService, QMService, UIUXLockStatus } from 'projects/cm-midas-api';
 import { Observable } from 'rxjs';
 
 /** Injectable declarator for the locking service */
@@ -10,7 +10,11 @@ import { Observable } from 'rxjs';
 /** Export class for the locking service */
 export class LockingService {
   /** Locking Service constructor */
-  constructor(private apiCoreService: CoreService, private apiQMService: QMService) {}
+  constructor(
+    private apiCoreService: CoreService,
+    private apiQMService: QMService,
+    private apiNeonatalService: NeonatalService
+  ) {}
 
   /** setLock sets a lock in a given function to allow for direct sets
    * @param file is the file/table reference
@@ -60,6 +64,22 @@ export class LockingService {
    */
   public obstetricsLockCheck(encounterOID: number): Observable<UIUXLockStatus> {
     return this.apiQMService.getObstetricsLockStatus(encounterOID);
+  }
+
+  /** neonatalLockCheck checks the MIDNEO record lock for an encounter.
+   * The generic lockCheck cannot be used for Neonatal: the MIDNEO lock is keyed on the Neonatal record's
+   * own OID (legacy Neonatal.vb:909-922 loads the record with NeonatalGet and hands objNeo.LockID to
+   * HandleLockInfo), NOT the encounterOID that navigation passes for FeatureLevel.Encounter forms — so the
+   * generic check queries the wrong node and never finds the lock. The WebAPI GetNeonatalLockStatus
+   * endpoint resolves the record OID from the encounter (inquiry-mode NeonatalGet, no lock taken) and
+   * checks the MIDNEO lock on that OID server-side, returning the same UIUXLockStatus shape (mirrors
+   * obstetricsLockCheck above).
+   * @param encounterOID the encounter whose Neonatal record lock is being checked
+   * @return observable (UIUXLockStatus)
+   */
+  public neonatalLockCheck(encounterOID: number): Observable<UIUXLockStatus> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return this.apiNeonatalService.getNeonatalLockStatus(encounterOID);
   }
 
   /** bloodBankLockCheck checks the MIDBB record lock for an encounter.

@@ -35,6 +35,19 @@ export class InfectionGeneralComponent extends MidasTabComponent<InfectionContro
   public treatmentTable: Array<customTable> = [];
   public treatmentParam: pTableParameters;
 
+  /** Row index whose add-row expansion is still outstanding, keyed by grid id (`pTableParam.id`).
+   *  `cm-app-grid.addNewRow` pushes an empty row (the parent's getNewRow handler does the push) and
+   *  then, 150ms later, calls its own `rowExpand` for that row. That call runs the expand-row guard
+   *  against `FormArray.at(selectedRow)`, and with no row expanded `selectedRow` is -1 — which `at()`
+   *  wraps to the LAST row, i.e. the empty row just pushed. It fails the required check and the new
+   *  row never opens. Suspending the guard for that one call is safe here rather than a hole in the
+   *  validation: the Add button is disabled while the array is invalid (`disableAddOnInvalid` is
+   *  unset, so it defaults on — grid.component.html), so every pre-existing row is known-valid at the
+   *  moment Add is clicked and the guard has nothing to catch. Every other route out of a row keeps
+   *  it — the row's own Close button (`closeRowExpansion`), Duplicate, and clicking a different row.
+   */
+  private pendingAddRow = new Map<string, number>();
+
   /** Construct current instance.
    * @param modalService manages modal pop-ups
    * @param cdRef provides change detection
@@ -48,7 +61,7 @@ export class InfectionGeneralComponent extends MidasTabComponent<InfectionContro
         rowCssClass: 'word-break-all',
       },
       {
-        tableHeader: { headerName: 'Reported Date', headerCssClass: 'col-4' },
+        tableHeader: { headerName: 'Reported date', headerCssClass: 'col-4' },
         formControl: 'ReportedDate',
       },
     ];
@@ -59,8 +72,8 @@ export class InfectionGeneralComponent extends MidasTabComponent<InfectionContro
       lazy: true,
       emptyGridMessage: 'No agencies have been added.',
       actionsRowFrozen: false,
-      addText: 'Add Agency',
-      editText: 'Add Agency',
+      addText: 'Add agency',
+      editText: 'Add agency',
       deleteText: 'agency',
       deleteTitle: 'agency?',
       tableHeight: '228px',
@@ -73,10 +86,10 @@ export class InfectionGeneralComponent extends MidasTabComponent<InfectionContro
         formControl: 'Treatment',
         rowCssClass: 'word-break-all',
       },
-      { tableHeader: { headerName: 'Start Date', headerCssClass: 'col-2' }, formControl: 'DateTreatmentStarts' },
-      { tableHeader: { headerName: 'End Date', headerCssClass: 'col-2' }, formControl: 'DateTreatmentStops' },
+      { tableHeader: { headerName: 'Start date', headerCssClass: 'col-2' }, formControl: 'DateTreatmentStarts' },
+      { tableHeader: { headerName: 'End date', headerCssClass: 'col-2' }, formControl: 'DateTreatmentStops' },
       {
-        tableHeader: { headerName: 'Total Days', headerCssClass: 'col-2' },
+        tableHeader: { headerName: 'Total days', headerCssClass: 'col-2' },
         formControl: 'TreatmentTotalDays',
         rowCssClass: 'text-end',
       },
@@ -88,8 +101,8 @@ export class InfectionGeneralComponent extends MidasTabComponent<InfectionContro
       lazy: true,
       emptyGridMessage: 'No treatments have been added.',
       actionsRowFrozen: false,
-      addText: 'Add Treatments',
-      editText: 'Add Treatments',
+      addText: 'Add treatments',
+      editText: 'Add treatments',
       deleteText: 'treatment',
       deleteTitle: 'treatment?',
       tableHeight: '228px',
@@ -119,6 +132,35 @@ export class InfectionGeneralComponent extends MidasTabComponent<InfectionContro
   /** validationError surfaces the message for an invalid control. */
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
+  }
+
+  /** expandRowValidation feeds `cm-app-grid[requiredExpandRowValidation]` — off only while that grid's
+   *  add-row expansion is outstanding. See pendingAddRow.
+   *  @param grid the grid id (`pTableParam.id`)
+   */
+  public expandRowValidation(grid: string): boolean {
+    return !this.pendingAddRow.has(grid);
+  }
+
+  /** rowAdded records the index of the row the Add button just appended. The grid emits `newRowAdded`
+   *  AFTER the push has happened, so the new row is the last one.
+   *  @param grid the grid id (`pTableParam.id`)
+   *  @param form the grid's form array
+   */
+  public rowAdded(grid: string, form: UntypedFormArray): void {
+    this.pendingAddRow.set(grid, (form?.length ?? 0) - 1);
+  }
+
+  /** rowExpanded restores the guard once the grid reports it expanded the pending row. The index has
+   *  to match: the grid re-emits `selectedRowIndex` from its own ngOnChanges/ngAfterViewInit restore
+   *  calls (with `expandedRowIndex.ID`, i.e. -1 here), and those land BEFORE the add-row expansion.
+   *  @param grid the grid id (`pTableParam.id`)
+   *  @param index the row index the grid just acted on
+   */
+  public rowExpanded(grid: string, index: number): void {
+    if (this.pendingAddRow.get(grid) === index) {
+      this.pendingAddRow.delete(grid);
+    }
   }
 
   /** onTreatmentDateChange asks the parent to recompute the persisted Total Days value. */

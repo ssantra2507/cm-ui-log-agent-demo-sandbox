@@ -1,0 +1,255 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  OnChanges,
+  OnDestroy,
+  OnInit,
+  SimpleChanges,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { CommonModule, DatePipe } from '@angular/common';
+import { FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
+import { TableModule } from 'primeng/table';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { Router } from '@angular/router';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import moment from 'moment';
+import { DictTerm, InfectionControl, InfectionControlResult, MidasFunctions } from 'projects/cm-midas-api';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
+import { AuthenticationService } from 'src/cm-services/public-api';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
+
+/** Typed reactive shape of the grid's single editable cell. */
+export interface MicroResultAttachForm {
+  Attached: FormControl<boolean>;
+}
+
+/** One rendered grid row: the read-only association record plus a LOCAL (not `theForm`-backed) typed
+ *  control for `Attach`. The local control keeps the checkbox reactive-forms-clean (CF-003 —
+ *  `AlloyFormsModule` requires `formControlName`) without dragging the read-only-in `Results`
+ *  collection into the host's save payload (D-11 / legacy round-trip contract). */
+export interface MicroResultRowVM {
+  result: InfectionControlResult;
+  group: FormGroup<MicroResultAttachForm>;
+}
+
+/** Host `Microbiology Results` tab (task 8.2 track A) — sibling of `organisms/`, `physician/`, etc.
+ *  9-column grid sourced from `theModel.Results` (`InfectionControl.Results`, read-only-in). `Attach` is
+ *  the only editable cell; `More…` navigates to the `infection-result-entry` editor (task 8.2 track B).
+ *
+ *  This tab intentionally does NOT use `cm-app-grid`: that grid family renders `customTable.isCheckbox`
+ *  as a permanently `disabled` `sympl-check-box` (see `grid.component.html`), and its per-row action
+ *  strip (`rowActionsTemplateRef`) only renders inside an EXPANDED row — this grid has no detail to
+ *  expand (the "detail" is the separate editor page) and needs a genuinely editable Attach cell plus a
+ *  same-row `More…` affordance. A `p-table` (already an approved grid family per
+ *  `common-components.md`) models the legacy `grdResults` shape directly.
+ *
+ *  Net-new component, so it is written with the current Angular idioms (signals, `input()`/`output()`,
+ *  `inject()`, `OnPush`, typed forms) rather than the sibling tabs' older decorator style — those tabs
+ *  are pre-existing files this task does not otherwise touch, and are not rewritten here.
+ */
+@Component({
+  standalone: true,
+  selector: 'cm-infection-microbiology-results',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, AlloyFormsModule, TableModule, TooltipModule, DatePipe],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './microbiology-results.component.html',
+  styleUrls: ['./microbiology-results.component.scss'],
+})
+export class InfectionMicrobiologyResultsComponent
+  extends MidasTabComponent<InfectionControl>
+  implements OnInit, OnChanges, OnDestroy
+{
+  private readonly fb = inject(NonNullableFormBuilder);
+  private readonly router = inject(Router);
+  private readonly authenticationService = inject(AuthenticationService);
+  private readonly toastService = inject(ToastNotificationService);
+
+  /** identity needed to build the `More…` route (F2) — the host already holds both */
+  public readonly encounterOID = input(0);
+  public readonly patientOID = input(0);
+
+  /** Host-owned mutations this tab cannot perform itself: Organisms / Diagnostics / CultSource /
+   *  CultureSite / DateOfOnset live in sibling tab groups of the host's `theForm` (F5 Import; F4
+   *  un-attach). */
+  public readonly importResult = output<InfectionControlResult>();
+  public readonly unattachResult = output<InfectionControlResult>();
+
+  public readonly rows = signal<MicroResultRowVM[]>([]);
+  /** The grid's "current row" — legacy's `Import` button acts on `grdResults`'s current row, and this
+   *  grid family has no built-in single-select notion, so it is tracked explicitly (F5 note). */
+  public readonly selectedRow = signal<MicroResultRowVM | null>(null);
+  /** F10 / D-16 — gated on the TARGET code (MICE/MICI), never the host's IE/II. Resolved once per load,
+   *  not per row (the gate does not vary row-to-row). */
+  public readonly canOpenEditor = signal(false);
+  public readonly canImportSelected = computed(() => {
+    const row = this.selectedRow();
+    return !this.isInquiry && !!row?.group.controls.Attached.value;
+  });
+  public readonly emptyMessage = 'No reports have been added.';
+
+  constructor() {
+    super(inject(BsModalService));
+  }
+
+  ngOnInit(): void {
+    this.canOpenEditor.set(
+      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+        this.isInquiry ? MidasFunctions.MICI : MidasFunctions.MICE,
+        true,
+        false
+      )
+    );
+    this.buildRows();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes.theModel && !changes.theModel.firstChange) {
+      this.buildRows();
+    }
+  }
+
+  ngOnDestroy(): void {
+    super.ngOnDestroy();
+  }
+
+  /** buildRows (re)creates the row view-models from `theModel.Results` — F1 load. */
+  private buildRows(): void {
+    const data = this.theModel?.Results ?? [];
+    this.rows.set(data.map((result) => this.buildRow(result)));
+    this.selectedRow.set(null);
+    this.sortRows();
+  }
+
+  private buildRow(result: InfectionControlResult): MicroResultRowVM {
+    const group = this.fb.group<MicroResultAttachForm>({
+      Attached: this.fb.control(!!result.Attached),
+    });
+    this.subSink.sink = group.controls.Attached.valueChanges.subscribe((value) =>
+      this.onAttachChange(result, value, group)
+    );
+    return { result, group };
+  }
+
+  /** sortRows — F1/ResetResults: attached rows first, then CollectDate descending. Row IDENTITY (the
+   *  `InfectionControlResult.OID`) is what the grid keys off, not a DOM/array index — a `p-table` keyed
+   *  off the row object itself does not need explicit cursor bookkeeping to avoid losing the user's row
+   *  (best-effort per the task; a full legacy `GoToCell` port is not required). */
+  private sortRows(): void {
+    this.rows.update((rows) =>
+      [...rows].sort((a, b) => {
+        const aAttached = !!a.result.Attached;
+        const bAttached = !!b.result.Attached;
+        if (aAttached !== bAttached) {
+          return aAttached ? -1 : 1;
+        }
+        const ad = a.result.Result?.CollectDate ? new Date(a.result.Result.CollectDate).getTime() : 0;
+        const bd = b.result.Result?.CollectDate ? new Date(b.result.Result.CollectDate).getTime() : 0;
+        return bd - ad;
+      })
+    );
+  }
+
+  /** onAttachChange — F3 (check) / F4 (uncheck, confirm Yes/No default No). */
+  private onAttachChange(result: InfectionControlResult, checked: boolean, group: FormGroup<MicroResultAttachForm>): void {
+    if (checked) {
+      result.Attached = true;
+      this.sortRows();
+      return;
+    }
+    const finished = this.openMessage(
+      'Midas',
+      'This result has been imported into the current infection control event.\n\n' +
+        'Removing the result will remove the association but will not remove the information that has been imported.\n\n' +
+        'Continue?',
+      MessageIcon.warning,
+      [
+        { text: 'No', value: 'No', buttonType: MessageButtonType.primary, action: MessageAction.close },
+        { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+      ]
+    );
+    const sub = finished.subscribe(() => {
+      sub.unsubscribe();
+      if (this.messageRef?.content?.value === 'Yes') {
+        result.Attached = false;
+        result.LastImportDate = '';
+        result.LastImportTime = '';
+        result.LastImportUser = null;
+        this.unattachResult.emit(result);
+        this.sortRows();
+      } else {
+        // Default No — do not let the control and the model diverge (CF-008): re-check the box.
+        group.controls.Attached.setValue(true, { emitEvent: false });
+      }
+    });
+    // `finished` (modalService.onHide) is a long-lived, shared EventEmitter — register with subSink so a
+    // component destroyed while the confirmation modal is still open does not leave this subscription
+    // firing against detached state.
+    this.subSink.sink = sub;
+  }
+
+  /** canImportRow — Import is enabled only for the row whose Attach is checked, entry mode only (F5). */
+  public canImportRow(row: MicroResultRowVM | null): boolean {
+    return !this.isInquiry && !!row?.group.controls.Attached.value;
+  }
+
+  /** onImportClick — F5. Stamps the association's Last Import fields directly onto `theModel.Results[i]`
+   *  (the SAME object the host's `buildData()` reads at save time — CF-018), then asks the host to copy
+   *  Organisms / DiagnosticTest / CultSource / CultureSite / DateOfOnset onto its own form controls. */
+  public onImportClick(row: MicroResultRowVM | null): void {
+    if (!this.canImportRow(row)) {
+      return;
+    }
+    const result = row.result;
+    const user = this.authenticationService.getUser();
+    result.LastImportDate = moment().format('MM/DD/YYYY');
+    result.LastImportTime = moment().format('h:mm A');
+    result.LastImportUser = { OID: user?.OID ?? 0, Code: '', Name: user?.Name ?? '' } as DictTerm;
+    this.importResult.emit(result);
+    this.sortRows();
+  }
+
+  /** onMoreClick — F2. Gate on the TARGET code (F10), then the CF-026 save-before-traverse guard, then
+   *  navigate carrying the REAL `MicrobiologyResults.OID` in the `EpisodeOID` slot (CF-024). */
+  public onMoreClick(row: MicroResultRowVM): void {
+    if (!this.canOpenEditor()) {
+      return;
+    }
+    const targetCode = this.isInquiry ? MidasFunctions.MICI : MidasFunctions.MICE;
+    if (!this.isInquiry && (this.theForm?.dirty || !this.theModel?.OID)) {
+      this.toastService.genericToast('Save Required', 'Save the form before opening the microbiology result.', 'warning');
+      return;
+    }
+    const resultOID = row.result?.OID ?? row.result?.Result?.OID ?? 0;
+    this.router.navigate(['/microbiology/microresult', targetCode, this.encounterOID(), this.patientOID(), resultOID]);
+  }
+
+  /** onRowSelect tracks the grid's "current row" for the header-level Import button. */
+  public onRowSelect(row: MicroResultRowVM): void {
+    this.selectedRow.set(row);
+  }
+
+  /** displayValue — the rendered text for a read-only column, used both by the template and its tooltip. */
+  public displayValue(row: MicroResultRowVM, column: 'Test' | 'Source' | 'ReviewStatus'): string {
+    const result = row.result?.Result;
+    switch (column) {
+      case 'Test':
+        return result?.DiagnosticTest?.Name ?? '';
+      case 'Source':
+        return result?.CultureSource?.Name ?? '';
+      case 'ReviewStatus':
+        return result?.ResultReviewStatus?.Name ?? '';
+      default:
+        return '';
+    }
+  }
+}

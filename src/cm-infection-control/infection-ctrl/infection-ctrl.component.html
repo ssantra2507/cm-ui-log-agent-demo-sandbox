@@ -1,6 +1,9 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
 <div class="position-relative">
-  <div class="d-flex flex-column fill-available">
+  <div
+    class="d-flex flex-column scrollbar"
+    [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
+  >
     <div class="flex-grow-1 d-flex flex-column form-background">
       <!-- top button bar -->
       <div class="container-fluid form-top-bar mb-3">
@@ -14,6 +17,23 @@
                 class="mirror-sympl-tools-menu"
                 [disabled]="!infectionSelected"
                 (click)="openInfectionComments()"
+              >
+              </sympl-tertiary-button>
+              <!-- The tool saves the episode first and opens the document lookup from finishSave —
+                   see validateForm()/openGenerateDocumentLookup(). -->
+              <cm-app-generate-documents
+                [Inquiry]="isInquiryMode"
+                [moduleInfo]="moduleInfo"
+                [disabledGenerateDocument]="isLoading"
+                (isFormValid)="validateForm($event)"
+              >
+              </cm-app-generate-documents>
+              <sympl-tertiary-button
+                icon="si-folder-open"
+                [text]="'Document list (' + documentLength + ')'"
+                class="mirror-sympl-tools-menu"
+                aria-label="Open Document List Panel"
+                (click)="documentListToast()"
               >
               </sympl-tertiary-button>
               <sympl-tertiary-button
@@ -45,10 +65,18 @@
       </div>
 
       <!-- main form pane -->
-      <div #mainform class="container-fluid no-padding fill-available alloybody ipad-container-padding">
+      <!-- `flex-grow-1`, not `fill-available` (height: -webkit-fill-available): that resolved the card
+           to the height of the visible area, so once the page became one scroll region a tall tab's
+           content ran past the bottom of the card — past its white background and past the wrapper's
+           bottom padding. As a flex child of the column above it, `flex-grow-1` fills the area when a
+           tab is short and, because a flex item won't shrink below its content, grows with a tall one. -->
+      <div #mainform class="container-fluid no-padding flex-grow-1 alloybody ipad-container-padding">
         <div class="row">
-          <div class="col-12 form-area">
-            <!-- header band: Onset Date + Infection sit above the tabset and apply to every tab -->
+          <!-- One card outline around the whole content area — the header band AND the tabs — matching
+               the reference module's single pane (`bg-white form-area card-border`,
+               infection-result-entry.component.html). The band no longer carries its own border. -->
+          <div class="col-12 form-area bg-white card-border">
+            <!-- header band: Onset Date + Infection sit above the tabs and apply to every tab -->
             <form
               [formGroup]="theForm"
               autocomplete="off"
@@ -57,8 +85,19 @@
               spellcheck="false"
               class="min-w-100-percent"
             >
-              <div class="border-alloy-subtle border-rounded bg-alloy-white mt-2 ms-1 me-1 pe-3 ps-3 pt-3 pb-3">
-                <div class="row gap-3">
+              <!-- No border of its own: the band sits inside the card drawn by `.form-area.card-border`
+                   above. Its padding stays — that is what insets the fields from the card's top and
+                   side edges, and `pb-3` is the gap between the band and the tab strip below it.
+                   `mt-2` is gone: the band is no longer a separate card needing a gap above it. -->
+              <div class="pe-3 ps-3 pt-3 pb-3">
+                <!-- 16px between Onset Date and Infection via the row's own gutter (`gx-3` =
+                     `--bs-gutter-x: 1rem`), not `gap-3`: a flex `gap` is ADDED to the gutter the
+                     `.row` already puts on its children (2 x 0.75rem), so `gap-3` rendered 24 + 16 =
+                     40px. The gutter route also keeps the band's outer alignment untouched — the
+                     row's negative margin is always half the gutter, so it cancels the columns'
+                     padding at either edge. `gy-3` keeps the 16px vertical gap `gap-3` gave the two
+                     fields when they stack below `md`. -->
+                <div class="row gx-3 gy-3">
                   <div class="form-group col-md-4 form-icon-wrapper pr-3">
                     <label class="pb-1 required" for="cm_DateOfOnset">Onset Date</label>
                     <cm-date
@@ -89,17 +128,37 @@
               </div>
             </form>
 
-            <tabset type="pills" justified="true" #formTabs>
-              <tab
-                id="General"
-                heading="General"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
+            <!-- The tab bodies below deliberately carry no `overflow-*` class, and neither do the tab
+                 components' own root divs: `.scrollbar` above is the single scroll region for this
+                 screen. Any `overflow-x` here would make the tab body a scroll container in BOTH axes
+                 (CSS sets the `visible` axis to `auto` when the other axis is not `visible`), putting a
+                 second scrollbar inside the page scroll — which is what each tab used to have. Wide
+                 grids still scroll on their own: p-table is `[scrollable]="true"` (cm-app-grid). -->
+            <!-- `has-separator` draws the subtle rule under EVERY tab header (Alloy adds
+                 `.sympl-tab__header__separator`), so the unselected tabs sit on the same line the
+                 selected one marks with its strong border — the reference module's tab strip
+                 (infection-result-entry.component.html). `has-extended-separator` stays off so the
+                 rule stops at the last tab instead of running the full width of the pane.
+                 The two padding hooks are both on our own elements, so neither needs `::ng-deep` or a
+                 global rule to reach Alloy's runtime-built strip and panes: `infection-ctrl-tabs` puts
+                 the strip's 12px inset on this wrapper, and each tab's content wrapper carries
+                 `tab-pane-flush`, which cancels that inset plus Alloy's pane padding from the inside.
+                 Both live in infection-ctrl.component.scss. -->
+            <sympl-tabs
+              class="infection-ctrl-tabs"
+              has-separator="true"
+              has-extended-separator="false"
+              active-index="0"
+              #cmAlloyTabs
+              (selectedTabWithInfo)="selectedTabWithInfo($event)"
+            >
+              <sympl-tab
+                name="General"
+                disabled="false"
+                selected="false"
+                [icon]="isTabValid('General') ? '' : 'si-alert-triangle'"
               >
-                <div
-                  class="over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
+                <div class="tab-pane-flush">
                   @if (!resettingForm) {
                   <cm-infection-general
                     [theForm]="theForm.get('General')"
@@ -111,17 +170,14 @@
                   ></cm-infection-general>
                   }
                 </div>
-              </tab>
-              <tab
-                id="Physician"
-                heading="Physician/Surgery"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="isTabValid('Physician') ? 'midastab' : 'midastab-invalid'"
+              </sympl-tab>
+              <sympl-tab
+                name="Physician/Surgery"
+                disabled="false"
+                selected="false"
+                [icon]="isTabValid('Physician') ? '' : 'si-alert-triangle'"
               >
-                <div
-                  class="over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
+                <div class="tab-pane-flush">
                   @if (!resettingForm) {
                   <cm-infection-physician
                     [theForm]="theForm.get('Physician')"
@@ -145,17 +201,14 @@
                   ></cm-infection-physician>
                   }
                 </div>
-              </tab>
-              <tab
-                id="Organisms"
-                heading="Organisms"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="isTabValid('Organisms') ? 'midastab' : 'midastab-invalid'"
+              </sympl-tab>
+              <sympl-tab
+                name="Organisms"
+                disabled="false"
+                selected="false"
+                [icon]="isTabValid('Organisms') ? '' : 'si-alert-triangle'"
               >
-                <div
-                  class="over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
+                <div class="tab-pane-flush">
                   @if (!resettingForm) {
                   <cm-infection-organisms
                     [theForm]="theForm.get('Organisms')"
@@ -167,17 +220,14 @@
                   ></cm-infection-organisms>
                   }
                 </div>
-              </tab>
-              <tab
-                id="PriorConditions"
-                heading="Prior Conditions"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="isTabValid('PriorConditions') ? 'midastab' : 'midastab-invalid'"
+              </sympl-tab>
+              <sympl-tab
+                name="Prior Conditions"
+                disabled="false"
+                selected="false"
+                [icon]="isTabValid('PriorConditions') ? '' : 'si-alert-triangle'"
               >
-                <div
-                  class="over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
+                <div class="tab-pane-flush">
                   @if (!resettingForm) {
                   <cm-infection-prior-conditions
                     [theForm]="theForm.get('PriorConditions')"
@@ -189,47 +239,56 @@
                   ></cm-infection-prior-conditions>
                   }
                 </div>
-              </tab>
-              <tab
-                id="Microbiology"
-                heading="Microbiology Results"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="isTabValid('Microbiology') ? 'midastab' : 'midastab-invalid'"
+              </sympl-tab>
+              <sympl-tab
+                name="Microbiology Results"
+                disabled="false"
+                selected="false"
+                [icon]="isTabValid('Microbiology') ? '' : 'si-alert-triangle'"
               >
                 <div
-                  class="over-flow-x-auto"
+                  class="over-flow-x-auto tab-pane-flush"
                   [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
                 >
-                  <!-- Microbiology Results is a separate form (frmMicrobiologyResults) and is out of
-                       scope for this task; the tab exists so the tab order matches the design. -->
-                  <div class="row mt-3 m-2">
-                    <div class="col-md-12 text-center empty-grid-message">
-                      Microbiology results are not available in this release.
-                    </div>
-                  </div>
+                  @if (!resettingForm) {
+                  <cm-infection-microbiology-results
+                    [theForm]="theForm"
+                    [theModel]="theData"
+                    [isInquiry]="isInquiryMode"
+                    [submittedInvalid]="submittedInvalid"
+                    [functionCode]="functionCode"
+                    [encounterOID]="encounterOID"
+                    [patientOID]="patientOID"
+                    (importResult)="importMicrobiologyResult($event)"
+                    (unattachResult)="unattachMicrobiologyResult($event)"
+                  ></cm-infection-microbiology-results>
+                  }
                 </div>
-              </tab>
-              <tab
-                id="UserFields"
-                heading="User Fields"
-                (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
-                [customClass]="(!isTabValid('UserFields') || isInvalidUF) ? 'midastab-invalid' : 'midastab'"
+              </sympl-tab>
+              <sympl-tab
+                name="User Fields"
+                disabled="false"
+                [icon]="isTabValid('UserFields') ? '' : 'si-alert-triangle'"
+                selected="false"
               >
-                <div
-                  class="over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
-                  @if (loadedUserFields) {
+                <!-- Wrapper div like every other tab, not `tab-pane-flush` on `cm-tab-user-fields`
+                     itself: a component host is `display: inline` unless its own styles say otherwise,
+                     and vertical margins have no effect on an inline box — only the side ones would
+                     have landed. -->
+                <div class="tab-pane-flush">
+                  @if (extScreenData?.RootField) {
                   <cm-tab-user-fields
                     [formRawData]="extScreenData"
                     [isInquiry]="isInquiryMode"
                     [deferRenderUntilSelected]="true"
                     [tabIsSelected]="activeTabHeading === 'User Fields'"
+                    [userFieldsID]="'infectionUserFields'"
+                    (loaded)="dataLoaded()"
                   ></cm-tab-user-fields>
                   }
                 </div>
-              </tab>
-            </tabset>
+              </sympl-tab>
+            </sympl-tabs>
           </div>
         </div>
       </div>

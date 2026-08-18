@@ -65,7 +65,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { MicrobiologyService } from 'src/cm-services/microbiology/microbiology.service';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
-import { forkJoin, Observable, of } from 'rxjs';
+import { forkJoin, Observable, of, Subscription } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, filter, finalize, map, switchMap } from 'rxjs/operators';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
@@ -146,6 +146,8 @@ export class InfectionResultEntryComponent
   private commentsSidebarRegistered: boolean = false;
   /** SaveOnly configuration value: 1 = Save only (don't close), null = Save & Close */
   public saveOnly: number | null;
+  /** Flag to indicate infection episode should be created after successful save */
+  private createInfectionAfterSave: boolean = false;
   /** Guards the saveOrTabDeferGeneric trigger below — mirrors renderedUF in Risk Event/Drug Therapy so
    * the deferred cm-tab-user-fields build fires exactly once, on first selection of the tab. */
   private renderedUF: boolean = false;
@@ -638,6 +640,7 @@ export class InfectionResultEntryComponent
       if (!isUnique) {
         this.isLoading = false;
         this.documentGenerateSelected = null;
+        this.createInfectionAfterSave = false;
         this.processInvalidSave(MicrobiologyTabs);
         return;
       }
@@ -1076,6 +1079,7 @@ export class InfectionResultEntryComponent
     if (this.microResultForm.invalid) {
       this.processInvalidSave(MicrobiologyTabs);
       this.documentGenerateSelected = null; // Reset on validation failure
+      this.createInfectionAfterSave = false; // Reset on validation failure
       return;
     }
 
@@ -1083,6 +1087,7 @@ export class InfectionResultEntryComponent
     if (this.child && (!this.child.canSave || this.child.theForm?.invalid)) {
       this.processInvalidSave(MicrobiologyTabs);
       this.documentGenerateSelected = null; // Reset on validation failure
+      this.createInfectionAfterSave = false; // Reset on validation failure
       return;
     }
 
@@ -1126,7 +1131,20 @@ export class InfectionResultEntryComponent
             return; // Don't reload the grid when generating documents
           }
 
-          // Normal save flow (no document generation)
+          // Handle create infection episode after save
+          if (this.createInfectionAfterSave) {
+            this.createInfectionAfterSave = false; // Reset flag
+            this.toastService.successToast();
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            this.microResultForm.markAsPristine();
+            this.child?.theForm?.markAsPristine();
+            this.isLoading = false;
+            // Proceed to infection episode creation
+            this.proceedToCreateInfection();
+            return;
+          }
+
+          // Normal save flow (no document generation or infection episode creation)
           this.toastService.successToast();
           // Close the document sidebar on save
           if (this.documentSidebarEnabled) {
@@ -1143,6 +1161,7 @@ export class InfectionResultEntryComponent
       },
       error: () => {
         this.documentGenerateSelected = null; // Reset on error
+        this.createInfectionAfterSave = false; // Reset on error
         this.isLoading = false;
       },
     });
@@ -1279,12 +1298,25 @@ export class InfectionResultEntryComponent
 
   viewAttachedEpisodes(): void {
     const result = this.selectedResult();
-    if (!result?.AttachedEpisodes?.length) return;
+    if (!result?.AttachedEpisodes?.length) {
+      // Legacy InfectionAttached.vb LoadData() refuses to open and warns rather than doing nothing —
+      // reachable when AttachImportFlag is non-empty (e.g. "I", imported-only) but AttachedEpisodes is
+      // empty, which otherwise makes an enabled button a silent dead click (D-2).
+      this.openMessage(
+        'Midas',
+        'Microbiology results are not attached to any Infection Control episodes.',
+        MessageIcon.warning
+      );
+      return;
+    }
 
+    const name = this.patient?.Info?.Name ?? '';
+    const encStartDate = this.patient?.Info?.EncStartDate ?? '';
     const initialState = {
       attachedEpisodes: result.AttachedEpisodes,
       importedEpisodes: result.ImportedEpisodes ?? [],
-      patientInfo: this.patient?.Info?.Name ?? '',
+      // Legacy PatInfo = Name & " " & EncStartDate (InfectionResult.vb:1150) — D-3.
+      patientInfo: encStartDate ? `${name} ${encStartDate}` : name,
     };
 
     const modalRef = this.modalService.show(InfectionAttachedDialogComponent, {
@@ -1292,18 +1324,39 @@ export class InfectionResultEntryComponent
       class: 'modal-md',
     });
 
-    const subscription = this.modalService.onHidden.subscribe(() => {
+    // Prefer the per-modal onHidden over the service-level emitter (D-8) — createInfectionEpisode()
+    // can invoke this method from inside ANOTHER modal's onHidden handler (the "Review" path), and a
+    // second subscriber on the shared service-level Subject risks the traverse being silently dropped.
+    // `let` (not `const`) — some Observables (e.g. a test double built on `of(...)`) emit synchronously
+    // on subscribe, which would otherwise read `subscription` before its initializer finishes.
+    let subscription: Subscription;
+    subscription = modalRef.onHidden.subscribe(() => {
       subscription.unsubscribe();
       const episodeOID = modalRef.content?.selectedEpisodeOID;
       if (episodeOID > 0) {
-        this.router.navigate(
-          CMFunctionsTree.InfectionControl.GetRouteParams(
-            CMFunctionsTree.InfectionControl.DefaultRoute,
-            MidasFunctions.II,
-            this.patient?.Info?.PatientOID || 0,
-            this.patient?.Info?.EncounterOID || 0,
-            episodeOID
-          )
+        // Route through Navigation (D-7) rather than a raw router.navigate — restores already-open-pill
+        // activation and markTraversal()/open-items registration. This does NOT add a lock check: II is
+        // IDView, so checkLock is false either way.
+        const nv = new Navigation(
+          this.toastr,
+          this.toastService,
+          this.router,
+          this.authenticationService,
+          this.modalService,
+          this.openItemsService,
+          this.lockingService,
+          this.encounterService
+        );
+        nv.navigate(
+          MidasFunctions.II,
+          this.patient?.Info?.PatientOID || 0,
+          this.patient?.Info?.EncounterOID || 0,
+          episodeOID,
+          '',
+          null,
+          null,
+          null,
+          null
         );
       }
     });
@@ -1322,6 +1375,21 @@ export class InfectionResultEntryComponent
   }
 
   createInfectionEpisode(): void {
+    // If form is dirty, validate and save first before navigating
+    if (this.microResultForm.dirty || this.isDirty) {
+      // Set flag to create infection episode after successful save
+      this.createInfectionAfterSave = true;
+      // Reuse existing save validation and persistence logic
+      this.saveResult();
+      return;
+    }
+
+    // Form is pristine — proceed with navigation checks
+    this.proceedToCreateInfection();
+  }
+
+  /** Handles the infection episode creation flow after form is saved */
+  private proceedToCreateInfection(): void {
     const result = this.selectedResult();
     if (result?.AttachImportFlag) {
       const message = result.AttachImportFlag.includes('A+')

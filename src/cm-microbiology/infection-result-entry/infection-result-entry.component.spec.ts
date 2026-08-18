@@ -1,4 +1,5 @@
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
+import { EventEmitter } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { UntypedFormArray, UntypedFormBuilder } from '@angular/forms';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -2248,6 +2249,19 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.documentGenerateSelected).toBeNull();
     });
 
+    // Verifies the createInfectionAfterSave flag is reset when duplicate Result ID is detected
+    it('should reset the createInfectionAfterSave flag when the save is blocked by duplicate Result ID', () => {
+      spyOn(component, 'processInvalidSave');
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of(buildResult({ OID: 99, ResultID: 'MR099' })));
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR099');
+      component['createInfectionAfterSave'] = true;
+
+      component.saveResult();
+
+      expect(component['createInfectionAfterSave']).toBeFalse();
+      expect(microbiologyServiceMock.setMicroResult).not.toHaveBeenCalled();
+    });
+
     // Verifies a unique ID reaches the API
     it('should save when the pre-save check confirms the ID is free', () => {
       component.microResultForm.get('GeneralTab.ResultID').setValue('MR900');
@@ -2570,6 +2584,16 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.documentGenerateSelected).toBeNull();
     });
 
+    // Verifies the createInfectionAfterSave flag is reset when validation fails
+    it('should reset the createInfectionAfterSave flag on a validation failure', () => {
+      component.microResultForm.get('GeneralTab.ResultID').setValue('');
+      component['createInfectionAfterSave'] = true;
+
+      component.saveResult();
+
+      expect(component['createInfectionAfterSave']).toBeFalse();
+    });
+
     // Verifies stale invalid-tab markers are cleared before revalidating
     it('should clear the previous invalid tab markers', () => {
       component.invalidTabAndFields.set('General', new Set(['ResultID']));
@@ -2599,6 +2623,17 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(processInvalidSaveSpy).toHaveBeenCalledOnceWith(MicrobiologyTabs);
       expect(component.documentGenerateSelected).toBeNull();
+    });
+
+    // Verifies the createInfectionAfterSave flag is reset when user fields validation fails
+    it('should reset the createInfectionAfterSave flag when user fields form is invalid', () => {
+      component.child = { canSave: false, theForm: { invalid: true } } as never;
+      component['createInfectionAfterSave'] = true;
+
+      component.saveResult();
+
+      expect(component['createInfectionAfterSave']).toBeFalse();
+      expect(microbiologyServiceMock.setMicroResult).not.toHaveBeenCalled();
     });
 
     // Verifies a valid form is sent to the API and the success toast is shown
@@ -2721,6 +2756,51 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(generate.loadSingleDocument).not.toHaveBeenCalled();
       expect(generate.loadGroupDocument).not.toHaveBeenCalled();
+      expect(refreshSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies proceedToCreateInfection is called after save when createInfectionAfterSave flag is set
+    it('should proceed to create infection episode after successful save when flag is set', () => {
+      const proceedSpy = spyOn<any>(component, 'proceedToCreateInfection');
+      component['createInfectionAfterSave'] = true;
+
+      component.saveResult();
+
+      expect(proceedSpy).toHaveBeenCalledTimes(1);
+      expect(component['createInfectionAfterSave']).toBeFalse();
+      expect(refreshSpy).not.toHaveBeenCalled();
+      expect(component.isLoading).toBeFalse();
+    });
+
+    // Verifies success toast is shown when creating infection episode after save
+    it('should show success toast before proceeding to create infection episode', () => {
+      const toastSpy = spyOn(toastService, 'successToast');
+      const proceedSpy = spyOn<any>(component, 'proceedToCreateInfection');
+      component['createInfectionAfterSave'] = true;
+
+      component.saveResult();
+
+      expect(toastSpy).toHaveBeenCalledTimes(1);
+      expect(proceedSpy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies createInfectionAfterSave flag is reset on API error
+    it('should reset createInfectionAfterSave flag on API error', () => {
+      microbiologyServiceMock.setMicroResult.and.returnValue(throwError(() => new Error('500')));
+      component['createInfectionAfterSave'] = true;
+
+      component.saveResult();
+
+      expect(component['createInfectionAfterSave']).toBeFalse();
+      expect(component.isLoading).toBeFalse();
+    });
+
+    // Verifies createInfectionAfterSave takes precedence over normal refresh
+    it('should not refresh current result when creating infection episode after save', () => {
+      component['createInfectionAfterSave'] = true;
+
+      component.saveResult();
+
       expect(refreshSpy).not.toHaveBeenCalled();
     });
 
@@ -3103,30 +3183,38 @@ describe('InfectionResultEntryComponent', () => {
   });
 
   describe('viewAttachedEpisodes()', () => {
-    // Verifies the button does nothing when nothing is attached
-    it('should not open the dialog when there are no attached episodes', () => {
-      const spy = spyOn(modalService, 'show');
+    // D-2: legacy LoadData() refuses to open and warns rather than doing nothing (the AttachImportFlag
+    // "I"-only case would otherwise leave the button an enabled-but-silent dead click).
+    it('should warn instead of opening the dialog when there are no attached episodes', () => {
+      const spy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
       component.selectedResult.set(buildResult({ AttachedEpisodes: [] }));
 
       component.viewAttachedEpisodes();
 
-      expect(spy).not.toHaveBeenCalled();
+      expect(spy.calls.mostRecent().args[0]).toBe(MessageComponent as never);
+      const options = spy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> };
+      expect(options.initialState.message).toContain(
+        'Microbiology results are not attached to any Infection Control episodes.'
+      );
     });
 
-    // Verifies the null guard on the attached-episodes collection
-    it('should not open the dialog when the attached episodes are missing', () => {
-      const spy = spyOn(modalService, 'show');
+    // Verifies the null guard on the attached-episodes collection also warns
+    it('should warn when the attached episodes are missing', () => {
+      const spy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
       component.selectedResult.set(buildResult({ AttachedEpisodes: null }));
 
       component.viewAttachedEpisodes();
 
-      expect(spy).not.toHaveBeenCalled();
+      expect(spy.calls.mostRecent().args[0]).toBe(MessageComponent as never);
     });
 
-    // Verifies the dialog receives the attached and imported episodes plus the patient name
+    // Verifies the dialog receives the attached and imported episodes plus the patient name + enc start date (D-3)
     it('should open the dialog with the attached and imported episodes', () => {
-      const spy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
-      component.patient = { Info: { Name: 'Doe,Jane' } } as never;
+      const spy = spyOn(modalService, 'show').and.returnValue({
+        content: {},
+        onHidden: new EventEmitter<void>(),
+      } as never);
+      component.patient = { Info: { Name: 'Doe,Jane', EncStartDate: '1/2/2026' } } as never;
       component.selectedResult.set(
         buildResult({
           AttachedEpisodes: [{ OID: 1 }] as never,
@@ -3140,13 +3228,18 @@ describe('InfectionResultEntryComponent', () => {
       const initialState = (spy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> }).initialState;
       expect(initialState.attachedEpisodes).toEqual([{ OID: 1 }] as never);
       expect(initialState.importedEpisodes).toEqual([{ OID: 2 }] as never);
-      expect(initialState.patientInfo).toBe('Doe,Jane');
+      expect(initialState.patientInfo).toBe('Doe,Jane 1/2/2026');
     });
 
     // Verifies the `?? []` fallback for a result with no imported episodes
     it('should pass an empty imported list when there are none', () => {
-      const spy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
-      component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never, ImportedEpisodes: null }));
+      const spy = spyOn(modalService, 'show').and.returnValue({
+        content: {},
+        onHidden: new EventEmitter<void>(),
+      } as never);
+      component.selectedResult.set(
+        buildResult({ AttachedEpisodes: [{ OID: 1 }] as never, ImportedEpisodes: null }),
+      );
 
       component.viewAttachedEpisodes();
 
@@ -3156,7 +3249,10 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies the `?? ''` fallback when no patient is loaded
     it('should pass an empty patient name when no patient is loaded', () => {
-      const spy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
+      const spy = spyOn(modalService, 'show').and.returnValue({
+        content: {},
+        onHidden: new EventEmitter<void>(),
+      } as never);
       component.patient = null;
       component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never }));
 
@@ -3166,114 +3262,65 @@ describe('InfectionResultEntryComponent', () => {
       expect(initialState.patientInfo).toBe('');
     });
 
-    // Verifies choosing an episode traverses to the Infection Control inquiry screen
-    it('should navigate to the selected infection episode', () => {
-      spyOn(modalService, 'show').and.returnValue({ content: { selectedEpisodeOID: 88 } } as never);
-      const navSpy = spyOn(router, 'navigate');
+    // D-7: choosing an episode traverses through the Navigation class, not a raw router.navigate — it
+    // restores already-open-pill activation and markTraversal(). Assert on the Navigation call itself
+    // rather than the router, since Navigation owns everything downstream of it (lock/pill checks).
+    it('should traverse to the selected infection episode via Navigation, targeting II', () => {
+      const onHidden = new EventEmitter<void>();
+      spyOn(modalService, 'show').and.returnValue({ content: { selectedEpisodeOID: 88 }, onHidden } as never);
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
       component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
       component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never }));
 
       component.viewAttachedEpisodes();
-      modalService.onHidden.emit(null);
+      onHidden.emit();
 
-      expect(navSpy).toHaveBeenCalledOnceWith(['/infection-control/infection/', 'II', 5, 6, 88]);
+      expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.II, 5, 6, 88, '', null, null, null, null);
     });
 
     // Verifies the `|| 0` fallbacks when the patient context is missing
-    it('should navigate with zero patient and encounter when no patient is loaded', () => {
-      spyOn(modalService, 'show').and.returnValue({ content: { selectedEpisodeOID: 88 } } as never);
-      const navSpy = spyOn(router, 'navigate');
+    it('should traverse with zero patient and encounter when no patient is loaded', () => {
+      const onHidden = new EventEmitter<void>();
+      spyOn(modalService, 'show').and.returnValue({ content: { selectedEpisodeOID: 88 }, onHidden } as never);
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
       component.patient = null;
       component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never }));
 
       component.viewAttachedEpisodes();
-      modalService.onHidden.emit(null);
+      onHidden.emit();
 
-      expect(navSpy).toHaveBeenCalledOnceWith(['/infection-control/infection/', 'II', 0, 0, 88]);
+      expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.II, 0, 0, 88, '', null, null, null, null);
     });
 
-    // Verifies closing the dialog without a selection does not navigate
-    it('should not navigate when the dialog is dismissed without a selection', () => {
-      spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
-      const navSpy = spyOn(router, 'navigate');
+    // Verifies closing the dialog without a selection does not traverse
+    it('should not traverse when the dialog is dismissed without a selection', () => {
+      const onHidden = new EventEmitter<void>();
+      spyOn(modalService, 'show').and.returnValue({ content: {}, onHidden } as never);
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
       component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never }));
 
       component.viewAttachedEpisodes();
-      modalService.onHidden.emit(null);
+      onHidden.emit();
 
       expect(navSpy).not.toHaveBeenCalled();
     });
-  });
 
-  // The redirect target moved from the legacy '/InfectionControl' path to the lazy
-  // '/infection-control/infection' route registered by CM_INFECTION_CONTROL_ROUTES.
-  describe('viewAttachedEpisodes() – Infection Control redirection', () => {
-    /** Drives the dialog to a confirmed selection and returns the navigate() arguments. */
-    const navigateWithSelection = (episodeOID: number): unknown[] => {
-      spyOn(modalService, 'show').and.returnValue({ content: { selectedEpisodeOID: episodeOID } } as never);
-      const navSpy = spyOn(router, 'navigate');
+    // D-8: prefers the per-modal onHidden over the service-level emitter — a stray emission on the
+    // shared service-level Subject (e.g. from another modal closing) must not trigger this traverse.
+    it('should read the result from the per-modal onHidden, not the service-level emitter', () => {
+      const onHidden = new EventEmitter<void>();
+      spyOn(modalService, 'show').and.returnValue({ content: { selectedEpisodeOID: 88 }, onHidden } as never);
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
       component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never }));
 
       component.viewAttachedEpisodes();
+      // A spurious service-level emission (e.g. from an unrelated modal) must not fire the traverse.
       modalService.onHidden.emit(null);
+      expect(navSpy).not.toHaveBeenCalled();
 
-      return navSpy.calls.mostRecent().args[0] as unknown[];
-    };
-
-    it('should navigate to the InfectionControl module DefaultRoute', () => {
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-
-      expect(navigateWithSelection(88)[0]).toBe(CMFunctionsTree.InfectionControl.DefaultRoute);
-    });
-
-    it('should not use the legacy /InfectionControl path', () => {
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-
-      expect(navigateWithSelection(88)[0]).not.toBe('/InfectionControl');
-    });
-
-    it('should open the episode in inquiry mode using MidasFunctions.II', () => {
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-
-      const args = navigateWithSelection(88);
-      expect(args[1]).toBe(MidasFunctions.II);
-      expect(args[1]).toBe(CMFunctionsTree.InfectionControl.IDView);
-    });
-
-    it('should not open the episode in edit mode (IE)', () => {
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-
-      expect(navigateWithSelection(88)[1]).not.toBe(MidasFunctions.IE);
-    });
-
-    it('should supply the four params the infection route declares', () => {
-      // Route: infection/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-
-      const args = navigateWithSelection(88);
-      expect(args.length).toBe(5);
-      expect(args.slice(1)).toEqual([MidasFunctions.II, 5, 6, 88]);
-    });
-
-    it('should build the same params as InfectionControl.GetRouteParams', () => {
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-
-      expect(navigateWithSelection(88)).toEqual(
-        CMFunctionsTree.InfectionControl.GetRouteParams(
-          CMFunctionsTree.InfectionControl.DefaultRoute,
-          MidasFunctions.II,
-          5,
-          6,
-          88
-        )
-      );
-    });
-
-    it('should pass the episode OID chosen in the dialog as the last param', () => {
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-
-      const args = navigateWithSelection(1234);
-      expect(args[args.length - 1]).toBe(1234);
+      onHidden.emit();
+      expect(navSpy).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -3405,6 +3452,110 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(navSpy).not.toHaveBeenCalled();
       expect(viewSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies validation errors block navigation when form is dirty and invalid
+    it('should not navigate when form is dirty and invalid', () => {
+      const navSpy = spyOn(router, 'navigate');
+      const processInvalidSpy = spyOn<any>(component, 'processInvalidSave');
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(buildResult({ AttachImportFlag: '' }));
+      component.microResultForm.markAsDirty();
+      // Make Result ID invalid (required field)
+      component.microResultForm.get('GeneralTab.ResultID').setValue('');
+      component.microResultForm.get('GeneralTab.ResultID').markAsTouched();
+
+      component.createInfectionEpisode();
+
+      expect(navSpy).not.toHaveBeenCalled();
+      expect(processInvalidSpy).toHaveBeenCalledOnceWith(MicrobiologyTabs);
+      expect(component['createInfectionAfterSave']).toBeFalse();
+    });
+
+    // Verifies form is saved before navigating when dirty and valid
+    it('should save the form before navigating when form is dirty and valid', () => {
+      const navSpy = spyOn(router, 'navigate');
+      microbiologyServiceMock.setMicroResult.and.returnValue(of(true));
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(buildResult({ OID: 10, ResultID: 'MR010', AttachImportFlag: '' }));
+      component.microResultForm.markAsDirty();
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR010');
+
+      component.createInfectionEpisode();
+
+      // Flag is reset to false after successful save completes synchronously
+      expect(component['createInfectionAfterSave']).toBeFalse();
+      expect(microbiologyServiceMock.setMicroResult).toHaveBeenCalled();
+      expect(navSpy).toHaveBeenCalledWith(['/infection-control/infection/', MidasFunctions.IE, 5, 6, 0]);
+    });
+
+    // Verifies createInfectionAfterSave flag is reset on save failure
+    it('should reset createInfectionAfterSave flag when save fails', () => {
+      const navSpy = spyOn(router, 'navigate');
+      microbiologyServiceMock.setMicroResult.and.returnValue(throwError(() => new Error('Save failed')));
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(buildResult({ OID: 10, ResultID: 'MR010', AttachImportFlag: '' }));
+      component.microResultForm.markAsDirty();
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR010');
+
+      component.createInfectionEpisode();
+
+      expect(microbiologyServiceMock.setMicroResult).toHaveBeenCalled();
+      expect(component['createInfectionAfterSave']).toBeFalse();
+      expect(navSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies duplicate Result ID blocks navigation
+    it('should not navigate when Result ID is duplicate', fakeAsync(() => {
+      const navSpy = spyOn(router, 'navigate');
+      const processInvalidSpy = spyOn<any>(component, 'processInvalidSave');
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of(buildResult({ OID: 999, ResultID: 'MR999' })));
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(buildResult({ OID: 10, ResultID: 'MR010', AttachImportFlag: '' }));
+      component.microResultForm.markAsDirty();
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR999'); // Duplicate ID
+
+      component.createInfectionEpisode();
+      tick(350); // Wait for debounce + async check
+
+      expect(processInvalidSpy).toHaveBeenCalledWith(MicrobiologyTabs);
+      expect(navSpy).not.toHaveBeenCalled();
+      expect(component['createInfectionAfterSave']).toBeFalse();
+    }));
+
+    // Verifies form is saved and then shows confirmation dialog when AttachImportFlag is set
+    it('should save the form and show confirmation dialog when dirty with AttachImportFlag', () => {
+      const navSpy = spyOn(router, 'navigate');
+      const modalSpy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
+      microbiologyServiceMock.setMicroResult.and.returnValue(of(true));
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(buildResult({ OID: 10, ResultID: 'MR010', AttachImportFlag: 'A' }));
+      component.microResultForm.markAsDirty();
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR010');
+
+      component.createInfectionEpisode();
+
+      expect(microbiologyServiceMock.setMicroResult).toHaveBeenCalled();
+      expect(modalSpy.calls.mostRecent().args[0]).toBe(MessageComponent as never);
+      expect(navSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies user fields validation is checked before navigation
+    it('should not navigate when user fields form is invalid', () => {
+      const navSpy = spyOn(router, 'navigate');
+      const processInvalidSpy = spyOn<any>(component, 'processInvalidSave');
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(buildResult({ AttachImportFlag: '' }));
+      component.microResultForm.markAsDirty();
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR010');
+      // Mock invalid user fields child form
+      component.child = { canSave: false, theForm: { invalid: true } } as any;
+
+      component.createInfectionEpisode();
+
+      expect(navSpy).not.toHaveBeenCalled();
+      expect(processInvalidSpy).toHaveBeenCalledOnceWith(MicrobiologyTabs);
+      expect(component['createInfectionAfterSave']).toBeFalse();
     });
 
     // Verifies Help opens the same online help page as the header icon
