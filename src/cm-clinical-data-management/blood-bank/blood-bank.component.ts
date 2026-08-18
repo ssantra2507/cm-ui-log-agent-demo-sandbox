@@ -744,9 +744,16 @@ export class BloodBankComponent
     this.leavePage(this.theData, this.accessLog);
   }
 
-  /** Comments button — mutually exclusive with the document sidebar, and a toggle (not a one-way open). */
+  /** Comments button — mutually exclusive with the document sidebar, and a toggle (not a one-way open).
+   * AB#1731252: `documentList` is disabled (not merely valid) in read-only/inquiry mode, and a disabled
+   * control's `.valid` is false (status is DISABLED, not VALID) even though nothing is actually wrong —
+   * so the old `!docCtrl.valid` guard silently blocked the sidebar from ever opening in that mode.
+   * `.invalid` is false for a disabled control, so gating on `enabled && invalid` (mirrors
+   * support-services-entry.component.ts:993-997) still blocks a genuinely invalid document comment in
+   * edit mode without misfiring under disable(). */
   public toggleCommentSidebar(): void {
-    if (this.theForm?.get('documentList') && !this.theForm.get('documentList').valid) return;
+    const docCtrl = this.theForm?.get('documentList');
+    if (docCtrl?.enabled && docCtrl?.invalid) return;
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.sidebarCommentService.setCommentSidebarStatus(!this.commentSidebarEnabled);
   }

@@ -1158,6 +1158,18 @@ describe('BloodBankComponent', () => {
       component.toggleCommentSidebar();
       expect(mockSidebarCommentService.setCommentSidebarStatus).not.toHaveBeenCalled();
     });
+
+    // AB#1731252: a disabled control's `.valid` is false (status DISABLED, not VALID) even with no actual
+    // error, so read-only mode (theForm.disable()) must not be mistaken for an invalid documentList.
+    it('should still open the sidebar in read-only mode, where documentList is disabled but not invalid', () => {
+      const docList = new (require('@angular/forms').UntypedFormControl)('', () => ({ required: true }));
+      component.theForm.addControl('documentList', docList);
+      docList.disable();
+      mockSidebarCommentService.setCommentSidebarStatus.calls.reset();
+      component.commentSidebarEnabled = false;
+      component.toggleCommentSidebar();
+      expect(mockSidebarCommentService.setCommentSidebarStatus).toHaveBeenCalledWith(true);
+    });
   });
 
   // === onCollapseAttempted — the Components-row collapse block ===
