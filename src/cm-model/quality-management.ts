@@ -286,6 +286,13 @@ export interface BloodBankStorageEntity extends PillEntity {
   extScreenData: UserFormForm;
   updatedEpisodeOID: number;
   expandedRowIndex: number;
+  /** Which Components row was left expanded, so cm-app-grid can re-expand it on a pill revisit.
+   * Separate from expandedRowIndex (the *selected* row): a row can be selected but collapsed. */
+  componentsExpandedRow?: { ID: number; Status: boolean };
+  /** Same, for the three child grids nested in the selected Components row. */
+  reactionsExpandedRow?: { ID: number; Status: boolean };
+  testsExpandedRow?: { ID: number; Status: boolean };
+  reviewsExpandedRow?: { ID: number; Status: boolean };
   secureOverride: boolean;
   secureAbstract: boolean;
   secureAction: boolean;
