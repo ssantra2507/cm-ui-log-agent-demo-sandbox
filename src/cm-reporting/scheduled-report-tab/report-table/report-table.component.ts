@@ -341,6 +341,8 @@ export class ReportTableComponent implements OnDestroy {
         modalData: {
           title: `Edit scheduled report for ${reportName}`,
           description: 'Select the recipient(s) whose report you want to edit.',
+          descriptionNote:
+            'Warning: Changes apply only to the recipients you select. Unselected recipients will be overridden.',
           submitLabel: 'Edit',
           reportName,
           reportDate: report.compiledLocalDate ?? report.scheduledStart,
@@ -377,7 +379,7 @@ export class ReportTableComponent implements OnDestroy {
               MailAlert: detail?.MailAlert ?? fallbackFromApi?.MailAlert ?? false,
             };
           });
-          this.editReportClicked.emit({ report: sidebarReport, editMode: result.mode, recurrenceData: result.recurrencePattern, recipientList, selectedOids });
+          this.editReportClicked.emit({ report: { ...sidebarReport, lockID: result.lockID }, editMode: result.mode, recurrenceData: result.recurrencePattern, recipientList, selectedOids });
         }
       });
   }

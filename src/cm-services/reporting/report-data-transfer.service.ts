@@ -97,6 +97,11 @@ export class ReportDataTransferService {
     return this.indicatorProfileService.fileGetFromDisk(payload) as Observable<FileGetFromDiskResponse>;
   }
 
+  applyMacro(filename: string): Observable<FileGetFromDiskResponse> {
+    const payload = { Filename: filename, CopyToSharePath: false, DeleteFromServer: true };
+    return this.indicatorProfileService.applyMacro(payload) as Observable<FileGetFromDiskResponse>;
+  }
+
   fileInfoGet(filename: string, folder: string): Observable<FileInfoGetResponse> {
     return this.indicatorProfileService.fileInfoGet({ Filename: filename, Folder: folder }) as Observable<FileInfoGetResponse>;
   }

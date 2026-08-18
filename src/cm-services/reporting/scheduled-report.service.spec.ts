@@ -535,6 +535,35 @@ describe('ScheduledReportService', () => {
       expect(mockModalService.show).toHaveBeenCalled();
     });
 
+    it('should call removeLock when recurrence scope modal is dismissed without a selection', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport({ LockID: 42 })) as any);
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 5 })) as any);
+      const continueClicked = new Subject<any>();
+      const onHidden = new Subject<void>();
+      (mockModalRef as any).content = { continueClicked };
+      mockModalRef.onHidden = onHidden as any;
+
+      service.initiateEditFlow('1001', 'Report').subscribe();
+      onHidden.next();
+
+      expect(mockLockingService.removeLock).toHaveBeenCalledWith(42);
+    });
+
+    it('should NOT call removeLock via modal dismiss when user makes a selection first', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport({ LockID: 42 })) as any);
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 5 })) as any);
+      const continueClicked = new Subject<any>();
+      const onHidden = new Subject<void>();
+      (mockModalRef as any).content = { continueClicked };
+      mockModalRef.onHidden = onHidden as any;
+
+      service.initiateEditFlow('1001', 'Report').subscribe();
+      continueClicked.next('this-occurrence');
+      onHidden.next();
+
+      expect(mockLockingService.removeLock).not.toHaveBeenCalled();
+    });
+
     it('should build recipientList from report.Recipient with MailAlert true', () => {
       mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport({ MailAlert: true })) as any);
       mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 1 })) as any);
@@ -595,6 +624,35 @@ describe('ScheduledReportService', () => {
       service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
 
       expect(result).toBeNull();
+    });
+
+    it('should include lockID from the report in the emitted result', () => {
+      mockScheduleReportingService.schedReportGet.and.returnValue(of(makeReport({ LockID: 55 })) as any);
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 1 })) as any);
+
+      let result: any;
+      service.initiateEditFlow('1001', 'Report').subscribe((r) => (result = r));
+
+      expect(result?.lockID).toBe(55);
+    });
+
+    // ─── releaseLock ──────────────────────────────────────────────────────────
+
+    describe('releaseLock', () => {
+      it('should call lockingService.removeLock when lockID is greater than 0', () => {
+        service.releaseLock(42);
+        expect(mockLockingService.removeLock).toHaveBeenCalledWith(42);
+      });
+
+      it('should NOT call lockingService.removeLock when lockID is 0', () => {
+        service.releaseLock(0);
+        expect(mockLockingService.removeLock).not.toHaveBeenCalled();
+      });
+
+      it('should NOT call lockingService.removeLock when lockID is negative', () => {
+        service.releaseLock(-1);
+        expect(mockLockingService.removeLock).not.toHaveBeenCalled();
+      });
     });
   });
 
@@ -980,6 +1038,39 @@ describe('ScheduledReportService', () => {
       const oids = payload.SchobjList.map((e: any) => e.SchedReport[0].OID);
       expect(payload.MOption).toBe(3);
       expect(oids).toEqual(['6023||28877', '6023||28878']);
+    });
+
+    it('should delete only the selected recipient’s future occurrences, not the whole series', () => {
+      // Regression: schedReportsInFuture returns EVERY recipient's future occurrences in the series,
+      // not just the queried one. Selecting one recipient (7148||56994 = Kumar) must delete only
+      // Kumar's occurrences (56994/95/96) and leave Sumanth's (56984/85/86) intact — otherwise the
+      // all-future delete wipes every recipient. Mirrors the real API response shape.
+      mockScheduleReportingService.schedReportsInFuture.and.returnValue(
+        of({
+          SchedReport: [
+            { OID: '7148||56984', ScheduledStart: '9/28/2026,5:30 PM', Recipient: { OID: 1605, Name: 'R,Sumanth' }, IsSchedReportInFuture: true },
+            { OID: '7148||56985', ScheduledStart: '10/5/2026,5:30 PM', Recipient: { OID: 1605, Name: 'R,Sumanth' }, IsSchedReportInFuture: true },
+            { OID: '7148||56986', ScheduledStart: '10/12/2026,5:30 PM', Recipient: { OID: 1605, Name: 'R,Sumanth' }, IsSchedReportInFuture: true },
+            { OID: '7148||56994', ScheduledStart: '9/28/2026,5:30 PM', Recipient: { OID: 1500, Name: 'Kumar,Raj' }, IsSchedReportInFuture: true },
+            { OID: '7148||56995', ScheduledStart: '10/5/2026,5:30 PM', Recipient: { OID: 1500, Name: 'Kumar,Raj' }, IsSchedReportInFuture: true },
+            { OID: '7148||56996', ScheduledStart: '10/12/2026,5:30 PM', Recipient: { OID: 1500, Name: 'Kumar,Raj' }, IsSchedReportInFuture: true },
+          ],
+        }) as any
+      );
+      mockScheduleReportingService.reportRecurrenceGet.and.returnValue(recurringPattern());
+      const continueClicked = new Subject<'this-occurrence' | 'all-future'>();
+      mockModalService.show.and.returnValue({ content: { continueClicked } } as unknown as BsModalRef);
+      mockScheduleReportingService.schedReportMaint.and.returnValue(maintSuccess(3));
+
+      service.startMaintenanceDelete(makeReport(), ['7148||56994']).subscribe();
+      continueClicked.next('all-future');
+
+      const payload = mockScheduleReportingService.schedReportMaint.calls.mostRecent().args[0] as any;
+      const oids = payload.SchobjList.map((e: any) => e.SchedReport[0].OID);
+      expect(payload.MOption).toBe(3);
+      // Only Kumar's occurrences — Sumanth's are left intact.
+      expect(oids).toEqual(['7148||56994', '7148||56995', '7148||56996']);
+      expect(oids).not.toContain('7148||56984');
     });
 
     it('should dedupe duplicate future OIDs into a single payload entry', () => {

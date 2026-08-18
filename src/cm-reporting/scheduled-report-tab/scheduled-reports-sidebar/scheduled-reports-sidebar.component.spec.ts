@@ -419,6 +419,46 @@ describe('ScheduledReportsSidebarComponent', () => {
       component.openSidebar(new Date('2025-05-21'), mockReports);
       expect(component.totalRecipientsCount).toBeGreaterThan(0);
     });
+
+    // Regression (AB#1712744 sibling): in maintenance mode every recipient of a future
+    // occurrence shares ONE series OID (r.oid); the distinct per-recipient delete OID is
+    // recipientList[].SchedReportID. Grouping such records into a card must give each item
+    // its own SchedReportID — otherwise schedReportMaint deletes the wrong recipient and
+    // onMaintenanceDeleteSuccess strips every same-OID item, vanishing the whole card.
+    it('should give each recipient its own SchedReportID as item.oid when a series OID is shared', () => {
+      const sharedSeriesOid = '9000';
+      const maintReports: ReportItem[] = [
+        {
+          ...mockReports[0],
+          oid: sharedSeriesOid,
+          recipientOID: '1',
+          recipientName: 'Nikhil,Arya',
+          recipientList: [{ SchedReportID: 'sr-1', Recipient: { OID: 1, Name: 'Nikhil,Arya' }, MailAlert: false }],
+        },
+        {
+          ...mockReports[1],
+          oid: sharedSeriesOid,
+          recipientOID: '2',
+          recipientName: 'nt,mv',
+          recipientList: [{ SchedReportID: 'sr-2', Recipient: { OID: 2, Name: 'nt,mv' }, MailAlert: false }],
+        },
+      ];
+      component.openSidebar(new Date('2025-05-21'), maintReports);
+
+      expect(component.sidebarReports.length).toBe(1);
+      const items = component.sidebarReports[0].items;
+      expect(items.length).toBe(2);
+      const oids = items.map((i) => i.oid).sort();
+      expect(oids).toEqual(['sr-1', 'sr-2']);
+      // The two recipients must NOT collapse onto the shared series OID.
+      expect(oids).not.toContain(sharedSeriesOid);
+    });
+
+    it('should fall back to r.oid for item.oid when recipientList is absent (completed reports)', () => {
+      component.openSidebar(new Date('2025-05-21'), mockReports);
+      const oids = component.sidebarReports[0].items.map((i) => i.oid).sort();
+      expect(oids).toEqual(['1001', '1002']);
+    });
   });
 
   // ── openSidebar - filter branches ────────────────────────────────────────
@@ -729,7 +769,7 @@ describe('ScheduledReportsSidebarComponent', () => {
     });
 
     it('should emit editReportClicked with selectedOids when single recipient and result returned', () => {
-      const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [] };
+      const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [], lockID: 0 };
       mockScheduledReportWrapperService.initiateEditFlow.and.returnValue(of(fakeResult));
       spyOn(component.editReportClicked, 'emit');
       const report = makeDetail({ oid: '1001', items: [{ oid: '1001', recipientName: 'Alice' }] });
@@ -791,7 +831,7 @@ describe('ScheduledReportsSidebarComponent', () => {
     });
 
     it('should emit selectedOids with all modal-selected OIDs in editReportClicked', (done) => {
-      const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [] };
+      const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [], lockID: 0 };
       mockScheduledReportWrapperService.initiateEditFlow.and.returnValue(of(fakeResult));
       spyOn(component.editReportClicked, 'emit');
       const mockModalRef = { content: { submitClicked: of(['1001', '1002']) }, onHidden: of(null) };
@@ -811,7 +851,7 @@ describe('ScheduledReportsSidebarComponent', () => {
     });
 
     it('should build recipientList from allReports for each selected OID', (done) => {
-      const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [] };
+      const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [], lockID: 0 };
       mockScheduledReportWrapperService.initiateEditFlow.and.returnValue(of(fakeResult));
       spyOn(component.editReportClicked, 'emit');
       const mockModalRef = { content: { submitClicked: of(['1001', '1002']) }, onHidden: of(null) };
@@ -836,7 +876,7 @@ describe('ScheduledReportsSidebarComponent', () => {
     });
 
     it('should carry MailAlert from allReports recipientList into emitted recipientList', (done) => {
-      const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [] };
+      const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [], lockID: 0 };
       mockScheduledReportWrapperService.initiateEditFlow.and.returnValue(of(fakeResult));
       spyOn(component.editReportClicked, 'emit');
       const mockModalRef = { content: { submitClicked: of(['1001']) }, onHidden: of(null) };
@@ -859,7 +899,7 @@ describe('ScheduledReportsSidebarComponent', () => {
     });
 
     it('should build single-item recipientList from allReports for single-recipient report', () => {
-      const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [] };
+      const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [], lockID: 0 };
       mockScheduledReportWrapperService.initiateEditFlow.and.returnValue(of(fakeResult));
       spyOn(component.editReportClicked, 'emit');
       component.allReports = [
@@ -874,7 +914,7 @@ describe('ScheduledReportsSidebarComponent', () => {
 
     it('should use MailAlert from schedReportGet result when not present in allReports recipientList', () => {
       // allReports has no recipientList entry — MailAlert comes from schedReportGet result
-      const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [{ Recipient: { OID: 42, Name: 'Alice' }, MailAlert: true }] };
+      const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [{ Recipient: { OID: 42, Name: 'Alice' }, MailAlert: true }], lockID: 0 };
       mockScheduledReportWrapperService.initiateEditFlow.and.returnValue(of(fakeResult));
       spyOn(component.editReportClicked, 'emit');
       component.allReports = [
@@ -887,7 +927,7 @@ describe('ScheduledReportsSidebarComponent', () => {
     });
 
     it('should default MailAlert to false when absent from both allReports and schedReportGet result', () => {
-      const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [] };
+      const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [], lockID: 0 };
       mockScheduledReportWrapperService.initiateEditFlow.and.returnValue(of(fakeResult));
       spyOn(component.editReportClicked, 'emit');
       component.allReports = [
@@ -897,6 +937,16 @@ describe('ScheduledReportsSidebarComponent', () => {
       component.editReport(report);
       const emitted = (component.editReportClicked.emit as jasmine.Spy).calls.mostRecent().args[0];
       expect(emitted.recipientList[0].MailAlert).toBeFalse();
+    });
+
+    it('should override report.lockID with lockID from initiateEditFlow result', () => {
+      const fakeResult = { mode: 'this-occurrence' as any, recurrencePattern: {}, recipientList: [], lockID: 88 };
+      mockScheduledReportWrapperService.initiateEditFlow.and.returnValue(of(fakeResult));
+      spyOn(component.editReportClicked, 'emit');
+      const report = makeDetail({ oid: '1001', lockID: 0, items: [{ oid: '1001', recipientName: 'Alice' }] });
+      component.editReport(report);
+      const emitted = (component.editReportClicked.emit as jasmine.Spy).calls.mostRecent().args[0];
+      expect(emitted.report.lockID).toBe(88);
     });
   });
 

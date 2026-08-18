@@ -287,29 +287,34 @@ export class ScheduleReportComponent {
     });
     effect(() => {
       const data = this.editData();
+      const serverOffset = this.serverUtcOffsetNum(); // tracked — re-patch once offset resolves
       if (data && this.isMaintenanceEdit()) {
         untracked(() => {
           if (this.restoredState()) return;
-          this.patchFromEditData(data);
+          const isNewEdit = data !== this._lastPatchedData;
+          const offsetJustResolved = !this._patchedWithOffset && serverOffset !== null;
+          if (!isNewEdit && !offsetJustResolved) return;
+          this._lastPatchedData = data;
+          this._patchedWithOffset = serverOffset !== null;
+          this.patchFromEditData(data, serverOffset);
         });
+      } else {
+        this._lastPatchedData = null;
+        this._patchedWithOffset = false;
       }
     });
   }
 
-  private patchFromEditData(data: SidebarReportDetail): void {
+  private patchFromEditData(data: SidebarReportDetail, serverOffset: number | null = null): void {
     this.isRestoringState = true;
     const recurrence = this.recurrenceData();
 
-    // Start date/time: prefer RecurrencePatternDefn (authoritative for edit), fall back to sidebar data
-    if (recurrence?.StartDate) {
-      this.startDateCtrl.setValue(recurrence.StartDate);
-      if (recurrence.StartTime) {
-        this.startTimeCtrl.setValue(recurrence.StartTime);
-      }
-    } else if (data.scheduledStart) {
-      const d = new Date(data.scheduledStart);
-      this.startDateCtrl.setValue(d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' }));
-      this.startTimeCtrl.setValue(d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }));
+    if (data.scheduledStart) {
+      const d =
+        this.scheduledReportService.convertServerTimeToLocal(data.scheduledStart, serverOffset) ??
+        new Date(data.scheduledStart);
+      this.startDateCtrl.setValue(this.formatShortDate(d));
+      this.startTimeCtrl.setValue(this.formatShortTime(d));
     }
 
     const occurrences = recurrence?.EndAfterOccurences ?? 0;
@@ -341,12 +346,11 @@ export class ScheduleReportComponent {
       recipientList.forEach((r) => {
         const oid = r.Recipient?.OID;
         if (!oid) return;
-        this.scheduleReportingService.userDefnCheckMailID(oid)
+        this.scheduleReportingService
+          .userDefnCheckMailID(oid)
           .pipe(takeUntilDestroyed(this.destroyRef))
           .subscribe((hasEmail: boolean) => {
-            this.recipients.update((current) =>
-              current.map((rec) => rec.id === oid ? { ...rec, hasEmail } : rec)
-            );
+            this.recipients.update((current) => current.map((rec) => (rec.id === oid ? { ...rec, hasEmail } : rec)));
           });
       });
     }
@@ -454,32 +458,53 @@ export class ScheduleReportComponent {
     }
   }
 
-  // Flow 1: no recurrence toggle — update date/time and recipients via SchedReportMaint MOption:1
+  // Flow 1: no recurrence toggle — one SchedReportMaint call per recipient with its own OID and MailAlert
   private onMaintenanceSaveWithoutRecurrence(data: SidebarReportDetail): void {
     const selectedOids = this.editSelectedOids();
+    const validRecipients = this.validRecipients();
+    const originalRecipients = this.editRecipientList();
+
+    const existingRecipients = validRecipients.filter((r) =>
+      originalRecipients.some((er) => er.Recipient?.OID === r.id)
+    );
+    const newRecipients = validRecipients.filter((r) =>
+      !originalRecipients.some((er) => er.Recipient?.OID === r.id)
+    );
+    const isAllNewScenario = existingRecipients.length === 0;
+
     const occurrences = this.buildMaintSchedReports(data, selectedOids);
-    const payload: SchedReportMaintRequest = {
-      MOption: 1,
-      SchobjList: occurrences.map((o) => ({ SchedReport: [o] })),
-    };
+
+    const calls = occurrences.map((o, i) => {
+      // Scenario 2 (all-new): tilde-join all new recipients
+      // Scenario 1: tilde-join own sendEmail + new recipients' sendEmail
+      const mailAlert = isAllNewScenario
+        ? validRecipients.map((r) => (r.sendEmail ? 'True' : 'False')).join('~')
+        : [existingRecipients[i], ...newRecipients].map((r) => (r?.sendEmail ? 'True' : 'False')).join('~');
+      return this.scheduleReportingService.schedReportMaint({
+        MOption: 1,
+        SchobjList: [{ SchedReport: [o] }],
+        MailAlert: mailAlert,
+      } as unknown as SchedReportMaintRequest);
+    });
 
     this.isSaving.set(true);
-    this.scheduleReportingService
-      .schedReportMaint(payload)
+    forkJoin(calls)
       .pipe(
         // Bug fix: reset isSaving even when takeUntilDestroyed silently completes on destroy
         finalize(() => this.isSaving.set(false)),
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
-        next: (response) => {
-          const hasError = response?.Items?.some((item) => !!item.Result?.MessageError);
+        next: (responses) => {
+          const hasError = responses.some((r) => r?.Items?.some((item) => !!item.Result?.MessageError));
           if (hasError) {
             this.toastService.genericToast('Save failed', 'Unable to save changes. Please try again.', 'error');
             return;
           }
-          const warnings = response?.Items?.map((item) => item.Result?.MessageWarning).filter(Boolean);
-          if (warnings?.length) {
+          const warnings = responses.flatMap(
+            (r) => r?.Items?.map((item) => item.Result?.MessageWarning).filter(Boolean) ?? []
+          );
+          if (warnings.length) {
             this.toastService.genericToast('Save completed with warnings', warnings.join(' '), 'warning');
           }
           this.toastService.genericToast(this.scheduleMessages.maintenance.success, '', 'success');
@@ -548,36 +573,67 @@ export class ScheduleReportComponent {
     const effectiveTime = this.serverTime() || this.startTimeCtrl.value;
     const scheduledStart = this.formatMaintStart(effectiveDate, effectiveTime);
     const recurrenceOID = Number(data.recurrencePatternOID) || 0;
-
+    const primaryOid = selectedOids[0] ?? data.oid;
     const validRecipients = this.validRecipients();
-    const recipientOIDs = validRecipients.map((r) => r.id);
-    const mailAlert = validRecipients.map((r) => (r.sendEmail ? 'True' : 'False')).join('~');
+    const recipientOIDs = validRecipients.map((r) => r.id).join('~');
+    const originalRecipients = this.editRecipientList();
 
-    const base: Omit<SchedReport, 'OID'> = {
+    const existingRecipients = validRecipients.filter((r) =>
+      originalRecipients.some((er) => er.Recipient?.OID === r.id)
+    );
+
+    const newRecipients = validRecipients.filter((r) =>
+      !originalRecipients.some((er) => er.Recipient?.OID === r.id)
+    );
+    const newRecipientOIDs = newRecipients.map((r) => r.id);
+
+    const baseFields = {
       Compress: data.compress,
       LockID: data.lockID,
+      ProcessingStarted: ',',
       RecurrencePatternOID: recurrenceOID,
       ReportName: data.reportName,
+      ReportObjectPath: '',
       ReportType: data.reportType,
       ReportStyle: data.reportStyle,
+      ResultDataFile: data.resultDataFile || '',
       ScheduledStart: scheduledStart,
       UserReportName: data.userReportName || data.reportName,
       ReportGroupComplete: data.reportGroupComplete,
       ReportGroupIdentifier: data.reportGroupIdentifier,
       IsSchedReportInFuture: data.isSchedReportInFuture,
-      Recipient: {
-        OID: recipientOIDs[recipientOIDs.length - 1] ?? 0,
-        Name: recipientOIDs.join('~'),
-      },
-      RecipientList: validRecipients.map((r) => ({
-        Recipient: { OID: r.id, Name: r.name },
-        MailAlert: r.sendEmail,
-      })),
-      Message: mailAlert,
     };
 
-    const oidsToUpdate = selectedOids.length > 0 ? selectedOids : [data.oid];
-    return oidsToUpdate.map((oid) => ({ ...base, OID: oid }));
+    // Scenario 2: all existing recipients removed, only new ones remain — single call
+    if (existingRecipients.length === 0) {
+      const originalMailAlert = originalRecipients[0]?.MailAlert ?? false;
+      return [{
+        ...baseFields,
+        OID: primaryOid,
+        Recipient: {
+          OID: validRecipients[0]?.id ?? 0,
+          Name: recipientOIDs,
+        },
+        MailAlert: (originalMailAlert ? 'True' : 'False') as unknown as boolean,
+      }];
+    }
+
+    // Scenario 1: at least one original recipient remains — one call per existing recipient
+    // Recipient.Name = own OID + newly added OIDs only (not other existing recipients)
+    return existingRecipients.map((recipient) => {
+      const existingIndex = originalRecipients.findIndex((r) => r.Recipient?.OID === recipient.id);
+      const schedReportOid = existingIndex >= 0 ? (selectedOids[existingIndex] ?? primaryOid) : primaryOid;
+      const nameOIDs = [recipient.id, ...newRecipientOIDs].join('~');
+      return {
+        ...baseFields,
+        OID: schedReportOid,
+        Recipient: {
+          OID: recipient.id,
+          Name: nameOIDs,
+        },
+        MailAlert: (recipient.sendEmail ? 'True' : 'False') as unknown as boolean,
+      };
+    });
   }
 
   private formatMaintStart(date: string, time: string): string {
@@ -586,15 +642,15 @@ export class ScheduleReportComponent {
     if (!d) return '';
     const h = t?.h ?? 0;
     const m = t?.m ?? 0;
-    const month = d.getMonth() + 1;
-    const day = d.getDate();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
     const year = d.getFullYear();
-    const h12 = h % 12 || 12;
-    const ampm = h >= 12 ? 'PM' : 'AM';
-    return `${month}/${day}/${year},${h12}:${String(m).padStart(2, '0')} ${ampm}`;
+    return `${month}/${day}/${year} ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`;
   }
 
   private isRestoringState = false;
+  private _lastPatchedData: SidebarReportDetail | null = null;
+  private _patchedWithOffset = false;
 
   public reportNameCtrl = new FormControl<string>('', {
     nonNullable: true,
@@ -810,6 +866,7 @@ export class ScheduleReportComponent {
   private serverUtcOffset = toSignal(this.scheduleReportingService.serverTimeGet().pipe(catchError(() => of(null))), {
     initialValue: null,
   });
+  private serverUtcOffsetNum = toSignal(this.scheduledReportService.getServerUtcOffset(), { initialValue: null });
   private clientUtcOffset = -new Date().getTimezoneOffset() / 60;
 
   private serverDateTime = computed(() => {

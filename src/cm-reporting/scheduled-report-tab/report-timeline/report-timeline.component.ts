@@ -66,6 +66,7 @@ export class ReportTimelineComponent {
   readonly includeAllReports = input<boolean>(false);
   readonly reportsData = input<ReportItem[]>([]);
   @Output() reportDeleted = new EventEmitter<SidebarReportDetail>();
+  @Output() reportsDeleted = new EventEmitter<string[]>();
   @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[]; selectedOids: string[] }>();
   @Output() closeEditRequest = new EventEmitter<void>();
   @Output() stateChanged = new EventEmitter<TimelineStateSnapshot>();
@@ -487,15 +488,12 @@ get thenBy2Options(): ISymplDropdownOption[] {
 
 
   onReportsDeletedByOids(deletedOids: string[]): void {
-    // Remove all reports with the deleted OIDs
-    this.reportsList = this.reportsList.filter((r) => !deletedOids.includes(r.oid));
-    // Regenerate the timeline view
-    this.generateColumns();
-    this.generateDataSource();
-    // Emit deletion events to parent component to update total count
-    deletedOids.forEach(oid => {
-      this.reportDeleted.emit({ oid } as SidebarReportDetail);
-    });
+    // Do NOT filter reportsList by oid here: for future/maintenance occurrences r.oid is the
+    // SHARED series OID (every recipient of an occurrence carries the identical oid), so filtering
+    // would drop ALL recipients of the occurrence — not just the deleted one. Mirror the table
+    // view instead: bubble the delete up so the parent refetches from the server (source of truth)
+    // and re-feeds reportsData, which rebuilds the timeline via the reportsData effect.
+    this.reportsDeleted.emit(deletedOids);
   }
 
   private getDateFromField(field: string): Date | null {
