@@ -95,8 +95,11 @@
     <sympl-separator type="horizontal"></sympl-separator>
 
     <!-- Agency grid — frameless per the design; heading and table sit on the tab's shared left inset -->
+    <!-- `requiredExpandRowValidation` is bound, not hard-coded true: it is suspended for the one
+         expand call `cm-app-grid` makes for a row the Add button just created — see
+         expandRowValidation() in general.component.ts. -->
     <div class="grid-section">
-      <div class="pb-2"><span class="heading-xsmall-grid">Agency</span></div>
+      <div class="pb-2"><span class="heading-small-grid">Agency</span></div>
       <cm-app-grid
         [theForm]="agencyForm"
         [tableInfo]="agencyTable"
@@ -104,8 +107,10 @@
         [expandedRowTemplateRef]="agencyExpand"
         [isInquiry]="isInquiry"
         [expandedRowIndex]="agencyExpandedRow"
-        [requiredExpandRowValidation]="true"
+        [requiredExpandRowValidation]="expandRowValidation(agencyParam.id)"
         [enableAddBtn]="true"
+        (newRowAdded)="rowAdded(agencyParam.id, agencyForm)"
+        (selectedRowIndex)="rowExpanded(agencyParam.id, $event)"
       ></cm-app-grid>
     </div>
 
@@ -113,7 +118,7 @@
 
     <!-- Predisposing Treatments grid -->
     <div class="grid-section">
-      <div class="pb-2"><span class="heading-xsmall-grid">Predisposing treatments</span></div>
+      <div class="pb-2"><span class="heading-small-grid">Predisposing treatments</span></div>
       <cm-app-grid
         [theForm]="treatmentForm"
         [tableInfo]="treatmentTable"
@@ -121,8 +126,10 @@
         [expandedRowTemplateRef]="treatmentExpand"
         [isInquiry]="isInquiry"
         [expandedRowIndex]="treatmentExpandedRow"
-        [requiredExpandRowValidation]="true"
+        [requiredExpandRowValidation]="expandRowValidation(treatmentParam.id)"
         [enableAddBtn]="true"
+        (newRowAdded)="rowAdded(treatmentParam.id, treatmentForm)"
+        (selectedRowIndex)="rowExpanded(treatmentParam.id, $event)"
       ></cm-app-grid>
     </div>
 

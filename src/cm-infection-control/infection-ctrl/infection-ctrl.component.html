@@ -139,9 +139,11 @@
                  selected one marks with its strong border — the reference module's tab strip
                  (infection-result-entry.component.html). `has-extended-separator` stays off so the
                  rule stops at the last tab instead of running the full width of the pane.
-                 `infection-ctrl-tabs` is the hook for the Alloy-internal padding rules, which live in
-                 the global stylesheet (src/cm-app/styles.scss) because sympl-tabs builds its DOM at
-                 runtime and those elements never receive this component's scoping attribute. -->
+                 The two padding hooks are both on our own elements, so neither needs `::ng-deep` or a
+                 global rule to reach Alloy's runtime-built strip and panes: `infection-ctrl-tabs` puts
+                 the strip's 12px inset on this wrapper, and each tab's content wrapper carries
+                 `tab-pane-flush`, which cancels that inset plus Alloy's pane padding from the inside.
+                 Both live in infection-ctrl.component.scss. -->
             <sympl-tabs
               class="infection-ctrl-tabs"
               has-separator="true"
@@ -156,7 +158,7 @@
                 selected="false"
                 [icon]="isTabValid('General') ? '' : 'si-alert-triangle'"
               >
-                <div>
+                <div class="tab-pane-flush">
                   @if (!resettingForm) {
                   <cm-infection-general
                     [theForm]="theForm.get('General')"
@@ -175,7 +177,7 @@
                 selected="false"
                 [icon]="isTabValid('Physician') ? '' : 'si-alert-triangle'"
               >
-                <div>
+                <div class="tab-pane-flush">
                   @if (!resettingForm) {
                   <cm-infection-physician
                     [theForm]="theForm.get('Physician')"
@@ -206,7 +208,7 @@
                 selected="false"
                 [icon]="isTabValid('Organisms') ? '' : 'si-alert-triangle'"
               >
-                <div>
+                <div class="tab-pane-flush">
                   @if (!resettingForm) {
                   <cm-infection-organisms
                     [theForm]="theForm.get('Organisms')"
@@ -225,7 +227,7 @@
                 selected="false"
                 [icon]="isTabValid('PriorConditions') ? '' : 'si-alert-triangle'"
               >
-                <div>
+                <div class="tab-pane-flush">
                   @if (!resettingForm) {
                   <cm-infection-prior-conditions
                     [theForm]="theForm.get('PriorConditions')"
@@ -245,7 +247,7 @@
                 [icon]="isTabValid('Microbiology') ? '' : 'si-alert-triangle'"
               >
                 <div
-                  class="over-flow-x-auto"
+                  class="over-flow-x-auto tab-pane-flush"
                   [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
                 >
                   @if (!resettingForm) {
@@ -269,16 +271,22 @@
                 [icon]="isTabValid('UserFields') ? '' : 'si-alert-triangle'"
                 selected="false"
               >
-                @if (extScreenData?.RootField) {
-                <cm-tab-user-fields
-                  [formRawData]="extScreenData"
-                  [isInquiry]="isInquiryMode"
-                  [deferRenderUntilSelected]="true"
-                  [tabIsSelected]="activeTabHeading === 'User Fields'"
-                  [userFieldsID]="'infectionUserFields'"
-                  (loaded)="dataLoaded()"
-                ></cm-tab-user-fields>
-                }
+                <!-- Wrapper div like every other tab, not `tab-pane-flush` on `cm-tab-user-fields`
+                     itself: a component host is `display: inline` unless its own styles say otherwise,
+                     and vertical margins have no effect on an inline box — only the side ones would
+                     have landed. -->
+                <div class="tab-pane-flush">
+                  @if (extScreenData?.RootField) {
+                  <cm-tab-user-fields
+                    [formRawData]="extScreenData"
+                    [isInquiry]="isInquiryMode"
+                    [deferRenderUntilSelected]="true"
+                    [tabIsSelected]="activeTabHeading === 'User Fields'"
+                    [userFieldsID]="'infectionUserFields'"
+                    (loaded)="dataLoaded()"
+                  ></cm-tab-user-fields>
+                  }
+                </div>
               </sympl-tab>
             </sympl-tabs>
           </div>

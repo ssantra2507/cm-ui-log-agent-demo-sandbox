@@ -34,7 +34,7 @@ label.required {
 // fallback hex is the token's own value, for the themes that do not register the custom property.
 // No padding is paired with it here (the reference adds `.form-area { padding: 1rem }`) because this
 // pane is a `.col-12`: Bootstrap's 0.75rem gutter padding is already inside the border, and the
-// content's left inset is tuned against it (`.sympl-tabs__header`, styles.scss). The 0.25rem radius
+// content's left inset is tuned against it (`.sympl-tabs__header`, below). The 0.25rem radius
 // has to win over the global `.form-area` 10px (cm-core/styles/module-form.scss), which it does:
 // same specificity, and component styles are appended after the global sheet.
 .card-border {
@@ -71,11 +71,62 @@ label.required {
   z-index: 900;
 }
 
-// NOTE: the overrides for elements this component does not own — Alloy's runtime-built tab strip
-// (`.sympl-tabs__header`, `.sympl-tab--selected`) and the shared formly `.tab-body` — are NOT here.
-// Emulated encapsulation cannot reach them, and `:host ::ng-deep` is deliberately not used, so they
-// live in the global stylesheet scoped to this form's own hook classes (`.infection-ctrl-tabs`,
-// `.infection-ctrl-user-fields` — see src/cm-app/styles.scss).
+// Nothing here selects an element Alloy builds at runtime. `sympl-tabs` assembles its tab strip
+// (`ul.sympl-tabs__header`) and its panes (`<sympl-segment class="sympl-tab--selected">`) itself, so
+// those never carry this component's Emulated-encapsulation scoping attribute and no scoped selector
+// can name them. Both rules below instead sit on elements that ARE in this template — `<sympl-tabs>`
+// and each tab's own content wrapper — and work outside-in, adding the inset one level up from the
+// strip and cancelling Alloy's pane padding one level down from the pane. So no `::ng-deep`, no global
+// stylesheet entry, and no ViewEncapsulation.None (which would leak this file's shared class names —
+// `.scrollbar`, `.bottom-buttons`, `.padding-right`, `.lower-button-bar` — over every other module's).
+
+$alloy-pane-padding: 1rem; // `.sympl-tab--selected` (sympl-tab.scss) pads the selected pane
+$tab-strip-inset: 0.75rem; // the strip's 12px, the same inset the header band gets from `ps-3`
+
+// Content inside the form pane sits on one left edge, 12px in from the card's own column gutter: the
+// header band gets it from `ps-3`, the General tab from the `px-3` on its container. The tab strip is
+// the exception — Alloy's `ul.sympl-tabs__header` sets `padding-inline: 0`. Pad `<sympl-tabs>` rather
+// than that `ul`: padding on the wrapper insets the strip by exactly as much, and the wrapper is ours.
+// `display: block` because Alloy ships no `display` rule for `<sympl-tabs>` at all, so the custom
+// element defaults to inline — where the padding would attach to a line box instead of the strip and
+// panes it wraps. Its children are already full-width blocks, so the box it lays out is unchanged.
+.infection-ctrl-tabs {
+  display: block;
+  padding-left: $tab-strip-inset;
+  padding-right: $tab-strip-inset;
+}
+
+// Alloy pads the selected tab pane by 1rem (`.sympl-tab--selected`, sympl-tab.scss). Every tab body
+// already carries its own top/side padding, so the panes want none of it — that is where they sat
+// under the ngx-bootstrap tabset, whose `.tab-pane` had no padding — while the bottom stays, keeping
+// the last row of each tab off the card's edge the way the tab bodies' own `padding-bottom: 3rem` did
+// before they stopped being fixed-height scroll boxes.
+//
+// The padded element is the `<sympl-segment>` that sympl-tab builds at runtime, so it is not in this
+// template and a scoped selector cannot name it. Rather than reach out to it, cancel it from the
+// inside: this class goes on each tab's own content wrapper — those ARE in this template and do get
+// the scoping attribute — and its negative margins pull the content back out. The sides clear the
+// pane's padding AND the strip inset above, landing the content on the card's own column gutter where
+// each tab body's `px-3` then takes over (horizontal margins never collapse, and nothing in between
+// clips the overhang). The top clears the pane padding alone, collapsing through the plain wrapper div
+// sympl-segment renders and stopping at that padding, which margins cannot cross. The bottom is
+// additive for the same reason — 1rem of pane padding + this 0.5rem = the 24px (space-300) gap the
+// design shows, so it reads as the same gap as the one below the card.
+.tab-pane-flush {
+  margin: (-$alloy-pane-padding) (-($alloy-pane-padding + $tab-strip-inset)) 0.5rem;
+}
+
+// The User Fields tab renders the shared formly `.tab-body`, which caps its height with an inline
+// max-height ([ngStyle], formly-tabs.component.ts) plus `overflow-y: auto`
+// (formly-tabs.component.scss) — a nested scrollbar inside Infection Control's `.scrollbar` page
+// scroll. Neutralize it for that tab only so the content flows to full height and only the page
+// scrolls; the shared component is left alone so focus/RDE/risk keep their intentional fixed-height
+// sub-tab scroll. `cm-tab-user-fields` is this template's own element, so the rule cannot reach any
+// other form's formly tabs.
+cm-tab-user-fields ::ng-deep .tab-body {
+  max-height: none !important;
+  overflow-y: visible !important;
+}
 
 .empty-grid-message {
   color: var(--alloy-alias-color-text-subtle);

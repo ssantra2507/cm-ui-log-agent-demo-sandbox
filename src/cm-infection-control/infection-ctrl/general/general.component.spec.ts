@@ -267,6 +267,70 @@ describe('InfectionGeneralComponent', () => {
     });
   });
 
+  // The grid's expand-row guard validates FormArray.at(selectedRow), and at(-1) wraps to the LAST row —
+  // the empty row addNewRow just pushed. Suspending the guard until that row has been expanded is what
+  // keeps a newly added row from being blocked by its own required fields.
+  describe('add-row expand validation', () => {
+    beforeEach(() => {
+      component.theForm = fb.group({
+        Agency: fb.array([]),
+        PredispTreatment: fb.array([]),
+      });
+    });
+
+    it('should keep the expand-row validation on for both grids by default', () => {
+      expect(component.expandRowValidation('Agency')).toBeTrue();
+      expect(component.expandRowValidation('PredispTreatment')).toBeTrue();
+    });
+
+    it('should suspend the expand-row validation for the grid whose row was just added', () => {
+      component.agencyForm.push(fb.group({ ReportedAgency: ['', Validators.required] }));
+
+      component.rowAdded('Agency', component.agencyForm);
+
+      expect(component.expandRowValidation('Agency')).toBeFalse();
+      // the other grid is untouched
+      expect(component.expandRowValidation('PredispTreatment')).toBeTrue();
+    });
+
+    it('should restore the expand-row validation once the grid expands the added row', () => {
+      component.agencyForm.push(fb.group({ ReportedAgency: ['', Validators.required] }));
+      component.rowAdded('Agency', component.agencyForm);
+
+      component.rowExpanded('Agency', 0);
+
+      expect(component.expandRowValidation('Agency')).toBeTrue();
+    });
+
+    it('should stay suspended while the grid reports a row other than the added one', () => {
+      component.agencyForm.push(fb.group({ ReportedAgency: [''] }));
+      component.rowAdded('Agency', component.agencyForm);
+
+      // the grid's own ngOnChanges/ngAfterViewInit restore calls re-emit expandedRowIndex.ID (-1)
+      component.rowExpanded('Agency', -1);
+
+      expect(component.expandRowValidation('Agency')).toBeFalse();
+    });
+
+    it('should record the last row index for the added row', () => {
+      component.treatmentForm.push(fb.group({ Treatment: [''] }));
+      component.treatmentForm.push(fb.group({ Treatment: [''] }));
+
+      component.rowAdded('PredispTreatment', component.treatmentForm);
+
+      component.rowExpanded('PredispTreatment', 0);
+      expect(component.expandRowValidation('PredispTreatment')).toBeFalse();
+
+      component.rowExpanded('PredispTreatment', 1);
+      expect(component.expandRowValidation('PredispTreatment')).toBeTrue();
+    });
+
+    it('should handle a missing form array without throwing', () => {
+      expect(() => component.rowAdded('Agency', null)).not.toThrow();
+      expect(component.expandRowValidation('Agency')).toBeFalse();
+    });
+  });
+
   describe('onTreatmentDateChange', () => {
     it('should emit treatmentDatesChanged event with the form group', (done) => {
       const treatmentRow = fb.group({
