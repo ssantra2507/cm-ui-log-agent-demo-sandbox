@@ -1,5 +1,17 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, inject, input, output } from '@angular/core';
-import { AbstractControl, FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import {
+  ChangeDetectorRef,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  inject,
+  input,
+  output,
+} from '@angular/core';
+import {
+  AbstractControl,
+  FormArray,
+  FormGroup,
+  ReactiveFormsModule,
+} from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -25,7 +37,13 @@ export interface AttributionToggleEvent extends GridRowEvent {
 @Component({
   standalone: true,
   selector: 'cm-infection-physician',
-  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, AlloyFormsModule, TableModule],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    CmCoreModule,
+    AlloyFormsModule,
+    TableModule,
+  ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './physician.component.html',
   styleUrl: './physician.component.scss',
@@ -115,13 +133,17 @@ export class InfectionPhysicianComponent extends MidasTabComponent<InfectionCont
     return arr.at(index) as FormGroup;
   }
 
-  /** Handles row deletion directly from the icon button */
+  /** Handles row deletion directly from the icon button. */
   deleteRowAction(gridName: string, index: number): void {
     if (gridName === 'Procedures') {
       this.proceduresForm?.removeAt(index);
     } else if (gridName === 'EncounterProcedures') {
       this.encounterProceduresForm?.removeAt(index);
     }
+
+    // A direct FormArray.removeAt() does not mark the parent form dirty.
+    // Mark it dirty so the Physician tab changes are included in save/close handling.
+    this.theForm?.markAsDirty();
 
     this.deleteRow.emit({
       grid: gridName,
