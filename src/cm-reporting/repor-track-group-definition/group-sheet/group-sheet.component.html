@@ -56,7 +56,7 @@
            CF-011: fieldLabelText is a SEPARATE input from lookuptitle (commondictionary.component.ts:77 vs :80)
            and is what the lookup modal header reads — setting only lookuptitle leaves the popup header wrong. -->
       <div class="mb-3 form-icon-wrapper">
-        <label class="field-label">Function</label>
+        <label class="field-label required">Function</label>
         <cm-dictionary
           formControlName="functionTerm"
           [dictionary]="functionDictionary"
@@ -67,6 +67,9 @@
           [dictDisplayFields]="functionDisplayFields"
           (changed)="onFunctionChanged()"
         ></cm-dictionary>
+        @if (hasError(theForm.get('functionTerm'))) {
+          <span class="text-invalid pt-1 d-block mt-1">{{ validationError(theForm.get('functionTerm')) }}</span>
+        }
       </div>
 
       <!-- Focus, only for the five Focus-type function codes. -->
