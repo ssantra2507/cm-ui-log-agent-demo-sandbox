@@ -723,19 +723,15 @@ export class BloodBankComponent
     this.selectedComponentIndex = index ?? 0;
   }
 
-  /** Collapse block — reused in shape from avoidable-denied.component.ts:1283-1298 (CF-021's helper
-   * does not exist on this branch). Keyed to the currently selected Components row. */
+  /** Collapse block — keyed to the currently selected Components row. AB#1728762: no blocking modal
+   * (that copied Avoidable/Denied Days' UX; the decided norm for Blood Bank is inline-only, matching
+   * Certification/Document List) — force-surface the row's own inline errors instead, via the same
+   * processInvalidSave() the Save path uses (sets submittedInvalid, which flows to the child tab through
+   * the existing [submittedInvalid] binding — blood-bank.component.html:71). */
   public onCollapseAttempted(): void {
     if (this.getCurrentComponentForm?.invalid) {
-      this.openMessage(
-        'Unresolved errors',
-        'This entry has invalid data in one or more fields. Please resolve these before duplicating or closing it.',
-        MessageIcon.warning,
-        [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
-      ).subscribe(() => {
-        if (this.invalidTabAndFields?.clear) this.invalidTabAndFields.clear();
-        this.processInvalidSave(BloodBankTabs, false, this.getCurrentComponentForm, true);
-      });
+      if (this.invalidTabAndFields?.clear) this.invalidTabAndFields.clear();
+      this.processInvalidSave(BloodBankTabs, false, this.getCurrentComponentForm, true);
     }
   }
 

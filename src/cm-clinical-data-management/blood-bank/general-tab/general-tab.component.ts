@@ -14,7 +14,6 @@ import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-ma
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { QMService } from 'src/cm-services/public-api';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
-import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { BloodBankEvent } from 'src/cm-model/public-api';
 import { buildComponentRow, buildReactionRow, buildReviewRow, buildTestRow } from '../blood-bank-row-builders';
 import { ComponentCriteriaComponent } from '../component-criteria/component-criteria.component';
@@ -243,15 +242,13 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
     this.collapseAttempted.emit();
   }
 
-  /** The three child grids show the same modal, keyed to their own current invalid row. */
+  /** The three child grids force-surface their own inline errors, keyed to their own current invalid
+   * row. AB#1728762: no blocking modal — bubble to the parent's collapseAttempted so it runs the same
+   * processInvalidSave() the Components grid uses, which flows submittedInvalid back down through
+   * [submittedInvalid] and reveals this row's inline errors without an extra dialog. */
   public onChildCollapseAttempted(row: AbstractControl): void {
     if (row?.invalid) {
-      this.openMessage(
-        'Unresolved errors',
-        'This entry has invalid data in one or more fields. Please resolve these before duplicating or closing it.',
-        MessageIcon.warning,
-        [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
-      );
+      this.collapseAttempted.emit();
     }
   }
 
