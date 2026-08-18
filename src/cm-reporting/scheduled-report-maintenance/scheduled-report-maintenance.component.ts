@@ -17,6 +17,7 @@ import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
+import { ScheduledReportService } from 'src/cm-services/reporting/scheduled-report.service';
 import { ScheduledReportTabComponent } from '../scheduled-report-tab/scheduled-report-tab.component';
 import { EditScheduleSidebarComponent, EditScheduleData } from '../scheduled-report-tab/edit-schedule-sidebar/edit-schedule-sidebar.component';
 
@@ -47,6 +48,7 @@ export class ScheduledReportMaintenanceComponent
   private helpService = inject(HelpService);
   private sidebarService = inject(SidebarCommentsService);
   private patientService = inject(PatientService);
+  private scheduledReportService = inject(ScheduledReportService);
 
   functionCode = signal<string>('');
   showEditSidebar = signal(false);
@@ -143,6 +145,8 @@ export class ScheduledReportMaintenanceComponent
   }
 
   closeEditSidebar(): void {
+    const lockID = this.editSidebarData()?.report.lockID ?? 0;
+    this.scheduledReportService.releaseLock(lockID);
     this.editSidebarData.set(null);
     this.editRestoredState.set(null);
     this.showEditSidebar.set(false);
@@ -150,7 +154,7 @@ export class ScheduledReportMaintenanceComponent
   }
 
   onEditSaved(): void {
-    this.scheduledReportTab?.reloadCurrentPage();
+    this.scheduledReportTab?.reloadAfterEdit();
   }
 
   onScheduledReportsStateChanged(state: ScheduledReportsState): void {

@@ -1,22 +1,25 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, AfterViewInit, ChangeDetectionStrategy, inject, ViewChild, ElementRef, ChangeDetectorRef } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, AfterViewInit, ChangeDetectionStrategy, inject, ViewChild, ElementRef, ChangeDetectorRef, HostListener } from '@angular/core';
 import { CommonModule, formatDate } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
 import { signal, computed } from '@angular/core';
 import { SubSink } from 'subsink';
 import { switchMap, of, Observable, EMPTY, forkJoin, map, catchError } from 'rxjs';
-import { AuthenticationService, CoreService, HomeService } from 'src/cm-services/public-api';
+import { AccessLog, AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
+import { AuthenticationService, CoreService, HomeService, PatientService } from 'src/cm-services/public-api';
 
 import { LoaderComponent } from 'src/cm-app/app/ui/spinner/loader.component';
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { OpenitemsService, closePillEventData } from 'src/cm-services/app/openitems.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { DatavisionNavigatorService } from 'src/cm-services/reporting/datavision-navigator.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DatavisionNode, DatavisionNavigatorState } from 'src/cm-model/datavision-navigator';
 import { DatavisionSection } from 'src/cm-model/datavision-mock-data';
+import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { DatavisionTreeComponent } from './datavision-tree/datavision-tree.component';
 import { DatavisionActionsComponent } from './datavision-actions/datavision-actions.component';
 
@@ -41,8 +44,23 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
   private authenticationService = inject(AuthenticationService);
   private coreService = inject(CoreService);
   private homeService = inject(HomeService);
+  private accessLogService = inject(AccessLogService);
+  private patientService = inject(PatientService);
 
   protected subSink = new SubSink();
+
+  /** accessLog used for audit logs */
+  accessLog: AccessLog = GetDefaultAccessLog();
+  /** accessLogID returned by auditlog */
+  accessLogID: number;
+  /** closeEvent used for access logs to know, if we are closing browser or logging out */
+  closeEvent: string;
+
+  /** Host Listener method - records an access-log Cancel entry when the browser tab is closed. */
+  @HostListener('window:pagehide') pagehideHandler() {
+    this.closeEvent = 'Destroy';
+    this.accessLogAdd(AccessLogAction.Cancel, this.accessLog);
+  }
 
   functionCode: string = 'RSPRE';
   isLoading = signal(false);
@@ -504,6 +522,7 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
 
   private navigateWithIndicators(node: DatavisionNode, indicators: Array<NonNullable<DatavisionNode['Indicator']>>): void {
     const [firstIndicator] = indicators;
+    this.preNavigate();
     this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
       state: {
         selectedNode: node,
@@ -547,6 +566,10 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
 
     this.subscribeToPillClose();
     this.loadTopLevelNodes();
+    // Guarded by accessLogAdd itself (accessLogID set on first call) - fires once per pill lifetime.
+    setTimeout(() => {
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog);
+    }, 100);
   }
 
   private subscribeToPillClose(): void {
@@ -664,8 +687,11 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     const node = this.selectedNode();
     if (!node) return;
 
+    this.logActionClick(action, node);
+
     switch (action) {
       case 'indicator-graph':
+        this.preNavigate();
         this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
           state: { selectedNode: node, activeTab: 'GraphTab' }
         });
@@ -677,12 +703,14 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         this.navigateToDetailProfile(node);
         break;
       case 'report-toolpack':
+        this.preNavigate();
         this.navRouter.navigate(['/reporting/report-data-transfer', this.functionCode], {
           state: { selectedNode: node, isMacro: true }
         });
         break;
       case 'report-data-transfer':
         // Reuse the existing Indicator pill (keyed by GIND) instead of opening a new DVN-keyed pill
+        this.preNavigate();
         this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
           state: { selectedNode: node, activeTab: 'ReportDataTransferTab', isMacro: false }
         });
@@ -735,7 +763,8 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
       sections: this.sections(),
       nodeChildrenMap: Array.from(this.nodeChildrenMap().entries()).map(([key, children]) => ({ key, children })),
       searchTerm: this.searchTerm(),
-      lastSearchedTerm: this.lastSearchedTerm()
+      lastSearchedTerm: this.lastSearchedTerm(),
+      accessLogID: this.accessLogID
     };
   }
 
@@ -784,6 +813,62 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     if (state.scrollPosition) {
       this.pendingScrollPosition = state.scrollPosition;
     }
+
+    if (state.accessLogID) {
+      this.accessLogID = state.accessLogID;
+    }
+  }
+
+  /** accessLogAdd - adds an entry to the audit trails
+   *
+   * @param action C:CREATE;M:MODIFY;A:ACCESS;D:DELETE
+   * @param accessLog accesslog to work with
+   */
+  accessLogAdd(action: AccessLogAction, accessLog: AccessLog): void {
+    if (this.accessLogID && this.closeEvent !== 'Destroy') {
+      return;
+    }
+    accessLog = this.accessLogService.setAccessLogAction(action, this.accessLogID, accessLog);
+    const patientInfo = this.patientService.getPatient()?.Info;
+    const selectedIndicatorOID = this.selectedNode()?.Indicator?.OID;
+    accessLog.GenericID = selectedIndicatorOID ? String(selectedIndicatorOID) : '0';
+    accessLog.EncounterOID = patientInfo?.EncounterOID || 0;
+    accessLog.PatientOID = patientInfo?.PatientOID || 0;
+    accessLog.FunctionCode = this.functionCode as MidasFunctions;
+
+    this.subSink.sink = this.accessLogService.addAuditLog(accessLog).subscribe((response) => {
+      if (!this.accessLogID) {
+        this.accessLogID = response;
+      }
+    });
+  }
+
+  private resolveActionFunctionCode(action: string): string {
+    switch (action) {
+      case 'indicator-graph':
+        return 'GIND';
+      case 'indicator-profile':
+      case 'detail-profile':
+        return 'RIND';
+      case 'report-toolpack':
+      case 'report-data-transfer':
+        return 'QIND';
+      default:
+        return this.functionCode;
+    }
+  }
+
+  private logActionClick(action: string, node: DatavisionNode): void {
+    const actionLog = this.accessLogService.setAccessLogAction(AccessLogAction.Access, undefined, GetDefaultAccessLog());
+    const patientInfo = this.patientService.getPatient()?.Info;
+    actionLog.GenericID = node?.Indicator?.OID ? String(node.Indicator.OID) : '0';
+    actionLog.EncounterOID = patientInfo?.EncounterOID || 0;
+    actionLog.PatientOID = patientInfo?.PatientOID || 0;
+    actionLog.FunctionCode = this.resolveActionFunctionCode(action) as MidasFunctions;
+    actionLog.FocusName = node?.Description || '';
+    actionLog.ReportName = action;
+
+    this.accessLogService.addAuditLog(actionLog).subscribe();
   }
 
   private findNodeByKey(key: string, nodes: DatavisionNode[]): DatavisionNode | null {
@@ -1034,8 +1119,18 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
     return cmeMap[suffix] || code;
   }
 
+  /** preNavigate marks that this destroy is due to an in-app navigation (action button click),
+   * not the pill/tab actually closing, so ngOnDestroy does not log a spurious Cancel entry. */
+  private preNavigate(): void {
+    this.closeEvent = 'gotoepisode';
+  }
+
   override ngOnDestroy(): void {
     this.saveDataToSessionStorage();
+    if (this.closeEvent !== 'gotoepisode') {
+      this.closeEvent = 'Destroy';
+      this.accessLogAdd(AccessLogAction.Cancel, this.accessLog);
+    }
     super.ngOnDestroy();
   }
     /**

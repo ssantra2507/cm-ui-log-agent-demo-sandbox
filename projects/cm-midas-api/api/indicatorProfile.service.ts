@@ -1724,6 +1724,47 @@ export class IndicatorProfileService {
             }
         );
     }
+     /**
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public applyMacro(body?: object, observe?: 'body', reportProgress?: boolean): Observable<object>;
+    public applyMacro(body?: object, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<object>>;
+    public applyMacro(body?: object, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<object>>;
+    public applyMacro(body?: object, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        let headers = this.defaultHeaders;
+
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(['application/json']);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<object>('post', `${this.basePath}/api/IndicatorProfile/ApplyMacro`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
 
     /**
      * @param body
