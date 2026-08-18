@@ -129,6 +129,7 @@
                   <sympl-icon-button
                     icon="si-trash-2"
                     size="sm"
+                    [disabled]="proceduresReadOnly()"
                     (click)="deleteRowAction('Procedures', rowIndex)"
                   ></sympl-icon-button>
                 </td>
@@ -188,6 +189,7 @@
                   <sympl-icon-button
                     icon="si-trash-2"
                     size="sm"
+                    [disabled]="encounterProceduresReadOnly()"
                     (click)="deleteRowAction('EncounterProcedures', rowIndex)"
                   ></sympl-icon-button>
                 </td>
