@@ -89,7 +89,7 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
    * Defaults to ['Code', 'Description'] if not provided.
    * Configure this property with the appropriate search options for specific component.
    */
-  @Input() searchSelectors: string[] | null = null;
+  @Input() searchSelectors: string[] = ['Code', 'Description'];
 
   /** display both displayFields on select */
   @Input() displayBoth = false;
@@ -568,7 +568,7 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
         fieldLabelText: this.fieldLabelText,
         seedValue: mySeed,
         selectionMode: 'single',
-        searchSelectors: this.searchSelectors ?? ['Code', 'Description'],
+        searchSelectors: this.searchSelectors,
         ignoreList,
         localDataSearch,
         data,

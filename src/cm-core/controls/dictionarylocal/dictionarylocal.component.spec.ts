@@ -686,7 +686,7 @@ describe('DictionaryLocalComponent', () => {
       (modalService as any).onHide = onHideSubject.asObservable();
     });
 
-    it('should use default searchSelectors ["Code", "Description"] when not provided', () => {
+    it('should use default searchSelectors ["Code", "Description"] when not explicitly set', () => {
       const mockModalRef = { content: { selectedData: [] }, onHide: refOnHide.asObservable() } as any;
       const showSpy = spyOn(modalService, 'show').and.returnValue(mockModalRef);
 
@@ -697,7 +697,7 @@ describe('DictionaryLocalComponent', () => {
         Results: { NumResults: 5, Title: 'Test' },
       } as any;
       component.dictData = component['pdictData'];
-      component.searchSelectors = null; // Not provided, should default
+      // Don't set searchSelectors - it should use the default from property initialization
       component.forceLocalLookup = true;
       component.openDictionarySearch();
 
