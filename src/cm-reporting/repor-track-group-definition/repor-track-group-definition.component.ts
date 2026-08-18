@@ -572,8 +572,13 @@ export class ReporTrackGroupDefinitionComponent
             this.toastService.ErrorToast(`Unable to delete ${row.groupName}`);
             return;
           }
-          // Legacy shows "<name> deleted." (btnDelete_Click:163) — surfaced as the standard toast.
-          this.toastService.genericToast(`${row.groupName} deleted.`, undefined, 'success');
+          // Legacy shows "<name> deleted." (btnDelete_Click:163) — surfaced as the standard toast's
+          // DETAIL line, under a header of its own (AB#1723150 issue 1). `genericToast`'s first arg is
+          // the header and the second the secondary text (`toast-notification.service.ts`:33-47, fed
+          // straight into ToastConfig at `toast.component.ts`:31-38), so passing the legacy sentence as
+          // arg 1 with `undefined` after it rendered the group name IN the header slot with no title
+          // above it — the same mis-assigned-argument shape as AB#1722252 issue 4 on the save path.
+          this.toastService.genericToast('Deleted successfully', `${row.groupName} deleted.`, 'success');
           // The deleted group no longer exists, so an open Sheet on it must not survive: its Save calls
           // DocumentGroupSet, an upsert keyed on the group name (ServerFactory.vb:11377 — there is no
           // OID on ReporTrack_GroupItemList), which would silently recreate the record. Compared on
