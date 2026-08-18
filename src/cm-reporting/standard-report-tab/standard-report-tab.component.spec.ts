@@ -93,10 +93,11 @@ describe('StandardReportTabComponent', () => {
     scheduleReportingServiceSpy.userDefnCheckMailID.and.returnValue(ret(true));
     const coreServiceSpy = jasmine.createSpyObj('CoreService', ['dictItemGet']);
     coreServiceSpy.dictItemGet.and.returnValue(ret([]));
-    const scheduledReportServiceSpy = jasmine.createSpyObj('ScheduledReportService', ['scheduleReport', 'insertIndicatorGraphData', 'insertIndicatorProfileData']);
+    const scheduledReportServiceSpy = jasmine.createSpyObj('ScheduledReportService', ['scheduleReport', 'insertIndicatorGraphData', 'insertIndicatorProfileData', 'getServerUtcOffset']);
     scheduledReportServiceSpy.scheduleReport.and.returnValue(ret(123));
     scheduledReportServiceSpy.insertIndicatorGraphData.and.returnValue(ret(123));
     scheduledReportServiceSpy.insertIndicatorProfileData.and.returnValue(ret(123));
+    scheduledReportServiceSpy.getServerUtcOffset.and.returnValue(ret(null));
     const dictionaryServiceSpy = jasmine.createSpyObj('DictionaryService', ['getDictionaryItems']);
     dictionaryServiceSpy.getDictionaryItems.and.returnValue(ret([]));
     toastServiceSpy = jasmine.createSpyObj('ToastNotificationService', ['ErrorToast']);
@@ -872,6 +873,103 @@ describe('StandardReportTabComponent', () => {
     });
   });
 
+  // ─── Encounter Types field — auto-fill and compile/schedule blocking ──────
+
+  describe('Encounter Types field (onCompile/onSchedule)', () => {
+    const encTypesRawField = {
+      FieldID: '11',
+      Mandatory: false,
+      ValidationCode: 'Enc Types',
+      Values: [{ OID: 0, Name: 'I,O,E,S,P', Code: '' }],
+      SelectItems: [],
+    };
+
+    beforeEach(() => {
+      component.selectedReport.set('508');
+      component.definitionLoaded.set(true);
+      component.onOutputChange('gen');
+      component['rawStdReport'] = { Name: 'ACCESS LOG - CM', Fields: [encTypesRawField], OID: 508 } as any;
+      component.criteriaForm.addControl('f_11', component['fb'].control(''));
+    });
+
+    it('should auto-fill a blank Encounter Types control with the default codes on compile', () => {
+      component.onCompile();
+      expect(component.criteriaForm.get('f_11')?.value).toBe('I,O,E,S,P');
+    });
+
+    it('should auto-fill a blank Encounter Types control with the default codes on schedule', () => {
+      component.criteriaForm.addControl('f_11', component['fb'].control(''));
+      component.onSchedule();
+      expect(component.criteriaForm.get('f_11')?.value).toBe('I,O,E,S,P');
+    });
+
+    it('should emit compile after auto-filling a blank Encounter Types field', () => {
+      let emitted = false;
+      component.compile.subscribe(() => (emitted = true));
+
+      component.onCompile();
+
+      expect(emitted).toBeTrue();
+    });
+
+    it('should leave a non-blank valid Encounter Types value untouched', () => {
+      component.criteriaForm.get('f_11')?.setValue('I,O');
+      component.onCompile();
+      expect(component.criteriaForm.get('f_11')?.value).toBe('I,O');
+    });
+
+    it('should block compile when Encounter Types has an invalid entry', () => {
+      component.criteriaForm.get('f_11')?.setValue('X');
+      component.criteriaForm.get('f_11')?.setErrors({ encounterTypes: { message: 'bad' } });
+      let emitted = false;
+      component.compile.subscribe(() => (emitted = true));
+
+      component.onCompile();
+
+      expect(emitted).toBeFalse();
+    });
+
+    it('should show an error toast when Encounter Types has an invalid entry on compile', () => {
+      component.criteriaForm.get('f_11')?.setValue('X');
+      component.criteriaForm.get('f_11')?.setErrors({ encounterTypes: { message: 'bad' } });
+      toastServiceSpy.ErrorToast.calls.reset();
+
+      component.onCompile();
+
+      expect(toastServiceSpy.ErrorToast).toHaveBeenCalledWith('Please fix all invalid fields');
+    });
+
+    it('should block schedule when Encounter Types has an invalid entry', () => {
+      component.criteriaForm.get('f_11')?.setValue('X');
+      component.criteriaForm.get('f_11')?.setErrors({ encounterTypes: { message: 'bad' } });
+
+      component.onSchedule();
+
+      expect(component.showScheduleSidebar()).toBeFalse();
+    });
+
+    it('should show an error toast when Encounter Types has an invalid entry on schedule', () => {
+      component.criteriaForm.get('f_11')?.setValue('X');
+      component.criteriaForm.get('f_11')?.setErrors({ encounterTypes: { message: 'bad' } });
+      toastServiceSpy.ErrorToast.calls.reset();
+
+      component.onSchedule();
+
+      expect(toastServiceSpy.ErrorToast).toHaveBeenCalledWith('Please fix all invalid fields');
+    });
+
+    it('should not throw when rawStdReport has no Enc Types field', () => {
+      component['rawStdReport'] = { Name: 'ACCESS LOG - CM', Fields: [], OID: 508 } as any;
+      expect(() => component.onCompile()).not.toThrow();
+    });
+
+    it('should not auto-fill when the control already has a value', () => {
+      component.criteriaForm.get('f_11')?.setValue('I');
+      component.onCompile();
+      expect(component.criteriaForm.get('f_11')?.value).toBe('I');
+    });
+  });
+
   // ─── onSchedule ───────────────────────────────────────────────────────────
 
   describe('onSchedule', () => {
@@ -1417,6 +1515,54 @@ describe('StandardReportTabComponent', () => {
         const field = getFirstField(cfg);
         expect(field.className).toBe('col-6');
       });
+
+      it('should attach an onInit hook with encounterTypesValidator when validationCode is Enc Types', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'TextSingle',
+          fieldId: '11',
+          validationCode: 'Enc Types',
+          defaultValue: 'I,O,E,S,P',
+        }));
+        const field = getFirstField(cfg);
+        expect(field.fieldGroup[1].hooks?.onInit).toBeDefined();
+      });
+
+      it('should not attach onInit hook when validationCode is not Enc Types', () => {
+        const cfg = applyOne(makeField({ fieldType: 'TextSingle', validationCode: undefined }));
+        const field = getFirstField(cfg);
+        expect(field.fieldGroup[1].hooks?.onInit).toBeUndefined();
+      });
+
+      it('should render the Encounter Types error template as hidden by default', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'TextSingle',
+          fieldId: '11',
+          validationCode: 'Enc Types',
+          defaultValue: 'I,O,E,S,P',
+        }));
+        const field = getFirstField(cfg);
+        const errorTemplate = field.fieldGroup[field.fieldGroup.length - 1] as any;
+        expect(errorTemplate.hide).toBeTrue();
+      });
+
+      it('should invalidate a control via the attached Enc Types validator once wired', () => {
+        const cfg = applyOne(makeField({
+          fieldType: 'TextSingle',
+          fieldId: '11',
+          validationCode: 'Enc Types',
+          defaultValue: 'I,O,E,S,P',
+        }));
+        const field = getFirstField(cfg);
+        const control = component['fb'].control('');
+
+        const onInitHook = field.fieldGroup[1].hooks?.onInit;
+        onInitHook?.({ formControl: control } as FormlyFieldConfig);
+
+        control.setValue('X');
+        expect(control.errors?.encounterTypes).toBeDefined();
+        control.setValue('I,O');
+        expect(control.errors).toBeNull();
+      });
     });
 
     describe('CheckBox', () => {
@@ -1491,6 +1637,12 @@ describe('StandardReportTabComponent', () => {
         const cfg = applyOne(makeField({ fieldType: 'SelectSingleFromList', selectItems: [] }));
         const field = getFirstField(cfg);
         expect(field.fieldGroup[1].props?.multiple).toBeFalse();
+      });
+
+      it('should set clearable false so the field always has a selected value', () => {
+        const cfg = applyOne(makeField({ fieldType: 'SelectSingleFromList', selectItems: [] }));
+        const field = getFirstField(cfg);
+        expect(field.fieldGroup[1].props?.clearable).toBeFalse();
       });
 
       it('should produce empty options array for empty selectItems', () => {
@@ -4658,6 +4810,615 @@ describe('StandardReportTabComponent', () => {
 
     it('should return col-2 (default) for negative count', () => {
       expect((component as any).computeColClass(-1)).toBe('col-2');
+    });
+  });
+
+  // ─── OR-group ("at least one of these is required") ────────────────────────
+
+  describe('detectOrGroups (private)', () => {
+    function detect(fields: SubReportField[]) {
+      return (component as any).detectOrGroups(fields);
+    }
+
+    it('should return empty array for empty input', () => {
+      expect(detect([])).toEqual([]);
+    });
+
+    it('should return empty array when no Literal is mandatory', () => {
+      const fields = [
+        makeField({ fieldId: '5', fieldType: 'Literal', label: 'Diagnosis', mandatory: false }),
+        makeField({ fieldId: '6', fieldType: 'TextSingle', mandatory: false }),
+      ];
+      expect(detect(fields)).toEqual([]);
+    });
+
+    it('should detect a single-member group under a mandatory Literal header', () => {
+      const fields = [
+        makeField({ fieldId: '5', fieldType: 'Literal', label: 'Diagnosis', mandatory: true }),
+        makeField({ fieldId: '6', fieldType: 'TextMultiple' }),
+      ];
+      const groups = detect(fields);
+      expect(groups.length).toBe(1);
+      expect(groups[0].headerId).toBe('5');
+      expect(groups[0].units).toEqual([[{ fieldId: '6', fieldType: 'TextMultiple' }]]);
+    });
+
+    it('should pair two consecutive same-type fields (From/To) into one unit', () => {
+      const fields = [
+        makeField({ fieldId: '5', fieldType: 'Literal', label: 'Diagnosis', mandatory: true }),
+        makeField({ fieldId: '6', fieldType: 'TextSingle' }),
+        makeField({ fieldId: '7', fieldType: 'TextSingle' }),
+      ];
+      const groups = detect(fields);
+      expect(groups[0].units.length).toBe(1);
+      expect(groups[0].units[0]).toEqual([
+        { fieldId: '6', fieldType: 'TextSingle' },
+        { fieldId: '7', fieldType: 'TextSingle' },
+      ]);
+    });
+
+    it('should not pair fields of different types into the same unit', () => {
+      const fields = [
+        makeField({ fieldId: '5', fieldType: 'Literal', label: 'Diagnosis', mandatory: true }),
+        makeField({ fieldId: '6', fieldType: 'TextSingle' }),
+        makeField({ fieldId: '7', fieldType: 'TextMultiple' }),
+      ];
+      const groups = detect(fields);
+      expect(groups[0].units.length).toBe(2);
+      expect(groups[0].units[0]).toEqual([{ fieldId: '6', fieldType: 'TextSingle' }]);
+      expect(groups[0].units[1]).toEqual([{ fieldId: '7', fieldType: 'TextMultiple' }]);
+    });
+
+    it('should not pair TextMultiple with itself (never pairs)', () => {
+      const fields = [
+        makeField({ fieldId: '5', fieldType: 'Literal', label: 'Diagnosis', mandatory: true }),
+        makeField({ fieldId: '6', fieldType: 'TextMultiple' }),
+        makeField({ fieldId: '7', fieldType: 'TextMultiple' }),
+      ];
+      const groups = detect(fields);
+      expect(groups[0].units.length).toBe(2);
+    });
+
+    it('should only pair the first two of three consecutive same-type fields', () => {
+      const fields = [
+        makeField({ fieldId: '5', fieldType: 'Literal', label: 'Diagnosis', mandatory: true }),
+        makeField({ fieldId: '6', fieldType: 'TextSingle' }),
+        makeField({ fieldId: '7', fieldType: 'TextSingle' }),
+        makeField({ fieldId: '8', fieldType: 'TextSingle' }),
+      ];
+      const groups = detect(fields);
+      expect(groups[0].units.length).toBe(2);
+      expect(groups[0].units[0].length).toBe(2);
+      expect(groups[0].units[1]).toEqual([{ fieldId: '8', fieldType: 'TextSingle' }]);
+    });
+
+    it('should pair DateField/MonthField ranges too, not just TextSingle', () => {
+      const fields = [
+        makeField({ fieldId: '5', fieldType: 'Literal', label: 'Diagnosis', mandatory: true }),
+        makeField({ fieldId: '6', fieldType: 'DateField' }),
+        makeField({ fieldId: '7', fieldType: 'DateField' }),
+      ];
+      const groups = detect(fields);
+      expect(groups[0].units[0].length).toBe(2);
+    });
+
+    it('should stop the group at the first lookup/select/checkbox field', () => {
+      const fields = [
+        makeField({ fieldId: '5', fieldType: 'Literal', label: 'Diagnosis', mandatory: true }),
+        makeField({ fieldId: '6', fieldType: 'TextSingle' }),
+        makeField({ fieldId: '7', fieldType: 'TextSingle' }),
+        makeField({ fieldId: '8', fieldType: 'TextMultiple' }),
+        makeField({ fieldId: '9', fieldType: 'SelectMultipleFromLookup' }),
+        makeField({ fieldId: '10', fieldType: 'TextSingle' }),
+      ];
+      const groups = detect(fields);
+      const allIds = groups[0].units.flat().map((m: any) => m.fieldId);
+      expect(allIds).toEqual(['6', '7', '8']);
+    });
+
+    it('should stop the group when it reaches a member type with zero eligible fields (group not created)', () => {
+      const fields = [
+        makeField({ fieldId: '5', fieldType: 'Literal', label: 'Diagnosis', mandatory: true }),
+        makeField({ fieldId: '6', fieldType: 'CheckBox' }),
+      ];
+      expect(detect(fields)).toEqual([]);
+    });
+
+    it('should stop the group at the next mandatory Literal (new section header)', () => {
+      const fields = [
+        makeField({ fieldId: '5', fieldType: 'Literal', label: 'Diagnosis', mandatory: true }),
+        makeField({ fieldId: '6', fieldType: 'TextSingle' }),
+        makeField({ fieldId: '9', fieldType: 'Literal', label: 'Next Section', mandatory: true }),
+        makeField({ fieldId: '10', fieldType: 'TextSingle' }),
+      ];
+      const groups = detect(fields);
+      expect(groups.length).toBe(2);
+      expect(groups[0].units.flat().map((m: any) => m.fieldId)).toEqual(['6']);
+      expect(groups[1].units.flat().map((m: any) => m.fieldId)).toEqual(['10']);
+    });
+
+    it('should skip a non-mandatory Literal sub-header without ending the group', () => {
+      const fields = [
+        makeField({ fieldId: '5', fieldType: 'Literal', label: 'Diagnosis', mandatory: true }),
+        makeField({ fieldId: '6', fieldType: 'TextSingle' }),
+        makeField({ fieldId: '99', fieldType: 'Literal', label: 'sub header', mandatory: false }),
+        makeField({ fieldId: '7', fieldType: 'TextMultiple' }),
+      ];
+      const groups = detect(fields);
+      const allIds = groups[0].units.flat().map((m: any) => m.fieldId);
+      expect(allIds).toEqual(['6', '7']);
+    });
+
+    it('should skip a whitespace/empty-label mandatory Literal the same as any other break', () => {
+      const fields = [
+        makeField({ fieldId: '5', fieldType: 'Literal', label: 'Diagnosis', mandatory: true }),
+        makeField({ fieldId: '6', fieldType: 'Literal', label: '', mandatory: true }),
+      ];
+      // The immediate next field is itself a mandatory Literal, so header '5' gets zero members.
+      expect(detect(fields)).toEqual([]);
+    });
+
+    it('should return no group when nothing follows the header (end of list)', () => {
+      const fields = [makeField({ fieldId: '5', fieldType: 'Literal', label: 'Diagnosis', mandatory: true })];
+      expect(detect(fields)).toEqual([]);
+    });
+
+    it('should detect multiple independent groups in the same field list', () => {
+      const fields = [
+        makeField({ fieldId: '5', fieldType: 'Literal', label: 'Diagnosis', mandatory: true }),
+        makeField({ fieldId: '6', fieldType: 'TextSingle' }),
+        makeField({ fieldId: '20', fieldType: 'Literal', label: 'Procedure', mandatory: true }),
+        makeField({ fieldId: '21', fieldType: 'TextMultiple' }),
+      ];
+      const groups = detect(fields);
+      expect(groups.length).toBe(2);
+      expect(groups[0].headerId).toBe('5');
+      expect(groups[1].headerId).toBe('20');
+    });
+  });
+
+  describe('isUnitFilled / isOrGroupEmpty (private)', () => {
+    beforeEach(() => {
+      component.criteriaForm.addControl('f_6', component['fb'].control(''));
+      component.criteriaForm.addControl('f_7', component['fb'].control(''));
+      component.criteriaForm.addControl('f_8', component['fb'].control([]));
+      (component as any).orGroupMembers.set('grp1', {
+        units: [
+          [{ fieldId: '6', fieldType: 'TextSingle' }, { fieldId: '7', fieldType: 'TextSingle' }],
+          [{ fieldId: '8', fieldType: 'TextMultiple' }],
+        ],
+      });
+    });
+
+    it('isUnitFilled should return false when any member of the unit is empty', () => {
+      component.criteriaForm.get('f_6')?.setValue('100');
+      const unit = [{ fieldId: '6', fieldType: 'TextSingle' }, { fieldId: '7', fieldType: 'TextSingle' }];
+      expect((component as any).isUnitFilled(unit)).toBeFalse();
+    });
+
+    it('isUnitFilled should return true when every member of the unit is filled', () => {
+      component.criteriaForm.get('f_6')?.setValue('100');
+      component.criteriaForm.get('f_7')?.setValue('200');
+      const unit = [{ fieldId: '6', fieldType: 'TextSingle' }, { fieldId: '7', fieldType: 'TextSingle' }];
+      expect((component as any).isUnitFilled(unit)).toBeTrue();
+    });
+
+    it('isOrGroupEmpty should return true when no unit in the group is filled', () => {
+      expect((component as any).isOrGroupEmpty('grp1')).toBeTrue();
+    });
+
+    it('isOrGroupEmpty should return false when the From/To unit is fully filled', () => {
+      component.criteriaForm.get('f_6')?.setValue('100');
+      component.criteriaForm.get('f_7')?.setValue('200');
+      expect((component as any).isOrGroupEmpty('grp1')).toBeFalse();
+    });
+
+    it('isOrGroupEmpty should return false when the Is-Like unit alone is filled', () => {
+      component.criteriaForm.get('f_8')?.setValue([{ value: 'abc' }]);
+      expect((component as any).isOrGroupEmpty('grp1')).toBeFalse();
+    });
+
+    it('isOrGroupEmpty should return false for an unknown group key', () => {
+      expect((component as any).isOrGroupEmpty('does-not-exist')).toBeFalse();
+    });
+  });
+
+  describe('shouldShowOrGroupStar (private)', () => {
+    beforeEach(() => {
+      component.criteriaForm.addControl('f_6', component['fb'].control(''));
+      component.criteriaForm.addControl('f_7', component['fb'].control(''));
+      component.criteriaForm.addControl('f_8', component['fb'].control([]));
+      (component as any).orGroupMembers.set('grp1', {
+        units: [
+          [{ fieldId: '6', fieldType: 'TextSingle' }, { fieldId: '7', fieldType: 'TextSingle' }],
+          [{ fieldId: '8', fieldType: 'TextMultiple' }],
+        ],
+      });
+    });
+
+    it('should return false for an unknown group key', () => {
+      expect((component as any).shouldShowOrGroupStar('nope', '6')).toBeFalse();
+    });
+
+    it('should return true for all fields when nothing is filled', () => {
+      expect((component as any).shouldShowOrGroupStar('grp1', '6')).toBeTrue();
+      expect((component as any).shouldShowOrGroupStar('grp1', '7')).toBeTrue();
+      expect((component as any).shouldShowOrGroupStar('grp1', '8')).toBeTrue();
+    });
+
+    it('should keep the star on From/To once that unit is filled, and clear it from Is-Like', () => {
+      component.criteriaForm.get('f_6')?.setValue('100');
+      component.criteriaForm.get('f_7')?.setValue('200');
+      expect((component as any).shouldShowOrGroupStar('grp1', '6')).toBeTrue();
+      expect((component as any).shouldShowOrGroupStar('grp1', '7')).toBeTrue();
+      expect((component as any).shouldShowOrGroupStar('grp1', '8')).toBeFalse();
+    });
+
+    it('should keep the star on Is-Like once filled, and clear it from From/To', () => {
+      component.criteriaForm.get('f_8')?.setValue([{ value: 'abc' }]);
+      expect((component as any).shouldShowOrGroupStar('grp1', '8')).toBeTrue();
+      expect((component as any).shouldShowOrGroupStar('grp1', '6')).toBeFalse();
+      expect((component as any).shouldShowOrGroupStar('grp1', '7')).toBeFalse();
+    });
+
+    it('should keep the star everywhere when only From is filled (partial unit, not satisfied)', () => {
+      component.criteriaForm.get('f_6')?.setValue('100');
+      expect((component as any).shouldShowOrGroupStar('grp1', '6')).toBeTrue();
+      expect((component as any).shouldShowOrGroupStar('grp1', '7')).toBeTrue();
+      expect((component as any).shouldShowOrGroupStar('grp1', '8')).toBeTrue();
+    });
+
+    it('should hide the star for a fieldId that belongs to no unit once some unit is satisfied', () => {
+      component.criteriaForm.get('f_8')?.setValue([{ value: 'abc' }]);
+      expect((component as any).shouldShowOrGroupStar('grp1', 'unknown-field')).toBeFalse();
+    });
+
+    it('should show the star for a fieldId that belongs to no unit when nothing is satisfied', () => {
+      expect((component as any).shouldShowOrGroupStar('grp1', 'unknown-field')).toBeTrue();
+    });
+  });
+
+  describe('orGroupLabelTemplate (private)', () => {
+    beforeEach(() => {
+      component.criteriaForm.addControl('f_6', component['fb'].control(''));
+      component.criteriaForm.addControl('f_7', component['fb'].control(''));
+      component.criteriaForm.addControl('f_8', component['fb'].control([]));
+      (component as any).orGroupMembers.set('grp1', {
+        units: [
+          [{ fieldId: '6', fieldType: 'TextSingle' }, { fieldId: '7', fieldType: 'TextSingle' }],
+          [{ fieldId: '8', fieldType: 'TextMultiple' }],
+        ],
+      });
+    });
+
+    it('should render the label text and a star when the group is unsatisfied', () => {
+      const cfg = (component as any).orGroupLabelTemplate('From', 'grp1', '6');
+      expect(cfg.template).toContain('From');
+      expect(cfg.template).toContain('text-danger');
+    });
+
+    it('should react live: star stays on From/To once their unit is filled, but clears from Is-Like', () => {
+      const fromCfg = (component as any).orGroupLabelTemplate('From', 'grp1', '6');
+      const likeCfg = (component as any).orGroupLabelTemplate('Is Like', 'grp1', '8');
+      expect(fromCfg.expressions.template()).toContain('text-danger');
+      expect(likeCfg.expressions.template()).toContain('text-danger');
+
+      component.criteriaForm.get('f_6')?.setValue('100');
+      component.criteriaForm.get('f_7')?.setValue('200');
+
+      expect(fromCfg.expressions.template()).toContain('From');
+      expect(fromCfg.expressions.template()).toContain('text-danger');
+      expect(likeCfg.expressions.template()).not.toContain('text-danger');
+    });
+  });
+
+  describe('orGroupErrorTemplate (private)', () => {
+    beforeEach(() => {
+      component.criteriaForm.addControl('f_6', component['fb'].control(''));
+      (component as any).orGroupMembers.set('grp1', {
+        units: [[{ fieldId: '6', fieldType: 'TextSingle' }]],
+      });
+    });
+
+    it('should render the Required message text', () => {
+      const cfg = (component as any).orGroupErrorTemplate('grp1');
+      expect(cfg.template).toContain('Required');
+    });
+
+    it('should stay hidden before compile is attempted, even if the group is empty', () => {
+      const cfg = (component as any).orGroupErrorTemplate('grp1');
+      expect(cfg.expressions.hide()).toBeTrue();
+    });
+
+    it('should show once compile is attempted and the group is still empty', () => {
+      component.compileAttempted.set(true);
+      const cfg = (component as any).orGroupErrorTemplate('grp1');
+      expect(cfg.expressions.hide()).toBeFalse();
+    });
+
+    it('should stay hidden once compile is attempted if the group has been satisfied', () => {
+      component.compileAttempted.set(true);
+      component.criteriaForm.get('f_6')?.setValue('100');
+      const cfg = (component as any).orGroupErrorTemplate('grp1');
+      expect(cfg.expressions.hide()).toBeTrue();
+    });
+  });
+
+  describe('orGroupErrorClassExpressions (private)', () => {
+    beforeEach(() => {
+      component.criteriaForm.addControl('f_6', component['fb'].control(''));
+      (component as any).orGroupMembers.set('grp1', {
+        units: [[{ fieldId: '6', fieldType: 'TextSingle' }]],
+      });
+    });
+
+    it('should append is-invalid once compile attempted and group empty', () => {
+      component.compileAttempted.set(true);
+      const expr = (component as any).orGroupErrorClassExpressions('grp1', 'col-lg-4 col-md-4');
+      expect(expr.className()).toBe('col-lg-4 col-md-4 is-invalid');
+    });
+
+    it('should not append is-invalid before compile is attempted', () => {
+      const expr = (component as any).orGroupErrorClassExpressions('grp1', 'col-lg-4 col-md-4');
+      expect(expr.className()).toBe('col-lg-4 col-md-4');
+    });
+
+    it('should not append is-invalid once the group is satisfied', () => {
+      component.compileAttempted.set(true);
+      component.criteriaForm.get('f_6')?.setValue('100');
+      const expr = (component as any).orGroupErrorClassExpressions('grp1', 'col-lg-4 col-md-4');
+      expect(expr.className()).toBe('col-lg-4 col-md-4');
+    });
+
+    it('should expose _colHolder with the base class for later redistribution', () => {
+      const expr: any = (component as any).orGroupErrorClassExpressions('grp1', 'col-lg-4 col-md-4');
+      expect(expr._colHolder.colClass).toBe('col-lg-4 col-md-4');
+    });
+  });
+
+  describe('validateMandatoryFields — OR-group blocking (via onCompile)', () => {
+    function setupOrGroup(): void {
+      (component as any).orGroupMembers.set('grp1', {
+        units: [
+          [{ fieldId: '6', fieldType: 'TextSingle' }, { fieldId: '7', fieldType: 'TextSingle' }],
+          [{ fieldId: '8', fieldType: 'TextMultiple' }],
+        ],
+      });
+      component.criteriaForm.addControl('f_6', component['fb'].control(''));
+      component.criteriaForm.addControl('f_7', component['fb'].control(''));
+      component.criteriaForm.addControl('f_8', component['fb'].control([]));
+      component['rawStdReport'] = { Name: 'R', OID: 1, Fields: [] } as any;
+      component.selectedReport.set('508');
+      component.definitionLoaded.set(true);
+      component.onOutputChange('gen');
+    }
+
+    function compileEmitted(): boolean {
+      let emitted = false;
+      component.compile.subscribe(() => (emitted = true));
+      component.onCompile();
+      return emitted;
+    }
+
+    it('should block compile when no unit in the group is filled', () => {
+      setupOrGroup();
+      expect(compileEmitted()).toBeFalse();
+      expect(toastServiceSpy.ErrorToast).toHaveBeenCalled();
+    });
+
+    it('should allow compile when the From/To unit is fully filled', () => {
+      setupOrGroup();
+      component.criteriaForm.get('f_6')?.setValue('100');
+      component.criteriaForm.get('f_7')?.setValue('200');
+      expect(compileEmitted()).toBeTrue();
+    });
+
+    it('should allow compile when the Is-Like unit alone is filled', () => {
+      setupOrGroup();
+      component.criteriaForm.get('f_8')?.setValue([{ value: 'abc' }]);
+      expect(compileEmitted()).toBeTrue();
+    });
+
+    it('should block compile when only From is filled but To is empty (partial unit)', () => {
+      setupOrGroup();
+      component.criteriaForm.get('f_6')?.setValue('100');
+      expect(compileEmitted()).toBeFalse();
+    });
+  });
+
+  describe('toFormlyField / applyFields — OR-group wiring end-to-end', () => {
+    beforeEach(() => {
+      component.selectedReport.set('508');
+    });
+
+    function applyMany(fields: SubReportField[]): ExtendedFormlyFieldConfig[] {
+      reportSpy.getSubReportDefinitionRaw.and.returnValue(ret({ fields, raw: null }));
+      component.onSubReportSelect('1');
+      return component.selectionCriteriaFields();
+    }
+
+    function findFieldWrapper(rows: ExtendedFormlyFieldConfig[], key: string): ExtendedFormlyFieldConfig | null {
+      for (const row of rows) {
+        for (const wrapper of (row.fieldGroup ?? []) as ExtendedFormlyFieldConfig[]) {
+          const inputCfg = wrapper.fieldGroup?.[1] as ExtendedFormlyFieldConfig | undefined;
+          if (inputCfg?.key === key) return wrapper;
+        }
+      }
+      return null;
+    }
+
+    it('should attach orGroupKey to From/To/Is-Like but not to the following lookup field', () => {
+      const fields = [
+        makeField({ fieldId: '5', fieldType: 'Literal', label: 'Diagnosis', mandatory: true, newLine: true }),
+        makeField({ fieldId: '6', fieldType: 'TextSingle', label: 'From', mandatory: false, newLine: false }),
+        makeField({ fieldId: '7', fieldType: 'TextSingle', label: 'To', mandatory: false, newLine: true }),
+        makeField({ fieldId: '8', fieldType: 'TextMultiple', label: 'Is Like', mandatory: false, newLine: true }),
+        makeField({ fieldId: '9', fieldType: 'SelectMultipleFromLookup', label: 'Providers', mandatory: false, newLine: true }),
+      ];
+      const rendered = applyMany(fields);
+
+      const fromWrapper = findFieldWrapper(rendered, 'f_6')!;
+      const toWrapper = findFieldWrapper(rendered, 'f_7')!;
+      const likeWrapper = findFieldWrapper(rendered, 'f_8')!;
+      const providersWrapper = findFieldWrapper(rendered, 'f_9')!;
+
+      expect((fromWrapper.fieldGroup![0] as any).template).toContain('text-danger');
+      expect((toWrapper.fieldGroup![0] as any).template).toContain('text-danger');
+      expect((likeWrapper.fieldGroup![0] as any).template).toContain('text-danger');
+      // Plain labelTemplate — mandatory is false, so no star at all.
+      expect((providersWrapper.fieldGroup![0] as any).template).not.toContain('text-danger');
+    });
+
+    it('should clear the star from Is-Like once From/To are both filled, and keep it on From/To', () => {
+      const fields = [
+        makeField({ fieldId: '5', fieldType: 'Literal', label: 'Diagnosis', mandatory: true, newLine: true }),
+        makeField({ fieldId: '6', fieldType: 'TextSingle', label: 'From', mandatory: false, newLine: false }),
+        makeField({ fieldId: '7', fieldType: 'TextSingle', label: 'To', mandatory: false, newLine: true }),
+        makeField({ fieldId: '8', fieldType: 'TextMultiple', label: 'Is Like', mandatory: false, newLine: true }),
+      ];
+      const rendered = applyMany(fields);
+      const fromWrapper = findFieldWrapper(rendered, 'f_6')!;
+      const toWrapper = findFieldWrapper(rendered, 'f_7')!;
+      const likeWrapper = findFieldWrapper(rendered, 'f_8')!;
+
+      // applyFields only builds the formly config tree — actual form controls are normally
+      // registered by <formly-form> at render time, which this test never triggers. Register
+      // them directly, matching the key toFormlyField assigned (fkey(fieldId)).
+      component.criteriaForm.addControl('f_6', component['fb'].control(''));
+      component.criteriaForm.addControl('f_7', component['fb'].control(''));
+      component.criteriaForm.get('f_6')?.setValue('100');
+      component.criteriaForm.get('f_7')?.setValue('200');
+
+      expect((fromWrapper.fieldGroup![0] as any).expressions.template()).toContain('text-danger');
+      expect((toWrapper.fieldGroup![0] as any).expressions.template()).toContain('text-danger');
+      expect((likeWrapper.fieldGroup![0] as any).expressions.template()).not.toContain('text-danger');
+    });
+
+    it('should render a single shared Required-style template per field, not the plain requiredErrorTemplate', () => {
+      const fields = [
+        makeField({ fieldId: '5', fieldType: 'Literal', label: 'Diagnosis', mandatory: true, newLine: true }),
+        makeField({ fieldId: '6', fieldType: 'TextMultiple', label: 'Is Like', mandatory: false, newLine: true }),
+      ];
+      const rendered = applyMany(fields);
+      const wrapper = findFieldWrapper(rendered, 'f_6')!;
+      const errorTemplate = wrapper.fieldGroup![2] as ExtendedFormlyFieldConfig;
+      expect(errorTemplate.template).toContain('Required');
+    });
+  });
+
+  describe('isFieldValueEmpty — TextMultiple object-row shape (cm-multitext)', () => {
+    it('should return false for an array of { value } objects with content', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control([{ value: '2w3' }]));
+      expect(component['isFieldValueEmpty']('f_10', 'TextMultiple')).toBeFalse();
+    });
+
+    it('should return true for an array of { value: "" } objects', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control([{ value: '' }]));
+      expect(component['isFieldValueEmpty']('f_10', 'TextMultiple')).toBeTrue();
+    });
+
+    it('should return true for an array of { value } objects with only whitespace', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control([{ value: '   ' }]));
+      expect(component['isFieldValueEmpty']('f_10', 'TextMultiple')).toBeTrue();
+    });
+
+    it('should return false when at least one object row in a mixed array has content', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control([{ value: '' }, { value: 'x' }]));
+      expect(component['isFieldValueEmpty']('f_10', 'TextMultiple')).toBeFalse();
+    });
+
+    it('should treat an object row missing the value key as empty', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control([{}]));
+      expect(component['isFieldValueEmpty']('f_10', 'TextMultiple')).toBeTrue();
+    });
+
+    it('should ignore null entries mixed in with a populated object row', () => {
+      component.criteriaForm.addControl('f_10', component['fb'].control([null, { value: 'x' }]));
+      expect(component['isFieldValueEmpty']('f_10', 'TextMultiple')).toBeFalse();
+    });
+  });
+
+  describe('scrollSelectedIntoView', () => {
+    function buildDropdownEl(opts: { selected?: boolean; content?: boolean }): HTMLElement {
+      const host = document.createElement('sympl-dropdown');
+      if (opts.selected) {
+        const li = document.createElement('li');
+        li.className = 'sympl-dropdown-item sympl-dropdown-item-selected';
+        host.appendChild(li);
+      }
+      if (opts.content) {
+        const content = document.createElement('div');
+        content.className = 'sympl-callout__content';
+        host.appendChild(content);
+      }
+      return host;
+    }
+
+    it('should scroll the selected item into view and leave the callout scroll position alone', fakeAsync(() => {
+      const host = buildDropdownEl({ selected: true, content: true });
+      const selected = host.querySelector('.sympl-dropdown-item-selected') as HTMLElement;
+      const content = host.querySelector('.sympl-callout__content') as HTMLElement;
+      const scrollIntoViewSpy = spyOn(selected, 'scrollIntoView');
+      const scrollTopSetSpy = spyOnProperty(content, 'scrollTop', 'set');
+
+      component.scrollSelectedIntoView(host);
+      tick();
+
+      expect(scrollIntoViewSpy).toHaveBeenCalledWith({ block: 'nearest' });
+      expect(scrollTopSetSpy).not.toHaveBeenCalled();
+    }));
+
+    it('should reset the callout content scroll to top when nothing is selected', fakeAsync(() => {
+      const host = buildDropdownEl({ selected: false, content: true });
+      const content = host.querySelector('.sympl-callout__content') as HTMLElement;
+      const scrollTopSetSpy = spyOnProperty(content, 'scrollTop', 'set');
+
+      component.scrollSelectedIntoView(host);
+      tick();
+
+      expect(scrollTopSetSpy).toHaveBeenCalledWith(0);
+    }));
+
+    it('should do nothing when neither a selected item nor callout content exists', fakeAsync(() => {
+      const host = document.createElement('sympl-dropdown');
+      expect(() => {
+        component.scrollSelectedIntoView(host);
+        tick();
+      }).not.toThrow();
+    }));
+  });
+
+  describe('getStateForStorage / restoreState — orGroupMembers persistence', () => {
+    it('getStateForStorage should serialize orGroupMembers as an array of entries', () => {
+      (component as any).orGroupMembers.set('grp1', {
+        units: [[{ fieldId: '6', fieldType: 'TextSingle' }]],
+      });
+      const state = component.getStateForStorage();
+      expect(state.orGroupMembers).toEqual([
+        ['grp1', { units: [[{ fieldId: '6', fieldType: 'TextSingle' }]] }],
+      ]);
+    });
+
+    it('getStateForStorage should serialize an empty array when there are no OR-groups', () => {
+      const state = component.getStateForStorage();
+      expect(state.orGroupMembers).toEqual([]);
+    });
+
+    it('restoreState should rebuild the orGroupMembers Map from stored entries', () => {
+      const state = component.getStateForStorage();
+      state.orGroupMembers = [['grp1', { units: [[{ fieldId: '6', fieldType: 'TextSingle' }]] }]];
+      component.restoreState(state);
+      const restored = (component as any).orGroupMembers as Map<string, unknown>;
+      expect(restored.get('grp1')).toEqual({ units: [[{ fieldId: '6', fieldType: 'TextSingle' }]] });
+    });
+
+    it('restoreState should default to an empty Map when orGroupMembers is missing from stored state (older persisted state)', () => {
+      const state = component.getStateForStorage();
+      delete (state as any).orGroupMembers;
+      (component as any).orGroupMembers.set('stale', { units: [] });
+      component.restoreState(state);
+      const restored = (component as any).orGroupMembers as Map<string, unknown>;
+      expect(restored.size).toBe(0);
     });
   });
 });

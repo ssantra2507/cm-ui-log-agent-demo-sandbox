@@ -301,6 +301,8 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
         modalData: {
           title: `Edit scheduled report for ${reportName}`,
           description: 'Select the recipient(s) whose report you want to edit.',
+          descriptionNote:
+            'Warning: Changes apply only to the recipients you select. Unselected recipients will be overridden.',
           submitLabel: 'Edit',
           reportName,
           reportDate: report.compiledLocalDate ?? report.scheduledStart,

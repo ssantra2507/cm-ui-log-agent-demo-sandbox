@@ -344,8 +344,25 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     );
   }
   private performDvnFlow(tsfResult: unknown): Observable<unknown> {
-    return this.applyMacro(tsfResult).pipe(
-      tap(() => this.processCompleted())
+    return this.applyMacro(tsfResult as { Filename?: string }).pipe(
+      tap(({ fileResult }: { fileResult: FileGetFromDiskResponse; tsfResult: { Filename?: string } }) => {
+        this.progress.set(90);
+        const base64 = fileResult.FileStream || fileResult.FileData;
+        if (!base64) {
+          throw new Error('No file data returned from applyMacro');
+        }
+        const binaryString = atob(base64);
+        const bytes = new Uint8Array(binaryString.length);
+        for (let i = 0; i < binaryString.length; i++) {
+          bytes[i] = binaryString.charCodeAt(i);
+        }
+        const blob = new Blob([bytes], { type: 'application/vnd.ms-excel' });
+        const fileName = fileResult.Name || 'finalmacro.xls';
+        saveAs(blob, fileName);
+        this.progress.set(100);
+        this.isCompiling.set(false);
+        this.toastService.genericToast('Success', 'Excel file downloaded successfully', 'success');
+      })
     );
   }
 
@@ -361,13 +378,64 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   }
 
 
-  private  processCompleted(): void {
-      if (this.isMacroMode()) {
-       this.progress.set(100);
+  private saveExcelDownload(blob: Blob, dataFileName: string, useDirectFilename = false): void {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const text = e.target?.result as string;
+        const lines = text.split('\n').filter((line) => line.trim());
+        const colHeaderIndex = lines.findIndex((line) => line.includes('\t'));
+        const metaLines = colHeaderIndex > 0 ? lines.slice(0, colHeaderIndex) : [];
+        const tabBlock = colHeaderIndex >= 0 ? lines.slice(colHeaderIndex) : lines;
+
+        let lastTabIndex = -1;
+        for (let i = tabBlock.length - 1; i >= 0; i--) {
+          if (tabBlock[i].includes('\t')) { lastTabIndex = i; break; }
+        }
+        const dataLines = lastTabIndex >= 0 ? tabBlock.slice(0, lastTabIndex + 1) : tabBlock;
+        const footerLines = lastTabIndex >= 0 ? tabBlock.slice(lastTabIndex + 1) : [];
+
+        const colCount = Math.max((dataLines[0] || '').split('\t').length, 7);
+        const blank = () => Object.fromEntries(Array.from({ length: colCount }, (_, i) => [`col${i}`, '']));
+        const metaRow = (line: string) => ({ col0: line.trim(), ...Object.fromEntries(Array.from({ length: colCount - 1 }, (_, i) => [`col${i + 1}`, ''])) });
+        const splitRow = (line: string) => Object.fromEntries(line.split('\t').map((c, i) => [`col${i}`, c.trim()]));
+
+        const excelData = [
+          blank(),
+          ...metaLines.map(metaRow),
+          blank(),
+          ...dataLines.map(splitRow),
+          ...(footerLines.length ? [blank(), ...footerLines.map(metaRow)] : []),
+        ];
+
+        let fileName: string;
+        let sheetName: string;
+        if (useDirectFilename) {
+          // DVN flow: use server-provided name as-is, strip extension for sheet name
+          fileName = dataFileName;
+          const dotIdx = dataFileName.lastIndexOf('.');
+          sheetName = (dotIdx > 0 ? dataFileName.substring(0, dotIdx) : dataFileName).substring(0, 31);
+        } else {
+          const baseName = this.buildLegacyFileBaseName(dataFileName);
+          fileName = `${baseName}.xlsx`;
+          sheetName = baseName.substring(0, 31);
+        }
+
+        Utilities.exportToExcelFile(excelData, fileName, [], undefined, true, sheetName);
+
+        this.progress.set(100);
         this.isCompiling.set(false);
-        this.toastService.genericToast('Success', 'Macro ran successfully', 'success');
-      return;
-    }
+        this.toastService.genericToast('Success', 'Excel file downloaded successfully', 'success');
+      } catch (error) {
+        console.error('Error processing Excel file:', error);
+        const fallbackName = useDirectFilename ? dataFileName : `${this.buildLegacyFileBaseName(dataFileName)}.xls`;
+        saveAs(blob, fallbackName);
+        this.progress.set(100);
+        this.isCompiling.set(false);
+        this.toastService.genericToast('Success', 'Excel file downloaded successfully', 'success');
+      }
+    };
+    reader.readAsText(blob, 'windows-1252');
   }
 
   private handlePreCheckResponse(result: PreCheckResponse): void {
@@ -468,68 +536,7 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     // The server sends the CPT copyright footer (® = single byte 0xAE) in windows-1252/Latin-1,
     // not UTF-8 — decoding as UTF-8 turns that lone byte into the replacement character, which
     // Excel then shows as "?". Read as windows-1252 so ® round-trips correctly.
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const text = e.target?.result as string;
-        const lines = text.split('\n').filter((line) => line.trim());
-        const colHeaderIndex = lines.findIndex((line) => line.includes('\t'));
-        const metaLines = colHeaderIndex > 0 ? lines.slice(0, colHeaderIndex) : [];
-        const tabBlock = colHeaderIndex >= 0 ? lines.slice(colHeaderIndex) : lines;
-
-        // Trailing lines with no tab are the footer (e.g. CPT copyright notice) that the
-        // server appends after the data rows. Split them off so we can insert a blank row
-        // between the last data row and the CPT line (legacy keeps a space there).
-        let lastTabIndex = -1;
-        for (let i = tabBlock.length - 1; i >= 0; i--) {
-          if (tabBlock[i].includes('\t')) {
-            lastTabIndex = i;
-            break;
-          }
-        }
-        const dataLines = lastTabIndex >= 0 ? tabBlock.slice(0, lastTabIndex + 1) : tabBlock;
-        const footerLines = lastTabIndex >= 0 ? tabBlock.slice(lastTabIndex + 1) : [];
-
-        // Determine column count from header line
-        const colCount = Math.max((dataLines[0] || '').split('\t').length, 7);
-        const blank = () => Object.fromEntries(Array.from({ length: colCount }, (_, i) => [`col${i}`, '']));
-        const metaRow = (line: string) => ({ col0: line.trim(), ...Object.fromEntries(Array.from({ length: colCount - 1 }, (_, i) => [`col${i + 1}`, ''])) });
-        const splitRow = (line: string) => Object.fromEntries(line.split('\t').map((c, i) => [`col${i}`, c.trim()]));
-
-        const excelData = [
-          blank(),                              // Row 1: blank at top
-          ...metaLines.map(metaRow),            // Indicator, Start/End, facility name(s) in col A only
-          blank(),                              // blank gap after last facility
-          ...dataLines.map(splitRow),           // Column headers + data rows (tab-split)
-          // Insert a blank row between the data and the CPT copyright footer (Issue 3).
-          ...(footerLines.length ? [blank(), ...footerLines.map(metaRow)] : []),
-        ];
-
-        // Legacy names the workbook (and the worksheet tab) "{login}.{TRANS…}"
-        // e.g. "sxgfamie.TRANS124588". Build the same base name here.
-        const baseName = this.buildLegacyFileBaseName(dataFileName);
-        const fileName = `${baseName}.xlsx`;
-        // Worksheet tab matches the file name; Excel caps sheet names at 31 chars.
-        const sheetName = baseName.substring(0, 31);
-
-        // forceTextFormat = true keeps every cell as TEXT so values are not altered
-        // (no "General" reformat, no dropped leading zeros) — matches legacy (Issue 2).
-        Utilities.exportToExcelFile(excelData, fileName, [], undefined, true, sheetName);
-
-        this.progress.set(100);
-        this.isCompiling.set(false);
-        this.toastService.genericToast('Success', 'Excel file downloaded successfully', 'success');
-      } catch (error) {
-        console.error('Error processing Excel file:', error);
-        // Fallback: download blob as-is, keeping the legacy "{login}.{TRANS…}" name.
-        const fileName = `${this.buildLegacyFileBaseName(dataFileName)}.xls`;
-        saveAs(blob, fileName);
-        this.progress.set(100);
-        this.isCompiling.set(false);
-        this.toastService.genericToast('Success', 'Excel file downloaded successfully', 'success');
-      }
-    };
-    reader.readAsText(blob, 'windows-1252');
+    this.saveExcelDownload(blob, dataFileName);
   }
 
   /**
