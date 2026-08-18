@@ -6,6 +6,6 @@
     padding-bottom: 2rem;
 }
 
-.heading-xsmall-grid {
-  @include typography-content('headingxs', --alloy-alias-color-text-default);
+.fw-semibold {
+  @include typography-content('headingsm', --alloy-alias-color-text-strong);
 }
