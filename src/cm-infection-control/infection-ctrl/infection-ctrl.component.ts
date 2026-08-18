@@ -1656,9 +1656,9 @@ export class InfectionCtrlComponent
     this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
   }
 
-  /** loadHelpDocument opens this form's help topic. */
+  /** Opens the same Online Help page as the Help icon in the application header */
   public loadHelpDocument(): void {
-    this.helpService.loadHelpDocument('InfectionCtrl_InfectionControl');
+    this.helpService.loadHelpDocument('');
   }
 
   /** ---------------------------------------------------------------- Tabs */
