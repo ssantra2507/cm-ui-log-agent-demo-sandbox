@@ -119,8 +119,6 @@ export class InfectionPhysicianComponent extends MidasTabComponent<InfectionCont
 
   /** Handles row deletion directly from the icon button */
   deleteRowAction(gridName: string, index: number): void {
-    console.log('Delete action selected for grid:', gridName, 'at index:', index);
-    
     if (gridName === 'Procedures') {
       this.proceduresForm.removeAt(index);
     } else if (gridName === 'EncounterProcedures') {
@@ -129,7 +127,7 @@ export class InfectionPhysicianComponent extends MidasTabComponent<InfectionCont
 
     this.deleteRow.emit({
       grid: gridName,
-      index: index
+      index,
     });
 
     this.cdRef.detectChanges();
