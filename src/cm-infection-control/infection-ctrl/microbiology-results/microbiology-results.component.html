@@ -35,7 +35,7 @@
       </ng-template>
       <ng-template pTemplate="body" let-row>
         <tr [pSelectableRow]="row">
-          <td>{{ row.result?.Result?.ResultID }}</td>
+          <td>{{ row.result?.Result?.ResultID || '—' }}</td>
           <td
             class="text-ellipsis"
             [tooltip]="displayValue(row, 'Test')"
@@ -45,7 +45,7 @@
           >
             {{ displayValue(row, 'Test') }}
           </td>
-          <td>{{ row.result?.Result?.CollectDate | date: 'MM/dd/yyyy'}}</td>
+          <td>{{ (row.result?.Result?.CollectDate | date: 'MM/dd/yyyy') || '—' }}</td>
           <td
             class="text-ellipsis"
             [tooltip]="displayValue(row, 'Source')"
@@ -55,8 +55,8 @@
           >
             {{ displayValue(row, 'Source') }}
           </td>
-          <td>{{ row.result?.Result?.LastUpdateDate | date: 'MM/dd/yyyy'}}</td>
-          <td>{{ row.result?.LastImportDate | date: 'MM/dd/yyyy'}}</td>
+          <td>{{ (row.result?.Result?.LastUpdateDate | date: 'MM/dd/yyyy') || '—' }}</td>
+          <td>{{ (row.result?.LastImportDate | date: 'MM/dd/yyyy') || '—' }}</td>
           <td
             class="text-ellipsis"
             [tooltip]="displayValue(row, 'ReviewStatus')"

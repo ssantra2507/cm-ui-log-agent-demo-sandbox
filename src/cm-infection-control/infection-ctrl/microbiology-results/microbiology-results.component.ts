@@ -243,13 +243,13 @@ export class InfectionMicrobiologyResultsComponent
     const result = row.result?.Result;
     switch (column) {
       case 'Test':
-        return result?.DiagnosticTest?.Name ?? '';
+        return result?.DiagnosticTest?.Name || '—';
       case 'Source':
-        return result?.CultureSource?.Name ?? '';
+        return result?.CultureSource?.Name || '—';
       case 'ReviewStatus':
-        return result?.ResultReviewStatus?.Name ?? '';
+        return result?.ResultReviewStatus?.Name || '—';
       default:
-        return '';
+        return '—';
     }
   }
 }
