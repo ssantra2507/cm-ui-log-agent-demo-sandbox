@@ -203,7 +203,7 @@
                 </div>
               </sympl-tab>
               <sympl-tab
-                name="Organisms"
+                name="Organisms / Antimicrobial"
                 disabled="false"
                 selected="false"
                 [icon]="isTabValid('Organisms') ? '' : 'si-alert-triangle'"
@@ -211,11 +211,9 @@
                 <div class="tab-pane-flush">
                   @if (!resettingForm) {
                   <cm-infection-organisms
-                    [theForm]="theForm.get('Organisms')"
+                    [theForm]="theForm"
                     [theModel]="theData"
                     [isInquiry]="isInquiryMode"
-                    [submittedInvalid]="submittedInvalid"
-                    [functionCode]="functionCode"
                     (organismAssociationCleared)="removeRowAssociation($event)"
                   ></cm-infection-organisms>
                   }
