@@ -355,10 +355,9 @@ export class CriticalCareComponent
               isInquiryMode: this.isInquiryMode,
               hasOldComments: this.hasOldComments || !!commentsData,
               label: 'Comments',
-              // CF-001: the sheet is the ONLY place this field exists, so the required error has to
-              // render THERE — the validator was wired (D-9) with no message anywhere on screen, and
-              // quality-management.ts flags the General tab for a field that tab does not contain.
-              // Derived from the control so the flag cannot drift from the validator.
+              // CF-001: the sheet is the ONLY place this field exists, so if it were ever made required
+              // again the error would have to render THERE. Comments is NOT required on this form —
+              // derived from the control so the flag cannot drift from the validator.
               isMandatory: !!this.theForm?.get('Comments')?.hasValidator(Validators.required),
               encounterOID: this.encounterOID,
               functionCode: this.functionCode,
@@ -446,11 +445,8 @@ export class CriticalCareComponent
           this.customValidators.noInvalidCacheCharacters(),
         ],
       ],
-      // --- Comments (sidebar sheet, D-3). D-9: required. MaxLength 32500 (CriticalCare.vb:1201).
-      Comments: [
-        '',
-        [Validators.required, Validators.maxLength(32500), this.customValidators.noInvalidCacheCharacters()],
-      ],
+      // --- Comments (sidebar sheet, D-3). Not required. MaxLength 32500 (CriticalCare.vb:1201).
+      Comments: ['', [Validators.maxLength(32500), this.customValidators.noInvalidCacheCharacters()]],
       // --- Child collections.
       // Consultants / AdmissionReasons are PLACEHOLDERS: cm-dictionarymultr replaces each control with
       // its own UntypedFormArray (setMultiSelectControl) and re-applies whatever validator was here
@@ -781,10 +777,9 @@ export class CriticalCareComponent
    * One honest call does what all three together actually did, and `displayMessage: true` on it keeps the
    * single toast the split was arranging by hand.
    *
-   * Then the D-9 consequence: `Comments` is REQUIRED but lives in the sidebar sheet, not a tab. Without
-   * the second step the user gets "one or more problems found" with the offending field off-screen and no
-   * way to discover it — so an invalid Comments forces the sheet open (where CF-001's message now
-   * renders, via `isMandatory` on the comment details).
+   * `Comments` is not required, but it lives in the sidebar sheet, not a tab — so if maxLength or another
+   * validator ever does make it invalid, the offending field would otherwise be off-screen with no way to
+   * discover it. An invalid Comments still forces the sheet open, same as any other invalid field.
    */
   private processInvalidSaveForCriticalCare(): void {
     this.processInvalidSave(CriticalCareTabs, true, null, true);
@@ -1083,9 +1078,13 @@ export class CriticalCareComponent
     this.leavePage(this.theData, this.accessLog);
   }
 
-  /** Comments button — mutually exclusive with the document sidebar, and a toggle (not a one-way open). */
+  /** Comments button — mutually exclusive with the document sidebar, and a toggle (not a one-way open).
+   * Gate on `enabled && invalid`, not `!valid`: a disabled control (whole form disabled in inquiry mode,
+   * CF-024/setInquiryMode) has status DISABLED, so `.valid` is false with no real error — `!valid` was
+   * blocking the sidebar from ever opening in inquiry mode (matches avoidable-denied's guard). */
   public toggleCommentSidebar(): void {
-    if (this.theForm?.get('documentList') && !this.theForm.get('documentList').valid) return;
+    const docCtrl = this.theForm?.get('documentList');
+    if (docCtrl?.enabled && docCtrl?.invalid) return;
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.sidebarCommentService.setCommentSidebarStatus(!this.commentSidebarEnabled);
   }

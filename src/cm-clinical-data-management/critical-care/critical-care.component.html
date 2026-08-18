@@ -33,8 +33,8 @@
             >
             </sympl-tertiary-button>
             <!-- D-3: the comment left the tabset for the sidebar sheet, so this button is now the ONLY
-                 way to reach the Comments field — and D-9 makes that field required, which is why an
-                 invalid save force-opens the sheet (see processInvalidSaveForCriticalCare). -->
+                 way to reach the Comments field. Comments is not required, but an invalid save (e.g.
+                 maxLength) still force-opens the sheet (see processInvalidSaveForCriticalCare). -->
             <sympl-tertiary-button
               icon="si-message-square"
               text="Comments"
