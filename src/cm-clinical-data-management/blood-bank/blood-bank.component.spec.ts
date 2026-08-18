@@ -17,6 +17,7 @@ import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { BloodBankComponent } from './blood-bank.component';
+import { BloodBankTabs } from 'src/cm-model/quality-management';
 import { DocumentViewerService } from 'projects/cm-midas-api';
 import {
   AuthenticationService,
@@ -1160,25 +1161,66 @@ describe('BloodBankComponent', () => {
     });
   });
 
+  // === AB#1730960: GetBloodBankTabReference must map every validated field, not just mandatory ones,
+  // so processInvalidSave/isTabValid can flag the owning tab for a format-only validator too. ===
+  describe('getTabReferences', () => {
+    it('should map Tracer to the General tab alongside Components', () => {
+      const refs = (component as any).getTabReferences();
+      expect(refs.ByField.Tracer).toBe(BloodBankTabs.General);
+      expect(refs.ByTab.General).toContain('Tracer');
+    });
+
+    it('should map _Abstract and Action to the Abstract tab', () => {
+      const refs = (component as any).getTabReferences();
+      expect(refs.ByField._Abstract).toBe(BloodBankTabs.Abstract);
+      expect(refs.ByField.Action).toBe(BloodBankTabs.Abstract);
+      expect(refs.ByTab.Abstract).toEqual(['_Abstract', 'Action']);
+    });
+
+    it('should still map Components to the General tab', () => {
+      const refs = (component as any).getTabReferences();
+      expect(refs.ByField.Components).toBe(BloodBankTabs.General);
+      expect(refs.ByTab.General).toContain('Components');
+    });
+  });
+
   // === onCollapseAttempted — the Components-row collapse block ===
-  // Modal opens only when the currently selected component form is invalid; a valid row is a no-op.
+  // AB#1728762: no blocking modal — an invalid row force-surfaces its own inline errors via
+  // processInvalidSave(); a valid row is a no-op.
   describe('onCollapseAttempted', () => {
-    it('should open the unresolved-errors modal when the current Components row is invalid', () => {
+    it('should force-surface inline errors via processInvalidSave when the current Components row is invalid', () => {
       (component as any).growComponentArrays(mockBlood.Components);
       component.selectedComponentIndex = 0;
       component.components.at(0).get('Component').setValue({ OID: 0, Code: '', Name: '' });
       spyOn(component as any, 'processInvalidSave');
       component.onCollapseAttempted();
-      expect((component as any).openMessage).toHaveBeenCalled();
-      const title = ((component as any).openMessage as jasmine.Spy).calls.mostRecent().args[0];
-      expect(title).toBe('Unresolved errors');
+      expect((component as any).openMessage).not.toHaveBeenCalled();
+      expect((component as any).processInvalidSave).toHaveBeenCalledWith(
+        jasmine.anything(),
+        false,
+        (component as any).getCurrentComponentForm,
+        true
+      );
+    });
+
+    it('should clear any stale invalidTabAndFields before re-processing an invalid row', () => {
+      (component as any).growComponentArrays(mockBlood.Components);
+      component.selectedComponentIndex = 0;
+      component.components.at(0).get('Component').setValue({ OID: 0, Code: '', Name: '' });
+      const clearSpy = jasmine.createSpy('clear');
+      (component as any).invalidTabAndFields = { clear: clearSpy };
+      spyOn(component as any, 'processInvalidSave');
+      component.onCollapseAttempted();
+      expect(clearSpy).toHaveBeenCalled();
     });
 
     it('should be a no-op when the current Components row is valid', () => {
       (component as any).growComponentArrays(mockBlood.Components);
       component.selectedComponentIndex = 0;
+      spyOn(component as any, 'processInvalidSave');
       component.onCollapseAttempted();
       expect((component as any).openMessage).not.toHaveBeenCalled();
+      expect((component as any).processInvalidSave).not.toHaveBeenCalled();
     });
   });
 

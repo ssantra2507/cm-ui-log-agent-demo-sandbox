@@ -163,13 +163,16 @@ describe('GeneralTabComponent', () => {
       expect(component.tests.length).toBe(1);
     });
 
+    // AB#1727392: the General Tab template derives the Details Comments caption from this getter —
+    // [templateText]="selectedReviewDate ? 'Details Comments for ' + selectedReviewDate : 'Details Comments'"
+    // (general-tab.component.html:276) — via a ternary that no longer renders "for —" when empty.
     it('should track the selected review date for the dependent Comments caption', () => {
       component.reviews.push(buildReviewRow(fb, cv, { DateOfReview: '01/03/2026' } as any));
       component.selectedReviewIndex = 0;
       expect(component.selectedReviewDate).toBe('01/03/2026');
     });
 
-    it('should return an empty caption when no review row is selected', () => {
+    it('should return an empty caption (no "for —" fallback) when no review row is selected', () => {
       expect(component.selectedReviewDate).toBe('');
     });
   });
@@ -359,6 +362,8 @@ describe('GeneralTabComponent', () => {
   });
 
   // === Collapse-block modals ===
+  // AB#1728762: no blocking modal — an invalid child row bubbles collapseAttempted to the parent,
+  // which runs the same processInvalidSave() the Components grid uses.
   describe('collapse-block', () => {
     it('should re-emit the Components collapse attempt to the parent', () => {
       const spy = spyOn(component.collapseAttempted, 'emit');
@@ -366,19 +371,22 @@ describe('GeneralTabComponent', () => {
       expect(spy).toHaveBeenCalled();
     });
 
-    it('should open the unresolved-errors modal for an invalid child row', () => {
-      const spy = spyOn(component as any, 'openMessage');
+    it('should bubble to the parent collapseAttempted for an invalid child row instead of opening a modal', () => {
+      const openMessageSpy = spyOn(component as any, 'openMessage');
+      const emitSpy = spyOn(component.collapseAttempted, 'emit');
       const invalidRow = buildReviewRow(fb, cv); // DateOfReview required → invalid
       component.onChildCollapseAttempted(invalidRow);
-      expect(spy).toHaveBeenCalled();
-      expect((spy.calls.mostRecent().args[0] as string)).toBe('Unresolved errors');
+      expect(openMessageSpy).not.toHaveBeenCalled();
+      expect(emitSpy).toHaveBeenCalled();
     });
 
-    it('should NOT open the modal for a valid child row', () => {
-      const spy = spyOn(component as any, 'openMessage');
+    it('should NOT emit collapseAttempted for a valid child row', () => {
+      const openMessageSpy = spyOn(component as any, 'openMessage');
+      const emitSpy = spyOn(component.collapseAttempted, 'emit');
       const validRow = buildReviewRow(fb, cv, { DateOfReview: '01/03/2026' } as any);
       component.onChildCollapseAttempted(validRow);
-      expect(spy).not.toHaveBeenCalled();
+      expect(openMessageSpy).not.toHaveBeenCalled();
+      expect(emitSpy).not.toHaveBeenCalled();
     });
   });
 
@@ -492,9 +500,11 @@ describe('GeneralTabComponent', () => {
     });
 
     it('onChildCollapseAttempted should be a no-op when the row is null', () => {
-      const spy = spyOn(component as any, 'openMessage');
+      const openMessageSpy = spyOn(component as any, 'openMessage');
+      const emitSpy = spyOn(component.collapseAttempted, 'emit');
       component.onChildCollapseAttempted(null as any);
-      expect(spy).not.toHaveBeenCalled();
+      expect(openMessageSpy).not.toHaveBeenCalled();
+      expect(emitSpy).not.toHaveBeenCalled();
     });
   });
 
