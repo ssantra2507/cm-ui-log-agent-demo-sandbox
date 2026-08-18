@@ -1293,7 +1293,6 @@ export class MemberRelationsComponent
   }
 
   /** One referral row for the given tab.  Nine members, matching ServerClasses.MemberRelations_*Referrals.
-   * Only dateSyntaxValidator is applied - see the matching note in referrals.component.ts buildReferralTemplate().
    *
    * FieldID / isNew are the cm-app-grid row-identity pair (dataKey is 'value.FieldID', and the expansion header
    * picks "Add new entry" vs. "Edit entry" off isNew).  They are added to every tab's row, not just the
@@ -1311,12 +1310,12 @@ export class MemberRelationsComponent
     group.FieldID = [index ?? ''];
     group.isNew = [isNew ?? ''];
     group[tab.keyFieldName] = [this.emptyDictEntry];
-    group[f.person] = [''];
+    group[f.person] = ['', [this.customValidators.noInvalidCacheCharacters()]];
     group[f.dateReferred] = ['', [this.customValidators.dateSyntaxValidator()]];
     group[f.reason] = [''];
     group[f.dateResponseExpected] = ['', [this.customValidators.dateSyntaxValidator()]];
     group[f.dateResponseReceived] = ['', [this.customValidators.dateSyntaxValidator()]];
-    group[f.action] = [''];
+    group[f.action] = ['', [this.customValidators.noInvalidCacheCharacters()]];
     group[f.comments] = [''];
     group[f.disposition] = [this.emptyDictEntry];
     return this.fb.group(group);
