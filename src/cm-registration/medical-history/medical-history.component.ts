@@ -451,7 +451,9 @@ export class MedicalHistoryComponent
   }
 
   ngDoCheck(): void {
-    if (this.isInquiryMode) { return; }
+    if (this.isInquiryMode) {
+      return;
+    }
     super.ngDoCheck();
   }
 
@@ -481,6 +483,7 @@ export class MedicalHistoryComponent
       selectedTabIndex: this.selectedTabIndex,
       customGridState: this.gridState,
       formState: this.formState,
+      submittedInvalid: this.submittedInvalid,
     } as MedicalHistoryStorageEntity;
   }
 
@@ -499,6 +502,7 @@ export class MedicalHistoryComponent
       this.selectedTabIndex = storedData.selectedTabIndex ?? 1;
       this.gridState = storedData.customGridState ?? this.gridState;
       this.formState = storedData.formState;
+      this.submittedInvalid = storedData?.submittedInvalid;
     }
     /* FormArrays are rebuilt first, then the restored indices are clamped against them - the template
      * re-binds `[expandedRowIndex]="gridState.X"` on the next change-detection pass, so the index must
@@ -636,7 +640,9 @@ export class MedicalHistoryComponent
       this.theData.OID = this.theData.PatientOID;
       this.stripRowMetadata();
       this.saveData(saveAndClose);
+      this.submittedInvalid = false;
     } else {
+      this.submittedInvalid = true;
       this.processInvalidSave(MedicalHistoryTabs, true, null, true);
       this.focusInvalidField = true;
       this.spinner?.hide();
