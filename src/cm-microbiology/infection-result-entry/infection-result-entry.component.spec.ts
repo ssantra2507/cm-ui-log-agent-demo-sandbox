@@ -438,7 +438,7 @@ describe('InfectionResultEntryComponent', () => {
       const documentStatusSpy = spyOn(sidebarService, 'setDocumentSidebarStatus');
       (component as unknown as { registerForSidebarDocument: () => void }).registerForSidebarDocument = () => {};
       spyOn(component['cd'], 'detectChanges');
-      component.isDoclistOpen = true;
+      component.documentSidebarEnabled = true;
 
       component.ngAfterViewInit();
 
@@ -2478,7 +2478,7 @@ describe('InfectionResultEntryComponent', () => {
       const detectChangesSpy = spyOn(component['cd'], 'detectChanges');
 
       (documentService.documentCount as jasmine.Spy).and.returnValue(of(7));
-      component.isDoclistOpen = false;
+      component.documentSidebarEnabled = false;
 
       component.countOfList();
       tick();
@@ -2494,7 +2494,7 @@ describe('InfectionResultEntryComponent', () => {
       const documentSpy = spyOn(sidebarService, 'setDocumentSidebarStatus');
 
       (documentService.documentCount as jasmine.Spy).and.returnValue(of(9));
-      component.isDoclistOpen = true;
+      component.documentSidebarEnabled = true;
 
       component.countOfList();
       tick();
@@ -2517,7 +2517,7 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.storageKey).toBe('docList_1_1_27');
       expect(countSpy).toHaveBeenCalledWith(component.valueData);
       expect(listSpy).toHaveBeenCalledWith(true);
-      expect(component.isDoclistOpen).toBeTrue();
+      expect(component.documentSidebarEnabled).toBeTrue();
     });
 
     it('should ignore unrelated storage events', () => {
