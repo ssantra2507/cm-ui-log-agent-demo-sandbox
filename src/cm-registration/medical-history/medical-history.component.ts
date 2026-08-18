@@ -15,7 +15,6 @@ import {
   UserFormForm,
 } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
-import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { DictLookupAndLookupResults, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { isIOSDevice } from 'src/cm-core/classes/utilities';
@@ -463,13 +462,8 @@ export class MedicalHistoryComponent
   }
 
   ngDoCheck(): void {
-    if (this.theForm?.dirty) {
-      this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
-      this.isFormDirty();
-    }
-    this.multipleUserfields?.forEach((field: UserFieldsComponent) =>
-      this.openItemsService.handleDirtyStatus(field, this.footerItemIndex)
-    );
+    if (this.isInquiryMode) { return; }
+    super.ngDoCheck();
   }
 
   public getDataToStore(): MedicalHistoryStorageEntity {
