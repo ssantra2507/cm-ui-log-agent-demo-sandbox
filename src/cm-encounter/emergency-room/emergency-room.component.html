@@ -63,21 +63,22 @@
               }
             </tab>
 
+            @if (loadedUserFields && extScreenData && extScreenData.RootField) {
             <tab
               id="UserFields"
               heading="User Fields"
               (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
               [customClass]="!isTabValid('UserFields') || isInvalidUF ? 'midastab-invalid' : 'midastab'"
             >
-              @if (loadedUserFields && extScreenData && extScreenData.RootField) {
               <cm-tab-user-fields
                 [formRawData]="extScreenData"
                 [isInquiry]="isInquiryMode"
                 [deferRenderUntilSelected]="true"
                 [tabIsSelected]="activeTabHeading === 'User Fields'"
+                #UserFieldsTab
               ></cm-tab-user-fields>
-              }
             </tab>
+            }
           </tabset>
         </div>
       </div>

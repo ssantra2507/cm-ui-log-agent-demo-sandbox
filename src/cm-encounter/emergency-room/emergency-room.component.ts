@@ -44,7 +44,6 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import {
   AccessLogService,
   AuthenticationService,
@@ -143,8 +142,7 @@ export class EmergencyRoomComponent
     spinner: NgxSpinnerService,
     helpService: HelpService,
     protected toastService: ToastNotificationService,
-    private encounterService: EncounterService,
-    uiControlComponentService: UIControlComponentService
+    private encounterService: EncounterService
   ) {
     super(
       authenticationService,
@@ -166,9 +164,7 @@ export class EmergencyRoomComponent
       spinner,
       CMFunctionsTree.EmergencyRoom,
       helpService,
-      toastService,
-      null,
-      uiControlComponentService
+      toastService
     );
     this.formName = 'EmerRoom';
 
@@ -187,7 +183,6 @@ export class EmergencyRoomComponent
   }
 
   public async ngOnInit(): Promise<void> {
-    this.uiControlComponentService?.GenericUF.next(true);
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
     await this.beforeOnInit();
     this.rulesService?.setValidationDisplayStatus(this.submittedInvalid);
@@ -415,6 +410,8 @@ export class EmergencyRoomComponent
     // Recompute elapsed time from stored date/time values
     this.recomputeElapsedTime();
     this.spinner?.hide();
+    // Trigger change detection to ensure user fields component receives updated extScreenData
+    this.cd?.detectChanges();
   }
 
   /** Merge the form values back into theData for save/store. */
@@ -579,7 +576,6 @@ export class EmergencyRoomComponent
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   loadUFOnSelect(event?: any): void {
     if (event && !this.renderedUF) {
-      this.uiControlComponentService?.saveOrTabDeferGeneric.next(false);
       this.renderedUF = true;
     }
   }
