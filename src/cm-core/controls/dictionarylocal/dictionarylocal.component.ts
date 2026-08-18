@@ -85,6 +85,12 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
    */
   @Input() searchFields = ['Code', 'Name'];
 
+  /** searchSelectors is an array of strings used for the "Search By" dropdown options in the dictionary modal.
+   * Defaults to ['Code', 'Description'] if not provided.
+   * Configure this property with the appropriate search options for specific component.
+   */
+  @Input() searchSelectors: string[] = null;
+
   /** display both displayFields on select */
   @Input() displayBoth = false;
 
@@ -562,7 +568,7 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
         fieldLabelText: this.fieldLabelText,
         seedValue: mySeed,
         selectionMode: 'single',
-        searchSelectors: ['Code', 'Description'],
+        searchSelectors: this.searchSelectors ?? ['Code', 'Description'],
         ignoreList,
         localDataSearch,
         data,
