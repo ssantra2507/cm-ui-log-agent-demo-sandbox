@@ -153,7 +153,9 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
      * rows. `theForm` here is the grid's own FormArray, so its `statusChanges` fires on every add /
      * remove / edit that changes overall validity - recomputing the menu there keeps it live instead of
      * relying on every call site to remember to refresh it. */
-    this.subSink.sink = this.theForm?.statusChanges?.subscribe(() => this.setDefaultMenuItems());
+    this.subSink.sink = this.theForm?.statusChanges
+      ?.pipe(debounceTime(0))
+      .subscribe(() => this.setDefaultMenuItems());
   }
   private updateRouteFlags(): void {
     this.isQualityManagementRoute = this.router.url.includes('qualitymanagement');
