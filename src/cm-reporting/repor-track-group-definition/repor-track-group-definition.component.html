@@ -152,10 +152,16 @@
 
   <div class="edit-sidebar-area" [class.visible]="sheetOpen()">
     @if (sheetOpen()) {
+      <!-- `dirtyChanged` drives the footer pill's save badge and `stateChanged` keeps the parent's cached
+           copy of the in-progress edits current for the session-storage round-trip (AB#1722252 issues 1
+           and 2). Both live on the child because `theForm` does — this component extends `OpenComponent`,
+           which does none of `ModuleComponent`'s automatic dirty/state bookkeeping. -->
       <cm-group-sheet
         [data]="sheetData()"
         (closed)="onSheetClosed()"
         (saved)="onSheetSaved()"
+        (dirtyChanged)="onSheetDirtyChanged($event)"
+        (stateChanged)="onSheetStateChanged($event)"
       ></cm-group-sheet>
     }
   </div>
