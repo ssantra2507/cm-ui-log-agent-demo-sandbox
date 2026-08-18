@@ -1,6 +1,12 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
-import { ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import {
+  ReactiveFormsModule,
+  UntypedFormArray,
+  UntypedFormBuilder,
+  UntypedFormGroup,
+  Validators,
+} from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
@@ -89,23 +95,23 @@ describe('InfectionCtrlComponent', () => {
 
   beforeEach(async () => {
     // Create mock services
-    mockAuthService = jasmine.createSpyObj('AuthenticationService', [
-      'hasFunctionOrWorklistFunctionSecurity',
-      'getUser',
-      // ModuleComponent.ngOnDestroy calls this on every fixture teardown.
-      'isUserLoggedIn',
-    ], {
-      // Document list is keyed by the ENTRY code, so an inquiry function is mapped through
-      // cmFunctions.getEditFromView (initDocumentList).
-      cmFunctions: {
-        getEditFromView: jasmine.createSpy('getEditFromView').and.returnValue('IE'),
-      },
-    });
-    mockPatientService = jasmine.createSpyObj('PatientService', [
-      'getPatDemo',
-      'setPatient',
-      'clearPatient',
-    ]);
+    mockAuthService = jasmine.createSpyObj(
+      'AuthenticationService',
+      [
+        'hasFunctionOrWorklistFunctionSecurity',
+        'getUser',
+        // ModuleComponent.ngOnDestroy calls this on every fixture teardown.
+        'isUserLoggedIn',
+      ],
+      {
+        // Document list is keyed by the ENTRY code, so an inquiry function is mapped through
+        // cmFunctions.getEditFromView (initDocumentList).
+        cmFunctions: {
+          getEditFromView: jasmine.createSpy('getEditFromView').and.returnValue('IE'),
+        },
+      }
+    );
+    mockPatientService = jasmine.createSpyObj('PatientService', ['getPatDemo', 'setPatient', 'clearPatient']);
     mockRouter = jasmine.createSpyObj('Router', ['navigate'], {
       routeReuseStrategy: { shouldReuseRoute: () => false },
       events: new Subject(),
@@ -124,40 +130,26 @@ describe('InfectionCtrlComponent', () => {
       'getNnis',
       'getInfectionComments',
     ]);
-    mockOpenItemsService = jasmine.createSpyObj('OpenitemsService', [
-      'addItem',
-      'getItem',
-      'removeItem',
-      'setItemIsDirty',
-    ], {
-      pillCloseEvent: new Subject<closePillEventData>(),
-    });
+    mockOpenItemsService = jasmine.createSpyObj(
+      'OpenitemsService',
+      ['addItem', 'getItem', 'removeItem', 'setItemIsDirty'],
+      {
+        pillCloseEvent: new Subject<closePillEventData>(),
+      }
+    );
     mockLockingService = jasmine.createSpyObj('LockingService', ['releaseLock']);
     // `documentCount` feeds the Document list tool's label (initDocumentList -> countOfList).
-    mockDocumentService = jasmine.createSpyObj('DocumentService', [
-      'getDocuments',
-      'uploadDocument',
-      'documentCount',
-    ]);
+    mockDocumentService = jasmine.createSpyObj('DocumentService', ['getDocuments', 'uploadDocument', 'documentCount']);
     // countOfDocument/listOfDocument are signals on the real service, read by ModuleComponent's
     // commonEffect (which this component runs in an effect) — same double the base spec uses.
-    const countOfDocumentSignal = Object.assign(
-      jasmine.createSpy('countOfDocument').and.returnValue(false),
-      { set: jasmine.createSpy('set') }
-    );
-    mockCoreService = jasmine.createSpyObj('CoreService', [
-      'setCommonCodes',
-      'getSecureComment',
-      'getEpisodes',
-    ], {
+    const countOfDocumentSignal = Object.assign(jasmine.createSpy('countOfDocument').and.returnValue(false), {
+      set: jasmine.createSpy('set'),
+    });
+    mockCoreService = jasmine.createSpyObj('CoreService', ['setCommonCodes', 'getSecureComment', 'getEpisodes'], {
       countOfDocument: countOfDocumentSignal,
       listOfDocument: { set: jasmine.createSpy('set') },
     });
-    mockAccessLogService = jasmine.createSpyObj('AccessLogService', [
-      'add',
-      'setAccessLogAction',
-      'addAuditLog',
-    ]);
+    mockAccessLogService = jasmine.createSpyObj('AccessLogService', ['add', 'setAccessLogAction', 'addAuditLog']);
     mockLoaderService = jasmine.createSpyObj('LoaderService', ['show', 'hide'], {
       isLoading: new Subject<boolean>(),
     });
@@ -172,16 +164,16 @@ describe('InfectionCtrlComponent', () => {
       'genericToast',
     ]);
     mockHelpService = jasmine.createSpyObj('HelpService', ['loadHelpDocument']);
-    mockCommonPropertiesService = jasmine.createSpyObj('CommonPropertiesService', ['getProperties', 'getModuleCPTCopyrightNotice']);
+    mockCommonPropertiesService = jasmine.createSpyObj('CommonPropertiesService', [
+      'getProperties',
+      'getModuleCPTCopyrightNotice',
+    ]);
     // clearUIControlList is called from ModuleComponent.ngOnDestroy, i.e. on every fixture teardown.
     mockUIControlService = jasmine.createSpyObj('UIControlComponentService', ['clearUIControlList'], {
       GenericUF: new Subject<boolean>(),
       saveOrTabDeferGeneric: new Subject<boolean>(),
     });
-    mockCmCaseManagementService = jasmine.createSpyObj('CmCaseManagementService', [
-      'getNewRow',
-      'getDeleteRow',
-    ]);
+    mockCmCaseManagementService = jasmine.createSpyObj('CmCaseManagementService', ['getNewRow', 'getDeleteRow']);
 
     // Mock ActivatedRoute
     mockActivatedRoute = {
@@ -204,17 +196,13 @@ describe('InfectionCtrlComponent', () => {
     mockAuthService.getUser.and.returnValue({
       OID: 1,
       AuthFunctionsObj: {},
-      WorklistFunctionsObj: {}
+      WorklistFunctionsObj: {},
     } as any);
     mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
     mockAuthService.isUserLoggedIn.and.returnValue(false);
     mockPatientService.getPatDemo.and.returnValue(of(mockPatientData));
-    mockInfectionService.getSiteParameter.and.returnValue(
-      of({ IsEntryAllowedByInfection: true, SurgeryDaysBack: 30 })
-    );
-    mockInfectionService.getInfectionControl.and.returnValue(
-      of({ Data: mockInfectionData, ExtScreenData: null })
-    );
+    mockInfectionService.getSiteParameter.and.returnValue(of({ IsEntryAllowedByInfection: true, SurgeryDaysBack: 30 }));
+    mockInfectionService.getInfectionControl.and.returnValue(of({ Data: mockInfectionData, ExtScreenData: null }));
     mockInfectionService.buildProcedureLookup.and.returnValue(of(true));
     mockInfectionService.saveInfectionControl.and.returnValue(of(1));
     mockInfectionService.setFocusDate.and.returnValue(of(true));
@@ -1244,10 +1232,7 @@ describe('InfectionCtrlComponent', () => {
 
     it('should show episode picker for multiple episodes', fakeAsync(() => {
       const multipleEpisodes: EpisodeLUResults = {
-        Episodes: [
-          { OID: 999, IsSecured: false } as any,
-          { OID: 1000, IsSecured: false } as any,
-        ],
+        Episodes: [{ OID: 999, IsSecured: false } as any, { OID: 1000, IsSecured: false } as any],
       };
       mockCoreService.getEpisodes.and.returnValue(of(multipleEpisodes));
 
@@ -1547,7 +1532,10 @@ describe('InfectionCtrlComponent', () => {
     });
 
     it('should remove empty array entries', () => {
-      component.theData.Agency = [{ ReportedAgency: { OID: 0, Name: '' } } as any, { ReportedAgency: { OID: 1, Name: 'CDC' } } as any];
+      component.theData.Agency = [
+        { ReportedAgency: { OID: 0, Name: '' } } as any,
+        { ReportedAgency: { OID: 1, Name: 'CDC' } } as any,
+      ];
 
       (component as any).cleanUpForm();
 
@@ -1587,10 +1575,7 @@ describe('InfectionCtrlComponent', () => {
     });
 
     it('should create form groups for each file', () => {
-      const files = [
-        { File: { OID: 1, Name: 'doc1.pdf' } },
-        { File: { OID: 2, Name: 'doc2.pdf' } },
-      ];
+      const files = [{ File: { OID: 1, Name: 'doc1.pdf' } }, { File: { OID: 2, Name: 'doc2.pdf' } }];
 
       component['buildFilesArray'](files);
 
@@ -1729,8 +1714,8 @@ describe('InfectionCtrlComponent', () => {
       component.initializePageTracking(params);
       tick(20);
 
-      expect(component.loadedUserFields).toBeTrue();
       expect(component.storedRenderedUf).toBeTrue();
+      expect(component.hasMandatoryUserFields).toBeFalse();
     }));
   });
 
@@ -1965,9 +1950,7 @@ describe('InfectionCtrlComponent', () => {
 
     it('should load procedure lookup when surgery is linked', fakeAsync(() => {
       const dataWithSurgery = { ...mockInfectionData, SurgeryOID: 999, SurgeryLockID: 100 };
-      mockInfectionService.getInfectionControl.and.returnValue(
-        of({ Data: dataWithSurgery, ExtScreenData: null })
-      );
+      mockInfectionService.getInfectionControl.and.returnValue(of({ Data: dataWithSurgery, ExtScreenData: null }));
 
       component['getInfectionFromDB']();
       tick();
