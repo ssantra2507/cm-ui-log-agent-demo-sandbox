@@ -55,8 +55,8 @@
           >
             {{ displayValue(row, 'Source') }}
           </td>
-          <td>{{ (row.result?.Result?.LastUpdateDate | date: 'MM/dd/yyyy') || '—' }}</td>
-          <td>{{ (row.result?.LastImportDate | date: 'MM/dd/yyyy') || '—' }}</td>
+          <td>{{ row.result?.Result?.LastUpdateDate | dateTimeOrDash: row.result?.Result?.LastUpdateTime }}</td>
+          <td>{{ row.result?.LastImportDate | dateTimeOrDash: row.result?.LastImportTime }}</td>
           <td
             class="text-ellipsis"
             [tooltip]="displayValue(row, 'ReviewStatus')"

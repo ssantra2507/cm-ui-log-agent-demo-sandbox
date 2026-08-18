@@ -26,6 +26,7 @@ import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { DateTimeOrDashPipe } from './date-time-or-dash.pipe';
 
 /** Typed reactive shape of the grid's single editable cell. */
 export interface MicroResultAttachForm {
@@ -60,7 +61,17 @@ export interface MicroResultRowVM {
   standalone: true,
   selector: 'cm-infection-microbiology-results',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, AlloyFormsModule, TableModule, TooltipModule, DatePipe],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    CmCoreModule,
+    AlloyFormsModule,
+    TableModule,
+    TooltipModule,
+    DatePipe,
+    DateTimeOrDashPipe,
+  ],
+  providers: [DatePipe],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './microbiology-results.component.html',
   styleUrls: ['./microbiology-results.component.scss'],
@@ -140,10 +151,11 @@ export class InfectionMicrobiologyResultsComponent
     return { result, group };
   }
 
-  /** sortRows — F1/ResetResults: attached rows first, then CollectDate descending. Row IDENTITY (the
-   *  `InfectionControlResult.OID`) is what the grid keys off, not a DOM/array index — a `p-table` keyed
-   *  off the row object itself does not need explicit cursor bookkeeping to avoid losing the user's row
-   *  (best-effort per the task; a full legacy `GoToCell` port is not required). */
+  /** sortRows — F1/ResetResults: attached rows first, then LastUpdateDate descending (matches legacy
+   *  `grdResults` ordering). Row IDENTITY (the `InfectionControlResult.OID`) is what the grid keys off,
+   *  not a DOM/array index — a `p-table` keyed off the row object itself does not need explicit cursor
+   *  bookkeeping to avoid losing the user's row (best-effort per the task; a full legacy `GoToCell`
+   *  port is not required). */
   private sortRows(): void {
     this.rows.update((rows) =>
       [...rows].sort((a, b) => {
@@ -152,11 +164,22 @@ export class InfectionMicrobiologyResultsComponent
         if (aAttached !== bAttached) {
           return aAttached ? -1 : 1;
         }
-        const ad = a.result.Result?.CollectDate ? new Date(a.result.Result.CollectDate).getTime() : 0;
-        const bd = b.result.Result?.CollectDate ? new Date(b.result.Result.CollectDate).getTime() : 0;
-        return bd - ad;
+        return this.lastUpdateTimestamp(b.result) - this.lastUpdateTimestamp(a.result);
       })
     );
+  }
+
+  /** lastUpdateTimestamp — `LastUpdateDate`/`LastUpdateTime` are stored as separate legacy strings
+   *  (mirrors `LastImportDate`/`LastImportTime`, see `onImportClick`), so they are combined before
+   *  parsing to get a comparable instant for the sort. */
+  private lastUpdateTimestamp(result: InfectionControlResult): number {
+    const date = result.Result?.LastUpdateDate;
+    if (!date) {
+      return 0;
+    }
+    const time = result.Result?.LastUpdateTime;
+    const parsed = new Date(time ? `${date} ${time}` : date).getTime();
+    return Number.isNaN(parsed) ? 0 : parsed;
   }
 
   /** onAttachChange — F3 (check) / F4 (uncheck, confirm Yes/No default No). */
