@@ -27,7 +27,12 @@
   <div class="sidebar-content">
     <div class="sidebar-body">
       <!-- Name. Mandatory on a new group; display-only once the group exists (see D-7 note in the .ts). -->
-      <div class="mb-3">
+      <!-- CF-012 factor 1: `form-icon-wrapper` is what reveals `cm-text`'s clear-X. The button
+           (`text.component.html`:44-52) carries `.form-icon.fa-times`, which `controls.scss`:377 hides
+           outright; the only rule that shows it is `controls.scss`:392
+           `.form-icon-wrapper:focus-within button.fa-times`. Without the wrapper the X is permanently
+           display:none (AB#1723150 issue 2). Same class the Function/Focus fields below already carry. -->
+      <div class="mb-3 form-icon-wrapper">
         <label class="field-label" [class.required]="mode() === 'create'">Name</label>
         @if (nameReadOnly()) {
           <div class="readonly-value">{{ theForm.get('groupName')?.value }}</div>
