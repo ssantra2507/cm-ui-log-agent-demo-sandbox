@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormGroup, UntypedFormArray, UntypedFormGroup, Validators } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -71,7 +71,7 @@ import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal
 })
 export class MedicalHistoryComponent
   extends ModuleComponent<MedicalHistory, MedicalHistoryStorageEntity>
-  implements OnInit, OnDestroy
+  implements OnInit, OnDestroy, DoCheck
 {
   /* `cptCopyright$` is inherited from `ModuleComponent` - re-declaring it here shadowed the base field
    * with one initialized before this subclass's own `commonPropertiesService` parameter property was
@@ -448,6 +448,11 @@ export class MedicalHistoryComponent
   protected onAssignedField(): void {
     this.setInquiryMode(this.theData, 'PMHI', 'PMHE', this.theForm, 'Medical History - Read-Only');
     this.resolveRouteDictionary();
+  }
+
+  ngDoCheck(): void {
+    if (this.isInquiryMode) { return; }
+    super.ngDoCheck();
   }
 
   public getDataToStore(): MedicalHistoryStorageEntity {
