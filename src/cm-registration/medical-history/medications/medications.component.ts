@@ -126,7 +126,10 @@ export class MedicalHistoryMedicationsComponent implements OnChanges {
     tableHeight: '228px',
     heightPro: '228px',
     headerConfigSort: [
-      { field: 'Medications', dataType: 'string', isDictionary: true },
+      /* `preferDisplayValue` mirrors the `Medication` column's own `preferDisplayValue: true` above -
+       * the collapsed cell shows `DisplayValue` first, so the sort has to follow the same field or the
+       * order looks scrambled against what's on screen. */
+      { field: 'Medications', dataType: 'string', isDictionary: true, preferDisplayValue: true },
       { field: 'Dose', dataType: 'string' },
       { field: 'DateOfMedStart', dataType: 'date' },
     ],

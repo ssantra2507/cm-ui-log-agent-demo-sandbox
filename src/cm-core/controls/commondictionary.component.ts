@@ -64,6 +64,11 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
   /** displayFields is used to compose the selected dictionary item before displaying it on input */
   @Input() public displayFields = ['Name'];
 
+  /** when true, prefer the dictionary entry's `DisplayValue` field over `Name` when composing the
+   *  display name - matches `cm-dictionarylocal`'s `preferDisplayValue`, for consumers of this
+   *  server-searched dictionary control that need the same precedence. */
+  @Input() public preferDisplayValue = false;
+
   @Input() fetch; /** Fetch all data rather then search column code/description */
   @Input() IndexExactMatch;
   /** getStyledText function to be local so that template can use it */
@@ -464,7 +469,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
 
     this.columnWidths = dictionaryResponse.ColumnWidths;
 
-    let array = Dictionaries.parseDictionary(dictionaryResponse);
+    let array = Dictionaries.parseDictionary(dictionaryResponse, undefined, this.preferDisplayValue);
 
     if (this.oidIgnoreList?.length > 0) {
       array = array.filter((oid) => this.oidIgnoreList.indexOf(oid.OID) < 0);
