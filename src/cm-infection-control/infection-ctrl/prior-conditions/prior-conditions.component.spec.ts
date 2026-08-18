@@ -89,8 +89,8 @@ describe('InfectionPriorConditionsComponent', () => {
         expect(component.preopParam.editText).toBe('Add Antimicrobial');
         expect(component.preopParam.deleteText).toBe('antimicrobial');
         expect(component.preopParam.deleteTitle).toBe('antimicrobial?');
-        expect(component.preopParam.tableHeight).toBeUndefined();
-        expect(component.preopParam.heightPro).toBeUndefined();
+        expect(component.preopParam.tableHeight).toBe('228px');
+        expect(component.preopParam.heightPro).toBe('228px');
       });
     });
   });
