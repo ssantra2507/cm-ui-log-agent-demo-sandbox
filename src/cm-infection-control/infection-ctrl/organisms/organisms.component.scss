@@ -1,1 +1,66 @@
-/* Layout comes from the shared Alloy/care-management utility classes; nothing form-specific yet. */
+@use 'src/cm-app/commonmixins' as *;
+
+.heading-xsmall-grid {
+  @include typography-content('headingxs', --alloy-alias-color-text-default);
+}
+
+.sensitivities-loading-overlay {
+  position: absolute;
+  inset: 0;
+  top: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--alloy-alias-color-background-default);
+  opacity: 0.85;
+  z-index: 1;
+}
+
+.organisms-section,
+.sensitivities-section,
+.antimicrobials-section,
+.isolations-section {
+  position: relative;
+}
+
+.sensitivities-section {
+  margin-top: 32px;
+}
+
+.antimicrobials-section {
+  margin-top: 32px;
+}
+
+.isolations-section {
+  position: relative;
+  margin-top: 32px;
+
+  .isolation-checkbox {
+    position: absolute;
+    top: 0.3rem;
+    right: 13rem;
+    z-index: 10;
+  }
+}
+:host ::ng-deep .sympl-checkbox__label {
+  padding-top: 0 !important;
+}
+
+// Expand view field spacing: 16px gap between fields
+:host ::ng-deep .expandedContainer {
+  .row {
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .form-group[class*='col-'] {
+    padding-left: 0;
+    padding-right: 0;
+
+    // Add 16px gap between fields (except last in row)
+    &.pr-3 {
+      padding-right: 16px !important;
+    }
+  }
+}
+
