@@ -545,7 +545,7 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
    * of dictionary responses for the typeahead.
    */
   protected getDictionaryAsObservable(term: string) {
-    const CODE_FIRST = new Set(['Code', 'CodeName', 'CodeOtherNosName']);
+    const CODE_FIRST = new Set(['Code', 'CodeName']);
     const NAME_FIRST = new Set(['Name', 'NameCode', 'NameCodeExternalCode']);
     const searchBy = CODE_FIRST.has(this.searchIndices as string)
       ? 'Code'
