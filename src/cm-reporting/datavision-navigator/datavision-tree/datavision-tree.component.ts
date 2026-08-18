@@ -79,6 +79,39 @@ export class DatavisionTreeComponent {
     return !!node.isHighlighted;
   }
 
+  /** Splits node.Description into plain/matched segments around the search term, so the
+   *  template can highlight just the matching substring instead of the whole row/label. */
+  getDescriptionSegments(node: DatavisionNode): Array<{ text: string; match: boolean }> {
+    const text = node.Description || '';
+    const term = this.searchTerm?.trim();
+    if (!this.shouldHighlightNode(node) || !term) {
+      return [{ text, match: false }];
+    }
+
+    const lowerText = text.toLowerCase();
+    const lowerTerm = term.toLowerCase();
+    const segments: Array<{ text: string; match: boolean }> = [];
+    let cursor = 0;
+    let matchIndex = lowerText.indexOf(lowerTerm, cursor);
+
+    if (matchIndex === -1) {
+      return [{ text, match: false }];
+    }
+
+    while (matchIndex !== -1) {
+      if (matchIndex > cursor) {
+        segments.push({ text: text.substring(cursor, matchIndex), match: false });
+      }
+      segments.push({ text: text.substring(matchIndex, matchIndex + term.length), match: true });
+      cursor = matchIndex + term.length;
+      matchIndex = lowerText.indexOf(lowerTerm, cursor);
+    }
+    if (cursor < text.length) {
+      segments.push({ text: text.substring(cursor), match: false });
+    }
+    return segments;
+  }
+
   private matchesSearch(node: DatavisionNode, searchTerm: string): boolean {
     return node.Description.toLowerCase().includes(searchTerm) ||
            (node.Indicator?.Code?.toLowerCase().includes(searchTerm) ?? false) ||
