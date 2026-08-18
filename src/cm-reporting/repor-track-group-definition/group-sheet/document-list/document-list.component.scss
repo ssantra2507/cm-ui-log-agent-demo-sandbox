@@ -39,7 +39,13 @@
   }
 
   input[type='text'].form-control {
-    &:disabled,
+    &:disabled {
+      border-color: var(--alloy-alias-color-border-default);
+      background-color: var(--alloy-alias-color-background-light, #ffffff) !important;
+      color: var(--alloy-alias-color-text-default);
+      opacity: 1;
+      cursor: not-allowed;
+    }
     &[readonly] {
       border-color: var(--alloy-alias-color-border-default);
       background-color: var(--alloy-alias-color-background-light, #ffffff) !important;
