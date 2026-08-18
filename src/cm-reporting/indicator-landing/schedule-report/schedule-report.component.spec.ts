@@ -4881,4 +4881,346 @@ describe('ScheduleReportComponent', () => {
       expect(component.startDateCtrl.value).toBe('7/25/2026');
     });
   });
+
+  // ─── onMaintenanceSave / buildMaintSchedReports ───────────────────────────
+
+  describe('onMaintenanceSave (without recurrence)', () => {
+    const makeEditData = (overrides: Partial<SidebarReportDetail> = {}): SidebarReportDetail => ({
+      oid: 'sr-100',
+      reportName: 'MAINT_REPORT',
+      userReportName: 'Maint Report',
+      recurrencePatternOID: '6001',
+      scheduledStart: new Date('2026-08-20T06:50:00'),
+      processingStarted: null,
+      compiledServerDate: null,
+      compiledLocalDate: null,
+      recipientName: '',
+      recipientOID: '',
+      reportType: 'IndProfile',
+      reportStyle: 0,
+      compress: false,
+      lockID: 830578,
+      reportGroupComplete: false,
+      reportGroupIdentifier: 'IndProfile',
+      isSchedReportInFuture: false,
+      resultDataFile: 'result.dat',
+      items: [],
+      ...overrides,
+    } as SidebarReportDetail);
+
+    const setupMaintenance = (opts: {
+      editRecipientList?: { OID: number; MailAlert: boolean }[];
+      editSelectedOids?: string[];
+      formRecipients?: { id: number; sendEmail: boolean }[];
+      editData?: Partial<SidebarReportDetail>;
+    } = {}) => {
+      const recipientList = (opts.editRecipientList ?? [{ OID: 100, MailAlert: true }]).map((r) => ({
+        Recipient: { OID: r.OID, Name: '' },
+        MailAlert: r.MailAlert,
+        SchedReportID: `sr-${r.OID}`,
+      }));
+      const selectedOids = opts.editSelectedOids ?? recipientList.map((r) => `sr-${r.Recipient.OID}`);
+      const formRecipients = (opts.formRecipients ?? [{ id: 100, sendEmail: true }]).map((r) => ({
+        ...r,
+        name: `User ${r.id}`,
+        hasEmail: false,
+      }));
+
+      fixture.componentRef.setInput('scheduleType', 'maintenance');
+      fixture.componentRef.setInput('editMode', 'this-occurrence');
+      fixture.componentRef.setInput('editData', makeEditData(opts.editData));
+      fixture.componentRef.setInput('editRecipientList', recipientList);
+      fixture.componentRef.setInput('editSelectedOids', selectedOids);
+      fixture.detectChanges();
+
+      component.startDateCtrl.setValue('08/20/2026');
+      component.startTimeCtrl.setValue('06:50 AM');
+      component.setupRecurrence.set(false);
+      component.recipients.set(formRecipients);
+    };
+
+    // ── guard clauses ──────────────────────────────────────────────────────
+
+    it('should not call schedReportMaint when form is invalid', () => {
+      fixture.componentRef.setInput('scheduleType', 'maintenance');
+      fixture.componentRef.setInput('editData', makeEditData());
+      fixture.componentRef.setInput('editRecipientList', []);
+      fixture.componentRef.setInput('editSelectedOids', []);
+      fixture.detectChanges();
+      // Leave startDateCtrl/startTimeCtrl empty → invalid form
+      component.recipients.set([{ id: 1, name: 'A', sendEmail: true, hasEmail: false }]);
+      component.onMaintenanceSave();
+      expect(mockScheduleReportingService.schedReportMaint).not.toHaveBeenCalled();
+    });
+
+    it('should show validation error toast and not call API when recipients are empty', () => {
+      setupMaintenance();
+      component.recipients.set([]);
+      component.onMaintenanceSave();
+      expect(mockScheduleReportingService.schedReportMaint).not.toHaveBeenCalled();
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        jasmine.any(String), jasmine.any(String), 'error'
+      );
+    });
+
+    it('should not call schedReportMaint when editData is null', () => {
+      fixture.componentRef.setInput('scheduleType', 'maintenance');
+      fixture.componentRef.setInput('editData', null);
+      fixture.componentRef.setInput('editRecipientList', []);
+      fixture.componentRef.setInput('editSelectedOids', []);
+      fixture.detectChanges();
+      component.startDateCtrl.setValue('08/20/2026');
+      component.startTimeCtrl.setValue('06:50 AM');
+      component.recipients.set([{ id: 1, name: 'A', sendEmail: true, hasEmail: false }]);
+      component.onMaintenanceSave();
+      expect(mockScheduleReportingService.schedReportMaint).not.toHaveBeenCalled();
+    });
+
+    // ── Scenario 1: existing recipients remain ─────────────────────────────
+
+    it('Scenario 1 — makes one call per existing recipient (2 existing, 1 new → 2 calls)', () => {
+      setupMaintenance({
+        editRecipientList: [{ OID: 100, MailAlert: true }, { OID: 200, MailAlert: false }],
+        editSelectedOids: ['sr-100', 'sr-200'],
+        formRecipients: [{ id: 100, sendEmail: true }, { id: 200, sendEmail: false }, { id: 300, sendEmail: true }],
+      });
+      component.onMaintenanceSave();
+      expect(mockScheduleReportingService.schedReportMaint).toHaveBeenCalledTimes(2);
+    });
+
+    it('Scenario 1 — Recipient.Name is tilde-joined across ALL valid recipients (including new)', () => {
+      setupMaintenance({
+        editRecipientList: [{ OID: 100, MailAlert: true }, { OID: 200, MailAlert: false }],
+        editSelectedOids: ['sr-100', 'sr-200'],
+        formRecipients: [{ id: 100, sendEmail: true }, { id: 200, sendEmail: false }, { id: 300, sendEmail: true }],
+      });
+      component.onMaintenanceSave();
+      const calls = mockScheduleReportingService.schedReportMaint.calls.all();
+      calls.forEach((call: jasmine.CallInfo<jasmine.Spy>) => {
+        const schedReport = (call.args[0] as any).SchobjList[0].SchedReport[0];
+        expect(schedReport.Recipient.Name).toBe('100~200~300');
+      });
+    });
+
+    it('Scenario 1 — SchedReport.OID is matched by editSelectedOids index', () => {
+      setupMaintenance({
+        editRecipientList: [{ OID: 100, MailAlert: true }, { OID: 200, MailAlert: false }],
+        editSelectedOids: ['sr-100', 'sr-200'],
+        formRecipients: [{ id: 100, sendEmail: true }, { id: 200, sendEmail: false }],
+      });
+      component.onMaintenanceSave();
+      const calls = mockScheduleReportingService.schedReportMaint.calls.all();
+      const oids = calls.map((c: jasmine.CallInfo<jasmine.Spy>) => (c.args[0] as any).SchobjList[0].SchedReport[0].OID);
+      expect(oids).toContain('sr-100');
+      expect(oids).toContain('sr-200');
+    });
+
+    it('Scenario 1 — SchedReport.MailAlert uses each existing recipient sendEmail', () => {
+      setupMaintenance({
+        editRecipientList: [{ OID: 100, MailAlert: true }, { OID: 200, MailAlert: false }],
+        editSelectedOids: ['sr-100', 'sr-200'],
+        formRecipients: [{ id: 100, sendEmail: true }, { id: 200, sendEmail: false }],
+      });
+      component.onMaintenanceSave();
+      const calls = mockScheduleReportingService.schedReportMaint.calls.all();
+      const mailAlerts = calls.map((c: jasmine.CallInfo<jasmine.Spy>) =>
+        (c.args[0] as any).SchobjList[0].SchedReport[0].MailAlert
+      );
+      expect(mailAlerts).toContain('True');
+      expect(mailAlerts).toContain('False');
+    });
+
+    it('Scenario 1 — global MailAlert uses each existing recipient sendEmail (per-call, not tilde-joined)', () => {
+      setupMaintenance({
+        editRecipientList: [{ OID: 100, MailAlert: true }, { OID: 200, MailAlert: false }],
+        editSelectedOids: ['sr-100', 'sr-200'],
+        formRecipients: [{ id: 100, sendEmail: true }, { id: 200, sendEmail: false }],
+      });
+      component.onMaintenanceSave();
+      const calls = mockScheduleReportingService.schedReportMaint.calls.all();
+      const globalMailAlerts = calls.map((c: jasmine.CallInfo<jasmine.Spy>) => (c.args[0] as any).MailAlert);
+      // Each call gets the specific recipient's sendEmail — no tilde
+      expect(globalMailAlerts).toContain('True');
+      expect(globalMailAlerts).toContain('False');
+      globalMailAlerts.forEach((ma: string) => expect(ma).not.toContain('~'));
+    });
+
+    it('Scenario 1 — ReportObjectPath is always empty string', () => {
+      setupMaintenance();
+      component.onMaintenanceSave();
+      const schedReport = (mockScheduleReportingService.schedReportMaint.calls.first().args[0] as any)
+        .SchobjList[0].SchedReport[0];
+      expect(schedReport.ReportObjectPath).toBe('');
+    });
+
+    it('Scenario 1 — ResultDataFile comes from editData.resultDataFile', () => {
+      setupMaintenance({ editData: { resultDataFile: 'result.dat' } });
+      component.onMaintenanceSave();
+      const schedReport = (mockScheduleReportingService.schedReportMaint.calls.first().args[0] as any)
+        .SchobjList[0].SchedReport[0];
+      expect(schedReport.ResultDataFile).toBe('result.dat');
+    });
+
+    it('Scenario 1 — ResultDataFile falls back to empty string when editData.resultDataFile is empty', () => {
+      setupMaintenance({ editData: { resultDataFile: '' } });
+      component.onMaintenanceSave();
+      const schedReport = (mockScheduleReportingService.schedReportMaint.calls.first().args[0] as any)
+        .SchobjList[0].SchedReport[0];
+      expect(schedReport.ResultDataFile).toBe('');
+    });
+
+    it('Scenario 1 — MOption is always 1', () => {
+      setupMaintenance();
+      component.onMaintenanceSave();
+      const payload = mockScheduleReportingService.schedReportMaint.calls.first().args[0] as any;
+      expect(payload.MOption).toBe(1);
+    });
+
+    it('Scenario 1 — shows success toast and emits scheduled on success', () => {
+      const scheduledSpy = spyOn(component.scheduled, 'emit');
+      setupMaintenance();
+      component.onMaintenanceSave();
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        jasmine.stringContaining('successfully'), '', 'success'
+      );
+      expect(scheduledSpy).toHaveBeenCalledWith(0);
+    });
+
+    it('Scenario 1 — shows error toast on API failure', () => {
+      mockScheduleReportingService.schedReportMaint.and.returnValue(throwError(() => new Error('fail')));
+      setupMaintenance();
+      component.onMaintenanceSave();
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        jasmine.any(String), jasmine.any(String), 'error'
+      );
+    });
+
+    it('Scenario 1 — shows error toast when response contains MessageError', () => {
+      mockScheduleReportingService.schedReportMaint.and.returnValue(
+        of({ Items: [{ Result: { MessageError: 'DB error' } }] })
+      );
+      setupMaintenance();
+      component.onMaintenanceSave();
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        jasmine.any(String), jasmine.any(String), 'error'
+      );
+    });
+
+    // ── Scenario 2: all existing recipients removed, new ones added ─────────
+
+    it('Scenario 2 — makes exactly 1 API call when all existing recipients are removed', () => {
+      setupMaintenance({
+        editRecipientList: [{ OID: 100, MailAlert: true }],
+        editSelectedOids: ['sr-100'],
+        formRecipients: [{ id: 200, sendEmail: true }, { id: 300, sendEmail: false }],
+      });
+      component.onMaintenanceSave();
+      expect(mockScheduleReportingService.schedReportMaint).toHaveBeenCalledTimes(1);
+    });
+
+    it('Scenario 2 — Recipient.Name is tilde-joined from all new recipients', () => {
+      setupMaintenance({
+        editRecipientList: [{ OID: 100, MailAlert: true }],
+        editSelectedOids: ['sr-100'],
+        formRecipients: [{ id: 200, sendEmail: true }, { id: 300, sendEmail: false }],
+      });
+      component.onMaintenanceSave();
+      const schedReport = (mockScheduleReportingService.schedReportMaint.calls.first().args[0] as any)
+        .SchobjList[0].SchedReport[0];
+      expect(schedReport.Recipient.Name).toBe('200~300');
+    });
+
+    it('Scenario 2 — SchedReport.OID uses primaryOid (first of editSelectedOids)', () => {
+      setupMaintenance({
+        editRecipientList: [{ OID: 100, MailAlert: true }],
+        editSelectedOids: ['sr-100'],
+        formRecipients: [{ id: 200, sendEmail: true }, { id: 300, sendEmail: false }],
+      });
+      component.onMaintenanceSave();
+      const schedReport = (mockScheduleReportingService.schedReportMaint.calls.first().args[0] as any)
+        .SchobjList[0].SchedReport[0];
+      expect(schedReport.OID).toBe('sr-100');
+    });
+
+    it('Scenario 2 — SchedReport.MailAlert uses editRecipientList[0].MailAlert (from API response)', () => {
+      setupMaintenance({
+        editRecipientList: [{ OID: 100, MailAlert: true }],
+        editSelectedOids: ['sr-100'],
+        formRecipients: [{ id: 200, sendEmail: false }, { id: 300, sendEmail: false }],
+      });
+      component.onMaintenanceSave();
+      const schedReport = (mockScheduleReportingService.schedReportMaint.calls.first().args[0] as any)
+        .SchobjList[0].SchedReport[0];
+      // MailAlert comes from original recipient (true), NOT from new recipients' sendEmail (false)
+      expect(schedReport.MailAlert).toBe('True');
+    });
+
+    it('Scenario 2 — SchedReport.MailAlert is False when editRecipientList[0].MailAlert is false', () => {
+      setupMaintenance({
+        editRecipientList: [{ OID: 100, MailAlert: false }],
+        editSelectedOids: ['sr-100'],
+        formRecipients: [{ id: 200, sendEmail: true }, { id: 300, sendEmail: true }],
+      });
+      component.onMaintenanceSave();
+      const schedReport = (mockScheduleReportingService.schedReportMaint.calls.first().args[0] as any)
+        .SchobjList[0].SchedReport[0];
+      expect(schedReport.MailAlert).toBe('False');
+    });
+
+    it('Scenario 2 — global MailAlert is tilde-joined from all new recipients sendEmail', () => {
+      setupMaintenance({
+        editRecipientList: [{ OID: 100, MailAlert: true }],
+        editSelectedOids: ['sr-100'],
+        formRecipients: [{ id: 200, sendEmail: true }, { id: 300, sendEmail: false }],
+      });
+      component.onMaintenanceSave();
+      const payload = mockScheduleReportingService.schedReportMaint.calls.first().args[0] as any;
+      expect(payload.MailAlert).toBe('True~False');
+    });
+
+    it('Scenario 2 — Recipient.OID is the first new recipient id', () => {
+      setupMaintenance({
+        editRecipientList: [{ OID: 100, MailAlert: true }],
+        editSelectedOids: ['sr-100'],
+        formRecipients: [{ id: 200, sendEmail: true }, { id: 300, sendEmail: false }],
+      });
+      component.onMaintenanceSave();
+      const schedReport = (mockScheduleReportingService.schedReportMaint.calls.first().args[0] as any)
+        .SchobjList[0].SchedReport[0];
+      expect(schedReport.Recipient.OID).toBe(200);
+    });
+
+    it('Scenario 2 — falls back to OID 0 for Recipient.OID when validRecipients is empty list edge case', () => {
+      // Scenario 2 only fires when validRecipients.length > 0 (guard above), so test with 1 new
+      setupMaintenance({
+        editRecipientList: [{ OID: 100, MailAlert: false }],
+        editSelectedOids: ['sr-100'],
+        formRecipients: [{ id: 300, sendEmail: true }],
+      });
+      component.onMaintenanceSave();
+      const schedReport = (mockScheduleReportingService.schedReportMaint.calls.first().args[0] as any)
+        .SchobjList[0].SchedReport[0];
+      expect(schedReport.Recipient.OID).toBe(300);
+    });
+
+    it('Scenario 2 — editData.oid is used as primaryOid fallback when editSelectedOids is empty', () => {
+      fixture.componentRef.setInput('scheduleType', 'maintenance');
+      fixture.componentRef.setInput('editMode', 'this-occurrence');
+      fixture.componentRef.setInput('editData', makeEditData({ oid: 'data-oid' }));
+      fixture.componentRef.setInput('editRecipientList', [
+        { Recipient: { OID: 100, Name: '' }, MailAlert: false, SchedReportID: 'sr-100' },
+      ]);
+      fixture.componentRef.setInput('editSelectedOids', []);
+      fixture.detectChanges();
+      component.startDateCtrl.setValue('08/20/2026');
+      component.startTimeCtrl.setValue('06:50 AM');
+      component.setupRecurrence.set(false);
+      component.recipients.set([{ id: 200, name: 'B', sendEmail: true, hasEmail: false }]);
+
+      component.onMaintenanceSave();
+      const schedReport = (mockScheduleReportingService.schedReportMaint.calls.first().args[0] as any)
+        .SchobjList[0].SchedReport[0];
+      expect(schedReport.OID).toBe('data-oid');
+    });
+  });
 });

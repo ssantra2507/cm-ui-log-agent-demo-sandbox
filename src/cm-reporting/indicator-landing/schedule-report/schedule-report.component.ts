@@ -461,11 +461,25 @@ export class ScheduleReportComponent {
   // Flow 1: no recurrence toggle — one SchedReportMaint call per recipient with its own OID and MailAlert
   private onMaintenanceSaveWithoutRecurrence(data: SidebarReportDetail): void {
     const selectedOids = this.editSelectedOids();
-    const occurrences = this.buildMaintSchedReports(data, selectedOids);
     const validRecipients = this.validRecipients();
+    const originalRecipients = this.editRecipientList();
+
+    const existingRecipients = validRecipients.filter((r) =>
+      originalRecipients.some((er) => er.Recipient?.OID === r.id)
+    );
+    const newRecipients = validRecipients.filter((r) =>
+      !originalRecipients.some((er) => er.Recipient?.OID === r.id)
+    );
+    const isAllNewScenario = existingRecipients.length === 0;
+
+    const occurrences = this.buildMaintSchedReports(data, selectedOids);
 
     const calls = occurrences.map((o, i) => {
-      const mailAlert = validRecipients[i]?.sendEmail ? 'True' : 'False';
+      // Scenario 2 (all-new): tilde-join all new recipients
+      // Scenario 1: tilde-join own sendEmail + new recipients' sendEmail
+      const mailAlert = isAllNewScenario
+        ? validRecipients.map((r) => (r.sendEmail ? 'True' : 'False')).join('~')
+        : [existingRecipients[i], ...newRecipients].map((r) => (r?.sendEmail ? 'True' : 'False')).join('~');
       return this.scheduleReportingService.schedReportMaint({
         MOption: 1,
         SchobjList: [{ SchedReport: [o] }],
@@ -568,26 +582,54 @@ export class ScheduleReportComponent {
       originalRecipients.some((er) => er.Recipient?.OID === r.id)
     );
 
+    const newRecipients = validRecipients.filter((r) =>
+      !originalRecipients.some((er) => er.Recipient?.OID === r.id)
+    );
+    const newRecipientOIDs = newRecipients.map((r) => r.id);
+
+    const baseFields = {
+      Compress: data.compress,
+      LockID: data.lockID,
+      ProcessingStarted: ',',
+      RecurrencePatternOID: recurrenceOID,
+      ReportName: data.reportName,
+      ReportObjectPath: '',
+      ReportType: data.reportType,
+      ReportStyle: data.reportStyle,
+      ResultDataFile: data.resultDataFile || '',
+      ScheduledStart: scheduledStart,
+      UserReportName: data.userReportName || data.reportName,
+      ReportGroupComplete: data.reportGroupComplete,
+      ReportGroupIdentifier: data.reportGroupIdentifier,
+      IsSchedReportInFuture: data.isSchedReportInFuture,
+    };
+
+    // Scenario 2: all existing recipients removed, only new ones remain — single call
+    if (existingRecipients.length === 0) {
+      const originalMailAlert = originalRecipients[0]?.MailAlert ?? false;
+      return [{
+        ...baseFields,
+        OID: primaryOid,
+        Recipient: {
+          OID: validRecipients[0]?.id ?? 0,
+          Name: recipientOIDs,
+        },
+        MailAlert: (originalMailAlert ? 'True' : 'False') as unknown as boolean,
+      }];
+    }
+
+    // Scenario 1: at least one original recipient remains — one call per existing recipient
+    // Recipient.Name = own OID + newly added OIDs only (not other existing recipients)
     return existingRecipients.map((recipient) => {
       const existingIndex = originalRecipients.findIndex((r) => r.Recipient?.OID === recipient.id);
       const schedReportOid = existingIndex >= 0 ? (selectedOids[existingIndex] ?? primaryOid) : primaryOid;
+      const nameOIDs = [recipient.id, ...newRecipientOIDs].join('~');
       return {
-        Compress: data.compress,
-        LockID: data.lockID,
-        ProcessingStarted: ',',
-        RecurrencePatternOID: recurrenceOID,
-        ReportName: data.reportName,
-        ReportType: data.reportType,
-        ReportStyle: data.reportStyle,
-        ScheduledStart: scheduledStart,
-        UserReportName: data.userReportName || data.reportName,
-        ReportGroupComplete: data.reportGroupComplete,
-        ReportGroupIdentifier: data.reportGroupIdentifier,
-        IsSchedReportInFuture: data.isSchedReportInFuture,
+        ...baseFields,
         OID: schedReportOid,
         Recipient: {
           OID: recipient.id,
-          Name: recipientOIDs,
+          Name: nameOIDs,
         },
         MailAlert: (recipient.sendEmail ? 'True' : 'False') as unknown as boolean,
       };
