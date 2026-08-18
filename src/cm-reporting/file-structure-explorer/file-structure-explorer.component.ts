@@ -66,6 +66,14 @@ export class FileStructureExplorerComponent
    */
   private static readonly HelpTopic = '';
 
+  /**
+   * Search selectors for the Data Source dictionary modal. File Structure data sources have no
+   * codes (only DisplayName), so only 'Description' search is offered — legacy shows the same
+   * result list whether you search by Code or Description, but searching by Code on an empty
+   * field always returns zero results. Hide the Code option to prevent user confusion.
+   */
+  readonly dataSourceSearchSelectors = ['Description'];
+
   private route = inject(ActivatedRoute);
   private fseService = inject(FileStructureExplorerService);
   private helpService = inject(HelpService);

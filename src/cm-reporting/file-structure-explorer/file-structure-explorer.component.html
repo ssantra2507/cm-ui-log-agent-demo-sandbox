@@ -60,6 +60,7 @@
                     [(ngModel)]="selectedDataSource"
                     (changed)="onDataSourceChanged()"
                     [forceLocalLookup]="true"
+                    [searchSelectors]="dataSourceSearchSelectors"
                     lookuptitle="Data Sources"
                     fieldLabelText="Data Source"
                     class="w-100"

@@ -132,6 +132,12 @@ describe('FileStructureExplorerComponent', () => {
       expect(component.errorMessage()).toBe('');
       expect(component.canGoBack()).toBeFalse();
     });
+
+    // Verifies dataSourceSearchSelectors is configured to only allow 'Description' search,
+    // since File Structure data sources have no codes (only DisplayName).
+    it('should configure dataSourceSearchSelectors to only include Description search', () => {
+      expect(component.dataSourceSearchSelectors).toEqual(['Description']);
+    });
   });
 
   describe('COMPUTED SIGNALS', () => {
