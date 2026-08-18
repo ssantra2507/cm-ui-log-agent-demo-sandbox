@@ -25,6 +25,7 @@ import {
   QMService,
 } from 'src/cm-services/public-api';
 import { CoreService } from 'src/cm-services/core/core.service';
+import { EncounterService } from 'src/cm-services/encounter/encounter.service';
 import { AccessLogService } from 'src/cm-services/public-api';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
@@ -118,9 +119,13 @@ describe('ObstetricsComponent', () => {
       'hasFunctionOrWorklistFunctionSecurity',
       // The base ngAfterViewInit/ngOnDestroy read these.
       'isUserLoggedIn',
+      // Navigation.routeToPage gates on this before it will route anywhere (the Add Baby / View Baby
+      // traverses now go through Navigation so the MIDNEO lock check runs before Neonatal opens).
+      'isFunctionSupported',
     ]);
     mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
     mockAuthService.isUserLoggedIn.and.returnValue(false);
+    mockAuthService.isFunctionSupported.and.returnValue(true);
     (mockAuthService as any).loggingOut = false;
     (mockAuthService as any).cmFunctions = {
       getEditFromView: jasmine.createSpy('getEditFromView').and.returnValue('OBE'),
@@ -153,7 +158,14 @@ describe('ObstetricsComponent', () => {
     (mockOpenItemsService as any).lockIdEvent = new Subject();
     (mockOpenItemsService as any).pillCloseEvent = new Subject();
 
-    mockLockingService = jasmine.createSpyObj('LockingService', ['lockCheck', 'removeLock']);
+    // getItemByProp is read by Navigation.renavigate (pill-already-open short-circuit) on the
+    // Add Baby / View Baby traverses; undefined => no open Neonatal pill => proceed to the lock check.
+    (mockOpenItemsService as any).getItemByProp = jasmine.createSpy('getItemByProp').and.returnValue(undefined);
+
+    // neonatalLockCheck is what Navigation's MIDNEO branch calls BEFORE navigating — the pre-launch
+    // Cancel / Open-as-Read-Only gate. 'Not Locked' => the traverse proceeds.
+    mockLockingService = jasmine.createSpyObj('LockingService', ['lockCheck', 'removeLock', 'neonatalLockCheck']);
+    mockLockingService.neonatalLockCheck.and.returnValue(of({ Result: 'Not Locked' } as any));
 
     mockCoreService = jasmine.createSpyObj('CoreService', [
       'getSecureComment',
@@ -195,6 +207,9 @@ describe('ObstetricsComponent', () => {
 
     mockNeonatalService = {
       newbornsChanged: new BehaviorSubject<number>(0),
+      // Navigation's MIDNEO branch runs this mother-eligibility gate before the lock check;
+      // '' => eligible.
+      neonatalEncounterInOB: jasmine.createSpy('neonatalEncounterInOB').and.returnValue(of('')),
     };
 
     mockRulesService = jasmine.createSpyObj('RulesService', [
@@ -277,6 +292,9 @@ describe('ObstetricsComponent', () => {
         { provide: LoaderService, useValue: mockLoaderService },
         { provide: QMService, useValue: mockQMService },
         { provide: NeonatalService, useValue: mockNeonatalService },
+        // Only needed to construct Navigation for the Neonatal traverses; Navigation calls it solely
+        // for the Discharge codes, so a bare stub is enough.
+        { provide: EncounterService, useValue: { isDischargeTypeOutpatient: () => of(false) } },
         { provide: RulesService, useValue: mockRulesService },
         { provide: ToastNotificationService, useValue: mockToastService },
         { provide: CommonPropertiesService, useValue: mockCommonPropertiesService },
@@ -1019,6 +1037,34 @@ describe('ObstetricsComponent', () => {
         ['/qualitymanagement/neonatal/', 'NNI', 300, 400] as any,
         jasmine.anything()
       );
+    });
+
+    // The traverse goes through Navigation so the MIDNEO record lock is checked BEFORE the Neonatal
+    // form is opened — same pre-launch gate as a patient-lookup launch, never a post-open message.
+    it('should run the MIDNEO lock check before navigating on the entry code', () => {
+      component.isInquiryMode = false;
+      component.viewBaby({ PatientOID: 300, EncounterOID: 400 });
+      expect(mockLockingService.neonatalLockCheck).toHaveBeenCalledWith(400);
+      expect(mockRouter.navigate).toHaveBeenCalled();
+    });
+
+    it('should show the locked modal and NOT navigate when the baby record is locked', () => {
+      component.isInquiryMode = false;
+      mockLockingService.neonatalLockCheck.and.returnValue(
+        of({ Result: 'Locked', UserName: 'Andrew Smith' } as any)
+      );
+      mockModalService.show.and.returnValue({ content: {} } as any);
+      component.viewBaby({ PatientOID: 300, EncounterOID: 400 });
+      expect(mockModalService.show).toHaveBeenCalled();
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
+    });
+
+    // NNI takes no lock, so routeToPage short-circuits straight to the router (legacy parity).
+    it('should skip the lock check on the inquiry code', () => {
+      component.isInquiryMode = true;
+      component.viewBaby({ PatientOID: 300, EncounterOID: 400 });
+      expect(mockLockingService.neonatalLockCheck).not.toHaveBeenCalled();
+      expect(mockRouter.navigate).toHaveBeenCalled();
     });
   });
 

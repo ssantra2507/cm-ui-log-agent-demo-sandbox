@@ -1,1 +1,43 @@
-/* Layout comes from the shared Alloy/care-management utility classes; nothing form-specific yet. */
+@use 'src/cm-app/commonmixins' as *;
+
+/* Layout comes from the shared Alloy/care-management utility classes; the container's `px-3` is the
+   tab's single left inset, and the Bootstrap rows inside it cancel out (row -12px, column +12px) so
+   every label lands on that inset. The grid sections are frameless per the design, so they need no
+   offset of their own, and neither does cm-app-grid's table: the `.col-lg-12`s it wraps itself in
+   (grid.component.html:9 and :44) aren't `.row` children, and in Bootstrap 5 the gutter padding
+   comes from `.row > *` rather than from the column classes. */
+
+// The global `.required::before` (cm-core/styles/controls.scss:12) hangs the asterisk 10px into the
+// left margin (`margin-left: -0.625rem`), so a required label starts 10px left of its own input
+// while the optional labels beside it sit on the input's edge. Give that 10px back as label padding
+// so the asterisk lands on the input's left edge — the same compensation every other module applies
+// (e.g. cm-microbiology general-tab, cm-case-management certification). Component-scoped, so only
+// the required labels in this template are touched and no box but the label changes size.
+label.required {
+  padding-left: 0.625rem;
+}
+
+// Section headings above each grid: Lato 20px / 24px / 700 per the design. That is Alloy's `headingsm`
+// token exactly (`--alloy-alias-type-headingsm-*` = Lato, 1.25rem, 1.5rem, 700 — sympl-theme.css), so
+// take it from the token instead of hard-coding the pixel values: the sizes stay rem-based and keep
+// tracking the theme rather than pinning this one heading to literals. The sibling grid tabs still use
+// `headingxs` (16px/20px), so this heading is deliberately a step larger than theirs — hence the name
+// change from `heading-xsmall-grid`, which would otherwise say the opposite of what it renders.
+// `font-style` is not part of the mixin: `normal` is already the initial value, but it inherits, so
+// declare it here to pin the heading upright regardless of any ancestor.
+.heading-small-grid {
+  @include typography-content('headingsm', --alloy-alias-color-text-default);
+  font-style: normal;
+}
+
+// The design leaves 32px of air on either side of the section separators, and the same above the
+// trailing Reportable row (which has no separator of its own). Bootstrap's spacing scale jumps
+// 24px -> 48px, so own that rhythm here rather than stacking `mt-*` classes that can't hit 32px.
+sympl-separator {
+  margin: 2rem 0;
+}
+
+.reportable-row {
+  margin-top: 2rem;
+}
+
