@@ -1,4 +1,4 @@
-<div #fcontainer class="row mt-3 m-2 over-flow-x-hidden">
+<div #fcontainer class="mt-3 px-3">
   <form
     [formGroup]="theForm"
     autocomplete="off"
@@ -8,13 +8,13 @@
     class="min-w-100-percent"
   >
     <!-- Infection details — no card per the design frame; col-md-6 two-up, blocks separated by line-divider -->
-    <div class="row mt-2 ms-1 me-1">
+    <div class="row mt-2">
       <div class="form-group col-md-6 form-icon-wrapper pr-3">
-        <label class="pb-1 required" for="cm_InfectionType">Infection Type</label>
+        <label class="pb-1 required" for="cm_InfectionType">Infection type</label>
         <cm-dictionary
           formControlName="InfectionType"
           dictionary="InfInfectionTypes"
-          fieldLabelText="Infection Type"
+          fieldLabelText="Infection type"
           id="cm_InfectionType"
           [readonly]="isInquiry"
           [cmclass]="isInvalid('InfectionType') ? 'form-icon-field-invalid' : 'form-icon-field'"
@@ -27,21 +27,21 @@
       </div>
     </div>
 
-    <div class="line-divider ms-1 me-1"></div>
+    <div class="line-divider"></div>
 
-    <div class="row ms-1 me-1">
+    <div class="row">
       <div class="form-group col-md-6 form-icon-wrapper pr-3">
-        <label class="pb-1" for="cm_CultSource">Culture Source</label>
+        <label class="pb-1" for="cm_CultSource">Culture source</label>
         <cm-dictionary
           formControlName="CultSource"
           dictionary="InfCultSource"
-          fieldLabelText="Culture Source"
+          fieldLabelText="Culture source"
           id="cm_CultSource"
           [readonly]="isInquiry"
         ></cm-dictionary>
       </div>
       <div class="form-group col-md-6 form-icon-wrapper pr-3">
-        <label class="pb-1" for="cm_CultureSite">Culture Site</label>
+        <label class="pb-1" for="cm_CultureSite">Culture site</label>
         <cm-text
           formControlName="CultureSite"
           id="cm_CultureSite"
@@ -56,9 +56,9 @@
       </div>
     </div>
 
-    <div class="line-divider ms-1 me-1"></div>
+    <div class="line-divider"></div>
 
-    <div class="row ms-1 me-1">
+    <div class="row">
       <div class="form-group col-md-6 form-icon-wrapper pr-3">
         <label class="pb-1 required" for="cm_Location">Location</label>
         <cm-dictionary
@@ -77,7 +77,13 @@
       </div>
       <div class="form-group col-md-6 form-icon-wrapper pr-3">
         <label class="pb-1" for="cm_Room">Room</label>
-        <cm-text formControlName="Room" id="cm_Room" [maxlength]="10" [readonly]="isInquiry"></cm-text>
+        <cm-text
+          formControlName="Room"
+          id="cm_Room"
+          [maxlength]="10"
+          [readonly]="isInquiry"
+          [cmclass]="isInvalid('Room') ? 'form-icon-field-invalid' : 'form-icon-field'"
+        ></cm-text>
         @if (hasError(theForm?.get('Room'))) {
         <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
           validationError(theForm?.get('Room'))
@@ -86,10 +92,14 @@
       </div>
     </div>
 
-    <!-- Agency grid -->
-    <div class="border-alloy-subtle border-rounded bg-alloy-white mt-3 ms-1 me-1 pe-3 ps-3 pt-3 pb-3">
-      <div class="pb-3"><span class="heading-xsmall-grid pr-3"> Agency </span></div>
-      <div class="line-divider"></div>
+    <sympl-separator type="horizontal"></sympl-separator>
+
+    <!-- Agency grid — frameless per the design; heading and table sit on the tab's shared left inset -->
+    <!-- `requiredExpandRowValidation` is bound, not hard-coded true: it is suspended for the one
+         expand call `cm-app-grid` makes for a row the Add button just created — see
+         expandRowValidation() in general.component.ts. -->
+    <div class="grid-section">
+      <div class="pb-2"><span class="heading-small-grid">Agency</span></div>
       <cm-app-grid
         [theForm]="agencyForm"
         [tableInfo]="agencyTable"
@@ -97,15 +107,18 @@
         [expandedRowTemplateRef]="agencyExpand"
         [isInquiry]="isInquiry"
         [expandedRowIndex]="agencyExpandedRow"
-        [requiredExpandRowValidation]="true"
+        [requiredExpandRowValidation]="expandRowValidation(agencyParam.id)"
         [enableAddBtn]="true"
+        (newRowAdded)="rowAdded(agencyParam.id, agencyForm)"
+        (selectedRowIndex)="rowExpanded(agencyParam.id, $event)"
       ></cm-app-grid>
     </div>
 
+    <sympl-separator type="horizontal"></sympl-separator>
+
     <!-- Predisposing Treatments grid -->
-    <div class="border-alloy-subtle border-rounded bg-alloy-white mt-3 ms-1 me-1 pe-3 ps-3 pt-3 pb-3">
-      <div class="pb-3"><span class="heading-xsmall-grid pr-3"> Predisposing Treatments </span></div>
-      <div class="line-divider"></div>
+    <div class="grid-section">
+      <div class="pb-2"><span class="heading-small-grid">Predisposing treatments</span></div>
       <cm-app-grid
         [theForm]="treatmentForm"
         [tableInfo]="treatmentTable"
@@ -113,16 +126,18 @@
         [expandedRowTemplateRef]="treatmentExpand"
         [isInquiry]="isInquiry"
         [expandedRowIndex]="treatmentExpandedRow"
-        [requiredExpandRowValidation]="true"
+        [requiredExpandRowValidation]="expandRowValidation(treatmentParam.id)"
         [enableAddBtn]="true"
+        (newRowAdded)="rowAdded(treatmentParam.id, treatmentForm)"
+        (selectedRowIndex)="rowExpanded(treatmentParam.id, $event)"
       ></cm-app-grid>
     </div>
 
-    <!-- Reportable — last element, on its own row -->
-    <div class="row mt-3 ms-1 me-1">
-      <div class="form-group col-md-12">
-        <sympl-check-box label="Reportable" formControlName="Reportable"></sympl-check-box>
-      </div>
+    <!-- Reportable — last element; the design shows no separator between the grid above and this row.
+         No row/column wrapper: a plain block puts the box flat on the container's inset instead of
+         relying on the row's -12px margin cancelling the column's +12px padding. -->
+    <div class="reportable-row">
+      <sympl-check-box label="Reportable" formControlName="Reportable"></sympl-check-box>
     </div>
   </form>
 </div>
@@ -151,7 +166,7 @@
           }
         </div>
         <div class="form-group col-md-4 form-icon-wrapper pr-3">
-          <label class="pb-1">Reported Date</label>
+          <label class="pb-1">Reported date</label>
           <cm-date
             formControlName="ReportedDate"
             [id]="'cm_ReportedDate' + index"
@@ -193,7 +208,7 @@
           }
         </div>
         <div class="form-group col-md-3 form-icon-wrapper pr-3">
-          <label class="pb-1">Start Date</label>
+          <label class="pb-1">Start date</label>
           <cm-date
             formControlName="DateTreatmentStarts"
             [id]="'cm_DateTreatmentStarts' + index"
@@ -207,7 +222,7 @@
           }
         </div>
         <div class="form-group col-md-3 form-icon-wrapper pr-3">
-          <label class="pb-1">End Date</label>
+          <label class="pb-1">End date</label>
           <cm-date
             formControlName="DateTreatmentStops"
             [id]="'cm_DateTreatmentStops' + index"
@@ -221,7 +236,7 @@
           }
         </div>
         <div class="form-group col-md-2 form-icon-wrapper">
-          <label class="pb-1">Total Days</label>
+          <label class="pb-1">Total days</label>
           <cm-text
             formControlName="TreatmentTotalDays"
             [id]="'cm_TreatmentTotalDays' + index"
