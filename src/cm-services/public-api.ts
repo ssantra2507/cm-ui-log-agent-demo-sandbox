@@ -20,5 +20,4 @@ export * from './worklist/worklist.service';
 export * from './registration/registration.service';
 export * from './qm/qm.service';
 export * from './infection-control/infection-control.service';
-export * from './qm/neonatal.types';
 export * from './qm/neonatal.service';

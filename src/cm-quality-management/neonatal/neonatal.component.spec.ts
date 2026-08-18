@@ -186,9 +186,13 @@ describe('NeonatalComponent', () => {
       'removeLock',
       // Navigation uses the OB-specific check when traversing to Obstetrics.
       'obstetricsLockCheck',
+      // ...and the Neonatal-specific check when routing back into Neonatal (the MIDNEO lock is keyed
+      // on the Neonatal record OID, not the encounterOID the generic lockCheck would be given).
+      'neonatalLockCheck',
     ]);
     mockLockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked', LockID: 1 } as any));
     mockLockingService.obstetricsLockCheck.and.returnValue(of({ Result: 'Not Locked', LockID: 1 } as any));
+    mockLockingService.neonatalLockCheck.and.returnValue(of({ Result: 'Not Locked', LockID: 1 } as any));
 
     mockCoreService = jasmine.createSpyObj('CoreService', ['setCommonCodes', 'documentCMDocListSet']);
     mockCoreService.countOfDocument = signal(false);
@@ -1545,7 +1549,11 @@ describe('NeonatalComponent', () => {
       (component as any).child = { theForm: { invalid: true } };
       (component as any).checkInvalidSave();
       expect(component.isInvalidUF).toBeTrue();
-      expect((component as any).addInvalidTab).toHaveBeenCalledWith(NeonatalTabs.UserFields.toString(), 'UserFields');
+      // The enum KEY string, which is what isTabValid('UserFields') compares against - not '1'.
+      expect((component as any).addInvalidTab).toHaveBeenCalledWith(
+        NeonatalTabs[NeonatalTabs.UserFields],
+        'UserFields'
+      );
       expect((component as any).processInvalidSave).toHaveBeenCalled();
     });
 
@@ -1553,6 +1561,22 @@ describe('NeonatalComponent', () => {
       (component as any).child = { theForm: { invalid: false } };
       (component as any).checkInvalidSave();
       expect((component as any).processInvalidSave).toHaveBeenCalled();
+    });
+
+    // Two passes, matching Obstetrics: collect the invalid tabs/fields, then surface the message and
+    // focus the first invalid control (walking form arrays).
+    it('should run processInvalidSave twice - collect, then display', () => {
+      (component as any).child = { theForm: { invalid: false } };
+      (component as any).checkInvalidSave();
+      expect((component as any).processInvalidSave).toHaveBeenCalledTimes(2);
+      expect((component as any).processInvalidSave.calls.argsFor(0)).toEqual([NeonatalTabs, false]);
+      expect((component as any).processInvalidSave.calls.argsFor(1)).toEqual([
+        NeonatalTabs,
+        true,
+        component.theForm,
+        true,
+      ]);
+      expect(component.submittedInvalid).toBeTrue();
     });
   });
 

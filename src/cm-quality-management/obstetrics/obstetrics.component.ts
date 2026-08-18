@@ -29,6 +29,7 @@ import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CoreService } from 'src/cm-services/core/core.service';
+import { EncounterService } from 'src/cm-services/encounter/encounter.service';
 import { LockingService } from 'src/cm-services/core/locking.service';
 import { QMService } from 'src/cm-services/qm/qm.service';
 import { NeonatalService } from 'src/cm-services/qm/neonatal.service';
@@ -40,6 +41,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { Navigation } from 'src/cm-core/classes/navigation';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
@@ -169,6 +171,9 @@ export class ObstetricsComponent
     protected override helpService: HelpService,
     protected qmService: QMService,
     protected neonatalService: NeonatalService,
+    // Needed only so the Add Baby / View Baby traverses can build a Navigation instance, which runs the
+    // MIDNEO lock check BEFORE the Neonatal form is opened (same pre-launch popup as the patient lookup).
+    protected encounterService: EncounterService,
     protected override toastService: ToastNotificationService,
     protected override uiControlComponentService: UIControlComponentService,
     public commonPropertiesService: CommonPropertiesService
@@ -959,26 +964,12 @@ export class ObstetricsComponent
         // refreshNewbornsGrid() to re-fetch the persisted Children and populate the grid. Adding an
         // optimistic placeholder on traverse showed unsaved data in the grid (the reported bug), so
         // we navigate straight to Neonatal and let the post-save re-fetch be the single source.
-        this.navigateToNeonatal(functionCode, babyPatientOID, babyEncounterOID);
+        this.traverseToNeonatal(functionCode, babyPatientOID, babyEncounterOID);
       });
 
     this.subSink.sink = modalRef.onHidden?.pipe(take(1)).subscribe(() => {
       this.cd.markForCheck();
     });
-  }
-
-  /**
-   * Navigates to the Neonatal entry form for the selected baby, carrying the mother's OB OID in
-   * router state so Neonatal can link them via NeonatalGet(babyEncounterOID, momObstetricsOID).
-   * Mirrors the OBEtoNNE.MomOID traverse object from legacy TraverseToForm("NNE"). This destroys the
-   * OB component (shouldReuseRoute=false); the newborn row surfaces on return via the post-save
-   * newbornsChanged → refreshNewbornsGrid() re-fetch, not from any pre-navigation placeholder.
-   */
-  private navigateToNeonatal(functionCode: MidasFunctions, babyPatientOID: number, babyEncounterOID: number): void {
-    this.router.navigate(
-      ['/qualitymanagement/neonatal/', functionCode, babyPatientOID, babyEncounterOID],
-      { state: { navParams: { momObstetricsOID: this.obstetricsOID } } }
-    );
   }
 
   /**
@@ -998,12 +989,38 @@ export class ObstetricsComponent
     if (!this.canUseNeonatal(targetCode)) {
       return;
     }
-    // momObstetricsOID travels in router state, not query params — NeonatalComponent reads it from
-    // locationUrl.getState()?.navParams?.momObstetricsOID (same channel as DischargeComponent's
-    // outpatientCheck and Neonatal's own traverseToOB). queryParams would land in the URL and be
-    // ignored by the Neonatal component (CF-026).
-    this.router.navigate(['/qualitymanagement/neonatal/', targetCode, child.PatientOID, child.EncounterOID], {
-      state: { navParams: { momObstetricsOID: this.obstetricsOID } },
+    this.traverseToNeonatal(targetCode, child.PatientOID, child.EncounterOID);
+  }
+
+  /**
+   * Single traverse path into Neonatal, shared by Add Baby and View Baby.
+   *
+   * Goes through Navigation (never router.navigate directly): routeToPage's MIDNEO branch runs the
+   * mother-eligibility gate and the MIDNEO record-lock check BEFORE navigating, so a contended baby
+   * record raises the Cancel / Open-as-Read-Only modal here — exactly as a patient-lookup launch does —
+   * instead of opening the form and only then announcing the lock. Navigation also brings an already-open
+   * Neonatal pill for the same baby forward rather than opening a duplicate (legacy TraverseToForm("NNE")).
+   *
+   * momObstetricsOID travels in router state (navParams), not query params — NeonatalComponent reads it
+   * from locationUrl.getState()?.navParams?.momObstetricsOID (same channel as DischargeComponent's
+   * outpatientCheck and Neonatal's own traverseToOB); Navigation forwards navParams verbatim on the
+   * navigate() it performs. queryParams would land in the URL and be ignored by Neonatal (CF-026).
+   */
+  private traverseToNeonatal(functionCode: MidasFunctions, babyPatientOID: number, babyEncounterOID: number): void {
+    const nv = new Navigation(
+      this.toastr,
+      this.toastService,
+      this.router,
+      this.authenticationService,
+      this.modalService,
+      this.openItemsService,
+      this.lockingService,
+      this.encounterService,
+      this.qmService,
+      this.neonatalService
+    );
+    nv.navigate(functionCode, babyPatientOID, babyEncounterOID, 0, null, this.messageRef, null, {
+      momObstetricsOID: this.obstetricsOID,
     });
   }
 
