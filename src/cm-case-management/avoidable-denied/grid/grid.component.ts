@@ -144,6 +144,18 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
         }
       })
     );
+
+    /* AB#1730494 - `contextMenuList` is one array shared by every row's `sympl-quick-menu`, so its
+     * `Duplicate row.disabled` is only ever as fresh as the last `setDefaultMenuItems()` call. That call
+     * previously only happened at a few fixed points (init, after a duplicate, before a delete even
+     * committed) - so a row that became invalid/valid from a plain edit, an added row, or a completed
+     * delete never refreshed it, leaving Duplicate wrongly enabled or wrongly stuck disabled on other
+     * rows. `theForm` here is the grid's own FormArray, so its `statusChanges` fires on every add /
+     * remove / edit that changes overall validity - recomputing the menu there keeps it live instead of
+     * relying on every call site to remember to refresh it. */
+    this.subSink.sink = this.theForm?.statusChanges
+      ?.pipe(debounceTime(0))
+      .subscribe(() => this.setDefaultMenuItems());
   }
   private updateRouteFlags(): void {
     this.isQualityManagementRoute = this.router.url.includes('qualitymanagement');
