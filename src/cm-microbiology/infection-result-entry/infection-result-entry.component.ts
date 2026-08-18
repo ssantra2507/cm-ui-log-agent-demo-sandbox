@@ -213,7 +213,7 @@ export class InfectionResultEntryComponent
 
     this.countEffect = effect(() => {
       const triggerCount = this.coreService.countOfDocument();
-      if (triggerCount) {
+      if (triggerCount && this.valueData) {
         this.countOfList(this.valueData);
       }
     });
