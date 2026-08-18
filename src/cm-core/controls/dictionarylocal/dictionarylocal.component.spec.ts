@@ -676,6 +676,55 @@ describe('DictionaryLocalComponent', () => {
     });
   });
 
+  describe('openDictionarySearch - searchSelectors', () => {
+    let onHideSubject: Subject<any>;
+    let refOnHide: Subject<void>;
+
+    beforeEach(() => {
+      onHideSubject = new Subject();
+      refOnHide = new Subject<void>();
+      (modalService as any).onHide = onHideSubject.asObservable();
+    });
+
+    it('should use default searchSelectors ["Code", "Description"] when not provided', () => {
+      const mockModalRef = { content: { selectedData: [] }, onHide: refOnHide.asObservable() } as any;
+      const showSpy = spyOn(modalService, 'show').and.returnValue(mockModalRef);
+
+      component.typeahead = { nativeElement: { value: '' } } as any;
+      component['_value'] = { OID: 0, Name: '', Code: '' };
+      component['pdictData'] = {
+        DictNum: 'TestDict',
+        Results: { NumResults: 5, Title: 'Test' },
+      } as any;
+      component.dictData = component['pdictData'];
+      component.searchSelectors = null; // Not provided, should default
+      component.forceLocalLookup = true;
+      component.openDictionarySearch();
+
+      const callArgs = showSpy.calls.mostRecent().args[1] as any;
+      expect(callArgs.initialState.searchSelectors).toEqual(['Code', 'Description']);
+    });
+
+    it('should use custom searchSelectors when provided', () => {
+      const mockModalRef = { content: { selectedData: [] }, onHide: refOnHide.asObservable() } as any;
+      const showSpy = spyOn(modalService, 'show').and.returnValue(mockModalRef);
+
+      component.typeahead = { nativeElement: { value: '' } } as any;
+      component['_value'] = { OID: 0, Name: '', Code: '' };
+      component['pdictData'] = {
+        DictNum: 'TestDict',
+        Results: { NumResults: 5, Title: 'Test' },
+      } as any;
+      component.dictData = component['pdictData'];
+      component.searchSelectors = ['Description']; // Custom value
+      component.forceLocalLookup = true;
+      component.openDictionarySearch();
+
+      const callArgs = showSpy.calls.mostRecent().args[1] as any;
+      expect(callArgs.initialState.searchSelectors).toEqual(['Description']);
+    });
+  });
+
   describe('openDictionarySearch - lookuptitle branches', () => {
     let onHideSubject: Subject<any>;
     let refOnHide: Subject<void>;
