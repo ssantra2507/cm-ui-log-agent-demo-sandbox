@@ -39,7 +39,11 @@ import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { Utilities, updateFormValidity } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
-import { MessageIcon } from 'src/cm-core/modal/message/message.component';
+import {
+  MessageIcon,
+  MessageButtonType,
+  MessageAction,
+} from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import {
@@ -143,6 +147,8 @@ export class InfectionCtrlComponent
   public utils: Utilities = new Utilities();
   public saveAndClose: boolean;
   public saveOnly: number;
+  /** Tracks whether the initial Create access log has already been recorded. */
+  public formState: string;
   /** attachments modal reference */
   public attachModalRef;
   /** modal reference for the Infection Comments read-only popup */
@@ -825,7 +831,19 @@ export class InfectionCtrlComponent
     for (let i = 0; i < arr.length; i++) {
       if (i !== index && (arr.at(i) as UntypedFormGroup).get(control)?.value) {
         row.get(control)?.setValue(false);
-        this.openMessage('Midas', 'You may only check one in the Attribution column.', MessageIcon.warning);
+        this.openMessage(
+          'Midas',
+          'You may only check one in the Attribution column.',
+          MessageIcon.warning,
+          [
+            {
+              text: 'Ok',
+              value: 'Ok',
+              buttonType: MessageButtonType.primary,
+              action: MessageAction.close,
+            },
+          ]
+        );
         return;
       }
     }
@@ -948,7 +966,19 @@ export class InfectionCtrlComponent
       .subscribe((result: EpisodeLUResults) => {
         const episodes = result?.Episodes ?? [];
         if (!episodes.length) {
-          this.openMessage('Midas', 'No surgery cases qualify', MessageIcon.info);
+          this.openMessage(
+            'Midas',
+            'No surgery cases qualify',
+            MessageIcon.info,
+            [
+              {
+                text: 'Ok',
+                value: 'Ok',
+                buttonType: MessageButtonType.primary,
+                action: MessageAction.close,
+              },
+            ]
+          );
           return;
         }
         // A single UNSECURED case links straight through; a secured one must still go through the
@@ -979,7 +1009,19 @@ export class InfectionCtrlComponent
   /** linkSurgery loads a qualifying surgery episode and copies its data onto this infection record. */
   public linkSurgery(episodeOID: number): void {
     if (!episodeOID) {
-      this.openMessage('Midas', 'No surgery cases qualify', MessageIcon.info);
+      this.openMessage(
+            'Midas',
+            'No surgery cases qualify',
+            MessageIcon.info,
+            [
+              {
+                text: 'Ok',
+                value: 'Ok',
+                buttonType: MessageButtonType.primary,
+                action: MessageAction.close,
+              },
+            ]
+          );
       return;
     }
 
@@ -1194,6 +1236,29 @@ export class InfectionCtrlComponent
     this.submittedInvalid = false;
 
     this.buildData();
+
+    // Access Log: create a Create entry for the first save of a new record;
+    // subsequent saves are logged as Modify. This follows the Certification reference flow.
+    if (
+      (this.theData?.OID === 0 || this.theData?.OID === undefined) &&
+      this.formState === undefined
+    ) {
+      this.accessLogAdd(
+        AccessLogAction.Create,
+        this.accessLog,
+        this.functionCode,
+        this.theData
+      );
+      this.formState = 'Modify';
+    } else {
+      this.accessLogAdd(
+        AccessLogAction.Modify,
+        this.accessLog,
+        this.functionCode,
+        this.theData
+      );
+    }
+
     this.finishSave(saveAndClose);
   }
 
@@ -1215,7 +1280,6 @@ export class InfectionCtrlComponent
           // A brand-new episode was saved under OID 0 — re-key the document panel's session state off
           // the real OID so closing the pill purges it (and so the panel is not left on the OID 0 key).
           this.setDocumentStorageKey();
-          this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
           this.AccessLogSaved = true;
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
           this.theForm?.markAsPristine();
