@@ -1,5 +1,5 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, input, output } from '@angular/core';
-import { AbstractControl, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, inject, input, output } from '@angular/core';
+import { AbstractControl, FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -9,6 +9,17 @@ import { InfectionControl } from 'projects/cm-midas-api';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
+
+/** Event payload interface for grid row action outputs. */
+export interface GridRowEvent {
+  grid: string;
+  index: number;
+}
+
+/** Event payload interface for grid attribution toggle outputs. */
+export interface AttributionToggleEvent extends GridRowEvent {
+  control: string;
+}
 
 /** Physician / Surgery Data tab of the Infection Control form. */
 @Component({
@@ -20,20 +31,23 @@ import { Utilities } from 'src/cm-core/classes/utilities';
   styleUrl: './physician.component.scss',
 })
 export class InfectionPhysicianComponent extends MidasTabComponent<InfectionControl> {
+  protected override readonly modalService = inject(BsModalService);
+  private readonly cdRef = inject(ChangeDetectorRef);
+
   /** True when the surgery block is locked. */
-  readonly surgeryReadOnly = input(false);
+  readonly surgeryReadOnly = input<boolean>(false);
 
   /** Read-only state of the surgery procedure grid. */
-  readonly proceduresReadOnly = input(false);
+  readonly proceduresReadOnly = input<boolean>(false);
 
   /** Read-only state of the encounter procedure grid. */
-  readonly encounterProceduresReadOnly = input(false);
+  readonly encounterProceduresReadOnly = input<boolean>(false);
 
   /** Link is available only while no surgery is linked. */
-  readonly canLink = input(false);
+  readonly canLink = input<boolean>(false);
 
   /** Unlink is disabled until a surgery is linked. */
-  readonly canUnlink = input(false);
+  readonly canUnlink = input<boolean>(false);
 
   /** User asked to link surgery data. */
   readonly linkSurgery = output<void>();
@@ -54,38 +68,22 @@ export class InfectionPhysicianComponent extends MidasTabComponent<InfectionCont
   readonly surgeryDateFocused = output<void>();
 
   /** Attribution checkbox was toggled. */
-  readonly attributionToggled = output<{
-    grid: string;
-    control: string;
-    index: number;
-  }>();
+  readonly attributionToggled = output<AttributionToggleEvent>();
 
   /** Procedure was picked and needs duplicate validation. */
-  readonly procedureChanged = output<{
-    grid: string;
-    index: number;
-  }>();
+  readonly procedureChanged = output<GridRowEvent>();
 
   /** Event emitted when a row needs to be deleted. */
-  readonly deleteRow = output<{
-    grid: string;
-    index: number;
-  }>();
-
-  constructor(protected override modalService: BsModalService, private readonly cdRef: ChangeDetectorRef) {
-    super(modalService);
-  }
+  readonly deleteRow = output<GridRowEvent>();
 
   /** Surgery procedure form array. */
-  get proceduresForm(): UntypedFormArray {
-    const formArray = this.theForm?.get('Procedures') as UntypedFormArray;
-    return formArray;
+  get proceduresForm(): FormArray | null {
+    return (this.theForm?.get('Procedures') as FormArray) ?? null;
   }
 
   /** Encounter procedure form array. */
-  get encounterProceduresForm(): UntypedFormArray {
-    const formArray = this.theForm?.get('EncounterProcedures') as UntypedFormArray;
-    return formArray;
+  get encounterProceduresForm(): FormArray | null {
+    return (this.theForm?.get('EncounterProcedures') as FormArray) ?? null;
   }
 
   /** Returns the validation message for an invalid control. */
@@ -113,16 +111,16 @@ export class InfectionPhysicianComponent extends MidasTabComponent<InfectionCont
   }
 
   /** Casts a form-array member for template use. */
-  rowGroup(arr: UntypedFormArray, index: number): UntypedFormGroup {
-    return arr.at(index) as UntypedFormGroup;
+  rowGroup(arr: FormArray, index: number): FormGroup {
+    return arr.at(index) as FormGroup;
   }
 
   /** Handles row deletion directly from the icon button */
   deleteRowAction(gridName: string, index: number): void {
     if (gridName === 'Procedures') {
-      this.proceduresForm.removeAt(index);
+      this.proceduresForm?.removeAt(index);
     } else if (gridName === 'EncounterProcedures') {
-      this.encounterProceduresForm.removeAt(index);
+      this.encounterProceduresForm?.removeAt(index);
     }
 
     this.deleteRow.emit({
