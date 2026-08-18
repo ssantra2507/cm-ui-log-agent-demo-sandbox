@@ -89,7 +89,7 @@ export class DictionaryLocalComponent implements ControlValueAccessor, OnDestroy
    * Defaults to ['Code', 'Description'] if not provided.
    * Configure this property with the appropriate search options for specific component.
    */
-  @Input() searchSelectors: string[] = null;
+  @Input() searchSelectors: string[] | null = null;
 
   /** display both displayFields on select */
   @Input() displayBoth = false;
