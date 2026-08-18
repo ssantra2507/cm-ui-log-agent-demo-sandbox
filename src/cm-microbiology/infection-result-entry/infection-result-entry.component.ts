@@ -4,8 +4,10 @@ import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   DoCheck,
+  EffectRef,
   OnDestroy,
   OnInit,
+  effect,
   signal,
   viewChild,
 } from '@angular/core';
@@ -33,6 +35,7 @@ import {
   MicroResultsList,
   PatLUResultsEncounter,
   PatLUResultsPatient,
+  ReporTrackDocumentListQuery,
   UserFormForm,
 } from 'projects/cm-midas-api';
 import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodeselect.component';
@@ -60,6 +63,7 @@ import {
 } from 'src/cm-services/public-api';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { MicrobiologyService } from 'src/cm-services/microbiology/microbiology.service';
+import { DocumentService } from 'src/cm-services/core/document.service';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { forkJoin, Observable, of, Subscription } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, filter, finalize, map, switchMap } from 'rxjs/operators';
@@ -101,6 +105,8 @@ export class InfectionResultEntryComponent
   override documentLength: number = 0;
   public documentSidebarEnabled: boolean = false;
   public storageKey: string;
+  public valueData: ReporTrackDocumentListQuery;
+  countEffect: EffectRef;
   moduleInitialized = signal(false);
   showDetailView = signal(false);
   resultsList = signal<MicrobiologyResults[]>([]);
@@ -157,6 +163,7 @@ export class InfectionResultEntryComponent
     public patientService: PatientService,
     protected fb: UntypedFormBuilder,
     private microbiologyService: MicrobiologyService,
+    public documentService: DocumentService,
     protected router: Router,
     protected route: ActivatedRoute,
     protected toastr: ToastrService,
@@ -174,7 +181,7 @@ export class InfectionResultEntryComponent
     protected encounterService: EncounterService,
     protected rulesService: RulesService,
     protected toastService: ToastNotificationService,
-    protected uiControlComponentService: UIControlComponentService,
+    protected uiControlComponentService: UIControlComponentService
   ) {
     super(
       authenticationService,
@@ -198,9 +205,16 @@ export class InfectionResultEntryComponent
       helpService,
       toastService,
       undefined,
-      uiControlComponentService,
+      uiControlComponentService
     );
     this.microResultForm = this.theForm;
+
+    this.countEffect = effect(() => {
+      const triggerCount = this.coreService.countOfDocument();
+      if (triggerCount && this.valueData) {
+        this.countOfList(this.valueData);
+      }
+    });
   }
 
   protected getReactiveForm(): UntypedFormGroup {
@@ -239,6 +253,13 @@ export class InfectionResultEntryComponent
         this.functionCode
       ) as MidasFunctions;
     }
+
+    // beforeOnInit() can restore the component from pill session storage. Build the
+    // document-list context only after that restore so patient/encounter/episode
+    // and the function code used by the document list are the restored values.
+    this.initDocumentList();
+
+    window.addEventListener('storage', this.storageListener);
   }
 
   ngDoCheck(): void {
@@ -251,14 +272,16 @@ export class InfectionResultEntryComponent
   ngAfterViewInit(): void {
     super.ngAfterViewInit();
 
-    // Reopen sidebars if they were open before (similar to discharge planning pattern)
+    // Reopen sidebars if they were open before (same lifecycle as Concurrent Review/Support Services).
     if (this.sidebarEnabled) {
       this.sidebarCommentService.setCommentSidebarStatus(true);
       this.registerForSidebarComments();
     }
+
     if (this.documentSidebarEnabled) {
       this.sidebarCommentService.setDocumentSidebarStatus(true);
     }
+
     this.registerForSidebarDocument();
 
     // super.ngAfterViewInit() above always forces selectTab(0), so restore the tab the user was
@@ -281,6 +304,14 @@ export class InfectionResultEntryComponent
     if (this.documentSidebarEnabled) {
       this.sidebarCommentService.setDocumentSidebarStatus(false);
     }
+    this.coreService.countOfDocument?.set(false);
+    this.countEffect?.destroy();
+    window.removeEventListener('storage', this.storageListener);
+
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
+
     super.ngOnDestroy();
   }
 
@@ -362,6 +393,9 @@ export class InfectionResultEntryComponent
     this.patientService?.setPatient(this.patient);
     this.selectedResult.set(storedData.theData);
     this.theData = this.selectedResult();
+    if (this.selectedResult()?.OID) {
+      this.episodeOID = this.selectedResult().OID;
+    }
 
     // Restore inquiry mode state — but only if function code is actually inquiry mode
     const isEntryFunction = this.route.snapshot.paramMap.get('FunctionCode') === MidasFunctions.MICE;
@@ -374,6 +408,9 @@ export class InfectionResultEntryComponent
     this.documentSidebarEnabled = storedData?.documentSidebarState ?? false;
     this.isInvalidDocSidebar = storedData?.isInvalidDocSidebar ?? false;
 
+    // Restore the document-list open state strictly from the saved sidebar state.
+    // isInvalidDocSidebar only represents the invalid/validation state and must
+    // not cause the document sidebar to open.
     if (storedData.extScreenData) {
       this.extScreenDataSig.set(storedData.extScreenData);
       this.extScreenData = storedData.extScreenData;
@@ -389,11 +426,17 @@ export class InfectionResultEntryComponent
 
       // Re-apply inquiry mode to form only when actually in inquiry mode (similar to risk module pattern)
       if (this.isInquiryMode) {
-        super.setInquiryMode(result, MidasFunctions.MICI, MidasFunctions.MICE, this.microResultForm, 'Microbiology Result Entry - Read-Only');
+        super.setInquiryMode(
+          result,
+          MidasFunctions.MICI,
+          MidasFunctions.MICE,
+          this.microResultForm,
+          'Microbiology Result Entry - Read-Only'
+        );
       }
 
       this.populateForm();
-      this.initDocumentCount(); // Initialize document list before marking pristine
+      this.initDocumentList(); // Initialize document list before marking pristine
       // populateForm() re-writes every control, which otherwise always leaves the form dirty on
       // restore — only re-mark it dirty when the user actually had unsaved edits before navigating
       // away (buildData() carried those into storedData.theData; getDataToStore() flagged isDirty).
@@ -637,23 +680,36 @@ export class InfectionResultEntryComponent
   private buildEpisodeLUResults(): EpisodeLUResults {
     return {
       FunctionCode: this.functionCode,
-      PatientOID: Number(this.route.snapshot.paramMap.get('PatientOID')),
-      EncounterOID: Number(this.route.snapshot.paramMap.get('EncounterOID')),
+      PatientOID: this.patientOID,
+      EncounterOID: this.encounterOID,
       Caption: 'Microbiology results',
-      ColumnHeaders: ['Collect date/time', 'Test', 'Culture source', 'Organism', 'Status', 'Last update', 'Review status'],
-      Episodes: this.resultsList().map((r) => ({
-        OID: r.OID,
-        Fields: [
-          r.CollectDate ? `${r.CollectDate} ${r.CollectTime || ''}`.trim() : '',
-          r.DiagnosticTest?.Name || '',
-          r.CultureSource?.Name || '',
-          r.Organisms?.map((o) => o.Organism?.Name).filter(Boolean).join(', ') || '',
-          r.ResultStatus || '',
-          r.LastUpdateDate ? `${r.LastUpdateDate} ${r.LastUpdateTime || ''}`.trim() : '',
-          r.ResultReviewStatus?.Name || '',
-        ],
-        IsSecured: false,
-      } as EpisodeLUResultsEpisode)),
+      ColumnHeaders: [
+        'Collect date/time',
+        'Test',
+        'Culture source',
+        'Organism',
+        'Status',
+        'Last update',
+        'Review status',
+      ],
+      Episodes: this.resultsList().map(
+        (r) =>
+          ({
+            OID: r.OID,
+            Fields: [
+              r.CollectDate ? `${r.CollectDate} ${r.CollectTime || ''}`.trim() : '',
+              r.DiagnosticTest?.Name || '',
+              r.CultureSource?.Name || '',
+              r.Organisms?.map((o) => o.Organism?.Name)
+                .filter(Boolean)
+                .join(', ') || '',
+              r.ResultStatus || '',
+              r.LastUpdateDate ? `${r.LastUpdateDate} ${r.LastUpdateTime || ''}`.trim() : '',
+              r.ResultReviewStatus?.Name || '',
+            ],
+            IsSecured: false,
+          } as EpisodeLUResultsEpisode)
+      ),
     };
   }
 
@@ -663,7 +719,10 @@ export class InfectionResultEntryComponent
       {
         episoderesult: episodeResults,
         encounter: this.patient?.Info
-          ? ({ OID: this.patient.Info.EncounterOID, StartDate: this.patient.Info.EncStartDate } as PatLUResultsEncounter)
+          ? ({
+              OID: this.patient.Info.EncounterOID,
+              StartDate: this.patient.Info.EncStartDate,
+            } as PatLUResultsEncounter)
           : null,
         patient: this.patient?.Info
           ? ({ Name: this.patient.Info.Name, OID: this.patient.Info.PatientOID } as PatLUResultsPatient)
@@ -696,21 +755,12 @@ export class InfectionResultEntryComponent
           this.encounterService
         );
 
-        const episodeOID = episodeModal.content.formResult === 'NEW'
-          ? 0
-          : (episodeModal.content.formResult as EpisodeLUResultsEpisode)?.OID || 0;
+        const episodeOID =
+          episodeModal.content.formResult === 'NEW'
+            ? 0
+            : (episodeModal.content.formResult as EpisodeLUResultsEpisode)?.OID || 0;
 
-        nv.navigate(
-          this.functionCode,
-          patientOID,
-          encounterOID,
-          episodeOID,
-          '',
-          null,
-          episodeModal,
-          {},
-          0
-        );
+        nv.navigate(this.functionCode, patientOID, encounterOID, episodeOID, '', null, episodeModal, {}, 0);
       } else {
         this.spinner.hide();
         this.cancelForm(this.theForm, this.theData);
@@ -760,7 +810,11 @@ export class InfectionResultEntryComponent
       });
   }
 
-  private onResultLoaded(response: MicrobiologyResultsExtendedScreenTuple, resultsList?: MicroResultsList, oid?: number): void {
+  private onResultLoaded(
+    response: MicrobiologyResultsExtendedScreenTuple,
+    resultsList?: MicroResultsList,
+    oid?: number
+  ): void {
     let result = response?.Data;
 
     // Merge: use full field data from MicroResultsGet, preserve lock/ExtScreen info from ExtScreen response
@@ -794,7 +848,6 @@ export class InfectionResultEntryComponent
     this.initializeDetailView(response);
   }
 
-
   private initializeDetailView(response: MicrobiologyResultsExtendedScreenTuple): void {
     const result = this.selectedResult();
     this.moduleInitialized.set(true);
@@ -803,15 +856,23 @@ export class InfectionResultEntryComponent
     this.showResponsesTab.set(!!(result.Response && result.Response.length > 0));
     this.canViewAttached.set(this.canCreateInfection() && !!result.AttachImportFlag);
 
+    this.episodeOID = result.OID || this.episodeOID;
+    this.setDocumentStorageKey();
     this.showDetailView.set(true);
     this.cd.detectChanges();
 
     if (this.isInquiryMode) {
-      super.setInquiryMode(result, MidasFunctions.MICI, MidasFunctions.MICE, this.microResultForm, 'Microbiology Result Entry - Read-Only');
+      super.setInquiryMode(
+        result,
+        MidasFunctions.MICI,
+        MidasFunctions.MICE,
+        this.microResultForm,
+        'Microbiology Result Entry - Read-Only'
+      );
     }
 
     this.populateForm();
-    this.initDocumentCount(); // Initialize document list before marking pristine
+    this.initDocumentList(); // Initialize document list before marking pristine
     this.microResultForm.markAsPristine();
     this.isDirty = false;
     this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
@@ -826,7 +887,6 @@ export class InfectionResultEntryComponent
       this.loadedUserFields.set(true);
     }
   }
-
 
   private populateForm(): void {
     const result = this.selectedResult();
@@ -908,8 +968,8 @@ export class InfectionResultEntryComponent
   private initNewResult(resultId: string): void {
     const newResult: MicrobiologyResults = {
       OID: 0,
-      PatientOID: Number(this.route.snapshot.paramMap.get('PatientOID')),
-      EncounterOID: Number(this.route.snapshot.paramMap.get('EncounterOID')),
+      PatientOID: this.patientOID,
+      EncounterOID: this.encounterOID,
       ResultID: resultId,
       Organisms: [],
       Response: [],
@@ -917,6 +977,7 @@ export class InfectionResultEntryComponent
       ImportedEpisodes: [],
     };
     this.selectedResult.set(newResult);
+    this.episodeOID = 0;
 
     this.theData = newResult;
     this.moduleInitialized.set(true);
@@ -931,10 +992,11 @@ export class InfectionResultEntryComponent
     }
 
     this.populateForm();
-    this.initDocumentCount(); // Initialize document list before marking pristine
+    this.initDocumentList(); // Initialize document list before marking pristine
     this.microResultForm.markAsPristine();
     this.isDirty = false;
     this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+    this.setDocumentStorageKey();
     this.showDetailView.set(true);
     this.isFormLoaded.set(true); // Enable generate document button
     this.registerForSidebarComments();
@@ -957,26 +1019,63 @@ export class InfectionResultEntryComponent
     });
   }
 
-  private initDocumentCount(): void {
+  /**
+   * Initializes everything required by the shared document-list sidebar.
+   *
+   * This deliberately follows the Infection Control implementation: the method
+   * is called after pill/session restoration, so the restored patient/encounter/
+   * episode context is used for the document query and storage key.
+   */
+  private initDocumentList(): void {
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode?.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
+
+    // The shared document sidebar writes its rows into this FormArray.
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
+    }
+
     this.valueData = {
       ProviderOID: 0,
       OrgOID: 0,
       CommitteeOID: 0,
       FunctionCode: this.functionCodeDocumentList,
       PatientOID: this.patientOID,
-      EpisodeOID: this.selectedResult()?.OID || null,
       EncounterOID: this.encounterOID,
       FocusOID: null,
-    };
+    } as ReporTrackDocumentListQuery;
 
-    // Add documentList FormArray to the form if it doesn't exist
-    if (!this.theForm.get('documentList')) {
-      this.theForm.addControl('documentList', this.fb.array([]));
-    }
-
-    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.selectedResult()?.OID || 0}`;
+    this.setDocumentStorageKey();
     this.countOfList();
   }
+
+  /** Keep the document-list storage key aligned with the pill/document-list identity. */
+  private setDocumentStorageKey(): void {
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
+  }
+
+  public countOfList(valueOfData?: ReporTrackDocumentListQuery): void {
+    this.subSink.sink = this.documentService?.documentCount(valueOfData || this.valueData).subscribe((res) => {
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+
+      this.cd.markForCheck();
+
+      this.cd.detectChanges();
+    });
+  }
+
+  public storageListener = (event: StorageEvent): void => {
+    if (event.key === 'doc-updated') {
+      this.setDocumentStorageKey();
+      this.countOfList(this.valueData);
+      this.coreService.listOfDocument.set(true);
+    }
+  };
 
   saveResult(): void {
     // Clear invalid tabs and fields prior to save attempt, then re-run group validators.
@@ -1008,6 +1107,8 @@ export class InfectionResultEntryComponent
     this.submittedInvalid = false;
     this.isLoading = true;
     this.saveOnly = 1; // Save only (don't close after save)
+    this.sharedProcessSessionStorageData();
+    this.sharedDocumentListSave();
     const formData = this.buildSavePayload();
 
     this.subSink.sink = this.microbiologyService.setMicroResult(formData).subscribe({
@@ -1134,6 +1235,8 @@ export class InfectionResultEntryComponent
   private persistResultAndClose(): void {
     this.submittedInvalid = false;
     this.isLoading = true;
+    this.sharedProcessSessionStorageData();
+    this.sharedDocumentListSave();
     const formData = this.buildSavePayload();
 
     this.subSink.sink = this.microbiologyService.setMicroResult(formData).subscribe({
@@ -1461,7 +1564,7 @@ export class InfectionResultEntryComponent
               patientOID: this.patientOID,
               encounterOID: this.encounterOID,
               formOID: null,
-              episodeOID: this.selectedResult()?.OID || null,
+              episodeOID: this.episodeOID || null,
               documentLength: this.documentLength,
               functionCode: this.functionCodeDocumentList,
               isInquiryMode: this.isInquiryMode,
@@ -1515,6 +1618,8 @@ export class InfectionResultEntryComponent
     // Close comment sidebar (mutual exclusion)
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.sidebarEnabled = false;
-    this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
+
+    this.documentSidebarEnabled = !this.documentSidebarEnabled;
+    this.sidebarCommentService.setDocumentSidebarStatus(this.documentSidebarEnabled);
   }
 }

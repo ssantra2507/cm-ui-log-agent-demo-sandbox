@@ -75,6 +75,8 @@ export class InfectionCtrlRowBuilders {
       FieldID: [index ?? ''],
       isNew: [data?.isNew ?? ''],
       Organism: [data?.Organism || EMPTY_DICT_ENTRY],
+      Method: [data?.Method || EMPTY_DICT_ENTRY],
+      IsolationType: [data?.IsolationType || EMPTY_DICT_ENTRY],
       // `Results` is a hidden dictionary link (DictTerm), not free text — it carries the OID of the
       // microbiology result row this organism was imported from. Never validate it as a string.
       Results: [data?.Results || EMPTY_DICT_ENTRY],

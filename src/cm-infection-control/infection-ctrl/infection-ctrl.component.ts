@@ -3,12 +3,15 @@ import {
   ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
   effect,
   EffectRef,
+  inject,
   OnDestroy,
   OnInit,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import _cloneDeep from 'lodash/cloneDeep';
@@ -146,7 +149,8 @@ export class InfectionCtrlComponent
   /** utils — date/time helpers (ModuleComponent exposes Utilities statically only, so hold an instance). */
   public utils: Utilities = new Utilities();
   public saveAndClose: boolean;
-  public saveOnly: number;
+  /** SaveOnly configuration value: 1 = Save only (don't close), null = Save & Close */
+  public saveOnly: number | null;
   /** Tracks whether the initial Create access log has already been recorded. */
   public formState: string;
   /** attachments modal reference */
@@ -185,54 +189,35 @@ export class InfectionCtrlComponent
   /** The Generate documents tool button — the lookup is opened on it AFTER the save completes. */
   private generateDocumentsComponent = viewChild(GenerateDocumentsComponent);
 
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly infectionService = inject(InfectionControlService);
+  private readonly cmCaseManagementService = inject(CmCaseManagementService);
+
   /** Construct current instance. */
-  constructor(
-    protected authenticationService: AuthenticationService,
-    public patientService: PatientService,
-    protected fb: UntypedFormBuilder,
-    protected router: Router,
-    protected route: ActivatedRoute,
-    protected toastr: ToastrService,
-    protected modalService: BsModalService,
-    protected openItemsService: OpenitemsService,
-    protected customValidators: CMValidators,
-    protected lockingService: LockingService,
-    protected cd: ChangeDetectorRef,
-    protected coreService: CoreService,
-    protected accesslogService: AccessLogService,
-    protected loaderService: LoaderService,
-    protected rulesService: RulesService,
-    protected spinner: NgxSpinnerService,
-    protected helpService: HelpService,
-    protected toastService: ToastNotificationService,
-    public commonPropertiesService: CommonPropertiesService,
-    protected uiControlComponentService: UIControlComponentService,
-    private infectionService: InfectionControlService,
-    private cmCaseManagementService: CmCaseManagementService
-  ) {
+  constructor() {
     super(
-      authenticationService,
-      patientService,
-      fb,
-      router,
-      route,
-      toastr,
-      modalService,
-      openItemsService,
-      customValidators,
-      lockingService,
-      cd,
-      coreService,
-      accesslogService,
+      inject(AuthenticationService),
+      inject(PatientService),
+      inject(UntypedFormBuilder),
+      inject(Router),
+      inject(ActivatedRoute),
+      inject(ToastrService),
+      inject(BsModalService),
+      inject(OpenitemsService),
+      inject(CMValidators),
+      inject(LockingService),
+      inject(ChangeDetectorRef),
+      inject(CoreService),
+      inject(AccessLogService),
       null,
-      loaderService,
-      rulesService,
-      spinner,
+      inject(LoaderService),
+      inject(RulesService),
+      inject(NgxSpinnerService),
       null,
-      helpService,
-      toastService,
-      commonPropertiesService,
-      uiControlComponentService
+      inject(HelpService),
+      inject(ToastNotificationService),
+      inject(CommonPropertiesService),
+      inject(UIControlComponentService)
     );
     this.rowBuilders = new InfectionCtrlRowBuilders(this.fb, this.customValidators);
     this.navStartEventSubscribe();
@@ -488,7 +473,7 @@ export class InfectionCtrlComponent
       // Encounter/Risk Event/Quality Management's getPatientFromDB pattern).
       if (this.patientOID) {
         this.patientService.clearPatient();
-        this.subSink.sink = this.patientService.getPatDemo(this.patientOID, this.encounterOID).subscribe((patient) => {
+        this.patientService.getPatDemo(this.patientOID, this.encounterOID).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((patient) => {
           this.patient = patient;
           this.patientService.setPatient(this.patient);
           let desc = '';
@@ -502,7 +487,7 @@ export class InfectionCtrlComponent
     this.updateMyFooter({
       componentKey: this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.episodeOID,
     });
-    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
+    this.openItemsService.pillCloseEvent.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
       }
@@ -511,12 +496,12 @@ export class InfectionCtrlComponent
 
   /** getInfectionFromDB loads the episode, extended screen data, site parameter and secure-comment flags. */
   private getInfectionFromDB(): void {
-    this.subSink.sink = this.infectionService.getSiteParameter().subscribe((param) => {
+    this.infectionService.getSiteParameter().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((param) => {
       if (param) {
         this.siteParameter = param;
       }
     });
-    this.subSink.sink = this.coreService.getSecureComment('INFECTIONCONTROL.COMMENTS').subscribe((response) => {
+    this.coreService.getSecureComment('INFECTIONCONTROL.COMMENTS').pipe(takeUntilDestroyed(this.destroyRef)).subscribe((response) => {
       this.secureComments = response?.Secured;
     });
     this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
@@ -526,9 +511,9 @@ export class InfectionCtrlComponent
       true,
       false
     );
-    this.subSink.sink = this.infectionService
+    this.infectionService
       .getInfectionControl(this.encounterOID, this.episodeOID, this.functionCode)
-      .subscribe(
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe(
         (response) => {
           if (!response) {
             this.spinner.hide();
@@ -543,9 +528,9 @@ export class InfectionCtrlComponent
           this.cd.detectChanges();
           // Legacy loads the procedure lookup BEFORE the procedure grids bind (FormDataLoad step 4).
           if (this.surgeryOID) {
-            this.subSink.sink = this.infectionService
+            this.infectionService
               .buildProcedureLookup(this.encounterOID, this.surgeryOID)
-              .subscribe((found: boolean) => {
+              .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((found: boolean) => {
                 this.hasProcs = !!found;
                 this.assignFields(false);
               });
@@ -581,8 +566,8 @@ export class InfectionCtrlComponent
     this.buildArray('General', 'PredispTreatment', this.theData?.PredispTreatment);
     this.buildArray('Physician', 'Procedures', this.theData?.Procedures);
     this.buildArray('Physician', 'EncounterProcedures', this.theData?.EncounterProcedures);
-    this.buildArray('Organisms', 'Antimicrobials', this.theData?.Antimicrobials);
-    this.buildArray('Organisms', 'Isolations', this.theData?.Isolations);
+    // Organisms, Antimicrobials, and Isolations are populated by the child OrganismsComponent
+    // via its effect() — matching the microbiology pattern where the child owns population.
     this.buildArray('PriorConditions', 'PreopAntimicrobials', this.theData?.PreopAntimicrobials);
     // Risk Factor / Diagnostic / Implant are `cm-dictionarymultr`: the control OWNS its form array and
     // replaces the placeholder in the group on every `parentArray` change, so seed it with the loaded
@@ -591,26 +576,11 @@ export class InfectionCtrlComponent
     this.multiSelectData.Diagnostics = this.theData?.Diagnostics ?? [];
     this.multiSelectData.Implants = this.theData?.Implants ?? [];
 
-    // Organisms carry their own sensitivity detail rows (master-detail).
-    const organisms = this.theForm.get('Organisms').get('Organisms') as UntypedFormArray;
-    for (let i = 0; i < (this.theData?.Organisms?.length ?? 0); i++) {
-      const row = this.rowBuilders.Organisms(this.theData.Organisms[i], i);
-      const sens = row.get('Sensitivities') as UntypedFormArray;
-      for (let j = 0; j < (this.theData.Organisms[i]?.Sensitivities?.length ?? 0); j++) {
-        sens.push(this.rowBuilders.Sensitivities(this.theData.Organisms[i].Sensitivities[j], j));
-      }
-      organisms.push(row);
-    }
-
     this.theForm.patchValue(this.theData ?? {});
     this.theForm.get('General').patchValue(this.theData ?? {});
     this.theForm.get('Physician').patchValue(this.theData ?? {});
     this.theForm.get('Organisms').patchValue(this.theData ?? {});
     this.theForm.get('PriorConditions').patchValue(this.theData ?? {});
-    this.theForm
-      .get('Organisms')
-      .get('Organisms')
-      .patchValue(this.theData?.Organisms ?? []);
 
     // Computed / server-owned fields are never user-editable.
     this.theForm.get('Physician').get('SurgTime').disable();
@@ -688,8 +658,12 @@ export class InfectionCtrlComponent
 
   /** addNewEntry is the `cm-app-grid` add-row bridge: pTableParam.id === form-array name === builder name. */
   private addNewEntry(): void {
-    this.subSink.sink = this.cmCaseManagementService.getNewRow().subscribe((value: { length; pTableId }) => {
+    this.cmCaseManagementService.getNewRow().pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value: { length; pTableId }) => {
       const name = value?.pTableId;
+      // Skip grids handled by the organisms child component
+      if (name === 'Organisms' || name === 'Antimicrobials' || name === 'Isolations' || name === 'Sensitivities') {
+        return;
+      }
       const tab = this.tabOfArray(name);
       if (!tab || !this.rowBuilders[name]) {
         return;
@@ -702,7 +676,7 @@ export class InfectionCtrlComponent
 
   /** addDeletedEntry recomputes Reportable and clears stale organism links after a row delete. */
   private addDeletedEntry(): void {
-    this.subSink.sink = this.cmCaseManagementService.getDeleteRow().subscribe(() => {
+    this.cmCaseManagementService.getDeleteRow().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.theForm.markAsDirty();
     });
   }
@@ -781,9 +755,9 @@ export class InfectionCtrlComponent
         row.get(scoreControl)?.setValue('');
         continue;
       }
-      this.subSink.sink = this.infectionService
+      this.infectionService
         .getNnis(elapsed, procedureOID, anesRisk, surgClass, this.patientStatusOID, isICD9)
-        .subscribe((score) => row.get(scoreControl)?.setValue(score ?? ''));
+        .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((score) => row.get(scoreControl)?.setValue(score ?? ''));
     }
   }
 
@@ -954,7 +928,7 @@ export class InfectionCtrlComponent
    *  A single qualifying case is linked without prompting; none produces the legacy message.
    */
   public selectSurgeryEpisode(): void {
-    this.subSink.sink = this.coreService
+    this.coreService
       .getEpisodes(
         MidasFunctions.SE,
         this.encounterOID,
@@ -963,7 +937,7 @@ export class InfectionCtrlComponent
         0,
         false
       )
-      .subscribe((result: EpisodeLUResults) => {
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((result: EpisodeLUResults) => {
         const episodes = result?.Episodes ?? [];
         if (!episodes.length) {
           this.openMessage(
@@ -1029,9 +1003,9 @@ export class InfectionCtrlComponent
     this.surgeryLockID = 0;
     this.surgeryOID = 0;
 
-    this.subSink.sink = this.infectionService
+    this.infectionService
       .getSurgery(this.encounterOID, episodeOID, this.functionCode)
-      .subscribe((surgery: Surgery) => {
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((surgery: Surgery) => {
         if (!surgery) {
           return;
         }
@@ -1070,18 +1044,18 @@ export class InfectionCtrlComponent
 
         this.recalcSurgTime();
 
-        this.subSink.sink = this.infectionService
+        this.infectionService
           .buildProcedureLookup(this.encounterOID, this.surgeryOID)
-          .subscribe((found: boolean) => {
+          .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((found: boolean) => {
             this.hasProcs = !!found;
             this.applySurgeryEntryModel();
             this.calcNNIS();
             this.cd.detectChanges();
           });
 
-        this.subSink.sink = this.infectionService
+        this.infectionService
           .setFocusDate(String(this.theData?.OID ?? 0), physician.get('DateOfSurgery')?.value as string)
-          .subscribe();
+          .pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
 
         this.theForm.markAsDirty();
       });
@@ -1101,8 +1075,8 @@ export class InfectionCtrlComponent
     this.infectionService.removeLock(this.surgeryLockID);
     this.surgeryLockID = 0;
     this.surgeryOID = 0;
-    this.subSink.sink = this.infectionService.setFocusDate(String(this.theData?.OID ?? 0), '').subscribe();
-    this.subSink.sink = this.infectionService.buildProcedureLookup(this.encounterOID, 0).subscribe((found: boolean) => {
+    this.infectionService.setFocusDate(String(this.theData?.OID ?? 0), '').pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    this.infectionService.buildProcedureLookup(this.encounterOID, 0).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((found: boolean) => {
       this.hasProcs = !!found;
       this.applySurgeryEntryModel();
     });
@@ -1123,7 +1097,7 @@ export class InfectionCtrlComponent
   /** saveForm validates and saves. `saveOnly = 1` keeps the page (and the locks) open. */
   public async saveForm(saveAndClose: boolean = false): Promise<void> {
     this.saveAndClose = saveAndClose;
-    this.saveOnly = saveAndClose ? 0 : 1;
+    this.saveOnly = saveAndClose ? null : 1; // 1 = Save only (don't close), null = Save & Close
     this.closeEvent = 'Save';
 
     this.rulesService.setValidationDisplayStatus(true);
@@ -1264,9 +1238,11 @@ export class InfectionCtrlComponent
 
   /** finishSave posts the payload and handles the legacy failure contract (OID < 0 == failure). */
   public finishSave(saveAndClose: boolean): void {
-    this.subSink.sink = this.infectionService
-      .saveInfectionControl(this.theData, this.extScreenData, this.saveOnly)
-      .subscribe(
+    // Convert null to 0 for the API (server expects a number)
+    const saveOnlyValue = this.saveOnly ?? 0;
+    this.infectionService
+      .saveInfectionControl(this.theData, this.extScreenData, saveOnlyValue)
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe(
         (response: number) => {
           if (response < 0 || response === null || response === undefined) {
             this.openMessage('Midas', 'There was a problem with the save.  Data was not saved.', MessageIcon.error);
@@ -1291,10 +1267,65 @@ export class InfectionCtrlComponent
             this.surgeryLockID = 0;
             this.cleanupPage(this.theData.LockID);
             this.router.navigate([this.getReturnRoute()]);
+          } else {
+            // Save-only: Refresh the form data after save (similar to microbiology pattern)
+            this.refreshCurrentResult();
           }
           this.toastService.successToast();
         },
         () => this.toastService.ErrorToast()
+      );
+  }
+
+  /**
+   * Re-fetches the saved result in place after Save, without closing the pill.
+   * Similar to microbiology's refreshCurrentResult() pattern.
+   */
+  private refreshCurrentResult(): void {
+    if (!this.episodeOID) {
+      return;
+    }
+
+    // Preserve the current lock — we already hold it and the server retained it (SaveOnly = 1).
+    const currentLockID = this.theData?.LockID;
+
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    // Use 'II' (inquiry mode) to fetch fresh data without attempting to re-lock.
+    this.infectionService
+      .getInfectionControl(this.encounterOID, this.episodeOID, 'II' as MidasFunctions)
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe(
+        (response) => {
+          if (!response) {
+            this.spinner.hide();
+            return;
+          }
+          this.theData = response.Data ?? {};
+          // Restore the lock we already hold — the inquiry-mode fetch returns LockID 0
+          // but the server kept our lock alive because SaveOnly = 1.
+          this.theData.LockID = currentLockID;
+          this.surgeryOID = this.theData.SurgeryOID ?? 0;
+          this.surgeryLockID = this.theData.SurgeryLockID ?? 0;
+          if (response.ExtScreenData?.RootField) {
+            this.extScreenData = { ...response.ExtScreenData };
+          }
+          this.cd.detectChanges();
+
+          // Legacy loads the procedure lookup BEFORE the procedure grids bind (FormDataLoad step 4).
+          if (this.surgeryOID) {
+            this.infectionService
+              .buildProcedureLookup(this.encounterOID, this.surgeryOID)
+              .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((found: boolean) => {
+                this.hasProcs = !!found;
+                this.assignFields(true);
+              });
+          } else {
+            this.assignFields(true);
+          }
+        },
+        () => {
+          this.spinner.hide();
+          this.toastService.ErrorToast('Unable to reload the form');
+        }
       );
   }
 
@@ -1368,6 +1399,9 @@ export class InfectionCtrlComponent
         LastImportUser: r.LastImportUser,
         Results: { OID: r.OID, Code: '', Name: '' },
       }));
+
+    // Results is read-only server data (microbiology import rows) — never post it back.
+    delete (this.theData as Record<string, unknown>).Results;
 
     this.cleanUpForm();
   }
@@ -1543,7 +1577,7 @@ export class InfectionCtrlComponent
     if (this.theForm?.get('Comments')?.value) {
       this.hasOldComments = true;
     }
-    this.subSink.sink = this.sidebarCommentService
+    this.sidebarCommentService
       .getCommentSidebarStatus()
       .pipe(
         map((status: boolean) => {
@@ -1572,12 +1606,12 @@ export class InfectionCtrlComponent
           }
         })
       )
-      .subscribe();
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
     // the sidebar echoes the edited comment back as a plain string (CommentsObj is the outbound shape)
-    this.subSink.sink = this.sidebarCommentService
+    this.sidebarCommentService
       ?.getCommentDetails()
       ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
-      .subscribe((commentsData: string) => {
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((commentsData: string) => {
         this.theForm?.get('Comments')?.patchValue(commentsData);
         this.theForm?.get('Comments')?.markAsDirty();
       });
@@ -1611,7 +1645,7 @@ export class InfectionCtrlComponent
    *  the field this form already uses for the COMMENTS panel, so the base implementation would report
    *  the document panel open whenever comments were. */
   public registerForSidebarDocument(): void {
-    this.subSink.sink = this.sidebarCommentService
+    this.sidebarCommentService
       .getDocumentSidebarStatus()
       .pipe(
         map((status: boolean) => {
@@ -1631,7 +1665,7 @@ export class InfectionCtrlComponent
           }
         })
       )
-      .subscribe();
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
   }
 
   /** documentListToast (base) shows a warning when the list is empty and otherwise calls this. The two
