@@ -138,6 +138,8 @@ export class InfectionResultEntryComponent
   private commentsSidebarRegistered: boolean = false;
   /** SaveOnly configuration value: 1 = Save only (don't close), null = Save & Close */
   public saveOnly: number | null;
+  /** Flag to indicate infection episode should be created after successful save */
+  private createInfectionAfterSave: boolean = false;
   /** Guards the saveOrTabDeferGeneric trigger below — mirrors renderedUF in Risk Event/Drug Therapy so
    * the deferred cm-tab-user-fields build fires exactly once, on first selection of the tab. */
   private renderedUF: boolean = false;
@@ -590,6 +592,7 @@ export class InfectionResultEntryComponent
       if (!isUnique) {
         this.isLoading = false;
         this.documentGenerateSelected = null;
+        this.createInfectionAfterSave = false;
         this.processInvalidSave(MicrobiologyTabs);
         return;
       }
@@ -985,6 +988,7 @@ export class InfectionResultEntryComponent
     if (this.microResultForm.invalid) {
       this.processInvalidSave(MicrobiologyTabs);
       this.documentGenerateSelected = null; // Reset on validation failure
+      this.createInfectionAfterSave = false; // Reset on validation failure
       return;
     }
 
@@ -992,6 +996,7 @@ export class InfectionResultEntryComponent
     if (this.child && (!this.child.canSave || this.child.theForm?.invalid)) {
       this.processInvalidSave(MicrobiologyTabs);
       this.documentGenerateSelected = null; // Reset on validation failure
+      this.createInfectionAfterSave = false; // Reset on validation failure
       return;
     }
 
@@ -1033,7 +1038,20 @@ export class InfectionResultEntryComponent
             return; // Don't reload the grid when generating documents
           }
 
-          // Normal save flow (no document generation)
+          // Handle create infection episode after save
+          if (this.createInfectionAfterSave) {
+            this.createInfectionAfterSave = false; // Reset flag
+            this.toastService.successToast();
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            this.microResultForm.markAsPristine();
+            this.child?.theForm?.markAsPristine();
+            this.isLoading = false;
+            // Proceed to infection episode creation
+            this.proceedToCreateInfection();
+            return;
+          }
+
+          // Normal save flow (no document generation or infection episode creation)
           this.toastService.successToast();
           // Close the document sidebar on save
           if (this.documentSidebarEnabled) {
@@ -1050,6 +1068,7 @@ export class InfectionResultEntryComponent
       },
       error: () => {
         this.documentGenerateSelected = null; // Reset on error
+        this.createInfectionAfterSave = false; // Reset on error
         this.isLoading = false;
       },
     });
@@ -1261,6 +1280,21 @@ export class InfectionResultEntryComponent
   }
 
   createInfectionEpisode(): void {
+    // If form is dirty, validate and save first before navigating
+    if (this.microResultForm.dirty || this.isDirty) {
+      // Set flag to create infection episode after successful save
+      this.createInfectionAfterSave = true;
+      // Reuse existing save validation and persistence logic
+      this.saveResult();
+      return;
+    }
+
+    // Form is pristine — proceed with navigation checks
+    this.proceedToCreateInfection();
+  }
+
+  /** Handles the infection episode creation flow after form is saved */
+  private proceedToCreateInfection(): void {
     const result = this.selectedResult();
     if (result?.AttachImportFlag) {
       const message = result.AttachImportFlag.includes('A+')
