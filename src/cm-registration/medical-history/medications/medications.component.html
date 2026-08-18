@@ -38,6 +38,7 @@
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
+            maxToReturn="100000"
           ></cm-dictionary>
           @if (grid?.get('Medications')?.invalid && grid?.get('Medications')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
