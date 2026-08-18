@@ -273,7 +273,7 @@
                 [id]="'BloodReviewComments'"
                 [viewonly]="isInquiry"
                 [showNewCommentLabel]="true"
-                [templateText]="'Details Comments for ' + (selectedReviewDate || '—')"
+                [templateText]="selectedReviewDate ? 'Details Comments for ' + selectedReviewDate : 'Details Comments'"
               ></cm-comment>
             </div>
           </div>
