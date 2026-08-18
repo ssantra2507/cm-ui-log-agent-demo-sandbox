@@ -26,7 +26,7 @@
               [templateItem]="{ Factor: [''], FactorName: '' }"
               displayField="RiskFactors"
               [disabled]="isInquiry"
-              fieldLabelText="Risk Factor"
+              fieldLabelText="Risk factor"
               (changed)="detect()"
             ></cm-dictionarymultr>
             @if (theForm?.get('RiskFactors')?.invalid) {
@@ -109,7 +109,7 @@
           <cm-dictionary
             formControlName="InfoSource"
             dictionary="InformationSources"
-            fieldLabelText="Info Source"
+            fieldLabelText="Info source"
             id="cm_InfoSource"
             [readonly]="isInquiry"
           ></cm-dictionary>
