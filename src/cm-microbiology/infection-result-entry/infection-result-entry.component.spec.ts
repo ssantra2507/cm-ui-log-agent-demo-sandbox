@@ -2268,6 +2268,19 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.documentGenerateSelected).toBeNull();
     });
 
+    // Verifies the createInfectionAfterSave flag is reset when duplicate Result ID is detected
+    it('should reset the createInfectionAfterSave flag when the save is blocked by duplicate Result ID', () => {
+      spyOn(component, 'processInvalidSave');
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of(buildResult({ OID: 99, ResultID: 'MR099' })));
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR099');
+      component['createInfectionAfterSave'] = true;
+
+      component.saveResult();
+
+      expect(component['createInfectionAfterSave']).toBeFalse();
+      expect(microbiologyServiceMock.setMicroResult).not.toHaveBeenCalled();
+    });
+
     // Verifies a unique ID reaches the API
     it('should save when the pre-save check confirms the ID is free', () => {
       component.microResultForm.get('GeneralTab.ResultID').setValue('MR900');
@@ -2490,6 +2503,16 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.documentGenerateSelected).toBeNull();
     });
 
+    // Verifies the createInfectionAfterSave flag is reset when validation fails
+    it('should reset the createInfectionAfterSave flag on a validation failure', () => {
+      component.microResultForm.get('GeneralTab.ResultID').setValue('');
+      component['createInfectionAfterSave'] = true;
+
+      component.saveResult();
+
+      expect(component['createInfectionAfterSave']).toBeFalse();
+    });
+
     // Verifies stale invalid-tab markers are cleared before revalidating
     it('should clear the previous invalid tab markers', () => {
       component.invalidTabAndFields.set('General', new Set(['ResultID']));
@@ -2519,6 +2542,17 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(processInvalidSaveSpy).toHaveBeenCalledOnceWith(MicrobiologyTabs);
       expect(component.documentGenerateSelected).toBeNull();
+    });
+
+    // Verifies the createInfectionAfterSave flag is reset when user fields validation fails
+    it('should reset the createInfectionAfterSave flag when user fields form is invalid', () => {
+      component.child = { canSave: false, theForm: { invalid: true } } as never;
+      component['createInfectionAfterSave'] = true;
+
+      component.saveResult();
+
+      expect(component['createInfectionAfterSave']).toBeFalse();
+      expect(microbiologyServiceMock.setMicroResult).not.toHaveBeenCalled();
     });
 
     // Verifies a valid form is sent to the API and the success toast is shown
@@ -2639,6 +2673,51 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(generate.loadSingleDocument).not.toHaveBeenCalled();
       expect(generate.loadGroupDocument).not.toHaveBeenCalled();
+      expect(refreshSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies proceedToCreateInfection is called after save when createInfectionAfterSave flag is set
+    it('should proceed to create infection episode after successful save when flag is set', () => {
+      const proceedSpy = spyOn<any>(component, 'proceedToCreateInfection');
+      component['createInfectionAfterSave'] = true;
+
+      component.saveResult();
+
+      expect(proceedSpy).toHaveBeenCalledTimes(1);
+      expect(component['createInfectionAfterSave']).toBeFalse();
+      expect(refreshSpy).not.toHaveBeenCalled();
+      expect(component.isLoading).toBeFalse();
+    });
+
+    // Verifies success toast is shown when creating infection episode after save
+    it('should show success toast before proceeding to create infection episode', () => {
+      const toastSpy = spyOn(toastService, 'successToast');
+      const proceedSpy = spyOn<any>(component, 'proceedToCreateInfection');
+      component['createInfectionAfterSave'] = true;
+
+      component.saveResult();
+
+      expect(toastSpy).toHaveBeenCalledTimes(1);
+      expect(proceedSpy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies createInfectionAfterSave flag is reset on API error
+    it('should reset createInfectionAfterSave flag on API error', () => {
+      microbiologyServiceMock.setMicroResult.and.returnValue(throwError(() => new Error('500')));
+      component['createInfectionAfterSave'] = true;
+
+      component.saveResult();
+
+      expect(component['createInfectionAfterSave']).toBeFalse();
+      expect(component.isLoading).toBeFalse();
+    });
+
+    // Verifies createInfectionAfterSave takes precedence over normal refresh
+    it('should not refresh current result when creating infection episode after save', () => {
+      component['createInfectionAfterSave'] = true;
+
+      component.saveResult();
+
       expect(refreshSpy).not.toHaveBeenCalled();
     });
 
@@ -3291,6 +3370,110 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(navSpy).not.toHaveBeenCalled();
       expect(viewSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies validation errors block navigation when form is dirty and invalid
+    it('should not navigate when form is dirty and invalid', () => {
+      const navSpy = spyOn(router, 'navigate');
+      const processInvalidSpy = spyOn<any>(component, 'processInvalidSave');
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(buildResult({ AttachImportFlag: '' }));
+      component.microResultForm.markAsDirty();
+      // Make Result ID invalid (required field)
+      component.microResultForm.get('GeneralTab.ResultID').setValue('');
+      component.microResultForm.get('GeneralTab.ResultID').markAsTouched();
+
+      component.createInfectionEpisode();
+
+      expect(navSpy).not.toHaveBeenCalled();
+      expect(processInvalidSpy).toHaveBeenCalledOnceWith(MicrobiologyTabs);
+      expect(component['createInfectionAfterSave']).toBeFalse();
+    });
+
+    // Verifies form is saved before navigating when dirty and valid
+    it('should save the form before navigating when form is dirty and valid', () => {
+      const navSpy = spyOn(router, 'navigate');
+      microbiologyServiceMock.setMicroResult.and.returnValue(of(true));
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(buildResult({ OID: 10, ResultID: 'MR010', AttachImportFlag: '' }));
+      component.microResultForm.markAsDirty();
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR010');
+
+      component.createInfectionEpisode();
+
+      // Flag is reset to false after successful save completes synchronously
+      expect(component['createInfectionAfterSave']).toBeFalse();
+      expect(microbiologyServiceMock.setMicroResult).toHaveBeenCalled();
+      expect(navSpy).toHaveBeenCalledWith(['/infection-control/infection/', MidasFunctions.IE, 5, 6, 0]);
+    });
+
+    // Verifies createInfectionAfterSave flag is reset on save failure
+    it('should reset createInfectionAfterSave flag when save fails', () => {
+      const navSpy = spyOn(router, 'navigate');
+      microbiologyServiceMock.setMicroResult.and.returnValue(throwError(() => new Error('Save failed')));
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(buildResult({ OID: 10, ResultID: 'MR010', AttachImportFlag: '' }));
+      component.microResultForm.markAsDirty();
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR010');
+
+      component.createInfectionEpisode();
+
+      expect(microbiologyServiceMock.setMicroResult).toHaveBeenCalled();
+      expect(component['createInfectionAfterSave']).toBeFalse();
+      expect(navSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies duplicate Result ID blocks navigation
+    it('should not navigate when Result ID is duplicate', fakeAsync(() => {
+      const navSpy = spyOn(router, 'navigate');
+      const processInvalidSpy = spyOn<any>(component, 'processInvalidSave');
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of(buildResult({ OID: 999, ResultID: 'MR999' })));
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(buildResult({ OID: 10, ResultID: 'MR010', AttachImportFlag: '' }));
+      component.microResultForm.markAsDirty();
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR999'); // Duplicate ID
+
+      component.createInfectionEpisode();
+      tick(350); // Wait for debounce + async check
+
+      expect(processInvalidSpy).toHaveBeenCalledWith(MicrobiologyTabs);
+      expect(navSpy).not.toHaveBeenCalled();
+      expect(component['createInfectionAfterSave']).toBeFalse();
+    }));
+
+    // Verifies form is saved and then shows confirmation dialog when AttachImportFlag is set
+    it('should save the form and show confirmation dialog when dirty with AttachImportFlag', () => {
+      const navSpy = spyOn(router, 'navigate');
+      const modalSpy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
+      microbiologyServiceMock.setMicroResult.and.returnValue(of(true));
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(buildResult({ OID: 10, ResultID: 'MR010', AttachImportFlag: 'A' }));
+      component.microResultForm.markAsDirty();
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR010');
+
+      component.createInfectionEpisode();
+
+      expect(microbiologyServiceMock.setMicroResult).toHaveBeenCalled();
+      expect(modalSpy.calls.mostRecent().args[0]).toBe(MessageComponent as never);
+      expect(navSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies user fields validation is checked before navigation
+    it('should not navigate when user fields form is invalid', () => {
+      const navSpy = spyOn(router, 'navigate');
+      const processInvalidSpy = spyOn<any>(component, 'processInvalidSave');
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(buildResult({ AttachImportFlag: '' }));
+      component.microResultForm.markAsDirty();
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR010');
+      // Mock invalid user fields child form
+      component.child = { canSave: false, theForm: { invalid: true } } as any;
+
+      component.createInfectionEpisode();
+
+      expect(navSpy).not.toHaveBeenCalled();
+      expect(processInvalidSpy).toHaveBeenCalledOnceWith(MicrobiologyTabs);
+      expect(component['createInfectionAfterSave']).toBeFalse();
     });
 
     // Verifies Help opens the same online help page as the header icon
