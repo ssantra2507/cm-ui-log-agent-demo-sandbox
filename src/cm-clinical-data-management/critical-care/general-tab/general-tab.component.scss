@@ -7,20 +7,22 @@
 // The design (D-6) regroups the flat 11-field legacy wall into three titled section cards at THREE
 // fields per row (col-md-4), not the R2 default of four col-md-3 cells.
 
+@use 'src/cm-app/commonmixins' as *;
+
 :host {
   display: block;
 }
 
-// Section card, per common-layout-pattern.md §7. The title typography token is `headingsm` on
-// --alloy-alias-color-text-strong. No new design tokens.
+// Section card, per common-layout-pattern.md §7. The title typography token is `headingsm`
+// (20px/700/24px line-height, Figma-confirmed) on --alloy-alias-color-text-strong.
 .criticalcare-section {
   padding-top: 1rem;
   padding-bottom: 0.5rem;
 }
 
 .criticalcare-section-title {
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: 1.25rem;
+  font-weight: 700;
   line-height: 1.5rem;
   color: var(--alloy-alias-color-text-strong);
   margin-bottom: 0.75rem;
@@ -28,5 +30,21 @@
 
 .basic-info-helper {
   padding-bottom: 0.5rem;
-  color: var(--alloy-alias-color-text-subtle);
+
+  // .required::before's -0.625rem margin-left is tuned for form labels sitting next to a field;
+  // here it's a standalone line, so cancel it or the red asterisk gets pulled off the card edge.
+  .required::before {
+    margin-left: 0;
+  }
+}
+
+// Figma-confirmed (Body/Small, 12px/20px line-height) text styles: the asterisk line's own text is
+// Alias/Text/default (#292e35, only the "*" itself is critical-strong via .required::before), the
+// "not saved" line is the lighter Alias/Text/midtone (#464749) — NOT the same color as each other.
+.asterisk-text {
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+}
+
+.helper-note {
+  @include typography-content('bodysm', --alloy-alias-color-text-midtone);
 }

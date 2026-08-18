@@ -1,10 +1,10 @@
 @if (theForm) {
-<div class="container-fluid form-section text-wrap pt-3 over-flow-x-hidden criticalcare-basic-info" [formGroup]="theForm">
+<div class="form-section text-wrap pt-3 ps-3 over-flow-x-hidden criticalcare-basic-info" [formGroup]="theForm">
   <!-- Required-fields helper line (common-layout-pattern.md §7) -->
   <div class="row">
     <div class="col-md-12 basic-info-helper">
-      <div>* Asterisks indicate required fields.</div>
-      <div>Edits are not saved until you either 'Save' or 'Save &amp; close'.</div>
+      <div class="required asterisk-text pb-1">Asterisks indicate required fields.</div>
+      <div class="helper-note">Edits are not saved until you either 'Save' or 'Save &amp; close'.</div>
     </div>
   </div>
 
@@ -16,7 +16,7 @@
            every cm-dictionary carries its own fieldLabelText or the lookup popup shows a neighbour's
            label. CF-012: form-icon-wrapper or the search/calendar icon renders invisible. -->
       <div class="col-md-8 form-icon-wrapper">
-        <label for="cm_Location" class="pb-1 required-after">Critical Care Location</label>
+        <label for="cm_Location" class="pb-1 required">Critical Care Location</label>
         <cm-dictionary
           dictionary="Locations"
           formControlName="Location"
@@ -110,7 +110,7 @@
       <!-- Legacy-mandatory (SetMandatory, CriticalCare.vb:571 + bold label). Cannot be cleared while a
            Discharge Date exists — carried by notAfterOtherDateValidator + the parent's cross-revalidate. -->
       <div class="col-md-4 form-icon-wrapper">
-        <label for="cm_DateOfAdmission" class="pb-1 required-after">Admit Date</label>
+        <label for="cm_DateOfAdmission" class="pb-1 required">Admit Date</label>
         <cm-date
           formControlName="DateOfAdmission"
           [id]="'cm_DateOfAdmission'"
