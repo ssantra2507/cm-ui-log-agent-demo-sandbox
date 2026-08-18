@@ -304,7 +304,8 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
       if (
         mySeed === this.value.Name ||
         mySeed === this.value.Code ||
-        mySeed === `${this.value.Code} ${this.value.Name}`
+        mySeed === `${this.value.Code} ${this.value.Name} ${this.value.DisplayValue}` ||
+        mySeed === this.value.DisplayValue
       ) {
         mySeed = null;
       }
@@ -319,6 +320,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     const ignoreList =
       this.value &&
       (this.typeahead.nativeElement.value === this.value.Name ||
+        this.typeahead.nativeElement.value === this.value.DisplayValue ||
         this.typeahead.nativeElement.value === this.composeValue(this.value))
         ? [...this.dictionaryFilter, this.value]
         : this.dictionaryFilter;
