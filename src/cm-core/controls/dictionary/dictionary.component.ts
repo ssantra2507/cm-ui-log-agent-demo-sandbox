@@ -304,7 +304,8 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
       if (
         mySeed === this.value.Name ||
         mySeed === this.value.Code ||
-        mySeed === `${this.value.Code} ${this.value.Name} ${this.value.DisplayValue}` ||
+        mySeed === `${this.value.Code} ${this.value.Name}` ||
+        mySeed === `${this.value.Code} ${this.value.DisplayValue}` ||
         mySeed === this.value.DisplayValue
       ) {
         mySeed = null;
