@@ -8,7 +8,7 @@
     class="min-w-100-percent"
   >
     <!-- Risk & Clinical History -->
-    <div class="mt-3">
+    <div>
       <div class="pb-3"><span class="heading-xsmall-grid">Risk &amp; Clinical history</span></div>
 
       <div class="form-group pb-3">
@@ -201,6 +201,11 @@
             formControlName="PreopAntimicrobialTimeGiven"
             [id]="'cm_PreopAntimicrobialTimeGiven' + index"
             [readonly]="isInquiry"
+            [cmclass]="
+              grid?.get('PreopAntimicrobialTimeGiven').invalid && grid?.get('PreopAntimicrobialTimeGiven').dirty
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
           ></cm-time>
           @if (grid?.get('PreopAntimicrobialTimeGiven').invalid) {
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
