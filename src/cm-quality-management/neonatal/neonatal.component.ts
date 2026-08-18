@@ -5,6 +5,7 @@ import {
   ChangeDetectorRef,
   Component,
   EffectRef,
+  Inject,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -186,7 +187,7 @@ export class NeonatalComponent
     public commonPropertiesService: CommonPropertiesService,
     protected uiControlComponentService: UIControlComponentService,
     public documentService: DocumentService,
-    private neonatalService: NeonatalService,
+    @Inject(NeonatalService) private neonatalService: NeonatalService,
     private encounterService: EncounterService,
     private locationUrl: Location
   ) {
@@ -303,7 +304,7 @@ export class NeonatalComponent
       }
     });
 
-    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_0`;
     this.functionCodeDocumentList = this.functionCode;
     if (this.functionCode?.endsWith('I')) {
       this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
@@ -342,6 +343,7 @@ export class NeonatalComponent
     if (this.finalCleanUpForDocList) {
       this.onClosePillRemoveDocDetails(this.storageKey);
     }
+    window.removeEventListener('storage', this.storageListener);
   }
 
   /** The base countOfList() is no-arg and reads this.valueData, which is not yet populated on the

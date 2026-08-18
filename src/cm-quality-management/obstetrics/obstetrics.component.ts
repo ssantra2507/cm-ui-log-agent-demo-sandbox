@@ -4,6 +4,7 @@ import {
   ChangeDetectorRef,
   Component,
   EffectRef,
+  Inject,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -168,7 +169,7 @@ export class ObstetricsComponent
     protected override spinner: NgxSpinnerService,
     protected override helpService: HelpService,
     protected qmService: QMService,
-    protected neonatalService: NeonatalService,
+    @Inject(NeonatalService) private neonatalService: NeonatalService,
     protected override toastService: ToastNotificationService,
     protected override uiControlComponentService: UIControlComponentService,
     public commonPropertiesService: CommonPropertiesService
@@ -414,6 +415,9 @@ export class ObstetricsComponent
     super.ngOnDestroy();
     this.coreService.countOfDocument?.set(false);
     this.countEffect?.destroy();
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
     window.removeEventListener('storage', this.storageListener);
   }
 
@@ -839,6 +843,11 @@ export class ObstetricsComponent
       ExtScreenData: this.extScreenData as UserFormForm,
       SaveOnly: this.saveOnly,
     };
+
+    // Persist per-document comments/files captured in the sidebar session store, then push them to
+    // the server before the OB save (mirrors quality-review.finishSave).
+    this.sharedProcessSessionStorageData();
+    this.sharedDocumentListSave();
 
     this.subSink.sink = this.qmService.setObstetrics(tuple).subscribe(
       (oid: number) => {
