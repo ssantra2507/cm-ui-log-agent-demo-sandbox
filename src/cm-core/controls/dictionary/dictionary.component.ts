@@ -15,7 +15,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm } from 'projects/cm-midas-api';
 import { take } from 'rxjs/operators';
 import { Utilities } from 'src/cm-core/classes/utilities';
-import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
+import { DictLookupComponent, DictTerm_Ext } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { TypeaheadService } from 'src/cm-services/core/typeahead.service';
 import { CommonDictionaryComponent, DictTermItem } from '../commondictionary.component';
@@ -152,6 +152,12 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     } else {
       this.valueName = null;
     }
+    /* Mirrors `cm-dictionarylocal`'s same override - a term's `DisplayValue` (populated on `parseDictionary`
+     * only when `preferDisplayValue` is set, see `commondictionary.component.ts`) takes precedence over the
+     * `composeValue`/`Name` text above. */
+    if (this.preferDisplayValue && val?.DisplayValue) {
+      this.valueName = val.DisplayValue;
+    }
 
     if (this.valueName && this.dictionary === DictionaryEnum.CareManagementDocFunctions) {
       this.valueName = this.valueName.replace(/\s+(Entry|Inquiry)$/i, '').trim();
@@ -237,7 +243,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
   /** onSelect is the event which occurs when the typeahead is selected and the value for the control needs to be updated
    * @param event is the actual event which contains the value that needs to be updated
    */
-  public onSelect(event: { item: DictTerm }): void {
+  public onSelect(event: { item: DictTerm_Ext }): void {
     if (event?.item) {
       const item = event.item as DictTerm & { OriginalName?: string };
       if (this.dictionary === DictionaryEnum.CareManagementDocFunctions && item.OriginalName) {
@@ -246,6 +252,10 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
       } else {
         this.valueName = event.item.Name;
         this.onChange(event.item);
+      }
+      //if preferDisplayValue is true, then use DisplayValue for the valueName
+      if (this.preferDisplayValue && event?.item?.DisplayValue) {
+        this.valueName = event.item.DisplayValue;
       }
     } else {
       this.valueName = null;
@@ -342,6 +352,10 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
         filterParameter,
         functionCode,
         showDeactivate,
+        /* Mirrors `cm-dictionarylocal`'s same option - without it, `DictLookupComponent` never emits a
+         * `DisplayValue` on the rows picked from the deep-search modal, so a term selected there would
+         * fall back to `Name` even though the typeahead's own results (via `parseDictionary`) carry it. */
+        preferDisplayValue: this.preferDisplayValue,
       },
       'dictionary-lookup-modal',
       false

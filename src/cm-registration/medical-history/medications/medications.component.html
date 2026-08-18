@@ -23,14 +23,14 @@
       <div class="row">
         <div class="form-group col-md-3 form-icon-wrapper pr-3">
           <label class="required">Medication</label>
-          <cm-dictionarylocal
+          <cm-dictionary
             formControlName="Medications"
+            dictionary="Formulary"
             container="body"
             class="w-100"
             fieldLabelText="Medication"
             lookuptitle="Medications"
             [preferDisplayValue]="true"
-            [dictdata]="medicationDict"
             [disabled]="isInquiry"
             [id]="'cm_Medications' + index"
             [cmclass]="
@@ -38,7 +38,7 @@
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
-          ></cm-dictionarylocal>
+          ></cm-dictionary>
           @if (grid?.get('Medications')?.invalid && grid?.get('Medications')?.touched) {
           <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
             validationError(grid?.get('Medications'))

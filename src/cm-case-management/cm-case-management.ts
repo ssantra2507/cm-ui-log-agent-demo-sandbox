@@ -56,7 +56,14 @@ export interface pTableParameters {
   tableHeight?: string; // Max height for the table (remove scroll bar on Add/Edit/Expand)
   heightPro?: string; // height of the table (remove scroll bar on Add/Edit/Expand)
   deleteText?: string; // Text to be displayed in the delete pop-up modal
-  headerConfigSort?: { field: string; dataType: 'string' | 'number' | 'date'; isDictionary?: boolean }[];
+  headerConfigSort?: {
+    field: string;
+    dataType: 'string' | 'number' | 'date';
+    isDictionary?: boolean;
+    /** Sort a dictionary field by its `DisplayValue` (falling back to `Name`) instead of always `Name`,
+     *  matching the collapsed cell's own `preferDisplayValue` precedence (`customTable.preferDisplayValue`). */
+    preferDisplayValue?: boolean;
+  }[];
   deleteTitle?: string;
   SelectionRequired?: boolean;
   isExpandInError?: boolean;
