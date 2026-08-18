@@ -103,6 +103,16 @@ export class BloodBankComponent
   public updatedEpisodeOID: number = null;
   /** Index of the currently selected / expanded Components row (persisted to the pill). */
   public selectedComponentIndex = 0;
+  /** Which Components row cm-app-grid should render expanded, persisted to the pill alongside the
+   * selected index. Owned here (not in the General tab) because the tab is destroyed and recreated
+   * on every pill switch, which is exactly the transition this has to survive. Defaults to
+   * collapsed so a freshly opened record renders as it always has. */
+  public componentsExpandedRow: { ID: number; Status: boolean } = { ID: -1, Status: false };
+  /** Same, for the three child grids inside the selected Components row (Transfusion Reaction
+   * Details, Blood bank test results, Review & Disposition). */
+  public reactionsExpandedRow: { ID: number; Status: boolean } = { ID: -1, Status: false };
+  public testsExpandedRow: { ID: number; Status: boolean } = { ID: -1, Status: false };
+  public reviewsExpandedRow: { ID: number; Status: boolean } = { ID: -1, Status: false };
 
   /** User Fields validation state (mirrors quality-management.component.ts:200-201). */
   public isInvalidUF = false;
@@ -723,6 +733,24 @@ export class BloodBankComponent
     this.selectedComponentIndex = index ?? 0;
   }
 
+  /** The General tab reports the Components grid's expand/collapse so it can be persisted. */
+  public onComponentExpandedRowChanged(status: { ID: number; Status: boolean }): void {
+    this.componentsExpandedRow = status ?? { ID: -1, Status: false };
+  }
+
+  /** Same, for each of the three child grids. */
+  public onReactionExpandedRowChanged(status: { ID: number; Status: boolean }): void {
+    this.reactionsExpandedRow = status ?? { ID: -1, Status: false };
+  }
+
+  public onTestExpandedRowChanged(status: { ID: number; Status: boolean }): void {
+    this.testsExpandedRow = status ?? { ID: -1, Status: false };
+  }
+
+  public onReviewExpandedRowChanged(status: { ID: number; Status: boolean }): void {
+    this.reviewsExpandedRow = status ?? { ID: -1, Status: false };
+  }
+
   /** Collapse block — reused in shape from avoidable-denied.component.ts:1283-1298 (CF-021's helper
    * does not exist on this branch). Keyed to the currently selected Components row. */
   public onCollapseAttempted(): void {
@@ -776,6 +804,10 @@ export class BloodBankComponent
       extScreenData: this.extScreenData,
       updatedEpisodeOID: this.updatedEpisodeOID,
       expandedRowIndex: this.selectedComponentIndex,
+      componentsExpandedRow: this.componentsExpandedRow,
+      reactionsExpandedRow: this.reactionsExpandedRow,
+      testsExpandedRow: this.testsExpandedRow,
+      reviewsExpandedRow: this.reviewsExpandedRow,
       functionCode: this.functionCode,
       isInquiryMode: this.isInquiryMode,
       encounterOID: this.encounterOID,
@@ -801,6 +833,10 @@ export class BloodBankComponent
       this.patient = storedData.patient;
       this.updatedEpisodeOID = storedData.updatedEpisodeOID;
       this.selectedComponentIndex = storedData.expandedRowIndex ?? 0;
+      this.componentsExpandedRow = storedData.componentsExpandedRow ?? { ID: -1, Status: false };
+      this.reactionsExpandedRow = storedData.reactionsExpandedRow ?? { ID: -1, Status: false };
+      this.testsExpandedRow = storedData.testsExpandedRow ?? { ID: -1, Status: false };
+      this.reviewsExpandedRow = storedData.reviewsExpandedRow ?? { ID: -1, Status: false };
       this.secureOverride = storedData.secureOverride;
       this.secureAbstract = storedData.secureAbstract;
       this.secureAction = storedData.secureAction;

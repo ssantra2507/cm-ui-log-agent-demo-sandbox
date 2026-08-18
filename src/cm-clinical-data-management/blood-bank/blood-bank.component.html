@@ -70,10 +70,18 @@
                 [functionCode]="functionCode"
                 [submittedInvalid]="submittedInvalid"
                 [selectedRowIndex]="selectedComponentIndex"
+                [componentsExpandedRow]="componentsExpandedRow"
+                [reactionsExpandedRow]="reactionsExpandedRow"
+                [testsExpandedRow]="testsExpandedRow"
+                [reviewsExpandedRow]="reviewsExpandedRow"
                 [secureComponentComments]="secureComponentComments"
                 [secureReviewComments]="secureReviewComments"
                 [secureOverride]="secureOverride"
                 (rowSelected)="onComponentSelected($event)"
+                (expandedRowChanged)="onComponentExpandedRowChanged($event)"
+                (reactionExpandedRowChanged)="onReactionExpandedRowChanged($event)"
+                (testExpandedRowChanged)="onTestExpandedRowChanged($event)"
+                (reviewExpandedRowChanged)="onReviewExpandedRowChanged($event)"
                 (collapseAttempted)="onCollapseAttempted()"
               ></cm-app-blood-bank-general-tab>
             </tab>

@@ -190,6 +190,14 @@ describe('GeneralTabComponent', () => {
       expect(component.selectedRowIndex).toBe(0);
     });
 
+    // cm-app-grid re-emits selectedRowIndex from its lifecycle restore path with the bound
+    // expandedRowIndex.ID, which is -1 until something is expanded. components.at(-1) is undefined,
+    // which would blank the whole More Data Entry section, so a negative index must clamp to 0.
+    it('should clamp a negative index from the grid restore path to 0', () => {
+      component.onComponentRowSelected(-1);
+      expect(component.selectedRowIndex).toBe(0);
+    });
+
     it('should track the child grid selections (default null to 0)', () => {
       component.onReviewRowSelected(1);
       component.onReactionRowSelected(3);
@@ -204,6 +212,109 @@ describe('GeneralTabComponent', () => {
       expect(component.selectedReviewIndex).toBe(0);
       expect(component.selectedReactionIndex).toBe(0);
       expect(component.selectedTestIndex).toBe(0);
+    });
+
+    // The expand/collapse state is written ONLY from getExpandedRowIndexFromStore (genuine user
+    // actions). Writing it from selectedRowIndex would feed the grid's [expandedRowIndex] a new
+    // object on every lifecycle restore, re-triggering ngOnChanges -> rowExpand -> emit forever.
+    describe('onComponentExpandedRowChanged', () => {
+      it('should record the expanded row, emit it for the pill, and select that row', () => {
+        const spy = spyOn(component.expandedRowChanged, 'emit');
+        component.onComponentExpandedRowChanged({ ID: 2, Status: true });
+        expect(component.componentsExpandedRow).toEqual({ ID: 2, Status: true });
+        expect(spy).toHaveBeenCalledWith({ ID: 2, Status: true });
+        expect(component.selectedRowIndex).toBe(2);
+      });
+
+      it('should keep the row selected when it is collapsed, so More Data Entry stays rendered', () => {
+        component.onComponentExpandedRowChanged({ ID: 3, Status: false });
+        expect(component.componentsExpandedRow).toEqual({ ID: 3, Status: false });
+        expect(component.selectedRowIndex).toBe(3);
+      });
+
+      it('should not write the expanded row from the selectedRowIndex handler (no feedback loop)', () => {
+        component.componentsExpandedRow = { ID: 4, Status: true };
+        component.onComponentRowSelected(1);
+        expect(component.componentsExpandedRow).toEqual({ ID: 4, Status: true });
+      });
+    });
+
+    describe('child grid expanded rows', () => {
+      it('should record each child grid expanded row, emit it for the pill, and select that row', () => {
+        const reactionSpy = spyOn(component.reactionExpandedRowChanged, 'emit');
+        const testSpy = spyOn(component.testExpandedRowChanged, 'emit');
+        const reviewSpy = spyOn(component.reviewExpandedRowChanged, 'emit');
+
+        component.onReactionExpandedRowChanged({ ID: 3, Status: true });
+        component.onTestExpandedRowChanged({ ID: 2, Status: true });
+        component.onReviewExpandedRowChanged({ ID: 1, Status: true });
+
+        expect(component.reactionsExpandedRow).toEqual({ ID: 3, Status: true });
+        expect(component.testsExpandedRow).toEqual({ ID: 2, Status: true });
+        expect(component.reviewsExpandedRow).toEqual({ ID: 1, Status: true });
+        expect(reactionSpy).toHaveBeenCalledWith({ ID: 3, Status: true });
+        expect(testSpy).toHaveBeenCalledWith({ ID: 2, Status: true });
+        expect(reviewSpy).toHaveBeenCalledWith({ ID: 1, Status: true });
+        expect(component.selectedReactionIndex).toBe(3);
+        expect(component.selectedTestIndex).toBe(2);
+        expect(component.selectedReviewIndex).toBe(1);
+      });
+
+      it('should not write the expanded rows from the selectedRowIndex handlers (no feedback loop)', () => {
+        component.reactionsExpandedRow = { ID: 4, Status: true };
+        component.testsExpandedRow = { ID: 5, Status: true };
+        component.reviewsExpandedRow = { ID: 6, Status: true };
+        component.onReactionRowSelected(1);
+        component.onTestRowSelected(1);
+        component.onReviewRowSelected(1);
+        expect(component.reactionsExpandedRow).toEqual({ ID: 4, Status: true });
+        expect(component.testsExpandedRow).toEqual({ ID: 5, Status: true });
+        expect(component.reviewsExpandedRow).toEqual({ ID: 6, Status: true });
+      });
+
+      // Each child array belongs to the selected Components row, so a child row expanded against the
+      // previous component would restore against the wrong row.
+      it('should reset all three when the Components row genuinely changes', () => {
+        component.selectedRowIndex = 0;
+        component.onReactionExpandedRowChanged({ ID: 3, Status: true });
+        component.onTestExpandedRowChanged({ ID: 2, Status: true });
+        component.onReviewExpandedRowChanged({ ID: 1, Status: true });
+        component.onComponentRowSelected(1);
+        expect(component.reactionsExpandedRow).toEqual({ ID: -1, Status: false });
+        expect(component.testsExpandedRow).toEqual({ ID: -1, Status: false });
+        expect(component.reviewsExpandedRow).toEqual({ ID: -1, Status: false });
+      });
+
+      // ...but NOT on the grid's lifecycle restore, which re-emits the index already selected —
+      // resetting there would throw away the state just restored from the pill.
+      it('should survive the grid re-emitting the already-selected Components row', () => {
+        component.selectedRowIndex = 1;
+        component.onReactionExpandedRowChanged({ ID: 3, Status: true });
+        component.onTestExpandedRowChanged({ ID: 2, Status: true });
+        component.onReviewExpandedRowChanged({ ID: 1, Status: true });
+        component.onComponentRowSelected(1);
+        expect(component.reactionsExpandedRow).toEqual({ ID: 3, Status: true });
+        expect(component.testsExpandedRow).toEqual({ ID: 2, Status: true });
+        expect(component.reviewsExpandedRow).toEqual({ ID: 1, Status: true });
+      });
+
+      // The grid restore path emits the bound expandedRowIndex.ID, which is -1 before anything is
+      // expanded; reviews.at(-1) / tests.at(-1) are undefined, so negatives must clamp to 0.
+      it('should clamp negative child indices from the grid restore path to 0', () => {
+        component.onReactionRowSelected(-1);
+        component.onTestRowSelected(-1);
+        component.onReviewRowSelected(-1);
+        expect(component.selectedReactionIndex).toBe(0);
+        expect(component.selectedTestIndex).toBe(0);
+        expect(component.selectedReviewIndex).toBe(0);
+      });
+    });
+
+    it('should default every expanded row to collapsed so a fresh record renders unexpanded', () => {
+      expect(component.componentsExpandedRow).toEqual({ ID: -1, Status: false });
+      expect(component.reactionsExpandedRow).toEqual({ ID: -1, Status: false });
+      expect(component.testsExpandedRow).toEqual({ ID: -1, Status: false });
+      expect(component.reviewsExpandedRow).toEqual({ ID: -1, Status: false });
     });
   });
 
