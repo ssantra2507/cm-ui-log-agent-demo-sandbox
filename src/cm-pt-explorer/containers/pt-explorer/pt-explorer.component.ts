@@ -469,6 +469,14 @@ export class PtExplorerComponent
                   ) {
                     this.selectedRecord = eachRecord;
                   }
+                  // Select Microbiology Result (episodeOID holds the micro result's own OID)
+                  if (
+                    eachRecord.episodeOID === this.episodeOID &&
+                    (this.functioncode === CMFunctionsTree.MicroResult.IDEdit ||
+                      this.functioncode === CMFunctionsTree.MicroResult.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
                 }
                 // Legacy parity: PatExplorer.vb LoadEpisodes() (:570-573) selects the first row
                 // unconditionally once the list is loaded, with no function-code test. The blocks above
@@ -518,7 +526,11 @@ export class PtExplorerComponent
     this.updateMyFooter({ componentKey: 'NAV|' + this.patientOID, description: this.patientName });
     // ** If parent node includes children, format for data tree */
     if (this.patientData.Nodes[0].Nodes) {
-      const parentNode = this.patientData.Nodes[0].Nodes;
+      // Microbiology History is not implemented in Angular yet — strip it before it's built into the
+      // tree/highlight logic below (confirmed with product to drop it, not just hide it).
+      const parentNode = this.patientData.Nodes[0].Nodes.filter(
+        (eachNode) => eachNode.Description !== 'Microbiology History'
+      );
       const formattedParentNode = parentNode.map((eachNode) => {
         /** Use the "Description" property name as "Label" on tree */
         if (eachNode.hasOwnProperty('Description')) {
@@ -771,6 +783,11 @@ export class PtExplorerComponent
       } else if (
         label === 'Neonatal' &&
         (functioncode === CMFunctionsTree.Neonatal.IDEdit || functioncode === CMFunctionsTree.Neonatal.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'Microbiology Results' &&
+        (functioncode === CMFunctionsTree.MicroResult.IDEdit || functioncode === CMFunctionsTree.MicroResult.IDView)
       ) {
         return true;
       }
