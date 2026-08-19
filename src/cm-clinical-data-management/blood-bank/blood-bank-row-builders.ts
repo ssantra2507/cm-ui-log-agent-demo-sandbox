@@ -1,4 +1,4 @@
-import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { AbstractControl, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import {
   BloodBankComponents,
   BloodBankComponentsReactions,
@@ -10,6 +10,11 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 /** Empty dictionary sentinel — legacy's "no selection" is OID 0, which is why the mandatory
  * dictionary columns use dictionaryRequiredValidator() rather than Validators.required. */
 const emptyDictTerm = () => ({ OID: 0, Code: '', Name: '' });
+
+/** noBacktickValidator — blocks backtick, the one Cache-invalid character noInvalidCacheCharacters() doesn't
+ * check (D-11 follow-up, scoped to IDNumber only — see noInvalidCacheCharacters() comment in validators.ts). */
+const noBacktickValidator = (control: AbstractControl): { customPattern: string } | null =>
+  typeof control.value === 'string' && control.value.includes('`') ? { customPattern: 'Cannot contain `' } : null;
 
 /**
  * BloodGet round-trips Justified as the display text ("Yes"/"No") instead of the dropdown's
@@ -90,7 +95,7 @@ export const buildReactionRow = (
     Reaction: [row?.Reaction ?? emptyDictTerm(), [cv.dictionaryRequiredValidator()]],
     // Legacy tri-state CheckBox collapses to a boolean here (D-8 presentation; field set unchanged).
     Confirmed: [row?.Confirmed ?? false],
-    IDNumber: [row?.IDNumber ?? '', [Validators.maxLength(34), cv.noInvalidCacheCharacters()]], // D-11
+    IDNumber: [row?.IDNumber ?? '', [Validators.maxLength(34), cv.noInvalidCacheCharacters(), noBacktickValidator]], // D-11
     isNew: [row ? false : true],
   });
 };

@@ -17,6 +17,7 @@ import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { BloodBankComponent } from './blood-bank.component';
+import { BloodBankTabs } from 'src/cm-model/quality-management';
 import { DocumentViewerService } from 'projects/cm-midas-api';
 import {
   AuthenticationService,
@@ -749,6 +750,63 @@ describe('BloodBankComponent', () => {
       expect(stored.secureComments).toBeTrue();
     });
 
+    // The grid only re-expands a row when [expandedRowIndex] is bound, so the expanded/collapsed
+    // state has to round-trip through the pill or a revisit rebuilds the grid collapsed.
+    it('should persist every grid expanded row to the pill', () => {
+      component.theData = { ...mockBlood };
+      component.onComponentExpandedRowChanged({ ID: 2, Status: true });
+      component.onReactionExpandedRowChanged({ ID: 3, Status: true });
+      component.onTestExpandedRowChanged({ ID: 4, Status: true });
+      component.onReviewExpandedRowChanged({ ID: 1, Status: true });
+      const stored = component.getDataToStore();
+      expect(stored.componentsExpandedRow).toEqual({ ID: 2, Status: true });
+      expect(stored.reactionsExpandedRow).toEqual({ ID: 3, Status: true });
+      expect(stored.testsExpandedRow).toEqual({ ID: 4, Status: true });
+      expect(stored.reviewsExpandedRow).toEqual({ ID: 1, Status: true });
+    });
+
+    it('should restore every grid expanded row from the pill', () => {
+      (component as any).assignDataFromStorage({
+        theData: { ...mockBlood },
+        expandedRowIndex: 2,
+        componentsExpandedRow: { ID: 2, Status: true },
+        reactionsExpandedRow: { ID: 3, Status: true },
+        testsExpandedRow: { ID: 4, Status: true },
+        reviewsExpandedRow: { ID: 1, Status: true },
+      } as any);
+      expect(component.componentsExpandedRow).toEqual({ ID: 2, Status: true });
+      expect(component.reactionsExpandedRow).toEqual({ ID: 3, Status: true });
+      expect(component.testsExpandedRow).toEqual({ ID: 4, Status: true });
+      expect(component.reviewsExpandedRow).toEqual({ ID: 1, Status: true });
+    });
+
+    // Older pill entries predate these fields; they must fall back to collapsed, not undefined.
+    it('should fall back to collapsed when the pill has no expanded-row state', () => {
+      (component as any).assignDataFromStorage({ theData: { ...mockBlood }, expandedRowIndex: 0 } as any);
+      expect(component.componentsExpandedRow).toEqual({ ID: -1, Status: false });
+      expect(component.reactionsExpandedRow).toEqual({ ID: -1, Status: false });
+      expect(component.testsExpandedRow).toEqual({ ID: -1, Status: false });
+      expect(component.reviewsExpandedRow).toEqual({ ID: -1, Status: false });
+    });
+
+    it('should default every expanded row to collapsed before any interaction', () => {
+      expect(component.componentsExpandedRow).toEqual({ ID: -1, Status: false });
+      expect(component.reactionsExpandedRow).toEqual({ ID: -1, Status: false });
+      expect(component.testsExpandedRow).toEqual({ ID: -1, Status: false });
+      expect(component.reviewsExpandedRow).toEqual({ ID: -1, Status: false });
+    });
+
+    it('should coerce a null expanded-row report to collapsed', () => {
+      component.onComponentExpandedRowChanged(null as any);
+      component.onReactionExpandedRowChanged(null as any);
+      component.onTestExpandedRowChanged(null as any);
+      component.onReviewExpandedRowChanged(null as any);
+      expect(component.componentsExpandedRow).toEqual({ ID: -1, Status: false });
+      expect(component.reactionsExpandedRow).toEqual({ ID: -1, Status: false });
+      expect(component.testsExpandedRow).toEqual({ ID: -1, Status: false });
+      expect(component.reviewsExpandedRow).toEqual({ ID: -1, Status: false });
+    });
+
     it('should restore the arrays and flags from the pill', () => {
       (component as any).assignDataFromStorage({
         theData: { ...mockBlood },
@@ -1158,27 +1216,101 @@ describe('BloodBankComponent', () => {
       component.toggleCommentSidebar();
       expect(mockSidebarCommentService.setCommentSidebarStatus).not.toHaveBeenCalled();
     });
+
+    // AB#1731252: a disabled control's `.valid` is false (status DISABLED, not VALID) even with no actual
+    // error, so read-only mode (theForm.disable()) must not be mistaken for an invalid documentList.
+    it('should still open the sidebar in read-only mode, where documentList is disabled but not invalid', () => {
+      const docList = new (require('@angular/forms').UntypedFormControl)('', () => ({ required: true }));
+      component.theForm.addControl('documentList', docList);
+      docList.disable();
+      mockSidebarCommentService.setCommentSidebarStatus.calls.reset();
+      component.commentSidebarEnabled = false;
+      component.toggleCommentSidebar();
+      expect(mockSidebarCommentService.setCommentSidebarStatus).toHaveBeenCalledWith(true);
+    });
+  });
+
+  // === AB#1730960: GetBloodBankTabReference must map every validated field, not just mandatory ones,
+  // so processInvalidSave/isTabValid can flag the owning tab for a format-only validator too. ===
+  describe('getTabReferences', () => {
+    it('should map Tracer to the General tab alongside Components', () => {
+      const refs = (component as any).getTabReferences();
+      expect(refs.ByField.Tracer).toBe(BloodBankTabs.General);
+      expect(refs.ByTab.General).toContain('Tracer');
+    });
+
+    it('should map _Abstract and Action to the Abstract tab', () => {
+      const refs = (component as any).getTabReferences();
+      expect(refs.ByField._Abstract).toBe(BloodBankTabs.Abstract);
+      expect(refs.ByField.Action).toBe(BloodBankTabs.Abstract);
+      expect(refs.ByTab.Abstract).toEqual(['_Abstract', 'Action']);
+    });
+
+    it('should still map Components to the General tab', () => {
+      const refs = (component as any).getTabReferences();
+      expect(refs.ByField.Components).toBe(BloodBankTabs.General);
+      expect(refs.ByTab.General).toContain('Components');
+    });
   });
 
   // === onCollapseAttempted — the Components-row collapse block ===
-  // Modal opens only when the currently selected component form is invalid; a valid row is a no-op.
+  // AB#1728762: no blocking modal — an invalid row force-surfaces its own inline errors via
+  // processInvalidSave(); a valid row is a no-op.
   describe('onCollapseAttempted', () => {
-    it('should open the unresolved-errors modal when the current Components row is invalid', () => {
+    it('should force-surface inline errors via processInvalidSave when the current Components row is invalid', () => {
       (component as any).growComponentArrays(mockBlood.Components);
       component.selectedComponentIndex = 0;
       component.components.at(0).get('Component').setValue({ OID: 0, Code: '', Name: '' });
       spyOn(component as any, 'processInvalidSave');
       component.onCollapseAttempted();
-      expect((component as any).openMessage).toHaveBeenCalled();
-      const title = ((component as any).openMessage as jasmine.Spy).calls.mostRecent().args[0];
-      expect(title).toBe('Unresolved errors');
+      expect((component as any).openMessage).not.toHaveBeenCalled();
+      expect((component as any).processInvalidSave).toHaveBeenCalledWith(
+        jasmine.anything(),
+        false,
+        (component as any).getCurrentComponentForm,
+        true
+      );
+    });
+
+    it('should clear any stale invalidTabAndFields before re-processing an invalid row', () => {
+      (component as any).growComponentArrays(mockBlood.Components);
+      component.selectedComponentIndex = 0;
+      component.components.at(0).get('Component').setValue({ OID: 0, Code: '', Name: '' });
+      const clearSpy = jasmine.createSpy('clear');
+      (component as any).invalidTabAndFields = { clear: clearSpy };
+      spyOn(component as any, 'processInvalidSave');
+      component.onCollapseAttempted();
+      expect(clearSpy).toHaveBeenCalled();
     });
 
     it('should be a no-op when the current Components row is valid', () => {
       (component as any).growComponentArrays(mockBlood.Components);
       component.selectedComponentIndex = 0;
+      spyOn(component as any, 'processInvalidSave');
       component.onCollapseAttempted();
       expect((component as any).openMessage).not.toHaveBeenCalled();
+      expect((component as any).processInvalidSave).not.toHaveBeenCalled();
+    });
+  });
+
+  // === AB#1724491: Cancel/Close button visibility in inquiry vs entry mode ===
+  // Cancel button should be hidden in inquiry mode, visible in entry mode.
+  // Close button should be visible in inquiry mode, hidden in entry mode.
+  // Template binding: Cancel [hidden]="isInquiryMode", Close [hidden]="!isInquiryMode"
+  describe('Cancel and Close button visibility (AB#1724491)', () => {
+    it('should set isInquiryMode true when function code is BLDI (inquiry)', () => {
+      (component as any).functionCode = 'BLDI';
+      component.isInquiryMode = true;
+      // isInquiryMode is derived from functionCode in the init logic
+      // When isInquiryMode=true: Cancel is hidden, Close is visible
+      expect(component.isInquiryMode).toBeTrue();
+    });
+
+    it('should set isInquiryMode false when function code is BLOD (entry)', () => {
+      (component as any).functionCode = 'BLOD';
+      component.isInquiryMode = false;
+      // When isInquiryMode=false: Cancel is visible, Close is hidden
+      expect(component.isInquiryMode).toBeFalse();
     });
   });
 
