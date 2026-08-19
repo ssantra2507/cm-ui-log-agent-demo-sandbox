@@ -224,6 +224,32 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       mockOpenitemsService.pillCloseEvent.next(null);
       expect(mockRouter.navigate).not.toHaveBeenCalled();
     });
+
+    // AB#1724181 — sort state restore
+    it('should restore sortField and sortOrder from session storage', () => {
+      withExistingPill({ functionCode: 'RTGD', searchTerm: '', pageNumber: 1, sortField: 'groupName', sortOrder: -1 });
+      fixture.detectChanges();
+      expect(component.sortField).toBe('groupName');
+      expect(component.sortOrder).toBe(-1);
+    });
+
+    it('should apply the restored sort to the API response on load', () => {
+      const rows = [
+        { groupName: 'Zebra', functionName: '' },
+        { groupName: 'Alpha', functionName: '' },
+      ];
+      mockReportingService.getAllDocumentGroups.and.returnValue(of(rows));
+      withExistingPill({ functionCode: 'RTGD', searchTerm: '', pageNumber: 1, sortField: 'groupName', sortOrder: 1 });
+      fixture.detectChanges();
+      expect(component.groups().map((r) => r.groupName)).toEqual(['Alpha', 'Zebra']);
+    });
+
+    it('should default sortField to empty string and sortOrder to 1 when absent from stored data', () => {
+      withExistingPill({ functionCode: 'RTGD', searchTerm: '', pageNumber: 1 });
+      fixture.detectChanges();
+      expect(component.sortField).toBe('');
+      expect(component.sortOrder).toBe(1);
+    });
   });
 
   describe('search', () => {
@@ -471,6 +497,16 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       expect(component.groups().map((r) => r.groupName)).toEqual(['Beta', 'Alpha', 'Gamma']);
     });
 
+    // AB#1724181 — getDataToStore() round-trip ------------------------------------------
+
+    it('should include the active sortField and sortOrder in getDataToStore()', () => {
+      component.onHeaderClick('groupName');
+      component.onHeaderClick('groupName'); // toggle to descending
+      const state = (component as any).getDataToStore();
+      expect(state.sortField).toBe('groupName');
+      expect(state.sortOrder).toBe(-1);
+    });
+
     // search + sort interaction ----------------------------------------------------------
 
     it('should apply sort to filtered results after search', () => {
@@ -710,20 +746,30 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('ReporTrackGroupDefn_RTGD');
     });
 
-    it('should store the search term and page for pill restore', () => {
+    it('should store the search term, page, and sort state for pill restore', () => {
       component.searchTerm.set('alpha');
       component.currentPage.set(3);
+      component.sortField = 'functionName';
+      component.sortOrder = -1;
       const state = (component as any).getDataToStore();
       expect(state).toEqual({
         functionCode: 'RTGD',
         searchTerm: 'alpha',
         pageNumber: 3,
+        sortField: 'functionName',
+        sortOrder: -1,
         // Sheet fields are always present; with no drawer open they carry the closed defaults.
         sheetOpen: false,
         sheetMode: 'create',
         sheetGroupName: '',
         sheetState: null,
       });
+    });
+
+    it('should include default sortField/sortOrder in getDataToStore() when no sort has been applied', () => {
+      const state = (component as any).getDataToStore();
+      expect(state.sortField).toBe('');
+      expect(state.sortOrder).toBe(1);
     });
 
     it('should return a portalled menu to its host on destroy', () => {

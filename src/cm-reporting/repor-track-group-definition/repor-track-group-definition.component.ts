@@ -46,6 +46,10 @@ export interface ReporTrackGroupDefinitionPillState extends PillEntity {
   functionCode: string;
   searchTerm: string;
   pageNumber: number;
+  /** Active sort column name — empty string means no sort applied (AB#1724181). */
+  sortField?: string;
+  /** Active sort direction: 1 = ascending, -1 = descending (AB#1724181). */
+  sortOrder?: number;
   /**
    * Sheet open/closed state and its in-progress edits (AB#1722252 issue 2).
    *
@@ -229,6 +233,8 @@ export class ReporTrackGroupDefinitionComponent
       if (storedData) {
         this.searchTerm.set(storedData.searchTerm ?? '');
         this.currentPage.set(storedData.pageNumber || 1);
+        this.sortField = storedData.sortField ?? '';
+        this.sortOrder = storedData.sortOrder ?? 1;
         this.restoreSheet(storedData);
       }
     }
@@ -666,6 +672,8 @@ export class ReporTrackGroupDefinitionComponent
       functionCode: this.functionCode(),
       searchTerm: this.searchTerm(),
       pageNumber: this.currentPage(),
+      sortField: this.sortField,
+      sortOrder: this.sortOrder,
       sheetOpen,
       sheetMode: this.sheetMode(),
       sheetGroupName: this.sheetData()?.group?.GroupName ?? state?.groupName ?? '',
