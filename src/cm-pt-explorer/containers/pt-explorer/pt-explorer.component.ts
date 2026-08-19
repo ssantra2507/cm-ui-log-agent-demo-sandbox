@@ -1096,34 +1096,22 @@ export class PtExplorerComponent
       this.goToForm(event);
       return;
     } else {
-      // Microbiology results are browsed per-encounter, but the result's own EncounterOID can belong to
-      // a different encounter than the one currently selected in the tree. Entry access only applies
-      // within the encounter the user is actually browsing — mirrors how the encounter-scoped HCM
-      // pills (isSameEncounter) key entry access to the currently active encounter.
-      const previousEncounterOID = this.encounterOID;
       this.encounterOID = event.data.encounterOID.toString();
       this.episodeOID = event.data.episodeOID.toString();
-      const isMicrobiology = this.selectedEncounter.Global && this.selectedEncounter.Global.startsWith('MICRO');
-      const isDifferentEncounter =
-        isMicrobiology && Number(event.data.encounterOID) !== Number(previousEncounterOID);
 
       if (event.data[Object.keys(event.data)[0]] !== '<Secured Entry>') {
         if (this.midasUser.AuthFunctionsObj.hasOwnProperty(event.data.functionCodeInquiry)) {
           this.functioncode = event.data.functionCodeInquiry;
         }
-        // Skip the entry-access upgrade below when the micro result belongs to a different encounter
-        // than the one currently browsed — entry access is scoped to the active encounter.
-        if (!isDifferentEncounter) {
-          const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
+        const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
 
-          let functionCode =
-            this.authenticationService.cmFunctions.getEditFromView(event.data.functionCodeEntry) ||
-            event.data.functionCodeEntry;
-          let hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === functionCode);
+        let functionCode =
+          this.authenticationService.cmFunctions.getEditFromView(event.data.functionCodeEntry) ||
+          event.data.functionCodeEntry;
+        let hasEntryAccess = midasUser?.AuthFunctions?.some((item) => item?.FuncCode === functionCode);
 
-          if (hasEntryAccess && !event.data.isSecured) {
-            this.functioncode = event.data.functionCodeEntry;
-          }
+        if (hasEntryAccess && !event.data.isSecured) {
+          this.functioncode = event.data.functionCodeEntry;
         }
       }
     }
