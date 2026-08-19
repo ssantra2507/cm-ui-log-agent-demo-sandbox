@@ -1,16 +1,28 @@
-<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-<div class="position-relative">
+<ngx-spinner
+  [fullScreen]="true"
+  type="ball-clip-rotate"
+  size="medium"
+></ngx-spinner>
   <div
-    class="d-flex flex-column scrollbar"
+    class="d-flex flex-column pt-4 pb-1 scrollbar"
     [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
   >
-    <div class="flex-grow-1 d-flex flex-column form-background">
-      <!-- top button bar -->
-      <div class="container-fluid form-top-bar mb-3">
+    <div class="flex-grow-1 d-flex flex-column pb-4 padding-content">
+
+      <!-- title + top button bar -->
+      <div class="container-fluid no-padding height-auto">
         <div class="row">
-          <div class="col-12 d-flex justify-content-between align-items-center">
-            <div class="page-title">Infection Control</div>
-            <div class="button-section ipad-button-section d-flex">
+          <div
+            class="col-lg-12 col-md-12 col-sm-12 col-xs-12 main-title-container flex-wrap d-flex"
+          >
+            <div class="title title-container flex-shrink-0">
+              <h1 class="page-title mt-0 text-nowrap">
+                Infection Control
+              </h1>
+            </div>
+
+            <div class="button-section float-end ipad-button-section d-flex flex-wrap">
+
               <sympl-tertiary-button
                 icon="si-eye"
                 text="Infection Details"
@@ -19,8 +31,7 @@
                 (click)="openInfectionComments()"
               >
               </sympl-tertiary-button>
-              <!-- The tool saves the episode first and opens the document lookup from finishSave —
-                   see validateForm()/openGenerateDocumentLookup(). -->
+
               <cm-app-generate-documents
                 [Inquiry]="isInquiryMode"
                 [moduleInfo]="moduleInfo"
@@ -28,6 +39,7 @@
                 (isFormValid)="validateForm($event)"
               >
               </cm-app-generate-documents>
+
               <sympl-tertiary-button
                 icon="si-folder-open"
                 [text]="'Document list (' + documentLength + ')'"
@@ -36,6 +48,7 @@
                 (click)="documentListToast()"
               >
               </sympl-tertiary-button>
+
               <sympl-tertiary-button
                 icon="si-paperclip"
                 [text]="'Attachments (' + CountFiles() + ')'"
@@ -44,6 +57,7 @@
                 (click)="AttachFiles()"
               >
               </sympl-tertiary-button>
+
               <sympl-tertiary-button
                 icon="si-message-square"
                 text="Comments"
@@ -52,6 +66,7 @@
                 (click)="toggleCommentSidebar()"
               >
               </sympl-tertiary-button>
+
               <sympl-tertiary-button
                 icon="si-help-circle"
                 text="Help"
@@ -59,6 +74,7 @@
                 (click)="loadHelpDocument()"
               >
               </sympl-tertiary-button>
+
             </div>
           </div>
         </div>
@@ -70,7 +86,7 @@
            content ran past the bottom of the card — past its white background and past the wrapper's
            bottom padding. As a flex child of the column above it, `flex-grow-1` fills the area when a
            tab is short and, because a flex item won't shrink below its content, grows with a tall one. -->
-      <div #mainform class="container-fluid no-padding flex-grow-1 alloybody ipad-container-padding">
+      <div #mainform class="container-fluid no-padding flex-grow-1 alloybody">
         <div class="row">
           <!-- One card outline around the whole content area — the header band AND the tabs — matching
                the reference module's single pane (`bg-white form-area card-border`,
@@ -273,16 +289,15 @@
                      itself: a component host is `display: inline` unless its own styles say otherwise,
                      and vertical margins have no effect on an inline box — only the side ones would
                      have landed. -->
-                <div class="tab-pane-flush">
+                <div class="tab-pane-flush ps-3 pe-3">
                   @if (extScreenData?.RootField) {
-                  <cm-tab-user-fields
-                    [formRawData]="extScreenData"
-                    [isInquiry]="isInquiryMode"
-                    [deferRenderUntilSelected]="true"
-                    [tabIsSelected]="activeTabHeading === 'User Fields'"
-                    [userFieldsID]="'infectionUserFields'"
-                    (loaded)="dataLoaded()"
-                  ></cm-tab-user-fields>
+                    <cm-tab-user-fields
+                      [formRawData]="extScreenData"
+                      [isInquiry]="isInquiryMode"
+                      [deferRenderUntilSelected]="true"
+                      [tabIsSelected]="activeTabHeading === 'User Fields'"
+                      #UserFieldsTab
+                    ></cm-tab-user-fields>
                   }
                 </div>
               </sympl-tab>
@@ -292,43 +307,47 @@
       </div>
     </div>
   </div>
-</div>
 <!-- bottom bar (save) -->
 <div class="container-fluid bottom-buttons lower-button-bar global-actions">
-  <div class="row mx-0 pb-1">
-    <div class="col-12 lower-btn-row form-lower-button-row bottom-buttons padding-right">
-      <div class="button-section lower-btn-section d-flex float-end">
-        <sympl-tertiary-button
-          type="button"
-          text="Cancel"
-          class="text-nowrap button-pad"
-          [hidden]="isInquiryMode"
-          (click)="cancelForm(theForm, theData, accessLog)"
-        ></sympl-tertiary-button>
-        <sympl-secondary-button
-          type="button"
-          text="Save"
-          class="text-nowrap button-pad"
-          [hidden]="isInquiryMode"
-          (click)="saveForm(false)"
-          [disabled]="isLoading"
-        ></sympl-secondary-button>
-        <sympl-primary-button
-          type="button"
-          text="Save & close"
-          class="text-nowrap button-pad"
-          [hidden]="isInquiryMode"
-          (click)="saveForm(true)"
-          [disabled]="isLoading"
-        ></sympl-primary-button>
-        <sympl-secondary-button
-          type="button"
-          text="Close"
-          class="text-nowrap button-pad"
-          [hidden]="!isInquiryMode"
-          (click)="cancelForm(theForm, theData, accessLog)"
-        ></sympl-secondary-button>
-      </div>
+  <div class="col-md-12 lower-btn-row row form-lower-button-row">
+    <div class="button-section float-end lower-btn-section padding-right">
+      <sympl-primary-button
+        type="button"
+        text="Save & close"
+        class="text-nowrap button-pad float-end"
+        (click)="saveForm(true)"
+        [hidden]="isInquiryMode"
+        [disabled]="isLoading"
+      >
+      </sympl-primary-button>
+
+      <sympl-secondary-button
+        type="button"
+        text="Save"
+        class="text-nowrap button-pad float-end"
+        (click)="saveForm(false)"
+        [hidden]="isInquiryMode"
+        [disabled]="isLoading"
+      >
+      </sympl-secondary-button>
+
+      <sympl-tertiary-button
+        type="button"
+        text="Cancel"
+        class="text-nowrap button-pad float-end"
+        (click)="cancelForm(theForm, theData, accessLog)"
+        [hidden]="isInquiryMode"
+      >
+      </sympl-tertiary-button>
+
+      <sympl-secondary-button
+        type="button"
+        text="Close"
+        class="text-nowrap button-pad float-end"
+        (click)="cancelForm(theForm, theData, accessLog)"
+        [hidden]="!isInquiryMode"
+      >
+      </sympl-secondary-button>
     </div>
   </div>
 </div>
