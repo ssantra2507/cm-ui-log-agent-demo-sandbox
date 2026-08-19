@@ -655,14 +655,13 @@ export class NeonatalComponent
     return this.momObstetricsOID() > 0 && !this.isInquiryMode;
   }
 
-  /** Link Mother. Legacy btnLinkMother_Click does an *encounter-level* patient lookup, then
-   * resolves the selection through NeonatalLookupMom.
+  /** Link Mother. Legacy btnLinkMother_Click does an *encounter-level* patient lookup scoped to
+   * FunctionInfo("OBE") (Obstetrics Entry), then resolves the selection through NeonatalLookupMom.
    *
-   * The only lookup path in this codebase that RETURNS a selection instead of navigating to the
-   * chosen function is the 'CMDL' + ClickAction 'reportEncounterLookup' shape
-   * (cm-core/tabcomponents/user-fields/templates/encounter-lookup) - PatientlookupComponent routes
-   * every other function code through openEncounterOrFocus(). The OBE permission from legacy
-   * therefore gates the button (canLinkMother), not the lookup's function code.
+   * The 'reportEncounterLookup' ClickAction RETURNS the selection instead of navigating to the
+   * chosen function - so we pass the real OBE function code (mirroring the sibling Obstetrics form's
+   * openNeonatalLookup, which passes NNE) to open the *Obstetrics* Entry Lookup rather than the
+   * generic Encounter Entry Lookup. The OBE permission from legacy gates the button (canLinkMother).
    */
   public linkMother(): void {
     if (!this.canLinkMother()) {
@@ -670,9 +669,9 @@ export class NeonatalComponent
     }
 
     const cmFunction: CMFunction = {
-      FunctionCode: 'CMDL' as MidasFunctions,
+      FunctionCode: MidasFunctions.OBE as MidasFunctions,
       ClickAction: 'reportEncounterLookup',
-      DisplayName: 'Encounter',
+      DisplayName: 'Obstetrics',
       LookupOptions: {
         FormLevel: 'Encounter',
         ReadOnly: true,
