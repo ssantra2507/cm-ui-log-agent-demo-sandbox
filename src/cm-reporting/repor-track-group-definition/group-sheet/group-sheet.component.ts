@@ -574,6 +574,11 @@ export class GroupSheetComponent {
       name?.setValidators([this.customValidators.noInvalidCacheCharacters()]);
     }
     name?.updateValueAndValidity({ emitEvent: false });
+    // AB#1722062: Function is required in both modes — a group with no function produces orphaned
+    // document rows (every row carries FunctionCode, which is derived from the Function term).
+    // Legacy sets it mandatory in btnAddNew_Click:222; edit mode inherits the same need.
+    this.theForm.get('functionTerm')?.setValidators([Validators.required]);
+    this.theForm.get('functionTerm')?.updateValueAndValidity({ emitEvent: false });
   }
 
   /** Pull the Function / Focus display names off the controls into the signals the caption reads. */
@@ -626,6 +631,11 @@ export class GroupSheetComponent {
     if (this.suppressFunctionChange || incomingName === this.knownFunctionName) {
       return;
     }
+    // AB#1722062: capture the name currently on screen BEFORE overwriting it. The Cancel path's
+    // restorePreviousFunction() runs from an async onHidden handler — by then knownFunctionName already
+    // holds the incoming (new) value, so it can't be used as the "previous" source. Capturing it here,
+    // synchronously, is the only safe window.
+    const nameBeforeChange = this.knownFunctionName;
     this.knownFunctionName = incomingName;
     this.syncSelectedNames();
     if (this.documents().length === 0) {
@@ -652,14 +662,20 @@ export class GroupSheetComponent {
       if (messageRef?.content?.value === 'Continue') {
         this.resolveFunctionAndReload();
       } else {
-        this.restorePreviousFunction();
+        this.restorePreviousFunction(nameBeforeChange);
       }
     });
   }
 
-  /** Put the Function control back to what the loaded group / current code implies. */
-  private restorePreviousFunction(): void {
-    const previousName = this.data()?.group?.FunctionName ?? '';
+  /**
+   * Put the Function control back to what was on screen before the change dialog appeared.
+   *
+   * AB#1722062: the parameter is the name captured synchronously in onFunctionChanged() before
+   * knownFunctionName was overwritten. Reading this.data()?.group?.FunctionName instead was wrong:
+   * in create mode group is null (previousName always ''), and in edit mode it only holds the
+   * original loaded value, not a function the user had chosen in the current session.
+   */
+  private restorePreviousFunction(previousName: string): void {
     // Suppressed for the same reason as applyIncoming, and here it is not cosmetic: restoring the term
     // is itself a value change, so an unsuppressed write would emit `changed`, re-enter
     // onFunctionChanged, and re-open the confirm the user just cancelled.
