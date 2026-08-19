@@ -405,8 +405,14 @@ export class ObstetricsComponent
     }, 100);
   }
 
-  /**
-   * Teardown (finding #8). The class declared `implements OnDestroy` but had no ngOnDestroy, so the
+  override updateTheFlagOnPage(): void {
+    this.sidebarCommentService.setDocumentDetails({
+      discardCleanup: this.forDiscard,
+      id: 'sidebarDocument',
+    });
+  }
+
+  /** Teardown (finding #8). The class declared `implements OnDestroy` but had no ngOnDestroy, so the
    * app-wide comment/document sidebars stayed open when navigating away, the countOfDocument effect
    * leaked, and the storage listener was never removed. Mirror QM's destroy sequence.
    */
@@ -453,6 +459,8 @@ export class ObstetricsComponent
         this.obstetrics = response.Data;
         this.theData = this.obstetrics;
         this.obstetricsOID = this.obstetrics?.OID ?? 0;
+        this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.theData?.ExtScreenID}`;
+        this.registerForSidebarDocument({ formOID: null, extID: this.theData?.ExtScreenID });
         this.applyLoad(response);
         this.spinner.hide();
       },
@@ -882,6 +890,7 @@ export class ObstetricsComponent
         // (mirrors QM quality-management.component.ts:1196/1218). footerItemIndex was set by getOrInitializePill.
         this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
         if (saveAndClose && this.documentGenerateSelected === null) {
+          this.onClosePillRemoveDocDetails(this.storageKey);
           this.cleanupPage(this.theData?.LockID);
           this.router.navigate([this.getReturnRoute()]);
         }
@@ -1150,6 +1159,8 @@ export class ObstetricsComponent
     if (this.extScreenData?.RootField) {
       this.loadedUserFields = true;
     }
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.theData?.ExtScreenID}`;
+    this.registerForSidebarDocument({ formOID: null, extID: this.theData?.ExtScreenID });
     if (this.obstetrics) {
       this.applyStoredData();
     }
