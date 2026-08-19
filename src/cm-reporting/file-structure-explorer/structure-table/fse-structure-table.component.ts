@@ -12,6 +12,7 @@ import {
 import { TableModule } from 'primeng/table';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { FileStructureRowVm } from 'src/cm-model/file-structure-explorer';
+import { FseStructureTableTestIds } from './fse-structure-table.testids';
 
 /**
  * The structure listing. Replaces legacy's `WebBrowser` + hand-built HTML string
@@ -30,6 +31,9 @@ import { FileStructureRowVm } from 'src/cm-model/file-structure-explorer';
   styleUrl: './fse-structure-table.component.scss',
 })
 export class FseStructureTableComponent {
+  readonly testIds: Readonly<Record<string, string>> = FseStructureTableTestIds;
+
+
   /** Pixels of left padding per indent level. Legacy emitted six `&#160;` per level (:334-337). */
   static readonly IndentStepPx = 24;
 

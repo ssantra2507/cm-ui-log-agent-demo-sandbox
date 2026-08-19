@@ -20,6 +20,7 @@
               [cmclass]="hasError(theForm.get('StartDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
               [currentDateError]="validationError(theForm.get('StartDate'), 'Start Date')"
               (changed)="onStartDateChange()"
+              [attr.data-testid]="testIds.startDate"
             ></cm-date>
           </div>
           @if (isInvalid('StartDate')) {
@@ -35,6 +36,7 @@
               [cmclass]="hasError(theForm.get('StartTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
               (onblur)="onTimeChange()"
               (changed)="onTimeChange()"
+              [attr.data-testid]="testIds.startTime"
             ></cm-time>
           </div>
           @if (hasError(theForm.get('StartTime'))) {
@@ -50,6 +52,7 @@
               [cmclass]="hasError(theForm.get('EndDate')) || theForm.errors?.['endBeforeStart'] ? 'form-icon-field-invalid' : 'form-icon-field'"
               [currentDateError]="validationError(theForm.get('EndDate'), 'End Date')"
               (changed)="onEndDateChange()"
+              [attr.data-testid]="testIds.endDate"
             ></cm-date>
           </div>
           @if (isInvalid('EndDate')) {
@@ -68,6 +71,7 @@
               [cmclass]="hasError(theForm.get('EndTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
               (onblur)="onTimeChange()"
               (changed)="onTimeChange()"
+              [attr.data-testid]="testIds.endTime"
             ></cm-time>
           </div>
           @if (hasError(theForm.get('EndTime'))) {
@@ -77,7 +81,7 @@
         <div class="form-col">
           <label class="field-label" for="inpElapsedTime">Elapsed time</label>
           <div class="form-icon-wrapper">
-            <cm-text formControlName="ElapsedTime" [readonly]="true" cmclass="form-icon-field"></cm-text>
+            <cm-text formControlName="ElapsedTime" [readonly]="true" cmclass="form-icon-field" [attr.data-testid]="testIds.elapsedTime"></cm-text>
           </div>
         </div>
       </div>
@@ -96,6 +100,7 @@
               class="w-100"
               [displayFields]="['Name']"
               fieldLabelText="Attending Physician"
+              [attr.data-testid]="testIds.attendingPhysician"
             ></cm-dictionary>
           </div>
         </div>
@@ -111,6 +116,7 @@
               class="w-100"
               [displayFields]="['Name']"
               fieldLabelText="Treating Physician"
+              [attr.data-testid]="testIds.treatingPhysician"
             ></cm-dictionary>
           </div>
         </div>
@@ -126,6 +132,7 @@
               class="w-100"
               [displayFields]="['Name']"
               fieldLabelText="Disposition"
+              [attr.data-testid]="testIds.disposition"
             ></cm-dictionary>
           </div>
         </div>
@@ -141,6 +148,7 @@
               [readonly]="isInquiry"
               [maxlength]="3"
               [cmclass]="hasError(theForm.get('AdmissionAcuity')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [attr.data-testid]="testIds.admissionAcuity"
             ></cm-text>
           </div>
           @if (hasError(theForm.get('AdmissionAcuity'))) {
@@ -155,6 +163,7 @@
               [readonly]="isInquiry"
               [maxlength]="3"
               [cmclass]="hasError(theForm.get('DischargeAcuity')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [attr.data-testid]="testIds.dischargeAcuity"
             ></cm-text>
           </div>
           @if (hasError(theForm.get('DischargeAcuity'))) {
@@ -162,7 +171,7 @@
           }
         </div>
         <div class="form-col checkbox-col">
-          <sympl-check-box formControlName="CodeArrest" [disabled]="isInquiry" label="Code Arrest"></sympl-check-box>
+          <sympl-check-box formControlName="CodeArrest" [disabled]="isInquiry" label="Code Arrest" [attr.data-testid]="testIds.codeArrest"></sympl-check-box>
         </div>
       </div>
 
@@ -176,6 +185,7 @@
               [readonly]="isInquiry"
               [maxlength]="600"
               [cmclass]="hasError(theForm.get('AdmittingDiagnosis')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [attr.data-testid]="testIds.admittingDiagnosis"
             ></cm-text>
           </div>
           @if (hasError(theForm.get('AdmittingDiagnosis'))) {

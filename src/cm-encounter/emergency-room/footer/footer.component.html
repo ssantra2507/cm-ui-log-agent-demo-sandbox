@@ -8,6 +8,7 @@
         class="text-nowrap button-pad float-end"
         (click)="saveForm(true)"
         [disabled]="disabledStatus"
+        [attr.data-testid]="testIds.saveCloseBtn"
       ></sympl-primary-button>
       <sympl-secondary-button
         type="button"
@@ -15,12 +16,14 @@
         class="text-nowrap button-pad float-end"
         (click)="saveForm(false)"
         [disabled]="disabledStatus"
+        [attr.data-testid]="testIds.saveBtn"
       ></sympl-secondary-button>
       <sympl-tertiary-button
         type="button"
         text="Cancel"
         class="text-nowrap button-pad float-end"
         (click)="cancelForm()"
+        [attr.data-testid]="testIds.cancelBtn"
       ></sympl-tertiary-button>
       } @if (isInquiry) {
       <sympl-secondary-button
@@ -28,6 +31,7 @@
         text="Close"
         class="text-nowrap button-pad float-end"
         (click)="cancelForm()"
+        [attr.data-testid]="testIds.closeBtn"
       ></sympl-secondary-button>
       }
     </div>

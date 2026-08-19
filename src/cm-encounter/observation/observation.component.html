@@ -19,6 +19,7 @@
         (toggleSidebarEvent)="toggleCommentSidebar()"
         (validateFormEvent)="validateForm($event)"
         (documentListToastEmitter)="documentListToast()"
+        [attr.data-testid]="testIds.cmAppHeader"
       ></cm-app-header>
 
       <!-- Main form area -->
@@ -68,6 +69,7 @@
                 [deferRenderUntilSelected]="true"
                 [tabIsSelected]="activeTabHeading === 'User Fields'"
                 #UserFieldsTab
+                [attr.data-testid]="testIds.userFieldsTab"
               ></cm-tab-user-fields>
             </tab>
             }
@@ -81,5 +83,6 @@
     (saveCallback)="saveForm($event)"
     (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
     [isInquiry]="isInquiryMode"
+    [attr.data-testid]="testIds.cmAppFooter"
   ></cm-app-footer>
 </form>

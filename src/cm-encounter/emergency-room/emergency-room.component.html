@@ -24,6 +24,7 @@
         [documentLength]="documentLength"
         (validateFormEvent)="validateForm($event)"
         (documentListToastEmitter)="documentListToast()"
+        [attr.data-testid]="testIds.cmAppHeader"
       ></cm-app-header>
 
       <!-- Main form area -->
@@ -43,6 +44,7 @@
                 [submittedInvalid]="submittedInvalid"
                 [functionCode]="functionCode"
                 (dateTimeChanged)="recomputeElapsedTime()"
+                [attr.data-testid]="testIds.cmEmergencyRoomGeneral"
               ></cm-emergency-room-general>
               }
             </tab>
@@ -59,6 +61,7 @@
                 [multiSelect]="multiSelectData.DischargeDiagnosis"
                 [isInquiry]="isInquiryMode"
                 [submittedInvalid]="submittedInvalid"
+                [attr.data-testid]="testIds.cmEmergencyRoomDiagnosis"
               ></cm-emergency-room-diagnosis>
               }
             </tab>
@@ -76,6 +79,7 @@
                 [deferRenderUntilSelected]="true"
                 [tabIsSelected]="activeTabHeading === 'User Fields'"
                 #UserFieldsTab
+                [attr.data-testid]="testIds.userFieldsTab"
               ></cm-tab-user-fields>
             </tab>
             }
@@ -89,5 +93,6 @@
     (saveCallback)="saveForm($event)"
     (cancelCallback)="cancelForm(this.theForm, this.theData, this.accessLog)"
     [isInquiry]="isInquiryMode"
+    [attr.data-testid]="testIds.cmAppFooter"
   ></cm-app-footer>
 </form>

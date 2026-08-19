@@ -1,5 +1,6 @@
 import { CUSTOM_ELEMENTS_SCHEMA, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { FooterTestIds } from './footer.testids';
 
 /** Emergency Room bottom button bar: Cancel / Save / Save & close (Close in inquiry mode).
  * Mirrors the Observation footer shell. */
@@ -12,6 +13,9 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   styleUrl: './footer.component.scss',
 })
 export class FooterComponent {
+  readonly testIds: Readonly<Record<string, string>> = FooterTestIds;
+
+
   @Input() isInquiry: boolean;
   @Input() disabledStatus: boolean = false;
 

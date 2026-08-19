@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Observation } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
+import { ObservationDxProceduresTabTestIds } from './observation-dx-procedures-tab.testids';
 
 /** Discharge DX / Procedures tab for the Observation form. Uses multi-select dictionary
  * controls (cm-dictionarymultr) for Discharge Diagnoses and Procedures. */
@@ -15,6 +16,9 @@ import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
   styleUrls: ['./observation-dx-procedures-tab.component.scss'],
 })
 export class ObservationDxProceduresTabComponent extends MidasTabComponent<Observation> {
+  readonly testIds: Readonly<Record<string, string>> = ObservationDxProceduresTabTestIds;
+
+
   /** seed data for the multi-select dictionary controls (from parent's theData) */
   @Input() multiSelect: { DischargeDiagnosis: unknown[]; Procedures: unknown[] } = {
     DischargeDiagnosis: [],

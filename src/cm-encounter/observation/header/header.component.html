@@ -9,6 +9,7 @@
         (isFormValid)="validateForm($event)"
         [moduleInfo]="moduleInfo"
         [GenerateDocument]="!isInquiry"
+        [attr.data-testid]="testIds.cmAppGenerateDocuments"
       >
       </cm-app-generate-documents>
       <sympl-tertiary-button
@@ -16,6 +17,7 @@
         [text]="'Document list (' + documentLength + ')'"
         class="mirror-sympl-tools-menu"
         (click)="documentListToast()"
+        [attr.data-testid]="testIds.symplTertiaryButton"
       >
       </sympl-tertiary-button>
       <sympl-tertiary-button
@@ -25,6 +27,7 @@
         class="mirror-sympl-tools-menu -mx-1"
         aria-label="Open Comments Panel"
         (click)="emitSidebarChange()"
+        [attr.data-testid]="testIds.openCommentsPanelBtn"
       >
       </sympl-tertiary-button>
       <sympl-tertiary-button
@@ -33,6 +36,7 @@
         class="mirror-sympl-tools-menu -mx-1"
         aria-label="Open Help Document"
         (click)="loadHelpDocument()"
+        [attr.data-testid]="testIds.helpBtn"
       >
       </sympl-tertiary-button>
     </div>

@@ -35,6 +35,7 @@
               class="mirror-sympl-tools-menu -mx-1"
               aria-label="Open Help Document"
               (click)="loadHelpDocument()"
+              [attr.data-testid]="testIds.helpBtn"
             >
             </sympl-tertiary-button>
           </div>
@@ -64,6 +65,7 @@
                     lookuptitle="Data Sources"
                     fieldLabelText="Data Source"
                     class="w-100"
+                    [attr.data-testid]="testIds.dataSource"
                   ></cm-dictionarylocal>
                 </div>
                 <!-- Plain `input[type=checkbox]` + label, not `sympl-check-box` — matching the
@@ -77,6 +79,7 @@
                       id="fseModules"
                       [checked]="includeModules()"
                       (change)="onIncludeModulesChange($event)"
+                      [attr.data-testid]="testIds.modules"
                     />
                     <label for="fseModules" class="check-box-label">Modules</label>
                   </div>
@@ -87,6 +90,7 @@
                       id="fseDictionaries"
                       [checked]="includeDictionaries()"
                       (change)="onIncludeDictionariesChange($event)"
+                      [attr.data-testid]="testIds.dictionaries"
                     />
                     <label for="fseDictionaries" class="check-box-label">Dictionaries</label>
                   </div>
@@ -113,6 +117,7 @@
                   type="button"
                   [text]="backLabel()"
                   (click)="back()"
+                  [attr.data-testid]="testIds.symplTertiaryButton"
                 ></sympl-tertiary-button>
               </div>
             </div>
@@ -137,6 +142,7 @@
                   overlay="false"
                   persistent="true"
                   [message]="errorMessage()"
+                  [attr.data-testid]="testIds.symplMessageBar"
                 ></sympl-message-bar>
                 <div class="mt-2">
                   <sympl-tertiary-button
@@ -144,6 +150,7 @@
                     text="Try again"
                     class="text-nowrap"
                     (click)="retry()"
+                    [attr.data-testid]="testIds.tryAgainBtn"
                   ></sympl-tertiary-button>
                 </div>
               </div>
@@ -164,6 +171,7 @@
                   [collapsed]="collapsedPaths()"
                   (pointerSelected)="onPointerSelected($event)"
                   (collapsedChanged)="onCollapsedChanged($event)"
+                  [attr.data-testid]="testIds.cmAppFseStructureTable"
                 ></cm-app-fse-structure-table>
               </div>
             </div>
@@ -198,6 +206,7 @@
               text="Close"
               class="text-nowrap button-pad float-end"
               (click)="close()"
+              [attr.data-testid]="testIds.closeBtn"
             ></sympl-tertiary-button>
             <sympl-secondary-button
               type="button"
@@ -205,6 +214,7 @@
               class="text-nowrap button-pad float-end"
               [disabled]="!canDownload()"
               (click)="download()"
+              [attr.data-testid]="testIds.downloadBtn"
             ></sympl-secondary-button>
           </div>
         </div>

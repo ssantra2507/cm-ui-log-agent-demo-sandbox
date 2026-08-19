@@ -32,6 +32,7 @@
             [attr.aria-label]="(isCollapsed(row) ? 'Expand ' : 'Collapse ') + row.ReporTrackObjectName"
             [attr.aria-expanded]="!isCollapsed(row)"
             (click)="toggleClass(row)"
+            [attr.data-testid]="testIds.button + '-' + rowIndex"
           >
             <sympl-icon [name]="isCollapsed(row) ? 'si-chevron-right si-sm' : 'si-chevron-down si-sm'"></sympl-icon>
           </button>

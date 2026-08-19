@@ -62,6 +62,7 @@ import { ObservationGeneralTabComponent } from './general-tab/observation-genera
 import { ObservationDxProceduresTabComponent } from './dx-procedures-tab/observation-dx-procedures-tab.component';
 import { FooterComponent } from './footer/footer.component';
 import { HeaderComponent } from './header/header.component';
+import { ObservationTestIds } from './observation.testids';
 
 /** Observation Component - parent container for the Observation encounter form (Encounter module). */
 @Component({
@@ -86,6 +87,9 @@ export class ObservationComponent
   extends ModuleComponent<Observation, ObservationStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
+  readonly testIds: Readonly<Record<string, string>> = ObservationTestIds;
+
+
   /** Container for the episode user fields form */
   public extScreenData: UserFormForm = {};
   /** whether this is a tablet device (affects side padding) */

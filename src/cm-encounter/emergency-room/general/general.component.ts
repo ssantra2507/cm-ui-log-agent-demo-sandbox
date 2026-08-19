@@ -12,6 +12,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { EmergencyRoom } from 'src/cm-model/emergency-room';
+import { GeneralTestIds } from './general.testids';
 
 /** General tab of the Emergency Room form — dates/times, physicians, acuity, disposition,
  * code arrest and admit diagnosis. Renders/validates only the General slice of the parent form
@@ -29,6 +30,9 @@ import { EmergencyRoom } from 'src/cm-model/emergency-room';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class EmergencyRoomGeneralComponent extends MidasTabComponent<EmergencyRoom> {
+  readonly testIds: Readonly<Record<string, string>> = GeneralTestIds;
+
+
   // theForm / theModel / isInquiry / submittedInvalid / functionCode are inherited @Input()s — do NOT redeclare.
 
   /** Parent recomputes Elapsed Time (and re-runs date/time cross-validation) on emit. */
