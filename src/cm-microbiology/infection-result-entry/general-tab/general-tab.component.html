@@ -36,7 +36,8 @@
         <cm-text
           formControlName="CultureSite"
           [readonly]="isInquiry() || isInterfaced()"
-          [cmclass]="hasError(theForm().get('CultureSite')) ? 'form-icon-field-invalid' : 'form-icon-field'">
+          [cmclass]="hasError(theForm().get('CultureSite')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [maxlength]="50">
         </cm-text>
         @if (hasError(theForm().get('CultureSite'))) {
           <span class="text-invalid mb-2">{{ validationError(theForm().get('CultureSite'), 'Culture site') }}</span>
@@ -57,6 +58,7 @@
           formControlName="CollectRoom"
           [readonly]="isInquiry() || isInterfaced()"
           [cmclass]="hasError(theForm().get('CollectRoom')) ? 'form-icon-field-invalid' : 'form-icon-field'">
+          [maxlength]="100"
         </cm-text>
         @if (hasError(theForm().get('CollectRoom'))) {
           <span class="text-invalid mb-2">{{ validationError(theForm().get('CollectRoom'), 'Room') }}</span>
@@ -146,6 +148,7 @@
           formControlName="OrderNumber"
           [readonly]="isInquiry() || isInterfaced()"
           [cmclass]="hasError(theForm().get('OrderNumber')) ? 'form-icon-field-invalid' : 'form-icon-field'">
+          [maxlength]="20"
         </cm-text>
         @if (hasError(theForm().get('OrderNumber'))) {
           <span class="text-invalid mb-2">{{ validationError(theForm().get('OrderNumber'), 'Order number') }}</span>
@@ -163,6 +166,7 @@
           formControlName="ResultStatus"
           [readonly]="isInquiry() || isInterfaced()"
           [cmclass]="hasError(theForm().get('ResultStatus')) ? 'form-icon-field-invalid' : 'form-icon-field'">
+          [maxlength]="50"
         </cm-text>
         @if (hasError(theForm().get('ResultStatus'))) {
           <span class="text-invalid mb-2">{{ validationError(theForm().get('ResultStatus'), 'Results status') }}</span>
