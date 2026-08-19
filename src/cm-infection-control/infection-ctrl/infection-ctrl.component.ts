@@ -539,8 +539,8 @@ export class InfectionCtrlComponent
             // the working Drug Therapy implementation.
             this.extScreenData = { ...response.ExtScreenData };
             this.loadedUserFields = true;
-            this.cd.detectChanges();
           }
+          this.cd.detectChanges();
           // Legacy loads the procedure lookup BEFORE the procedure grids bind (FormDataLoad step 4).
           if (this.surgeryOID) {
             this.infectionService
