@@ -1,227 +1,538 @@
-import { ChangeDetectorRef, Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
 import {
-  AbstractControl,
-  ReactiveFormsModule,
-  UntypedFormArray,
-  UntypedFormBuilder,
-  UntypedFormGroup,
-} from '@angular/forms';
-import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
+  NgZone,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
+import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
+import { take } from 'rxjs';
 import { InfectionControl } from 'projects/cm-midas-api';
-import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
-import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
-import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { InfectionCtrlRowBuilders } from '../infection-ctrl-row-builders';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { customTable, expandRowDetail, pTableParameters } from 'src/cm-case-management/cm-case-management';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
+import { EMPTY_DICT_ENTRY } from '../infection-ctrl-row-builders';
 
-/** Organisms / Antimicrobials tab of the Infection Control form.
- *  Organism -> Lab Antimicrobial is a master-detail pair: the selected organism is the
- *  EXPANDED row (`rowExpandMode: 'single'`), and the Lab Antimicrobial section renders only
- *  while an organism row is expanded.
+const ORGANISMS_TABLE_ID = 'Organisms';
+const SENSITIVITIES_TABLE_ID = 'Sensitivities';
+const ANTIMICROBIALS_TABLE_ID = 'Antimicrobials';
+const ISOLATIONS_TABLE_ID = 'Isolations';
+const NO_ROW_EXPANDED: expandRowDetail = { ID: -1, Status: false };
+
+interface DictEntry {
+  OID?: number;
+  Code?: string;
+  Name?: string;
+}
+
+interface OrganismData {
+  isNew?: boolean;
+  Organism?: DictEntry;
+  Method?: DictEntry;
+  IsolationType?: DictEntry;
+  Results?: DictEntry;
+  Sensitivities?: SensitivityData[];
+}
+
+interface SensitivityData {
+  isNew?: boolean;
+  LabAntimicrobial?: DictEntry;
+  Sensitivity?: DictEntry;
+}
+
+interface AntimicrobialData {
+  isNew?: boolean;
+  Antimicrobial?: DictEntry;
+  DateAntimicrobialStarts?: string;
+  DateAntimicrobialStops?: string;
+  AntimicrobialDose?: string;
+  AntimicrobialRoute?: DictEntry;
+}
+
+interface IsolationData {
+  isNew?: boolean;
+  IsolationType?: DictEntry;
+  DateIsolationStarts?: string;
+  DateIsolationStops?: string;
+}
+
+/** Organisms / Antimicrobials / Isolation Types tab of the Infection Control form.
+ *  Refactored to use modern signals-based approach matching the microbiology pattern.
+ *  Organism -> Lab Antimicrobial is a master-detail pair.
  */
 @Component({
   standalone: true,
   selector: 'cm-infection-organisms',
-  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, AlloyFormsModule, GridComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule, CmCoreModule, AlloyFormsModule, GridComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './organisms.component.html',
   styleUrls: ['./organisms.component.scss'],
 })
-export class InfectionOrganismsComponent extends MidasTabComponent<InfectionControl> implements OnInit, OnDestroy {
-  @Input() organismsExpandedRow: { ID; Status } = { ID: -1, Status: false };
-  @Input() sensitivitiesExpandedRow: { ID; Status } = { ID: -1, Status: false };
-  @Input() antimicrobialsExpandedRow: { ID; Status } = { ID: -1, Status: false };
-  @Input() isolationsExpandedRow: { ID; Status } = { ID: -1, Status: false };
+export class InfectionOrganismsComponent {
+  theForm = input.required<FormGroup>();
+  theModel = input<InfectionControl>();
+  isInquiry = input(false);
 
-  /** the hidden microbiology-result link on an organism row must be cleared (organism index) */
-  @Output() organismAssociationCleared = new EventEmitter<number>();
+  dataChanged = output<void>();
+  organismAssociationCleared = output<number>();
 
-  /** index of the organism whose detail rows are shown (-1 = none) */
-  public selectedOrganismIndex: number = -1;
+  private readonly fb = inject(UntypedFormBuilder);
+  private readonly customValidators = inject(CMValidators);
+  private readonly cmCaseManagementService = inject(CmCaseManagementService);
+  private readonly cdRef = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly ngZone = inject(NgZone);
+  private readonly emptyDictEntry = EMPTY_DICT_ENTRY;
 
-  public organismsTable: Array<customTable> = [];
-  public organismsParam: pTableParameters;
-  public sensitivitiesTable: Array<customTable> = [];
-  public sensitivitiesParam: pTableParameters;
-  public antimicrobialsTable: Array<customTable> = [];
-  public antimicrobialsParam: pTableParameters;
-  public isolationsTable: Array<customTable> = [];
-  public isolationsParam: pTableParameters;
-
-  /** row builders for the nested sensitivity rows (added inline, not through the shared add bridge) */
-  private rowBuilders: InfectionCtrlRowBuilders;
-
-  /** Construct current instance. */
-  constructor(
-    protected modalService: BsModalService,
-    private fb: UntypedFormBuilder,
-    private cv: CMValidators,
-    private cdRef: ChangeDetectorRef
-  ) {
-    super(modalService);
-    this.rowBuilders = new InfectionCtrlRowBuilders(this.fb, this.cv);
-    // Organism grid shows only `Organism` — the hidden `Results` link is never a column.
-    this.organismsTable = [
-      {
-        tableHeader: { headerName: 'Organism', headerCssClass: 'col-10' },
-        formControl: 'Organism',
-        rowCssClass: 'word-break-all',
-      },
-    ];
-    this.organismsParam = {
-      cssClass: 'color-table',
-      id: 'Organisms',
-      dataKey: 'value.FieldID',
-      lazy: true,
-      rowExpandMode: 'single',
-      emptyGridMessage: 'No organisms have been added.',
-      actionsRowFrozen: false,
-      addText: 'Add Organism',
-      editText: 'Add Organism',
-      deleteText: 'organism',
-      deleteTitle: 'organism?',
-      tableHeight: '228px',
-      heightPro: '228px',
-    };
-    this.sensitivitiesTable = [
-      {
-        tableHeader: { headerName: 'Lab Antimicrobial', headerCssClass: 'col-6', isMandatory: true },
-        formControl: 'LabAntimicrobial',
-        rowCssClass: 'word-break-all',
-      },
-      { tableHeader: { headerName: 'Sensitivity', headerCssClass: 'col-4' }, formControl: 'Sensitivity' },
-    ];
-    this.sensitivitiesParam = {
-      cssClass: 'color-table',
-      id: 'Sensitivities',
-      dataKey: 'value.FieldID',
-      lazy: true,
-      emptyGridMessage: 'No lab antimicrobials have been added.',
-      actionsRowFrozen: false,
-      addText: 'Add Lab Antimicrobial',
-      editText: 'Add Lab Antimicrobial',
-      deleteText: 'lab antimicrobial',
-      deleteTitle: 'lab antimicrobial?',
-      tableHeight: '228px',
-      heightPro: '228px',
-    };
-    this.antimicrobialsTable = [
-      {
-        tableHeader: { headerName: 'Antimicrobial', headerCssClass: 'col-3', isMandatory: true },
-        formControl: 'Antimicrobial',
-        rowCssClass: 'word-break-all',
-      },
-      { tableHeader: { headerName: 'Dose', headerCssClass: 'col-2' }, formControl: 'AntimicrobialDose' },
-      { tableHeader: { headerName: 'Route', headerCssClass: 'col-2' }, formControl: 'AntimicrobialRoute' },
-      { tableHeader: { headerName: 'Start Date', headerCssClass: 'col-2' }, formControl: 'DateAntimicrobialStarts' },
-      { tableHeader: { headerName: 'End Date', headerCssClass: 'col-2' }, formControl: 'DateAntimicrobialStops' },
-    ];
-    this.antimicrobialsParam = {
-      cssClass: 'color-table',
-      id: 'Antimicrobials',
-      dataKey: 'value.FieldID',
-      lazy: true,
-      emptyGridMessage: 'No antimicrobials have been added.',
-      actionsRowFrozen: false,
-      addText: 'Add Antimicrobial',
-      editText: 'Add Antimicrobial',
-      deleteText: 'antimicrobial',
-      deleteTitle: 'antimicrobial?',
-      tableHeight: '228px',
-      heightPro: '228px',
-    };
-    this.isolationsTable = [
-      {
-        tableHeader: { headerName: 'Isolation Type', headerCssClass: 'col-6', isMandatory: true },
-        formControl: 'IsolationType',
-        rowCssClass: 'word-break-all',
-      },
-      { tableHeader: { headerName: 'Start Date', headerCssClass: 'col-2' }, formControl: 'DateIsolationStarts' },
-      { tableHeader: { headerName: 'End Date', headerCssClass: 'col-2' }, formControl: 'DateIsolationStops' },
-    ];
-    this.isolationsParam = {
-      cssClass: 'color-table',
-      id: 'Isolations',
-      dataKey: 'value.FieldID',
-      lazy: true,
-      emptyGridMessage: 'No isolation types have been added.',
-      actionsRowFrozen: false,
-      addText: 'Add Isolation Type',
-      editText: 'Add Isolation Type',
-      deleteText: 'isolation type',
-      deleteTitle: 'isolation type?',
-      tableHeight: '228px',
-      heightPro: '228px',
-    };
-  }
-
-  ngOnInit(): void {}
-
-  ngOnDestroy(): void {
-    super.ngOnDestroy();
-  }
-
-  /** organismsForm — the organism master form array. */
-  public get organismsForm(): UntypedFormArray {
-    return this.theForm?.get('Organisms') as UntypedFormArray;
-  }
-
-  /** antimicrobialsForm — the antimicrobial form array. */
-  public get antimicrobialsForm(): UntypedFormArray {
-    return this.theForm?.get('Antimicrobials') as UntypedFormArray;
-  }
-
-  /** isolationsForm — the isolation type form array. */
-  public get isolationsForm(): UntypedFormArray {
-    return this.theForm?.get('Isolations') as UntypedFormArray;
-  }
-
-  /** sensitivitiesForm — the detail rows of the selected organism (null when nothing is selected). */
-  public get sensitivitiesForm(): UntypedFormArray {
-    if (this.selectedOrganismIndex < 0 || !this.organismsForm?.length) {
-      return null;
+  /** Table config for the Organism grid (master) */
+  readonly tableData: Array<customTable> = [
+    {
+      tableHeader: { headerName: 'Organism', headerCssClass: 'typeWidth', isMandatory: true },
+      formControl: 'Organism',
     }
-    return (this.organismsForm.at(this.selectedOrganismIndex) as UntypedFormGroup)?.get(
-      'Sensitivities'
-    ) as UntypedFormArray;
+  ];
+  readonly tableParam: pTableParameters = {
+    cssClass: 'color-table',
+    id: ORGANISMS_TABLE_ID,
+    dataKey: 'value.FieldID',
+    scrollHeight: 240,
+    lazy: true,
+    responsiveLayout: 'scroll',
+    emptyGridMessage: 'No organisms have been added.',
+    actionsRowFrozen: false,
+    addText: 'Add Organism',
+    editText: 'Edit Organism',
+    deleteText: 'organism </br> and all its associated lab antimicrobials',
+    tableHeight: '200px',
+    heightPro: '200px',
+    deleteTitle: 'organism?',
+    SelectionRequired: true,
+    isExpandInError: true,
+  };
+
+  /** Table config for the Sensitivities grid (detail, per selected organism) */
+  readonly sensitivitiesTableData: Array<customTable> = [
+    {
+      tableHeader: { headerName: 'Lab antimicrobial', headerCssClass: 'typeWidth', isMandatory: true },
+      formControl: 'LabAntimicrobial',
+    },
+    {
+      tableHeader: { headerName: 'Sensitivity', headerCssClass: 'typeWidth' },
+      formControl: 'Sensitivity',
+    },
+  ];
+  readonly sensitivitiesTableParam: pTableParameters = {
+    cssClass: 'color-table',
+    id: SENSITIVITIES_TABLE_ID,
+    dataKey: 'value.FieldID',
+    scrollHeight: 200,
+    lazy: true,
+    responsiveLayout: 'scroll',
+    emptyGridMessage: 'Select an organism to view lab antimicrobials.',
+    actionsRowFrozen: false,
+    addText: 'Add Lab Antimicrobial',
+    editText: 'Edit Lab Antimicrobial',
+    deleteText: 'lab antimicrobial',
+    tableHeight: '196px',
+    heightPro: '196px',
+    deleteTitle: 'lab antimicrobial?',
+    SelectionRequired: true,
+    isExpandInError: true,
+  };
+
+  /** Table config for the Antimicrobials grid */
+  readonly antimicrobialsTableData: Array<customTable> = [
+    {
+      tableHeader: { headerName: 'Antimicrobial', headerCssClass: 'typeWidth', isMandatory: true },
+      formControl: 'Antimicrobial',
+    },
+    {
+      tableHeader: { headerName: 'Dose', headerCssClass: 'typeWidth' },
+      formControl: 'AntimicrobialDose',
+    },
+    {
+      tableHeader: { headerName: 'Route', headerCssClass: 'typeWidth' },
+      formControl: 'AntimicrobialRoute',
+    },
+    {
+      tableHeader: { headerName: 'Start date', headerCssClass: 'typeWidth' },
+      formControl: 'DateAntimicrobialStarts',
+    },
+    {
+      tableHeader: { headerName: 'End date', headerCssClass: 'typeWidth' },
+      formControl: 'DateAntimicrobialStops',
+    },
+  ];
+  readonly antimicrobialsTableParam: pTableParameters = {
+    cssClass: 'color-table',
+    id: ANTIMICROBIALS_TABLE_ID,
+    dataKey: 'value.FieldID',
+    scrollHeight: 200,
+    lazy: true,
+    responsiveLayout: 'scroll',
+    emptyGridMessage: 'No antimicrobials have been added.',
+    actionsRowFrozen: false,
+    addText: 'Add Antimicrobial',
+    editText: 'Edit Antimicrobial',
+    deleteText: 'antimicrobial',
+    tableHeight: '196px',
+    heightPro: '196px',
+    deleteTitle: 'antimicrobial?',
+    SelectionRequired: true,
+    isExpandInError: true,
+  };
+
+  /** Table config for the Isolations grid */
+  readonly isolationsTableData: Array<customTable> = [
+    {
+      tableHeader: { headerName: 'Isolation type', headerCssClass: 'typeWidth', isMandatory: true },
+      formControl: 'IsolationType',
+    },
+    {
+      tableHeader: { headerName: 'Start date', headerCssClass: 'typeWidth' },
+      formControl: 'DateIsolationStarts',
+    },
+    {
+      tableHeader: { headerName: 'End date', headerCssClass: 'typeWidth' },
+      formControl: 'DateIsolationStops',
+    },
+  ];
+  readonly isolationsTableParam: pTableParameters = {
+    cssClass: 'color-table',
+    id: ISOLATIONS_TABLE_ID,
+    dataKey: 'value.FieldID',
+    scrollHeight: 200,
+    lazy: true,
+    responsiveLayout: 'scroll',
+    emptyGridMessage: 'No isolation types have been added.',
+    actionsRowFrozen: false,
+    addText: 'Add Isolation type',
+    editText: 'Edit Isolation type',
+    deleteText: 'isolation type',
+    tableHeight: '196px',
+    heightPro: '196px',
+    deleteTitle: 'isolation type?',
+    SelectionRequired: true,
+    isExpandInError: true,
+  };
+
+  expandedRowIndex = signal<expandRowDetail>(NO_ROW_EXPANDED);
+  sensitivitiesExpandedRowIndex = signal<expandRowDetail>(NO_ROW_EXPANDED);
+  antimicrobialsExpandedRowIndex = signal<expandRowDetail>(NO_ROW_EXPANDED);
+  isolationsExpandedRowIndex = signal<expandRowDetail>(NO_ROW_EXPANDED);
+  selectedOrganismIndex = signal<number>(-1);
+  sensitivitiesLoading = signal<boolean>(false);
+
+  private readonly emptyFormArray = this.fb.array([]);
+
+  /** Live FormArray reference — re-read whenever theForm() changes identity. */
+  organismsArray = computed<UntypedFormArray>(() => {
+    const organismsGroup = this.theForm()?.get('Organisms') as UntypedFormGroup;
+    return (organismsGroup?.get('Organisms') as UntypedFormArray) || this.emptyFormArray;
+  });
+  antimicrobialsArray = computed<UntypedFormArray>(() => {
+    const organismsGroup = this.theForm()?.get('Organisms') as UntypedFormGroup;
+    return (organismsGroup?.get('Antimicrobials') as UntypedFormArray) || this.emptyFormArray;
+  });
+  isolationsArray = computed<UntypedFormArray>(() => {
+    const organismsGroup = this.theForm()?.get('Organisms') as UntypedFormGroup;
+    return (organismsGroup?.get('Isolations') as UntypedFormArray) || this.emptyFormArray;
+  });
+
+  isolationCheckboxControl = computed<AbstractControl | null>(() => {
+    const form = this.theForm();
+    if (!form) return null;
+    const organismsGroup = form.get('Organisms') as UntypedFormGroup;
+    if (!organismsGroup) return null;
+    return organismsGroup.get('Isolation') as AbstractControl || null;
+  });
+
+  /** The Organisms FormGroup — used in the template for formControlName binding. */
+  organismsFormGroup = computed<UntypedFormGroup | null>(() => {
+    const form = this.theForm();
+    if (!form) return null;
+    return form.get('Organisms') as UntypedFormGroup || null;
+  });
+
+  selectedSensitivitiesArray = computed<UntypedFormArray>(() => {
+    const index = this.selectedOrganismIndex();
+    if (index < 0) return this.emptyFormArray;
+    const organismGroup = this.getOrganismGroupByIndex(index);
+    if (!organismGroup) return this.emptyFormArray;
+    return (organismGroup.get('Sensitivities') as UntypedFormArray) || this.emptyFormArray;
+  });
+
+  isOrganismSelected = computed<boolean>(() => this.selectedOrganismIndex() >= 0);
+
+  /** Checks if the form structure is properly initialized */
+  isFormReady = computed<boolean>(() => {
+    const form = this.theForm();
+    if (!form) return false;
+    const organismsGroup = form.get('Organisms');
+    return !!organismsGroup;
+  });
+
+  /** Bumped on every Organisms FormArray value change */
+  private organismsValueVersion = signal<number>(0);
+
+  /** Name of the selected organism */
+  selectedOrganismName = computed<string>(() => {
+    this.organismsValueVersion();
+    const index = this.selectedOrganismIndex();
+    if (index < 0) return '';
+    const organismGroup = this.getOrganismGroupByIndex(index);
+    if (!organismGroup) return '';
+    const organismValue = organismGroup.get('Organism')?.value as { Name?: string } | undefined;
+    return organismValue?.Name || '';
+  });
+
+  constructor() {
+    effect(() => {
+      const form = this.theForm();
+      const model = this.theModel();
+      if (form && model) {
+        this.populateOrganisms();
+        this.applyFormEnabledState();
+      }
+    });
+
+    effect(
+      (onCleanup) => {
+        const arr = this.organismsArray();
+        if (!arr) return;
+        const sub = arr.valueChanges.subscribe(() => this.organismsValueVersion.update((v) => v + 1));
+        onCleanup(() => sub.unsubscribe());
+      },
+      { allowSignalWrites: true }
+    );
+
+    // Subscribe to all grid additions in the Organisms tab - fieldId provided by grid component
+    const newRowSub = this.cmCaseManagementService.getNewRow().subscribe((value: { length: number; pTableId: string }) => {
+      const fieldId = value?.length;
+      if (value?.pTableId === ORGANISMS_TABLE_ID) {
+        this.addNewOrganism(fieldId);
+      } else if (value?.pTableId === SENSITIVITIES_TABLE_ID) {
+        this.addNewSensitivity(fieldId);
+      } else if (value?.pTableId === ANTIMICROBIALS_TABLE_ID) {
+        this.addNewAntimicrobial(fieldId);
+      } else if (value?.pTableId === ISOLATIONS_TABLE_ID) {
+        this.addNewIsolation(fieldId);
+      }
+    });
+    this.destroyRef.onDestroy(() => newRowSub.unsubscribe());
   }
 
-  /** validationError surfaces the message for an invalid control. */
-  public validationError(field: AbstractControl): string | boolean {
-    return Utilities.validationError(field);
-  }
+  private applyFormEnabledState(): void {
+    const organismsGroup = this.theForm()?.get('Organisms') as UntypedFormGroup;
+    if (!organismsGroup) return;
 
-  /** onOrganismExpanded tracks which organism owns the detail section (Q7 default: selected = expanded). */
-  public onOrganismExpanded(state: { ID; Status }): void {
-    this.organismsExpandedRow = state;
-    this.selectedOrganismIndex = state?.Status ? state.ID : -1;
-    this.cdRef.detectChanges();
-  }
-
-  /** onOrganismChanged clears the hidden microbiology-result link when the organism itself changes. */
-  public onOrganismChanged(index: number): void {
-    this.organismAssociationCleared.emit(index);
-  }
-
-  /** onSensitivityChanged clears the PARENT organism's result link when any sensitivity row changes. */
-  public onSensitivityChanged(): void {
-    if (this.selectedOrganismIndex >= 0) {
-      this.organismAssociationCleared.emit(this.selectedOrganismIndex);
+    if (this.isInquiry()) {
+      organismsGroup.disable();
+    } else {
+      organismsGroup.enable();
     }
   }
 
-  /** addSensitivity appends a detail row to the selected organism. */
-  public addSensitivity(): void {
-    const arr = this.sensitivitiesForm;
-    if (!arr) {
-      return;
+  private populateOrganisms(): void {
+    const model = this.theModel();
+    if (!model) return;
+
+    const organisms = this.organismsArray();
+    if (organisms) {
+      organisms.clear();
+      const data = model.Organisms || [];
+      data.forEach((organism, index) => {
+        organisms.push(this.buildOrganismGroup(organism, index));
+      });
     }
-    arr.push(this.rowBuilders.Sensitivities({ isNew: true }, arr.length));
+
+    const antimicrobials = this.antimicrobialsArray();
+    if (antimicrobials) {
+      antimicrobials.clear();
+      const data = model.Antimicrobials || [];
+      data.forEach((item, index) => {
+        antimicrobials.push(this.buildAntimicrobialGroup(item, index));
+      });
+    }
+
+    const isolations = this.isolationsArray();
+    if (isolations) {
+      isolations.clear();
+      const data = model.Isolations || [];
+      data.forEach((item, index) => {
+        isolations.push(this.buildIsolationGroup(item, index));
+      });
+    }
+  }
+
+  private buildOrganismGroup(data?: OrganismData, index?: number): FormGroup {
+    return this.fb.group({
+      FieldID: [index ?? ''],
+      isNew: [data?.isNew ?? false],
+      Organism: [data?.Organism || this.emptyDictEntry, this.customValidators.dictionaryRequiredValidator()],
+      Method: [data?.Method || this.emptyDictEntry],
+      IsolationType: [data?.IsolationType || this.emptyDictEntry],
+      Results: [data?.Results || this.emptyDictEntry],
+      Sensitivities: this.fb.array(
+        (data?.Sensitivities || []).map((s, i: number) => this.buildSensitivityGroup(s, i))
+      ),
+    });
+  }
+
+  private buildSensitivityGroup(data?: SensitivityData, index?: number): FormGroup {
+    return this.fb.group({
+      FieldID: [index ?? ''],
+      isNew: [data?.isNew ?? false],
+      LabAntimicrobial: [data?.LabAntimicrobial || this.emptyDictEntry, this.customValidators.dictionaryRequiredValidator()],
+      Sensitivity: [data?.Sensitivity || this.emptyDictEntry],
+    });
+  }
+
+  private buildAntimicrobialGroup(data?: AntimicrobialData, index?: number): FormGroup {
+    return this.fb.group({
+      FieldID: [index ?? ''],
+      isNew: [data?.isNew ?? false],
+      Antimicrobial: [data?.Antimicrobial || this.emptyDictEntry, this.customValidators.dictionaryRequiredValidator()],
+      DateAntimicrobialStarts: [data?.DateAntimicrobialStarts || '', this.customValidators.dateSyntaxValidator('Start Date')],
+      DateAntimicrobialStops: [
+        data?.DateAntimicrobialStops || '',
+        [
+          this.customValidators.dateSyntaxValidator('End date'),
+          this.customValidators.notBeforeOtherDateValidator('DateAntimicrobialStarts', 'start date', 'End date'),
+        ],
+      ],
+      AntimicrobialDose: [data?.AntimicrobialDose || '', [this.customValidators.noInvalidCacheCharacters()]],
+      AntimicrobialRoute: [data?.AntimicrobialRoute || this.emptyDictEntry],
+    });
+  }
+
+  private buildIsolationGroup(data?: IsolationData, index?: number): FormGroup {
+    return this.fb.group({
+      FieldID: [index ?? ''],
+      isNew: [data?.isNew ?? false],
+      IsolationType: [data?.IsolationType || this.emptyDictEntry, this.customValidators.dictionaryRequiredValidator()],
+      DateIsolationStarts: [data?.DateIsolationStarts || '', this.customValidators.dateSyntaxValidator('Start Date')],
+      DateIsolationStops: [
+        data?.DateIsolationStops || '',
+        [
+          this.customValidators.dateSyntaxValidator('End date'),
+          this.customValidators.notBeforeOtherDateValidator('DateIsolationStarts', 'start date', 'End date'),
+        ],
+      ],
+    });
+  }
+
+  private getOrganismGroupByIndex(index: number): UntypedFormGroup | null {
+    const arr = this.organismsArray();
+    if (!arr || index < 0 || index >= arr.length) return null;
+    return arr.at(index) as UntypedFormGroup;
+  }
+
+  private addNewOrganism(fieldId: number): void {
+    const formArray = this.organismsArray();
+    if (!formArray) return;
+    formArray.push(this.buildOrganismGroup({ isNew: true }, fieldId));
+    this.markDirty();
+  }
+
+  private addNewSensitivity(fieldId: number): void {
+    const sensitivities = this.selectedSensitivitiesArray();
+    if (!sensitivities) return;
+    sensitivities.push(this.buildSensitivityGroup({ isNew: true }, fieldId));
+    this.markDirty();
     this.onSensitivityChanged();
+  }
+
+  private addNewAntimicrobial(fieldId: number): void {
+    const formArray = this.antimicrobialsArray();
+    if (!formArray) return;
+    formArray.push(this.buildAntimicrobialGroup({ isNew: true }, fieldId));
+    this.markDirty();
+  }
+
+  private addNewIsolation(fieldId: number): void {
+    const formArray = this.isolationsArray();
+    if (!formArray) return;
+    formArray.push(this.buildIsolationGroup({ isNew: true }, fieldId));
+    this.markDirty();
+  }
+
+  private markDirty(): void {
+    this.theForm()?.markAsTouched();
+    this.theForm()?.markAsDirty();
+    this.dataChanged.emit();
+    this.cdRef.markForCheck();
+  }
+
+  getSelectedRowIndex(index: number): void {
+    this.sensitivitiesLoading.set(true);
+    this.selectedOrganismIndex.set(index);
+    this.sensitivitiesExpandedRowIndex.set(NO_ROW_EXPANDED);
+    this.ngZone.onStable.pipe(take(1)).subscribe(() => this.sensitivitiesLoading.set(false));
+  }
+
+  setExpandedRow(selectedObject: expandRowDetail): void {
+    this.expandedRowIndex.set(selectedObject);
+  }
+
+  setSensitivityExpandedRow(selectedObject: expandRowDetail): void {
+    this.sensitivitiesExpandedRowIndex.set(selectedObject);
+  }
+
+  setAntimicrobialsExpandedRow(selectedObject: expandRowDetail): void {
+    this.antimicrobialsExpandedRowIndex.set(selectedObject);
+  }
+
+  setIsolationsExpandedRow(selectedObject: expandRowDetail): void {
+    this.isolationsExpandedRowIndex.set(selectedObject);
+  }
+
+  getDeletedOrganism(): void {
+    this.selectedOrganismIndex.set(-1);
+    this.sensitivitiesExpandedRowIndex.set(NO_ROW_EXPANDED);
+    this.markDirty();
+  }
+
+  getDeletedSensitivity(): void {
+    this.markDirty();
+    this.onSensitivityChanged();
+  }
+
+  getDeletedAntimicrobial(): void {
+    this.markDirty();
+  }
+
+  getDeletedIsolation(): void {
+    this.markDirty();
+  }
+
+  onOrganismChanged(index: number): void {
+    this.organismAssociationCleared.emit(index);
+    this.markDirty();
+  }
+
+  onSensitivityChanged(): void {
+    const index = this.selectedOrganismIndex();
+    if (index >= 0) {
+      this.organismAssociationCleared.emit(index);
+    }
+    this.markDirty();
+  }
+
+  validationError(field: AbstractControl, fieldLabel: string = ''): string | boolean {
+    return Utilities.validationError(field, fieldLabel);
   }
 }

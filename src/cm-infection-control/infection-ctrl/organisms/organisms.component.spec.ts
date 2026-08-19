@@ -1,896 +1,58 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NO_ERRORS_SCHEMA, ChangeDetectorRef } from '@angular/core';
-import { ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { NO_ERRORS_SCHEMA } from '@angular/core';
+import { ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, FormGroup, Validators } from '@angular/forms';
+import { Subject } from 'rxjs';
 import { InfectionOrganismsComponent } from './organisms.component';
 import { CMValidators } from 'src/cm-core/classes/validators';
-import { InfectionCtrlRowBuilders, EMPTY_DICT_ENTRY } from '../infection-ctrl-row-builders';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { EMPTY_DICT_ENTRY } from '../infection-ctrl-row-builders';
 
 describe('InfectionOrganismsComponent', () => {
   let component: InfectionOrganismsComponent;
   let fixture: ComponentFixture<InfectionOrganismsComponent>;
-  let mockModalService: jasmine.SpyObj<BsModalService>;
-  let mockChangeDetectorRef: jasmine.SpyObj<ChangeDetectorRef>;
   let fb: UntypedFormBuilder;
-  let cv: CMValidators;
+  let newRowSubject: Subject<any>;
+  let mockCmCaseManagementService: jasmine.SpyObj<CmCaseManagementService>;
 
-  beforeEach(async () => {
-    mockModalService = jasmine.createSpyObj('BsModalService', ['show', 'hide']);
-    mockChangeDetectorRef = jasmine.createSpyObj('ChangeDetectorRef', ['detectChanges', 'markForCheck']);
-
-    await TestBed.configureTestingModule({
-      imports: [InfectionOrganismsComponent, ReactiveFormsModule],
-      providers: [
-        { provide: BsModalService, useValue: mockModalService },
-        { provide: ChangeDetectorRef, useValue: mockChangeDetectorRef },
-        UntypedFormBuilder,
-        CMValidators,
-      ],
-      schemas: [NO_ERRORS_SCHEMA],
-    })
-      .overrideComponent(InfectionOrganismsComponent, { set: { template: '' } })
-      .compileComponents();
-
-    fixture = TestBed.createComponent(InfectionOrganismsComponent);
-    component = fixture.componentInstance;
-    fb = TestBed.inject(UntypedFormBuilder);
-    cv = TestBed.inject(CMValidators);
-  });
-
-  it('should create', () => {
-    expect(component).toBeTruthy();
-  });
-
-  describe('constructor initialization', () => {
-    describe('organismsTable configuration', () => {
-      it('should initialize organismsTable with correct column definitions', () => {
-        expect(component.organismsTable).toBeDefined();
-        expect(component.organismsTable.length).toBe(1);
-        expect(component.organismsTable[0].tableHeader.headerName).toBe('Organism');
-        expect(component.organismsTable[0].tableHeader.headerCssClass).toBe('col-10');
-        expect(component.organismsTable[0].formControl).toBe('Organism');
-        expect(component.organismsTable[0].rowCssClass).toBe('word-break-all');
-      });
-
-      it('should initialize organismsParam with correct table parameters', () => {
-        expect(component.organismsParam).toBeDefined();
-        expect(component.organismsParam.cssClass).toBe('color-table');
-        expect(component.organismsParam.id).toBe('Organisms');
-        expect(component.organismsParam.dataKey).toBe('value.FieldID');
-        expect(component.organismsParam.lazy).toBeTrue();
-        expect(component.organismsParam.rowExpandMode).toBe('single');
-        expect(component.organismsParam.emptyGridMessage).toBe('No organisms have been added.');
-        expect(component.organismsParam.actionsRowFrozen).toBeFalse();
-        expect(component.organismsParam.addText).toBe('Add Organism');
-        expect(component.organismsParam.editText).toBe('Add Organism');
-        expect(component.organismsParam.deleteText).toBe('organism');
-        expect(component.organismsParam.deleteTitle).toBe('organism?');
-        expect(component.organismsParam.tableHeight).toBe('228px');
-        expect(component.organismsParam.heightPro).toBe('228px');
-      });
-    });
-
-    describe('sensitivitiesTable configuration', () => {
-      it('should initialize sensitivitiesTable with correct column definitions', () => {
-        expect(component.sensitivitiesTable).toBeDefined();
-        expect(component.sensitivitiesTable.length).toBe(2);
-        expect(component.sensitivitiesTable[0].tableHeader.headerName).toBe('Lab Antimicrobial');
-        expect(component.sensitivitiesTable[0].tableHeader.headerCssClass).toBe('col-6');
-        expect(component.sensitivitiesTable[0].tableHeader.isMandatory).toBeTrue();
-        expect(component.sensitivitiesTable[0].formControl).toBe('LabAntimicrobial');
-        expect(component.sensitivitiesTable[0].rowCssClass).toBe('word-break-all');
-        expect(component.sensitivitiesTable[1].tableHeader.headerName).toBe('Sensitivity');
-        expect(component.sensitivitiesTable[1].tableHeader.headerCssClass).toBe('col-4');
-        expect(component.sensitivitiesTable[1].formControl).toBe('Sensitivity');
-      });
-
-      it('should initialize sensitivitiesParam with correct table parameters', () => {
-        expect(component.sensitivitiesParam).toBeDefined();
-        expect(component.sensitivitiesParam.cssClass).toBe('color-table');
-        expect(component.sensitivitiesParam.id).toBe('Sensitivities');
-        expect(component.sensitivitiesParam.dataKey).toBe('value.FieldID');
-        expect(component.sensitivitiesParam.lazy).toBeTrue();
-        expect(component.sensitivitiesParam.emptyGridMessage).toBe('No lab antimicrobials have been added.');
-        expect(component.sensitivitiesParam.actionsRowFrozen).toBeFalse();
-        expect(component.sensitivitiesParam.addText).toBe('Add Lab Antimicrobial');
-        expect(component.sensitivitiesParam.editText).toBe('Add Lab Antimicrobial');
-        expect(component.sensitivitiesParam.deleteText).toBe('lab antimicrobial');
-        expect(component.sensitivitiesParam.deleteTitle).toBe('lab antimicrobial?');
-        expect(component.sensitivitiesParam.tableHeight).toBe('228px');
-        expect(component.sensitivitiesParam.heightPro).toBe('228px');
-      });
-    });
-
-    describe('antimicrobialsTable configuration', () => {
-      it('should initialize antimicrobialsTable with correct column definitions', () => {
-        expect(component.antimicrobialsTable).toBeDefined();
-        expect(component.antimicrobialsTable.length).toBe(5);
-        expect(component.antimicrobialsTable[0].tableHeader.headerName).toBe('Antimicrobial');
-        expect(component.antimicrobialsTable[0].tableHeader.headerCssClass).toBe('col-3');
-        expect(component.antimicrobialsTable[0].tableHeader.isMandatory).toBeTrue();
-        expect(component.antimicrobialsTable[0].formControl).toBe('Antimicrobial');
-        expect(component.antimicrobialsTable[0].rowCssClass).toBe('word-break-all');
-        expect(component.antimicrobialsTable[1].tableHeader.headerName).toBe('Dose');
-        expect(component.antimicrobialsTable[1].formControl).toBe('AntimicrobialDose');
-        expect(component.antimicrobialsTable[2].tableHeader.headerName).toBe('Route');
-        expect(component.antimicrobialsTable[2].formControl).toBe('AntimicrobialRoute');
-        expect(component.antimicrobialsTable[3].tableHeader.headerName).toBe('Start Date');
-        expect(component.antimicrobialsTable[3].formControl).toBe('DateAntimicrobialStarts');
-        expect(component.antimicrobialsTable[4].tableHeader.headerName).toBe('End Date');
-        expect(component.antimicrobialsTable[4].formControl).toBe('DateAntimicrobialStops');
-      });
-
-      it('should initialize antimicrobialsParam with correct table parameters', () => {
-        expect(component.antimicrobialsParam).toBeDefined();
-        expect(component.antimicrobialsParam.cssClass).toBe('color-table');
-        expect(component.antimicrobialsParam.id).toBe('Antimicrobials');
-        expect(component.antimicrobialsParam.dataKey).toBe('value.FieldID');
-        expect(component.antimicrobialsParam.lazy).toBeTrue();
-        expect(component.antimicrobialsParam.emptyGridMessage).toBe('No antimicrobials have been added.');
-        expect(component.antimicrobialsParam.actionsRowFrozen).toBeFalse();
-        expect(component.antimicrobialsParam.addText).toBe('Add Antimicrobial');
-        expect(component.antimicrobialsParam.editText).toBe('Add Antimicrobial');
-        expect(component.antimicrobialsParam.deleteText).toBe('antimicrobial');
-        expect(component.antimicrobialsParam.deleteTitle).toBe('antimicrobial?');
-        expect(component.antimicrobialsParam.tableHeight).toBe('228px');
-        expect(component.antimicrobialsParam.heightPro).toBe('228px');
-      });
-    });
-
-    describe('isolationsTable configuration', () => {
-      it('should initialize isolationsTable with correct column definitions', () => {
-        expect(component.isolationsTable).toBeDefined();
-        expect(component.isolationsTable.length).toBe(3);
-        expect(component.isolationsTable[0].tableHeader.headerName).toBe('Isolation Type');
-        expect(component.isolationsTable[0].tableHeader.headerCssClass).toBe('col-6');
-        expect(component.isolationsTable[0].tableHeader.isMandatory).toBeTrue();
-        expect(component.isolationsTable[0].formControl).toBe('IsolationType');
-        expect(component.isolationsTable[0].rowCssClass).toBe('word-break-all');
-        expect(component.isolationsTable[1].tableHeader.headerName).toBe('Start Date');
-        expect(component.isolationsTable[1].formControl).toBe('DateIsolationStarts');
-        expect(component.isolationsTable[2].tableHeader.headerName).toBe('End Date');
-        expect(component.isolationsTable[2].formControl).toBe('DateIsolationStops');
-      });
-
-      it('should initialize isolationsParam with correct table parameters', () => {
-        expect(component.isolationsParam).toBeDefined();
-        expect(component.isolationsParam.cssClass).toBe('color-table');
-        expect(component.isolationsParam.id).toBe('Isolations');
-        expect(component.isolationsParam.dataKey).toBe('value.FieldID');
-        expect(component.isolationsParam.lazy).toBeTrue();
-        expect(component.isolationsParam.emptyGridMessage).toBe('No isolation types have been added.');
-        expect(component.isolationsParam.actionsRowFrozen).toBeFalse();
-        expect(component.isolationsParam.addText).toBe('Add Isolation Type');
-        expect(component.isolationsParam.editText).toBe('Add Isolation Type');
-        expect(component.isolationsParam.deleteText).toBe('isolation type');
-        expect(component.isolationsParam.deleteTitle).toBe('isolation type?');
-        expect(component.isolationsParam.tableHeight).toBe('228px');
-        expect(component.isolationsParam.heightPro).toBe('228px');
-      });
-    });
-  });
-
-  describe('input properties', () => {
-    it('should have organismsExpandedRow input with default values', () => {
-      expect(component.organismsExpandedRow).toBeDefined();
-      expect(component.organismsExpandedRow.ID).toBe(-1);
-      expect(component.organismsExpandedRow.Status).toBeFalse();
-    });
-
-    it('should have sensitivitiesExpandedRow input with default values', () => {
-      expect(component.sensitivitiesExpandedRow).toBeDefined();
-      expect(component.sensitivitiesExpandedRow.ID).toBe(-1);
-      expect(component.sensitivitiesExpandedRow.Status).toBeFalse();
-    });
-
-    it('should have antimicrobialsExpandedRow input with default values', () => {
-      expect(component.antimicrobialsExpandedRow).toBeDefined();
-      expect(component.antimicrobialsExpandedRow.ID).toBe(-1);
-      expect(component.antimicrobialsExpandedRow.Status).toBeFalse();
-    });
-
-    it('should have isolationsExpandedRow input with default values', () => {
-      expect(component.isolationsExpandedRow).toBeDefined();
-      expect(component.isolationsExpandedRow.ID).toBe(-1);
-      expect(component.isolationsExpandedRow.Status).toBeFalse();
-    });
-
-    it('should accept custom organismsExpandedRow values', () => {
-      component.organismsExpandedRow = { ID: 5, Status: true };
-      expect(component.organismsExpandedRow.ID).toBe(5);
-      expect(component.organismsExpandedRow.Status).toBeTrue();
-    });
-
-    it('should accept custom sensitivitiesExpandedRow values', () => {
-      component.sensitivitiesExpandedRow = { ID: 3, Status: true };
-      expect(component.sensitivitiesExpandedRow.ID).toBe(3);
-      expect(component.sensitivitiesExpandedRow.Status).toBeTrue();
-    });
-  });
-
-  describe('output properties', () => {
-    it('should have organismAssociationCleared EventEmitter', () => {
-      expect(component.organismAssociationCleared).toBeDefined();
-      expect(component.organismAssociationCleared.observed).toBeFalse();
-    });
-  });
-
-  describe('selectedOrganismIndex property', () => {
-    it('should initialize selectedOrganismIndex to -1', () => {
-      expect(component.selectedOrganismIndex).toBe(-1);
-    });
-
-    it('should allow setting selectedOrganismIndex', () => {
-      component.selectedOrganismIndex = 2;
-      expect(component.selectedOrganismIndex).toBe(2);
-    });
-  });
-
-  describe('organismsForm getter', () => {
-    it('should return undefined when theForm is not initialized', () => {
-      component.theForm = null;
-      expect(component.organismsForm).toBeUndefined();
-    });
-
-    it('should return the Organisms form array when it exists', () => {
-      const organismsFormArray = fb.array([]);
-      component.theForm = fb.group({
-        Organisms: organismsFormArray,
-      });
-
-      const result = component.organismsForm;
-
-      expect(result).toBe(organismsFormArray);
-      expect(result).toBeInstanceOf(UntypedFormArray);
-    });
-
-    it('should return null when Organisms control does not exist in theForm', () => {
-      component.theForm = fb.group({});
-
-      const result = component.organismsForm;
-
-      expect(result).toBeNull();
-    });
-
-    it('should handle Organisms form array with items', () => {
-      const organismsFormArray = fb.array([
-        fb.group({
-          Organism: [EMPTY_DICT_ENTRY],
-          Results: [EMPTY_DICT_ENTRY],
-          Sensitivities: fb.array([]),
-          FieldID: [1],
-        }),
-      ]);
-      component.theForm = fb.group({
-        Organisms: organismsFormArray,
-      });
-
-      const result = component.organismsForm;
-
-      expect(result.length).toBe(1);
-      expect(result.at(0).get('Organism')).toBeTruthy();
-    });
-  });
-
-  describe('antimicrobialsForm getter', () => {
-    it('should return undefined when theForm is not initialized', () => {
-      component.theForm = null;
-      expect(component.antimicrobialsForm).toBeUndefined();
-    });
-
-    it('should return the Antimicrobials form array when it exists', () => {
-      const antimicrobialsFormArray = fb.array([]);
-      component.theForm = fb.group({
-        Antimicrobials: antimicrobialsFormArray,
-      });
-
-      const result = component.antimicrobialsForm;
-
-      expect(result).toBe(antimicrobialsFormArray);
-      expect(result).toBeInstanceOf(UntypedFormArray);
-    });
-
-    it('should return null when Antimicrobials control does not exist in theForm', () => {
-      component.theForm = fb.group({});
-
-      const result = component.antimicrobialsForm;
-
-      expect(result).toBeNull();
-    });
-
-    it('should handle Antimicrobials form array with items', () => {
-      const antimicrobialsFormArray = fb.array([
-        fb.group({
-          Antimicrobial: [EMPTY_DICT_ENTRY],
-          AntimicrobialDose: ['50mg'],
-          AntimicrobialRoute: [EMPTY_DICT_ENTRY],
-          DateAntimicrobialStarts: ['2026-01-01'],
-          DateAntimicrobialStops: ['2026-01-10'],
-          FieldID: [1],
-        }),
-      ]);
-      component.theForm = fb.group({
-        Antimicrobials: antimicrobialsFormArray,
-      });
-
-      const result = component.antimicrobialsForm;
-
-      expect(result.length).toBe(1);
-      expect(result.at(0).get('AntimicrobialDose')?.value).toBe('50mg');
-    });
-  });
-
-  describe('isolationsForm getter', () => {
-    it('should return undefined when theForm is not initialized', () => {
-      component.theForm = null;
-      expect(component.isolationsForm).toBeUndefined();
-    });
-
-    it('should return the Isolations form array when it exists', () => {
-      const isolationsFormArray = fb.array([]);
-      component.theForm = fb.group({
-        Isolations: isolationsFormArray,
-      });
-
-      const result = component.isolationsForm;
-
-      expect(result).toBe(isolationsFormArray);
-      expect(result).toBeInstanceOf(UntypedFormArray);
-    });
-
-    it('should return null when Isolations control does not exist in theForm', () => {
-      component.theForm = fb.group({});
-
-      const result = component.isolationsForm;
-
-      expect(result).toBeNull();
-    });
-
-    it('should handle Isolations form array with items', () => {
-      const isolationsFormArray = fb.array([
-        fb.group({
-          IsolationType: [EMPTY_DICT_ENTRY],
-          DateIsolationStarts: ['2026-01-01'],
-          DateIsolationStops: ['2026-01-10'],
-          FieldID: [1],
-        }),
-      ]);
-      component.theForm = fb.group({
-        Isolations: isolationsFormArray,
-      });
-
-      const result = component.isolationsForm;
-
-      expect(result.length).toBe(1);
-      expect(result.at(0).get('DateIsolationStarts')?.value).toBe('2026-01-01');
-    });
-  });
-
-  describe('sensitivitiesForm getter', () => {
-    it('should return null when selectedOrganismIndex is -1', () => {
-      component.selectedOrganismIndex = -1;
-      component.theForm = fb.group({
+  function buildOrganismsForm(): FormGroup {
+    return fb.group({
+      Organisms: fb.group({
         Organisms: fb.array([]),
-      });
-
-      expect(component.sensitivitiesForm).toBeNull();
+        Antimicrobials: fb.array([]),
+        Isolations: fb.array([]),
+        Isolation: [false],
+      }),
     });
-
-    it('should return null when selectedOrganismIndex is negative', () => {
-      component.selectedOrganismIndex = -5;
-      component.theForm = fb.group({
-        Organisms: fb.array([]),
-      });
-
-      expect(component.sensitivitiesForm).toBeNull();
-    });
-
-    it('should return null when organismsForm is empty', () => {
-      component.selectedOrganismIndex = 0;
-      component.theForm = fb.group({
-        Organisms: fb.array([]),
-      });
-
-      expect(component.sensitivitiesForm).toBeNull();
-    });
-
-    it('should return null when theForm is not initialized', () => {
-      component.selectedOrganismIndex = 0;
-      component.theForm = null;
-
-      expect(component.sensitivitiesForm).toBeNull();
-    });
-
-    it('should return Sensitivities form array when valid organism is selected', () => {
-      const sensitivitiesArray = fb.array([
-        fb.group({
-          LabAntimicrobial: [EMPTY_DICT_ENTRY],
-          Sensitivity: [EMPTY_DICT_ENTRY],
-          FieldID: [0],
-        }),
-      ]);
-
-      const organismsFormArray = fb.array([
-        fb.group({
-          Organism: [EMPTY_DICT_ENTRY],
-          Results: [EMPTY_DICT_ENTRY],
-          Sensitivities: sensitivitiesArray,
-          FieldID: [0],
-        }),
-      ]);
-
-      component.theForm = fb.group({
-        Organisms: organismsFormArray,
-      });
-      component.selectedOrganismIndex = 0;
-
-      const result = component.sensitivitiesForm;
-
-      expect(result).toBe(sensitivitiesArray);
-      expect(result).toBeInstanceOf(UntypedFormArray);
-      expect(result.length).toBe(1);
-    });
-
-    it('should return null when selectedOrganismIndex is out of bounds', () => {
-      const organismsFormArray = fb.array([
-        fb.group({
-          Organism: [EMPTY_DICT_ENTRY],
-          Sensitivities: fb.array([]),
-        }),
-      ]);
-
-      component.theForm = fb.group({
-        Organisms: organismsFormArray,
-      });
-      component.selectedOrganismIndex = 5; // Out of bounds
-
-      expect(component.sensitivitiesForm).toBeUndefined();
-    });
-
-    it('should handle multiple organisms and return correct sensitivity array', () => {
-      const sensitivities1 = fb.array([fb.group({ LabAntimicrobial: ['Sensitivity1'] })]);
-      const sensitivities2 = fb.array([fb.group({ LabAntimicrobial: ['Sensitivity2'] })]);
-
-      const organismsFormArray = fb.array([
-        fb.group({ Organism: ['Organism1'], Sensitivities: sensitivities1 }),
-        fb.group({ Organism: ['Organism2'], Sensitivities: sensitivities2 }),
-      ]);
-
-      component.theForm = fb.group({
-        Organisms: organismsFormArray,
-      });
-
-      component.selectedOrganismIndex = 0;
-      expect(component.sensitivitiesForm).toBe(sensitivities1);
-
-      component.selectedOrganismIndex = 1;
-      expect(component.sensitivitiesForm).toBe(sensitivities2);
-    });
-  });
-
-  describe('validationError', () => {
-    it('should return error message for required field', () => {
-      const control = fb.control('', [Validators.required]);
-      control.markAsTouched();
-      control.updateValueAndValidity();
-
-      const result = component.validationError(control);
-
-      expect(result).toBeTruthy();
-      expect(typeof result).toBe('string');
-    });
-
-    it('should return false when control is valid', () => {
-      const control = fb.control('Valid Value', [Validators.required]);
-      control.updateValueAndValidity();
-
-      const result = component.validationError(control);
-
-      expect(result).toBeFalsy();
-    });
-
-    it('should handle control without validators', () => {
-      const control = fb.control('');
-
-      const result = component.validationError(control);
-
-      // validationError returns empty string '' for valid controls, which is falsy but not false
-      expect(result).toBeFalsy();
-    });
-
-    it('should handle null control gracefully', () => {
-      const result = component.validationError(null);
-
-      expect(result).toBe('Invalid field');
-    });
-
-    it('should return error message for invalid control after submitted', () => {
-      const control = fb.control('', [Validators.required]);
-      component.submittedInvalid = true;
-      control.updateValueAndValidity();
-
-      const result = component.validationError(control);
-
-      expect(result).toBeTruthy();
-    });
-  });
-
-  describe('onOrganismExpanded', () => {
-    it('should update organismsExpandedRow when organism is expanded', () => {
-      const expandState = { ID: 2, Status: true };
-
-      component.onOrganismExpanded(expandState);
-
-      expect(component.organismsExpandedRow).toEqual(expandState);
-      expect(component.selectedOrganismIndex).toBe(2);
-    });
-
-    it('should update selectedOrganismIndex when organism is expanded', () => {
-      const expandState = { ID: 3, Status: true };
-
-      component.onOrganismExpanded(expandState);
-
-      expect(component.selectedOrganismIndex).toBe(3);
-    });
-
-    it('should set selectedOrganismIndex to -1 when organism is collapsed', () => {
-      component.selectedOrganismIndex = 2;
-      const collapseState = { ID: 2, Status: false };
-
-      component.onOrganismExpanded(collapseState);
-
-      expect(component.selectedOrganismIndex).toBe(-1);
-    });
-
-    it('should trigger change detection after updating state', () => {
-      const expandState = { ID: 1, Status: true };
-      mockChangeDetectorRef.detectChanges.calls.reset();
-
-      component.onOrganismExpanded(expandState);
-
-      expect(component.selectedOrganismIndex).toBe(1);
-      expect(component.organismsExpandedRow).toEqual(expandState);
-    });
-
-    it('should handle null state gracefully', () => {
-      component.selectedOrganismIndex = 5;
-
-      component.onOrganismExpanded(null);
-
-      expect(component.selectedOrganismIndex).toBe(-1);
-      expect(component.organismsExpandedRow).toEqual(null);
-    });
-
-    it('should handle undefined status in state', () => {
-      const expandState = { ID: 1, Status: undefined };
-
-      component.onOrganismExpanded(expandState);
-
-      expect(component.selectedOrganismIndex).toBe(-1);
-    });
-
-    it('should update multiple times correctly', () => {
-      component.onOrganismExpanded({ ID: 0, Status: true });
-      expect(component.selectedOrganismIndex).toBe(0);
-
-      component.onOrganismExpanded({ ID: 1, Status: true });
-      expect(component.selectedOrganismIndex).toBe(1);
-
-      component.onOrganismExpanded({ ID: 1, Status: false });
-      expect(component.selectedOrganismIndex).toBe(-1);
-    });
-  });
-
-  describe('onOrganismChanged', () => {
-    it('should emit organismAssociationCleared with the correct index', (done) => {
-      const testIndex = 3;
-
-      component.organismAssociationCleared.subscribe((emittedIndex) => {
-        expect(emittedIndex).toBe(testIndex);
-        done();
-      });
-
-      component.onOrganismChanged(testIndex);
-    });
-
-    it('should emit event when organism at index 0 changes', (done) => {
-      component.organismAssociationCleared.subscribe((emittedIndex) => {
-        expect(emittedIndex).toBe(0);
-        done();
-      });
-
-      component.onOrganismChanged(0);
-    });
-
-    it('should emit event for any valid index', (done) => {
-      const testIndex = 10;
-
-      component.organismAssociationCleared.subscribe((emittedIndex) => {
-        expect(emittedIndex).toBe(testIndex);
-        done();
-      });
-
-      component.onOrganismChanged(testIndex);
-    });
-
-    it('should emit multiple times for different indices', () => {
-      const emittedIndices: number[] = [];
-
-      component.organismAssociationCleared.subscribe((index) => {
-        emittedIndices.push(index);
-      });
-
-      component.onOrganismChanged(0);
-      component.onOrganismChanged(1);
-      component.onOrganismChanged(2);
-
-      expect(emittedIndices).toEqual([0, 1, 2]);
-    });
-  });
-
-  describe('onSensitivityChanged', () => {
-    it('should emit organismAssociationCleared when sensitivity changes and organism is selected', (done) => {
-      component.selectedOrganismIndex = 2;
-
-      component.organismAssociationCleared.subscribe((emittedIndex) => {
-        expect(emittedIndex).toBe(2);
-        done();
-      });
-
-      component.onSensitivityChanged();
-    });
-
-    it('should not emit when selectedOrganismIndex is -1', () => {
-      component.selectedOrganismIndex = -1;
-      let emitted = false;
-
-      component.organismAssociationCleared.subscribe(() => {
-        emitted = true;
-      });
-
-      component.onSensitivityChanged();
-
-      expect(emitted).toBeFalse();
-    });
-
-    it('should not emit when selectedOrganismIndex is negative', () => {
-      component.selectedOrganismIndex = -5;
-      let emitted = false;
-
-      component.organismAssociationCleared.subscribe(() => {
-        emitted = true;
-      });
-
-      component.onSensitivityChanged();
-
-      expect(emitted).toBeFalse();
-    });
-
-    it('should emit with index 0 when first organism is selected', (done) => {
-      component.selectedOrganismIndex = 0;
-
-      component.organismAssociationCleared.subscribe((emittedIndex) => {
-        expect(emittedIndex).toBe(0);
-        done();
-      });
-
-      component.onSensitivityChanged();
-    });
-
-    it('should emit correct index after multiple organism selections', (done) => {
-      component.selectedOrganismIndex = 1;
-      component.selectedOrganismIndex = 3;
-
-      component.organismAssociationCleared.subscribe((emittedIndex) => {
-        expect(emittedIndex).toBe(3);
-        done();
-      });
-
-      component.onSensitivityChanged();
-    });
-  });
-
-  describe('addSensitivity', () => {
-    let rowBuilders: InfectionCtrlRowBuilders;
-
-    beforeEach(() => {
-      rowBuilders = new InfectionCtrlRowBuilders(fb, cv);
-    });
-
-    it('should do nothing when sensitivitiesForm is null', () => {
-      component.selectedOrganismIndex = -1;
-      component.theForm = fb.group({
-        Organisms: fb.array([]),
-      });
-
-      expect(() => component.addSensitivity()).not.toThrow();
-    });
-
-    it('should add a new sensitivity row to the selected organism', () => {
-      const sensitivitiesArray = fb.array([]);
-      const organismsFormArray = fb.array([
-        fb.group({
-          Organism: [EMPTY_DICT_ENTRY],
-          Sensitivities: sensitivitiesArray,
-        }),
-      ]);
-
-      component.theForm = fb.group({
-        Organisms: organismsFormArray,
-      });
-      component.selectedOrganismIndex = 0;
-
-      const initialLength = component.sensitivitiesForm.length;
-      component.addSensitivity();
-
-      expect(component.sensitivitiesForm.length).toBe(initialLength + 1);
-    });
-
-    it('should add sensitivity row with isNew flag set to true', () => {
-      const sensitivitiesArray = fb.array([]);
-      const organismsFormArray = fb.array([
-        fb.group({
-          Organism: [EMPTY_DICT_ENTRY],
-          Sensitivities: sensitivitiesArray,
-        }),
-      ]);
-
-      component.theForm = fb.group({
-        Organisms: organismsFormArray,
-      });
-      component.selectedOrganismIndex = 0;
-
-      component.addSensitivity();
-
-      const addedRow = component.sensitivitiesForm.at(0) as UntypedFormGroup;
-      expect(addedRow.get('isNew')?.value).toBeTrue();
-    });
-
-    it('should call onSensitivityChanged after adding sensitivity', () => {
-      spyOn(component, 'onSensitivityChanged');
-
-      const sensitivitiesArray = fb.array([]);
-      const organismsFormArray = fb.array([
-        fb.group({
-          Organism: [EMPTY_DICT_ENTRY],
-          Sensitivities: sensitivitiesArray,
-        }),
-      ]);
-
-      component.theForm = fb.group({
-        Organisms: organismsFormArray,
-      });
-      component.selectedOrganismIndex = 0;
-
-      component.addSensitivity();
-
-      expect(component.onSensitivityChanged).toHaveBeenCalledTimes(1);
-    });
-
-    it('should add multiple sensitivity rows correctly', () => {
-      const sensitivitiesArray = fb.array([]);
-      const organismsFormArray = fb.array([
-        fb.group({
-          Organism: [EMPTY_DICT_ENTRY],
-          Sensitivities: sensitivitiesArray,
-        }),
-      ]);
-
-      component.theForm = fb.group({
-        Organisms: organismsFormArray,
-      });
-      component.selectedOrganismIndex = 0;
-
-      component.addSensitivity();
-      component.addSensitivity();
-      component.addSensitivity();
-
-      expect(component.sensitivitiesForm.length).toBe(3);
-    });
-
-    it('should not add sensitivity when no organism is selected', () => {
-      component.selectedOrganismIndex = -1;
-      const organismsFormArray = fb.array([
-        fb.group({
-          Organism: [EMPTY_DICT_ENTRY],
-          Sensitivities: fb.array([]),
-        }),
-      ]);
-
-      component.theForm = fb.group({
-        Organisms: organismsFormArray,
-      });
-
-      component.addSensitivity();
-
-      expect(component.sensitivitiesForm).toBeNull();
-    });
-
-    it('should add sensitivity with correct FieldID index', () => {
-      const sensitivitiesArray = fb.array([
-        fb.group({ FieldID: [0], LabAntimicrobial: [EMPTY_DICT_ENTRY] }),
-        fb.group({ FieldID: [1], LabAntimicrobial: [EMPTY_DICT_ENTRY] }),
-      ]);
-
-      const organismsFormArray = fb.array([
-        fb.group({
-          Organism: [EMPTY_DICT_ENTRY],
-          Sensitivities: sensitivitiesArray,
-        }),
-      ]);
-
-      component.theForm = fb.group({
-        Organisms: organismsFormArray,
-      });
-      component.selectedOrganismIndex = 0;
-
-      component.addSensitivity();
-
-      const lastRow = component.sensitivitiesForm.at(2) as UntypedFormGroup;
-      expect(lastRow.get('FieldID')?.value).toBe(2);
-    });
-  });
-
-  describe('ngOnInit', () => {
-    it('should execute without errors', () => {
-      expect(() => component.ngOnInit()).not.toThrow();
-    });
-
-    it('should be called during component initialization', () => {
-      // Spy on the prototype before creating the component
-      const ngOnInitSpy = spyOn(InfectionOrganismsComponent.prototype, 'ngOnInit').and.callThrough();
-
-      // Create a fresh component to test ngOnInit is called
-      const freshFixture = TestBed.createComponent(InfectionOrganismsComponent);
-
-      freshFixture.detectChanges();
-
-      expect(ngOnInitSpy).toHaveBeenCalled();
-    });
-  });
-
-  describe('ngOnDestroy', () => {
-    it('should execute without errors', () => {
-      expect(() => component.ngOnDestroy()).not.toThrow();
-    });
-
-    it('should call parent ngOnDestroy', () => {
-      const parentDestroySpy = spyOn(Object.getPrototypeOf(Object.getPrototypeOf(component)), 'ngOnDestroy');
-
-      component.ngOnDestroy();
-
-      expect(parentDestroySpy).toHaveBeenCalled();
-    });
-  });
-
-  describe('integration with form arrays', () => {
-    beforeEach(() => {
-      const sensitivities1 = fb.array([
-        fb.group({
-          FieldID: [0],
-          isNew: [false],
-          LabAntimicrobial: [{ OID: 1, Code: 'ANT1', Name: 'Antimicrobial 1' }],
-          Sensitivity: [{ OID: 1, Code: 'S1', Name: 'Sensitive' }],
-        }),
-      ]);
-
-      const sensitivities2 = fb.array([]);
-
-      component.theForm = fb.group({
+  }
+
+  function buildOrganismsFormWithData(): FormGroup {
+    return fb.group({
+      Organisms: fb.group({
         Organisms: fb.array([
           fb.group({
             FieldID: [0],
             isNew: [false],
             Organism: [{ OID: 1, Code: 'ORG1', Name: 'Organism 1' }],
+            Method: [EMPTY_DICT_ENTRY],
+            IsolationType: [EMPTY_DICT_ENTRY],
             Results: [EMPTY_DICT_ENTRY],
-            Sensitivities: sensitivities1,
+            Sensitivities: fb.array([
+              fb.group({
+                FieldID: [0],
+                isNew: [false],
+                LabAntimicrobial: [{ OID: 1, Code: 'ANT1', Name: 'Antimicrobial 1' }],
+                Sensitivity: [{ OID: 1, Code: 'S1', Name: 'Sensitive' }],
+              }),
+            ]),
           }),
           fb.group({
             FieldID: [1],
             isNew: [false],
             Organism: [{ OID: 2, Code: 'ORG2', Name: 'Organism 2' }],
+            Method: [EMPTY_DICT_ENTRY],
+            IsolationType: [EMPTY_DICT_ENTRY],
             Results: [EMPTY_DICT_ENTRY],
-            Sensitivities: sensitivities2,
+            Sensitivities: fb.array([]),
           }),
         ]),
         Antimicrobials: fb.array([
@@ -913,174 +75,610 @@ describe('InfectionOrganismsComponent', () => {
             DateIsolationStops: ['2026-01-05'],
           }),
         ]),
-      });
+        Isolation: [false],
+      }),
+    });
+  }
+
+  beforeEach(async () => {
+    newRowSubject = new Subject<any>();
+    mockCmCaseManagementService = jasmine.createSpyObj('CmCaseManagementService', ['getNewRow']);
+    mockCmCaseManagementService.getNewRow.and.returnValue(newRowSubject.asObservable());
+
+    await TestBed.configureTestingModule({
+      imports: [InfectionOrganismsComponent, ReactiveFormsModule],
+      providers: [
+        { provide: CmCaseManagementService, useValue: mockCmCaseManagementService },
+        UntypedFormBuilder,
+        CMValidators,
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
+    })
+      .overrideComponent(InfectionOrganismsComponent, { set: { template: '' } })
+      .compileComponents();
+
+    fb = TestBed.inject(UntypedFormBuilder);
+    fixture = TestBed.createComponent(InfectionOrganismsComponent);
+    component = fixture.componentInstance;
+    fixture.componentRef.setInput('theForm', buildOrganismsForm());
+    fixture.detectChanges();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+
+  describe('table configurations', () => {
+    it('should initialize tableData with Organism column', () => {
+      expect(component.tableData.length).toBe(1);
+      expect(component.tableData[0].tableHeader.headerName).toBe('Organism');
+      expect(component.tableData[0].tableHeader.isMandatory).toBeTrue();
+      expect(component.tableData[0].formControl).toBe('Organism');
     });
 
-    it('should access multiple organism records', () => {
-      const organismsForm = component.organismsForm;
-
-      expect(organismsForm.length).toBe(2);
-      expect(organismsForm.at(0).get('Organism')?.value.Code).toBe('ORG1');
-      expect(organismsForm.at(1).get('Organism')?.value.Code).toBe('ORG2');
+    it('should initialize tableParam with correct parameters', () => {
+      expect(component.tableParam.id).toBe('Organisms');
+      expect(component.tableParam.dataKey).toBe('value.FieldID');
+      expect(component.tableParam.lazy).toBeTrue();
+      expect(component.tableParam.emptyGridMessage).toBe('No organisms have been added.');
+      expect(component.tableParam.addText).toBe('Add Organism');
+      expect(component.tableParam.editText).toBe('Edit Organism');
+      expect(component.tableParam.deleteTitle).toBe('organism?');
     });
 
-    it('should access antimicrobials records', () => {
-      const antimicrobialsForm = component.antimicrobialsForm;
-
-      expect(antimicrobialsForm.length).toBe(1);
-      expect(antimicrobialsForm.at(0).get('AntimicrobialDose')?.value).toBe('100mg');
+    it('should initialize sensitivitiesTableData with correct columns', () => {
+      expect(component.sensitivitiesTableData.length).toBe(2);
+      expect(component.sensitivitiesTableData[0].tableHeader.headerName).toBe('Lab antimicrobial');
+      expect(component.sensitivitiesTableData[0].tableHeader.isMandatory).toBeTrue();
+      expect(component.sensitivitiesTableData[0].formControl).toBe('LabAntimicrobial');
+      expect(component.sensitivitiesTableData[1].tableHeader.headerName).toBe('Sensitivity');
+      expect(component.sensitivitiesTableData[1].formControl).toBe('Sensitivity');
     });
 
-    it('should access isolations records', () => {
-      const isolationsForm = component.isolationsForm;
-
-      expect(isolationsForm.length).toBe(1);
-      expect(isolationsForm.at(0).get('IsolationType')?.value.Name).toBe('Contact Isolation');
+    it('should initialize sensitivitiesTableParam with correct parameters', () => {
+      expect(component.sensitivitiesTableParam.id).toBe('Sensitivities');
+      expect(component.sensitivitiesTableParam.emptyGridMessage).toBe('Select an organism to view lab antimicrobials.');
+      expect(component.sensitivitiesTableParam.addText).toBe('Add Lab Antimicrobial');
+      expect(component.sensitivitiesTableParam.deleteTitle).toBe('lab antimicrobial?');
     });
 
-    it('should retrieve sensitivities for selected organism', () => {
-      component.selectedOrganismIndex = 0;
-      const sensitivitiesForm = component.sensitivitiesForm;
-
-      expect(sensitivitiesForm).not.toBeNull();
-      expect(sensitivitiesForm.length).toBe(1);
-      expect(sensitivitiesForm.at(0).get('LabAntimicrobial')?.value.Code).toBe('ANT1');
+    it('should initialize antimicrobialsTableData with 5 columns', () => {
+      expect(component.antimicrobialsTableData.length).toBe(5);
+      expect(component.antimicrobialsTableData[0].formControl).toBe('Antimicrobial');
+      expect(component.antimicrobialsTableData[1].formControl).toBe('AntimicrobialDose');
+      expect(component.antimicrobialsTableData[2].formControl).toBe('AntimicrobialRoute');
+      expect(component.antimicrobialsTableData[3].formControl).toBe('DateAntimicrobialStarts');
+      expect(component.antimicrobialsTableData[4].formControl).toBe('DateAntimicrobialStops');
     });
 
-    it('should return empty sensitivities for organism without sensitivities', () => {
-      component.selectedOrganismIndex = 1;
-      const sensitivitiesForm = component.sensitivitiesForm;
-
-      expect(sensitivitiesForm).not.toBeNull();
-      expect(sensitivitiesForm.length).toBe(0);
+    it('should initialize antimicrobialsTableParam with correct parameters', () => {
+      expect(component.antimicrobialsTableParam.id).toBe('Antimicrobials');
+      expect(component.antimicrobialsTableParam.emptyGridMessage).toBe('No antimicrobials have been added.');
+      expect(component.antimicrobialsTableParam.addText).toBe('Add Antimicrobial');
+      expect(component.antimicrobialsTableParam.deleteTitle).toBe('antimicrobial?');
     });
 
-    it('should handle organism expansion and sensitivity retrieval', () => {
-      component.onOrganismExpanded({ ID: 0, Status: true });
-
-      expect(component.selectedOrganismIndex).toBe(0);
-      expect(component.sensitivitiesForm).not.toBeNull();
-      expect(component.sensitivitiesForm.length).toBe(1);
+    it('should initialize isolationsTableData with 3 columns', () => {
+      expect(component.isolationsTableData.length).toBe(3);
+      expect(component.isolationsTableData[0].formControl).toBe('IsolationType');
+      expect(component.isolationsTableData[0].tableHeader.isMandatory).toBeTrue();
+      expect(component.isolationsTableData[1].formControl).toBe('DateIsolationStarts');
+      expect(component.isolationsTableData[2].formControl).toBe('DateIsolationStops');
     });
 
-    it('should clear sensitivities form when organism is collapsed', () => {
-      component.onOrganismExpanded({ ID: 0, Status: true });
-      expect(component.sensitivitiesForm).not.toBeNull();
-
-      component.onOrganismExpanded({ ID: 0, Status: false });
-      expect(component.sensitivitiesForm).toBeNull();
+    it('should initialize isolationsTableParam with correct parameters', () => {
+      expect(component.isolationsTableParam.id).toBe('Isolations');
+      expect(component.isolationsTableParam.emptyGridMessage).toBe('No isolation types have been added.');
+      expect(component.isolationsTableParam.addText).toBe('Add Isolation type');
+      expect(component.isolationsTableParam.deleteTitle).toBe('isolation type?');
     });
   });
 
-  describe('master-detail relationship', () => {
+  describe('signal properties', () => {
+    it('should initialize expandedRowIndex with default NO_ROW_EXPANDED', () => {
+      expect(component.expandedRowIndex()).toEqual({ ID: -1, Status: false });
+    });
+
+    it('should initialize sensitivitiesExpandedRowIndex with default', () => {
+      expect(component.sensitivitiesExpandedRowIndex()).toEqual({ ID: -1, Status: false });
+    });
+
+    it('should initialize antimicrobialsExpandedRowIndex with default', () => {
+      expect(component.antimicrobialsExpandedRowIndex()).toEqual({ ID: -1, Status: false });
+    });
+
+    it('should initialize isolationsExpandedRowIndex with default', () => {
+      expect(component.isolationsExpandedRowIndex()).toEqual({ ID: -1, Status: false });
+    });
+
+    it('should initialize selectedOrganismIndex to -1', () => {
+      expect(component.selectedOrganismIndex()).toBe(-1);
+    });
+
+    it('should initialize sensitivitiesLoading to false', () => {
+      expect(component.sensitivitiesLoading()).toBeFalse();
+    });
+  });
+
+  describe('computed properties', () => {
+    it('should return organismsArray from form', () => {
+      const arr = component.organismsArray();
+      expect(arr).toBeInstanceOf(UntypedFormArray);
+      expect(arr.length).toBe(0);
+    });
+
+    it('should return antimicrobialsArray from form', () => {
+      const arr = component.antimicrobialsArray();
+      expect(arr).toBeInstanceOf(UntypedFormArray);
+      expect(arr.length).toBe(0);
+    });
+
+    it('should return isolationsArray from form', () => {
+      const arr = component.isolationsArray();
+      expect(arr).toBeInstanceOf(UntypedFormArray);
+      expect(arr.length).toBe(0);
+    });
+
+    it('should return organismsFormGroup from form', () => {
+      const group = component.organismsFormGroup();
+      expect(group).toBeInstanceOf(UntypedFormGroup);
+    });
+
+    it('should return isolationCheckboxControl from form', () => {
+      const control = component.isolationCheckboxControl();
+      expect(control).not.toBeNull();
+    });
+
+    it('should return isFormReady as true when form has Organisms group', () => {
+      expect(component.isFormReady()).toBeTrue();
+    });
+
+    it('should return isOrganismSelected as false when no organism selected', () => {
+      expect(component.isOrganismSelected()).toBeFalse();
+    });
+
+    it('should return empty selectedSensitivitiesArray when no organism selected', () => {
+      const arr = component.selectedSensitivitiesArray();
+      expect(arr.length).toBe(0);
+    });
+
+    it('should return empty selectedOrganismName when no organism selected', () => {
+      expect(component.selectedOrganismName()).toBe('');
+    });
+  });
+
+  describe('computed properties with data', () => {
     beforeEach(() => {
-      const sensitivitiesArray = fb.array([]);
-      component.theForm = fb.group({
-        Organisms: fb.array([
-          fb.group({
-            FieldID: [0],
-            Organism: [EMPTY_DICT_ENTRY],
-            Results: [EMPTY_DICT_ENTRY],
-            Sensitivities: sensitivitiesArray,
-          }),
-        ]),
-      });
+      fixture.componentRef.setInput('theForm', buildOrganismsFormWithData());
+      fixture.detectChanges();
     });
 
-    it('should link organism selection to sensitivity form availability', () => {
-      expect(component.sensitivitiesForm).toBeNull();
-
-      component.selectedOrganismIndex = 0;
-      expect(component.sensitivitiesForm).not.toBeNull();
-
-      component.selectedOrganismIndex = -1;
-      expect(component.sensitivitiesForm).toBeNull();
+    it('should return organisms array with data', () => {
+      const arr = component.organismsArray();
+      expect(arr.length).toBe(2);
     });
 
-    it('should maintain sensitivity data when switching organisms', () => {
-      const sensitivities1 = fb.array([
-        fb.group({ LabAntimicrobial: [{ OID: 1, Code: 'A1', Name: 'Ant1' }] }),
-      ]);
-      const sensitivities2 = fb.array([
-        fb.group({ LabAntimicrobial: [{ OID: 2, Code: 'A2', Name: 'Ant2' }] }),
-      ]);
-
-      component.theForm = fb.group({
-        Organisms: fb.array([
-          fb.group({ Organism: ['Org1'], Sensitivities: sensitivities1 }),
-          fb.group({ Organism: ['Org2'], Sensitivities: sensitivities2 }),
-        ]),
-      });
-
-      component.selectedOrganismIndex = 0;
-      const firstSensitivity = component.sensitivitiesForm.at(0).get('LabAntimicrobial')?.value;
-
-      component.selectedOrganismIndex = 1;
-      const secondSensitivity = component.sensitivitiesForm.at(0).get('LabAntimicrobial')?.value;
-
-      expect(firstSensitivity.Code).toBe('A1');
-      expect(secondSensitivity.Code).toBe('A2');
+    it('should return antimicrobials array with data', () => {
+      const arr = component.antimicrobialsArray();
+      expect(arr.length).toBe(1);
     });
 
-    it('should clear organism association when sensitivity is modified', (done) => {
-      component.selectedOrganismIndex = 0;
-
-      component.organismAssociationCleared.subscribe((index) => {
-        expect(index).toBe(0);
-        done();
-      });
-
-      component.onSensitivityChanged();
+    it('should return isolations array with data', () => {
+      const arr = component.isolationsArray();
+      expect(arr.length).toBe(1);
     });
 
-    it('should clear organism association when organism field changes', (done) => {
-      component.organismAssociationCleared.subscribe((index) => {
-        expect(index).toBe(0);
-        done();
-      });
+    it('should return sensitivities for selected organism', () => {
+      component.selectedOrganismIndex.set(0);
+      const arr = component.selectedSensitivitiesArray();
+      expect(arr.length).toBe(1);
+    });
 
+    it('should return empty sensitivities for organism without them', () => {
+      component.selectedOrganismIndex.set(1);
+      const arr = component.selectedSensitivitiesArray();
+      expect(arr.length).toBe(0);
+    });
+
+    it('should return isOrganismSelected as true when organism is selected', () => {
+      component.selectedOrganismIndex.set(0);
+      expect(component.isOrganismSelected()).toBeTrue();
+    });
+
+    it('should return selectedOrganismName for selected organism', () => {
+      component.selectedOrganismIndex.set(0);
+      expect(component.selectedOrganismName()).toBe('Organism 1');
+    });
+
+    it('should return correct name when switching organisms', () => {
+      component.selectedOrganismIndex.set(1);
+      expect(component.selectedOrganismName()).toBe('Organism 2');
+    });
+  });
+
+  describe('getSelectedRowIndex', () => {
+    beforeEach(() => {
+      fixture.componentRef.setInput('theForm', buildOrganismsFormWithData());
+      fixture.detectChanges();
+    });
+
+    it('should set selectedOrganismIndex', () => {
+      component.getSelectedRowIndex(1);
+      expect(component.selectedOrganismIndex()).toBe(1);
+    });
+
+    it('should set sensitivitiesLoading to true initially', () => {
+      component.getSelectedRowIndex(0);
+      expect(component.sensitivitiesLoading()).toBeTrue();
+    });
+
+    it('should reset sensitivitiesExpandedRowIndex', () => {
+      component.sensitivitiesExpandedRowIndex.set({ ID: 2, Status: true });
+      component.getSelectedRowIndex(0);
+      expect(component.sensitivitiesExpandedRowIndex()).toEqual({ ID: -1, Status: false });
+    });
+  });
+
+  describe('setExpandedRow', () => {
+    it('should update expandedRowIndex', () => {
+      const expandState = { ID: 2, Status: true };
+      component.setExpandedRow(expandState);
+      expect(component.expandedRowIndex()).toEqual(expandState);
+    });
+
+    it('should handle collapse state', () => {
+      component.setExpandedRow({ ID: 2, Status: true });
+      component.setExpandedRow({ ID: -1, Status: false });
+      expect(component.expandedRowIndex()).toEqual({ ID: -1, Status: false });
+    });
+  });
+
+  describe('setSensitivityExpandedRow', () => {
+    it('should update sensitivitiesExpandedRowIndex', () => {
+      const expandState = { ID: 1, Status: true };
+      component.setSensitivityExpandedRow(expandState);
+      expect(component.sensitivitiesExpandedRowIndex()).toEqual(expandState);
+    });
+  });
+
+  describe('setAntimicrobialsExpandedRow', () => {
+    it('should update antimicrobialsExpandedRowIndex', () => {
+      const expandState = { ID: 3, Status: true };
+      component.setAntimicrobialsExpandedRow(expandState);
+      expect(component.antimicrobialsExpandedRowIndex()).toEqual(expandState);
+    });
+  });
+
+  describe('setIsolationsExpandedRow', () => {
+    it('should update isolationsExpandedRowIndex', () => {
+      const expandState = { ID: 0, Status: true };
+      component.setIsolationsExpandedRow(expandState);
+      expect(component.isolationsExpandedRowIndex()).toEqual(expandState);
+    });
+  });
+
+  describe('getDeletedOrganism', () => {
+    beforeEach(() => {
+      fixture.componentRef.setInput('theForm', buildOrganismsFormWithData());
+      fixture.detectChanges();
+    });
+
+    it('should reset selectedOrganismIndex to -1', () => {
+      component.selectedOrganismIndex.set(1);
+      component.getDeletedOrganism();
+      expect(component.selectedOrganismIndex()).toBe(-1);
+    });
+
+    it('should reset sensitivitiesExpandedRowIndex', () => {
+      component.sensitivitiesExpandedRowIndex.set({ ID: 1, Status: true });
+      component.getDeletedOrganism();
+      expect(component.sensitivitiesExpandedRowIndex()).toEqual({ ID: -1, Status: false });
+    });
+
+    it('should emit dataChanged', () => {
+      spyOn(component.dataChanged, 'emit');
+      component.getDeletedOrganism();
+      expect(component.dataChanged.emit).toHaveBeenCalled();
+    });
+
+    it('should mark form as dirty', () => {
+      component.getDeletedOrganism();
+      expect(component.theForm().dirty).toBeTrue();
+    });
+  });
+
+  describe('getDeletedSensitivity', () => {
+    beforeEach(() => {
+      fixture.componentRef.setInput('theForm', buildOrganismsFormWithData());
+      fixture.detectChanges();
+    });
+
+    it('should emit dataChanged', () => {
+      spyOn(component.dataChanged, 'emit');
+      component.getDeletedSensitivity();
+      expect(component.dataChanged.emit).toHaveBeenCalled();
+    });
+
+    it('should mark form as dirty', () => {
+      component.getDeletedSensitivity();
+      expect(component.theForm().dirty).toBeTrue();
+    });
+  });
+
+  describe('getDeletedAntimicrobial', () => {
+    it('should emit dataChanged', () => {
+      spyOn(component.dataChanged, 'emit');
+      component.getDeletedAntimicrobial();
+      expect(component.dataChanged.emit).toHaveBeenCalled();
+    });
+  });
+
+  describe('getDeletedIsolation', () => {
+    it('should emit dataChanged', () => {
+      spyOn(component.dataChanged, 'emit');
+      component.getDeletedIsolation();
+      expect(component.dataChanged.emit).toHaveBeenCalled();
+    });
+  });
+
+  describe('onOrganismChanged', () => {
+    it('should emit organismAssociationCleared with the correct index', () => {
+      spyOn(component.organismAssociationCleared, 'emit');
+      component.onOrganismChanged(3);
+      expect(component.organismAssociationCleared.emit).toHaveBeenCalledWith(3);
+    });
+
+    it('should emit dataChanged', () => {
+      spyOn(component.dataChanged, 'emit');
       component.onOrganismChanged(0);
+      expect(component.dataChanged.emit).toHaveBeenCalled();
+    });
+
+    it('should mark form as dirty', () => {
+      component.onOrganismChanged(0);
+      expect(component.theForm().dirty).toBeTrue();
+    });
+  });
+
+  describe('onSensitivityChanged', () => {
+    it('should emit organismAssociationCleared when organism is selected', () => {
+      spyOn(component.organismAssociationCleared, 'emit');
+      component.selectedOrganismIndex.set(2);
+      component.onSensitivityChanged();
+      expect(component.organismAssociationCleared.emit).toHaveBeenCalledWith(2);
+    });
+
+    it('should not emit organismAssociationCleared when no organism is selected', () => {
+      spyOn(component.organismAssociationCleared, 'emit');
+      component.selectedOrganismIndex.set(-1);
+      component.onSensitivityChanged();
+      expect(component.organismAssociationCleared.emit).not.toHaveBeenCalled();
+    });
+
+    it('should emit dataChanged regardless of selection', () => {
+      spyOn(component.dataChanged, 'emit');
+      component.selectedOrganismIndex.set(-1);
+      component.onSensitivityChanged();
+      expect(component.dataChanged.emit).toHaveBeenCalled();
+    });
+  });
+
+  describe('newRow subscription - addNewOrganism', () => {
+    it('should add a new organism when Organisms pTableId is emitted', () => {
+      const arr = component.organismsArray();
+      expect(arr.length).toBe(0);
+
+      newRowSubject.next({ length: 0, pTableId: 'Organisms' });
+
+      expect(arr.length).toBe(1);
+    });
+
+    it('should set isNew to true on the new organism', () => {
+      newRowSubject.next({ length: 0, pTableId: 'Organisms' });
+      const newRow = component.organismsArray().at(0) as UntypedFormGroup;
+      expect(newRow.get('isNew')?.value).toBeTrue();
+    });
+
+    it('should set FieldID from the emitted length value', () => {
+      newRowSubject.next({ length: 5, pTableId: 'Organisms' });
+      const newRow = component.organismsArray().at(0) as UntypedFormGroup;
+      expect(newRow.get('FieldID')?.value).toBe(5);
+    });
+
+    it('should emit dataChanged', () => {
+      spyOn(component.dataChanged, 'emit');
+      newRowSubject.next({ length: 0, pTableId: 'Organisms' });
+      expect(component.dataChanged.emit).toHaveBeenCalled();
+    });
+  });
+
+  describe('newRow subscription - addNewSensitivity', () => {
+    beforeEach(() => {
+      fixture.componentRef.setInput('theForm', buildOrganismsFormWithData());
+      fixture.detectChanges();
+      component.selectedOrganismIndex.set(0);
+    });
+
+    it('should add a new sensitivity to the selected organism', () => {
+      const sensitivities = component.selectedSensitivitiesArray();
+      const initialLength = sensitivities.length;
+
+      newRowSubject.next({ length: initialLength, pTableId: 'Sensitivities' });
+
+      expect(sensitivities.length).toBe(initialLength + 1);
+    });
+
+    it('should set isNew to true on the new sensitivity', () => {
+      const sensitivities = component.selectedSensitivitiesArray();
+      newRowSubject.next({ length: sensitivities.length, pTableId: 'Sensitivities' });
+
+      const lastRow = sensitivities.at(sensitivities.length - 1) as UntypedFormGroup;
+      expect(lastRow.get('isNew')?.value).toBeTrue();
+    });
+  });
+
+  describe('newRow subscription - addNewAntimicrobial', () => {
+    it('should add a new antimicrobial row', () => {
+      const arr = component.antimicrobialsArray();
+      expect(arr.length).toBe(0);
+
+      newRowSubject.next({ length: 0, pTableId: 'Antimicrobials' });
+
+      expect(arr.length).toBe(1);
+    });
+
+    it('should set isNew to true on the new antimicrobial', () => {
+      newRowSubject.next({ length: 0, pTableId: 'Antimicrobials' });
+      const newRow = component.antimicrobialsArray().at(0) as UntypedFormGroup;
+      expect(newRow.get('isNew')?.value).toBeTrue();
+    });
+  });
+
+  describe('newRow subscription - addNewIsolation', () => {
+    it('should add a new isolation row', () => {
+      const arr = component.isolationsArray();
+      expect(arr.length).toBe(0);
+
+      newRowSubject.next({ length: 0, pTableId: 'Isolations' });
+
+      expect(arr.length).toBe(1);
+    });
+
+    it('should set isNew to true on the new isolation', () => {
+      newRowSubject.next({ length: 0, pTableId: 'Isolations' });
+      const newRow = component.isolationsArray().at(0) as UntypedFormGroup;
+      expect(newRow.get('isNew')?.value).toBeTrue();
+    });
+  });
+
+  describe('validationError', () => {
+    it('should return error message for required field', () => {
+      const control = fb.control('', [Validators.required]);
+      control.markAsTouched();
+      control.updateValueAndValidity();
+
+      const result = component.validationError(control);
+      expect(result).toBeTruthy();
+    });
+
+    it('should return false when control is valid', () => {
+      const control = fb.control('Valid Value', [Validators.required]);
+      control.updateValueAndValidity();
+
+      const result = component.validationError(control);
+      expect(result).toBeFalsy();
+    });
+
+    it('should handle control without validators', () => {
+      const control = fb.control('');
+      const result = component.validationError(control);
+      expect(result).toBeFalsy();
     });
   });
 
   describe('isInquiry mode', () => {
-    it('should respect isInquiry flag', () => {
-      component.isInquiry = true;
-      expect(component.isInquiry).toBeTrue();
+    it('should default isInquiry to false', () => {
+      expect(component.isInquiry()).toBeFalse();
     });
 
-    it('should default isInquiry to false', () => {
-      expect(component.isInquiry).toBeFalsy();
+    it('should accept isInquiry input', () => {
+      fixture.componentRef.setInput('isInquiry', true);
+      fixture.detectChanges();
+      expect(component.isInquiry()).toBeTrue();
     });
   });
 
-  describe('table configuration immutability', () => {
-    it('should not share organismsTable reference across instances', () => {
-      const fixture2 = TestBed.createComponent(InfectionOrganismsComponent);
-      const component2 = fixture2.componentInstance;
+  describe('populateOrganisms via theModel input', () => {
+    it('should populate organisms from model data', fakeAsync(() => {
+      const form = buildOrganismsForm();
+      const model = {
+        Organisms: [
+          { Organism: { OID: 1, Name: 'Org1' }, Method: EMPTY_DICT_ENTRY, IsolationType: EMPTY_DICT_ENTRY, Results: EMPTY_DICT_ENTRY, Sensitivities: [] },
+        ],
+        Antimicrobials: [
+          { Antimicrobial: { OID: 1, Name: 'Med1' }, AntimicrobialDose: '50mg', AntimicrobialRoute: EMPTY_DICT_ENTRY, DateAntimicrobialStarts: '', DateAntimicrobialStops: '' },
+        ],
+        Isolations: [
+          { IsolationType: { OID: 1, Name: 'Contact' }, DateIsolationStarts: '', DateIsolationStops: '' },
+        ],
+      };
 
-      expect(component.organismsTable).not.toBe(component2.organismsTable);
+      fixture.componentRef.setInput('theForm', form);
+      fixture.componentRef.setInput('theModel', model);
+      fixture.detectChanges();
+      tick();
+
+      expect(component.organismsArray().length).toBe(1);
+      expect(component.antimicrobialsArray().length).toBe(1);
+      expect(component.isolationsArray().length).toBe(1);
+    }));
+
+    it('should clear existing data before populating from model', fakeAsync(() => {
+      const form = buildOrganismsForm();
+      fixture.componentRef.setInput('theForm', form);
+      fixture.componentRef.setInput('theModel', {
+        Organisms: [{ Organism: { OID: 1, Name: 'Org1' }, Sensitivities: [] }],
+        Antimicrobials: [],
+        Isolations: [],
+      });
+      fixture.detectChanges();
+      tick();
+
+      expect(component.organismsArray().length).toBe(1);
+
+      fixture.componentRef.setInput('theModel', {
+        Organisms: [
+          { Organism: { OID: 2, Name: 'Org2' }, Sensitivities: [] },
+          { Organism: { OID: 3, Name: 'Org3' }, Sensitivities: [] },
+        ],
+        Antimicrobials: [],
+        Isolations: [],
+      });
+      fixture.detectChanges();
+      tick();
+
+      expect(component.organismsArray().length).toBe(2);
+    }));
+  });
+
+  describe('master-detail relationship', () => {
+    beforeEach(() => {
+      fixture.componentRef.setInput('theForm', buildOrganismsFormWithData());
+      fixture.detectChanges();
     });
 
-    it('should not share sensitivitiesTable reference across instances', () => {
-      const fixture2 = TestBed.createComponent(InfectionOrganismsComponent);
-      const component2 = fixture2.componentInstance;
+    it('should link organism selection to sensitivity form availability', () => {
+      expect(component.selectedSensitivitiesArray().length).toBe(0); // empty form array (no organism selected)
 
-      expect(component.sensitivitiesTable).not.toBe(component2.sensitivitiesTable);
+      component.selectedOrganismIndex.set(0);
+      expect(component.selectedSensitivitiesArray().length).toBe(1);
+
+      component.selectedOrganismIndex.set(-1);
+      expect(component.selectedSensitivitiesArray().length).toBe(0);
     });
 
-    it('should not share antimicrobialsTable reference across instances', () => {
-      const fixture2 = TestBed.createComponent(InfectionOrganismsComponent);
-      const component2 = fixture2.componentInstance;
+    it('should maintain sensitivity data when switching organisms', () => {
+      component.selectedOrganismIndex.set(0);
+      const sensitivities0 = component.selectedSensitivitiesArray();
+      expect(sensitivities0.length).toBe(1);
+      expect(sensitivities0.at(0).get('LabAntimicrobial')?.value.Code).toBe('ANT1');
 
-      expect(component.antimicrobialsTable).not.toBe(component2.antimicrobialsTable);
+      component.selectedOrganismIndex.set(1);
+      const sensitivities1 = component.selectedSensitivitiesArray();
+      expect(sensitivities1.length).toBe(0);
     });
 
-    it('should not share isolationsTable reference across instances', () => {
-      const fixture2 = TestBed.createComponent(InfectionOrganismsComponent);
-      const component2 = fixture2.componentInstance;
+    it('should emit organismAssociationCleared when organism changes', () => {
+      spyOn(component.organismAssociationCleared, 'emit');
+      component.onOrganismChanged(0);
+      expect(component.organismAssociationCleared.emit).toHaveBeenCalledWith(0);
+    });
 
-      expect(component.isolationsTable).not.toBe(component2.isolationsTable);
+    it('should emit organismAssociationCleared when sensitivity changes with organism selected', () => {
+      spyOn(component.organismAssociationCleared, 'emit');
+      component.selectedOrganismIndex.set(0);
+      component.onSensitivityChanged();
+      expect(component.organismAssociationCleared.emit).toHaveBeenCalledWith(0);
     });
   });
 });
