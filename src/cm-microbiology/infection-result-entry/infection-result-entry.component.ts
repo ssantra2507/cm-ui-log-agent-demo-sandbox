@@ -25,8 +25,6 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import {
-  DictFilter,
-  Dictionary,
   EpisodeLUResults,
   EpisodeLUResultsEpisode,
   MidasFunctions,
@@ -65,7 +63,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { MicrobiologyService } from 'src/cm-services/microbiology/microbiology.service';
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
-import { forkJoin, Observable, of, Subscription } from 'rxjs';
+import { firstValueFrom, forkJoin, Observable, of, Subscription } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, filter, finalize, map, switchMap } from 'rxjs/operators';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
@@ -80,6 +78,15 @@ import { ResponsesTabComponent } from './responses-tab/responses-tab.component';
 import { InterfaceTabComponent } from './interface-tab/interface-tab.component';
 import { OrganismsTabComponent } from './organisms-tab/organisms-tab.component';
 import { GeneralTabComponent } from './general-tab/general-tab.component';
+
+/**
+ * Name of the microbiology comment field as registered in the ^MIDIC(2077,"B") Cache global — this is
+ * what the "Secure Comments" site setting is keyed on, and what GetSecureCommentInfo looks up. The name
+ * must match the Cache entry exactly: an unknown name simply comes back unsecured, which makes a secured
+ * field silently behave as a plain comment. Sibling modules use the same `<CLASS>.<FIELD>` shape
+ * (INFECTIONCONTROL.COMMENTS, DRUGTHERAPY.COMMENTS, ENCOUNTER.ENCOUNTERCOMMENTS).
+ */
+const MICRO_COMMENTS_SECURE_FIELD = 'MICROBIOLOGYRESULTS.COMMENTS';
 
 @Component({
   standalone: true,
@@ -135,9 +142,6 @@ export class InfectionResultEntryComponent
   public lastCommentStatus: boolean = false;
   public lastDocumentStatus: boolean = false;
   public isInvalidDocSidebar: boolean = false;
-  /** Secure comment flags */
-  public secureComments: boolean = false;
-  public secureOverride: boolean = false;
   /** Track whether old comments exist for proper sidebar initialization */
   private hasOldComments: boolean = false;
   /** Guards registerForSidebarComments() against re-subscribing on every reload */
@@ -244,9 +248,10 @@ export class InfectionResultEntryComponent
       PageSize: 5,
       PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
     };
+    // beforeOnInit() resolves the secure-comment flags (setSecureCommentsSettings) before it loads the
+    // result, so they are already right by the time the comments side panel is registered.
     await this.beforeOnInit();
     this.watchResultIDChanges();
-    this.getSecureComments(); // Initialize secure comment settings
     this.functionCodeDocumentList = this.functionCode;
     if (this.functionCode?.endsWith('I')) {
       this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
@@ -1283,10 +1288,19 @@ export class InfectionResultEntryComponent
       Files: files,
     };
 
+    // While a secure comment is being edited, cm-comment prefixes the value with a $C(4) marker so an
+    // unsaved new comment can be told apart from the stored ones. Cache never allows that character in
+    // stored data, so it has to come off before posting (same as Infection Control / Risk Event).
+    if (this.secureComments) {
+      data.Comments = this.prepCommentForSave(data.Comments);
+    }
+
     // Collect user fields data from the child component
     let extScreen: UserFormForm = null;
     if (this.child) {
       extScreen = this.child.userFieldsData();
+      // Secured user-field comments carry the same marker.
+      this.coreService.cleanupSecureCommentsFrom(extScreen);
     }
 
     return { Data: data, ExtScreenData: extScreen, SaveOnly: this.saveOnly };
@@ -1519,11 +1533,11 @@ export class InfectionResultEntryComponent
           this.sidebarEnabled = status;
           if (this.sidebarEnabled) {
             this.sidebarCommentService.setCommentDetails({
-              showTemplateSelection: true,
+              // No showTemplateSelection/templateOrigin: comment templates are not applicable to
+              // Infection Control / Microbiology, so the panel must not offer the template dropdown
+              // (same payload shape as Risk Event). cm-comment reads showTemplateSelection as
+              // `?? false`, so leaving it out also clears a dropdown left behind by another module.
               isSecure: this.secureComments,
-              templateOrigin: Dictionary?.HCMCommentsTemplates531,
-              filterTemplates: DictFilter?.MicrobiologyResults,
-              templateFunction: 'MicrobiologyResults',
               commentsData: this.microResultForm?.get('CommentsTab.Comments')?.value,
               overrideSecure: this.secureOverride,
               id: 'sidebarComment',
@@ -1576,9 +1590,19 @@ export class InfectionResultEntryComponent
       .subscribe();
   }
 
-  /** Get the various flags that indicate whether comments are secured */
-  getSecureComments(): void {
-    // Check if user has permission to override secure comments (ESCM = Edit Secure Care Management)
+  /**
+   * Resolves the flags that say whether the Comments field is secured, and whether this user may edit
+   * comments entered by someone else.
+   *
+   * This overrides the ModuleComponent hook rather than being called from ngOnInit because beforeOnInit()
+   * awaits it BEFORE loadTheData(), and loadTheData() is what ends up calling
+   * registerForSidebarComments() — the side panel is published with `isSecure: this.secureComments`, so
+   * resolving the flag after the load raced the panel and registered the field as non-secure.
+   * On a pill restored from session storage beforeOnInit() skips this and takes both flags from the
+   * stored PillEntity instead (getTheDataToStore() writes them).
+   */
+  protected override async setSecureCommentsSettings(): Promise<void> {
+    // ESCM = Edit Secure Care Management — lets this user edit previously entered secure comments.
     this.secureOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
       'ESCM',
       true,
@@ -1587,13 +1611,12 @@ export class InfectionResultEntryComponent
       false
     );
 
-    // Get secure comment setting for the MICRORESULT.COMMENTS field
-    this.subSink.sink = this.coreService?.getSecureComment('MICRORESULT.COMMENTS').subscribe({
-      next: (response) => {
-        this.secureComments = response?.Secured;
-      },
-      error: (err) => console.log(err),
-    });
+    // Swallow a failed lookup: beforeOnInit() awaits this, so a rejection here would abort the whole
+    // module load. An unavailable setting means "not secured", the same as before this call existed.
+    const response = await firstValueFrom(
+      this.coreService.getSecureComment(MICRO_COMMENTS_SECURE_FIELD).pipe(catchError(() => of(null)))
+    );
+    this.secureComments = !!response?.Secured;
   }
 
   override toggleDocumentSidebar(): void {

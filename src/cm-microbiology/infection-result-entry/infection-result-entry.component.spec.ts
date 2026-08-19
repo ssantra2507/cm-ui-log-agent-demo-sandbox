@@ -21,6 +21,7 @@ import {
   WorklistService,
   HCMService,
   QMService as ApiQMService,
+  NeonatalService as ApiNeonatalService,
   RDEService,
   MidasFunctions,
   MicrobiologyResults,
@@ -36,6 +37,7 @@ import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodes
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { DUPLICATE_RESULT_ID_MESSAGE, MicrobiologyTabs } from 'src/cm-model/microbiology';
+import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
@@ -171,6 +173,13 @@ describe('InfectionResultEntryComponent', () => {
         CMValidators,
         { provide: MicrobiologyService, useValue: microbiologyServiceMock },
         { provide: ApiQMService, useValue: jasmine.createSpyObj('QMService', ['getObstetricsLockStatus']) },
+        // LockingService also injects the generated NeonatalService for neonatalLockCheck — same
+        // NG0201 chain as ApiQMService above (the generated services come from ApiModule, which
+        // this TestBed does not import).
+        {
+          provide: ApiNeonatalService,
+          useValue: jasmine.createSpyObj('NeonatalService', ['getNeonatalLockStatus']),
+        },
         // RDEService and RdeService are needed by cm-tab-user-fields
         { provide: RDEService, useValue: jasmine.createSpyObj('RDEService', ['getUserFormLibrary', 'getUserForm']) },
         { provide: RdeService, useValue: jasmine.createSpyObj('RdeService', ['getRdeFormStateParams']) },
@@ -3106,6 +3115,38 @@ describe('InfectionResultEntryComponent', () => {
       expect(component['buildSavePayload']().ExtScreenData).toBe(extScreen as never);
     });
 
+    // Verifies the in-progress secure comment marker ($C(4)) is removed before posting — Cache rejects it
+    it('should strip the secure comment marker from the comment before saving', () => {
+      component.secureComments = true;
+      component.microResultForm
+        .get('CommentsTab.Comments')
+        .setValue(`${String.fromCharCode(4)}--- Nurse 01/01/2026 ---\nCulture reviewed`);
+
+      const payload = component['buildSavePayload']();
+
+      expect(payload.Data.Comments).toBe('--- Nurse 01/01/2026 ---\nCulture reviewed');
+    });
+
+    // Verifies a non-secure comment is posted untouched
+    it('should leave a non-secure comment untouched', () => {
+      component.secureComments = false;
+      component.microResultForm.get('CommentsTab.Comments').setValue('Culture reviewed');
+
+      expect(component['buildSavePayload']().Data.Comments).toBe('Culture reviewed');
+    });
+
+    // Verifies secured user-field comments are cleaned up too
+    it('should clean up the secure comment marker in the user fields payload', () => {
+      const coreSvc = TestBed.inject(CoreService);
+      const spy = spyOn(coreSvc, 'cleanupSecureCommentsFrom');
+      const extScreen = { FormOID: 12 };
+      component.child = { userFieldsData: () => extScreen } as never;
+
+      component['buildSavePayload']();
+
+      expect(spy).toHaveBeenCalledWith(extScreen as never);
+    });
+
     // Verifies the SaveOnly flag is included in the payload
     it('should include the SaveOnly flag in the payload', () => {
       component.saveOnly = 1;
@@ -3675,37 +3716,46 @@ describe('InfectionResultEntryComponent', () => {
     });
   });
 
-  describe('getSecureComments()', () => {
+  describe('setSecureCommentsSettings()', () => {
+    // Verifies the secured flag is looked up under the name registered in ^MIDIC(2077,"B")
+    it('should look the setting up by the microbiology comment field name', async () => {
+      const coreSvc = TestBed.inject(CoreService);
+      const spy = spyOn(coreSvc, 'getSecureComment').and.returnValue(of({ Secured: true } as never));
+
+      await component['setSecureCommentsSettings']();
+
+      expect(spy).toHaveBeenCalledWith('MICROBIOLOGYRESULTS.COMMENTS');
+    });
+
     // Verifies the secured flag from the API response is stored
-    it('should store the secured flag from the API response', () => {
+    it('should store the secured flag from the API response', async () => {
       const coreSvc = TestBed.inject(CoreService);
       spyOn(coreSvc, 'getSecureComment').and.returnValue(of({ Secured: true } as never));
 
-      component.getSecureComments();
+      await component['setSecureCommentsSettings']();
 
       expect(component['secureComments']).toBeTrue();
     });
 
-    // Verifies a falsy response leaves secureComments falsy rather than throwing
-    it('should default secureComments to undefined when the response has no Secured field', () => {
+    // Verifies a response without the flag leaves the field unsecured rather than throwing
+    it('should leave secureComments false when the response has no Secured field', async () => {
       const coreSvc = TestBed.inject(CoreService);
       spyOn(coreSvc, 'getSecureComment').and.returnValue(of({} as never));
 
-      component.getSecureComments();
+      await component['setSecureCommentsSettings']();
 
-      expect(component['secureComments']).toBeUndefined();
+      expect(component['secureComments']).toBeFalse();
     });
 
-    // Verifies an API error is logged rather than crashing the component
-    it('should log the error rather than throwing when the API call fails', () => {
+    // Verifies a failed lookup resolves as unsecured rather than rejecting - beforeOnInit() awaits this,
+    // so a rejection would abort the whole module load
+    it('should resolve as unsecured rather than rejecting when the API call fails', async () => {
       const coreSvc = TestBed.inject(CoreService);
-      const failure = new Error('secure comment lookup failed');
-      spyOn(coreSvc, 'getSecureComment').and.returnValue(throwError(() => failure));
-      const consoleSpy = spyOn(console, 'log');
+      spyOn(coreSvc, 'getSecureComment').and.returnValue(throwError(() => new Error('lookup failed')));
 
-      expect(() => component.getSecureComments()).not.toThrow();
+      await expectAsync(component['setSecureCommentsSettings']()).toBeResolved();
 
-      expect(consoleSpy).toHaveBeenCalledWith(failure);
+      expect(component['secureComments']).toBeFalse();
     });
   });
 
@@ -3954,6 +4004,34 @@ describe('InfectionResultEntryComponent', () => {
       sidebarService.setCommentDetails({ commentsData: 'other', id: 'sidebarComment' } as never);
 
       expect(component.microResultForm.get('CommentsTab.Comments').value).toBe('Keep me');
+    });
+
+    // Verifies the panel is published as secure once the site setting says so
+    it('should publish the comment as secure when the setting is enabled', () => {
+      const spy = spyOn(sidebarService, 'setCommentDetails');
+      component.secureComments = true;
+      component.secureOverride = true;
+
+      component.registerForSidebarComments();
+      sidebarService.setCommentSidebarStatus(true);
+
+      expect(spy.calls.mostRecent().args[0]).toEqual(
+        jasmine.objectContaining({ isSecure: true, overrideSecure: true })
+      );
+    });
+
+    // Verifies no comment-template dropdown is offered — templates do not apply to this module
+    it('should not offer the comment template selection', () => {
+      const spy = spyOn(sidebarService, 'setCommentDetails');
+
+      component.registerForSidebarComments();
+      sidebarService.setCommentSidebarStatus(true);
+
+      const details = spy.calls.mostRecent().args[0] as CommentsObj;
+      expect(details.showTemplateSelection).toBeUndefined();
+      expect(details.templateOrigin).toBeUndefined();
+      expect(details.filterTemplates).toBeUndefined();
+      expect(details.templateFunction).toBeUndefined();
     });
 
     // Verifies a second call (e.g. from the post-save reload) does not create a duplicate
