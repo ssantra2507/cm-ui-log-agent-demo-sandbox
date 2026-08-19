@@ -780,10 +780,26 @@ export class GroupSheetComponent {
   }
 
   onCancel(): void {
+    this.requestDiscard(() => this.closed.emit());
+  }
+
+  /**
+   * Gate any action that would throw away the Sheet's in-progress edits behind the unsaved-changes confirm.
+   *
+   * `proceed` runs synchronously when there is nothing to lose, and only on the `Close` branch when there is.
+   *
+   * Public and callback-shaped because the parent has to gate transitions the Sheet knows nothing about: the
+   * X / Cancel buttons close it, but clicking a DIFFERENT list row or `+ New definition` re-seeds it, and
+   * that re-seed re-baselines the form (`seedFrom` → `markAsPristine`/`captureBaseline`) — so the edits are
+   * not merely discarded unprompted, the dirty state is erased with them and nothing can ask about it after
+   * the fact (AB#1724195). Keeping the modal's text and buttons in this one place is the point; the
+   * alternative was a second copy of this config in the parent that could drift from it.
+   */
+  requestDiscard(proceed: () => void): void {
     // Same `isDirty` the badge uses, so the confirm and the badge can never disagree — and so opening a
     // group and closing it again does not pop a bogus "Changes have not been saved" (see `isDirty`).
     if (!this.isDirty()) {
-      this.closed.emit();
+      proceed();
       return;
     }
 
@@ -801,8 +817,10 @@ export class GroupSheetComponent {
     );
     const messageRef = this.modalService.show(MessageComponent, modalOptions);
     messageRef.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      // CF-008 — only the affirmative value proceeds; Cancel and the modal's own dismiss leave `value`
+      // unset, so the edits stay exactly where they are.
       if (messageRef?.content?.value === 'Close') {
-        this.closed.emit();
+        proceed();
       }
     });
   }
