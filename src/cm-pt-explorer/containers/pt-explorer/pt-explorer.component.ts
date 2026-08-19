@@ -454,6 +454,14 @@ export class PtExplorerComponent
                   ) {
                     this.selectedRecord = eachRecord;
                   }
+                  // Select Infection Control record
+                  if (
+                    eachRecord.episodeOID === this.episodeOID &&
+                    (this.functioncode === CMFunctionsTree.InfectionControl.IDEdit ||
+                      this.functioncode === CMFunctionsTree.InfectionControl.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
                   if (
                     eachRecord.encounterOID === this.encounterOID &&
                     (this.functioncode === CMFunctionsTree.DischargePlanning.IDEdit ||
@@ -466,6 +474,14 @@ export class PtExplorerComponent
                     eachRecord.encounterOID === this.encounterOID &&
                     (this.functioncode === CMFunctionsTree.Neonatal.IDEdit ||
                       this.functioncode === CMFunctionsTree.Neonatal.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
+                  // Select Microbiology Result (episodeOID holds the micro result's own OID)
+                  if (
+                    eachRecord.episodeOID === this.episodeOID &&
+                    (this.functioncode === CMFunctionsTree.MicroResult.IDEdit ||
+                      this.functioncode === CMFunctionsTree.MicroResult.IDView)
                   ) {
                     this.selectedRecord = eachRecord;
                   }
@@ -485,7 +501,9 @@ export class PtExplorerComponent
                       (this.selectedEncounter.Global.startsWith('MENC(') ||
                         this.selectedEncounter.Global.startsWith('MIDQ(') ||
                         this.selectedEncounter.Global.startsWith('MIDQR(') ||
-                        this.selectedEncounter.Global.startsWith('MIDFOC(')))
+                        this.selectedEncounter.Global.startsWith('MIDFOC(') ||
+                        this.selectedEncounter.Global.startsWith('MIDINF(') ||
+                        this.selectedEncounter.Global.startsWith('MIDINFE(')))
                   ) {
                     this.isLegacyOnly = false;
                   } else {
@@ -518,7 +536,11 @@ export class PtExplorerComponent
     this.updateMyFooter({ componentKey: 'NAV|' + this.patientOID, description: this.patientName });
     // ** If parent node includes children, format for data tree */
     if (this.patientData.Nodes[0].Nodes) {
-      const parentNode = this.patientData.Nodes[0].Nodes;
+      // Microbiology History is not implemented in Angular yet — strip it before it's built into the
+      // tree/highlight logic below (confirmed with product to drop it, not just hide it).
+      const parentNode = this.patientData.Nodes[0].Nodes.filter(
+        (eachNode) => eachNode.Description !== 'Microbiology History'
+      );
       const formattedParentNode = parentNode.map((eachNode) => {
         /** Use the "Description" property name as "Label" on tree */
         if (eachNode.hasOwnProperty('Description')) {
@@ -771,6 +793,11 @@ export class PtExplorerComponent
       } else if (
         label === 'Neonatal' &&
         (functioncode === CMFunctionsTree.Neonatal.IDEdit || functioncode === CMFunctionsTree.Neonatal.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'Microbiology Results' &&
+        (functioncode === CMFunctionsTree.MicroResult.IDEdit || functioncode === CMFunctionsTree.MicroResult.IDView)
       ) {
         return true;
       }
