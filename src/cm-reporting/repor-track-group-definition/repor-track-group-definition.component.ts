@@ -427,8 +427,24 @@ export class ReporTrackGroupDefinitionComponent
     });
   }
 
-  /** `+ New definition` — open the Sheet in create mode. */
+  /**
+   * `+ New definition` — open the Sheet in create mode.
+   *
+   * Gated on the open Sheet's unsaved changes (AB#1724195): re-seeding `sheetData` re-baselines the Sheet
+   * (`GroupSheetComponent.seedFrom` → `markAsPristine`/`captureBaseline`), so an ungated click discarded the
+   * user's edits AND erased the dirty state that would have justified a prompt. Same hole as the row switch
+   * below, same remedy.
+   */
   onNewDefinition(): void {
+    const sheet = this.groupSheet();
+    if (sheet) {
+      sheet.requestDiscard(() => this.openNewDefinition());
+      return;
+    }
+    this.openNewDefinition();
+  }
+
+  private openNewDefinition(): void {
     this.cachedSheetState = null;
     this.sheetMode.set('create');
     this.sheetData.set({ mode: 'create', group: null });
@@ -466,6 +482,21 @@ export class ReporTrackGroupDefinitionComponent
       return;
     }
 
+    // A DIFFERENT row while a Sheet is open is just as destructive as closing it: `openRow` re-seeds
+    // `sheetData`, and the Sheet re-baselines on that new identity — so the edits went and the dirty state
+    // went with them, leaving nothing to prompt about (AB#1724195). Gated through the Sheet's own confirm so
+    // the modal stays defined in one place; Cancel simply never calls `openRow` and the current Sheet stands.
+    const openSheet = this.groupSheet();
+    if (openSheet) {
+      openSheet.requestDiscard(() => this.openRow(row));
+      return;
+    }
+
+    this.openRow(row);
+  }
+
+  /** Seed the Sheet for `row` and fetch its document rows. See `onRowClick` for the seed-then-reseed note. */
+  private openRow(row: DocumentGroupRow): void {
     this.cachedSheetState = null;
     this.sheetMode.set('edit');
     this.sheetData.set({
