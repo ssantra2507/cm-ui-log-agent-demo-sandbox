@@ -150,7 +150,6 @@ export class NeonatalComponent
   public babyGender = '';
   /** Baby's date of birth from demographics; feeds the hidden DateTimeBirth AppVar combo. */
   private babyDOB = '';
-
   /** The Mother ID label. Legacy overwrites lblMotherID.Text with MomEncounterIdName when the
    * facility defines a different encounter-id prompt. Pure over a signal, so `computed` is safe.
    */
@@ -309,7 +308,6 @@ export class NeonatalComponent
       }
     });
 
-    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_0`;
     this.functionCodeDocumentList = this.functionCode;
     if (this.functionCode?.endsWith('I')) {
       this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
@@ -337,6 +335,13 @@ export class NeonatalComponent
     this.subSink.sink = this.theForm
       .get('Circumcision')
       .valueChanges.subscribe(() => this.updateCircumcisionDateMandatory());
+  }
+
+  override updateTheFlagOnPage(): void {
+    this.sidebarCommentService.setDocumentDetails({
+      discardCleanup: this.forDiscard,
+      id: 'sidebarDocument',
+    });
   }
 
   public ngAfterViewInit(): void {
@@ -406,6 +411,8 @@ export class NeonatalComponent
       .subscribe({
         next: (response) => {
           this.theData = response?.Data ?? { OID: 0 };
+          this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.theData?.ExtScreenID}`;
+          this.registerForSidebarDocument({ formOID: null, extID: this.theData?.ExtScreenID });
 
           // Legacy FormDataLoad reads the three mom OIDs back off the loaded record, so a record
           // opened without momObstetricsOID in the launch params still shows its linked mother.
@@ -503,6 +510,8 @@ export class NeonatalComponent
         }
       }
     }
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.theData?.ExtScreenID}`;
+    this.registerForSidebarDocument({ formOID: null, extID: this.theData?.ExtScreenID });
     this.spinner?.hide();
   }
 
@@ -956,6 +965,9 @@ export class NeonatalComponent
           this.neonatalService.notifyNewbornsChanged(this.momObstetricsOID());
 
           this.momLinked = false;
+          if (this.saveAndCloseStatus && this.documentGenerateSelected === null) {
+            this.onClosePillRemoveDocDetails(this.storageKey);
+          }
           this.afterSuccessfulSave(true, !this.saveAndCloseStatus, false, this.documentGenerateSelected);
           this.submittedInvalid = false;
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
