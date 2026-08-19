@@ -691,6 +691,7 @@ export class InfectionResultEntryComponent
         'Status',
         'Last update',
         'Review status',
+        'Attach/Import',
       ],
       Episodes: this.resultsList().map(
         (r) =>
@@ -706,6 +707,7 @@ export class InfectionResultEntryComponent
               r.ResultStatus || '',
               r.LastUpdateDate ? `${r.LastUpdateDate} ${r.LastUpdateTime || ''}`.trim() : '',
               r.ResultReviewStatus?.Name || '',
+              r.AttachImportFlag || '',
             ],
             IsSecured: false,
           } as EpisodeLUResultsEpisode)
