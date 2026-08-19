@@ -81,10 +81,7 @@
                 class="container-fluid userfields-tab-overflow"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
-                <p class="required pt-1 pb-1 asterisk-text">Asterisks indicate required fields.</p>
-                <p class="pt-1 pb-3 asterisk-text">
-                  Edits are not saved until you either “Save” or “Save & close”.
-                </p>
+                <p class="required pt-3 pb-1 asterisk-text">Asterisks indicate required fields.</p>
                 <cm-tab-user-fields
                   [formRawData]="extScreenData"
                   [isInquiry]="isInquiryMode || disableUserFieldsForm"
