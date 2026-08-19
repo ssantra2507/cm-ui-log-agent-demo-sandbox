@@ -26,7 +26,7 @@ import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
-import { DateTimeOrDashPipe } from './date-time-or-dash.pipe';
+import { DateTimeOrDashPipe } from 'src/cm-core/pipes/date-time-or-dash.pipe';
 
 /** Typed reactive shape of the grid's single editable cell. */
 export interface MicroResultAttachForm {
