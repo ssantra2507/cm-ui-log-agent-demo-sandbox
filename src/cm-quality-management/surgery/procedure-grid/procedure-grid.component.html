@@ -1,13 +1,21 @@
-<div class="surgery-section border-alloy-subtle border-rounded bg-alloy-white mt-3 pe-3 ps-3 pt-3 pb-3">
-  <div class="pb-3"><span class="heading-xsmall-grid pr-3">{{ procedureCaption === 'Surgery' ? 'Surgery Procedures' : 'Encounter Procedures' }}</span></div>
-  <div class="line-divider"></div>
+<div class="surgery-section">
+  <div class="d-flex justify-content-between align-items-center pt-2 pb-2">
+    <header class="procedure-section-title">{{ procedureCaption === 'Surgery' ? 'Surgery Procedures' : 'Encounter Procedures' }}</header>
+    <sympl-secondary-button
+      size="sm"
+      icon="si-plus"
+      [text]="'Add Procedure'"
+      [disabled]="gridReadOnly || !allowAdd"
+      (click)="onAddProcedure()"
+    ></sympl-secondary-button>
+  </div>
   <cm-app-grid
     [theForm]="gridArray"
     [tableInfo]="tableInfo"
     [pTableParam]="pTableParam"
     [expandedRowTemplateRef]="procedureExpand"
     [isInquiry]="gridReadOnly"
-    [enableAddBtn]="allowAdd && !gridReadOnly"
+    [enableAddBtn]="false"
     [expandedRowIndex]="expandedRow"
   ></cm-app-grid>
 </div>

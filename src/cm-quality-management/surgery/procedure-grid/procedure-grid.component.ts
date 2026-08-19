@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, ViewEncapsulation } from '@angular/core';
+import { Component, EventEmitter, Input, Output, ViewChild, ViewEncapsulation } from '@angular/core';
 import { AbstractControl, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 
@@ -6,6 +6,7 @@ import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Surgery } from 'projects/cm-midas-api';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 
 /**
  * Shared, editable procedure grid — used TWICE on the Surgery General tab (Surgery Procedures and
@@ -50,6 +51,8 @@ export class ProcedureGridComponent extends MidasTabComponent<Surgery> {
   /** relayed to the parent: a procedure was picked (duplicate check + NNIS re-score live there). */
   @Output() procedureChanged = new EventEmitter<{ grid: string; index: number }>();
 
+  @ViewChild(GridComponent) gridComponent: GridComponent;
+
   public tableInfo: Array<customTable> = [];
   public pTableParam: pTableParameters;
 
@@ -73,7 +76,7 @@ export class ProcedureGridComponent extends MidasTabComponent<Surgery> {
       lazy: true,
       emptyGridMessage: this.emptyText,
       actionsRowFrozen: false,
-      actionsButton: true,
+      actionsButton: false,
       addText: 'Add Procedure',
       editText: 'Procedure',
       deleteText: 'procedure',
@@ -103,5 +106,12 @@ export class ProcedureGridComponent extends MidasTabComponent<Surgery> {
 
   public rowGroup(index: number): UntypedFormGroup {
     return this.gridArray.at(index) as UntypedFormGroup;
+  }
+
+  /** Trigger the cm-app-grid's add functionality from the custom header button. */
+  public onAddProcedure(): void {
+    if (this.gridComponent) {
+      this.gridComponent.addNewRow(this.pTableParam?.id);
+    }
   }
 }

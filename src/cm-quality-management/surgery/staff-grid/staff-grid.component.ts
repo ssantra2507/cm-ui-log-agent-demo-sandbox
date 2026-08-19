@@ -1,4 +1,4 @@
-import { Component, Input, ViewEncapsulation } from '@angular/core';
+import { Component, Input, OnChanges, SimpleChanges, ViewChild, ViewEncapsulation } from '@angular/core';
 import { AbstractControl, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 
@@ -6,6 +6,8 @@ import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Surgery } from 'projects/cm-midas-api';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 
 /**
  * Shared, editable staff grid — used TWICE on the Surgery Staff tab (Other Surgical Team Members over
@@ -26,7 +28,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
   styleUrls: ['./staff-grid.component.scss'],
   encapsulation: ViewEncapsulation.None,
 })
-export class StaffGridComponent extends MidasTabComponent<Surgery> {
+export class StaffGridComponent extends MidasTabComponent<Surgery> implements OnChanges {
   /** the form-array name on the parent form (`SurgTeam` or `HospSupport`). */
   @Input() arrayName: string;
   /** section title (design-supplied). */
@@ -41,17 +43,31 @@ export class StaffGridComponent extends MidasTabComponent<Surgery> {
   @Input() positionDictionaryKey = 'Positions';
   /** empty-grid message (design-supplied verbatim). */
   @Input() emptyText = 'No members have been added.';
-  /** persisted expanded-row state for pill restore. */
-  @Input() expandedRow: { ID; Status } = { ID: -1, Status: false };
 
+  @ViewChild(GridComponent) gridComponent: GridComponent;
+
+  public expandedRowIndex = {};
   public tableInfo: Array<customTable> = [];
   public pTableParam: pTableParameters;
 
-  constructor(protected override modalService: BsModalService) {
+  constructor(
+    protected override modalService: BsModalService,
+    private caseManagementService: CmCaseManagementService
+  ) {
     super(modalService);
   }
 
+  ngOnChanges(simpleChanges: SimpleChanges): void {
+    if (this.arrayName) {
+      this.expandedRowIndex = this.caseManagementService?.customGridState?.[this.arrayName];
+    }
+  }
+
   override ngOnInit(): void {
+    if (this.arrayName) {
+      this.expandedRowIndex = this.caseManagementService?.customGridState?.[this.arrayName] || {};
+    }
+
     this.tableInfo = [
       {
         tableHeader: { headerName: 'Name', headerCssClass: 'col-6', isMandatory: true },
@@ -71,7 +87,7 @@ export class StaffGridComponent extends MidasTabComponent<Surgery> {
       lazy: true,
       emptyGridMessage: this.emptyText,
       actionsRowFrozen: false,
-      actionsButton: true,
+      actionsButton: false,
       addText: 'Add Staff',
       editText: 'Staff Member',
       deleteText: 'staff member',
@@ -98,5 +114,16 @@ export class StaffGridComponent extends MidasTabComponent<Surgery> {
 
   public rowGroup(index: number): UntypedFormGroup {
     return this.gridArray.at(index) as UntypedFormGroup;
+  }
+
+  public setExpandedRowFromStore(status): void {
+    this.caseManagementService.customGridState[this.arrayName] = status;
+  }
+
+  /** Trigger the cm-app-grid's add functionality from the custom header button. */
+  public onAddStaff(): void {
+    if (this.gridComponent) {
+      this.gridComponent.addNewRow(this.pTableParam?.id);
+    }
   }
 }

@@ -46,13 +46,14 @@
 .qmmidas-main {
   max-width: 100%;
 }
-.qmmidas-main li {
+// Target only the tab navigation li elements, not quick menu items
+.qmmidas-main > ul.nav.nav-pills > li {
   background: none !important;
   max-width: 45%;
   flex-grow: 0 !important;
   padding: 0 !important;
 }
-.qmmidas-main ul li a {
+.qmmidas-main > ul.nav.nav-pills > li a {
   padding: 5px 25px !important;
 }
 
