@@ -21,6 +21,7 @@ import { InfectionService } from './api/infection.service';
 import { IntegrationService } from './api/integration.service';
 import { InterQualIntegrationService } from './api/interQualIntegration.service';
 import { MCGIntegrationService } from './api/mCGIntegration.service';
+import { NeonatalService } from './api/neonatal.service';
 import { PatientService } from './api/patient.service';
 import { QMService } from './api/qM.service';
 import { RDEService } from './api/rDE.service';
@@ -55,6 +56,7 @@ import { WorklistService } from './api/worklist.service';
     IntegrationService,
     InterQualIntegrationService,
     MCGIntegrationService,
+    NeonatalService,
     PatientService,
     QMService,
     RDEService,

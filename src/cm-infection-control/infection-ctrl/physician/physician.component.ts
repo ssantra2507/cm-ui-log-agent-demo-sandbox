@@ -1,149 +1,155 @@
-import { ChangeDetectorRef, Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
-import { AbstractControl, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
-import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
+import {
+  ChangeDetectorRef,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  inject,
+  input,
+  output,
+} from '@angular/core';
+import {
+  AbstractControl,
+  FormArray,
+  FormGroup,
+  ReactiveFormsModule,
+} from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { TableModule } from 'primeng/table';
+
 import { InfectionControl } from 'projects/cm-midas-api';
-import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
-import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
-import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
+
+/** Event payload interface for grid row action outputs. */
+export interface GridRowEvent {
+  grid: string;
+  index: number;
+}
+
+/** Event payload interface for grid attribution toggle outputs. */
+export interface AttributionToggleEvent extends GridRowEvent {
+  control: string;
+}
 
 /** Physician / Surgery Data tab of the Infection Control form. */
 @Component({
   standalone: true,
   selector: 'cm-infection-physician',
-  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, AlloyFormsModule, GridComponent],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    CmCoreModule,
+    AlloyFormsModule,
+    TableModule,
+  ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './physician.component.html',
-  styleUrls: ['./physician.component.scss'],
+  styleUrl: './physician.component.scss',
 })
-export class InfectionPhysicianComponent extends MidasTabComponent<InfectionControl> implements OnInit, OnDestroy {
-  /** true when the surgery block is locked (inquiry, or `IsEntryAllowedByInfection` false) */
-  @Input() surgeryReadOnly: boolean = false;
-  /** tier-2 read-only state of the surgery procedure grid */
-  @Input() proceduresReadOnly: boolean = false;
-  /** tier-2 read-only state of the encounter procedure grid */
-  @Input() encounterProceduresReadOnly: boolean = false;
-  /** Link is available only while no surgery is linked */
-  @Input() canLink: boolean = false;
-  /** Unlink is DISABLED (never hidden) until a surgery is linked */
-  @Input() canUnlink: boolean = false;
-  @Input() proceduresExpandedRow: { ID; Status } = { ID: -1, Status: false };
-  @Input() encounterProceduresExpandedRow: { ID; Status } = { ID: -1, Status: false };
+export class InfectionPhysicianComponent extends MidasTabComponent<InfectionControl> {
+  protected override readonly modalService = inject(BsModalService);
+  private readonly cdRef = inject(ChangeDetectorRef);
 
-  /** user asked to link surgery data */
-  @Output() linkSurgery = new EventEmitter<void>();
-  /** user asked to unlink surgery data */
-  @Output() unlinkSurgery = new EventEmitter<void>();
-  /** an NNIS input changed (Anesthesia Risk, Surgical Class) */
-  @Output() nnisInputChanged = new EventEmitter<void>();
-  /** a surgery time changed — elapsed time must be recomputed then NNIS re-scored */
-  @Output() surgeryTimeChanged = new EventEmitter<void>();
-  /** the surgery date changed — cross-validated against the Onset Date */
-  @Output() surgeryDateChanged = new EventEmitter<void>();
-  /** the surgery date took focus — the value is cached so a failed check can revert */
-  @Output() surgeryDateFocused = new EventEmitter<void>();
-  /** an Attribution checkbox was toggled: (grid, control, index) */
-  @Output() attributionToggled = new EventEmitter<{ grid: string; control: string; index: number }>();
-  /** a procedure was picked — checked for duplicates: (grid, index) */
-  @Output() procedureChanged = new EventEmitter<{ grid: string; index: number }>();
+  /** True when the surgery block is locked. */
+  readonly surgeryReadOnly = input<boolean>(false);
 
-  public proceduresTable: Array<customTable> = [];
-  public proceduresParam: pTableParameters;
-  public encounterTable: Array<customTable> = [];
-  public encounterParam: pTableParameters;
+  /** Read-only state of the surgery procedure grid. */
+  readonly proceduresReadOnly = input<boolean>(false);
 
-  /** Construct current instance. */
-  constructor(protected modalService: BsModalService, private cdRef: ChangeDetectorRef) {
-    super(modalService);
-    this.proceduresTable = [
-      {
-        tableHeader: { headerName: 'Surgery Procedure', headerCssClass: 'col-6', isMandatory: true },
-        formControl: 'Procedure',
-        rowCssClass: 'word-break-all',
-      },
-      { tableHeader: { headerName: 'Attribution', headerCssClass: 'col-2' }, formControl: 'InfectionAttribution' },
-      { tableHeader: { headerName: 'NHSN', headerCssClass: 'col-2' }, formControl: 'NnisRiskFactor' },
-    ];
-    this.proceduresParam = {
-      cssClass: 'color-table',
-      id: 'Procedures',
-      dataKey: 'value.FieldID',
-      lazy: true,
-      emptyGridMessage: 'No surgery procedures have been added.',
-      actionsRowFrozen: false,
-      // Rows arrive from the linked surgery: no add, no delete, no duplicate (Q16/Q24 default).
-      actionsButton: true,
-      addText: 'Add Procedure',
-      editText: 'Surgery Procedure',
-      deleteText: 'procedure',
-      deleteTitle: 'procedure?',
-      tableHeight: '228px',
-      heightPro: '228px',
-    };
-    this.encounterTable = [
-      {
-        tableHeader: { headerName: 'Encounter Procedure', headerCssClass: 'col-6', isMandatory: true },
-        formControl: 'Procedure',
-        rowCssClass: 'word-break-all',
-      },
-      { tableHeader: { headerName: 'Attribution', headerCssClass: 'col-2' }, formControl: 'ProcedureAttribution' },
-      { tableHeader: { headerName: 'NHSN', headerCssClass: 'col-2' }, formControl: 'NhsnScore' },
-    ];
-    this.encounterParam = {
-      cssClass: 'color-table',
-      id: 'EncounterProcedures',
-      dataKey: 'value.FieldID',
-      lazy: true,
-      emptyGridMessage: 'No encounter procedures have been added.',
-      actionsRowFrozen: false,
-      actionsButton: true,
-      addText: 'Add Procedure',
-      editText: 'Encounter Procedure',
-      deleteText: 'procedure',
-      deleteTitle: 'procedure?',
-      tableHeight: '228px',
-      heightPro: '228px',
-    };
+  /** Read-only state of the encounter procedure grid. */
+  readonly encounterProceduresReadOnly = input<boolean>(false);
+
+  /** Link is available only while no surgery is linked. */
+  readonly canLink = input<boolean>(false);
+
+  /** Unlink is disabled until a surgery is linked. */
+  readonly canUnlink = input<boolean>(false);
+
+  /** User asked to link surgery data. */
+  readonly linkSurgery = output<void>();
+
+  /** User asked to unlink surgery data. */
+  readonly unlinkSurgery = output<void>();
+
+  /** An NNIS input changed. */
+  readonly nnisInputChanged = output<void>();
+
+  /** Surgery time changed. */
+  readonly surgeryTimeChanged = output<void>();
+
+  /** Surgery date changed. */
+  readonly surgeryDateChanged = output<void>();
+
+  /** Surgery date received focus. */
+  readonly surgeryDateFocused = output<void>();
+
+  /** Attribution checkbox was toggled. */
+  readonly attributionToggled = output<AttributionToggleEvent>();
+
+  /** Procedure was picked and needs duplicate validation. */
+  readonly procedureChanged = output<GridRowEvent>();
+
+  /** Event emitted when a row needs to be deleted. */
+  readonly deleteRow = output<GridRowEvent>();
+
+  /** Surgery procedure form array. */
+  get proceduresForm(): FormArray | null {
+    return (this.theForm?.get('Procedures') as FormArray) ?? null;
   }
 
-  ngOnInit(): void {}
-
-  ngOnDestroy(): void {
-    super.ngOnDestroy();
+  /** Encounter procedure form array. */
+  get encounterProceduresForm(): FormArray | null {
+    return (this.theForm?.get('EncounterProcedures') as FormArray) ?? null;
   }
 
-  /** proceduresForm — the surgery procedure form array. */
-  public get proceduresForm(): UntypedFormArray {
-    return this.theForm?.get('Procedures') as UntypedFormArray;
-  }
-
-  /** encounterProceduresForm — the encounter procedure form array. */
-  public get encounterProceduresForm(): UntypedFormArray {
-    return this.theForm?.get('EncounterProcedures') as UntypedFormArray;
-  }
-
-  /** validationError surfaces the message for an invalid control. */
-  public validationError(field: AbstractControl): string | boolean {
+  /** Returns the validation message for an invalid control. */
+  validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
   }
 
-  /** onAttribution relays the single-check guard to the parent. */
-  public onAttribution(grid: string, control: string, index: number): void {
-    this.attributionToggled.emit({ grid, control, index });
+  /** Relays Attribution changes to the parent. */
+  onAttribution(grid: string, control: string, index: number): void {
+    this.attributionToggled.emit({
+      grid,
+      control,
+      index,
+    });
+
     this.cdRef.detectChanges();
   }
 
-  /** onProcedure relays the duplicate-procedure guard to the parent. */
-  public onProcedure(grid: string, index: number): void {
-    this.procedureChanged.emit({ grid, index });
+  /** Relays procedure changes to the parent for duplicate validation. */
+  onProcedure(grid: string, index: number): void {
+    this.procedureChanged.emit({
+      grid,
+      index,
+    });
   }
 
-  /** rowGroup casts a form-array member for template use. */
-  public rowGroup(arr: UntypedFormArray, index: number): UntypedFormGroup {
-    return arr.at(index) as UntypedFormGroup;
+  /** Casts a form-array member for template use. */
+  rowGroup(arr: FormArray, index: number): FormGroup {
+    return arr.at(index) as FormGroup;
+  }
+
+  /** Handles row deletion directly from the icon button. */
+  deleteRowAction(gridName: string, index: number): void {
+    if (gridName === 'Procedures') {
+      this.proceduresForm?.removeAt(index);
+    } else if (gridName === 'EncounterProcedures') {
+      this.encounterProceduresForm?.removeAt(index);
+    }
+
+    // A direct FormArray.removeAt() does not mark the parent form dirty.
+    // Mark it dirty so the Physician tab changes are included in save/close handling.
+    this.theForm?.markAsDirty();
+
+    this.deleteRow.emit({
+      grid: gridName,
+      index,
+    });
+
+    this.cdRef.detectChanges();
   }
 }

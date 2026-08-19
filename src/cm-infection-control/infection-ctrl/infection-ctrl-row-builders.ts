@@ -27,7 +27,7 @@ export class InfectionCtrlRowBuilders {
       FieldID: [index ?? ''],
       isNew: [data?.isNew ?? ''],
       ReportedAgency: [data?.ReportedAgency || EMPTY_DICT_ENTRY, [this.cv?.dictionaryRequiredValidator()]],
-      ReportedDate: [data?.ReportedDate || '', [this.cv?.dateSyntaxValidator('Reported Date')]],
+      ReportedDate: [data?.ReportedDate || '', [this.cv?.dateSyntaxValidator('Reported date')]],
     });
   }
 
@@ -37,10 +37,11 @@ export class InfectionCtrlRowBuilders {
       FieldID: [index ?? ''],
       isNew: [data?.isNew ?? ''],
       Treatment: [data?.Treatment || EMPTY_DICT_ENTRY, [this.cv?.dictionaryRequiredValidator()]],
-      DateTreatmentStarts: [data?.DateTreatmentStarts || '', [this.cv?.dateSyntaxValidator('Start Date')]],
+      DateTreatmentStarts: [data?.DateTreatmentStarts || '', [this.cv?.dateSyntaxValidator('Start date')]],
       DateTreatmentStops: [
         data?.DateTreatmentStops || '',
-        [this.cv?.dateSyntaxValidator('Stop Date'), this.cv?.notBeforeOtherDateValidator('DateTreatmentStarts', 'Start Date', 'Stop Date')],
+        // sentence case: 'Stop date' opens the message, 'start date' sits mid-sentence
+        [this.cv?.dateSyntaxValidator('Stop date'), this.cv?.notBeforeOtherDateValidator('DateTreatmentStarts', 'start date', 'Stop date')],
       ],
       TreatmentTotalDays: [data?.TreatmentTotalDays ?? ''],
     });

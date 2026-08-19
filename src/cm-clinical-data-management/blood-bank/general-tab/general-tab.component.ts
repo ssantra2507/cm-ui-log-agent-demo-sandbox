@@ -40,6 +40,26 @@ import { ComponentCriteriaComponent } from '../component-criteria/component-crit
 export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> implements OnInit, OnDestroy {
   /** Index of the currently selected / expanded Components row (owned by the parent). */
   @Input() selectedRowIndex = 0;
+  /**
+   * Which Components row cm-app-grid should render expanded, owned by the parent so it survives a
+   * pill switch (blood-bank.component.ts getDataToStore/assignDataFromStorage). The grid only
+   * re-expands a row on (re)creation when `[expandedRowIndex]` is bound — it reads
+   * `expandedRowIndex.ID`/`.Status` in its ngAfterViewInit and ngOnChanges. This binding was
+   * missing, so switching pills away and back — which destroys and recreates this whole tab —
+   * always rebuilt the grid collapsed even though the selected index was restored correctly.
+   * Defaults to collapsed so a freshly opened record looks exactly as it did before.
+   */
+  @Input() componentsExpandedRow: { ID: number; Status: boolean } = { ID: -1, Status: false };
+  /**
+   * Same contract as componentsExpandedRow, for the three child grids nested in the More Data Entry
+   * accordions: Transfusion Reaction Details, Blood bank test results, and Review & Disposition.
+   * Also parent-owned so they survive a pill switch. Each child array belongs to the *selected*
+   * Components row, so these are only meaningful next to a matching componentsExpandedRow —
+   * switching Components rows resets all three (see onComponentRowSelected).
+   */
+  @Input() reactionsExpandedRow: { ID: number; Status: boolean } = { ID: -1, Status: false };
+  @Input() testsExpandedRow: { ID: number; Status: boolean } = { ID: -1, Status: false };
+  @Input() reviewsExpandedRow: { ID: number; Status: boolean } = { ID: -1, Status: false };
   /** Secured-comment flags for the two child comment fields + the ESCM override. */
   @Input() secureComponentComments = false;
   @Input() secureReviewComments = false;
@@ -47,6 +67,12 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
 
   /** Emits the newly selected Components row index up to the parent. */
   @Output() rowSelected = new EventEmitter<number>();
+  /** Emits the Components grid's expanded/collapsed row so the parent can persist it to the pill. */
+  @Output() expandedRowChanged = new EventEmitter<{ ID: number; Status: boolean }>();
+  /** Emits each child grid's expanded/collapsed row for the same reason. */
+  @Output() reactionExpandedRowChanged = new EventEmitter<{ ID: number; Status: boolean }>();
+  @Output() testExpandedRowChanged = new EventEmitter<{ ID: number; Status: boolean }>();
+  @Output() reviewExpandedRowChanged = new EventEmitter<{ ID: number; Status: boolean }>();
   /** Emits when a collapse was blocked by an invalid open row (parent shows the modal + focuses). */
   @Output() collapseAttempted = new EventEmitter<void>();
 
@@ -136,26 +162,84 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
   public selectedTestIndex = 0;
 
   /* -------- Row selection -------- */
+  /**
+   * cm-app-grid emits `selectedRowIndex` from EVERY rowExpand() call, including the two lifecycle
+   * restore calls (grid.component.ts ngAfterViewInit / ngOnChanges) which pass the bound
+   * `expandedRowIndex.ID` — that is -1 while nothing is expanded. A negative index must not become
+   * the selection: `components.at(-1)` is undefined, which would hide the whole More Data Entry
+   * section. Clamp it, the same way the previous `?? 0` handled the unbound-input `undefined` case.
+   *
+   * This handler must NOT write `componentsExpandedRow`: that field is bound back into the grid as
+   * `[expandedRowIndex]`, so assigning a fresh object here would re-trigger the grid's ngOnChanges,
+   * which emits `selectedRowIndex` again — an endless 100ms expand/scroll loop. Expanded-state
+   * writes belong on `getExpandedRowIndexFromStore` (see onComponentExpandedRowChanged), which the
+   * grid raises only for genuine user expand/collapse/sort/delete actions.
+   */
   public onComponentRowSelected(index: number): void {
-    this.selectedRowIndex = index ?? 0;
+    // `?? 0` alone no longer suffices now that [expandedRowIndex] is bound. The guard is `> 0`, not
+    // `>= 0`, on purpose: `null >= 0` is true in JS, so `>=` would let a null index through and
+    // regress the original `?? 0` behaviour.
+    const next = index > 0 ? index : 0;
+    // Moving to a different Components row swaps all three child arrays underneath their grids, so a
+    // child row expanded against the previous component would point at the wrong row (or one that no
+    // longer exists). Reset only on a genuine change: the grid's lifecycle restore path re-emits the
+    // current index, and resetting there would discard the state just restored from the pill.
+    if (next !== this.selectedRowIndex) this.resetChildExpandedRows();
+    this.selectedRowIndex = next;
     this.rowSelected.emit(this.selectedRowIndex);
     this.detectChanges();
   }
 
+  /** Collapse every child grid and tell the parent, so nothing stale is persisted to the pill. */
+  private resetChildExpandedRows(): void {
+    this.onReactionExpandedRowChanged({ ID: -1, Status: false });
+    this.onTestExpandedRowChanged({ ID: -1, Status: false });
+    this.onReviewExpandedRowChanged({ ID: -1, Status: false });
+  }
+
+  /** User expanded or collapsed a Components row — the one signal worth persisting to the pill. */
+  public onComponentExpandedRowChanged(status: { ID: number; Status: boolean }): void {
+    this.componentsExpandedRow = status;
+    this.expandedRowChanged.emit(status);
+    this.onComponentRowSelected(status?.ID);
+  }
+
+  /* The child grids follow the same split as the Components grid: the `selectedRowIndex` handler is
+   * restore-safe and never writes the bound expanded-row object (that would loop), while the
+   * `getExpandedRowIndexFromStore` handler records the expanded row and reports it to the parent.
+   * Every index guard is `> 0` rather than `>= 0` because `null >= 0` is true in JS. */
+  public onReactionRowSelected(index: number): void {
+    this.selectedReactionIndex = index > 0 ? index : 0;
+    this.detectChanges();
+  }
+
+  public onReactionExpandedRowChanged(status: { ID: number; Status: boolean }): void {
+    this.reactionsExpandedRow = status;
+    this.reactionExpandedRowChanged.emit(status);
+    this.onReactionRowSelected(status?.ID);
+  }
+
+  public onTestRowSelected(index: number): void {
+    this.selectedTestIndex = index > 0 ? index : 0;
+    this.detectChanges();
+  }
+
+  public onTestExpandedRowChanged(status: { ID: number; Status: boolean }): void {
+    this.testsExpandedRow = status;
+    this.testExpandedRowChanged.emit(status);
+    this.onTestRowSelected(status?.ID);
+  }
+
   public onReviewRowSelected(index: number): void {
-    this.selectedReviewIndex = index ?? 0;
+    this.selectedReviewIndex = index > 0 ? index : 0;
     this.setReviewCommentsTemplate(); // AB#1724534: Reconfigure template params when review row changes
     this.detectChanges();
   }
 
-  public onReactionRowSelected(index: number): void {
-    this.selectedReactionIndex = index ?? 0;
-    this.detectChanges();
-  }
-
-  public onTestRowSelected(index: number): void {
-    this.selectedTestIndex = index ?? 0;
-    this.detectChanges();
+  public onReviewExpandedRowChanged(status: { ID: number; Status: boolean }): void {
+    this.reviewsExpandedRow = status;
+    this.reviewExpandedRowChanged.emit(status);
+    this.onReviewRowSelected(status?.ID);
   }
 
   /**
@@ -185,27 +269,37 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
     switch (pTableId) {
       case 'BloodComponents':
         this.components?.push(buildComponentRow(this.fb, this.cv, undefined, length));
-        this.selectedRowIndex = this.components.length - 1;
-        this.rowSelected.emit(this.selectedRowIndex);
+        // A brand-new row is INVALID (mandatory Component), so the grid expands it through its
+        // isExpandInError branch, which does NOT raise getExpandedRowIndexFromStore — record the
+        // expanded row here or a pill switch would lose the row the user is mid-way through adding.
+        // selectedRowIndex is deliberately NOT pre-assigned: letting the handler see the index change
+        // is what collapses the child grids, whose arrays are empty on a freshly added component.
+        this.onComponentExpandedRowChanged({ ID: this.components.length - 1, Status: true });
         this.expandAccordion('TransfusionDetails');
         this.detectChanges();
         this.revealNewRow(`#cm_Component${this.selectedRowIndex}`);
         break;
       case 'BloodReactions':
         this.reactions?.push(buildReactionRow(this.fb, this.cv, undefined, length));
-        this.selectedReactionIndex = this.reactions.length - 1;
+        // Mandatory Reaction makes a new row invalid, so the grid expands it via its
+        // isExpandInError branch, which does not raise getExpandedRowIndexFromStore — record it here.
+        this.onReactionExpandedRowChanged({ ID: this.reactions.length - 1, Status: true });
         this.expandAccordion('TransfusionDetails');
         this.revealNewRow(`#cm_Reaction${this.selectedReactionIndex}`);
         break;
       case 'BloodReviews':
         this.reviews?.push(buildReviewRow(this.fb, this.cv, undefined, length));
-        this.selectedReviewIndex = this.reviews.length - 1;
+        // Mandatory Review Date makes a new row invalid, so the grid expands it via its
+        // isExpandInError branch, which does not raise getExpandedRowIndexFromStore — record it here.
+        this.onReviewExpandedRowChanged({ ID: this.reviews.length - 1, Status: true });
         this.expandAccordion('ReviewDisposition');
         this.revealNewRow(`#cm_DateOfReview${this.selectedReviewIndex}`);
         break;
       case 'BloodTests':
         this.tests?.push(buildTestRow(this.fb, this.cv, undefined, length));
-        this.selectedTestIndex = this.tests.length - 1;
+        // Mandatory Test makes a new row invalid, so the grid expands it via its isExpandInError
+        // branch, which does not raise getExpandedRowIndexFromStore — record it here.
+        this.onTestExpandedRowChanged({ ID: this.tests.length - 1, Status: true });
         this.expandAccordion('TestResults');
         this.revealNewRow(`#cm_DateOfTest${this.selectedTestIndex}`);
         break;

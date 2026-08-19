@@ -16,7 +16,8 @@
           [tableInfo]="componentsTableData"
           [pTableParam]="componentsTableParam"
           [enableAddBtn]="true"
-          (getExpandedRowIndexFromStore)="onComponentRowSelected($event?.ID)"
+          [expandedRowIndex]="componentsExpandedRow"
+          (getExpandedRowIndexFromStore)="onComponentExpandedRowChanged($event)"
           (selectedRowIndex)="onComponentRowSelected($event)"
           (collapseAttempted)="onComponentsCollapseAttempted()"
         >
@@ -158,7 +159,8 @@
               [tableInfo]="reactionsTableData"
               [pTableParam]="reactionsTableParam"
               [enableAddBtn]="true"
-              (getExpandedRowIndexFromStore)="onReactionRowSelected($event?.ID)"
+              [expandedRowIndex]="reactionsExpandedRow"
+              (getExpandedRowIndexFromStore)="onReactionExpandedRowChanged($event)"
               (selectedRowIndex)="onReactionRowSelected($event)"
               (collapseAttempted)="onChildCollapseAttempted(reactions?.at(selectedReactionIndex))"
             >
@@ -214,7 +216,8 @@
               [tableInfo]="testsTableData"
               [pTableParam]="testsTableParam"
               [enableAddBtn]="true"
-              (getExpandedRowIndexFromStore)="onTestRowSelected($event?.ID)"
+              [expandedRowIndex]="testsExpandedRow"
+              (getExpandedRowIndexFromStore)="onTestExpandedRowChanged($event)"
               (selectedRowIndex)="onTestRowSelected($event)"
               (collapseAttempted)="onChildCollapseAttempted(tests?.at(selectedTestIndex))"
             >
@@ -253,7 +256,8 @@
               [tableInfo]="reviewsTableData"
               [pTableParam]="reviewsTableParam"
               [enableAddBtn]="true"
-              (getExpandedRowIndexFromStore)="onReviewRowSelected($event?.ID)"
+              [expandedRowIndex]="reviewsExpandedRow"
+              (getExpandedRowIndexFromStore)="onReviewExpandedRowChanged($event)"
               (selectedRowIndex)="onReviewRowSelected($event)"
               (collapseAttempted)="onChildCollapseAttempted(reviews?.at(selectedReviewIndex))"
             >

@@ -18,6 +18,26 @@
   overflow-x: hidden;
 }
 
+// Fixed side gutters for the card, matching Obstetrics (obstetrics.component.scss `.padding-content`).
+// A percentage gutter (the previous `col` spacer + `col-lg-11`) tracked the content width, so it
+// narrowed when the Favorites sidebar shrank `.left-container` to 75% while the footer's fixed
+// `.padding-right` (2.3rem) stayed put - the card edge and the Cancel/Save row then disagreed by a
+// few pixels only with the sidebar open.
+// Scoped under .neonatal-scroll because this component sets ViewEncapsulation.None - an unscoped
+// `.padding-content` / `.bord` here would style every other form that uses those class names.
+.neonatal-scroll > .padding-content {
+  padding-right: 3.5rem !important;
+  padding-left: 3.5rem !important;
+}
+
+// Card border, matching Obstetrics' `.bord`. The global `.form-area` supplies the white background
+// and top radius only, so the outline that used to come from the spacer-column layout is declared
+// here explicitly.
+.neonatal-form .bord {
+  border-radius: 0.25rem;
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
 .neonatal-form .form-area {
   flex-grow: 1;
   min-height: 100%;
@@ -151,11 +171,16 @@
 }
 
 // ---------------------------------------------------------------------------
-// Footer strip. Copied from quality-management.component.scss so the Save /
-// Cancel row lands at the same offset on iPad and narrow desktop widths.
+// Footer strip. Alignment, padding and margin now mirror Obstetrics
+// (obstetrics.component.scss), so the Cancel / Save / Save & close row lands at
+// the same offset on both forms. The template already carries the
+// `padding-right` class on the button section; the previous rules instead
+// padded `.lower-btn-row` (borrowed from quality-management), which left
+// `padding-right` unstyled here and the buttons sitting further right than
+// Obstetrics' at every breakpoint.
 // ---------------------------------------------------------------------------
-.lower-btn-row {
-  padding-right: 3.4rem;
+.padding-right {
+  padding-right: 2.3rem !important;
 }
 
 .bottom-buttons {
@@ -163,25 +188,16 @@
 }
 
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
-  .lower-button-bar {
-    bottom: 2.2rem;
+  .padding-right {
+    padding-right: 0rem !important;
+    margin-left: 0.7rem;
   }
 }
 
-@media screen and (max-width: 1024px) {
-  .lower-btn-row {
-    padding-right: 2rem !important;
-  }
-}
-
-@media screen and (max-width: 820px) {
-  .lower-btn-row {
-    padding-right: 1.4rem !important;
-  }
-}
-
-@media only screen and (min-device-width: 768px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
-  .lower-btn-row {
-    padding-right: 3rem !important;
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .padding-right {
+    padding-right: 0rem !important;
+    margin-left: 0.7rem;
+    padding-bottom: 1.25rem !important;
   }
 }

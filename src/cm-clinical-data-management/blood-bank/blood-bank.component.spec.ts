@@ -750,6 +750,63 @@ describe('BloodBankComponent', () => {
       expect(stored.secureComments).toBeTrue();
     });
 
+    // The grid only re-expands a row when [expandedRowIndex] is bound, so the expanded/collapsed
+    // state has to round-trip through the pill or a revisit rebuilds the grid collapsed.
+    it('should persist every grid expanded row to the pill', () => {
+      component.theData = { ...mockBlood };
+      component.onComponentExpandedRowChanged({ ID: 2, Status: true });
+      component.onReactionExpandedRowChanged({ ID: 3, Status: true });
+      component.onTestExpandedRowChanged({ ID: 4, Status: true });
+      component.onReviewExpandedRowChanged({ ID: 1, Status: true });
+      const stored = component.getDataToStore();
+      expect(stored.componentsExpandedRow).toEqual({ ID: 2, Status: true });
+      expect(stored.reactionsExpandedRow).toEqual({ ID: 3, Status: true });
+      expect(stored.testsExpandedRow).toEqual({ ID: 4, Status: true });
+      expect(stored.reviewsExpandedRow).toEqual({ ID: 1, Status: true });
+    });
+
+    it('should restore every grid expanded row from the pill', () => {
+      (component as any).assignDataFromStorage({
+        theData: { ...mockBlood },
+        expandedRowIndex: 2,
+        componentsExpandedRow: { ID: 2, Status: true },
+        reactionsExpandedRow: { ID: 3, Status: true },
+        testsExpandedRow: { ID: 4, Status: true },
+        reviewsExpandedRow: { ID: 1, Status: true },
+      } as any);
+      expect(component.componentsExpandedRow).toEqual({ ID: 2, Status: true });
+      expect(component.reactionsExpandedRow).toEqual({ ID: 3, Status: true });
+      expect(component.testsExpandedRow).toEqual({ ID: 4, Status: true });
+      expect(component.reviewsExpandedRow).toEqual({ ID: 1, Status: true });
+    });
+
+    // Older pill entries predate these fields; they must fall back to collapsed, not undefined.
+    it('should fall back to collapsed when the pill has no expanded-row state', () => {
+      (component as any).assignDataFromStorage({ theData: { ...mockBlood }, expandedRowIndex: 0 } as any);
+      expect(component.componentsExpandedRow).toEqual({ ID: -1, Status: false });
+      expect(component.reactionsExpandedRow).toEqual({ ID: -1, Status: false });
+      expect(component.testsExpandedRow).toEqual({ ID: -1, Status: false });
+      expect(component.reviewsExpandedRow).toEqual({ ID: -1, Status: false });
+    });
+
+    it('should default every expanded row to collapsed before any interaction', () => {
+      expect(component.componentsExpandedRow).toEqual({ ID: -1, Status: false });
+      expect(component.reactionsExpandedRow).toEqual({ ID: -1, Status: false });
+      expect(component.testsExpandedRow).toEqual({ ID: -1, Status: false });
+      expect(component.reviewsExpandedRow).toEqual({ ID: -1, Status: false });
+    });
+
+    it('should coerce a null expanded-row report to collapsed', () => {
+      component.onComponentExpandedRowChanged(null as any);
+      component.onReactionExpandedRowChanged(null as any);
+      component.onTestExpandedRowChanged(null as any);
+      component.onReviewExpandedRowChanged(null as any);
+      expect(component.componentsExpandedRow).toEqual({ ID: -1, Status: false });
+      expect(component.reactionsExpandedRow).toEqual({ ID: -1, Status: false });
+      expect(component.testsExpandedRow).toEqual({ ID: -1, Status: false });
+      expect(component.reviewsExpandedRow).toEqual({ ID: -1, Status: false });
+    });
+
     it('should restore the arrays and flags from the pill', () => {
       (component as any).assignDataFromStorage({
         theData: { ...mockBlood },
@@ -1158,6 +1215,18 @@ describe('BloodBankComponent', () => {
       mockSidebarCommentService.setCommentSidebarStatus.calls.reset();
       component.toggleCommentSidebar();
       expect(mockSidebarCommentService.setCommentSidebarStatus).not.toHaveBeenCalled();
+    });
+
+    // AB#1731252: a disabled control's `.valid` is false (status DISABLED, not VALID) even with no actual
+    // error, so read-only mode (theForm.disable()) must not be mistaken for an invalid documentList.
+    it('should still open the sidebar in read-only mode, where documentList is disabled but not invalid', () => {
+      const docList = new (require('@angular/forms').UntypedFormControl)('', () => ({ required: true }));
+      component.theForm.addControl('documentList', docList);
+      docList.disable();
+      mockSidebarCommentService.setCommentSidebarStatus.calls.reset();
+      component.commentSidebarEnabled = false;
+      component.toggleCommentSidebar();
+      expect(mockSidebarCommentService.setCommentSidebarStatus).toHaveBeenCalledWith(true);
     });
   });
 

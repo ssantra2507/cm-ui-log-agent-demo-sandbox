@@ -1,9 +1,12 @@
 
-// Type-only import (erased at compile time, so no runtime dependency from cm-model on cm-services).
-// Points at the hand-written stand-in for the not-yet-generated Neonatal model; swap this line for
-// `Neonatal` from 'projects/cm-midas-api' once the client is regenerated. See neonatal.types.ts.
-import type { Neonatal } from 'src/cm-services/qm/neonatal.types';
-import { BloodBank, DrugTherapy, MidasFunctions, QualityManagement, UserFormForm } from 'projects/cm-midas-api';
+import {
+  BloodBank,
+  DrugTherapy,
+  MidasFunctions,
+  Neonatal,
+  QualityManagement,
+  UserFormForm,
+} from 'projects/cm-midas-api';
 import { PillEntity } from './core';
 import { Patient } from './patient';
 
@@ -286,6 +289,13 @@ export interface BloodBankStorageEntity extends PillEntity {
   extScreenData: UserFormForm;
   updatedEpisodeOID: number;
   expandedRowIndex: number;
+  /** Which Components row was left expanded, so cm-app-grid can re-expand it on a pill revisit.
+   * Separate from expandedRowIndex (the *selected* row): a row can be selected but collapsed. */
+  componentsExpandedRow?: { ID: number; Status: boolean };
+  /** Same, for the three child grids nested in the selected Components row. */
+  reactionsExpandedRow?: { ID: number; Status: boolean };
+  testsExpandedRow?: { ID: number; Status: boolean };
+  reviewsExpandedRow?: { ID: number; Status: boolean };
   secureOverride: boolean;
   secureAbstract: boolean;
   secureAction: boolean;
