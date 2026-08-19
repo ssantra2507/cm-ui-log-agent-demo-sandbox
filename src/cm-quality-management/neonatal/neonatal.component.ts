@@ -529,6 +529,12 @@ export class NeonatalComponent
       this.updateBirthDateTime();
       return;
     }
+    // beforeOnInit() calls assignFields(false) synchronously while loadTheData()'s HTTP request
+    // is still in flight (theData is null at that point). Guard here so the access log is only
+    // posted once — when getNeonatalFromDB() calls assignFields(false) after theData is populated.
+    if (!this.theData) {
+      return;
+    }
     super.onAssignedField(fromStorage);
     this.applyGenderRules();
     this.updateBirthDateTime();
