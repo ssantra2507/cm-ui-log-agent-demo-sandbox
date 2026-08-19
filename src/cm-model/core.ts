@@ -61,6 +61,9 @@ export class OriginallyReportedData {
 export interface IDEntity {
   OID?: number;
   LockID?: number;
+  /** Populated by the server when a record lock could not be acquired during load.
+   * Empty on a successful lock and on inquiry loads (where no lock is attempted). */
+  LockMessage?: string;
 }
 
 export interface PillEntity {

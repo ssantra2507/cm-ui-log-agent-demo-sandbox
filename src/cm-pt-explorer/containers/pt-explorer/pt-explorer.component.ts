@@ -689,6 +689,16 @@ export class PtExplorerComponent
       ) {
         return true;
       } else if (
+        label === 'Emergency Room' &&
+        (functioncode === CMFunctionsTree.EmergencyRoom.IDEdit || functioncode === CMFunctionsTree.EmergencyRoom.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'Observation' &&
+        (functioncode === CMFunctionsTree.Observation.IDEdit || functioncode === CMFunctionsTree.Observation.IDView)
+      ) {
+        return true;
+      } else if (
         label.toLocaleLowerCase() === ('Focus ' + this.focusName).toLocaleLowerCase() &&
         (functioncode === CMFunctionsTree.FocusStudyEncounter.IDEdit ||
           functioncode === CMFunctionsTree.FocusStudyEncounter.IDView)

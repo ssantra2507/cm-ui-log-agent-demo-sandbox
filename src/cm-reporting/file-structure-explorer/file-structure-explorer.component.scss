@@ -1,0 +1,229 @@
+@use 'src/cm-app/commonmixins' as *;
+
+/* File Structure Explorer — standard R2 form shell (divergence D-5/D-13): page-title outside the
+   card, white card, footer strip, all sharing the page's `.padding-content` gutter (no
+   spacer-column centring grid — matching Avoidable/Denied Days).
+
+   The shell class names below (`main-title-container`, `bottom-buttons`, `lower-btn-section`,
+   `accordion-border`, `padding-content`, …) are borrowed from the Avoidable/Denied Days header and
+   footer components, whose SCSS is view-encapsulated — so they resolve to NOTHING here unless this
+   component declares them itself. They are declared below rather than by switching this component to
+   `ViewEncapsulation.None`, so the styling never depends on whether an unrelated lazy screen has been
+   opened first. */
+
+/* The page is a fixed-height flex column: content scrolls, footer is the last flow item. This is
+   what keeps the action strip on screen at every zoom level WITHOUT `position: fixed` — fixed would
+   be viewport-relative and so would run underneath the app's right-hand sidebar (Favorites /
+   Reminder Notes), which the page itself is laid out beside.
+   Subtracted: app header 48px + pills bar 38px (`cm-app/app/ui/footer/footer.component.scss:73`). */
+.fse-page {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 5.375rem);
+}
+
+.padding-content {
+  padding-left: 3.5rem !important;
+  padding-right: 3.5rem !important;
+}
+
+/* The flex chain from `.fse-page` down to `.fse-listing-scroll`. Every link needs `min-height: 0`,
+   because a flex item's default `min-height: auto` will not shrink below its content — one missing
+   link anywhere in the chain and the listing pushes the footer off screen instead of scrolling.
+   `.scrollbar`'s own overflow is neutralised here: the inner listing owns the scrolling now, and two
+   nested scrollers is what produced the double scrollbar visible at low zoom. */
+.fse-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden !important;
+
+  /* `flex: 1 1 auto`, not just `min-height: 0`. This element is a Bootstrap `.col-md-12`, and
+     `make-col-ready()` sets `flex-shrink: 0` (`bootstrap/scss/mixins/_grid.scss:22`) — so however
+     short the parent is, this column refuses to shrink below its content and simply overflows.
+     The `flex-grow-1` utility on it only fixes the GROW half. Same reason every `.col-*` link in the
+     chain below restates `flex: 1 1 auto`. */
+  > .padding-content {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
+
+.fse-body,
+.fse-card,
+.fse-card-inner,
+.fse-listing-row {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  /* `.fse-listing-row` is a Bootstrap `.row`, which sets `flex-wrap: wrap`
+     (`bootstrap/scss/mixins/_grid.scss:9`) — and a WRAPPING flex container sizes its line to the
+     items' content and never shrinks them below it. `min-height: 0` and `overflow-y: auto` further
+     down are then dead letters: the listing grew to full content height and `.fse-content`'s
+     `overflow: hidden` clipped it instead of scrolling. `nowrap` is what lets the chain transmit
+     the available height at all. */
+  flex-wrap: nowrap;
+}
+
+/* Vertical growth down the flex chain — `.fse-card` (a plain `col-md-12`, no spacer-column row
+   around it now) grows via this too, since its parent `.fse-body` is itself a flex column. */
+.fse-body,
+.fse-card,
+.fse-card-inner,
+.fse-listing-row {
+  flex: 1 1 auto;
+}
+
+.accordion-border {
+  border-radius: 0.25rem;
+  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+/* Title row: page title left, Help right. */
+.fse-page-header {
+  .main-title-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+}
+
+/* Filter row. The picker is a fixed 236px per the design; halving the row stretched it to ~560px and
+   pushed the checkbox pair out to the 50% mark. */
+.fse-filter-row {
+  .ControlLabel {
+    display: block;
+    padding-bottom: 0.25rem;
+  }
+
+  .fse-data-source {
+    /* Figma `Search Box` 0:580 is 240×58 inside the 1136-wide filter frame `0:579`. */
+    width: 15rem;
+    flex: 0 0 auto;
+  }
+
+  /* `.form-icon-wrapper` supplies the positioning context for the control's absolutely-positioned
+     search/clear icon. The global stylesheet carries only the `:focus-within` half of the rule, and
+     the `position: relative` lives in other components' scoped SCSS, so it is declared here. */
+  .form-icon-wrapper {
+    position: relative;
+  }
+}
+
+/* Checkbox pair alignment: The two checkboxes are at x=0 (w=86) and x=102 ⇒ a 16px gap between them.
+   The 16px gap to the search box comes from the parent `.fse-filter-line`'s own `gap-3`.
+   Vertically align with the input field bottom using padding-bottom. */
+.fse-check-group {
+  gap: 1rem;
+  margin: 0;
+  padding: 0 0 0.125rem 0;
+}
+
+/* Plain `input[type=checkbox]` + `<label class="check-box-label">`, per the Completed checkbox in
+   support-services-entry/general-tab.component.html:216-217 — not `sympl-check-box`. Both rely on
+   the same global rules (`controls.scss:926-984` for the box, `:515-517` for the label) with no
+   local override. */
+.fse-checkbox {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+
+  input[type="checkbox"] {
+    margin: 0 0.5rem 0 0;
+    padding: 0;
+  }
+
+  .check-box-label {
+    margin: 0;
+    padding: 0;
+    line-height: 1;
+  }
+}
+
+.line-divider {
+  border-top: 0.05rem solid var(--alloy-alias-color-border-subtle);
+}
+
+/* Back button should align exactly with the Data Source label.
+   The filter row's col-md-12 has padding, and the Data Source wrapper is inside it.
+   The back button's column needs to match this exact alignment. */
+.fse-nav-buttons > .fse-nav-col {
+  padding-left: 0;
+}
+
+.fse-listing-title {
+  /* Left-aligned in-card title (divergence D-15 — the design centres it). */
+  display: block;
+  @include typography-content('headingsm', --alloy-alias-color-text-strong);
+}
+
+/* Inline scroll region for the listing. Sized by the flex chain rather than a `calc()` against the
+   viewport: the earlier `max-height: calc(100dvh - 26rem)` hard-coded a guess at the surrounding
+   chrome, which is exactly what broke under zoom. `min-height: 0` is required — a flex item's
+   default `min-height: auto` refuses to shrink below its content, which would push the footer off
+   screen no matter what the parent height says. */
+.fse-listing-scroll {
+  /* `flex: 1 1 auto` restated over Bootstrap's `.col-md-12`, which brings `flex-shrink: 0`
+     (`mixins/_grid.scss:22`) plus `flex: 0 0 auto` from `make-col()` — with shrink pinned at 0 the
+     region grows to the table's full height and `overflow-y` never has anything to scroll. */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* Print must not clip the listing to the viewport-derived height. */
+@media print {
+  .fse-listing-scroll {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+}
+
+.fse-empty {
+  /* Deliberately blank — no icon, no message (divergence D-17). */
+  min-height: 8rem;
+}
+
+/* Footer strip: top border and right inset, matching the R2 footer
+   (`avoidable-denied/footer/footer.component.scss:1-7`).
+
+   `position: fixed`, NOT the `position-absolute` those save-form footers use. Absolute with no
+   The strip is the last item in `.fse-page`'s flex column and does not shrink — the scroll region
+   above absorbs all the slack. It was previously `position-absolute` with NO `bottom` value, so it
+   resolved to the end of a content-height box and slid under the app pills bar
+   (`position: fixed; bottom: 0; height: 38px; z-index: 900` —
+   `cm-app/app/ui/footer/footer.component.scss:59-75`) as zoom changed the content height. That is
+   the partial hiding at every zoom level. The save-form screens get away with absolute only because
+   their own scroll container happens to fill the viewport. */
+.fse-footer {
+  flex: 0 0 auto;
+  background: var(--alloy-alias-color-background-default);
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+}
+
+/* D-16 — the legacy Print button is not carried forward, but Ctrl+P must still produce a usable
+   listing: drop the page chrome and print the title + rows only. */
+@media print {
+  .fse-page-header,
+  .fse-filter-row,
+  .fse-nav-buttons,
+  .line-divider,
+  .fse-footer {
+    display: none !important;
+  }
+
+  .fse-page {
+    position: static !important;
+  }
+
+  .scrollbar {
+    overflow: visible !important;
+  }
+
+  .form-area {
+    border: none !important;
+    box-shadow: none !important;
+  }
+}

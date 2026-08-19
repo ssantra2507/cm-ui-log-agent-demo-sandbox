@@ -668,6 +668,25 @@ sympl-accordion-item.hydrated.midastab-invalid > button > span {
   padding: 0.5rem 0.5rem;
 }
 
+/* Module tabs sized to their label instead of stretched across the container
+   (matches Quality Management and the Figma markups). Opt in by omitting
+   `justified` on the <tabset> and adding this class. */
+.cm-module-tabs > ul.nav {
+  // Inset the strip from the card edge, matching the 1rem gutter in the markups.
+  padding-left: 1rem;
+
+  > li.nav-item > a.nav-link {
+    padding: 0.375rem 1rem;
+  }
+
+  // Inactive tabs carry a subtle rule. `:not(.active)` is required: this selector
+  // is more specific than the shared `.nav-link.active` underline, so without it
+  // the active tab would lose its heavier 0.125rem border.
+  > li.nav-item > a.nav-link:not(.active) {
+    border-bottom: 0.0625rem solid var(--alloy-alias-color-border-midtone);
+  }
+}
+
 /*  Theme for boostrap datepicker */
 .bs-datepicker-container {
   padding: 0rem;
