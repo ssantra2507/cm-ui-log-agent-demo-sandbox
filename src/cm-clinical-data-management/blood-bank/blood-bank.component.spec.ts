@@ -1314,6 +1314,106 @@ describe('BloodBankComponent', () => {
     });
   });
 
+  // === Inquiry mode (BI) wiring ===
+  // The component previously never assigned isInquiryMode at all — the base class only ever sets it
+  // inside setInquiryMode(), which Blood Bank does not call — so a BI launch read the record in ENTRY
+  // mode (taking a MIDBB lock a read-only viewer must never hold) and rendered a fully editable form.
+  describe('inquiry mode (BI)', () => {
+    beforeEach(() => {
+      component.functionCode = 'BI' as any;
+    });
+
+    it('should seed isInquiryMode from the function code and tell BloodGet not to take a lock', () => {
+      component.loadTheData();
+      expect(component.isInquiryMode).toBeTrue();
+      expect(mockQMService.getBlood).toHaveBeenCalledWith(100, true);
+    });
+
+    it('should leave isInquiryMode false and read in entry mode for a BE launch', () => {
+      component.functionCode = 'BE' as any;
+      component.loadTheData();
+      expect(component.isInquiryMode).toBeFalse();
+      expect(mockQMService.getBlood).toHaveBeenCalledWith(100, false);
+    });
+
+    it('should disable the whole form so Alloy renders it read-only', () => {
+      component.loadTheData();
+      expect(component.theForm.disabled).toBeTrue();
+    });
+
+    it('should rename the footer pill to "Blood Bank - Read-Only"', () => {
+      component.loadTheData();
+      expect((component as any).updateMyFooter).toHaveBeenCalledWith({ name: 'Blood Bank - Read-Only' });
+    });
+
+    it('should release any lock the server handed back despite the inquiry flag', () => {
+      component.loadTheData();
+      expect(mockLockingService.removeLock).toHaveBeenCalledWith(99);
+      expect(component.theData.LockID).toBe(0);
+    });
+
+    // The reported defect: BloodGet returns the same empty OID-0 shell for "no record on file" that it
+    // returns for a brand-new entry-mode record, so inquiry mode used to open a blank read-only form
+    // with nothing to view and no popup at all.
+    it('should announce "no record on file" and close the pill when the encounter has no Blood Bank record', () => {
+      mockQMService.getBlood.and.returnValue(of({ Data: { OID: 0 }, ExtScreenData: null } as any));
+      spyOn(component, 'cancelForm');
+      component.loadTheData();
+      const args = ((component as any).openMessage as jasmine.Spy).calls.mostRecent().args;
+      expect(args[0]).toBe('Blood Bank');
+      expect(args[1]).toBe('There is no Blood Bank record on file for this encounter.');
+      expect(component.cancelForm).toHaveBeenCalled();
+    });
+
+    it('should treat a missing Data payload as "no record on file" too', () => {
+      mockQMService.getBlood.and.returnValue(of({ Data: null, ExtScreenData: null } as any));
+      spyOn(component, 'cancelForm');
+      component.loadTheData();
+      expect((component as any).openMessage).toHaveBeenCalled();
+      expect(component.cancelForm).toHaveBeenCalled();
+    });
+
+    it('should render normally, with no message, when the record does exist', () => {
+      component.loadTheData();
+      expect((component as any).openMessage).not.toHaveBeenCalled();
+      expect((component as any).assignFields).toHaveBeenCalled();
+    });
+
+    // Entry mode must be untouched: OID 0 there is a new record, not a missing one. Blood's OID stays
+    // 0 until the first save (CF-024), so gating on it would make new records impossible to create.
+    it('should NOT block an entry-mode launch on an OID-0 record and must leave the form editable', () => {
+      component.functionCode = 'BE' as any;
+      mockQMService.getBlood.and.returnValue(of({ Data: { OID: 0, LockID: 0 }, ExtScreenData: null } as any));
+      component.loadTheData();
+      expect((component as any).openMessage).not.toHaveBeenCalled();
+      expect(component.theForm.disabled).toBeFalse();
+    });
+  });
+
+  // Read-only has to survive a pill revisit: loadTheData() (and so the isInquiryMode seed) does not
+  // re-run on the restore path, so the flag has to come back off the persisted pill data.
+  describe('inquiry mode across a pill restore', () => {
+    it('should restore isInquiryMode and re-disable the form', () => {
+      (component as any).assignDataFromStorage({ theData: { ...mockBlood }, isInquiryMode: true } as any);
+      expect(component.isInquiryMode).toBeTrue();
+      expect(component.theForm.disabled).toBeTrue();
+    });
+
+    it('should leave an entry-mode pill editable on restore', () => {
+      (component as any).assignDataFromStorage({ theData: { ...mockBlood }, isInquiryMode: false } as any);
+      expect(component.isInquiryMode).toBeFalse();
+      expect(component.theForm.disabled).toBeFalse();
+    });
+
+    // Regression guard for the disable-vs-grow ordering: the Components rows are pushed AFTER the
+    // restore block, and pushing an enabled FormGroup into a disabled FormArray re-enables the array.
+    it('should keep the restored Components rows disabled', () => {
+      (component as any).assignDataFromStorage({ theData: { ...mockBlood }, isInquiryMode: true } as any);
+      expect(component.components.length).toBe(1);
+      expect(component.components.at(0).disabled).toBeTrue();
+    });
+  });
+
   // === closeForm — inquiry-mode exit path ===
   // Blood Bank inquiry mode has no Save; the tools-bar Close routes through leavePage
   // (which releases the lock via cleanupPage before router.navigate).
