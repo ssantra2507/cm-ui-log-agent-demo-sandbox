@@ -1108,12 +1108,12 @@ export class PtExplorerComponent
         isMicrobiology && Number(event.data.encounterOID) !== Number(previousEncounterOID);
 
       if (event.data[Object.keys(event.data)[0]] !== '<Secured Entry>') {
-        if (isDifferentEncounter) {
+        if (this.midasUser.AuthFunctionsObj.hasOwnProperty(event.data.functionCodeInquiry)) {
           this.functioncode = event.data.functionCodeInquiry;
-        } else {
-          if (this.midasUser.AuthFunctionsObj.hasOwnProperty(event.data.functionCodeInquiry)) {
-            this.functioncode = event.data.functionCodeInquiry;
-          }
+        }
+        // Skip the entry-access upgrade below when the micro result belongs to a different encounter
+        // than the one currently browsed — entry access is scoped to the active encounter.
+        if (!isDifferentEncounter) {
           const midasUser = JSON.parse(sessionStorage.getItem('MidasUser')) as MidasUser;
 
           let functionCode =
