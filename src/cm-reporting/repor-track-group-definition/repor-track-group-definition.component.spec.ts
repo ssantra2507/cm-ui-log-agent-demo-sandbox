@@ -5,6 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, Subject, throwError } from 'rxjs';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { ReportingService } from 'src/cm-services/reporting/reporting.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -28,6 +29,7 @@ describe('ReporTrackGroupDefinitionComponent', () => {
   let mockReportingService: jasmine.SpyObj<ReportingService>;
   let mockToastService: jasmine.SpyObj<ToastNotificationService>;
   let mockPatientService: jasmine.SpyObj<PatientService>;
+  let mockSidebarService: jasmine.SpyObj<SidebarCommentsService>;
 
   beforeEach(async () => {
     mockOpenitemsService = {
@@ -62,6 +64,9 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       'genericToast',
     ]);
     mockPatientService = jasmine.createSpyObj('PatientService', ['clearPatient', 'clearNonPatient']);
+    const scheduleCloseRequest$ = new Subject<void>();
+    mockSidebarService = jasmine.createSpyObj('SidebarCommentsService', ['setScheduleSidebarStatus']);
+    (mockSidebarService as any).scheduleCloseRequest$ = scheduleCloseRequest$;
 
     mockReportingService.getAllDocumentGroups.and.returnValue(
       of([{ groupName: 'Alpha Group', functionName: 'Risk Entry' }])
@@ -81,6 +86,7 @@ describe('ReporTrackGroupDefinitionComponent', () => {
         { provide: ReportingService, useValue: mockReportingService },
         { provide: ToastNotificationService, useValue: mockToastService },
         { provide: PatientService, useValue: mockPatientService },
+        { provide: SidebarCommentsService, useValue: mockSidebarService },
         { provide: ActivatedRoute, useValue: { snapshot: { params: { FunctionCode: 'RTGD' } } } },
       ],
     })
@@ -598,6 +604,46 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       expect(component.sheetData()).toBeNull();
       expect(mockToastService.successToast).toHaveBeenCalled();
       expect(mockReportingService.getAllDocumentGroups).toHaveBeenCalled();
+    });
+
+    // AB#1721820-B — sidebar mutual exclusion
+    it('should call setScheduleSidebarStatus(true) when opening via New Definition', () => {
+      mockSidebarService.setScheduleSidebarStatus.calls.reset();
+      component.onNewDefinition();
+      expect(mockSidebarService.setScheduleSidebarStatus).toHaveBeenCalledWith(true);
+    });
+
+    it('should call setScheduleSidebarStatus(true) when opening via row click', () => {
+      mockReportingService.getDocumentGroup.and.returnValue(of({ GroupName: 'Alpha Group', Items: [] } as any));
+      mockSidebarService.setScheduleSidebarStatus.calls.reset();
+      component.onRowClick({ groupName: 'Alpha Group', functionName: '' });
+      expect(mockSidebarService.setScheduleSidebarStatus).toHaveBeenCalledWith(true);
+    });
+
+    it('should call setScheduleSidebarStatus(false) when the sheet is closed', () => {
+      component.onNewDefinition();
+      mockSidebarService.setScheduleSidebarStatus.calls.reset();
+      component.onSheetClosed();
+      expect(mockSidebarService.setScheduleSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should call setScheduleSidebarStatus(false) on save (which routes through onSheetClosed)', () => {
+      component.onNewDefinition();
+      mockSidebarService.setScheduleSidebarStatus.calls.reset();
+      component.onSheetSaved();
+      expect(mockSidebarService.setScheduleSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should close the sheet when scheduleCloseRequest$ emits while the sheet is open', () => {
+      component.onNewDefinition();
+      expect(component.sheetOpen()).toBeTrue();
+      (mockSidebarService as any).scheduleCloseRequest$.next();
+      expect(component.sheetOpen()).toBeFalse();
+    });
+
+    it('should not throw when scheduleCloseRequest$ emits while the sheet is closed', () => {
+      expect(component.sheetOpen()).toBeFalse();
+      expect(() => (mockSidebarService as any).scheduleCloseRequest$.next()).not.toThrow();
     });
   });
 

@@ -32,6 +32,7 @@ import {
 } from 'src/cm-core/modal/message/message.component';
 import { PillEntity } from 'src/cm-model/core';
 import { closePillEventData, OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { DocumentGroupRow, ReportingService } from 'src/cm-services/reporting/reporting.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
@@ -101,6 +102,7 @@ export class ReporTrackGroupDefinitionComponent
   private toastService = inject(ToastNotificationService);
   private helpService = inject(HelpService);
   private patientService = inject(PatientService);
+  private sidebarService = inject(SidebarCommentsService);
   // `OpenComponent` carries no spinner member (unlike the larger form base class), so the service is
   // injected here directly.
   private spinner = inject(NgxSpinnerService);
@@ -206,6 +208,16 @@ export class ReporTrackGroupDefinitionComponent
     // the loader arrived late, reading as a stall rather than as load. `loadGroups` still shows it for
     // its own later triggers (search, paging, post-delete); `show` on an already-visible spinner is a
     // no-op, and the single `hide` in `loadGroups` closes both cases.
+    // When the Favorites star is toggled while the sheet is open, the layout emits a close request
+    // via scheduleCloseRequest$ — mirror standard-report-tab.component.ts:149-153.
+    this.sidebarService.scheduleCloseRequest$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (this.sheetOpen()) {
+          this.onSheetClosed();
+        }
+      });
+
     this.showBusy();
     this.reportingService
       .primeGroupLookups()
@@ -285,6 +297,7 @@ export class ReporTrackGroupDefinitionComponent
       restoredState: state,
     });
     this.sheetOpen.set(true);
+    this.sidebarService.setScheduleSidebarStatus(true);
     // The pill's badge is restored by the Sheet itself once it has re-applied the state, since only it
     // knows whether those values differ from the saved record.
   }
@@ -455,6 +468,7 @@ export class ReporTrackGroupDefinitionComponent
     this.sheetMode.set('create');
     this.sheetData.set({ mode: 'create', group: null });
     this.sheetOpen.set(true);
+    this.sidebarService.setScheduleSidebarStatus(true);
   }
 
   /**
@@ -510,6 +524,7 @@ export class ReporTrackGroupDefinitionComponent
       group: { GroupName: row.groupName, FunctionName: row.functionName, Items: [] },
     });
     this.sheetOpen.set(true);
+    this.sidebarService.setScheduleSidebarStatus(true);
 
     this.reportingService
       .getDocumentGroup(row.groupName)
@@ -529,6 +544,7 @@ export class ReporTrackGroupDefinitionComponent
 
   onSheetClosed(): void {
     this.sheetOpen.set(false);
+    this.sidebarService.setScheduleSidebarStatus(false);
     this.sheetData.set(null);
     // Nothing is pending once the drawer is gone, so the pill's save badge has to come off with it and the
     // cached state has to go — otherwise `getDataToStore` would persist a closed Sheet's edits and the
