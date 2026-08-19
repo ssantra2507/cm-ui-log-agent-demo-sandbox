@@ -1407,6 +1407,7 @@ export class UserReportProcessComponent
         questions: this.currentQuestions,
         selectionCriteria: this.buildCrystalSelectionCriteria(),
         criteriaFields,
+        functionCode: this.functionCode,
       };
 
       if (reports.length === 0) {
@@ -1629,6 +1630,7 @@ export class UserReportProcessComponent
       reportDisplayName: std.Name ?? '',
       userId: this.midasUser?.OID,
       fields: std.Fields ?? [],
+      functionCode: 'SR' as MidasFunctions,
     });
   }
 
