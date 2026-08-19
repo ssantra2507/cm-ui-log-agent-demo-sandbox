@@ -6,6 +6,7 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import { OutSideClickDirective } from 'src/cm-core/directives/hide-on-click-outside.directive';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
+import { HeaderTestIds } from './header.testids';
 @Component({
   selector: 'cm-app-header',
   standalone: true,
@@ -15,6 +16,9 @@ import { ModuleInfo } from 'src/cm-model/documen-generate';
   styleUrl: './header.component.scss',
 })
 export class HeaderComponent {
+  readonly testIds: Readonly<Record<string, string>> = HeaderTestIds;
+
+
   @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
   @Input() moduleInfo: ModuleInfo;
   @Input() documentLength: number;

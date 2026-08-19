@@ -9,6 +9,7 @@ import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurren
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
 import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
+import { ReportCalendarTestIds } from './report-calendar.testids';
 
 export interface CalendarAppointment {
   text: string;
@@ -38,6 +39,9 @@ export interface FilterOption {
   }
 })
 export class ReportCalendarComponent implements OnDestroy {
+  readonly testIds: Readonly<Record<string, string>> = ReportCalendarTestIds;
+
+
   @ViewChild('sidebarRef') sidebar!: ScheduledReportsSidebarComponent;
   @ViewChild(DxSchedulerComponent) scheduler!: DxSchedulerComponent;
 

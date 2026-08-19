@@ -1,7 +1,7 @@
 <section id="recipientSelectionScreen" class="modal-container">
   <header class="popup-header d-flex justify-between align-center">
     <p class="mainTitle">{{ modalData?.title ?? 'Delete report instances for ' + modalData?.reportName }}</p>
-    <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()" class="cursor-pointer"></sympl-icon>
+    <sympl-icon name="si-x" size="md" aria-label="Close" (click)="close()" class="cursor-pointer" [attr.data-testid]="testIds.siX"></sympl-icon>
   </header>
 
   <div class="document-body ms-3 mt-1 me-3">
@@ -29,6 +29,7 @@
               (change)="toggleSelectAll()"
               id="select-all-checkbox"
               class="check-box"
+              [attr.data-testid]="testIds.selectAllCheckbox"
             />
           </th>
           <th class="sortable-header" (click)="toggleSort()">
@@ -56,6 +57,7 @@
               (change)="updateSelection()"
               [id]="'checkbox-' + i"
               class="check-box"
+              [attr.data-testid]="testIds.selected"
             />
           </td>
           <td>{{ recipient.recipientName.replace(/,(?! )/g, ', ') }}</td>
@@ -72,6 +74,7 @@
           (paginate)="onPageChange($event)"
           [pageSize]="pageSize"
           [total]="modalData.recipients.length"
+          [attr.data-testid]="testIds.symplPaginator"
         ></sympl-paginator>
       </div>
     }
@@ -84,12 +87,13 @@
  }
   <!-- footer section -->
   <footer class="popup-footer d-flex justify-end gap-3 mt-2 ms-3">
-    <sympl-secondary-button text="Cancel" size="sm" (click)="close()"></sympl-secondary-button>
+    <sympl-secondary-button text="Cancel" size="sm" (click)="close()" [attr.data-testid]="testIds.cancelBtn"></sympl-secondary-button>
     <sympl-primary-button
       [text]="modalData?.submitLabel ?? 'Delete'"
       size="sm"
       [disabled]="!hasSelection()"
       (click)="submitSelection()"
+      [attr.data-testid]="testIds.symplPrimaryButton"
     ></sympl-primary-button>
   </footer>
 </section>

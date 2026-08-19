@@ -67,6 +67,7 @@
                   class="recipient-more-link"
                   type="button"
                   (mouseover)="showRecipientOverlay(report.oid, $event)"
+                  [attr.data-testid]="testIds.button"
                 >
                   {{ recipients.length - 1 }} more recipients
                 </button>
@@ -92,12 +93,14 @@
                   text="Delete"
                   size="sm"
                   (click)="onDeleteReport(report)"
+                  [attr.data-testid]="testIds.deleteBtn"
                 ></sympl-tertiary-button>
                 <sympl-tertiary-button
                   icon="si-pencil"
                   text="Edit"
                   size="sm"
                   (click)="editReport(report)"
+                  [attr.data-testid]="testIds.editBtn"
                 ></sympl-tertiary-button>
               </div>
             } @else {
@@ -107,6 +110,7 @@
                 (menuSelected)="onReportMenu($event, report)"
                 (menuOpened)="portalMenu($event)"
                 (menuClosed)="unportalMenu($event)"
+                [attr.data-testid]="testIds.cmReportQuickMenu"
               ></cm-report-quick-menu>
             }
           </td>
@@ -119,6 +123,7 @@
               [showDelimiter]="true"
               (delimiterCancelled)="cancelDelimiter()"
               (textDownload)="downloadTextWithDelimiter($event, report)"
+              [attr.data-testid]="testIds.cmReportQuickMenu2"
             ></cm-report-quick-menu>
           </td>
         </tr>
@@ -141,6 +146,7 @@
         [pageSize]="pageSize()"
         [total]="totalCount()"
         (paginate)="onPageChange($event)"
+        [attr.data-testid]="testIds.symplPaginator"
       ></sympl-paginator>
     </div>
   }

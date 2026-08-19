@@ -57,6 +57,7 @@ import { EmergencyRoomGeneralComponent } from './general/general.component';
 import { EmergencyRoomDiagnosisComponent } from './diagnosis/diagnosis.component';
 import { HeaderComponent } from './header/header.component';
 import { FooterComponent } from './footer/footer.component';
+import { EmergencyRoomTestIds } from './emergency-room.testids';
 
 /** Emergency Room parent container. Owns the single reactive FormGroup (GeneralTab +
  * DischargeDiagnosesTab sub-groups), load/save, tab-validation, storage, elapsed-time
@@ -86,6 +87,9 @@ export class EmergencyRoomComponent
   extends ModuleComponent<EmergencyRoom, EmergencyRoomStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
+  readonly testIds: Readonly<Record<string, string>> = EmergencyRoomTestIds;
+
+
   @ViewChild(HeaderComponent) headerComponent!: HeaderComponent;
 
   /** Context passed to the shared Generate Documents tool. */

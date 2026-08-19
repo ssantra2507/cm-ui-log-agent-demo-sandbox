@@ -8,6 +8,7 @@
         [value]="scheduledDateRange()"
         [options]="dateRangeOptions"
         (symplvalue)="onScheduledDateRangeChange($event.detail)"
+        [attr.data-testid]="testIds.selectRange"
       >
       </sympl-dropdown>
     </div>
@@ -23,6 +24,7 @@
             ? 'form-icon-field-invalid'
             : 'form-icon-field'
         "
+        [attr.data-testid]="testIds.fromDate"
       ></cm-date>
       @if (scheduledForm.get('fromDate')?.invalid && scheduledForm.get('fromDate')?.touched) {
       <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
@@ -40,6 +42,7 @@
             ? 'form-icon-field-invalid'
             : 'form-icon-field'
         "
+        [attr.data-testid]="testIds.toDate"
       ></cm-date>
       @if (scheduledForm.get('toDate')?.invalid && scheduledForm.get('toDate')?.touched) {
       <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
@@ -56,6 +59,7 @@
           class="form-check-input mt-0"
           formControlName="includeAllReports"
           (change)="onIncludeAllReportsChange($any($event.target).checked)"
+          [attr.data-testid]="testIds.includeAllReports"
         />
         <span class="form-check-label">Include all reports</span>
       </label>
@@ -66,6 +70,7 @@
         text="Load reports"
         [disabled]="isLoadDisabled()"
         (click)="onLoadReport()"
+        [attr.data-testid]="testIds.loadReportsBtn"
       ></sympl-primary-button>
     </div>
   </div>
@@ -85,6 +90,7 @@
         size="sm"
         [attr.data-active]="viewMode === 'table' ? 'true' : null"
         (click)="onViewModeChange('table')"
+        [attr.data-testid]="testIds.tableBtn"
       >
       </sympl-secondary-button>
       <sympl-secondary-button
@@ -93,6 +99,7 @@
         size="sm"
         [attr.data-active]="viewMode === 'calendar' ? 'true' : null"
         (click)="onViewModeChange('calendar')"
+        [attr.data-testid]="testIds.calendarBtn"
       >
       </sympl-secondary-button>
       <sympl-secondary-button
@@ -101,6 +108,7 @@
         size="sm"
         [attr.data-active]="viewMode === 'timeline' ? 'true' : null"
         (click)="onViewModeChange('timeline')"
+        [attr.data-testid]="testIds.timelineBtn"
       >
       </sympl-secondary-button>
     </div>
@@ -138,6 +146,7 @@
   (stateChanged)="onTableStateChanged($event)"
   (reportsDeleted)="onTableReportsDeleted($event)"
   (editReportClicked)="onEditReport($event)"
+  [attr.data-testid]="testIds.reportTable"
 ></cm-report-table>
 }
 @if (viewMode === 'calendar' && reportCount() > 0) {
@@ -163,5 +172,6 @@
   (stateChanged)="onTimelineStateChanged($event)"
   (editReportClicked)="onEditReport($event)"
   (closeEditRequest)="closeEditRequest.emit()"
+  [attr.data-testid]="testIds.reportTimeline"
 ></cm-report-timeline>
 }

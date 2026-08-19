@@ -23,6 +23,7 @@
                 has-extended-separator="false"
                 class="hydrated"
                 (selectedTabWithInfo)="onTabSelect($event.detail.name)"
+                [attr.data-testid]="testIds.symplTabs"
               >
                 @if (hasUserReportsAccess()) {
                 <sympl-tab
@@ -30,6 +31,7 @@
                   formGroupName="ReportCreteria"
                   icon="si-file-bar-chart-2"
                   [selected]="activeTab() === 'User reports'"
+                  [attr.data-testid]="testIds.userReports"
                 >
                   <div class="row g-3">
                     <div class="col-lg-9 col-md-9">
@@ -41,6 +43,7 @@
                         [options]="reportList()"
                         (symplvalue)="onOutputChange($event.detail, 'report')"
                         [class.field-error]="compileAttempted() && !controls.report.value"
+                        [attr.data-testid]="testIds.symplDropdown"
                       >
                       </sympl-dropdown>
                       @if (compileAttempted() && !controls.report.value) {
@@ -62,6 +65,7 @@
                             text="Details"
                             class="text-nowrap"
                             (click)="openDocumentDetail()"
+                            [attr.data-testid]="testIds.detailsBtn"
                           >
                           </sympl-secondary-button>
                         </div>
@@ -74,7 +78,7 @@
                     <aside class="col-12">
                       <hr class="form-separator" />
                     </aside>
-                    <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
+                    <sympl-card-header size="sm" class="pb-2" [attr.data-testid]="testIds.symplCardHeader">Selection criteria</sympl-card-header>
 
                     @if (functionList().length > 0) {
                     <div [style.display]="controls.recordSelection.value ? 'none' : 'block'">
@@ -85,6 +89,7 @@
                           [value]="controls.documentFunction.value"
                           [options]="functionList()"
                           (symplvalue)="onOutputChange($event.detail, 'documentFunction')"
+                          [attr.data-testid]="testIds.chooseFunction"
                         >
                         </sympl-dropdown>
                       </section>
@@ -102,6 +107,7 @@
                           [class]="
                             'cmDict' + (compileAttempted() && controls.episodeEntry.invalid ? ' is-invalid' : '')
                           "
+                          [attr.data-testid]="testIds.episodeEntry"
                         ></cm-dictionary>
                         @if (compileAttempted() && controls.episodeEntry.invalid) {
                         <div class="text-invalid">Required</div>
@@ -130,6 +136,7 @@
                             [attr.aria-label]="'Remove ' + episode.patientName"
                             (click)="removeEpisode(i)"
                             (keydown.enter)="removeEpisode(i)"
+                            [attr.data-testid]="testIds.siX + '-' + $index"
                           ></sympl-icon>
                         </li>
                         }
@@ -148,6 +155,7 @@
                           [valueNamePatient]="getLookupDisplayValue(field.key.toString())"
                           [formControl]="criteria.get(field.key.toString())"
                           class="cmDict"
+                          [attr.data-testid]="testIds.cmDictionary + '-' + $index"
                         ></cm-dictionary>
                       </div>
                       } @else if (isMultiTextField(field)) {
@@ -172,6 +180,7 @@
                               autocapitalize="off"
                               spellcheck="false"
                               (keydown.enter)="addMultiTextEntry(field.key.toString()); $event.preventDefault()"
+                              [attr.data-testid]="testIds.cmText + '-' + $index"
                             ></cm-text>
                           </div>
                           <div class="col-auto px-0">
@@ -184,6 +193,7 @@
                               [attr.aria-label]="'Add entry to ' + field.props?.label"
                               [disabled]="field.props?.disabled"
                               (click)="addMultiTextEntry(field.key.toString())"
+                              [attr.data-testid]="testIds.addBtn + '-' + $index"
                             ></sympl-secondary-button>
                           </div>
                         </div>
@@ -208,6 +218,7 @@
                               [attr.aria-label]="'Remove ' + entry"
                               (click)="removeMultiTextEntry(field.key.toString(), i)"
                               (keydown.enter)="removeMultiTextEntry(field.key.toString(), i)"
+                              [attr.data-testid]="testIds.siX2 + '-' + $index"
                             ></sympl-icon>
                           </li>
                           }
@@ -231,7 +242,8 @@
                                 <label class="form-check d-inline-flex align-items-center mb-0">
                                   <input type="checkbox" class="form-check-input mt-0"
                                     [checked]="allFacilitiesMap[field.key.toString()]"
-                                    (change)="toggleAllFacilities(field.key.toString(), $any($event.target).checked, field)">
+                                    (change)="toggleAllFacilities(field.key.toString(), $any($event.target).checked, field)"
+                                    [attr.data-testid]="testIds.input + '-' + $index">
                                   <span class="form-check-label ms-2">Select All Facilities</span>
                                 </label>
                               </div>
@@ -259,6 +271,7 @@
                                         [attr.aria-label]="'Remove ' + entry.Name"
                                         (click)="removeDictEntry(field.key.toString(), i)"
                                         (keydown.enter)="removeDictEntry(field.key.toString(), i)"
+                                        [attr.data-testid]="testIds.siX3 + '-' + $index"
                                       ></sympl-icon>
                                     </li>
                                   }
@@ -313,6 +326,7 @@
                             [attr.aria-label]="'Remove ' + getDictEntryDisplay(field, entry)"
                             (click)="removeDictEntry(field.key.toString(), i)"
                             (keydown.enter)="removeDictEntry(field.key.toString(), i)"
+                            [attr.data-testid]="testIds.siX4 + '-' + $index"
                           ></sympl-icon>
                         </li>
                         }
@@ -322,7 +336,7 @@
                     } @if (hasDocumentSelectionCriteria() && functionList().length > 0) {
                     <section class="col-12 mt-2">
                       <label class="form-check d-inline-flex align-items-center mb-0">
-                        <input type="checkbox" class="form-check-input mt-0" formControlName="recordSelection" />
+                        <input type="checkbox" class="form-check-input mt-0" formControlName="recordSelection" [attr.data-testid]="testIds.recordSelection" />
                         <span class="form-check-label ms-2">Use Record Selection Parameters</span>
                       </label>
                     </section>
@@ -332,7 +346,7 @@
                       <hr class="form-separator" />
                     </aside>
 
-                    <sympl-card-header size="sm" class="pb-2 pt-3">Selection criteria</sympl-card-header>
+                    <sympl-card-header size="sm" class="pb-2 pt-3" [attr.data-testid]="testIds.symplCardHeader2">Selection criteria</sympl-card-header>
 
                     <!-- Group-level: patient selection (hidden when checkbox is checked) -->
                     @if (groupHasFunction()) { @if (!groupRecordSelection()) {
@@ -350,6 +364,7 @@
                         [class]="
                           'cmDict' + (compileAttempted() && !groupSelectedEpisodes().length ? ' is-invalid' : '')
                         "
+                        [attr.data-testid]="testIds.episodeEntry2"
                       ></cm-dictionary>
                       @if (compileAttempted() && !groupSelectedEpisodes().length) {
                       <div class="invalid-feedback d-block">Observation entries is required</div>
@@ -378,6 +393,7 @@
                           [attr.aria-label]="'Remove ' + episode.patientName"
                           (click)="removeGroupEpisode(i)"
                           (keydown.enter)="removeGroupEpisode(i)"
+                          [attr.data-testid]="testIds.siX5 + '-' + $index"
                         ></sympl-icon>
                       </li>
                       }
@@ -391,6 +407,7 @@
                           class="form-check-input mt-0"
                           [checked]="groupRecordSelection()"
                           (change)="onGroupRecordSelectionChange($any($event.target).checked)"
+                          [attr.data-testid]="testIds.input2"
                         />
                         <span class="form-check-label ms-2">Use Record Selection Parameters</span>
                       </label>
@@ -413,6 +430,7 @@
                           [valueNamePatient]="getGroupItemLookupDisplayValue(gItem, field.key.toString())"
                           [formControl]="criteria.get('group_' + gItem.item.ReportOID + '_' + field.key.toString())"
                           class="cmDict"
+                          [attr.data-testid]="testIds.cmDictionary2 + '-' + $index"
                         ></cm-dictionary>
                       </div>
                       } @else if (isMultiTextField(field)) {
@@ -439,6 +457,7 @@
                               (keydown.enter)="
                                 addGroupItemMultiTextEntry(gItem, field.key.toString()); $event.preventDefault()
                               "
+                              [attr.data-testid]="testIds.cmText2 + '-' + $index"
                             ></cm-text>
                           </div>
                           <div class="col-auto px-0">
@@ -451,6 +470,7 @@
                               [attr.aria-label]="'Add entry to ' + field.props?.label"
                               [disabled]="field.props?.disabled"
                               (click)="addGroupItemMultiTextEntry(gItem, field.key.toString())"
+                              [attr.data-testid]="testIds.addBtn2 + '-' + $index"
                             ></sympl-secondary-button>
                           </div>
                         </div>
@@ -475,6 +495,7 @@
                               [attr.aria-label]="'Remove ' + entry"
                               (click)="removeGroupItemMultiTextEntry(gItem, field.key.toString(), i)"
                               (keydown.enter)="removeGroupItemMultiTextEntry(gItem, field.key.toString(), i)"
+                              [attr.data-testid]="testIds.siX6 + '-' + $index"
                             ></sympl-icon>
                           </li>
                           }
@@ -524,6 +545,7 @@
                             [attr.aria-label]="'Remove ' + entry.Name"
                             (click)="removeGroupItemDictEntry(gItem, field.key.toString(), i)"
                             (keydown.enter)="removeGroupItemDictEntry(gItem, field.key.toString(), i)"
+                            [attr.data-testid]="testIds.siX7 + '-' + $index"
                           ></sympl-icon>
                         </li>
                         }
@@ -539,7 +561,7 @@
                     <aside class="col-12">
                       <hr class="form-separator" />
                     </aside>
-                    <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
+                    <sympl-card-header size="sm" class="pb-2" [attr.data-testid]="testIds.symplCardHeader3">Selection criteria</sympl-card-header>
 
                     <section class="col-12 mt-3">
                       @for (field of selectionCriteriaFields(); track field.key) { @if (isLookupField(field)) {
@@ -551,6 +573,7 @@
                           [valueNamePatient]="getLookupDisplayValue(field.key.toString())"
                           [formControl]="criteria.get(field.key.toString())"
                           class="cmDict"
+                          [attr.data-testid]="testIds.cmDictionary3 + '-' + $index"
                         ></cm-dictionary>
                       </div>
                       } @else if (isMultiTextField(field)) {
@@ -575,6 +598,7 @@
                               autocapitalize="off"
                               spellcheck="false"
                               (keydown.enter)="addMultiTextEntry(field.key.toString()); $event.preventDefault()"
+                              [attr.data-testid]="testIds.cmText3 + '-' + $index"
                             ></cm-text>
                           </div>
                           <div class="col-auto px-0">
@@ -587,6 +611,7 @@
                               [attr.aria-label]="'Add entry to ' + field.props?.label"
                               [disabled]="field.props?.disabled"
                               (click)="addMultiTextEntry(field.key.toString())"
+                              [attr.data-testid]="testIds.addBtn3 + '-' + $index"
                             ></sympl-secondary-button>
                           </div>
                         </div>
@@ -611,6 +636,7 @@
                               [attr.aria-label]="'Remove ' + entry"
                               (click)="removeMultiTextEntry(field.key.toString(), i)"
                               (keydown.enter)="removeMultiTextEntry(field.key.toString(), i)"
+                              [attr.data-testid]="testIds.siX8 + '-' + $index"
                             ></sympl-icon>
                           </li>
                           }
@@ -634,7 +660,8 @@
                               <label class="form-check d-inline-flex align-items-center mb-0">
                                 <input type="checkbox" class="form-check-input mt-0"
                                   [checked]="allFacilitiesMap[field.key.toString()]"
-                                  (change)="toggleAllFacilities(field.key.toString(), $any($event.target).checked, field)">
+                                  (change)="toggleAllFacilities(field.key.toString(), $any($event.target).checked, field)"
+                                  [attr.data-testid]="testIds.input3 + '-' + $index">
                                 <span class="form-check-label ms-2">Select All Facilities</span>
                               </label>
                             </div>
@@ -662,6 +689,7 @@
                                       [attr.aria-label]="'Remove ' + getDictEntryDisplay(field, entry)"
                                       (click)="removeDictEntry(field.key.toString(), i)"
                                       (keydown.enter)="removeDictEntry(field.key.toString(), i)"
+                                      [attr.data-testid]="testIds.siX9 + '-' + $index"
                                     ></sympl-icon>
                                   </li>
                                 }
@@ -716,6 +744,7 @@
                             [attr.aria-label]="'Remove ' + entry.Name"
                             (click)="removeDictEntry(field.key.toString(), i)"
                             (keydown.enter)="removeDictEntry(field.key.toString(), i)"
+                            [attr.data-testid]="testIds.siX10 + '-' + $index"
                           ></sympl-icon>
                         </li>
                         }
@@ -727,7 +756,7 @@
                     <div class="col-lg-12 col-md-12">
                       <hr class="form-separator" />
                     </div>
-                    <sympl-card-header size="sm" class="pb-2">Output</sympl-card-header>
+                    <sympl-card-header size="sm" class="pb-2" [attr.data-testid]="testIds.symplCardHeader4">Output</sympl-card-header>
                     <div class="col-lg-12 col-md-12">
                       <sympl-dropdown
                         lang="en"
@@ -737,6 +766,7 @@
                         [options]="outputList()"
                         (symplvalue)="onOutputChange($event.detail, 'output')"
                         [class.field-error]="compileAttempted() && !controls.output.value"
+                        [attr.data-testid]="testIds.symplDropdown2"
                       >
                       </sympl-dropdown>
                       @if (compileAttempted() && !controls.output.value) {
@@ -753,6 +783,7 @@
                         [value]="controls.delimiter.value"
                         (symplvalue)="onDelimiterChange($event)"
                         class="vertical-radio-group"
+                        [attr.data-testid]="testIds.symplRadioGroup"
                       >
                       </sympl-radio-group>
                       @if (compileAttempted() && controls.delimiter.invalid && controls.delimiter.touched) {
@@ -767,6 +798,7 @@
                         class="form-control"
                         maxlength="5"
                         placeholder="Enter custom delimiter"
+                        [attr.data-testid]="testIds.customDelimiter"
                       />
                       @if (controls.customDelimiter.invalid && controls.customDelimiter.touched) {
                       <span class="text-danger small">Custom delimiter is required</span>
@@ -784,10 +816,12 @@
                   name="Scheduled reports"
                   icon="si-calendar-clock"
                   [selected]="activeTab() === 'Scheduled reports'"
+                  [attr.data-testid]="testIds.scheduledReports"
                 >
                   <cm-scheduled-report-tab
                     #scheduledReportTab
                     (stateChanged)="onScheduledReportsStateChanged($event)"
+                    [attr.data-testid]="testIds.scheduledReportTab"
                   ></cm-scheduled-report-tab>
                 </sympl-tab>
                 } @if (hasStandardReportsAccess()) {
@@ -795,12 +829,14 @@
                   name="Standard reports"
                   icon="si-file-bar-chart-2"
                   [selected]="activeTab() === 'Standard reports'"
+                  [attr.data-testid]="testIds.standardReports"
                 >
                   <cm-standard-report-tab
                     #standardReportTab
                     [active]="activeTab() === 'Standard reports'"
                     (compile)="onStandardCompile($event)"
                     (stateChanged)="onStandardReportsStateChanged($event)"
+                    [attr.data-testid]="testIds.standardReportTab"
                   ></cm-standard-report-tab>
                 </sympl-tab>
                 }
@@ -811,6 +847,7 @@
                 class="mirror-sympl-tools-menu -mx-1 help-action"
                 aria-label="Open Help Document"
                 (click)="loadHelpDocument()"
+                [attr.data-testid]="testIds.helpBtn"
               >
               </sympl-tertiary-button>
             </form>
@@ -837,6 +874,7 @@
                   class="text-nowrap button-pad float-end"
                   [disabled]="false"
                   (click)="compileReport()"
+                  [attr.data-testid]="testIds.compileBtn"
                 ></sympl-primary-button>
                 @if(isScheduleButtonHidden === true && currentReportTypeInfo?.ReportType.startsWith('ReporTrack') ===
                 true) {
@@ -846,6 +884,7 @@
                   text="Schedule"
                   class="text-nowrap button-pad float-end"
                   (click)="openScheduleSidebar()"
+                  [attr.data-testid]="testIds.scheduleBtn"
                 ></sympl-secondary-button>
                 }
                 <sympl-tertiary-button
@@ -854,6 +893,7 @@
                   class="text-nowrap button-pad float-end"
                   [disabled]="false"
                   (click)="cleanUpForm()"
+                  [attr.data-testid]="testIds.clearBtn"
                 ></sympl-tertiary-button>
               </div>
               }

@@ -61,6 +61,7 @@ import {
   MessageComponent,
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
+import { DocumentlistUtilityTestIds } from './documentlist-utility.testids';
 @Component({
   selector: 'cm-app-documentlist-utility',
   standalone: true,
@@ -73,6 +74,9 @@ export class DocumentlistUtilityComponent
   extends ModuleComponent<DocumentListUtility, DocumentListStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
+  readonly testIds: Readonly<Record<string, string>> = DocumentlistUtilityTestIds;
+
+
   private midasUser: MidasUser;
   private restoredTouchedControls: string[] = [];
   public bsModalRef: BsModalRef;

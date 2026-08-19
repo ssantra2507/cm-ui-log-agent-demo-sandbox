@@ -34,6 +34,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { ReportQuickMenuComponent } from 'src/cm-app/app/ui/report-quick-menu/report-quick-menu.component';
 import { RecipientSelectionModalComponent } from '../recipient-selection-modal/recipient-selection-modal.component';
+import { ReportTableTestIds } from './report-table.testids';
 
 @Component({
   selector: 'cm-report-table',
@@ -45,6 +46,9 @@ import { RecipientSelectionModalComponent } from '../recipient-selection-modal/r
   styleUrl: './report-table.component.scss',
 })
 export class ReportTableComponent implements OnDestroy {
+  readonly testIds: Readonly<Record<string, string>> = ReportTableTestIds;
+
+
   /** Page of report data to display — provided by parent after each API call. */
   readonly reports = input<ReportItem[]>([]);
   /** Total record count from API — drives paginator. */

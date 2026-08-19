@@ -5,6 +5,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { FONT_FAMILY_OPTIONS } from '../edit-axis-modal/edit-axis-modal.constants';
 import { GRAPH_COLORS, GRAPH_FONTS } from '../graph.constants';
+import { EditTitleModalTestIds } from './edit-title-modal.testids';
 
 export interface EditTitleModalData {
   titleText: string;
@@ -26,6 +27,9 @@ export interface TabConfig {
   styleUrl: './edit-title-modal.component.scss',
 })
 export class EditTitleModalComponent implements OnInit {
+  readonly testIds: Readonly<Record<string, string>> = EditTitleModalTestIds;
+
+
   // eslint-disable-next-line no-undef
   @ViewChild('modal') modalRef!: ElementRef<HTMLSymplModalElement>;
   @Output() saveData = new EventEmitter<EditTitleModalData[]>();

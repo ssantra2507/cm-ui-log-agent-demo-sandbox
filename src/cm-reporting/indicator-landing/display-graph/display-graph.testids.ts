@@ -1,0 +1,22 @@
+/** Test ids for display-graph. Imported by the component and by its e2e page object. */
+export const DisplayGraphTestIds = {
+  helpBtn: 'display-graph-help-btn',
+  cmAppActionsGraph: 'display-graph-cm-app-actions-graph',
+  graphGalleryBtn: 'display-graph-graph-gallery-btn',
+  chartThemeBtn: 'display-graph-chart-theme-btn',
+  axesBtn: 'display-graph-axes-btn',
+  yGrid: 'display-graph-y-grid',
+  yInterlaced: 'display-graph-y-interlaced',
+  xGrid: 'display-graph-x-grid',
+  verticalLabels: 'display-graph-vertical-labels',
+  staggeredLabels: 'display-graph-staggered-labels',
+  showXLabels: 'display-graph-show-x-labels',
+  axisPropertiesBtn: 'display-graph-axis-properties-btn',
+  legendsBtn: 'display-graph-legends-btn',
+  editTitleBtn: 'display-graph-edit-title-btn',
+  showAllTotalLegendCountBtn: 'display-graph-show-all-total-legend-count-btn',
+  crosstabSidebar: 'display-graph-crosstab-sidebar',
+  editTitleModal: 'display-graph-edit-title-modal',
+  editAxisModal: 'display-graph-edit-axis-modal',
+  editLegendsModal: 'display-graph-edit-legends-modal',
+} as const;

@@ -16,6 +16,7 @@ import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePat
 import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 import { ScheduledReportTabComponent } from '../scheduled-report-tab/scheduled-report-tab.component';
 import { EditScheduleSidebarComponent, EditScheduleData } from '../scheduled-report-tab/edit-schedule-sidebar/edit-schedule-sidebar.component';
+import { ScheduledReportMaintenanceTestIds } from './scheduled-report-maintenance.testids';
 
 export interface ScheduledReportMaintenancePillState extends PillEntity {
   functionCode: string;
@@ -34,6 +35,9 @@ export class ScheduledReportMaintenanceComponent
   extends OpenComponent<ScheduledReportMaintenancePillState>
   implements OnInit, OnDestroy
 {
+  readonly testIds: Readonly<Record<string, string>> = ScheduledReportMaintenanceTestIds;
+
+
   @ViewChild('scheduledReportTab') scheduledReportTab?: ScheduledReportTabComponent;
 
   private route = inject(ActivatedRoute);

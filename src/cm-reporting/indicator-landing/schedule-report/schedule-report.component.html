@@ -25,6 +25,7 @@
               : ''
           "
           placeholder="Maximum 25 characters"
+          [attr.data-testid]="testIds.maximum25Characters"
         ></cm-text>
         @if (reportNameCtrl.hasError('invalidCacheCharacters')) {
         <span class="text-invalid pt-1 d-block mt-1"
@@ -55,6 +56,7 @@
               [checked]="dateSettings() === 'keep'"
               (change)="onDateSettingsChange('keep')"
               class="radio-input"
+              [attr.data-testid]="testIds.input + '-' + ('dateSettings-' + scheduleType())"
             />
             <label [for]="'fixed-dates-' + scheduleType()" class="radio-text mb-0"
               >Keep selected months: {{ monthRangeLabel() }}</label
@@ -69,6 +71,7 @@
               [checked]="dateSettings() === 'auto'"
               (change)="onDateSettingsChange('auto')"
               class="radio-input"
+              [attr.data-testid]="testIds.input2 + '-' + ('dateSettings-' + scheduleType())"
             />
             <label [for]="'last-days-' + scheduleType()" class="radio-text mb-0"
               >Update months automatically: {{ monthRangeCount() }}-month range</label
@@ -81,7 +84,7 @@
     <div class="sidebar-footer">
       <sympl-separator type="horizontal"></sympl-separator>
       <div class="footer-actions">
-        <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
+        <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()" [attr.data-testid]="testIds.cancelBtn"></sympl-tertiary-button>
         <sympl-primary-button
           type="button"
           text="Schedule settings"
@@ -89,6 +92,7 @@
           icon-position="right"
           size="sm"
           (click)="onScheduleSettings()"
+          [attr.data-testid]="testIds.scheduleSettingsBtn"
         ></sympl-primary-button>
       </div>
     </div>
@@ -118,6 +122,7 @@
         [groupItemDefinitions]="groupItemDefinitions()"
         [initialSnapshot]="cachedCriteriaSnapshot() ?? selectionSnapshot()"
         [compileAttempted]="criteriaSubmitted()"
+        [attr.data-testid]="testIds.cmReportSelectionCriteria"
       ></cm-report-selection-criteria>
       } @else {
       <p class="help-description mb-0">This report has no selection criteria.</p>
@@ -127,7 +132,7 @@
     <div class="sidebar-footer">
       <sympl-separator type="horizontal"></sympl-separator>
       <div class="footer-actions">
-        <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
+        <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()" [attr.data-testid]="testIds.cancelBtn2"></sympl-tertiary-button>
         <sympl-primary-button
           type="button"
           text="Schedule settings"
@@ -135,6 +140,7 @@
           icon-position="right"
           size="sm"
           (click)="onCriteriaContinue()"
+          [attr.data-testid]="testIds.scheduleSettingsBtn2"
         ></sympl-primary-button>
       </div>
     </div>
@@ -184,6 +190,7 @@
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
+            [attr.data-testid]="testIds.cmDate"
           ></cm-date>
           @if (startDateCtrl.hasError('required') && settingsSubmitted()) {
           <span class="text-invalid pt-1 d-block mt-1">Required</span>
@@ -206,6 +213,7 @@
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
+            [attr.data-testid]="testIds.cmTime"
           ></cm-time>
           @if (startTimeCtrl.hasError('required') && settingsSubmitted()) {
           <span class="text-invalid pt-1 d-block mt-1">Required</span>
@@ -228,6 +236,7 @@
             text-off="Set up recurrence"
             [disabled]="recurrenceToggleDisabled()"
             (symplvalue)="onSetupRecurrenceChange($event.detail)"
+            [attr.data-testid]="testIds.symplToggle"
           ></sympl-toggle>
         </div>
       </div>
@@ -243,8 +252,8 @@
         <div class="group-date-section mb-3">
           <p class="group-report-name mb-2">Date Parameters - {{ group.reportName }}</p>
           @for (param of group.params; track paramKey(param)) {
-          <sympl-accordion class="mb-2">
-            <sympl-accordion-item [header]="param.DisplayName" [expanded]="$first">
+          <sympl-accordion class="mb-2" [attr.data-testid]="testIds.symplAccordion + '-' + $index">
+            <sympl-accordion-item [header]="param.DisplayName" [expanded]="$first" [attr.data-testid]="testIds.symplAccordionItem + '-' + $index">
               <div class="radio-options pt-2">
                 <div class="radio-option-item mb-2">
                   <input
@@ -255,6 +264,7 @@
                     [checked]="getGroupDateSetting(group.reportOID, param) === 'auto'"
                     (change)="setGroupDateSetting(group.reportOID, param, 'auto')"
                     class="radio-input"
+                    [attr.data-testid]="testIds.input3 + '-' + ('dateSettings-' + groupParamKey(group.reportOID, param)) + '-' + $index"
                   />
                   <label [for]="'last-days-' + groupParamKey(group.reportOID, param)" class="radio-text mb-0"
                     >Last</label
@@ -275,6 +285,7 @@
                         : ''
                     "
                     (symplvalue)="setLastDaysValue(groupParamKey(group.reportOID, param), $event.detail)"
+                    [attr.data-testid]="testIds.symplNumberField + '-' + $index"
                   ></sympl-number-field>
                   <span class="radio-text ms-2">days</span>
                 </div>
@@ -287,6 +298,7 @@
                     [checked]="getGroupDateSetting(group.reportOID, param) === 'keep'"
                     (change)="setGroupDateSetting(group.reportOID, param, 'keep')"
                     class="radio-input"
+                    [attr.data-testid]="testIds.input4 + '-' + ('dateSettings-' + groupParamKey(group.reportOID, param)) + '-' + $index"
                   />
                   <label [for]="'fixed-dates-' + groupParamKey(group.reportOID, param)" class="radio-text mb-0"
                     >Use selected dates</label
@@ -298,12 +310,14 @@
                     label="Relative to selected date"
                     [value]="getRelativeToSelectedDate(groupParamKey(group.reportOID, param))"
                     (symplvalue)="onRelativeToSelectedDateChange(groupParamKey(group.reportOID, param), $event.detail)"
+                    [attr.data-testid]="testIds.relativeToSelectedDate + '-' + $index"
                   ></sympl-check-box>
                   <sympl-check-box
                     label="Monthly"
                     [value]="getMonthlyRelative(groupParamKey(group.reportOID, param))"
                     [disabled]="!getRelativeToSelectedDate(groupParamKey(group.reportOID, param))"
                     (symplvalue)="setMonthlyRelative(groupParamKey(group.reportOID, param), $event.detail)"
+                    [attr.data-testid]="testIds.monthly + '-' + $index"
                   ></sympl-check-box>
                 </div>
                 }
@@ -315,8 +329,8 @@
         } } @else {
         <!-- Per-parameter accordion (single user-report with date range params) -->
         @for (param of dateRangeParameters(); track paramKey(param)) {
-        <sympl-accordion class="mb-2">
-          <sympl-accordion-item [header]="param.DisplayName" [expanded]="$first">
+        <sympl-accordion class="mb-2" [attr.data-testid]="testIds.symplAccordion2 + '-' + $index">
+          <sympl-accordion-item [header]="param.DisplayName" [expanded]="$first" [attr.data-testid]="testIds.symplAccordionItem2 + '-' + $index">
             <div class="radio-options pt-2">
               <div class="radio-option-item mb-2">
                 <input
@@ -327,6 +341,7 @@
                   [checked]="getDateSetting(param) === 'auto'"
                   (change)="setDateSetting(param, 'auto')"
                   class="radio-input"
+                  [attr.data-testid]="testIds.input5 + '-' + ('dateSettings-' + paramKey(param)) + '-' + $index"
                 />
                 <label [for]="'last-days-' + paramKey(param)" class="radio-text mb-0">Last</label>
                 <sympl-number-field
@@ -342,6 +357,7 @@
                       : ''
                   "
                   (symplvalue)="setLastDaysValue(paramKey(param), $event.detail)"
+                  [attr.data-testid]="testIds.symplNumberField2 + '-' + $index"
                 ></sympl-number-field>
                 <span class="radio-text ms-2">days</span>
               </div>
@@ -354,6 +370,7 @@
                   [checked]="getDateSetting(param) === 'keep'"
                   (change)="setDateSetting(param, 'keep')"
                   class="radio-input"
+                  [attr.data-testid]="testIds.input6 + '-' + ('dateSettings-' + paramKey(param)) + '-' + $index"
                 />
                 <label [for]="'fixed-dates-' + paramKey(param)" class="radio-text mb-0">Fixed dates</label>
               </div>
@@ -363,12 +380,14 @@
                   label="Relative to selected date"
                   [value]="getRelativeToSelectedDate(paramKey(param))"
                   (symplvalue)="onRelativeToSelectedDateChange(paramKey(param), $event.detail)"
+                  [attr.data-testid]="testIds.relativeToSelectedDate2 + '-' + $index"
                 ></sympl-check-box>
                 <sympl-check-box
                   label="Monthly"
                   [value]="getMonthlyRelative(paramKey(param))"
                   [disabled]="!getRelativeToSelectedDate(paramKey(param))"
                   (symplvalue)="setMonthlyRelative(paramKey(param), $event.detail)"
+                  [attr.data-testid]="testIds.monthly2 + '-' + $index"
                 ></sympl-check-box>
               </div>
               }
@@ -388,8 +407,9 @@
           has-separator="true"
           has-extended-separator="false"
           (selectedTabWithInfo)="$event.stopPropagation(); onRecurrenceTabSelect($event)"
+          [attr.data-testid]="testIds.symplTabs"
         >
-          <sympl-tab name="Daily" [selected]="recurrenceTab() === 'daily'">
+          <sympl-tab name="Daily" [selected]="recurrenceTab() === 'daily'" [attr.data-testid]="testIds.daily">
             <div class="recurrence-tab-content">
               <div class="radio-options">
                 <div class="radio-option-item">
@@ -400,6 +420,7 @@
                     class="radio-input"
                     [checked]="daily().type === 'every'"
                     (change)="daily.update(s => ({...s, type: 'every'}))"
+                    [attr.data-testid]="testIds.input7 + '-' + ('daily-type-' + scheduleType())"
                   />
                   <label class="radio-text" [attr.for]="'daily-every-' + scheduleType()">
                     Every
@@ -415,6 +436,7 @@
                             : ''
                         "
                         (symplvalue)="onDailyEveryChange($event.detail)"
+                        [attr.data-testid]="testIds.symplNumberField3"
                       ></sympl-number-field>
                     </div>
                     day(s)
@@ -428,6 +450,7 @@
                     class="radio-input"
                     [checked]="daily().type === 'weekday'"
                     (change)="daily.update(s => ({...s, type: 'weekday'}))"
+                    [attr.data-testid]="testIds.input8 + '-' + ('daily-type-' + scheduleType())"
                   />
                   <label class="radio-text" [attr.for]="'daily-weekday-' + scheduleType()">Every weekday</label>
                 </div>
@@ -439,13 +462,14 @@
                     class="radio-input"
                     [checked]="daily().type === 'weekend'"
                     (change)="daily.update(s => ({...s, type: 'weekend'}))"
+                    [attr.data-testid]="testIds.input9 + '-' + ('daily-type-' + scheduleType())"
                   />
                   <label class="radio-text" [attr.for]="'daily-weekend-' + scheduleType()">Every weekend day</label>
                 </div>
               </div>
             </div>
           </sympl-tab>
-          <sympl-tab name="Weekly" [selected]="recurrenceTab() === 'weekly'">
+          <sympl-tab name="Weekly" [selected]="recurrenceTab() === 'weekly'" [attr.data-testid]="testIds.weekly">
             <div class="recurrence-tab-content">
               <div class="d-flex align-items-center gap-2 mb-3 recurrence-inline-text">
                 Every
@@ -459,6 +483,7 @@
                       isRecurrenceFieldMissing('weekly-every', true) && settingsSubmitted() ? 'Required' : ''
                     "
                     (symplvalue)="onWeeklyEveryChange($event.detail)"
+                    [attr.data-testid]="testIds.symplNumberField4"
                   ></sympl-number-field>
                 </div>
                 Week(s) on:
@@ -470,6 +495,7 @@
                     [label]="day"
                     [value]="weekly().days.includes(day)"
                     (symplvalue)="toggleWeekDay(day)"
+                    [attr.data-testid]="testIds.symplCheckBox + '-' + $index"
                   ></sympl-check-box>
                 </div>
                 }
@@ -479,7 +505,7 @@
               }
             </div>
           </sympl-tab>
-          <sympl-tab name="Monthly" [selected]="recurrenceTab() === 'monthly'">
+          <sympl-tab name="Monthly" [selected]="recurrenceTab() === 'monthly'" [attr.data-testid]="testIds.monthly3">
             <div class="recurrence-tab-content">
               <div class="radio-options">
                 <div class="radio-option-item">
@@ -490,6 +516,7 @@
                     class="radio-input"
                     [checked]="monthly().type === 'day'"
                     (change)="monthly.update(s => ({...s, type: 'day'}))"
+                    [attr.data-testid]="testIds.input10 + '-' + ('monthly-type-' + scheduleType())"
                   />
                   <label class="radio-text pt-0 recurrence-inline-row" [attr.for]="'monthly-day-' + scheduleType()">
                     Day
@@ -505,6 +532,7 @@
                             : ''
                         "
                         (symplvalue)="onMonthlyDayChange($event.detail)"
+                        [attr.data-testid]="testIds.symplNumberField5"
                       ></sympl-number-field>
                     </div>
                     of every
@@ -520,6 +548,7 @@
                             : ''
                         "
                         (symplvalue)="onMonthlyEveryChange($event.detail)"
+                        [attr.data-testid]="testIds.symplNumberField6"
                       ></sympl-number-field>
                     </div>
                     month(s)
@@ -533,6 +562,7 @@
                     class="radio-input"
                     [checked]="monthly().type === 'weekday'"
                     (change)="monthly.update(s => ({...s, type: 'weekday'}))"
+                    [attr.data-testid]="testIds.input11 + '-' + ('monthly-type-' + scheduleType())"
                   />
                   <label class="radio-text recurrence-inline-row" [attr.for]="'monthly-weekday-' + scheduleType()">
                     <div class="recurrence-field-30">
@@ -540,6 +570,7 @@
                         [options]="monthlyWeekDropdownOptions"
                         [value]="monthly().week"
                         (symplvalue)="monthly.update(s => ({...s, week: $any($event.detail)}))"
+                        [attr.data-testid]="testIds.symplDropdown"
                       ></sympl-dropdown>
                     </div>
                     <div class="recurrence-field-35">
@@ -547,6 +578,7 @@
                         [options]="weekDayDropdownOptions"
                         [value]="monthly().weekDay"
                         (symplvalue)="monthly.update(s => ({...s, weekDay: $any($event.detail)}))"
+                        [attr.data-testid]="testIds.symplDropdown2"
                       ></sympl-dropdown>
                     </div>
                     of every
@@ -563,6 +595,7 @@
                             : ''
                         "
                         (symplvalue)="onMonthlyWeekEveryChange($event.detail)"
+                        [attr.data-testid]="testIds.symplNumberField7"
                       ></sympl-number-field>
                     </div>
                     month(s)
@@ -571,7 +604,7 @@
               </div>
             </div>
           </sympl-tab>
-          <sympl-tab name="Yearly" [selected]="recurrenceTab() === 'yearly'">
+          <sympl-tab name="Yearly" [selected]="recurrenceTab() === 'yearly'" [attr.data-testid]="testIds.yearly">
             <div class="recurrence-tab-content">
               <div class="radio-options">
                 <div class="radio-option-item">
@@ -582,6 +615,7 @@
                     class="radio-input"
                     [checked]="yearly().type === 'month'"
                     (change)="yearly.update(s => ({...s, type: 'month'}))"
+                    [attr.data-testid]="testIds.input12 + '-' + ('yearly-type-' + scheduleType())"
                   />
                   <label class="radio-text recurrence-inline-row" [attr.for]="'yearly-month-' + scheduleType()">
                     Every
@@ -590,6 +624,7 @@
                         [options]="monthNameDropdownOptions"
                         [value]="yearly().month"
                         (symplvalue)="yearly.update(s => ({...s, month: $any($event.detail)}))"
+                        [attr.data-testid]="testIds.symplDropdown3"
                       ></sympl-dropdown>
                     </div>
                     <div class="recurrence-number-field">
@@ -604,6 +639,7 @@
                             : ''
                         "
                         (symplvalue)="onYearlyDayChange($event.detail)"
+                        [attr.data-testid]="testIds.symplNumberField8"
                       ></sympl-number-field>
                     </div>
                   </label>
@@ -616,6 +652,7 @@
                     class="radio-input"
                     [checked]="yearly().type === 'weekday'"
                     (change)="yearly.update(s => ({...s, type: 'weekday'}))"
+                    [attr.data-testid]="testIds.input13 + '-' + ('yearly-type-' + scheduleType())"
                   />
                   <label class="radio-text recurrence-inline-row" [attr.for]="'yearly-weekday-' + scheduleType()">
                     <div class="recurrence-field-30">
@@ -623,6 +660,7 @@
                         [options]="monthlyWeekDropdownOptions"
                         [value]="yearly().week"
                         (symplvalue)="yearly.update(s => ({...s, week: $any($event.detail)}))"
+                        [attr.data-testid]="testIds.symplDropdown4"
                       ></sympl-dropdown>
                     </div>
                     <div class="recurrence-field-35">
@@ -630,6 +668,7 @@
                         [options]="weekDayDropdownOptions"
                         [value]="yearly().weekDay"
                         (symplvalue)="yearly.update(s => ({...s, weekDay: $any($event.detail)}))"
+                        [attr.data-testid]="testIds.symplDropdown5"
                       ></sympl-dropdown>
                     </div>
                     of
@@ -638,6 +677,7 @@
                         [options]="monthNameDropdownOptions"
                         [value]="yearly().weekMonth"
                         (symplvalue)="yearly.update(s => ({...s, weekMonth: $any($event.detail)}))"
+                        [attr.data-testid]="testIds.symplDropdown6"
                       ></sympl-dropdown>
                     </div>
                   </label>
@@ -658,6 +698,7 @@
               class="radio-input"
               [checked]="recurrenceEnd().type === 'after'"
               (change)="recurrenceEnd.update(s => ({...s, type: 'after'}))"
+              [attr.data-testid]="testIds.input14 + '-' + ('recurrence-end-' + scheduleType())"
             />
             <label class="radio-text mb-0 Labelwidth" [attr.for]="'end-after-' + scheduleType()">End after</label>
             <sympl-number-field
@@ -672,6 +713,7 @@
                   : ''
               "
               (symplvalue)="onEndAfterChange($event.detail)"
+              [attr.data-testid]="testIds.symplNumberField9"
             ></sympl-number-field>
             <span class="radio-text ms-2">occurrence(s)</span>
           </div>
@@ -683,6 +725,7 @@
               class="radio-input"
               [checked]="recurrenceEnd().type === 'by'"
               (change)="recurrenceEnd.update(s => ({...s, type: 'by'}))"
+              [attr.data-testid]="testIds.input15 + '-' + ('recurrence-end-' + scheduleType())"
             />
             <label class="radio-text mb-0" [attr.for]="'end-by-' + scheduleType()">End by</label>
             <div class="ms-2 form-icon-wrapper recurrence-date-picker">
@@ -698,6 +741,7 @@
                     ? 'form-icon-field-invalid'
                     : 'form-icon-field'
                 "
+                [attr.data-testid]="testIds.cmDate2"
               ></cm-date>
               @if (recurrenceEnd().type === 'by' && settingsSubmitted() && endByDateCtrl.hasError('required')) {
               <span class="text-invalid pt-1 d-block mt-1">Required</span>
@@ -734,7 +778,7 @@
     <div class="sidebar-footer">
       <sympl-separator type="horizontal"></sympl-separator>
       <div class="footer-actions">
-        <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
+        <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()" [attr.data-testid]="testIds.cancelBtn3"></sympl-tertiary-button>
         <div class="d-flex align-items-center gap-2">
           @if (canGoBackFromSettings()) {
           <sympl-secondary-button
@@ -744,6 +788,7 @@
             icon-position="left"
             size="sm"
             (click)="onBack()"
+            [attr.data-testid]="testIds.backBtn"
           ></sympl-secondary-button>
           }
           <sympl-primary-button
@@ -751,6 +796,7 @@
             [text]="scheduleButtonText()"
             size="sm"
             (click)="onScheduleGraph()"
+            [attr.data-testid]="testIds.symplPrimaryButton"
           ></sympl-primary-button>
         </div>
       </div>

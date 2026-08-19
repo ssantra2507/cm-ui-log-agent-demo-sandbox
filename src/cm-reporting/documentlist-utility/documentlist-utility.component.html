@@ -16,6 +16,7 @@
                 class="mirror-sympl-tools-menu"
                 aria-label="Open Attachments modal"
                 (click)="loadHelpDocument()"
+                [attr.data-testid]="testIds.helpBtn"
               >
               </sympl-tertiary-button>
             </div>
@@ -24,17 +25,18 @@
         <div #mainform class="container-fluid alloybody pt-2 form-background">
           <div class="row px-3">
             <div class="pr-0 pb-3">
-              <sympl-card full-width="true">
-                <sympl-card-header size="sm" class="pb-2">Search by</sympl-card-header>
+              <sympl-card full-width="true" [attr.data-testid]="testIds.symplCard">
+                <sympl-card-header size="sm" class="pb-2" [attr.data-testid]="testIds.symplCardHeader">Search by</sympl-card-header>
                 <sympl-radio-group
                   [options]="docOptions"
                   inline="true"
                   [style.pointer-events]="hasInvalidCharacter ? 'none' : 'auto'"
                   [value]="radioSelected"
                   (symplvalue)="getRadioValue($event)"
+                  [attr.data-testid]="testIds.symplRadioGroup"
                 ></sympl-radio-group>
                 <div>
-                  <sympl-card-header class="size"
+                  <sympl-card-header class="size" [attr.data-testid]="testIds.symplCardHeader2"
                     >Select {{ this.docOptionSelection === 'Encounter' ? 'an' : 'a' }}
                     {{ this.docOptionSelection?.toLocaleLowerCase() }} and date range</sympl-card-header
                   >
@@ -61,6 +63,7 @@
                           class="cmDict"
                           name="Patient Name"
                           fieldLabelText="{{docOptionSelection}}"
+                          [attr.data-testid]="testIds.patientName"
                         ></cm-dictionary>
                         @if( theForm?.get('patientName')?.invalid &&
                         submittedInvalid ){
@@ -92,6 +95,7 @@
                                     ? 'form-icon-field-invalid'
                                     : 'form-icon-field'
                                 "
+                                [attr.data-testid]="testIds.generatedFrom"
                               ></cm-date>
                             </div>
                             <div class="col-md-12 position-relative">
@@ -117,6 +121,7 @@
                                     ? 'form-icon-field-invalid'
                                     : 'form-icon-field'
                                 "
+                                [attr.data-testid]="testIds.generatedTo"
                               ></cm-date>
                             </div>
                             <div class="col-md-12 position-relative">
@@ -142,13 +147,14 @@
                         class="pr-3"
                         text="Clear search"
                         (click)="resetForm($event)"
+                        [attr.data-testid]="testIds.clearSearchBtn"
                       ></sympl-tertiary-button>
-                      <sympl-primary-button size="sm" text="Search" type="submit"></sympl-primary-button>
+                      <sympl-primary-button size="sm" text="Search" type="submit" [attr.data-testid]="testIds.searchBtn"></sympl-primary-button>
                     </div>
                   </div>
                 </form>
                 @if(hasResults){
-                <sympl-card-header size="sm" class="pt-2">Search results ({{ gridCount }})</sympl-card-header>
+                <sympl-card-header size="sm" class="pt-2" [attr.data-testid]="testIds.symplCardHeader3">Search results ({{ gridCount }})</sympl-card-header>
                 <div class="col-md-12 main-title-container">
                   <cm-app-document-list
                     [docListUtilityPayload]="this.docListUtilityPayload"
@@ -157,6 +163,7 @@
                     [typeOfSelection]="this.docOptionSelection"
                     [theForm]="this.theForm.get('documentList')"
                     [documentLength]="gridCount"
+                    [attr.data-testid]="testIds.cmAppDocumentList"
                   ></cm-app-document-list>
                 </div>
                 }
@@ -177,6 +184,7 @@
           [hidden]="isInquiryMode"
           (click)="saveForm(true)"
           [disabled]="isLoading || !hasResults"
+          [attr.data-testid]="testIds.saveCloseBtn"
         ></sympl-primary-button>
         <sympl-secondary-button
           type="button"
@@ -185,6 +193,7 @@
           [hidden]="isInquiryMode"
           (click)="saveForm(false)"
           [disabled]="isLoading || !hasResults"
+          [attr.data-testid]="testIds.saveBtn"
         ></sympl-secondary-button>
         <sympl-tertiary-button
           type="button"
@@ -192,6 +201,7 @@
           class="text-nowrap button-pad float-end"
           [hidden]="isInquiryMode"
           (click)="cancelForm(theForm, theData, accessLog); onClosePillFromCancel(this.storageKey)"
+          [attr.data-testid]="testIds.cancelBtn"
         ></sympl-tertiary-button>
         <sympl-secondary-button
           type="button"
@@ -199,6 +209,7 @@
           class="text-nowrap button-pad float-end"
           [hidden]="!isInquiryMode"
           (click)="cancelForm(theForm, theData, accessLog);onClosePillFromCancel(this.storageKey)"
+          [attr.data-testid]="testIds.closeBtn"
         ></sympl-secondary-button>
       </div>
     </div>

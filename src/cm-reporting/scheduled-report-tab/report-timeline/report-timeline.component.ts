@@ -19,6 +19,7 @@ import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurren
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
 import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 import { ScheduledReportsSidebarComponent } from '../scheduled-reports-sidebar/scheduled-reports-sidebar.component';
+import { ReportTimelineTestIds } from './report-timeline.testids';
 
 interface RowEvent {
   key: number;
@@ -36,6 +37,9 @@ interface RowEvent {
   styleUrl: './report-timeline.component.scss',
 })
 export class ReportTimelineComponent {
+  readonly testIds: Readonly<Record<string, string>> = ReportTimelineTestIds;
+
+
   private destroyRef = inject(DestroyRef);
   @ViewChild(DxTreeListComponent) treeList!: DxTreeListComponent;
   @ViewChild('sidebarRef') sidebar!: ScheduledReportsSidebarComponent;

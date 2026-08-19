@@ -11,6 +11,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { EmergencyRoom } from 'src/cm-model/emergency-room';
+import { DiagnosisTestIds } from './diagnosis.testids';
 
 /** Discharge Diagnoses tab of the Emergency Room form. Renders a SINGLE multiple-select
  * dictionary (cm-dictionarymultr) over ICD-9 diagnosis terms (Dictionary.ICD9Diagnoses44 /
@@ -27,6 +28,9 @@ import { EmergencyRoom } from 'src/cm-model/emergency-room';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class EmergencyRoomDiagnosisComponent extends MidasTabPushComponent<EmergencyRoom> {
+  readonly testIds: Readonly<Record<string, string>> = DiagnosisTestIds;
+
+
   // theForm / isInquiry / submittedInvalid inherited @Input()s — do NOT redeclare.
 
   /** Seed data for the multi-select dictionary (parent's multiSelectData.DischargeDiagnosis). */

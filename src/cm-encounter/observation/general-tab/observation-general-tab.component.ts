@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Observation } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
+import { ObservationGeneralTabTestIds } from './observation-general-tab.testids';
 
 /** General tab for the Observation form. Hosts start/end date-time, providers, disposition,
  * location, room, payers (read-only) and complaint. */
@@ -15,6 +16,9 @@ import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
   styleUrls: ['./observation-general-tab.component.scss'],
 })
 export class ObservationGeneralTabComponent extends MidasTabComponent<Observation> {
+  readonly testIds: Readonly<Record<string, string>> = ObservationGeneralTabTestIds;
+
+
   /** Elapsed time value (H:MM) computed by the parent and displayed read-only */
   @Input() elapsedTime: string = '0:00';
   /** Emits when a date/time control changes so the parent can recompute elapsed time */

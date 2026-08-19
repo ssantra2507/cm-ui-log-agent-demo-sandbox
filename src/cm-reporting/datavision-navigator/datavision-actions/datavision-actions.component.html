@@ -25,7 +25,8 @@
             <sympl-secondary-button
               [text]="action.label"
               [icon]="action.icon"
-              (click)="onActionClick(action)">
+              (click)="onActionClick(action)"
+              [attr.data-testid]="testIds.symplSecondaryButton + '-' + $index">
             </sympl-secondary-button>
           }
         </div>

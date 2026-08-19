@@ -39,6 +39,7 @@ import {
 } from 'projects/cm-midas-api/';
 import { IndicatorProfileService } from 'projects/cm-midas-api';
 import { ManualEntryData } from 'src/cm-model/indicator';
+import { ManualEntryTabTestIds } from './manual-entry-tab.testids';
 
 /**
  * Kind of category grid. Mirrors the three dependent grids in the legacy
@@ -67,6 +68,9 @@ export interface CategoryEntry {
   styleUrl: './manual-entry-tab.component.scss',
 })
 export class ManualEntryTabComponent implements OnInit, OnChanges {
+  readonly testIds: Readonly<Record<string, string>> = ManualEntryTabTestIds;
+
+
   private authService = inject(AuthenticationService);
   private cd = inject(ChangeDetectorRef);
   private modalService = inject(BsModalService);

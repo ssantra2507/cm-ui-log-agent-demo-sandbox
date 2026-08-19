@@ -9,7 +9,7 @@
           {{ getSidebarHeaderTitle() }}
         </h3>
       </div>
-      <sympl-icon name="si-x" size="sm" (click)="closeSidebar()"></sympl-icon>
+      <sympl-icon name="si-x" size="sm" (click)="closeSidebar()" [attr.data-testid]="testIds.siX"></sympl-icon>
     </div>
     <sympl-separator type="horizontal"></sympl-separator>
     @if (!isShowingIndicators()) {
@@ -33,6 +33,7 @@
             class="mirror-sympl-tools-menu help-action"
             aria-label="Open Help Document"
             (click)="loadHelpDocument(getSidebarHeaderTitle())"
+            [attr.data-testid]="testIds.helpBtn"
           ></sympl-tertiary-button>
         </div>
       </div>
@@ -80,6 +81,7 @@
             text="Edit"
             size="xs"
             (click)="goBackToIndicators()"
+            [attr.data-testid]="testIds.editBtn"
           ></sympl-secondary-button>
         </div>
       </div>
@@ -93,6 +95,7 @@
             show-icon="false"
             size="sm"
             [text]="getSelectedProviderItemsCount() + ' of 13 selected'"
+            [attr.data-testid]="testIds.symplTextBadge"
           ></sympl-text-badge>
           <sympl-icon name="si-chevron-down" size="sm" class="badge-caret-icon"></sympl-icon>
 
@@ -109,8 +112,9 @@
           [value]="providerSearchText"
           (symplvalue)="onProviderSearchChange($event)"
           placeholder="Search providers"
+          [attr.data-testid]="testIds.searchProviders"
         ></sympl-search-box>
-        <button type="button" class="fa fa-search form-icon mt-n4"></button>
+        <button type="button" class="fa fa-search form-icon mt-n4" [attr.data-testid]="testIds.button"></button>
       </div>
 
       <!-- Checkbox List -->
@@ -125,6 +129,7 @@
             [value]="item.selected"
             (symplvalue)="onProviderItemCheckboxChange(item, $event)"
             [disabled]="!item.selected && getSelectedProviderItemsCount() >= maxSelectionCount"
+            [attr.data-testid]="testIds.symplCheckBox + '-' + $index"
           ></sympl-check-box>
           <span class="crosstab-item-label">{{ item.Value }}</span>
           <span class="crosstab-item-count">{{ item.Count }}</span>
@@ -158,6 +163,7 @@
             text="Edit"
             size="xs"
             (click)="goBackToIndicators()"
+            [attr.data-testid]="testIds.editBtn2"
           ></sympl-secondary-button>
         </div>
       </div>
@@ -171,6 +177,7 @@
             show-icon="false"
             size="sm"
             [text]="getSelectedCrosstabItemsCount() + ' of 13 selected'"
+            [attr.data-testid]="testIds.symplTextBadge2"
           ></sympl-text-badge>
           <sympl-icon name="si-chevron-down" size="sm" class="badge-caret-icon"></sympl-icon>
 
@@ -183,9 +190,9 @@
 
       <!-- Search Box -->
       <div class="search-box-container mt-2">
-        <sympl-search-box [value]="searchText" (symplvalue)="onSearchChange($event)" placeholder="Search values">
+        <sympl-search-box [value]="searchText" (symplvalue)="onSearchChange($event)" placeholder="Search values" [attr.data-testid]="testIds.searchValues">
         </sympl-search-box>
-        <button type="button" class="fa fa-search form-icon mt-n4"></button>
+        <button type="button" class="fa fa-search form-icon mt-n4" [attr.data-testid]="testIds.button2"></button>
       </div>
 
       <!-- Checkbox List -->
@@ -200,6 +207,7 @@
             [value]="item.selected"
             (symplvalue)="onCrosstabItemCheckboxChange(item, $event)"
             [disabled]="!item.selected && getSelectedCrosstabItemsCount() >= maxSelectionCount"
+            [attr.data-testid]="testIds.symplCheckBox2 + '-' + $index"
           ></sympl-check-box>
           <span class="crosstab-item-label">{{ item.Value }}</span>
           <span class="crosstab-item-count">{{ item.Count }}</span>
@@ -221,6 +229,7 @@
                   <sympl-check-box
                     [value]="formData?.isSelected"
                     (symplvalue)="onCheckboxChange($index, $event)"
+                    [attr.data-testid]="testIds.symplCheckBox3 + '-' + $index"
                   ></sympl-check-box>
                 </div>
                 <div class="crosstab-content">
@@ -284,6 +293,7 @@
                           autocorrect="off"
                           autocapitalize="off"
                           spellcheck="false"
+                          [attr.data-testid]="testIds.enterText + '-' + $index"
                         ></cm-text>
                       </div>
                       <div class="col-4 px-0">
@@ -294,6 +304,7 @@
                           text="Add"
                           size="sm"
                           (click)="addFTXEntry($index)"
+                          [attr.data-testid]="testIds.addBtn + '-' + $index"
                         ></sympl-secondary-button>
                       </div>
                     </div>
@@ -328,6 +339,7 @@
                             size="sm"
                             class="delete-icon ms-2"
                             (click)="removeEntry($index, valIndex)"
+                            [attr.data-testid]="testIds.siX2 + '-' + $index"
                           ></sympl-icon>
                         </li>
                       </ul>
@@ -363,6 +375,7 @@
                           [id]="'set-dropdown-' + $index"
                           placeholder="Select a value"
                           calloutClass="dropdown-open-upward"
+                          [attr.data-testid]="testIds.selectAValue + '-' + $index"
                         ></sympl-dropdown>
                       </div>
                       <div class="col-4 px-0">
@@ -373,6 +386,7 @@
                           text="Add"
                           size="sm"
                           (click)="addSETEntry($index)"
+                          [attr.data-testid]="testIds.addBtn2 + '-' + $index"
                         ></sympl-secondary-button>
                       </div>
                     </div>
@@ -399,6 +413,7 @@
                             size="sm"
                             class="delete-icon ms-2"
                             (click)="removeEntry($index, valIndex)"
+                            [attr.data-testid]="testIds.siX3 + '-' + $index"
                           ></sympl-icon>
                         </li>
                       </ul>
@@ -435,6 +450,7 @@
                           size="sm"
                           class="delete-icon ms-2"
                           (click)="removeEntry($index, valIndex)"
+                          [attr.data-testid]="testIds.siX4 + '-' + $index"
                         ></sympl-icon>
                       </li>
                     </ul>
@@ -456,6 +472,7 @@
                   type="button"
                   [disabled]="!formData?.isSelected"
                   (click)="openDictionarySearch($index)"
+                  [attr.data-testid]="testIds.selectValuesBtn + '-' + $index"
                 ></sympl-tertiary-button>
               </div>
               } @if(formData.CrossTabType === 'INDICATOR'){
@@ -468,6 +485,7 @@
                   type="button"
                   [disabled]="!formData?.isSelected"
                   (click)="selectIndicatorForCrosstab($index)"
+                  [attr.data-testid]="testIds.selectValuesBtn2 + '-' + $index"
                 ></sympl-tertiary-button>
               </div>
               } @if(formData.CrossTabType === 'PROVIDER'){
@@ -480,6 +498,7 @@
                   type="button"
                   [disabled]="!formData?.isSelected"
                   (click)="selectIndicatorForCrosstab($index)"
+                  [attr.data-testid]="testIds.selectValuesBtn3 + '-' + $index"
                 ></sympl-tertiary-button>
               </div>
               }
@@ -495,7 +514,7 @@
                     >{{ entry.CrossTabDictEntry?.Name
                     }}<sympl-tooltip [text]="entry.CrossTabDictEntry?.Name || ''"></sympl-tooltip
                   ></span>
-                  <sympl-icon name="si-x" size="sm" (click)="removeEntry($index, valIndex)"></sympl-icon>
+                  <sympl-icon name="si-x" size="sm" (click)="removeEntry($index, valIndex)" [attr.data-testid]="testIds.siX5 + '-' + $index"></sympl-icon>
                 </li>
               </ul>
             </div>
@@ -516,7 +535,7 @@
   <div class="sidebar-footer">
     @if (isShowingIndicators() && !showProviderItemsView && !showCrosstabItemsView) {
     <div class="footer-buttons flex-start">
-      <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
+      <sympl-tertiary-button type="button" text="Cancel" size="sm" (click)="closeSidebar()" [attr.data-testid]="testIds.cancelBtn"></sympl-tertiary-button>
     </div>
     } @else if (showProviderItemsView) {
     <div class="footer-buttons space-between">
@@ -525,6 +544,7 @@
         text="Cancel"
         size="sm"
         (click)="cancelProviderSelection()"
+        [attr.data-testid]="testIds.cancelBtn2"
       ></sympl-tertiary-button>
       <sympl-primary-button
         type="button"
@@ -532,6 +552,7 @@
         size="sm"
         (click)="viewGraphWithProvider()"
         [disabled]="getSelectedProviderItemsCount() === 0 || getSelectedProviderItemsCount() > maxSelectionCount"
+        [attr.data-testid]="testIds.viewGraphBtn"
       ></sympl-primary-button>
     </div>
     } @else if (showCrosstabItemsView) {
@@ -541,6 +562,7 @@
         text="Cancel"
         size="sm"
         (click)="cancelCrosstabSelection()"
+        [attr.data-testid]="testIds.cancelBtn3"
       ></sympl-tertiary-button>
       <sympl-primary-button
         type="button"
@@ -548,6 +570,7 @@
         size="sm"
         (click)="viewGraphWithCrosstab()"
         [disabled]="getSelectedCrosstabItemsCount() === 0 || getSelectedCrosstabItemsCount() > maxSelectionCount"
+        [attr.data-testid]="testIds.viewGraphBtn2"
       ></sympl-primary-button>
     </div>
     }
@@ -577,6 +600,7 @@
                 size="sm"
                 class="selected-item-remove"
                 (click)="onRemoveItemFromTooltip(item); $event.stopPropagation()"
+                [attr.data-testid]="testIds.siX6"
               ></sympl-icon>
             </td>
           </tr>

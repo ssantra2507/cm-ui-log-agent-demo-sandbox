@@ -10,6 +10,7 @@
             class="mirror-sympl-tools-menu -mx-1 help-action"
             aria-label="Open Help Document"
             (click)="loadHelpDocument()"
+            [attr.data-testid]="testIds.helpBtn"
           >
           </sympl-tertiary-button>
         </div>
@@ -25,6 +26,7 @@
             (stateChanged)="onScheduledReportsStateChanged($event)"
             (editReportClicked)="onEditReport($event)"
             (closeEditRequest)="closeEditSidebar()"
+            [attr.data-testid]="testIds.scheduledReportTab"
           ></cm-scheduled-report-tab>
         </div>
       </div>
@@ -37,6 +39,7 @@
         [data]="editSidebarData()"
         (closed)="closeEditSidebar()"
         (saved)="onEditSaved()"
+        [attr.data-testid]="testIds.cmEditScheduleSidebar"
       ></cm-edit-schedule-sidebar>
     }
   </div>

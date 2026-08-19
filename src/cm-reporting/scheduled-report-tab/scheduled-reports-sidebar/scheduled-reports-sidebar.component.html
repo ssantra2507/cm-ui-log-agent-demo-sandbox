@@ -4,7 +4,7 @@
     <div class="sidebar-header">
       <div class="d-flex align-items-center justify-content-between">
         <h3 class="sidebar-title mb-0">Reports on this day</h3>
-        <sympl-icon name="si-x" size="sm" (click)="closeSidebar()"></sympl-icon>
+        <sympl-icon name="si-x" size="sm" (click)="closeSidebar()" [attr.data-testid]="testIds.siX"></sympl-icon>
       </div>
     </div>
 
@@ -55,12 +55,14 @@
                 size="sm"
                 class="pr-3"
                 (click)="confirmDelete(report)"
+                [attr.data-testid]="testIds.deleteBtn + '-' + $index"
               ></sympl-tertiary-button>
               <sympl-tertiary-button
                 icon="si-pencil"
                 text="Edit"
                 size="sm"
                 (click)="editReport(report)"
+                [attr.data-testid]="testIds.editBtn + '-' + $index"
               ></sympl-tertiary-button>
             } @else {
               <cm-report-quick-menu
@@ -69,6 +71,7 @@
                 (menuSelected)="onReportMenu($event, report)"
                 (menuOpened)="portalMenu($event)"
                 (menuClosed)="unportalMenu($event)"
+                [attr.data-testid]="testIds.cmReportQuickMenu + '-' + $index"
               ></cm-report-quick-menu>
             }
           </div>
@@ -79,6 +82,7 @@
               [showDelimiter]="true"
               (delimiterCancelled)="cancelDelimiter()"
               (textDownload)="downloadTextWithDelimiter($event, report)"
+              [attr.data-testid]="testIds.cmReportQuickMenu2 + '-' + $index"
             ></cm-report-quick-menu>
           </div>
           }
@@ -88,7 +92,7 @@
     </div>
 
     <div class="sidebar-footer">
-      <sympl-tertiary-button text="Close" size="sm" (click)="closeSidebar()"></sympl-tertiary-button>
+      <sympl-tertiary-button text="Close" size="sm" (click)="closeSidebar()" [attr.data-testid]="testIds.closeBtn"></sympl-tertiary-button>
     </div>
   </div>
   }

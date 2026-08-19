@@ -17,6 +17,7 @@
         class="help-action"
         aria-label="Open Help Document"
         (click)="loadHelpDocument()"
+        [attr.data-testid]="testIds.helpBtn"
       ></sympl-tertiary-button>
     </div>
   }
@@ -38,6 +39,7 @@
           [cmclass]="
             reportForm.get('startMonth')?.invalid && submittedForm() ? 'form-icon-field-invalid' : 'form-icon-field'
           "
+          [attr.data-testid]="testIds.startMonth"
         ></cm-date>
         <div>
           @if (reportForm.get('startMonth')?.hasError('required') && submittedForm()) {
@@ -63,6 +65,7 @@
               ? 'form-icon-field-invalid'
               : 'form-icon-field'
           "
+          [attr.data-testid]="testIds.endMonth"
         ></cm-date>
         <div>
           @if (reportForm.get('endMonth')?.hasError('required') && submittedForm()) {
@@ -90,6 +93,7 @@
           [readonly]="isIndicatorReadonly()"
           [functionCode]="functionCode"
           fieldLabelText="Indicator"
+          [attr.data-testid]="testIds.indicator"
         ></cm-dictionary>
       </div>
       @if (reportForm.get('indicator')?.invalid && submittedForm()) {
@@ -112,6 +116,7 @@
               formControlName="allFacilitiesCheckBox"
               (input)="onSelectAllChange($event)"
               [disabled]="!hasAllFacilitiesPermission() || isSingleFacilityMode()"
+              [attr.data-testid]="testIds.allFacilitiesCheckBox"
             />
             <label class="form-check-label facility-label" for="selectAllFacilitiesCheckBox">
               Select all facilities
@@ -135,6 +140,7 @@
             [filter]="'FacilitiesForUser'"
             [dictUserOID]="userOID"
             [functionCode]="functionCode"
+            [attr.data-testid]="testIds.facility"
           ></cm-dictionarymultr>
         </div>
       </div>
@@ -169,12 +175,14 @@
           [disabled]="isCompiling()"
           (click)="onClear()"
           aria-label="Clear"
+          [attr.data-testid]="testIds.clearBtn"
         ></sympl-tertiary-button>
         <sympl-primary-button
           text="Compile"
           [disabled]="isCompiling()"
           (click)="onCompile()"
           aria-label="Compile Report"
+          [attr.data-testid]="testIds.compileBtn"
         ></sympl-primary-button>
 
       </div>

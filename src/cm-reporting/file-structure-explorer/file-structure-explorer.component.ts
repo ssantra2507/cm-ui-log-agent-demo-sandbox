@@ -32,6 +32,7 @@ import { PatientService } from 'src/cm-services/core/patient.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { FileStructureExplorerService } from 'src/cm-services/reporting/file-structure-explorer.service';
 import { FseStructureTableComponent } from './structure-table/fse-structure-table.component';
+import { FileStructureExplorerTestIds } from './file-structure-explorer.testids';
 
 /**
  * SQL Reporting → File Structure Explorer. Read-only schema-metadata viewer; the migration of
@@ -58,6 +59,9 @@ export class FileStructureExplorerComponent
   extends OpenComponent<FileStructureExplorerState>
   implements OnInit, OnDestroy
 {
+  readonly testIds: Readonly<Record<string, string>> = FileStructureExplorerTestIds;
+
+
   /**
    * No `#define` for File Structure Explorer exists in `Midas.WebAPI/wwwroot/help/CareMgmt.h` —
    * the only Reporting topic there is `DataVision_Navigator 1104`. `HelpService.navigatetoHelpDoc`

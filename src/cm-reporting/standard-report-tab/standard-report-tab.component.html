@@ -18,6 +18,7 @@
           [options]="standardReportList()"
           (symplvalue)="onReportSelect($event.detail)"
           [class.field-error]="compileAttempted() && !selectedReport()"
+          [attr.data-testid]="testIds.selectAReport"
         >
         </sympl-dropdown>
         @if (compileAttempted() && !selectedReport()) {
@@ -45,6 +46,7 @@
           [options]="subReportList()"
           (symplvalue)="onSubReportSelect($event.detail)"
           [class.field-error]="compileAttempted() && !selectedSubReport()"
+          [attr.data-testid]="testIds.symplDropdown"
         >
         </sympl-dropdown>
         @if (compileAttempted() && !selectedSubReport()) {
@@ -59,7 +61,7 @@
     <div class="col-lg-12 col-md-12 mt-3">
       <hr class="form-separator" />
     </div>
-    <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
+    <sympl-card-header size="sm" class="pb-2" [attr.data-testid]="testIds.symplCardHeader">Selection criteria</sympl-card-header>
     <formly-form
       class="selection-criteria-form"
       [form]="criteriaForm"
@@ -73,7 +75,7 @@
     <div class="col-lg-12 col-md-12 mt-3">
       <hr class="form-separator" />
     </div>
-    <sympl-card-header size="sm" class="pb-2">Output</sympl-card-header>
+    <sympl-card-header size="sm" class="pb-2" [attr.data-testid]="testIds.symplCardHeader2">Output</sympl-card-header>
     <div class="row g-3">
       <div class="col-lg-12 col-md-12">
         <sympl-dropdown
@@ -84,6 +86,7 @@
           [options]="outputOptions"
           (symplvalue)="onOutputChange($event.detail)"
           [class.field-error]="compileAttempted() && !criteriaForm.get('output')?.value"
+          [attr.data-testid]="testIds.symplDropdown2"
         >
         </sympl-dropdown>
         @if (compileAttempted() && !criteriaForm.get('output')?.value) {
@@ -104,6 +107,7 @@
         text="Compile"
         class="text-nowrap button-pad float-end"
         (click)="onCompile()"
+        [attr.data-testid]="testIds.compileBtn"
       ></sympl-primary-button>
       @if (reportType() === 'Mumps') {
         <sympl-secondary-button
@@ -111,6 +115,7 @@
           text="Schedule"
           class="text-nowrap button-pad float-end"
           (click)="onSchedule()"
+          [attr.data-testid]="testIds.scheduleBtn"
         ></sympl-secondary-button>
       }
       <sympl-tertiary-button
@@ -118,6 +123,7 @@
         text="Clear"
         class="text-nowrap button-pad float-end"
         (click)="onClear()"
+        [attr.data-testid]="testIds.clearBtn"
       ></sympl-tertiary-button>
     </div>
   }

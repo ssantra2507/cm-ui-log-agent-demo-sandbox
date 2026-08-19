@@ -3,13 +3,14 @@
     <section class="report-calendar-container">
       <nav class="scheduler-toolbar" aria-label="Scheduler navigation">
         <div class="toolbar-left">
-          <sympl-secondary-button text="Today" size="sm" [disabled]="isTodayDisabled()" (click)="goToToday()"></sympl-secondary-button>
+          <sympl-secondary-button text="Today" size="sm" [disabled]="isTodayDisabled()" (click)="goToToday()" [attr.data-testid]="testIds.todayBtn"></sympl-secondary-button>
           <sympl-secondary-button
             icon="si-chevron-left"
             size="sm"
             aria-label="Previous month"
             [disabled]="isPrevDisabled()"
             (click)="navigatePrevious()"
+            [attr.data-testid]="testIds.previousMonthBtn"
           ></sympl-secondary-button>
           <sympl-secondary-button
             icon="si-chevron-right"
@@ -17,6 +18,7 @@
             aria-label="Next month"
             [disabled]="isNextDisabled()"
             (click)="navigateNext()"
+            [attr.data-testid]="testIds.nextMonthBtn"
           ></sympl-secondary-button>
           <h2 class="month-title">{{ currentMonthYear() }}</h2>
         </div>
@@ -28,8 +30,9 @@
             size="sm"
             [disabled]="isFilterDisabled()"
             (click)="toggleFilterPopup()"
+            [attr.data-testid]="testIds.filtersBtn"
           ></sympl-secondary-button>
-          <sympl-overlay-panel #filterOverlay direction="bottom">
+          <sympl-overlay-panel #filterOverlay direction="bottom" [attr.data-testid]="testIds.filterOverlay">
             <div #filterPanelContent class="filter-panel-content">
             <section class="filter-section">
               <h4 class="filter-section-title">RECIPIENTS</h4>
@@ -37,7 +40,8 @@
                 <label class="filter-option" [class.filter-option-disabled]="recipient.count === 0">
                   <input type="checkbox" class="form-check-input mt-0" [checked]="recipient.checked"
                     [disabled]="recipient.count === 0"
-                    (change)="onRecipientCheckChange(recipient.name)" />
+                    (change)="onRecipientCheckChange(recipient.name)"
+                    [attr.data-testid]="testIds.input + '-' + $index" />
                   <span class="filter-option-name">{{ recipient.name }}</span>
                   <span class="filter-option-count">{{ recipient.count }}</span>
                 </label>
@@ -48,15 +52,16 @@
               @for (type of draftReportTypeFilters(); track type.name) {
                 <label class="filter-option">
                   <input type="checkbox" class="form-check-input mt-0" [checked]="type.checked"
-                    (change)="onReportTypeCheckChange(type.name)" />
+                    (change)="onReportTypeCheckChange(type.name)"
+                    [attr.data-testid]="testIds.input2 + '-' + $index" />
                   <span class="filter-option-name">{{ type.name }}</span>
                   <span class="filter-option-count">{{ type.count }}</span>
                 </label>
               }
             </section>
             <footer class="filter-actions">
-              <sympl-secondary-button text="Select all" [disabled]="allFiltersSelected()" (click)="selectAllFilters()"></sympl-secondary-button>
-              <sympl-primary-button text="Apply filters" (click)="applyFilters()"></sympl-primary-button>
+              <sympl-secondary-button text="Select all" [disabled]="allFiltersSelected()" (click)="selectAllFilters()" [attr.data-testid]="testIds.selectAllBtn"></sympl-secondary-button>
+              <sympl-primary-button text="Apply filters" (click)="applyFilters()" [attr.data-testid]="testIds.applyFiltersBtn"></sympl-primary-button>
             </footer>
             </div>
           </sympl-overlay-panel>
@@ -120,6 +125,7 @@
     (reportsDeleted)="onReportsDeleted($event)"
     (editReportClicked)="editReportClicked.emit($event)"
     (sidebarOpened)="closeEditRequest.emit()"
+    [attr.data-testid]="testIds.sidebarRef"
   >
   </cm-scheduled-reports-sidebar>
 </section>

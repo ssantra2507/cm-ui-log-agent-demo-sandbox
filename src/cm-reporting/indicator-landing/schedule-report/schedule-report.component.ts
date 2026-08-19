@@ -58,6 +58,7 @@ import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 import { ReportType } from 'src/cm-core/modal/dictlookup/generate-document-dictlookup/generate-document-dictlookup.component';
 import { SidebarReportDetail } from 'src/cm-model/scheduled-reports';
 import { RecurrenceScopeMode } from 'src/cm-core/modal/recurrence-scope/recurrence-scope-modal.component';
+import { ScheduleReportTestIds } from './schedule-report.testids';
 
 const MONTH_NAMES = [
   'January',
@@ -113,6 +114,9 @@ const parseMonthYear = (value: string): { month: number; year: number } | null =
   styleUrls: ['./schedule-report.component.scss'],
 })
 export class ScheduleReportComponent {
+  readonly testIds: Readonly<Record<string, string>> = ScheduleReportTestIds;
+
+
   private scheduleReportingService = inject(ScheduleReportingService);
   private scheduledReportService = inject(ScheduledReportService);
   private toastService = inject(ToastNotificationService);

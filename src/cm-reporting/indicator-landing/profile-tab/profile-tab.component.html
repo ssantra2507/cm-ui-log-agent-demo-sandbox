@@ -21,6 +21,7 @@
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
+            [attr.data-testid]="testIds.startMonth"
           ></cm-date>
           <div>
             @if (theForm.get('startMonth')?.hasError('required') && submittedIPForm) {
@@ -50,6 +51,7 @@
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
+            [attr.data-testid]="testIds.endMonth"
           ></cm-date>
           <div>
             @if (theForm.get('endMonth')?.hasError('required') && submittedIPForm) {
@@ -79,6 +81,7 @@
             [optionList]="trendOptions"
             [value]="theForm?.get('trend')?.value"
             (dropdownValueChanged)="onTrendChanged($event.detail)"
+            [attr.data-testid]="testIds.cmStaticdropdown"
           ></cm-staticdropdown>
         </div>
       </div>
@@ -99,6 +102,7 @@
                 ? 'form-icon-field-invalid'
                 : 'form-icon-field'
             "
+            [attr.data-testid]="testIds.numberOfComparisonYears"
           ></cm-text>
           @if (theForm.get('numberOfComparisonYears')?.invalid) {
           <div class="text-invalid pt-0 ps-1 prompt-required-error position-relative pb-0">
@@ -106,7 +110,7 @@
           </div>
           }
           <div class="form-check mt-1 d-flex align-items-end">
-            <input id="refFiscal" type="checkbox" class="form-check-input" formControlName="referenceByFiscalYear" />
+            <input id="refFiscal" type="checkbox" class="form-check-input" formControlName="referenceByFiscalYear" [attr.data-testid]="testIds.referenceByFiscalYear" />
             <label for="refFiscal" class="form-check-label fiscal-year-label">Reference by fiscal year</label>
           </div>
         </div>
@@ -124,6 +128,7 @@
             [value]="theForm?.get('profileType')?.value"
             (dropdownValueChanged)="valueChanged($event)"
             [Isdisabled]="isProfileDisabled"
+            [attr.data-testid]="testIds.cmStaticdropdown2"
           ></cm-staticdropdown>
         </div>
       </div>
@@ -143,6 +148,7 @@
             [cmclass]="
               theForm.get('profile')?.invalid && submittedIPForm ? 'form-icon-field-invalid' : 'form-icon-field'
             "
+            [attr.data-testid]="testIds.profile"
           ></cm-dictionary>
           <div>
             @if (theForm.get('profile')?.hasError('required') && submittedIPForm) {
@@ -158,6 +164,7 @@
               icon-position="left"
               (click)="toggleCrossTabButton()"
               [count]="crossTabCount$()"
+              [attr.data-testid]="testIds.symplTertiaryButton"
             ></sympl-tertiary-button>
           </div>
           }
@@ -179,6 +186,7 @@
                 class="form-check-input"
                 formControlName="includeAllProvidersCheckBox"
                 (input)="onIncludeAllProvidersChange($event)"
+                [attr.data-testid]="testIds.includeAllProvidersCheckBox"
               />
               <label class="form-check-label facility-label" for="includeAllProviders"> Include all providers </label>
             </div>
@@ -197,6 +205,7 @@
                 theForm?.get('provider')?.hasError('duplicates') ||
                 (theForm?.get('provider')?.invalid && submittedIPForm)
               "
+              [attr.data-testid]="testIds.providers"
             ></cm-dictionarymultr>
           </div>
         </div>
@@ -221,6 +230,7 @@
                 class="form-check-input"
                 formControlName="selectAllSpecialitiesCheckBox"
                 (input)="onSelectAllChange($event, 'specialty')"
+                [attr.data-testid]="testIds.selectAllSpecialitiesCheckBox"
               />
               <label class="form-check-label facility-label" for="selectAllSpecialities">
                 Select all specialties
@@ -242,6 +252,7 @@
                 theForm?.get('specialty')?.hasError('duplicates') ||
                 (theForm?.get('specialty')?.invalid && submittedIPForm)
               "
+              [attr.data-testid]="testIds.specialties"
             ></cm-dictionarymultr>
           </div>
         </div>
@@ -267,6 +278,7 @@
                 class="form-check-input"
                 formControlName="selectAllServicesCheckBox"
                 (input)="onSelectAllChange($event, 'service')"
+                [attr.data-testid]="testIds.selectAllServicesCheckBox"
               />
               <label class="form-check-label facility-label" for="selectAllServices"> Select all services </label>
             </div>
@@ -286,6 +298,7 @@
                 theForm?.get('services')?.hasError('duplicates') ||
                 (theForm?.get('services')?.invalid && submittedIPForm)
               "
+              [attr.data-testid]="testIds.services"
             ></cm-dictionarymultr>
           </div>
         </div>
@@ -307,6 +320,7 @@
                 class="form-check-input"
                 formControlName="selectAllProviderGroupsCheckBox"
                 (input)="onSelectAllChange($event, 'providerGroup')"
+                [attr.data-testid]="testIds.selectAllProviderGroupsCheckBox"
               />
               <label class="form-check-label facility-label" for="selectAllProviderGroups">
                 Select all provider groups
@@ -327,6 +341,7 @@
                 theForm?.get('providerGroups')?.hasError('duplicates') ||
                 (theForm?.get('providerGroups')?.invalid && submittedIPForm)
               "
+              [attr.data-testid]="testIds.providerGroups"
             ></cm-dictionarymultr>
           </div>
         </div>
@@ -350,6 +365,7 @@
                 class="form-check-input"
                 formControlName="selectAllFacilitiesCheckBox"
                 (input)="onSelectAllChange($event, 'facility')"
+                [attr.data-testid]="testIds.selectAllFacilitiesCheckBox"
               />
               <label class="form-check-label facility-label" for="selectAllFacilities"> Select all facilities </label>
             </div>
@@ -374,6 +390,7 @@
                 theForm?.get('facilities')?.hasError('duplicates') ||
                 (theForm?.get('facilities')?.invalid && submittedIPForm)
               "
+              [attr.data-testid]="testIds.facility"
             ></cm-dictionarymultr>
           </div>
         </div>

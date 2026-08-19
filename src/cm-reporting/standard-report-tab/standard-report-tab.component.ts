@@ -28,6 +28,7 @@ import { AuthenticationService } from 'src/cm-services/core/authentication.servi
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { ScheduleReportComponent } from 'src/cm-reporting/indicator-landing/schedule-report/schedule-report.component';
 import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
+import { StandardReportTabTestIds } from './standard-report-tab.testids';
 
 export interface StandardReportCompilePayload {
   stdReport: StdReport;
@@ -63,6 +64,9 @@ export interface StandardReportTabState {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StandardReportTabComponent implements OnInit {
+  readonly testIds: Readonly<Record<string, string>> = StandardReportTabTestIds;
+
+
   private reportService = inject(ReportService);
   private authService = inject(AuthenticationService);
   private sidebarService = inject(SidebarCommentsService);

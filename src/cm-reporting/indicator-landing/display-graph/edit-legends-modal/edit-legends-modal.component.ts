@@ -1,6 +1,7 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { EditLegendsModalTestIds } from './edit-legends-modal.testids';
 
 export interface LegendItem {
   name: string;
@@ -16,6 +17,9 @@ export interface LegendItem {
   styleUrl: './edit-legends-modal.component.scss',
 })
 export class EditLegendsModalComponent {
+  readonly testIds: Readonly<Record<string, string>> = EditLegendsModalTestIds;
+
+
   // eslint-disable-next-line no-undef
   @ViewChild('modal') modalRef!: ElementRef<HTMLSymplModalElement>;
 
