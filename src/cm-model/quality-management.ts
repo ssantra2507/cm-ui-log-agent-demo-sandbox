@@ -307,18 +307,24 @@ export interface BloodBankStorageEntity extends PillEntity {
 }
 
 /** GetBloodBankTabReference returns the JSON object containing validation fields for tabs for Blood Bank.
- * Only fields that participate in validation are listed. The mandatory data all lives on the General tab
- * (the Components grid non-empty gate plus its per-row / child-grid mandatory columns); the Abstract /
- * Actions tab carries only optional comment fields. */
+ * Every field with a wired validator is listed, mandatory or not — a format-only validator
+ * (e.g. noInvalidCacheCharacters() on Tracer/_Abstract/Action) still needs a tab mapping so
+ * processInvalidSave/isTabValid can flag the owning tab and fire the save-blocked toast (AB#1730960).
+ * Mirrors the completeness of GetRiskEventTabReference() in risk-event.ts. */
 // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
 export function GetBloodBankTabReference() {
   return {
     ByField: {
       // General Tab — the Components grid (and every mandatory column nested within it)
       Components: BloodBankTabs.General,
+      Tracer: BloodBankTabs.General,
+      // Abstract / Actions Tab
+      _Abstract: BloodBankTabs.Abstract,
+      Action: BloodBankTabs.Abstract,
     },
     ByTab: {
-      General: ['Components'],
+      General: ['Components', 'Tracer'],
+      Abstract: ['_Abstract', 'Action'],
     },
   };
 }
