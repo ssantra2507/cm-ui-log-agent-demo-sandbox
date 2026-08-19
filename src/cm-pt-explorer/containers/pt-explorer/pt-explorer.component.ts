@@ -1098,7 +1098,6 @@ export class PtExplorerComponent
     } else {
       this.encounterOID = event.data.encounterOID.toString();
       this.episodeOID = event.data.episodeOID.toString();
-
       if (event.data[Object.keys(event.data)[0]] !== '<Secured Entry>') {
         if (this.midasUser.AuthFunctionsObj.hasOwnProperty(event.data.functionCodeInquiry)) {
           this.functioncode = event.data.functionCodeInquiry;
