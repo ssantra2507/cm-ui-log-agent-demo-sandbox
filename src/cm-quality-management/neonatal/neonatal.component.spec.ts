@@ -17,6 +17,7 @@ import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
+import { MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { NeonatalComponent } from './neonatal.component';
 import { NeonatalTabs } from 'src/cm-model/quality-management';
 import { CMFunctionsTree, FeatureLevel } from 'src/cm-model/classes/care-management-functions';
@@ -731,6 +732,18 @@ describe('NeonatalComponent', () => {
       expect(() => component.normalizeWeightToGrams()).not.toThrow();
     });
 
+    it('should return early when value is empty', () => {
+      component.theForm.get('Weight').setValue('');
+      component.normalizeWeightToGrams();
+      expect(component.theForm.get('Weight').value).toBe('');
+    });
+
+    it('should return early when value is null', () => {
+      component.theForm.get('Weight').setValue(null);
+      component.normalizeWeightToGrams();
+      expect(component.theForm.get('Weight').value).toBeNull();
+    });
+
     it('should leave a plain grams value untouched', () => {
       component.theForm.get('Weight').setValue('3200');
       component.normalizeWeightToGrams();
@@ -1098,6 +1111,32 @@ describe('NeonatalComponent', () => {
       expect(mockNeonatalService.setNeonatal).not.toHaveBeenCalled();
     });
 
+    it('should gate to User Fields when hasMandatoryUserFields is true and tab not rendered', async () => {
+      mockRulesService.hasMandatoryField.and.returnValue(false);
+      component.renderedUF = false;
+      component.extScreenData = { RootField: { Fields: [] } } as any;
+      const navSpy = spyOn(component as any, 'navigateToUserFieldsTab');
+      spyOn(MandatoryFieldChecker, 'checkMandatoryFromRawData').and.returnValue(true);
+      (component as any).child = {
+        processOnSaveRules: jasmine.createSpy('p').and.returnValue(Promise.resolve()),
+        userFieldsData: jasmine.createSpy('userFieldsData').and.returnValue({}),
+      };
+      await component.saveForm(false);
+      expect(component.isInvalidUF).toBeTrue();
+      expect(navSpy).toHaveBeenCalled();
+    });
+
+    it('should handle gate when child is undefined', async () => {
+      mockRulesService.hasMandatoryField.and.returnValue(true);
+      component.renderedUF = false;
+      component.hasMandatoryUserFields = false;
+      (component as any).child = undefined;
+      const navSpy = spyOn(component as any, 'navigateToUserFieldsTab');
+      await component.saveForm(false);
+      expect(navSpy).toHaveBeenCalled();
+      expect(component.isInvalidUF).toBeTrue();
+    });
+
     // Invalid form => the save is refused and the invalid-tab surfacing runs instead.
     it('should call checkInvalidSave when the form is invalid', async () => {
       // '12' is neither `nnn`-`nnnnn` grams nor `lbs,oz`, so weightValidator() flags it. Set a real
@@ -1122,11 +1161,11 @@ describe('NeonatalComponent', () => {
       expect(saveSpy).not.toHaveBeenCalled();
     });
 
-    // The mandatory-UF gate must NOT fire when nothing mandatory is actually visible.
-    it('should not gate to User Fields when no mandatory field is visible', async () => {
-      mockRulesService.hasMandatoryField.and.returnValue(true);
+    // The mandatory-UF gate must NOT fire when no mandatory field exists.
+    it('should not gate to User Fields when no mandatory field exists', async () => {
+      mockRulesService.hasMandatoryField.and.returnValue(false);
       component.renderedUF = false;
-      spyOn(component as any, 'hasVisibleMandatoryUserFields').and.returnValue(false);
+      component.hasMandatoryUserFields = false;
       const navSpy = spyOn(component as any, 'navigateToUserFieldsTab');
       const saveSpy = spyOn(component as any, 'saveData');
       await component.saveForm(false);
@@ -1182,12 +1221,20 @@ describe('NeonatalComponent', () => {
     it('should warn and zero mom OIDs when the mother was deleted', async () => {
       component.momObstetricsOID.set(55);
       component.momLinked = false;
+      component.theForm.get('MomName').setValue('Doe, Jane');
       mockNeonatalService.neonatalIsMom.and.returnValue(of(false));
       const msgSpy = spyOn(component as any, 'openMessage').and.returnValue(of('OK'));
       const saveSpy = spyOn(component as any, 'saveData');
       await component.saveForm(false);
-      expect(msgSpy).toHaveBeenCalled();
+      expect(msgSpy).toHaveBeenCalledWith(
+        'Midas',
+        jasmine.stringContaining("Mother's OB entry for Doe, Jane"),
+        MessageIcon.warning,
+        jasmine.any(Array)
+      );
       expect(component.momObstetricsOID()).toBe(0);
+      expect(component.momEncounterOID).toBe(0);
+      expect(component.momPatientOID).toBe(0);
       expect(saveSpy).toHaveBeenCalled();
     });
 
@@ -1247,6 +1294,20 @@ describe('NeonatalComponent', () => {
       } as any;
       mockNeonatalService.setNeonatal.and.returnValue(of(77));
       (component as any).saveData(true);
+      expect(mockNeonatalService.setNeonatal).toHaveBeenCalledWith(
+        jasmine.objectContaining({ SaveOnly: 1 })
+      );
+    });
+
+    it('should pass SaveOnly=1 when document generation pending on plain save', () => {
+      component.theData = { ...mockNeonatal, OID: 77 };
+      component.documentGenerateSelected = 'groupDocument';
+      component.generateDocumentsComponent = {
+        loadSingleDocument: jasmine.createSpy('s'),
+        loadGroupDocument: jasmine.createSpy('g'),
+      } as any;
+      mockNeonatalService.setNeonatal.and.returnValue(of(77));
+      (component as any).saveData(false);
       expect(mockNeonatalService.setNeonatal).toHaveBeenCalledWith(
         jasmine.objectContaining({ SaveOnly: 1 })
       );
@@ -1685,6 +1746,125 @@ describe('NeonatalComponent', () => {
     });
   });
 
+  // ======== updateCircumcisionDateMandatory ========
+  describe('updateCircumcisionDateMandatory', () => {
+    it('should return early when no field ID found', () => {
+      spyOn(component as any, 'findCircumcisionDateFieldId').and.returnValue(null);
+      expect(() => (component as any).updateCircumcisionDateMandatory()).not.toThrow();
+    });
+
+    it('should set mandatory when circumcision is checked for male baby', () => {
+      spyOn(component as any, 'findCircumcisionDateFieldId').and.returnValue('field123');
+      component.theForm.get('Circumcision').setValue(true);
+      component.babyGender = 'M';
+      (component as any).child = {
+        theModel: {
+          isRequired: new Map(),
+          isMandatory: new Map(),
+        },
+      };
+      (component as any).updateCircumcisionDateMandatory();
+      expect((component as any).child.theModel.isRequired.get('field123')).toBeTrue();
+      expect((component as any).child.theModel.isMandatory.get('field123')).toBeTrue();
+    });
+
+    it('should not set mandatory for female baby', () => {
+      spyOn(component as any, 'findCircumcisionDateFieldId').and.returnValue('field123');
+      component.theForm.get('Circumcision').setValue(true);
+      component.babyGender = 'F';
+      (component as any).child = {
+        theModel: {
+          isRequired: new Map(),
+          isMandatory: new Map(),
+        },
+      };
+      (component as any).updateCircumcisionDateMandatory();
+      expect((component as any).child.theModel.isRequired.get('field123')).toBeFalse();
+    });
+  });
+
+  // ======== isCircumcisionDateRequired ========
+  describe('isCircumcisionDateRequired', () => {
+    it('should return false when circumcision is not checked', () => {
+      component.theForm.get('Circumcision').setValue(false);
+      expect((component as any).isCircumcisionDateRequired()).toBeFalse();
+    });
+
+    it('should return false for female baby', () => {
+      component.theForm.get('Circumcision').setValue(true);
+      component.babyGender = 'F';
+      expect((component as any).isCircumcisionDateRequired()).toBeFalse();
+    });
+
+    it('should return false when field not found', () => {
+      component.theForm.get('Circumcision').setValue(true);
+      component.babyGender = 'M';
+      spyOn(component as any, 'findCircumcisionDateFieldId').and.returnValue(null);
+      expect((component as any).isCircumcisionDateRequired()).toBeFalse();
+    });
+
+    it('should return true when field is empty for male with circumcision', () => {
+      component.theForm.get('Circumcision').setValue(true);
+      component.babyGender = 'M';
+      spyOn(component as any, 'findCircumcisionDateFieldId').and.returnValue('field123');
+      component.extScreenData = {
+        Data: [{ FieldID: 'field123', DisplayValue: '', LogicalValue: '' }],
+      } as any;
+      expect((component as any).isCircumcisionDateRequired()).toBeTrue();
+    });
+
+    it('should return false when field has value', () => {
+      component.theForm.get('Circumcision').setValue(true);
+      component.babyGender = 'M';
+      spyOn(component as any, 'findCircumcisionDateFieldId').and.returnValue('field123');
+      component.extScreenData = {
+        Data: [{ FieldID: 'field123', DisplayValue: '01/01/2024' }],
+      } as any;
+      expect((component as any).isCircumcisionDateRequired()).toBeFalse();
+    });
+  });
+
+  // ======== findCircumcisionDateFieldId / searchFieldByPrompt ========
+  describe('findCircumcisionDateFieldId', () => {
+    it('should return null when no extScreenData', () => {
+      component.extScreenData = null;
+      expect((component as any).findCircumcisionDateFieldId()).toBeNull();
+    });
+
+    it('should find field by prompt', () => {
+      component.extScreenData = {
+        RootField: {
+          Prompt: 'Circumcision Date',
+          FieldID: 'field123',
+        },
+      } as any;
+      expect((component as any).findCircumcisionDateFieldId()).toBe('field123');
+    });
+
+    it('should search nested fields', () => {
+      component.extScreenData = {
+        RootField: {
+          Prompt: 'Other',
+          Fields: [
+            { Prompt: 'Something', FieldID: 'f1' },
+            { Prompt: 'Circumcision date', FieldID: 'field123' },
+          ],
+        },
+      } as any;
+      expect((component as any).findCircumcisionDateFieldId()).toBe('field123');
+    });
+
+    it('should return null when field not found', () => {
+      component.extScreenData = {
+        RootField: {
+          Prompt: 'Other',
+          Fields: [{ Prompt: 'Something', FieldID: 'f1' }],
+        },
+      } as any;
+      expect((component as any).findCircumcisionDateFieldId()).toBeNull();
+    });
+  });
+
   // ======== validateForm ========
   describe('validateForm', () => {
     it('should record the document choice and save', () => {
@@ -1740,6 +1920,14 @@ describe('NeonatalComponent', () => {
       (component as any).finalCleanUpForDocList = false;
       component.ngOnDestroy();
       expect((component as any).onClosePillRemoveDocDetails).not.toHaveBeenCalled();
+    });
+
+    it('ngOnDestroy should handle undefined countEffect and lockIdSubscription', () => {
+      spyOn(Object.getPrototypeOf(Object.getPrototypeOf(component)), 'ngOnDestroy');
+      (component as any).countEffect = undefined;
+      (component as any).lockIdSubscription = undefined;
+      (component as any).finalCleanUpForDocList = false;
+      expect(() => component.ngOnDestroy()).not.toThrow();
     });
   });
 });

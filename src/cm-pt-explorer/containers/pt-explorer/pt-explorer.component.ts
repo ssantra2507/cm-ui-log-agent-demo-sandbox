@@ -461,6 +461,14 @@ export class PtExplorerComponent
                   ) {
                     this.selectedRecord = eachRecord;
                   }
+                  // Select Neonatal (Encounter-scoped, no episode - same pattern as Discharge above)
+                  if (
+                    eachRecord.encounterOID === this.encounterOID &&
+                    (this.functioncode === CMFunctionsTree.Neonatal.IDEdit ||
+                      this.functioncode === CMFunctionsTree.Neonatal.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
                 }
                 // Legacy parity: PatExplorer.vb LoadEpisodes() (:570-573) selects the first row
                 // unconditionally once the list is loaded, with no function-code test. The blocks above
@@ -758,6 +766,11 @@ export class PtExplorerComponent
         label.toLocaleLowerCase() === ('Focus ' + this.focusName).toLocaleLowerCase() &&
         (functioncode === CMFunctionsTree.FocusStudyEncounter.IDEdit ||
           functioncode === CMFunctionsTree.FocusStudyEncounter.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'Neonatal' &&
+        (functioncode === CMFunctionsTree.Neonatal.IDEdit || functioncode === CMFunctionsTree.Neonatal.IDView)
       ) {
         return true;
       }
