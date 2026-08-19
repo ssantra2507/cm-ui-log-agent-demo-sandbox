@@ -183,9 +183,7 @@ export class InfectionCtrlComponent
   public isInvalidUF: boolean = false;
   public hasMandatoryUserFields: boolean;
 
-  /** True only after cm-tab-user-fields emits its real (loaded) lifecycle event. */
-  private userFieldsLoaded = false;
-  /** Route/episode context the Generate documents tool passes to the document lookups. */
+/** Route/episode context the Generate documents tool passes to the document lookups. */
   public moduleInfo: ModuleInfo;
   /** Which entry of the Generate documents menu was picked ('singleDocument' | 'groupDocument').
    *  Non-null means a save is running on behalf of that menu entry and must open the lookup when it
