@@ -70,7 +70,7 @@
             <th class="border-gap first-width position-relative"><span class="border-space-between"></span></th>
             @for (item of tableInfo; track item) {
             <th
-              class="border-gap position-relative"
+              class="border-gap position-relative text-ellipsis"
               [ngClass]="[item?.tableHeader?.headerCssClass, item?.tableHeader?.isMandatory ? 'required' : '']"
               [pSortableColumnDisabled]="!item?.tableHeader?.isSortEnabled"
               [pSortableColumn]="item?.formControl"
@@ -133,11 +133,10 @@
             </td>
             @for (control of tableInfo; track $index) {
             <td
-              class="p-2"
+              class="p-2 text-ellipsis"
               [ngClass]="control?.rowCssClass"
               [id]="'cm_' + control?.formControl + index"
               (click)="theForm.status !== 'PENDING' ? rowExpand(index, false) : ''"
-              [ngClass]="pTableParam?.tooltipEnable ? 'text-ellipsis' : ''"
               [tooltip]="
                 (control?.preferDisplayValue && grid?.get(control?.formControl)?.value?.DisplayValue) ||
                 grid?.get(control?.formControl)?.value?.Name ||
