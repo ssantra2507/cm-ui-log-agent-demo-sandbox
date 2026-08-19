@@ -9,6 +9,7 @@ import {
   inject,
   OnDestroy,
   OnInit,
+  signal,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -146,6 +147,10 @@ export class InfectionCtrlComponent
   public activeTabHeadingLocal: string;
   /** form-array reset guard */
   public resettingForm = false;
+  /** Drives <sympl-tabs active-index>. Computed once in ngOnInit (before first render) from the
+   *  restored pill state, so the tab strip mounts directly on the right tab instead of flashing
+   *  General first and then jumping — see getInitialActiveTabIndex() below for the precedence rules. */
+  public initialActiveTabIndex = signal(0);
   /** utils — date/time helpers (ModuleComponent exposes Utilities statically only, so hold an instance). */
   public utils: Utilities = new Utilities();
   public saveAndClose: boolean;
@@ -246,6 +251,9 @@ export class InfectionCtrlComponent
       EncounterOID: this.route.snapshot.paramMap.get('EncounterOID'),
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
+    // initializePageTracking's restore branch runs synchronously (no await before it sets
+    // selectedTab/invalidTabAndFields), so this reflects the restored pill state already.
+    this.initialActiveTabIndex.set(this.getInitialActiveTabIndex());
 
     // Built AFTER initializePageTracking: a restored pill overwrites the identity fields from session
     // storage, so reading them off the route here would point the document lookups at the wrong episode.
@@ -320,6 +328,23 @@ export class InfectionCtrlComponent
     // first — it reads the list itself — so registering here is enough, and it also covers the pill
     // whose record never loaded.
     this.registerForSidebarDocument();
+  }
+
+  /** getInitialActiveTabIndex picks which tab <sympl-tabs active-index> should mount on: a tab already
+   *  marked errored (invalidTabAndFields, set by a prior Save click) takes priority over the plain
+   *  last-viewed tab (this.selectedTab) — same precedence processInvalidSave uses when jumping to the
+   *  first invalid tab on Save itself. Falls back to General (0) for a fresh, non-restored pill. */
+  private getInitialActiveTabIndex(): number {
+    const tabKeys = Object.keys(InfectionControlTabs).filter((key) => Number.isNaN(Number(key))) as Array<
+      keyof typeof InfectionControlTabs
+    >;
+    const erroredTabKey = tabKeys.find((key) => this.invalidTabAndFields?.has(key));
+    if (erroredTabKey) {
+      this.selectedTab = InfectionControlTabHeaders[erroredTabKey];
+      return InfectionControlTabs[erroredTabKey];
+    }
+    const lastViewedTabKey = tabKeys.find((key) => InfectionControlTabHeaders[key] === this.selectedTab);
+    return lastViewedTabKey ? InfectionControlTabs[lastViewedTabKey] : 0;
   }
 
   /** ngOnDestroy — remember the panel states and release both locks. */
@@ -441,6 +466,7 @@ export class InfectionCtrlComponent
         this.AccessLogID = storedData.accessLogID as number;
         this.submittedInvalid = storedData.submittedInvalid;
         this.invalidTabAndFields = storedData.invalidTabAndFields ?? this.invalidTabAndFields;
+        this.selectedTab = storedData?.selectedTab;
         this.isDirty = storedData.isDirty;
         this.storedRenderedUf = storedData.userfieldsClicked;
         this.hasMandatory = storedData.hasMandatoryField;
@@ -1470,6 +1496,7 @@ export class InfectionCtrlComponent
       isDirty: this.theForm?.dirty,
       submittedInvalid: this.submittedInvalid,
       invalidTabAndFields: this.invalidTabAndFields,
+      selectedTab: this.selectedTab,
       isInquiryMode: this.isInquiryMode,
       // ngOnDestroy copies sidebarEnabled into lastCommentStatus BEFORE super.ngOnDestroy() runs this,
       // so the panel reopens on the pill it was left open on (PillEntity.commentSidebarState).

@@ -58,7 +58,7 @@ export enum InfectionControlTabs {
 export enum InfectionControlTabHeaders {
   General = 'General',
   Physician = 'Physician/Surgery',
-  Organisms = 'Organisms',
+  Organisms = 'Organisms / Antimicrobial',
   PriorConditions = 'Prior Conditions',
   Microbiology = 'Microbiology Results',
   UserFields = 'User Fields',
