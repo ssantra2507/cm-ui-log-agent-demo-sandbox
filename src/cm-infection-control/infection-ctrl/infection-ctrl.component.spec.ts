@@ -668,7 +668,7 @@ describe('InfectionCtrlComponent', () => {
     it('should fetch surgery data and patch form', () => {
       component.linkSurgery(789);
 
-      expect(mockInfectionService.getSurgery).toHaveBeenCalledWith(456, 789, 'II');
+      expect(mockInfectionService.getSurgery).toHaveBeenCalledWith(456, 789, false);
     });
 
     it('should update surgeryOID and surgeryLockID', fakeAsync(() => {
