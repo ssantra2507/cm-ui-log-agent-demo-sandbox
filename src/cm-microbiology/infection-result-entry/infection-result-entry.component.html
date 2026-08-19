@@ -79,7 +79,7 @@
           @if (showDetailView()) {
               <sympl-tabs
                 has-separator="true"
-                active-index="0"
+                [attr.active-index]="initialActiveTabIndex()"
                 has-extended-separator="false"
                 #cmAlloyTabs
                 class="microbiology-tabs"
