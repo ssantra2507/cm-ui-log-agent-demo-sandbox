@@ -175,11 +175,16 @@ export class InfectionCtrlComponent
     { tab: 'Physician', grid: 'EncounterProcedures' },
   ];
   /** User Fields tab state */
+  /** User Fields render gate - opened before assignFields() once ExtScreenData is loaded. */
+  public loadedUserFields = false;
   public renderedUF: boolean = false;
   public storedRenderedUf: boolean;
   public hasMandatory: boolean;
   public isInvalidUF: boolean = false;
   public hasMandatoryUserFields: boolean;
+
+  /** True only after cm-tab-user-fields emits its real (loaded) lifecycle event. */
+  private userFieldsLoaded = false;
   /** Route/episode context the Generate documents tool passes to the document lookups. */
   public moduleInfo: ModuleInfo;
   /** Which entry of the Generate documents menu was picked ('singleDocument' | 'groupDocument').
@@ -233,7 +238,6 @@ export class InfectionCtrlComponent
     this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
     this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
-    this.uiControlComponentService.GenericUF.next(true);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
 
@@ -443,9 +447,19 @@ export class InfectionCtrlComponent
         this.invalidTabAndFields = storedData.invalidTabAndFields ?? this.invalidTabAndFields;
         this.isDirty = storedData.isDirty;
         this.storedRenderedUf = storedData.userfieldsClicked;
+        this.loadedUserFields =
+          (storedData as InfectionControlStorageEntity & { loadedUserFields?: boolean }).loadedUserFields ?? false;
         this.hasMandatory = storedData.hasMandatoryField;
         this.isInvalidUF = storedData.isInvalidUf;
         this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
+
+        // Same render-gate pattern as Drug Therapy: if ExtScreenData is already
+        // available during pill restore, allow User Fields to be created before
+        // the first Save.
+        if (this.extScreenData?.RootField) {
+          this.loadedUserFields = true;
+        }
+
         if (this.hasMandatoryUserFields) {
           this.isInvalidUF = true;
         }
@@ -523,9 +537,12 @@ export class InfectionCtrlComponent
           this.surgeryOID = this.theData.SurgeryOID ?? 0;
           this.surgeryLockID = this.theData.SurgeryLockID ?? 0;
           if (response.ExtScreenData?.RootField) {
+            // Critical: open the UF render gate BEFORE assignFields(), matching
+            // the working Drug Therapy implementation.
             this.extScreenData = { ...response.ExtScreenData };
-              }
-          this.cd.detectChanges();
+            this.loadedUserFields = true;
+            this.cd.detectChanges();
+          }
           // Legacy loads the procedure lookup BEFORE the procedure grids bind (FormDataLoad step 4).
           if (this.surgeryOID) {
             this.infectionService
@@ -596,9 +613,14 @@ export class InfectionCtrlComponent
     this.spinner.hide();
   }
 
-  /** buildArray pushes one row group per loaded record so patchValue has somewhere to land. */
+  /** buildArray pushes one row group per loaded record so patchValue has somewhere to land.
+   *  Clears the array first: onAssignedField runs again after every Save-only refresh
+   *  (refreshCurrentResult), and without clearing, the previously-loaded rows would still be in
+   *  the array and every reload would double up the grid (Physician tab's Procedures/
+   *  EncounterProcedures included). */
   private buildArray(tab: string, name: string, data: unknown[]): void {
     const arr = this.theForm.get(tab).get(name) as UntypedFormArray;
+    arr.clear();
     for (let i = 0; i < (data?.length ?? 0); i++) {
       arr.push(this.rowBuilders[name](data[i], i));
     }
@@ -606,9 +628,11 @@ export class InfectionCtrlComponent
 
   /** buildFilesArray sizes the Files array to the loaded attachments (HCM avoidable-denied convention) —
    *  without this a record with more than one attachment loses every attachment past the first,
-   *  since patchValue only ever writes onto existing rows and never grows the FormArray. */
+   *  since patchValue only ever writes onto existing rows and never grows the FormArray. Cleared first
+   *  for the same reload-duplication reason as buildArray. */
   private buildFilesArray(data: FileDictTerm[]): void {
     const arr = this.theForm.get('Files') as UntypedFormArray;
+    arr.clear();
     const rows = data?.length ? data : [{ File: EMPTY_DICT_ENTRY }];
     for (const file of rows) {
       arr.push(this.fb.group({ File: [file.File ?? EMPTY_DICT_ENTRY] }));
@@ -1004,7 +1028,7 @@ export class InfectionCtrlComponent
     this.surgeryOID = 0;
 
     this.infectionService
-      .getSurgery(this.encounterOID, episodeOID, this.functionCode)
+      .getSurgery(this.encounterOID, episodeOID, this.siteParameter?.IsEntryAllowedByInfection === false)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((surgery: Surgery) => {
         if (!surgery) {
           return;
@@ -1097,143 +1121,90 @@ export class InfectionCtrlComponent
   /** saveForm validates and saves. `saveOnly = 1` keeps the page (and the locks) open. */
   public async saveForm(saveAndClose: boolean = false): Promise<void> {
     this.saveAndClose = saveAndClose;
-    this.saveOnly = saveAndClose ? null : 1; // 1 = Save only (don't close), null = Save & Close
+    this.saveOnly = saveAndClose ? null : 1;
     this.closeEvent = 'Save';
 
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
 
-    // Keep ExtScreenData synchronized whenever the deferred User Fields child exists.
-    this.syncUserFieldsData();
-
-    // Raw mandatory validation works even when User Fields has never been opened.
-    this.hasMandatory = this.hasMandatoryField(
-      this.extScreenData?.RootField?.Fields ?? []
-    );
-
     /*
-     * If User Fields has not been initialized, do not treat its child-level
-     * validation as passed. If raw data indicates a mandatory User Field
-     * requirement, open the tab and let the deferred child initialize.
+     * Match the working HCM implementation (Certification/DischargePlanning/
+     * ConcurrentReviewEntry): a single validation pass, no early-return-and-
+     * redirect on the first Save click.
      */
-    if (!this.child) {
-      if (
-        this.theForm.valid &&
-        (this.hasMandatory || this.hasMandatoryUserFields)
-      ) {
-        this.isInvalidUF = true;
-        this.invalidTabAndFields.clear();
-
-        this.navigateToUserFieldsTab();
-        this.processInvalidSave(
-          InfectionControlTabs,
-          true,
-          null,
-          true
-        );
-
-        this.documentGenerateSelected = null;
-        return;
-      }
-    }
-
-    let userFieldRulesPassed = true;
-    let userFieldsValid = true;
-
-    /*
-     * Once the child exists, use its real Angular form and OnSave rules.
-     * This covers grid, multi-dictionary and other child-level validation.
-     */
-    if (this.child) {
-      this.updateMandatoryFlags();
-
-      userFieldRulesPassed =
-        (await this.child.processOnSaveRules()) ?? true;
-
-      // OnSave rules may have changed/set User Field values.
-      this.syncUserFieldsData();
-
-      // Recalculate mandatory state after OnSave processing.
-      this.updateMandatoryFlags();
-
-      userFieldsValid =
-        !!this.child.theForm?.valid &&
-        userFieldRulesPassed;
-    }
-
-    // User Fields child validation failed.
-    if (!userFieldsValid) {
-      this.isInvalidUF = true;
-      this.invalidTabAndFields.clear();
-
-      this.navigateToUserFieldsTab();
-      this.processInvalidSave(
-        InfectionControlTabs,
-        true,
-        null,
-        true
-      );
-
-      this.documentGenerateSelected = null;
-      return;
-    }
-
-    this.isInvalidUF = false;
-
-    // Recursively update nested parent-form validity before the final save.
+    this.theForm.markAllAsTouched();
     updateFormValidity(this.theForm);
 
-    if (!this.theForm.valid) {
-      const commentsControl = this.theForm?.get('Comments');
+    let userFieldsValid = true;
+
+    if (this.child && !this.isInquiryMode) {
+      const userFieldRulesPassed =
+        (await this.child.processOnSaveRules()) ?? true;
+
+      updateFormValidity(this.child.theForm);
+      this.child.theForm.markAllAsTouched?.();
+
+      userFieldsValid = !!this.child.theForm?.valid && userFieldRulesPassed;
+
+      this.syncUserFieldsData();
+    }
+
+    this.isInvalidUF = !userFieldsValid;
+    this.hasMandatory = this.rulesService.hasMandatoryField(
+      this.extScreenData?.RootField?.Fields || [],
+      this.extScreenData
+    );
+
+    if (this.theForm.valid && userFieldsValid && !this.isLoading) {
+      this.invalidTabAndFields.clear();
+      this.submittedInvalid = false;
+
+      this.buildData();
 
       if (
-        commentsControl?.enabled &&
-        commentsControl.invalid &&
-        !this.sidebarEnabled
+        (this.theData?.OID === 0 || this.theData?.OID === undefined) &&
+        this.formState === undefined
       ) {
-        this.sidebarCommentService.setCommentSidebarStatus(true);
+        this.accessLogAdd(
+          AccessLogAction.Create,
+          this.accessLog,
+          this.functionCode,
+          this.theData
+        );
+        this.formState = 'Modify';
+      } else {
+        this.accessLogAdd(
+          AccessLogAction.Modify,
+          this.accessLog,
+          this.functionCode,
+          this.theData
+        );
       }
 
-      this.processInvalidSave(
-        InfectionControlTabs,
-        true,
-        null,
-        true
-      );
-
-      this.documentGenerateSelected = null;
+      this.finishSave(saveAndClose);
       return;
     }
 
-    // All validation passed. Build the final payload synchronously.
-    this.invalidTabAndFields.clear();
-    this.submittedInvalid = false;
-
-    this.buildData();
-
-    // Access Log: create a Create entry for the first save of a new record;
-    // subsequent saves are logged as Modify. This follows the Certification reference flow.
+    /*
+     * Validation failed: surface UF errors and never reach finishSave().
+     */
     if (
-      (this.theData?.OID === 0 || this.theData?.OID === undefined) &&
-      this.formState === undefined
+      this.child?.theModel?.invalidGrids?.length ||
+      this.child?.theModel?.invalidMultiDictControls?.length ||
+      this.child?.theForm?.invalid ||
+      this.hasMandatory
     ) {
-      this.accessLogAdd(
-        AccessLogAction.Create,
-        this.accessLog,
-        this.functionCode,
-        this.theData
-      );
-      this.formState = 'Modify';
-    } else {
-      this.accessLogAdd(
-        AccessLogAction.Modify,
-        this.accessLog,
-        this.functionCode,
-        this.theData
-      );
+      this.isInvalidUF = true;
     }
 
-    this.finishSave(saveAndClose);
+    this.processInvalidSave(
+      InfectionControlTabs,
+      true,
+      null,
+      true
+    );
+
+    this.documentGenerateSelected = null;
   }
 
   /** finishSave posts the payload and handles the legacy failure contract (OID < 0 == failure). */
@@ -1329,10 +1300,6 @@ export class InfectionCtrlComponent
       );
   }
 
-  private dataLoaded(): void {
-  this.theForm?.markAsPristine();
-}
-
   /** Synchronizes parent ExtScreenData with the current deferred User Fields child. */
   private syncUserFieldsData(): void {
     if (this.child) {
@@ -1367,7 +1334,10 @@ export class InfectionCtrlComponent
       ...value.PriorConditions,
     };
     delete (this.theData as Record<string, unknown>).General;
-    delete (this.theData as Record<string, unknown>).Physician;
+    // NOT Physician: the Physician GROUP has its own field named "Physician" (the dictionary
+    // picker), so `...value.Physician` above already overwrote the top-level `Physician` key with
+    // the correct DictTerm via that natural name collision — deleting it here would strip the
+    // selected physician from the payload right before save (silent data loss on reopen).
     delete (this.theData as Record<string, unknown>).PriorConditions;
 
     if (wasDisabled) {
@@ -1479,6 +1449,7 @@ export class InfectionCtrlComponent
       isInvalidDocSidebar: this.isInvalidDocSidebar,
       documentLength: this.documentLength,
       userfieldsClicked: this.renderedUF,
+      loadedUserFields: this.loadedUserFields,
       hasMandatoryField: this.hasMandatory,
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
@@ -1721,18 +1692,6 @@ export class InfectionCtrlComponent
     }
   }
 
-  /** navigateToUserFieldsTab forces the tab active and marks it invalid when a save is blocked by a mandatory field. */
-  private navigateToUserFieldsTab(): void {
-    // ModuleComponent.selectTab clicks the sympl-tab header at this index; the tab order in the
-    // template matches InfectionControlTabs, so the enum value is the index.
-    this.selectTab(InfectionControlTabs.UserFields);
-    this.invalidTabAndFields.set(InfectionControlTabs.UserFields.toString(), new Set(['UserFields']));
-    if (!this.renderedUF) {
-      this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
-      this.renderedUF = true;
-    }
-  }
-
   private rebuildSurgeryProcedureArrays(surgery: Surgery): void {
     const physician = this.theForm.get('Physician') as UntypedFormGroup;
 
@@ -1749,17 +1708,6 @@ export class InfectionCtrlComponent
     (surgery.EncounterProcedures ?? []).forEach((procedure, index) => {
       encounterProcedures.push(this.rowBuilders.EncounterProcedures(procedure, index));
     });
-  }
-
-  /** updateMandatoryFlags recomputes hasMandatoryUserFields from the child's current raw data. */
-  private updateMandatoryFlags(): void {
-    if (this.extScreenData && this.child) {
-      const currentUserFieldData = this.child.userFieldsData();
-      this.hasMandatoryUserFields = MandatoryFieldChecker.checkMandatoryFromRawData(currentUserFieldData, this.theForm);
-      if (!this.hasMandatory && !this.hasMandatoryUserFields) {
-        this.isInvalidUF = false;
-      }
-    }
   }
 
   /** hasVisibleMandatoryUserFields avoids navigating to the User Fields tab when its mandatory fields would be hidden by OnLoad rules. */
