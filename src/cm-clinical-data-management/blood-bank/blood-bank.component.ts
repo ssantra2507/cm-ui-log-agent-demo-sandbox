@@ -103,6 +103,16 @@ export class BloodBankComponent
   public updatedEpisodeOID: number = null;
   /** Index of the currently selected / expanded Components row (persisted to the pill). */
   public selectedComponentIndex = 0;
+  /** Which Components row cm-app-grid should render expanded, persisted to the pill alongside the
+   * selected index. Owned here (not in the General tab) because the tab is destroyed and recreated
+   * on every pill switch, which is exactly the transition this has to survive. Defaults to
+   * collapsed so a freshly opened record renders as it always has. */
+  public componentsExpandedRow: { ID: number; Status: boolean } = { ID: -1, Status: false };
+  /** Same, for the three child grids inside the selected Components row (Transfusion Reaction
+   * Details, Blood bank test results, Review & Disposition). */
+  public reactionsExpandedRow: { ID: number; Status: boolean } = { ID: -1, Status: false };
+  public testsExpandedRow: { ID: number; Status: boolean } = { ID: -1, Status: false };
+  public reviewsExpandedRow: { ID: number; Status: boolean } = { ID: -1, Status: false };
 
   /** User Fields validation state (mirrors quality-management.component.ts:200-201). */
   public isInvalidUF = false;
@@ -429,6 +439,12 @@ export class BloodBankComponent
           EncounterOID: this.encounterOID,
           Components: [],
         } as BloodBankEvent;
+        // AB#1729094: Initialize User Fields even on load failure.
+        // If ExtScreenData exists (cached/default), make it reachable.
+        if (this.extScreenData?.RootField) {
+          this.theData.ExtScreen = this.extScreenData;
+          this.loadedUserFields = true;
+        }
         this.growComponentArrays([]);
         this.assignFields(false);
         this.cd.markForCheck();
@@ -717,19 +733,33 @@ export class BloodBankComponent
     this.selectedComponentIndex = index ?? 0;
   }
 
-  /** Collapse block — reused in shape from avoidable-denied.component.ts:1283-1298 (CF-021's helper
-   * does not exist on this branch). Keyed to the currently selected Components row. */
+  /** The General tab reports the Components grid's expand/collapse so it can be persisted. */
+  public onComponentExpandedRowChanged(status: { ID: number; Status: boolean }): void {
+    this.componentsExpandedRow = status ?? { ID: -1, Status: false };
+  }
+
+  /** Same, for each of the three child grids. */
+  public onReactionExpandedRowChanged(status: { ID: number; Status: boolean }): void {
+    this.reactionsExpandedRow = status ?? { ID: -1, Status: false };
+  }
+
+  public onTestExpandedRowChanged(status: { ID: number; Status: boolean }): void {
+    this.testsExpandedRow = status ?? { ID: -1, Status: false };
+  }
+
+  public onReviewExpandedRowChanged(status: { ID: number; Status: boolean }): void {
+    this.reviewsExpandedRow = status ?? { ID: -1, Status: false };
+  }
+
+  /** Collapse block — keyed to the currently selected Components row. AB#1728762: no blocking modal
+   * (that copied Avoidable/Denied Days' UX; the decided norm for Blood Bank is inline-only, matching
+   * Certification/Document List) — force-surface the row's own inline errors instead, via the same
+   * processInvalidSave() the Save path uses (sets submittedInvalid, which flows to the child tab through
+   * the existing [submittedInvalid] binding — blood-bank.component.html:71). */
   public onCollapseAttempted(): void {
     if (this.getCurrentComponentForm?.invalid) {
-      this.openMessage(
-        'Unresolved errors',
-        'This entry has invalid data in one or more fields. Please resolve these before duplicating or closing it.',
-        MessageIcon.warning,
-        [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
-      ).subscribe(() => {
-        if (this.invalidTabAndFields?.clear) this.invalidTabAndFields.clear();
-        this.processInvalidSave(BloodBankTabs, false, this.getCurrentComponentForm, true);
-      });
+      if (this.invalidTabAndFields?.clear) this.invalidTabAndFields.clear();
+      this.processInvalidSave(BloodBankTabs, false, this.getCurrentComponentForm, true);
     }
   }
 
@@ -738,9 +768,16 @@ export class BloodBankComponent
     this.leavePage(this.theData, this.accessLog);
   }
 
-  /** Comments button — mutually exclusive with the document sidebar, and a toggle (not a one-way open). */
+  /** Comments button — mutually exclusive with the document sidebar, and a toggle (not a one-way open).
+   * AB#1731252: `documentList` is disabled (not merely valid) in read-only/inquiry mode, and a disabled
+   * control's `.valid` is false (status is DISABLED, not VALID) even though nothing is actually wrong —
+   * so the old `!docCtrl.valid` guard silently blocked the sidebar from ever opening in that mode.
+   * `.invalid` is false for a disabled control, so gating on `enabled && invalid` (mirrors
+   * support-services-entry.component.ts:993-997) still blocks a genuinely invalid document comment in
+   * edit mode without misfiring under disable(). */
   public toggleCommentSidebar(): void {
-    if (this.theForm?.get('documentList') && !this.theForm.get('documentList').valid) return;
+    const docCtrl = this.theForm?.get('documentList');
+    if (docCtrl?.enabled && docCtrl?.invalid) return;
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.sidebarCommentService.setCommentSidebarStatus(!this.commentSidebarEnabled);
   }
@@ -763,6 +800,10 @@ export class BloodBankComponent
       extScreenData: this.extScreenData,
       updatedEpisodeOID: this.updatedEpisodeOID,
       expandedRowIndex: this.selectedComponentIndex,
+      componentsExpandedRow: this.componentsExpandedRow,
+      reactionsExpandedRow: this.reactionsExpandedRow,
+      testsExpandedRow: this.testsExpandedRow,
+      reviewsExpandedRow: this.reviewsExpandedRow,
       functionCode: this.functionCode,
       isInquiryMode: this.isInquiryMode,
       encounterOID: this.encounterOID,
@@ -788,6 +829,10 @@ export class BloodBankComponent
       this.patient = storedData.patient;
       this.updatedEpisodeOID = storedData.updatedEpisodeOID;
       this.selectedComponentIndex = storedData.expandedRowIndex ?? 0;
+      this.componentsExpandedRow = storedData.componentsExpandedRow ?? { ID: -1, Status: false };
+      this.reactionsExpandedRow = storedData.reactionsExpandedRow ?? { ID: -1, Status: false };
+      this.testsExpandedRow = storedData.testsExpandedRow ?? { ID: -1, Status: false };
+      this.reviewsExpandedRow = storedData.reviewsExpandedRow ?? { ID: -1, Status: false };
       this.secureOverride = storedData.secureOverride;
       this.secureAbstract = storedData.secureAbstract;
       this.secureAction = storedData.secureAction;
