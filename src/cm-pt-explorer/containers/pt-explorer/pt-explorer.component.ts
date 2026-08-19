@@ -454,6 +454,14 @@ export class PtExplorerComponent
                   ) {
                     this.selectedRecord = eachRecord;
                   }
+                  // Select Infection Control record
+                  if (
+                    eachRecord.episodeOID === this.episodeOID &&
+                    (this.functioncode === CMFunctionsTree.InfectionControl.IDEdit ||
+                      this.functioncode === CMFunctionsTree.InfectionControl.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
                   if (
                     eachRecord.encounterOID === this.encounterOID &&
                     (this.functioncode === CMFunctionsTree.DischargePlanning.IDEdit ||
@@ -493,7 +501,9 @@ export class PtExplorerComponent
                       (this.selectedEncounter.Global.startsWith('MENC(') ||
                         this.selectedEncounter.Global.startsWith('MIDQ(') ||
                         this.selectedEncounter.Global.startsWith('MIDQR(') ||
-                        this.selectedEncounter.Global.startsWith('MIDFOC(')))
+                        this.selectedEncounter.Global.startsWith('MIDFOC(') ||
+                        this.selectedEncounter.Global.startsWith('MIDINF(') ||
+                        this.selectedEncounter.Global.startsWith('MIDINFE(')))
                   ) {
                     this.isLegacyOnly = false;
                   } else {
