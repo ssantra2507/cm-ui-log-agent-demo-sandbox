@@ -26,7 +26,6 @@ import { CommonPropertiesService } from 'src/cm-services/core/common-properties.
 import { DatavisionNode, DatavisionNavigatorState } from 'src/cm-model/datavision-navigator';
 import { GetTabularReportRequest } from 'projects/cm-midas-api/model/getTabularReportRequest';
 import { LoaderComponent } from 'src/cm-app/app/ui/spinner/loader.component';
-import { ReportDataTransferTestIds } from './report-data-transfer.testids';
 
 interface ReportDataTransferState extends DatavisionNavigatorState {
   formData?: unknown;
@@ -50,9 +49,6 @@ interface ReportDataTransferState extends DatavisionNavigatorState {
   styleUrl: './report-data-transfer.component.scss'
 })
 export class ReportDataTransferComponent extends OpenComponent<ReportDataTransferState> implements OnInit, OnDestroy {
-  readonly testIds: Readonly<Record<string, string>> = ReportDataTransferTestIds;
-
-
   private route = inject(ActivatedRoute);
   private navRouter = inject(Router);
   private fb = inject(FormBuilder);

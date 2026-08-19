@@ -49,7 +49,6 @@
               class="mirror-sympl-tools-menu help-action"
               aria-label="Open Help Document"
               (click)="loadHelpDocument()"
-              [attr.data-testid]="testIds.helpBtn"
             ></sympl-tertiary-button>
           </div>
         </div>
@@ -73,7 +72,6 @@
       (openCrosstabsGraphEvent)="openCrosstabsGraph()"
       [exportNote]="exportNote"
       (noteAdded)="exportNote = $event"
-      [attr.data-testid]="testIds.cmAppActionsGraph"
     >
     </cm-app-actions-graph>
 
@@ -90,7 +88,6 @@
                   icon="si-bar-chart-horizontal"
                   text="Graph Gallery"
                   (click)="toggleGraphDropdown()"
-                  [attr.data-testid]="testIds.graphGalleryBtn"
                 >
                 </sympl-icon-button>
 
@@ -118,7 +115,6 @@
                   icon="si-palette"
                   text="Chart Theme"
                   (click)="togglePaletteDropdown()"
-                  [attr.data-testid]="testIds.chartThemeBtn"
                 >
                 </sympl-icon-button>
 
@@ -144,7 +140,6 @@
                   text="Axes"
                   (click)="isCartesianChart && toggleAxesDropdown()"
                   [attr.disabled]="!isCartesianChart || null"
-                  [attr.data-testid]="testIds.axesBtn"
                 >
                 </sympl-icon-button>
 
@@ -155,11 +150,11 @@
                   <div class="axis-section">
                     <strong>Y Axis</strong>
                     <label>
-                      <input type="checkbox" (change)="updateYAxis()" [(ngModel)]="yGrid" [attr.data-testid]="testIds.yGrid" />
+                      <input type="checkbox" (change)="updateYAxis()" [(ngModel)]="yGrid" />
                       Grid
                     </label>
                     <label>
-                      <input type="checkbox" (change)="updateYAxis()" [(ngModel)]="yInterlaced" [attr.data-testid]="testIds.yInterlaced" />
+                      <input type="checkbox" (change)="updateYAxis()" [(ngModel)]="yInterlaced" />
                       Interlaced
                     </label>
                   </div>
@@ -167,7 +162,7 @@
                   <div class="axis-section">
                     <strong>X Axis</strong>
                     <label>
-                      <input type="checkbox" [(ngModel)]="xGrid" (change)="updateXAxisLabel()" [attr.data-testid]="testIds.xGrid" />
+                      <input type="checkbox" [(ngModel)]="xGrid" (change)="updateXAxisLabel()" />
                       Grid
                     </label>
                     <label>
@@ -176,7 +171,6 @@
                         [(ngModel)]="verticalLabels"
                         (change)="updateXAxisLabel()"
                         [disabled]="staggeredLabels"
-                        [attr.data-testid]="testIds.verticalLabels"
                       />
 
                       Vertical Labels
@@ -187,13 +181,12 @@
                         [(ngModel)]="staggeredLabels"
                         (change)="updateXAxisLabel()"
                         [disabled]="verticalLabels"
-                        [attr.data-testid]="testIds.staggeredLabels"
                       />
 
                       Staggered
                     </label>
                     <label>
-                      <input type="checkbox" [(ngModel)]="showXLabels" (change)="updateXAxisLabel()" [attr.data-testid]="testIds.showXLabels" />
+                      <input type="checkbox" [(ngModel)]="showXLabels" (change)="updateXAxisLabel()" />
                       Show Labels
                     </label>
                   </div>
@@ -203,7 +196,6 @@
                     text="Axis Properties"
                     class="axis-btn"
                     (click)="this.openEditAxisModal()"
-                    [attr.data-testid]="testIds.axisPropertiesBtn"
                   ></sympl-primary-button>
                 </div>
               </div>
@@ -214,7 +206,6 @@
                 text="Legends"
                 (click)="toggleLegend()"
                 class="side-btn-graph"
-                [attr.data-testid]="testIds.legendsBtn"
               >
               </sympl-icon-button>
 
@@ -223,7 +214,6 @@
                 icon="si-type"
                 text="Edit Title"
                 (click)="openEditTitleModel()"
-                [attr.data-testid]="testIds.editTitleBtn"
               ></sympl-icon-button>
               <!-- Edit Legends button hidden - legends popup accessible via "Show more" link below chart -->
             </div>
@@ -494,7 +484,6 @@
                     text="Show all ({{ totalLegendCount }})"
                     (click)="openEditLegendsModal()"
                     class="action-btn"
-                    [attr.data-testid]="testIds.showAllTotalLegendCountBtn"
                   ></sympl-tertiary-button>
                 </div>
                 }
@@ -517,7 +506,7 @@
 
   <!-- Crosstab Sidebar Area -->
   <div class="graph-sidebar-area" [class.visible]="showCrossTabSidebar()">
-    <cm-app-crosstab-sidebar #crosstabSidebar [attr.data-testid]="testIds.crosstabSidebar"></cm-app-crosstab-sidebar>
+    <cm-app-crosstab-sidebar #crosstabSidebar></cm-app-crosstab-sidebar>
   </div>
 </div>
 
@@ -531,10 +520,9 @@
   #editTitleModal
   [initialData]="{ titleText: graphPrimaryTitle, textColor: graphPrimaryTitleColor, fontFamily: graphPrimaryTitleFont }"
   (saveData)="onTitleSaved($event)"
-  [attr.data-testid]="testIds.editTitleModal"
 ></cm-app-edit-title-modal>
 
 <!-- Edit Axis Modal Component -->
-<cm-app-edit-axis-modal #editAxisModal (saveData)="onAxisSaved($event)" [attr.data-testid]="testIds.editAxisModal"></cm-app-edit-axis-modal>
+<cm-app-edit-axis-modal #editAxisModal (saveData)="onAxisSaved($event)"></cm-app-edit-axis-modal>
 <!-- Edit Legends Modal Component -->
-<cm-app-edit-legends-modal #editLegendsModal [attr.data-testid]="testIds.editLegendsModal"></cm-app-edit-legends-modal>
+<cm-app-edit-legends-modal #editLegendsModal></cm-app-edit-legends-modal>

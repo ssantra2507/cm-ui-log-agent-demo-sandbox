@@ -1,4 +1,4 @@
-<sympl-modal #modal lang="en" draggable="false" closable="" header="Legends" [attr.data-testid]="testIds.modal">
+<sympl-modal #modal lang="en" draggable="false" closable="" header="Legends">
   <storybook-slot-placeholder slot="content" name="Content slot">
     <div class="legends-content">
       <p class="section-title">Current indicators displayed in the legend:</p>
@@ -15,6 +15,6 @@
   </storybook-slot-placeholder>
 
   <storybook-slot-placeholder slot="footer" name="Footer slot" class="float-end">
-    <sympl-primary-button text="Close" (click)="onClose()" [attr.data-testid]="testIds.closeBtn"></sympl-primary-button>
+    <sympl-primary-button text="Close" (click)="onClose()"></sympl-primary-button>
   </storybook-slot-placeholder>
 </sympl-modal>

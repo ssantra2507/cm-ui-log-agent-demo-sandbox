@@ -97,7 +97,6 @@ import { IndicatorGraphComponent } from './indicator-graph/indicator-graph.compo
 import { ProfileTabComponent } from './profile-tab/profile-tab.component';
 import { CrosstabSidebarComponent } from './crosstab-sidebar/crosstab-sidebar.component';
 import { ManualEntryTabComponent } from './manual-entry-tab/manual-entry-tab.component';
-import { IndicatorLandingTestIds } from './indicator-landing.testids';
 
 type TabKey = 'GraphTab' | 'ProfileTab' | 'ReportDataTransferTab';
 type DictItemType = 'facility' | 'provider' | 'specialty' | 'service' | 'providerGroup';
@@ -125,9 +124,6 @@ export class IndicatorLandingComponent
   extends ModuleComponent<IndicatorEntity, IndicatorStorageEntity>
   implements OnInit, OnDestroy, DoCheck, AfterViewInit
 {
-  readonly testIds: Readonly<Record<string, string>> = IndicatorLandingTestIds;
-
-
   @ViewChild(CrosstabSidebarComponent) crosstabSidebarComponent: CrosstabSidebarComponent;
   @ViewChild(ProfileTabComponent) profileTabComponent: ProfileTabComponent;
   @ViewChild(ManualEntryTabComponent) manualEntryTabComponent: ManualEntryTabComponent;

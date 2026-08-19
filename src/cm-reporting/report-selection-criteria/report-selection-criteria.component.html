@@ -4,7 +4,7 @@
   || (isGroupReport() && (groupHasFunction() || visibleGroupItems().length > 0))
 ) {
 <div class="selection-criteria-container">
-  <sympl-card-header size="sm" class="pb-2" [attr.data-testid]="testIds.symplCardHeader">Selection criteria</sympl-card-header>
+  <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
 
   <!-- Single ReporTrack Document: function dropdown + episode picker -->
   @if (isDocumentReport() && functionList().length > 0) {
@@ -16,7 +16,6 @@
             [value]="documentFunction()"
             [options]="functionList()"
             (symplvalue)="onDocumentFunctionChange($event.detail)"
-            [attr.data-testid]="testIds.chooseFunction"
           ></sympl-dropdown>
         </section>
       }
@@ -32,7 +31,6 @@
           [fieldLabelText]="episodeLabel"
           dictionary="EpisodeEntry"
           [class]="'cmDict' + (compileAttempted() && !selectedEpisodes().length ? ' is-invalid' : '')"
-          [attr.data-testid]="testIds.episodeEntry"
         ></cm-dictionary>
         @if (compileAttempted() && !selectedEpisodes().length) {
           <div class="invalid-feedback d-block">Observation entries is required</div>
@@ -53,7 +51,6 @@
                 [attr.aria-label]="'Remove ' + episode.patientName"
                 (click)="removeEpisode(i)"
                 (keydown.enter)="removeEpisode(i)"
-                [attr.data-testid]="testIds.siX + '-' + $index"
               ></sympl-icon>
             </li>
           }
@@ -75,7 +72,6 @@
               [valueNamePatient]="getLookupDisplayValue(field.key.toString())"
               [formControl]="criteriaForm.get(field.key.toString())"
               class="cmDict"
-              [attr.data-testid]="testIds.cmDictionary + '-' + $index"
             ></cm-dictionary>
           </div>
         } @else if (isMultiTextField(field)) {
@@ -96,7 +92,6 @@
                   autocapitalize="off"
                   spellcheck="false"
                   (keydown.enter)="addMultiTextEntry(field.key.toString()); $event.preventDefault()"
-                  [attr.data-testid]="testIds.cmText + '-' + $index"
                 ></cm-text>
               </div>
               <div class="col-auto px-0">
@@ -109,7 +104,6 @@
                   [attr.aria-label]="'Add entry to ' + field.props?.label"
                   [disabled]="field.props?.disabled"
                   (click)="addMultiTextEntry(field.key.toString())"
-                  [attr.data-testid]="testIds.addBtn + '-' + $index"
                 ></sympl-secondary-button>
               </div>
             </div>
@@ -127,7 +121,6 @@
                       [attr.aria-label]="'Remove ' + entry"
                       (click)="removeMultiTextEntry(field.key.toString(), i)"
                       (keydown.enter)="removeMultiTextEntry(field.key.toString(), i)"
-                      [attr.data-testid]="testIds.siX2 + '-' + $index"
                     ></sympl-icon>
                   </li>
                 }
@@ -144,7 +137,7 @@
             </legend>
             <div class="row mx-0 align-items-center" role="group" [attr.aria-label]="'Add dates for ' + field.props?.label">
               <div class="col px-0 pe-2">
-                <cm-date [formControl]="criteriaForm.get(field.key.toString())" [attr.data-testid]="testIds.cmDate + '-' + $index"></cm-date>
+                <cm-date [formControl]="criteriaForm.get(field.key.toString())"></cm-date>
               </div>
               <div class="col-auto px-0">
                 <sympl-secondary-button
@@ -156,7 +149,6 @@
                   [attr.aria-label]="'Add date to ' + field.props?.label"
                   [disabled]="field.props?.disabled"
                   (click)="addMultiDateEntry(field.key.toString())"
-                  [attr.data-testid]="testIds.addBtn2 + '-' + $index"
                 ></sympl-secondary-button>
               </div>
             </div>
@@ -174,7 +166,6 @@
                       [attr.aria-label]="'Remove ' + entry"
                       (click)="removeMultiDateEntry(field.key.toString(), i)"
                       (keydown.enter)="removeMultiDateEntry(field.key.toString(), i)"
-                      [attr.data-testid]="testIds.siX3 + '-' + $index"
                     ></sympl-icon>
                   </li>
                 }
@@ -197,7 +188,6 @@
                   [attr.aria-label]="'Enter number for ' + field.props?.label"
                   autocomplete="off"
                   (keydown.enter)="addMultiNumericEntry(field.key.toString()); $event.preventDefault()"
-                  [attr.data-testid]="testIds.cmText2 + '-' + $index"
                 ></cm-text>
               </div>
               <div class="col-auto px-0">
@@ -210,7 +200,6 @@
                   [attr.aria-label]="'Add number to ' + field.props?.label"
                   [disabled]="field.props?.disabled"
                   (click)="addMultiNumericEntry(field.key.toString())"
-                  [attr.data-testid]="testIds.addBtn3 + '-' + $index"
                 ></sympl-secondary-button>
               </div>
             </div>
@@ -228,7 +217,6 @@
                       [attr.aria-label]="'Remove ' + entry"
                       (click)="removeMultiNumericEntry(field.key.toString(), i)"
                       (keydown.enter)="removeMultiNumericEntry(field.key.toString(), i)"
-                      [attr.data-testid]="testIds.siX4 + '-' + $index"
                     ></sympl-icon>
                   </li>
                 }
@@ -267,7 +255,6 @@
                     [attr.aria-label]="'Remove ' + entry.Name"
                     (click)="removeDictEntry(field.key.toString(), i)"
                     (keydown.enter)="removeDictEntry(field.key.toString(), i)"
-                    [attr.data-testid]="testIds.siX5 + '-' + $index"
                   ></sympl-icon>
                 </li>
               }
@@ -287,7 +274,6 @@
           class="form-check-input mt-0"
           [checked]="recordSelection()"
           (change)="onRecordSelectionChange($any($event.target).checked)"
-          [attr.data-testid]="testIds.input"
         />
         <span class="form-check-label ms-2">Use Record Selection Parameters</span>
       </label>
@@ -309,7 +295,6 @@
           [fieldLabelText]="groupEpisodeLabel"
           dictionary="EpisodeEntry"
           [class]="'cmDict' + (compileAttempted() && !groupSelectedEpisodes().length ? ' is-invalid' : '')"
-          [attr.data-testid]="testIds.episodeEntry2"
         ></cm-dictionary>
         @if (compileAttempted() && !groupSelectedEpisodes().length) {
           <div class="invalid-feedback d-block">Observation entries is required</div>
@@ -330,7 +315,6 @@
                 [attr.aria-label]="'Remove ' + episode.patientName"
                 (click)="removeGroupEpisode(i)"
                 (keydown.enter)="removeGroupEpisode(i)"
-                [attr.data-testid]="testIds.siX6 + '-' + $index"
               ></sympl-icon>
             </li>
           }
@@ -346,7 +330,6 @@
             class="form-check-input mt-0"
             [checked]="groupRecordSelection()"
             (change)="onGroupRecordSelectionChange($any($event.target).checked)"
-            [attr.data-testid]="testIds.input2"
           />
           <span class="form-check-label ms-2">Use Record Selection Parameters</span>
         </label>
@@ -369,7 +352,6 @@
                   [valueNamePatient]="getGroupItemLookupDisplayValue(gItem, field.key.toString())"
                   [formControl]="criteriaForm.get('group_' + gItem.reportOID + '_' + field.key.toString())"
                   class="cmDict"
-                  [attr.data-testid]="testIds.cmDictionary2 + '-' + $index"
                 ></cm-dictionary>
               </div>
             } @else if (isMultiTextField(field)) {
@@ -390,7 +372,6 @@
                       autocapitalize="off"
                       spellcheck="false"
                       (keydown.enter)="addGroupItemMultiTextEntry(gItem, field.key.toString()); $event.preventDefault()"
-                      [attr.data-testid]="testIds.cmText3 + '-' + $index"
                     ></cm-text>
                   </div>
                   <div class="col-auto px-0">
@@ -403,7 +384,6 @@
                       [attr.aria-label]="'Add entry to ' + field.props?.label"
                       [disabled]="field.props?.disabled"
                       (click)="addGroupItemMultiTextEntry(gItem, field.key.toString())"
-                      [attr.data-testid]="testIds.addBtn4 + '-' + $index"
                     ></sympl-secondary-button>
                   </div>
                 </div>
@@ -421,7 +401,6 @@
                           [attr.aria-label]="'Remove ' + entry"
                           (click)="removeGroupItemMultiTextEntry(gItem, field.key.toString(), i)"
                           (keydown.enter)="removeGroupItemMultiTextEntry(gItem, field.key.toString(), i)"
-                          [attr.data-testid]="testIds.siX7 + '-' + $index"
                         ></sympl-icon>
                       </li>
                     }
@@ -438,7 +417,7 @@
                 </legend>
                 <div class="row mx-0 align-items-center" role="group" [attr.aria-label]="'Add dates for ' + field.props?.label">
                   <div class="col px-0 pe-2">
-                    <cm-date [formControl]="criteriaForm.get('group_' + gItem.reportOID + '_' + field.key.toString())" [attr.data-testid]="testIds.cmDate2 + '-' + $index"></cm-date>
+                    <cm-date [formControl]="criteriaForm.get('group_' + gItem.reportOID + '_' + field.key.toString())"></cm-date>
                   </div>
                   <div class="col-auto px-0">
                     <sympl-secondary-button
@@ -450,7 +429,6 @@
                       [attr.aria-label]="'Add date to ' + field.props?.label"
                       [disabled]="field.props?.disabled"
                       (click)="addGroupItemMultiDateEntry(gItem, field.key.toString())"
-                      [attr.data-testid]="testIds.addBtn5 + '-' + $index"
                     ></sympl-secondary-button>
                   </div>
                 </div>
@@ -468,7 +446,6 @@
                           [attr.aria-label]="'Remove ' + entry"
                           (click)="removeGroupItemMultiDateEntry(gItem, field.key.toString(), i)"
                           (keydown.enter)="removeGroupItemMultiDateEntry(gItem, field.key.toString(), i)"
-                          [attr.data-testid]="testIds.siX8 + '-' + $index"
                         ></sympl-icon>
                       </li>
                     }
@@ -491,7 +468,6 @@
                       [attr.aria-label]="'Enter number for ' + field.props?.label"
                       autocomplete="off"
                       (keydown.enter)="addGroupItemMultiNumericEntry(gItem, field.key.toString()); $event.preventDefault()"
-                      [attr.data-testid]="testIds.cmText4 + '-' + $index"
                     ></cm-text>
                   </div>
                   <div class="col-auto px-0">
@@ -504,7 +480,6 @@
                       [attr.aria-label]="'Add number to ' + field.props?.label"
                       [disabled]="field.props?.disabled"
                       (click)="addGroupItemMultiNumericEntry(gItem, field.key.toString())"
-                      [attr.data-testid]="testIds.addBtn6 + '-' + $index"
                     ></sympl-secondary-button>
                   </div>
                 </div>
@@ -522,7 +497,6 @@
                           [attr.aria-label]="'Remove ' + entry"
                           (click)="removeGroupItemMultiNumericEntry(gItem, field.key.toString(), i)"
                           (keydown.enter)="removeGroupItemMultiNumericEntry(gItem, field.key.toString(), i)"
-                          [attr.data-testid]="testIds.siX9 + '-' + $index"
                         ></sympl-icon>
                       </li>
                     }
@@ -561,7 +535,6 @@
                         [attr.aria-label]="'Remove ' + entry.Name"
                         (click)="removeGroupItemDictEntry(gItem, field.key.toString(), i)"
                         (keydown.enter)="removeGroupItemDictEntry(gItem, field.key.toString(), i)"
-                        [attr.data-testid]="testIds.siX10 + '-' + $index"
                       ></sympl-icon>
                     </li>
                   }

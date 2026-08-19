@@ -67,7 +67,6 @@ import { EditAxisModalComponent, EditAxisTabData, AxisTitleData } from './edit-a
 import { EditLegendsModalComponent } from './edit-legends-modal/edit-legends-modal.component';
 import { ActionsGraphComponent } from './actions-graph/actions-graph';
 import { GRAPH_COLORS, GRAPH_FONTS, GRAPH_ALIGNMENT } from './graph.constants';
-import { DisplayGraphTestIds } from './display-graph.testids';
 
 /** DevExtreme tooltip customization argument */
 interface TooltipCustomizationArg {
@@ -102,9 +101,6 @@ export class DisplayGraphComponent
   extends ModuleComponent<IndicatorEntity, DisplayGraphStorageEntity>
   implements OnInit
 {
-  readonly testIds: Readonly<Record<string, string>> = DisplayGraphTestIds;
-
-
   showGraphDropdown = signal(false);
   showDetailsPopup = signal(false);
   exportNote = '';

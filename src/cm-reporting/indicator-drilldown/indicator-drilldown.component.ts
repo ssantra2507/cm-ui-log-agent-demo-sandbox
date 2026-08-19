@@ -73,7 +73,6 @@ import { SelectfocusComponent } from 'src/cm-core/modal/selectfocus/selectfocus.
 import { SupportSiteEpisodeselectComponent } from 'src/cm-core/modal/support-site-episode/supportSiteEpisode.component';
 import { Observable, of } from 'rxjs';
 import { switchMap, take } from 'rxjs/operators';
-import { IndicatorDrilldownTestIds } from './indicator-drilldown.testids';
 
 @Component({
   selector: 'cm-app-indicator-drilldown',
@@ -88,9 +87,6 @@ export class IndicatorDrilldownComponent
   extends OpenComponent<IndicatorDrilldownStorageEntity>
   implements OnInit, OnDestroy
 {
-  readonly testIds: Readonly<Record<string, string>> = IndicatorDrilldownTestIds;
-
-
   activeTab = signal<'encounters' | 'nonPatient'>('encounters');
 
   // Pagination & sort

@@ -6,8 +6,7 @@
     <div class="d-flex justify-content-between align-items-center drilldown-header">
       <div class="form-header page-title py-0">Indicator drilldown</div>
       <sympl-tertiary-button icon="si-help-circle" text="Help" class="mirror-sympl-tools-menu"
-        (click)="loadHelpDocument()"
-        [attr.data-testid]="testIds.helpBtn"></sympl-tertiary-button>
+        (click)="loadHelpDocument()"></sympl-tertiary-button>
     </div>
   </div>
 
@@ -47,18 +46,15 @@
   <!-- Action Bar -->
   <div class="horizontal-action-bar py-0 drilldown-section drilldown-section--actions">
     <sympl-tertiary-button icon="si-file-spreadsheet" text="Export to excel" class="mirror-sympl-tools-menu"
-      (click)="exportToExcel()"
-      [attr.data-testid]="testIds.exportToExcelBtn"></sympl-tertiary-button>
+      (click)="exportToExcel()"></sympl-tertiary-button>
     <sympl-tertiary-button icon="si-align-left" text="Copy as text" class="mirror-sympl-tools-menu action-bar-divider"
-      (click)="copyAsText()"
-      [attr.data-testid]="testIds.copyAsTextBtn"></sympl-tertiary-button>
+      (click)="copyAsText()"></sympl-tertiary-button>
     <sympl-tertiary-button
       icon="si-columns"
       text="Choose ID Types"
       class="mirror-sympl-tools-menu"
       [disabled]="isLoadingIdTypes()"
-      (click)="chooseIdTypes()"
-      [attr.data-testid]="testIds.chooseIdTypesBtn">
+      (click)="chooseIdTypes()">
     </sympl-tertiary-button>
   </div>
 
@@ -67,15 +63,13 @@
     <div class="drilldown-tabs">
       @if (hasEncounters()) {
       <button class="drilldown-tab pt-3" [class.drilldown-tab--active]="activeTab() === 'encounters'"
-        (click)="selectTab('encounters')"
-        [attr.data-testid]="testIds.button">
+        (click)="selectTab('encounters')">
         Encounters
       </button>
       }
       @if (hasNonPatients()) {
       <button class="drilldown-tab pt-3" [class.drilldown-tab--active]="activeTab() === 'nonPatient'"
-        (click)="selectTab('nonPatient')"
-        [attr.data-testid]="testIds.button2">
+        (click)="selectTab('nonPatient')">
         Non-Patient
       </button>
       }
@@ -124,7 +118,6 @@
                 icon="si-chevron-right"
                 icon-position="right"
                 (click)="onOpenEncounter(encounter)"
-                [attr.data-testid]="testIds.openBtn"
               ></sympl-tertiary-button>
             </td>
             }
@@ -139,8 +132,7 @@
       @if (encounterItems().length) {
       <div class="drilldown-paginator">
         <sympl-paginator [current]="currentPage()" [pageSize]="pageSize()" [total]="activeTotal()" compact=""
-          (paginate)="onPageChange($event)"
-          [attr.data-testid]="testIds.symplPaginator"></sympl-paginator>
+          (paginate)="onPageChange($event)"></sympl-paginator>
       </div>
       }
     </div>
@@ -190,7 +182,6 @@
                 icon="si-chevron-right"
                 icon-position="right"
                 (click)="onOpenNonPatient(nonPatient)"
-                [attr.data-testid]="testIds.openBtn2"
               ></sympl-tertiary-button>
             </td>
             }
@@ -205,8 +196,7 @@
       @if (nonPatients().length) {
       <div class="drilldown-paginator">
         <sympl-paginator [current]="currentPage()" [pageSize]="pageSize()" [total]="activeTotal()" compact=""
-          (paginate)="onPageChange($event)"
-          [attr.data-testid]="testIds.symplPaginator2"></sympl-paginator>
+          (paginate)="onPageChange($event)"></sympl-paginator>
       </div>
       }
     </div>

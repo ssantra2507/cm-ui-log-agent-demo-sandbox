@@ -18,20 +18,18 @@
       <div class="timeline-view">
         <div class="timeline-controls">
           <div class="left-controls">
-            <sympl-secondary-button text="Today" size="sm" (click)="navigateToday()" [attr.data-testid]="testIds.todayBtn"></sympl-secondary-button>
+            <sympl-secondary-button text="Today" size="sm" (click)="navigateToday()"></sympl-secondary-button>
             <sympl-secondary-button
               icon="si-chevron-left"
               size="sm"
               [disabled]="isPreviousDisabled()"
               (click)="navigatePrevious()"
-              [attr.data-testid]="testIds.symplSecondaryButton"
             ></sympl-secondary-button>
             <sympl-secondary-button
               icon="si-chevron-right"
               size="sm"
               [disabled]="isNextDisabled()"
               (click)="navigateNext()"
-              [attr.data-testid]="testIds.symplSecondaryButton2"
             ></sympl-secondary-button>
             <span class="current-period">{{ headerLabel }}</span>
           </div>
@@ -42,7 +40,6 @@
                 size="sm"
                 [attr.data-active]="viewMode() === 'week' ? 'true' : null"
                 (click)="onViewModeChange('week')"
-                [attr.data-testid]="testIds.weekBtn"
               >
               </sympl-secondary-button>
               <sympl-secondary-button
@@ -50,7 +47,6 @@
                 size="sm"
                 [attr.data-active]="viewMode() === 'month' ? 'true' : null"
                 (click)="onViewModeChange('month')"
-                [attr.data-testid]="testIds.monthBtn"
               >
               </sympl-secondary-button>
               <sympl-secondary-button
@@ -58,7 +54,6 @@
                 size="sm"
                 [attr.data-active]="viewMode() === 'quarter' ? 'true' : null"
                 (click)="onViewModeChange('quarter')"
-                [attr.data-testid]="testIds.quarterBtn"
               >
               </sympl-secondary-button>
             </div>
@@ -67,8 +62,7 @@
                 icon="si-layers"
                 text="Group by"
                 size="sm"
-                (click)="toggleGroupDropdown()"
-                [attr.data-testid]="testIds.groupByBtn"              >
+                (click)="toggleGroupDropdown()"              >
               </sympl-secondary-button>
 
               <!-- Dropdown Panel -->
@@ -85,10 +79,9 @@
                         [value]="groupBy"
                         [options]="groupByOptions"
                         (symplvalue)="onGroupByChange($event.detail)"
-                        [attr.data-testid]="testIds.symplDropdown"
                       >
                       </sympl-dropdown>
-                      <button class="sort-toggle-btn" (click)="toggleGroupBySort()" [attr.aria-label]="groupBySortAsc ? 'Ascending' : 'Descending'" [disabled]="!groupBy || groupBy === 'none'" [attr.data-testid]="testIds.button">
+                      <button class="sort-toggle-btn" (click)="toggleGroupBySort()" [attr.aria-label]="groupBySortAsc ? 'Ascending' : 'Descending'" [disabled]="!groupBy || groupBy === 'none'">
                         @if (groupBySortAsc) {
                           <span class="sort-text">A</span>
                           <sympl-icon name="si-arrow-up" size="sm"></sympl-icon>
@@ -110,10 +103,9 @@
                         [options]="thenBy1Options"
                         [disabled]="!groupBy || groupBy === 'none'"
                         (symplvalue)="onThenBy1Change($event.detail)"
-                        [attr.data-testid]="testIds.symplDropdown2"
                       >
                       </sympl-dropdown>
-                      <button class="sort-toggle-btn" (click)="toggleThenBy1Sort()" [attr.aria-label]="thenBy1SortAsc ? 'Ascending' : 'Descending'" [disabled]="!groupBy || groupBy === 'none' || !thenBy1 || thenBy1 === 'none'" [attr.data-testid]="testIds.button2">
+                      <button class="sort-toggle-btn" (click)="toggleThenBy1Sort()" [attr.aria-label]="thenBy1SortAsc ? 'Ascending' : 'Descending'" [disabled]="!groupBy || groupBy === 'none' || !thenBy1 || thenBy1 === 'none'">
                         @if (thenBy1SortAsc) {
                           <span class="sort-text">A</span>
                           <sympl-icon name="si-arrow-up" size="sm"></sympl-icon>
@@ -135,10 +127,9 @@
                         [options]="thenBy2Options"
                         [disabled]="!thenBy1 || thenBy1 === 'none'"
                         (symplvalue)="onThenBy2Change($event.detail)"
-                        [attr.data-testid]="testIds.symplDropdown3"
                       >
                       </sympl-dropdown>
-                      <button class="sort-toggle-btn" (click)="toggleThenBy2Sort()" [attr.aria-label]="thenBy2SortAsc ? 'Ascending' : 'Descending'" [disabled]="!thenBy1 || thenBy1 === 'none' || !thenBy2 || thenBy2 === 'none'" [attr.data-testid]="testIds.button3">
+                      <button class="sort-toggle-btn" (click)="toggleThenBy2Sort()" [attr.aria-label]="thenBy2SortAsc ? 'Ascending' : 'Descending'" [disabled]="!thenBy1 || thenBy1 === 'none' || !thenBy2 || thenBy2 === 'none'">
                         @if (thenBy2SortAsc) {
                           <span class="sort-text">A</span>
                           <sympl-icon name="si-arrow-up" size="sm"></sympl-icon>
@@ -152,8 +143,8 @@
 
                   <!-- Footer -->
                   <div class="dropdown-footer">
-                    <sympl-tertiary-button text="Clear" size="sm" (click)="clearGrouping()" [attr.data-testid]="testIds.clearBtn"></sympl-tertiary-button>
-                    <sympl-primary-button text="Apply" size="sm" (click)="applyGrouping()" [attr.data-testid]="testIds.applyBtn"></sympl-primary-button>
+                    <sympl-tertiary-button text="Clear" size="sm" (click)="clearGrouping()"></sympl-tertiary-button>
+                    <sympl-primary-button text="Apply" size="sm" (click)="applyGrouping()"></sympl-primary-button>
                   </div>
 
                 </div>
@@ -298,7 +289,6 @@
     (selectionCleared)="closeSidebar()"
     (editReportClicked)="editReportClicked.emit($event)"
     (sidebarOpened)="closeEditRequest.emit()"
-    [attr.data-testid]="testIds.sidebarRef"
   >
   </cm-scheduled-reports-sidebar>
 </div>

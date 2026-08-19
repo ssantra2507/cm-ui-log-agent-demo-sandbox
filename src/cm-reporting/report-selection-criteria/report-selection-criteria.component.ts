@@ -25,7 +25,6 @@ import { CareManagementFunctions, CMFunction, FeatureLevel } from 'src/cm-model/
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { ParameterProcessorService } from 'src/cm-services/reporting/parameter-processor.service';
 import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
-import { ReportSelectionCriteriaTestIds } from './report-selection-criteria.testids';
 
 export interface SelectionCriteriaEpisode {
   patientName: string;
@@ -125,9 +124,6 @@ interface GroupItemRuntime {
   styleUrl: './report-selection-criteria.component.scss',
 })
 export class ReportSelectionCriteriaComponent {
-  readonly testIds: Readonly<Record<string, string>> = ReportSelectionCriteriaTestIds;
-
-
   private parameterProcessor = inject(ParameterProcessorService);
   private patientService = inject(PatientService);
   private modalService = inject(BsModalService);

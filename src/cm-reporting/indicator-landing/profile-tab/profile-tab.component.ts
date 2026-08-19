@@ -32,7 +32,6 @@ import { BsModalService, BsModalRef } from 'ngx-bootstrap/modal';
 import { DictlookupSelectValueComponent } from 'src/cm-core/modal/dictlookup-select-value/dictlookup-select-value.component';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { ProfileTabTestIds } from './profile-tab.testids';
 
 export interface FacilityDto {
   OID: number;
@@ -51,9 +50,6 @@ export interface FacilityDto {
   styleUrl: './profile-tab.component.scss',
 })
 export class ProfileTabComponent implements OnChanges, OnInit, OnDestroy {
-  readonly testIds: Readonly<Record<string, string>> = ProfileTabTestIds;
-
-
   constructor(private fb: FormBuilder) {}
 
   private toastService = inject(ToastNotificationService);

@@ -15,7 +15,6 @@
           [cmclass]="
             graphForm.get('startMonth')?.invalid && submittedIGForm ? 'form-icon-field-invalid' : 'form-icon-field'
           "
-          [attr.data-testid]="testIds.startMonth"
         ></cm-date>
         <div>
           @if (graphForm.get('startMonth')?.hasError('required') && submittedIGForm) {
@@ -43,7 +42,6 @@
               ? 'form-icon-field-invalid'
               : 'form-icon-field'
           "
-          [attr.data-testid]="testIds.endMonth"
         ></cm-date>
         <div>
           @if (graphForm.get('endMonth')?.hasError('required') && submittedIGForm) {
@@ -74,7 +72,6 @@
           (dropdownValueChanged)="onTrendChange($event.detail)"
           [optionList]="trendOptions"
           [value]="graphForm.get('trend')?.value"
-          [attr.data-testid]="testIds.cmStaticdropdown"
         ></cm-staticdropdown>
       </div>
     </div>
@@ -93,7 +90,6 @@
               ? 'form-icon-field-invalid'
               : 'form-icon-field'
           "
-          [attr.data-testid]="testIds.numberOfComparisonYears"
         ></cm-text>
         @if (comparisonYearsError) {
         <div class="text-invalid d-block">
@@ -101,7 +97,7 @@
         </div>
         }
         <div class="form-check mt-2">
-          <input id="refFiscal" type="checkbox" class="form-check-input" formControlName="referenceByFiscalYear" [attr.data-testid]="testIds.referenceByFiscalYear" />
+          <input id="refFiscal" type="checkbox" class="form-check-input" formControlName="referenceByFiscalYear" />
           <label for="refFiscal" class="form-check-label fiscal-year-label">Reference by fiscal year</label>
         </div>
       </div>
@@ -130,7 +126,6 @@
             "
             [resetRowsTrigger]="rowResetTrigger"
             (changed)="onIndicatorChange($event)"
-            [attr.data-testid]="testIds.smarTrackRules"
           ></cm-dictionarymultr>
         </div>
         @if(graphForm?.get('indicators')?.hasError('duplicates') || (graphForm?.get('indicators')?.invalid &&
@@ -153,7 +148,6 @@
                 class="form-check-input"
                 formControlName="selectAllFacilitiesCheckBox"
                 (change)="onSelectAllChange($event)"
-                [attr.data-testid]="testIds.selectAllFacilitiesCheckBox"
               />
               <label class="form-check-label facility-label" for="selectAllFacilities"> Select all facilities </label>
             </div>
@@ -178,7 +172,6 @@
               [filterParameter]="filterParameter"
               [filter]="_filter"
               [functionCode]="_functionCode"
-              [attr.data-testid]="testIds.facility"
             >
             </cm-dictionarymultr>
           </div>

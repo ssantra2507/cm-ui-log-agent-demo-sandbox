@@ -1,14 +1,13 @@
-<sympl-modal #modal lang="en" draggable="false" closable header="Graph Axis properties" [attr.data-testid]="testIds.modal">
+<sympl-modal #modal lang="en" draggable="false" closable header="Graph Axis properties">
   <storybook-slot-placeholder slot="content">
     <sympl-tabs
       has-separator="false"
       has-extended-separator="false"
       (selectedTabWithInfo)="selectedTabWithInfo($event)"
-      [attr.data-testid]="testIds.symplTabs"
     >
       @for (tab of tabs; track tab.key; let i = $index) {
 
-      <sympl-tab [name]="tab.name" [selected]="i === 0" [attr.data-testid]="testIds.symplTab + '-' + (tab.name) + '-' + $index">
+      <sympl-tab [name]="tab.name" [selected]="i === 0">
         <div class="axis-container" [formGroup]="tabForms[i]">
           <!-- LEFT COLUMN -->
           <div class="axis-left">
@@ -25,7 +24,6 @@
                     [value]="tabForms[i].get('titles')['controls'][t].get('text')?.value"
                     (symplvalue)="updateTitleFormValue(i, t, 'text', $event.detail)"
                     (click)="setTitleDesc('text', t)"
-                    [attr.data-testid]="testIds.enterTitle + '-' + $index"
                   >
                   </sympl-text-field>
                 </div>
@@ -39,7 +37,6 @@
                 [value]="tabForms[i].get('titles')['controls'][0].get('alignment')?.value"
                 (symplvalue)="updateAllTitlesFormat(i, 'alignment', $event.detail)"
                 (click)="setTitleDesc('alignment')"
-                [attr.data-testid]="testIds.alignment + '-' + $index"
               >
               </sympl-dropdown>
 
@@ -52,7 +49,6 @@
                     (input)="updateAllTitlesFormat(i, 'textColor', $any($event.target).value)"
                     class="color-selector"
                     [class.color-invalid]="tabForms[i].get('titles')['controls'][0].get('textColor')?.invalid"
-                    [attr.data-testid]="testIds.input + '-' + $index"
                   />
                 </div>
                 <div class="col-9">
@@ -65,7 +61,6 @@
                         ? 'Must be a valid hex color (e.g. #FF0000).'
                         : ''
                     "
-                    [attr.data-testid]="testIds.symplTextField767676 + '-' + $index"
                   >
                   </sympl-text-field>
                 </div>
@@ -78,7 +73,6 @@
                 [value]="tabForms[i].get('titles')['controls'][0].get('fontFamily')?.value"
                 (symplvalue)="updateAllTitlesFormat(i, 'fontFamily', $event.detail)"
                 (click)="setTitleDesc('fontFamily')"
-                [attr.data-testid]="testIds.fontFamily + '-' + $index"
               >
               </sympl-dropdown>
 
@@ -89,7 +83,6 @@
                     type="checkbox"
                     [checked]="tabForms[i].get('titles')['controls'][0].get('bold')?.value"
                     (change)="updateAllTitlesCheckbox(i, 'bold', $any($event.target).checked)"
-                    [attr.data-testid]="testIds.input2 + '-' + $index"
                   />
                   Bold
                 </label>
@@ -98,7 +91,6 @@
                     type="checkbox"
                     [checked]="tabForms[i].get('titles')['controls'][0].get('italic')?.value"
                     (change)="updateAllTitlesCheckbox(i, 'italic', $any($event.target).checked)"
-                    [attr.data-testid]="testIds.input3 + '-' + $index"
                   />
                   Italic
                 </label>
@@ -107,7 +99,6 @@
                     type="checkbox"
                     [checked]="tabForms[i].get('titles')['controls'][0].get('underline')?.value"
                     (change)="updateAllTitlesCheckbox(i, 'underline', $any($event.target).checked)"
-                    [attr.data-testid]="testIds.input4 + '-' + $index"
                   />
                   Underline
                 </label>
@@ -116,7 +107,6 @@
                     type="checkbox"
                     [checked]="tabForms[i].get('titles')['controls'][0].get('strikeout')?.value"
                     (change)="updateAllTitlesCheckbox(i, 'strikeout', $any($event.target).checked)"
-                    [attr.data-testid]="testIds.input5 + '-' + $index"
                   />
                   Strikeout
                 </label>
@@ -134,7 +124,6 @@
                     ? 'Must be a number between 6 and 40.'
                     : ''
                 "
-                [attr.data-testid]="testIds.fontSizePx + '-' + $index"
               >
               </sympl-text-field>
             </div>
@@ -157,7 +146,6 @@
                 [value]="tabForms[i].get('labelAngle')?.value"
                 (symplvalue)="updateFormValue(i, 'labelAngle', $event.detail)"
                 (click)="setLabelDesc('angle')"
-                [attr.data-testid]="testIds.angle + '-' + $index"
               >
               </sympl-dropdown>
 
@@ -167,7 +155,6 @@
                 [value]="tabForms[i].get('labelFontFamily')?.value"
                 (symplvalue)="updateFormValue(i, 'labelFontFamily', $event.detail)"
                 (click)="setLabelDesc('fontFamily')"
-                [attr.data-testid]="testIds.fontFamily2 + '-' + $index"
               >
               </sympl-dropdown>
 
@@ -178,7 +165,6 @@
                     type="checkbox"
                     [checked]="tabForms[i].get('labelBold')?.value"
                     (change)="updateCheckboxValue(i, 'labelBold', $any($event.target).checked)"
-                    [attr.data-testid]="testIds.input6 + '-' + $index"
                   />
                   Bold
                 </label>
@@ -187,7 +173,6 @@
                     type="checkbox"
                     [checked]="tabForms[i].get('labelItalic')?.value"
                     (change)="updateCheckboxValue(i, 'labelItalic', $any($event.target).checked)"
-                    [attr.data-testid]="testIds.input7 + '-' + $index"
                   />
                   Italic
                 </label>
@@ -196,7 +181,6 @@
                     type="checkbox"
                     [checked]="tabForms[i].get('labelUnderline')?.value"
                     (change)="updateCheckboxValue(i, 'labelUnderline', $any($event.target).checked)"
-                    [attr.data-testid]="testIds.input8 + '-' + $index"
                   />
                   Underline
                 </label>
@@ -205,7 +189,6 @@
                     type="checkbox"
                     [checked]="tabForms[i].get('labelStrikeout')?.value"
                     (change)="updateCheckboxValue(i, 'labelStrikeout', $any($event.target).checked)"
-                    [attr.data-testid]="testIds.input9 + '-' + $index"
                   />
                   Strikeout
                 </label>
@@ -218,7 +201,6 @@
                 (symplvalue)="updateFormValue(i, 'labelFontSize', $event.detail)"
                 (click)="setLabelDesc('fontSize')"
                 [errorMessage]="tabForms[i].get('labelFontSize')?.invalid ? 'Must be a number between 6 and 40.' : ''"
-                [attr.data-testid]="testIds.fontSizePx2 + '-' + $index"
               >
               </sympl-text-field>
 
@@ -231,7 +213,6 @@
                     (input)="updateFormValue(i, 'labelTextColor', $any($event.target).value)"
                     class="color-selector"
                     [class.color-invalid]="tabForms[i].get('labelTextColor')?.invalid"
-                    [attr.data-testid]="testIds.input10 + '-' + $index"
                   />
                 </div>
                 <div class="col-9">
@@ -244,7 +225,6 @@
                         ? 'Must be a valid hex color (e.g. #FF0000).'
                         : ''
                     "
-                    [attr.data-testid]="testIds.symplTextField7676762 + '-' + $index"
                   >
                   </sympl-text-field>
                 </div>
@@ -272,7 +252,6 @@
                   type="checkbox"
                   [checked]="tabForms[i].get('automaticScaling')?.value"
                   (change)="updateCheckboxValue(i, 'automaticScaling', $any($event.target).checked)"
-                  [attr.data-testid]="testIds.input11 + '-' + $index"
                 />
                 <label>Automatic Scaling</label>
               </div>
@@ -285,7 +264,6 @@
                 (click)="setScaleDesc('minimum')"
                 [disabled]="tabForms[i].get('automaticScaling')?.value"
                 [errorMessage]="tabForms[i].get('scaleMinimum')?.invalid ? 'Must be a valid number.' : ''"
-                [attr.data-testid]="testIds.minimum + '-' + $index"
               >
               </sympl-text-field>
 
@@ -297,7 +275,6 @@
                 (click)="setScaleDesc('maximum')"
                 [disabled]="tabForms[i].get('automaticScaling')?.value"
                 [errorMessage]="tabForms[i].get('scaleMaximum')?.invalid ? 'Must be a valid number.' : ''"
-                [attr.data-testid]="testIds.maximum + '-' + $index"
               >
               </sympl-text-field>
 
@@ -309,7 +286,6 @@
                 (click)="setScaleDesc('step')"
                 [disabled]="tabForms[i].get('automaticScaling')?.value"
                 [errorMessage]="tabForms[i].get('scaleTickInterval')?.invalid ? 'Must be a valid number.' : ''"
-                [attr.data-testid]="testIds.step + '-' + $index"
               >
               </sympl-text-field>
 
@@ -320,7 +296,6 @@
                 (symplvalue)="updateFormValue(i, 'scaleDecimals', $event.detail)"
                 (click)="setScaleDesc('decimals')"
                 [errorMessage]="tabForms[i].get('scaleDecimals')?.invalid ? 'Must be a valid number (0-10).' : ''"
-                [attr.data-testid]="testIds.decimals + '-' + $index"
               >
               </sympl-text-field>
 
@@ -330,7 +305,6 @@
                 [value]="tabForms[i].get('scaleFormat')?.value"
                 (symplvalue)="updateFormValue(i, 'scaleFormat', $event.detail)"
                 (click)="setScaleDesc('format')"
-                [attr.data-testid]="testIds.format + '-' + $index"
               >
               </sympl-dropdown>
             </div>
@@ -354,7 +328,6 @@
                 [value]="tabForms[i].get('labelAngle')?.value"
                 (symplvalue)="updateFormValue(i, 'labelAngle', $event.detail)"
                 (click)="setLabelDesc('angle')"
-                [attr.data-testid]="testIds.angle2 + '-' + $index"
               >
               </sympl-dropdown>
 
@@ -364,7 +337,6 @@
                   [checked]="tabForms[i].get('labelStaggered')?.value"
                   [disabled]="isStaggeredDisabled(i)"
                   (change)="updateCheckboxValue(i, 'labelStaggered', $any($event.target).checked)"
-                  [attr.data-testid]="testIds.input12 + '-' + $index"
                 />
                 <label [class.disabled]="isStaggeredDisabled(i)">Staggered</label>
               </div>
@@ -375,7 +347,6 @@
                 [value]="tabForms[i].get('labelFontFamily')?.value"
                 (symplvalue)="updateFormValue(i, 'labelFontFamily', $event.detail)"
                 (click)="setLabelDesc('fontFamily')"
-                [attr.data-testid]="testIds.fontFamily3 + '-' + $index"
               >
               </sympl-dropdown>
 
@@ -386,7 +357,6 @@
                     type="checkbox"
                     [checked]="tabForms[i].get('labelBold')?.value"
                     (change)="updateCheckboxValue(i, 'labelBold', $any($event.target).checked)"
-                    [attr.data-testid]="testIds.input13 + '-' + $index"
                   />
                   Bold
                 </label>
@@ -395,7 +365,6 @@
                     type="checkbox"
                     [checked]="tabForms[i].get('labelItalic')?.value"
                     (change)="updateCheckboxValue(i, 'labelItalic', $any($event.target).checked)"
-                    [attr.data-testid]="testIds.input14 + '-' + $index"
                   />
                   Italic
                 </label>
@@ -404,7 +373,6 @@
                     type="checkbox"
                     [checked]="tabForms[i].get('labelUnderline')?.value"
                     (change)="updateCheckboxValue(i, 'labelUnderline', $any($event.target).checked)"
-                    [attr.data-testid]="testIds.input15 + '-' + $index"
                   />
                   Underline
                 </label>
@@ -413,7 +381,6 @@
                     type="checkbox"
                     [checked]="tabForms[i].get('labelStrikeout')?.value"
                     (change)="updateCheckboxValue(i, 'labelStrikeout', $any($event.target).checked)"
-                    [attr.data-testid]="testIds.input16 + '-' + $index"
                   />
                   Strikeout
                 </label>
@@ -426,7 +393,6 @@
                 (symplvalue)="updateFormValue(i, 'labelFontSize', $event.detail)"
                 (click)="setLabelDesc('fontSize')"
                 [errorMessage]="tabForms[i].get('labelFontSize')?.invalid ? 'Must be a number between 6 and 40.' : ''"
-                [attr.data-testid]="testIds.fontSizePx3 + '-' + $index"
               >
               </sympl-text-field>
 
@@ -439,7 +405,6 @@
                     (input)="updateFormValue(i, 'labelTextColor', $any($event.target).value)"
                     class="color-selector"
                     [class.color-invalid]="tabForms[i].get('labelTextColor')?.invalid"
-                    [attr.data-testid]="testIds.input17 + '-' + $index"
                   />
                 </div>
                 <div class="col-9">
@@ -452,7 +417,6 @@
                         ? 'Must be a valid hex color (e.g. #FF0000).'
                         : ''
                     "
-                    [attr.data-testid]="testIds.symplTextField7676763 + '-' + $index"
                   >
                   </sympl-text-field>
                 </div>
@@ -474,9 +438,9 @@
   </storybook-slot-placeholder>
 
   <storybook-slot-placeholder slot="footer" class="float-end">
-    <sympl-secondary-button text="Cancel" class="pr-3" (click)="onCancel()" [attr.data-testid]="testIds.cancelBtn"> </sympl-secondary-button>
+    <sympl-secondary-button text="Cancel" class="pr-3" (click)="onCancel()"> </sympl-secondary-button>
 
-    <sympl-primary-button text="Save Changes" [disabled]="!areAllFormsValid || !isAnyFormDirty" (click)="onSave()" [attr.data-testid]="testIds.saveChangesBtn">
+    <sympl-primary-button text="Save Changes" [disabled]="!areAllFormsValid || !isAnyFormDirty" (click)="onSave()">
     </sympl-primary-button>
   </storybook-slot-placeholder>
 </sympl-modal>

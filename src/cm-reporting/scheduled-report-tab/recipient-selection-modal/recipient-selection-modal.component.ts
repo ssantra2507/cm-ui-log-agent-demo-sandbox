@@ -4,7 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { TableModule } from 'primeng/table';
 import { CheckboxModule } from 'primeng/checkbox';
-import { RecipientSelectionModalTestIds } from './recipient-selection-modal.testids';
 
 export interface RecipientSelectionModalData {
   reportName: string;
@@ -30,9 +29,6 @@ export interface RecipientItem {
   styleUrl: './recipient-selection-modal.component.scss',
 })
 export class RecipientSelectionModalComponent implements OnInit, OnDestroy {
-  readonly testIds: Readonly<Record<string, string>> = RecipientSelectionModalTestIds;
-
-
   modalData!: RecipientSelectionModalData;
   selectAll = false;
   submitClicked: EventEmitter<string[]> = new EventEmitter<string[]>();

@@ -36,7 +36,6 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { CrosstabSidebarTestIds } from './crosstab-sidebar.testids';
 
 /** Extended form data with UI state for session storage only */
 interface CrossTabStorageData extends CrossTabFormData {
@@ -73,9 +72,6 @@ interface SelectedIndicatorData {
   styleUrl: './crosstab-sidebar.component.scss',
 })
 export class CrosstabSidebarComponent implements OnInit, OnDestroy {
-  readonly testIds: Readonly<Record<string, string>> = CrosstabSidebarTestIds;
-
-
   private subSink = new SubSink();
   private modalSubscription: Subscription | null = null;
   public showSidebar: boolean = false;

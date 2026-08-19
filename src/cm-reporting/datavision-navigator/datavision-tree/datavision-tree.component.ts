@@ -2,7 +2,6 @@ import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, CUSTOM
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DatavisionNode } from 'src/cm-model/datavision-navigator';
-import { DatavisionTreeTestIds } from './datavision-tree.testids';
 
 @Component({
   selector: 'cm-app-datavision-tree',
@@ -14,9 +13,6 @@ import { DatavisionTreeTestIds } from './datavision-tree.testids';
   styleUrl: './datavision-tree.component.scss'
 })
 export class DatavisionTreeComponent {
-  readonly testIds: Readonly<Record<string, string>> = DatavisionTreeTestIds;
-
-
   @Input() nodes: DatavisionNode[] = [];
   @Input() searchTerm: string = '';
   @Input() expandedKeys: Set<string> = new Set();

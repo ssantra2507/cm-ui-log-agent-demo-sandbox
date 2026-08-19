@@ -27,10 +27,9 @@
                 has-extended-separator="false"
                 class="hydrated"
                 (selectedTabWithInfo)="selectedTabWithInfo($event)"
-                [attr.data-testid]="testIds.symplTabs"
               >
                 @if(tabAccess.graphs) {
-                <sympl-tab name="Graph" icon="si-bar-chart-3" [selected]="activeTab === 'GraphTab'" [attr.data-testid]="testIds.graph">
+                <sympl-tab name="Graph" icon="si-bar-chart-3" [selected]="activeTab === 'GraphTab'">
                   <!-- Graph tab -->
                   <cm-app-indicator-graph
                     [graphForm]="theForm.get('GraphTab')"
@@ -44,13 +43,12 @@
                     (selectAllToggle)="onSelectAllToggle($event)"
                     [functionCode]="functionCode"
                     [disableAllFacilityCheck]="disableAllFacilityCheck"
-                    [attr.data-testid]="testIds.cmAppIndicatorGraph"
                   ></cm-app-indicator-graph>
                 </sympl-tab>
                 }
                 <!--  End of GraphTab context -->
                 @if(tabAccess.profiles) {
-                <sympl-tab name="Profile" icon="si-folders" [selected]="activeTab === 'ProfileTab'" [attr.data-testid]="testIds.profile">
+                <sympl-tab name="Profile" icon="si-folders" [selected]="activeTab === 'ProfileTab'">
                   <!-- Profile tab -->
                   <cm-app-profile-tab
                     [theForm]="theForm.get('ProfileTab')"
@@ -68,7 +66,6 @@
                     [restrictionData]="restrictionData"
                     [submittedIPForm]="submittedIPForm"
                     [isProfileReadOnly]="isProfileReadOnly"
-                    [attr.data-testid]="testIds.cmAppProfileTab"
                   >
                   </cm-app-profile-tab>
                 </sympl-tab>
@@ -77,7 +74,7 @@
 
                 <!-- Start of manual entry tab -->
                 @if(tabAccess.manualEntry) {
-                <sympl-tab name="Manual Entry" icon="si-clipboard-edit" [selected]="activeTab === 'ManualEntryTab'" [attr.data-testid]="testIds.manualEntry">
+                <sympl-tab name="Manual Entry" icon="si-clipboard-edit" [selected]="activeTab === 'ManualEntryTab'">
                   <cm-app-manual-entry-tab
                     [theForm]="theForm.get('ManualEntryTab')"
                     [submitted]="submittedMEForm"
@@ -92,7 +89,6 @@
                     [restrictionData]="restrictionDataManualEntry"
                     (enterValues)="onManualEntryEnterValues()"
                     (dirty)="onManualEntryDirty()"
-                    [attr.data-testid]="testIds.cmAppManualEntryTab"
                   ></cm-app-manual-entry-tab>
                 </sympl-tab>
                 }
@@ -103,7 +99,6 @@
                   name="Report Data Transfer"
                   icon="si-file-spreadsheet"
                   [selected]="activeTab === 'ReportDataTransferTab'"
-                  [attr.data-testid]="testIds.reportDataTransfer"
                 >
                   <!-- Report Data Transfer tab -->
                   <cm-app-report-data-transfer
@@ -111,7 +106,6 @@
                     [functionCode]="functionCode"
                     [userOID]="userOID"
                     [selectedNode]="reportDataTransferNode"
-                    [attr.data-testid]="testIds.cmAppReportDataTransfer"
                   ></cm-app-report-data-transfer>
                 </sympl-tab>
                 }
@@ -123,7 +117,6 @@
                 class="mirror-sympl-tools-menu -mx-1 help-action"
                 aria-label="Open Help Document"
                 (click)="loadHelpDocument()"
-                [attr.data-testid]="testIds.helpBtn"
               >
               </sympl-tertiary-button>
             </div>
@@ -148,7 +141,6 @@
                   text="View graph"
                   class="text-nowrap button-pad float-end"
                   (click)="onViewGraph()"
-                  [attr.data-testid]="testIds.viewGraphBtn"
                 ></sympl-primary-button>
                 @if(tabAccess.isScheduleButtonHidden === true) {
                 <sympl-secondary-button
@@ -156,7 +148,6 @@
                   text="Schedule"
                   class="text-nowrap button-pad float-end"
                   (click)="openScheduleSidebar()"
-                  [attr.data-testid]="testIds.scheduleBtn"
                 ></sympl-secondary-button>
                 }
                 <sympl-tertiary-button
@@ -164,7 +155,6 @@
                   text="Clear"
                   class="text-nowrap button-pad float-end"
                   (click)="cleanUpForm()"
-                  [attr.data-testid]="testIds.clearBtn"
                 ></sympl-tertiary-button>
                 } @if(this.activeTab === 'ProfileTab') {
                 <sympl-primary-button
@@ -172,7 +162,6 @@
                   text="View profile"
                   class="text-nowrap button-pad float-end"
                   (click)="viewProfile()"
-                  [attr.data-testid]="testIds.viewProfileBtn"
                 ></sympl-primary-button>
                 @if(tabAccess.isScheduleButtonHidden === true) {
                 <sympl-secondary-button
@@ -180,7 +169,6 @@
                   text="Schedule"
                   class="text-nowrap button-pad float-end"
                   (click)="openScheduleSidebar()"
-                  [attr.data-testid]="testIds.scheduleBtn2"
                 ></sympl-secondary-button>
                 }
                 <sympl-tertiary-button
@@ -188,7 +176,6 @@
                   text="Clear"
                   class="text-nowrap button-pad float-end"
                   (click)="cleanUpForm()"
-                  [attr.data-testid]="testIds.clearBtn2"
                 ></sympl-tertiary-button>
                 } @if(this.activeTab === 'ManualEntryTab') {
                 <sympl-primary-button
@@ -196,7 +183,6 @@
                   text="Save"
                   class="text-nowrap button-pad float-end"
                   (click)="onManualEntrySave()"
-                  [attr.data-testid]="testIds.saveBtn"
                 ></sympl-primary-button>
 
                 <sympl-secondary-button
@@ -204,14 +190,12 @@
                   text="Cancel"
                   class="text-nowrap button-pad float-end"
                   (click)="closeForm()"
-                  [attr.data-testid]="testIds.cancelBtn"
                 ></sympl-secondary-button>
                 <sympl-tertiary-button
                   type="button"
                   text="Clear"
                   class="text-nowrap button-pad float-end"
                   (click)="clearManualEntryForm()"
-                  [attr.data-testid]="testIds.clearBtn3"
                 ></sympl-tertiary-button>
                 } @if(this.activeTab === 'ReportDataTransferTab') {
                 <sympl-primary-button
@@ -220,7 +204,6 @@
                   class="text-nowrap button-pad float-end"
                   [disabled]="reportDataTransferComponent?.isCompiling()"
                   (click)="reportDataTransferComponent?.onCompile()"
-                  [attr.data-testid]="testIds.compileBtn"
                 ></sympl-primary-button>
                 <sympl-tertiary-button
                   type="button"
@@ -228,7 +211,6 @@
                   class="text-nowrap button-pad float-end"
                   [disabled]="reportDataTransferComponent?.isCompiling()"
                   (click)="reportDataTransferComponent?.onClear()"
-                  [attr.data-testid]="testIds.clearBtn4"
                 ></sympl-tertiary-button>
 
                 }
@@ -245,7 +227,7 @@
     class="indicator-sidebar-area"
     [class.visible]="showCrossTabSidebar() && !showProfileScheduleSidebar() && activeTab === 'ProfileTab'"
   >
-    <cm-app-crosstab-sidebar [attr.data-testid]="testIds.cmAppCrosstabSidebar"></cm-app-crosstab-sidebar>
+    <cm-app-crosstab-sidebar></cm-app-crosstab-sidebar>
   </div>
 
   <!-- Graph Schedule Sidebar -->

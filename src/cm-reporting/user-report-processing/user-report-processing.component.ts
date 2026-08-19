@@ -77,7 +77,6 @@ import { ScheduleReportState } from 'src/cm-model/indicatorStorageEntity';
 import { CommonModule } from '@angular/common';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
-import { UserReportProcessingTestIds } from './user-report-processing.testids';
 enum ReportType {
   Tabular = 0,
   Worksheet = 1,
@@ -210,9 +209,6 @@ export class UserReportProcessComponent
   extends ModuleComponent<DocumentListUtility, DocumentListStorageEntity>
   implements OnInit, OnDestroy
 {
-  readonly testIds: Readonly<Record<string, string>> = UserReportProcessingTestIds;
-
-
   private midasUser: MidasUser;
   private readonly nonNullableFb = inject(FormBuilder).nonNullable;
   private location = inject(Location);

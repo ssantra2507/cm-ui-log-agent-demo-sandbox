@@ -24,7 +24,6 @@ import {
   SCALE_DESCRIPTIONS,
   DescriptionItem,
 } from './edit-axis-modal.constants';
-import { EditAxisModalTestIds } from './edit-axis-modal.testids';
 
 interface HTMLSymplModalElement extends HTMLElement {
   open(): void;
@@ -111,9 +110,6 @@ interface TabFormControls {
   styleUrl: './edit-axis-modal.component.scss',
 })
 export class EditAxisModalComponent implements OnInit {
-  readonly testIds: Readonly<Record<string, string>> = EditAxisModalTestIds;
-
-
   @ViewChild('modal') modalRef!: ElementRef<HTMLSymplModalElement>;
   @Input() chartMinMax: { min: number; max: number; step: number } = { min: 0, max: 0, step: 0 };
   @Output() saveData = new EventEmitter<EditAxisTabData[]>();

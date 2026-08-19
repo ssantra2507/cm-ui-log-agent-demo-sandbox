@@ -39,7 +39,6 @@ import { SubSink } from 'subsink';
 import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
 import { ReportCalendarComponent } from './report-calendar/report-calendar.component';
 import { ReportTableComponent } from './report-table/report-table.component';
-import { ScheduledReportTabTestIds } from './scheduled-report-tab.testids';
 
 @Component({
   selector: 'cm-scheduled-report-tab',
@@ -58,9 +57,6 @@ import { ScheduledReportTabTestIds } from './scheduled-report-tab.testids';
   styleUrl: './scheduled-report-tab.component.scss',
 })
 export class ScheduledReportTabComponent implements OnInit, OnDestroy {
-  readonly testIds: Readonly<Record<string, string>> = ScheduledReportTabTestIds;
-
-
   @ViewChild('reportTimeline') reportTimeline!: ReportTimelineComponent;
   @ViewChild('reportCalendar') reportCalendar!: ReportCalendarComponent;
   @ViewChild('reportTable') reportTable!: ReportTableComponent;

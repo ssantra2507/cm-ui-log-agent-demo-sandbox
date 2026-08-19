@@ -17,8 +17,7 @@
               <button
                 class="expand-button"
                 (click)="onExpandClick($event, node)"
-                [attr.aria-label]="isExpanded(node) ? 'Collapse' : 'Expand'"
-                [attr.data-testid]="testIds.button + '-' + $index">
+                [attr.aria-label]="isExpanded(node) ? 'Collapse' : 'Expand'">
                 @if (isExpanded(node)) {
                   <sympl-icon name="si-chevron-down"></sympl-icon>
                 } @else {
@@ -75,8 +74,7 @@
             [clearHighlightsTrigger]="clearHighlightsTrigger"
             [level]="level + 1"
             (nodeExpanded)="nodeExpanded.emit($event)"
-            (nodeSelected)="nodeSelected.emit($event)"
-            [attr.data-testid]="testIds.cmAppDatavisionTree + '-' + $index">
+            (nodeSelected)="nodeSelected.emit($event)">
           </cm-app-datavision-tree>
         }
       </div>

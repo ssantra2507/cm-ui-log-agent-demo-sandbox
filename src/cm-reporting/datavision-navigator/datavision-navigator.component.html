@@ -19,7 +19,6 @@
             class="mirror-sympl-tools-menu help-action"
             aria-label="Open Help Document"
             (click)="loadHelpDocument()"
-            [attr.data-testid]="testIds.helpBtn"
           ></sympl-tertiary-button>
     </div>
   </div>
@@ -38,10 +37,9 @@
                 [value]="searchTerm()"
                 (symplvalue)="onSearchChange($event)"        
                 (search)="onSearchIconClick()"
-                class="global-search-box"
-                [attr.data-testid]="testIds.searchHintText">
+                class="global-search-box">
               </sympl-search-box>
-              <button type="button" class="fa fa-search form-icon" (click)="onSearchIconClick()" aria-label="Search" [attr.data-testid]="testIds.searchBtn"></button>
+              <button type="button" class="fa fa-search form-icon" (click)="onSearchIconClick()" aria-label="Search"></button>
             </div>
             <sympl-secondary-button
               icon="si-arrow-down"
@@ -49,8 +47,7 @@
               class="find-next-button"
               aria-label="Find Next"
               [disabled]="searchResults.length === 0 || searchTerm() !== lastSearchedTerm()"
-              (click)="onFindNext()"
-              [attr.data-testid]="testIds.findNextBtn">
+              (click)="onFindNext()">
             </sympl-secondary-button>
           </div>
 
@@ -70,8 +67,7 @@
                   [clearHighlightsTrigger]="clearHighlightsTrigger()"
                   [level]="1"
                   (nodeExpanded)="onNodeExpand($event)"
-                  (nodeSelected)="onNodeSelect($event)"
-                  [attr.data-testid]="testIds.cmAppDatavisionTree + '-' + $index">
+                  (nodeSelected)="onNodeSelect($event)">
                 </cm-app-datavision-tree>
               }
             </div>
@@ -92,8 +88,7 @@
                 text="Refresh"
                 icon="si-arrow-clockwise"
                 (click)="loadTopLevelNodes()"
-                aria-label="Refresh data"
-                [attr.data-testid]="testIds.refreshBtn">
+                aria-label="Refresh data">
               </sympl-primary-button>
             </div>
           </div>
@@ -112,8 +107,7 @@
               <sympl-primary-button
                 text="Refresh"
                 (click)="loadTopLevelNodes()"
-                aria-label="Refresh data"
-                [attr.data-testid]="testIds.refreshBtn2">
+                aria-label="Refresh data">
               </sympl-primary-button>
             </div>
           </div>
@@ -126,8 +120,7 @@
         [selectedNode]="selectedNode()"
         [showNoData]="showNoData()"
         [hasError]="hasError()"
-        (actionClick)="onActionClick($event)"
-        [attr.data-testid]="testIds.cmAppDatavisionActions">
+        (actionClick)="onActionClick($event)">
       </cm-app-datavision-actions>
     </div>
   </div>

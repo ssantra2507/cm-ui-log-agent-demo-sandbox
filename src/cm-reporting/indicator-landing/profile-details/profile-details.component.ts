@@ -65,7 +65,6 @@ import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { SmarTrackCompile } from 'src/cm-model/smarTrackCompile';
 import { DrilldownContext } from 'src/cm-model/indicator-drilldown';
 import { PillParameter } from 'src/cm-core/classes/opencomponent';
-import { ProfileDetailsTestIds } from './profile-details.testids';
 
 @Component({
   selector: 'cm-app-profile-details',
@@ -80,9 +79,6 @@ export class ProfileDetailsComponent
   extends ModuleComponent<IndicatorEntity, ProfileDetailsStorageEntity>
   implements OnInit, OnDestroy
 {
-  readonly testIds: Readonly<Record<string, string>> = ProfileDetailsTestIds;
-
-
   protected title: string = 'Profile';
   functionCode: MidasFunctions;
 

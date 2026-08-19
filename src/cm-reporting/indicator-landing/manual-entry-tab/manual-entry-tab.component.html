@@ -21,7 +21,6 @@
             (cleared)="onIndicatorChange()"
             maxToReturn="1000000"
             [cmclass]="theForm.get('indicator')?.invalid && submitted ? 'form-icon-field-invalid' : 'form-icon-field'"
-            [attr.data-testid]="testIds.indicator"
           ></cm-dictionary>
           <div>
             @if (theForm.get('indicator')?.hasError('required') && submitted) {
@@ -38,7 +37,6 @@
             formControlName="startMonth"
             [dpConfig]="monthYearConfig"
             [cmclass]="theForm.get('startMonth')?.invalid && submitted ? 'form-icon-field-invalid' : 'form-icon-field'"
-            [attr.data-testid]="testIds.startMonth"
           ></cm-date>
           <div>
             @if (theForm.get('startMonth')?.hasError('required') && submitted) {
@@ -69,7 +67,6 @@
                 class="form-check-input"
                 formControlName="selectAllFacilitiesCheckBox"
                 (input)="onSelectAllFacilitiesChange($event)"
-                [attr.data-testid]="testIds.selectAllFacilitiesCheckBox"
               />
               <label class="form-check-label facility-label" for="manualEntrySelectAllFacilities">
                 All facilities
@@ -95,7 +92,6 @@
                 : 'form-icon-field'
             "
             maxToReturn="100000"
-            [attr.data-testid]="testIds.facility"
           ></cm-dictionary>
           <div>
             @if (!theForm.get('selectAllFacilitiesCheckBox')?.value && theForm.get('facility')?.hasError('required') &&
@@ -113,7 +109,6 @@
           text="Enter values"
           [disabled]="!isFormValid() || showDataEntry"
           (click)="onEnterValues()"
-          [attr.data-testid]="testIds.enterValuesBtn"
         ></sympl-primary-button>
       </div>
     </div>
@@ -124,20 +119,20 @@
       <!-- Sub Tabs Navigation -->
       <ul class="nav nav-pills data-entry-nav">
         <li class="nav-item midastab">
-          <a class="nav-link" [class.active]="activeDataTab === 'Totals'" (click)="selectDataTab('Totals')" [attr.data-testid]="testIds.a">Totals</a>
+          <a class="nav-link" [class.active]="activeDataTab === 'Totals'" (click)="selectDataTab('Totals')">Totals</a>
         </li>
         <li class="nav-item midastab">
-          <a class="nav-link" [class.active]="activeDataTab === 'Service'" (click)="selectDataTab('Service')" [attr.data-testid]="testIds.a2"
+          <a class="nav-link" [class.active]="activeDataTab === 'Service'" (click)="selectDataTab('Service')"
             >Service</a
           >
         </li>
         <li class="nav-item midastab">
-          <a class="nav-link" [class.active]="activeDataTab === 'Specialty'" (click)="selectDataTab('Specialty')" [attr.data-testid]="testIds.a3"
+          <a class="nav-link" [class.active]="activeDataTab === 'Specialty'" (click)="selectDataTab('Specialty')"
             >Specialty</a
           >
         </li>
         <li class="nav-item midastab">
-          <a class="nav-link" [class.active]="activeDataTab === 'Provider'" (click)="selectDataTab('Provider')" [attr.data-testid]="testIds.a4"
+          <a class="nav-link" [class.active]="activeDataTab === 'Provider'" (click)="selectDataTab('Provider')"
             >Provider</a
           >
         </li>
@@ -170,7 +165,6 @@
                         (changed)="onValueInput(row, $event)"
                         [setTooltip]="true"
                         cmclass="form-control-sm"
-                        [attr.data-testid]="testIds.cmText + '-' + $index"
                       ></cm-text>
                     </div>
                   </td>
@@ -204,7 +198,6 @@
                     (changed)="onCategoryChanged('Service', $event)"
                     (focusin)="onCategoryRowSelect('Service', $event)"
                     (click)="onCategoryRowSelect('Service', $event)"
-                    [attr.data-testid]="testIds.services"
                   ></cm-dictionarymultr>
                 </div>
                 @if (categoryControl(serviceArrayName)?.invalid) {
@@ -252,7 +245,6 @@
                             (changed)="onValueInput(row, $event, 'Service')"
                             [setTooltip]="true"
                             cmclass="form-control-sm"
-                            [attr.data-testid]="testIds.cmText2 + '-' + $index"
                           ></cm-text>
                         </div>
                       </td>
@@ -293,7 +285,6 @@
                     (changed)="onCategoryChanged('Specialty', $event)"
                     (focusin)="onCategoryRowSelect('Specialty', $event)"
                     (click)="onCategoryRowSelect('Specialty', $event)"
-                    [attr.data-testid]="testIds.specialties"
                   ></cm-dictionarymultr>
                 </div>
                 @if (categoryControl(specialtyArrayName)?.invalid) {
@@ -341,7 +332,6 @@
                             (changed)="onValueInput(row, $event, 'Specialty')"
                             [setTooltip]="true"
                             cmclass="form-control-sm"
-                            [attr.data-testid]="testIds.cmText3 + '-' + $index"
                           ></cm-text>
                         </div>
                       </td>
@@ -382,7 +372,6 @@
                     (changed)="onCategoryChanged('Provider', $event)"
                     (focusin)="onCategoryRowSelect('Provider', $event)"
                     (click)="onCategoryRowSelect('Provider', $event)"
-                    [attr.data-testid]="testIds.providers"
                   ></cm-dictionarymultr>
                 </div>
                 @if (categoryControl(providerArrayName)?.invalid) {
@@ -430,7 +419,6 @@
                             (changed)="onValueInput(row, $event, 'Provider')"
                             [setTooltip]="true"
                             cmclass="form-control-sm"
-                            [attr.data-testid]="testIds.cmText4 + '-' + $index"
                           ></cm-text>
                         </div>
                       </td>

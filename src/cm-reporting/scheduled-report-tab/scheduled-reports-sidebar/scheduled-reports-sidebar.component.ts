@@ -38,7 +38,6 @@ import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePat
 import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 import { ReportQuickMenuComponent } from 'src/cm-app/app/ui/report-quick-menu/report-quick-menu.component';
 import { RecipientSelectionModalComponent } from '../recipient-selection-modal/recipient-selection-modal.component';
-import { ScheduledReportsSidebarTestIds } from './scheduled-reports-sidebar.testids';
 
 @Component({
   selector: 'cm-scheduled-reports-sidebar',
@@ -50,9 +49,6 @@ import { ScheduledReportsSidebarTestIds } from './scheduled-reports-sidebar.test
   styleUrl: './scheduled-reports-sidebar.component.scss',
 })
 export class ScheduledReportsSidebarComponent implements OnDestroy {
-  readonly testIds: Readonly<Record<string, string>> = ScheduledReportsSidebarTestIds;
-
-
   @Input() viewMode: 'week' | 'month' | 'quarter' = 'month';
   @Input() isMaintenanceMode: boolean = false;
   @Input() allReports: ReportItem[] = [];

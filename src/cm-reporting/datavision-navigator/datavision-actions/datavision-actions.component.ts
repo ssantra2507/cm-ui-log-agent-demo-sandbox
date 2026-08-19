@@ -2,7 +2,6 @@ import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, CUSTOM
 import { CommonModule } from '@angular/common';
 import { DatavisionNode } from 'src/cm-model/datavision-navigator';
 import { DatavisionActionVisibilityService, ActionButton } from 'src/cm-services/reporting/datavision-action-visibility.service';
-import { DatavisionActionsTestIds } from './datavision-actions.testids';
 
 @Component({
   selector: 'cm-app-datavision-actions',
@@ -14,9 +13,6 @@ import { DatavisionActionsTestIds } from './datavision-actions.testids';
   styleUrl: './datavision-actions.component.scss'
 })
 export class DatavisionActionsComponent implements OnChanges {
-  readonly testIds: Readonly<Record<string, string>> = DatavisionActionsTestIds;
-
-
   @Input() selectedNode: DatavisionNode | null = null;
   @Input() showNoData = false;
   @Input() hasError = false;

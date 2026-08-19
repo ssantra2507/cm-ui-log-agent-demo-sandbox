@@ -1,14 +1,13 @@
-<sympl-modal #modal lang="en" draggable="false" closable="" header="Edit Title" [attr.data-testid]="testIds.modal">
+<sympl-modal #modal lang="en" draggable="false" closable="" header="Edit Title">
   <storybook-slot-placeholder slot="content" name="Content slot">
     <sympl-tabs
       has-separator="false"
       has-extended-separator="false"
       class="hydrated"
       (selectedTabWithInfo)="selectedTabWithInfo($event)"
-      [attr.data-testid]="testIds.symplTabs"
     >
       @for (tab of tabs; track tab.key; let i = $index) {
-      <sympl-tab [name]="tab.name" [selected]="i === 0" [attr.data-testid]="testIds.symplTab + '-' + (tab.name) + '-' + $index">
+      <sympl-tab [name]="tab.name" [selected]="i === 0">
         <div>
           <sympl-text-field
             [placeholder]="'Graph Title ' + (i + 1)"
@@ -17,7 +16,6 @@
             [value]="tabForms[i].get('titleText')?.value"
             (symplvalue)="updateFormValue(i, 'titleText', $event.detail)"
             [errorMessage]="validationError(tabForms[i].get('titleText'))"
-            [attr.data-testid]="testIds.titleText + '-' + $index"
           ></sympl-text-field>
 
           <div class="row">
@@ -29,7 +27,6 @@
                 (input)="updateFormValue(i, 'textColor', $any($event.target).value)"
                 [disabled]="tabForms[i].get('textColor')?.disabled"
                 class="color-selector"
-                [attr.data-testid]="testIds.input + '-' + $index"
               />
             </div>
             <div class="col-9">
@@ -43,7 +40,6 @@
                     : ''
                 "
                 [disabled]="tabForms[i].get('textColor')?.disabled"
-                [attr.data-testid]="testIds.symplTextField292e35 + '-' + $index"
               ></sympl-text-field>
             </div>
           </div>
@@ -57,7 +53,6 @@
             (symplvalue)="updateFormValue(i, 'fontFamily', $event.detail)"
             [errorMessage]="validationError(tabForms[i].get('fontFamily'))"
             [disabled]="tabForms[i].get('fontFamily')?.disabled"
-            [attr.data-testid]="testIds.fontFamily + '-' + $index"
           ></sympl-dropdown>
         </div>
       </sympl-tab>
@@ -66,12 +61,11 @@
   </storybook-slot-placeholder>
 
   <storybook-slot-placeholder slot="footer" name="Footer slot" class="float-end">
-    <sympl-secondary-button text="Cancel" class="pr-3" (click)="onCancel()" [attr.data-testid]="testIds.cancelBtn"></sympl-secondary-button>
+    <sympl-secondary-button text="Cancel" class="pr-3" (click)="onCancel()"></sympl-secondary-button>
     <sympl-primary-button
       text="Save Changes"
       [disabled]="!areAllFormsValid || !isAnyFormDirty"
       (click)="onSave()"
-      [attr.data-testid]="testIds.saveChangesBtn"
     ></sympl-primary-button>
   </storybook-slot-placeholder>
 </sympl-modal>

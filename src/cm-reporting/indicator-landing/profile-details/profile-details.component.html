@@ -16,9 +16,8 @@
               icon="si-file-spreadsheet"
               text="Export to excel"
               (click)="exportToExcel()"
-              [attr.data-testid]="testIds.exportToExcelBtn"
             ></sympl-tertiary-button>
-            <sympl-tertiary-button icon="si-text" text="Copy as text" (click)="copyAsText()" [attr.data-testid]="testIds.copyAsTextBtn"></sympl-tertiary-button>
+            <sympl-tertiary-button icon="si-text" text="Copy as text" (click)="copyAsText()"></sympl-tertiary-button>
           </div>
           @if (showDropdown()) {
           <div class="toolbar-section">
@@ -28,7 +27,6 @@
                 [optionList]="dropdownOptions()"
                 [value]="selectedDropdownKey()"
                 (dropdownValueChanged)="onDropdownSelect($event.detail)"
-                [attr.data-testid]="testIds.cmStaticdropdown"
               ></cm-staticdropdown>
             </div>
             @if (isProviderType()) {
@@ -49,7 +47,6 @@
             class="mirror-sympl-tools-menu -mx-1 help-action"
             aria-label="Open Help Document"
             (click)="loadHelpDocument()"
-            [attr.data-testid]="testIds.helpBtn"
           >
           </sympl-tertiary-button>
         </div>
@@ -139,7 +136,6 @@
                       (selected)="onIndicatorMenu($event, row)"
                       (menuOpen)="portalMenu($event)"
                       (menuClose)="unportalMenu($event)"
-                      [attr.data-testid]="testIds.symplQuickMenu"
                     ></sympl-quick-menu>
                     } }
                   </div>
@@ -197,7 +193,6 @@
                 (blur)="onCommentBlur()"
                 rows="3"
                 maxlength="32500"
-                [attr.data-testid]="testIds.textarea"
               ></textarea>
             </div>
           </div>

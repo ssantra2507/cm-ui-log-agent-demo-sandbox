@@ -19,7 +19,6 @@ import { DatavisionNode, DatavisionNavigatorState } from 'src/cm-model/datavisio
 import { DatavisionSection } from 'src/cm-model/datavision-mock-data';
 import { DatavisionTreeComponent } from './datavision-tree/datavision-tree.component';
 import { DatavisionActionsComponent } from './datavision-actions/datavision-actions.component';
-import { DatavisionNavigatorTestIds } from './datavision-navigator.testids';
 
 
 @Component({
@@ -32,9 +31,6 @@ import { DatavisionNavigatorTestIds } from './datavision-navigator.testids';
   styleUrl: './datavision-navigator.component.scss'
 })
 export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNavigatorState> implements OnInit, AfterViewInit, OnDestroy {
-  readonly testIds: Readonly<Record<string, string>> = DatavisionNavigatorTestIds;
-
-
   @ViewChild('scrollContainer', { read: ElementRef }) scrollContainer!: ElementRef<HTMLElement>;
 
   private route = inject(ActivatedRoute);

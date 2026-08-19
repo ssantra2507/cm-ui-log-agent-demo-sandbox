@@ -20,7 +20,6 @@ import { BsDatepickerConfig } from 'ngx-bootstrap/datepicker';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { IndicatorProfileService } from 'projects/cm-midas-api/api/indicatorProfile.service';
-import { IndicatorGraphTestIds } from './indicator-graph.testids';
 
 export type TrendKey = 'Monthly' | 'Quarterly' | 'Semiannually' | 'Annually' | 'Period';
 
@@ -45,9 +44,6 @@ export interface IndicatorDto {
   styleUrl: './indicator-graph.component.scss',
 })
 export class IndicatorGraphComponent implements OnInit, OnChanges {
-  readonly testIds: Readonly<Record<string, string>> = IndicatorGraphTestIds;
-
-
   @Input() placeholder$!: Observable<string>;
   @Input({ required: true }) graphForm!: UntypedFormGroup;
   @Input() disableAllFacilityCheck: boolean = false;
