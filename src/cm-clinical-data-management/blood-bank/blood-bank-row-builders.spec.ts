@@ -176,6 +176,13 @@ describe('blood-bank-row-builders', () => {
       row.get('IDNumber').setValue('unit^42');
       expect(row.get('IDNumber').hasError('invalidCacheCharacters')).toBeTrue();
     });
+
+    it('should flag IDNumber containing a backtick', () => {
+      const row = buildReactionRow(fb, cv);
+      row.get('IDNumber').setValue('unit`42');
+      expect(row.get('IDNumber').hasError('customPattern')).toBeTrue();
+      expect(row.get('IDNumber').errors.customPattern).toBe('Cannot contain `');
+    });
   });
 
   // === buildReviewRow ===

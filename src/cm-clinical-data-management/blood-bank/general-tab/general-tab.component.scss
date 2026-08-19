@@ -73,8 +73,9 @@
 .checkbox-cell {
   min-height: 3.75rem;
 
-  ::ng-deep .sympl-checkbox {
-    align-items: center;
+  // Override global label padding-top from controls.scss that pushes checkbox label text down
+  ::ng-deep .sympl-checkbox__label {
+    padding-top: 0 !important;
   }
 
   sympl-check-box {
