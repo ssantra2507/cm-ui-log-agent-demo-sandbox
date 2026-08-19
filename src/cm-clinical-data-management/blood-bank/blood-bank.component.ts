@@ -409,6 +409,36 @@ export class BloodBankComponent
     if (this.theData) delete (this.theData as Record<string, unknown>).documentList;
   }
 
+  /** onAssignedField override — same three steps as the base version (modulecomponent.ts:241-251), but
+   * the load-time Access log is gated on an actually-saved record, mirroring drug-therapy.component.ts:540
+   * and obstetrics.component.ts:539.
+   *
+   * AB#1732500: the base version logs Access unconditionally on every non-restore load, which broke two
+   * rows of the audit matrix (user-input/audit-log-checks.md; 7.4-QM-Blood.md audit-logging section):
+   *   - New record, no action / Cancel → must write NO log. Legacy logs a new entry as Create, never
+   *     Access (General.vb:116-121), and accessLogAdd only rewrites the action to Create for
+   *     REG/EE/URC/URE/URAD — not BE, so an unsaved Blood Bank record was logging Access.
+   *   - Any record → an extra log row with no patient/encounter details. beforeOnInit calls
+   *     assignFields(false) immediately after the *asynchronous* loadTheData(), behind a guard that is a
+   *     tautology (modulecomponent.ts:1868 — `OID !== 0 || OID !== undefined`), so this hook first runs
+   *     with theData still undefined. Nothing throws on the way (patchValue(undefined) returns early,
+   *     setInquiryMode is optional-chained), and accessLogAdd then reads PatientOID/EncounterOID off
+   *     undefined while FunctionCode is still 'BE' — producing an audit row identifying no patient.
+   * `OID > 0` closes both: undefined data and a not-yet-saved record are equally unlogged. The Create
+   * (first save) / Modify (subsequent) rows stay where they belong, in handleSaveResponse. */
+  protected override onAssignedField(fromStorage?: boolean): void {
+    this.theForm.patchValue(this.theData);
+    this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
+
+    if (!fromStorage) {
+      if (this.theData?.OID > 0) {
+        this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+      }
+      this.theForm.markAsUntouched();
+      this.theForm.markAsPristine();
+    }
+  }
+
   /** loadTheData — invoked by beforeOnInit when there is no stored pill data.
    * BloodGet keys off the encounter alone (Blood's OID is 0 until the first save — CF-024). */
   public loadTheData(): void {
