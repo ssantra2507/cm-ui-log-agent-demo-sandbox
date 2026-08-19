@@ -1,1 +1,1 @@
-java -jar swagger-codegen-cli-3.0.36.jar generate -i https://localhost:44389/swagger/v1/swagger.json -c options.json -t templates -l typescript-angular -o . -Dio.swagger.parser.util.RemoteUrl.trustAll=true -Dio.swagger.v3.parser.util.RemoteUrl.trustAll=true 
+java -jar swagger-codegen-cli-3.0.36.jar generate -i https://localhost:5001/swagger/v1/swagger.json -c options.json -t templates -l typescript-angular -o . -Dio.swagger.parser.util.RemoteUrl.trustAll=true -Dio.swagger.v3.parser.util.RemoteUrl.trustAll=true 
