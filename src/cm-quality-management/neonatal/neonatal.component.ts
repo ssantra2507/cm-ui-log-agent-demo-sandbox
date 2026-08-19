@@ -5,6 +5,7 @@ import {
   ChangeDetectorRef,
   Component,
   EffectRef,
+  Inject,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -21,7 +22,7 @@ import { TabsModule } from 'ngx-bootstrap/tabs';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { AccessLogAction, MidasFunctions, Neonatal } from 'projects/cm-midas-api';
+import { AccessLogAction, MidasFunctions, UserFormField, Neonatal } from 'projects/cm-midas-api';
 import { Subscription, filter, skip, take, takeUntil } from 'rxjs';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
@@ -191,7 +192,7 @@ export class NeonatalComponent
     public commonPropertiesService: CommonPropertiesService,
     protected uiControlComponentService: UIControlComponentService,
     public documentService: DocumentService,
-    private neonatalService: NeonatalService,
+    @Inject(NeonatalService) private neonatalService: NeonatalService,
     private encounterService: EncounterService,
     private locationUrl: Location
   ) {
@@ -308,7 +309,7 @@ export class NeonatalComponent
       }
     });
 
-    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}`;
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_0`;
     this.functionCodeDocumentList = this.functionCode;
     if (this.functionCode?.endsWith('I')) {
       this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
@@ -331,6 +332,11 @@ export class NeonatalComponent
     // Keep the hidden DateTimeBirth control in sync with TimeOfBirth, exactly as legacy
     // timBirth_Validated calls UserFieldsAppVarsUpdateDateTimeCombo on every time edit.
     this.subSink.sink = this.theForm.get('TimeOfBirth').valueChanges.subscribe(() => this.updateBirthDateTime());
+
+    // Update the Circumcision date mandatory indicator when the Circumcision checkbox changes.
+    this.subSink.sink = this.theForm
+      .get('Circumcision')
+      .valueChanges.subscribe(() => this.updateCircumcisionDateMandatory());
   }
 
   public ngAfterViewInit(): void {
@@ -347,6 +353,7 @@ export class NeonatalComponent
     if (this.finalCleanUpForDocList) {
       this.onClosePillRemoveDocDetails(this.storageKey);
     }
+    window.removeEventListener('storage', this.storageListener);
   }
 
   /** The base countOfList() is no-arg and reads this.valueData, which is not yet populated on the
@@ -525,6 +532,7 @@ export class NeonatalComponent
     super.onAssignedField(fromStorage);
     this.applyGenderRules();
     this.updateBirthDateTime();
+    this.updateCircumcisionDateMandatory();
   }
 
   /** Legacy: `If objNeo.Gender = "F" Then chkCircumcision.Enabled = False`.
@@ -647,14 +655,13 @@ export class NeonatalComponent
     return this.momObstetricsOID() > 0 && !this.isInquiryMode;
   }
 
-  /** Link Mother. Legacy btnLinkMother_Click does an *encounter-level* patient lookup, then
-   * resolves the selection through NeonatalLookupMom.
+  /** Link Mother. Legacy btnLinkMother_Click does an *encounter-level* patient lookup scoped to
+   * FunctionInfo("OBE") (Obstetrics Entry), then resolves the selection through NeonatalLookupMom.
    *
-   * The only lookup path in this codebase that RETURNS a selection instead of navigating to the
-   * chosen function is the 'CMDL' + ClickAction 'reportEncounterLookup' shape
-   * (cm-core/tabcomponents/user-fields/templates/encounter-lookup) - PatientlookupComponent routes
-   * every other function code through openEncounterOrFocus(). The OBE permission from legacy
-   * therefore gates the button (canLinkMother), not the lookup's function code.
+   * The 'reportEncounterLookup' ClickAction RETURNS the selection instead of navigating to the
+   * chosen function - so we pass the real OBE function code (mirroring the sibling Obstetrics form's
+   * openNeonatalLookup, which passes NNE) to open the *Obstetrics* Entry Lookup rather than the
+   * generic Encounter Entry Lookup. The OBE permission from legacy gates the button (canLinkMother).
    */
   public linkMother(): void {
     if (!this.canLinkMother()) {
@@ -662,9 +669,9 @@ export class NeonatalComponent
     }
 
     const cmFunction: CMFunction = {
-      FunctionCode: 'CMDL' as MidasFunctions,
+      FunctionCode: MidasFunctions.OBE as MidasFunctions,
       ClickAction: 'reportEncounterLookup',
-      DisplayName: 'Encounter',
+      DisplayName: 'Obstetrics',
       LookupOptions: {
         FormLevel: 'Encounter',
         ReadOnly: true,
@@ -848,16 +855,24 @@ export class NeonatalComponent
     // If the User Fields tab was never opened but carries mandatory fields, send the user there
     // rather than saving an incomplete record (risk-event's gate).
     if (this.theForm.valid && (this.hasMandatory || this.hasMandatoryUserFields) && !this.renderedUF) {
-      if (this.hasVisibleMandatoryUserFields()) {
-        await this.child?.processOnSaveRules();
-        this.isInvalidUF = true;
-        this.submittedInvalid = true;
-        this.invalidTabAndFields.clear();
-        this.navigateToUserFieldsTab();
-        this.processInvalidSave(NeonatalTabs, true);
-        return;
-      }
+      await this.child?.processOnSaveRules();
+      this.isInvalidUF = true;
+      this.invalidTabAndFields.clear();
+      this.navigateToUserFieldsTab();
+      this.processInvalidSave(NeonatalTabs);
+      return;
     }
+
+    // Circumcision date is mandatory when the baby is male and Circumcision is checked.
+    // if (this.theForm.valid && this.isCircumcisionDateRequired()) {
+    //   await this.child?.processOnSaveRules();
+    //   this.isInvalidUF = true;
+    //   this.invalidTabAndFields.clear();
+    //   this.navigateToUserFieldsTab();
+    //   this.processInvalidSave(NeonatalTabs);
+    //   return;
+    // }
+
     this.isInvalidUF = false;
 
     const userFieldsValid = await this.isUserFieldsValid();
@@ -1065,6 +1080,9 @@ export class NeonatalComponent
     } else if (e && this.storedRenderedUf) {
       this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
     }
+    if (e) {
+      setTimeout(() => this.updateCircumcisionDateMandatory());
+    }
   }
 
   /** Sends the user to the User Fields tab when an unvisited mandatory field blocks the save. */
@@ -1101,6 +1119,61 @@ export class NeonatalComponent
       return MandatoryFieldChecker.hasVisibleMandatoryFields(this.child.userFieldsData(), this.theForm);
     }
     return false;
+  }
+
+  /** Updates the mandatory/required indicator on the Circumcision date user field based on
+   * whether the Circumcision checkbox is checked and the baby is male.
+   */
+  private updateCircumcisionDateMandatory(): void {
+    const fieldId = this.findCircumcisionDateFieldId();
+    if (!fieldId) {
+      return;
+    }
+    const shouldBeMandatory = this.theForm.get('Circumcision')?.value === true && this.babyGender !== 'F';
+    if (this.child?.theModel) {
+      this.child.theModel.isRequired.set(fieldId, shouldBeMandatory);
+      this.child.theModel.isMandatory.set(fieldId, shouldBeMandatory);
+    }
+  }
+
+  /** Returns true when Circumcision is checked for a male baby but the Circumcision date
+   * user field is empty. Legacy enforces this as a conditional mandatory.
+   */
+  private isCircumcisionDateRequired(): boolean {
+    const circumcisionChecked = this.theForm.get('Circumcision')?.value === true;
+    if (!circumcisionChecked || this.babyGender === 'F') {
+      return false;
+    }
+    const fieldId = this.findCircumcisionDateFieldId();
+    if (!fieldId) {
+      return false;
+    }
+    const data = (this.child ? this.child.userFieldsData() : this.extScreenData)?.Data;
+    const fieldData = data?.find((d) => d.FieldID === fieldId);
+    const value = fieldData?.DisplayValue || fieldData?.LogicalValue;
+    return !value || value.trim() === '';
+  }
+
+  /** Finds the FieldID of the "Circumcision date" user field by searching the field tree. */
+  private findCircumcisionDateFieldId(): string | null {
+    if (!this.extScreenData?.RootField) {
+      return null;
+    }
+    return this.searchFieldByPrompt(this.extScreenData.RootField);
+  }
+
+  private searchFieldByPrompt(field: UserFormField): string | null {
+    const prompt = (field.Prompt || field.Name || '').toLowerCase();
+    if (prompt.includes('circumcision') && prompt.includes('date') && field.FieldID) {
+      return field.FieldID;
+    }
+    if (field.Fields?.length) {
+      for (const child of field.Fields) {
+        const found = this.searchFieldByPrompt(child);
+        if (found) return found;
+      }
+    }
+    return null;
   }
 
   // ---------------------------------------------------------------------------
