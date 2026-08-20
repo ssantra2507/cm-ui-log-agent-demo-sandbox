@@ -13,6 +13,7 @@ import {
   employeeHealthRowMenuItems,
 } from '../employee-health-row-builders';
 import { EhExpandableGridComponent } from '../expandable-grid/eh-expandable-grid.component';
+import { MedicalTabTestIds } from './medical-tab.testids';
 
 /** Medical tab: Medications + Allergies (plain grids) and Immunizations (expandable grid). */
 @Component({
@@ -24,6 +25,8 @@ import { EhExpandableGridComponent } from '../expandable-grid/eh-expandable-grid
   styleUrls: ['./medical-tab.component.scss'],
 })
 export class MedicalTabComponent extends MidasTabPushComponent<EmployeeHealthEvent> {
+  readonly testIds: Readonly<Record<string, string>> = MedicalTabTestIds;
+
   @Input() override theForm: UntypedFormGroup;
   @Input() override isInquiry: boolean;
   @Input() secureComments: boolean;

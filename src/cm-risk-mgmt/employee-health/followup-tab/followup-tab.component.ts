@@ -10,6 +10,7 @@ import {
   duplicateEmployeeHealthRow,
   employeeHealthRowMenuItems,
 } from '../employee-health-row-builders';
+import { FollowupTabTestIds } from './followup-tab.testids';
 
 /** Follow-up tab: single plain grid. */
 @Component({
@@ -21,6 +22,8 @@ import {
   styleUrls: ['./followup-tab.component.scss'],
 })
 export class FollowupTabComponent extends MidasTabPushComponent<EmployeeHealthEvent> {
+  readonly testIds: Readonly<Record<string, string>> = FollowupTabTestIds;
+
   @Input() override theForm: UntypedFormGroup;
   @Input() override isInquiry: boolean;
 

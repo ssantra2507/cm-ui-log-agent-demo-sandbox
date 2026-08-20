@@ -3,6 +3,7 @@ import { ReactiveFormsModule, UntypedFormArray, UntypedFormGroup } from '@angula
 import { CommonModule } from '@angular/common';
 import { TableModule } from 'primeng/table';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { TextGridTestIds } from './text-grid.testids';
 
 /** Column configuration for a Claims Management grid. */
 export interface ClaimsGridColumn {
@@ -29,6 +30,8 @@ export interface ClaimsGridColumn {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ClaimsTextGridComponent {
+  readonly testIds: Readonly<Record<string, string>> = TextGridTestIds;
+
   /** Grid title displayed above the table. */
   @Input() title: string;
   /** Name of the form array (used for trackBy / labelling). */

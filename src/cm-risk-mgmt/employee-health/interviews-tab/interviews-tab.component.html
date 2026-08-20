@@ -17,6 +17,7 @@
   [detailTemplate]="intDetail"
   (rowExpanded)="onRowExpanded($event)"
   (blockedRowErrorsChange)="blockedRowErrors = $event"
+  [attr.data-testid]="testIds.interviews"
 ></cm-eh-expandable-grid>
 
 <ng-template #intHeader>
@@ -46,6 +47,7 @@
             (changed)="onInterviewChange(row)"
             [currentDateError]="validationError(row?.get('DateOfInterview'), 'Date')"
             [cmclass]="hasError(row?.get('DateOfInterview')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.dateOfInterview"
           ></cm-date>
           @if (hasError(row?.get('DateOfInterview'))) {
           <span class="text-invalid">{{ validationError(row?.get('DateOfInterview'), 'Date') }}</span>
@@ -58,6 +60,7 @@
             [readonly]="isInquiry"
             (changed)="onInterviewChange(row)"
             [cmclass]="hasError(row?.get('TimeOfInterview')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.timeOfInterview"
           ></cm-time>
           @if (hasError(row?.get('TimeOfInterview'))) {
           <span class="text-invalid">{{ validationError(row?.get('TimeOfInterview'), 'Time') }}</span>
@@ -71,6 +74,7 @@
             [readonly]="isInquiry"
             (changed)="onInterviewChange(row)"
             [cmclass]="hasError(row?.get('PersonInterviewed')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.personInterviewed"
           ></cm-text>
           @if (hasError(row?.get('PersonInterviewed'))) {
           <span class="text-invalid">{{ validationError(row?.get('PersonInterviewed'), 'Person Interviewed') }}</span>
@@ -79,7 +83,7 @@
       </div>
       <div class="row pt-2">
         <label>Interview Notes</label>
-        <cm-comment fullheight="true" formControlName="InterviewNotes" [secure]="secureComments" [override]="secureOverride" [viewonly]="isInquiry" [inquire]="isInquiry"></cm-comment>
+        <cm-comment fullheight="true" formControlName="InterviewNotes" [secure]="secureComments" [override]="secureOverride" [viewonly]="isInquiry" [inquire]="isInquiry" [attr.data-testid]="testIds.interviewNotes"></cm-comment>
       </div>
     </div>
   </form>

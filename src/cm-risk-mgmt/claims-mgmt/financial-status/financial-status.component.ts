@@ -6,6 +6,7 @@ import { merge } from 'rxjs';
 import { map, startWith } from 'rxjs/operators';
 import _isEqual from 'lodash/isEqual';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { FinancialStatusTestIds } from './financial-status.testids';
 
 /** Persistent "Financial Status" summary block (D5). Rendered as the last block inside the white
  * content card on every tab except Non-Patient and User Fields. Holds the editable Settled amount and
@@ -21,6 +22,8 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ClaimsFinancialStatusComponent implements OnInit {
+  readonly testIds: Readonly<Record<string, string>> = FinancialStatusTestIds;
+
   /** The shared claims form (owns AmtSettled, IndemnityReserveCurrent, ClosureMethod, AmtExpendedTotal, ExpenseReserveCurrent). */
   @Input() theForm: UntypedFormGroup;
   /** Read-only / inquiry mode. */

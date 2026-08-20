@@ -8,6 +8,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ClaimsDictGridComponent } from '../grids/dict-grid.component';
 import { ClaimsTextGridComponent } from '../grids/text-grid.component';
+import { GeneralTestIds } from './general.testids';
 
 /** Basic Info tab for the Claims Management form (Figma r2 consolidation).
  * Absorbs the legacy Basic Info + Suit Info + Case Summary (Abstract/Legal Status) + Closing tabs into a
@@ -24,6 +25,8 @@ import { ClaimsTextGridComponent } from '../grids/text-grid.component';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ClaimsGeneralComponent extends MidasTabComponent<ClaimsManagementEvent> {
+  readonly testIds: Readonly<Record<string, string>> = GeneralTestIds;
+
   /** Emits when the Date Entered field changes so the parent can auto-generate the claim number. */
   @Output() claimDateChanged = new EventEmitter<void>();
 

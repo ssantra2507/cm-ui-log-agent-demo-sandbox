@@ -8,6 +8,7 @@ import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { EmployeeHealthEvent } from 'src/cm-model/employee-health';
 import { buildEmployeeHealthRow, personInterviewedRequired } from '../employee-health-row-builders';
 import { EhExpandableGridComponent } from '../expandable-grid/eh-expandable-grid.component';
+import { InterviewsTabTestIds } from './interviews-tab.testids';
 
 /** Interviews tab: expandable grid with the conditional Person-Interviewed-required validator. */
 @Component({
@@ -19,6 +20,8 @@ import { EhExpandableGridComponent } from '../expandable-grid/eh-expandable-grid
   styleUrls: ['./interviews-tab.component.scss'],
 })
 export class InterviewsTabComponent extends MidasTabPushComponent<EmployeeHealthEvent> {
+  readonly testIds: Readonly<Record<string, string>> = InterviewsTabTestIds;
+
   @Input() override theForm: UntypedFormGroup;
   @Input() override isInquiry: boolean;
   @Input() secureComments: boolean;

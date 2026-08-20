@@ -20,6 +20,7 @@
   [detailTemplate]="expDetail"
   (rowExpanded)="onExpenseRowExpanded($event)"
   (blockedRowErrorsChange)="blockedRowErrors = $event"
+  [attr.data-testid]="testIds.expense"
 ></cm-eh-expandable-grid>
 
 <ng-template #expHeader>
@@ -45,6 +46,7 @@
             formControlName="Item"
             fieldLabelText="Expense"
             [readonly]="isInquiry"
+            [attr.data-testid]="testIds.item + '-' + i"
           ></cm-dictionary>
         </div>
         <div class="form-group col-md-4 form-icon-wrapper">
@@ -54,11 +56,12 @@
             formControlName="Source"
             fieldLabelText="Source"
             [readonly]="isInquiry"
+            [attr.data-testid]="testIds.source + '-' + i"
           ></cm-dictionary>
         </div>
         <div class="form-group col-md-4">
           <label>Expense Amount</label>
-          <cm-text [value]="expenseTotals()[i] | number : '1.2-2'" [readonly]="true"></cm-text>
+          <cm-text [value]="expenseTotals()[i] | number : '1.2-2'" [readonly]="true" [attr.data-testid]="testIds.cmText + '-' + i"></cm-text>
         </div>
       </div>
     </div>
@@ -72,7 +75,7 @@
 <div class="row pt-3 pb-1 summary-fields-row">
   <div class="form-group col-md-3 offset-md-9">
     <label>Total Expenses</label>
-    <cm-text [value]="totalExpenses() | number : '1.2-2'" [readonly]="true"></cm-text>
+    <cm-text [value]="totalExpenses() | number : '1.2-2'" [readonly]="true" [attr.data-testid]="testIds.cmText2"></cm-text>
   </div>
 </div>
 
@@ -102,6 +105,7 @@
   [summaryTemplate]="detailSummary"
   [detailTemplate]="detailDetail"
   (blockedRowErrorsChange)="blockedRowErrors = $event"
+  [attr.data-testid]="testIds.detailsForGetArrayExpensesAtSelected"
 ></cm-eh-expandable-grid>
 
 <ng-template #detailHeader>
@@ -125,6 +129,7 @@
             [readonly]="isInquiry"
             [currentDateError]="validationError(row?.get('DateOfExpenditure'), 'Date')"
             [cmclass]="hasError(row?.get('DateOfExpenditure')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.dateOfExpenditure"
           ></cm-date>
           @if (hasError(row?.get('DateOfExpenditure'))) {
           <span class="text-invalid pt-1">{{ validationError(row?.get('DateOfExpenditure'), 'Date') }}</span>
@@ -138,6 +143,7 @@
             [maxlength]="15"
             [readonly]="isInquiry"
             [cmclass]="hasError(row?.get('Amount')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.amount"
           ></cm-text>
           @if (hasError(row?.get('Amount'))) {
           <span class="text-invalid pt-1">{{ validationError(row?.get('Amount'), 'Amount') }}</span>

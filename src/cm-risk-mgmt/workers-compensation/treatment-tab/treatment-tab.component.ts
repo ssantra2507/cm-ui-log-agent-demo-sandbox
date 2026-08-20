@@ -9,6 +9,7 @@ import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { WorkersCompensationEvent } from 'src/cm-model/workers-compensation';
 import { EhExpandableGridComponent } from '../../employee-health/expandable-grid/eh-expandable-grid.component';
 import { buildOffWorkRow, buildRestrictionRow } from '../workers-compensation-row-builders';
+import { TreatmentTabTestIds } from './treatment-tab.testids';
 
 /** Treatment tab: treatment/level-of-care/date-of-death plus the Off-Work and Restricted Days grids.
  *  Both grids carry a computed read-only "Computed Days" (DateTo − DateFrom) and a free-entry
@@ -26,6 +27,8 @@ import { buildOffWorkRow, buildRestrictionRow } from '../workers-compensation-ro
   styleUrls: ['./treatment-tab.component.scss'],
 })
 export class TreatmentTabComponent extends MidasTabPushComponent<WorkersCompensationEvent> implements OnInit {
+  readonly testIds: Readonly<Record<string, string>> = TreatmentTabTestIds;
+
   @Input() override theForm: UntypedFormGroup;
   @Input() override isInquiry: boolean;
   @Input() secureComments: boolean;

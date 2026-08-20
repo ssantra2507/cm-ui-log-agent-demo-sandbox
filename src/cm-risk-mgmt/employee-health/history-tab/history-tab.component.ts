@@ -10,6 +10,7 @@ import {
   duplicateEmployeeHealthRow,
   employeeHealthRowMenuItems,
 } from '../employee-health-row-builders';
+import { HistoryTabTestIds } from './history-tab.testids';
 
 /** History tab: Past History + Visits (plain grids). */
 @Component({
@@ -21,6 +22,8 @@ import {
   styleUrls: ['./history-tab.component.scss'],
 })
 export class HistoryTabComponent extends MidasTabPushComponent<EmployeeHealthEvent> {
+  readonly testIds: Readonly<Record<string, string>> = HistoryTabTestIds;
+
   @Input() override theForm: UntypedFormGroup;
   @Input() override isInquiry: boolean;
 

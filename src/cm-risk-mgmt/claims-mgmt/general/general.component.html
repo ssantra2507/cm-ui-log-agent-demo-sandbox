@@ -26,6 +26,7 @@
           [currentDateError]="validationError(theForm.get('DateEntered'), 'Date Entered')"
           [cmclass]="hasError(theForm.get('DateEntered')) ? 'form-icon-field-invalid' : 'form-icon-field'"
           (changed)="onClaimDateChange()"
+          [attr.data-testid]="testIds.dateEntered"
         ></cm-date>
         @if (hasError(theForm.get('DateEntered'))) {
         <span class="text-invalid">{{ validationError(theForm.get('DateEntered'), 'Date Entered') }}</span>
@@ -38,6 +39,7 @@
           [readonly]="isInquiry"
           [currentDateError]="validationError(theForm.get('DateOfEvent'), 'Event Date')"
           [cmclass]="hasError(theForm.get('DateOfEvent')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.dateOfEvent"
         ></cm-date>
         @if (hasError(theForm.get('DateOfEvent'))) {
         <span class="text-invalid">{{ validationError(theForm.get('DateOfEvent'), 'Event Date') }}</span>
@@ -50,6 +52,7 @@
           maxlength="10"
           [readonly]="isInquiry"
           [cmclass]="hasError(theForm.get('EventNo')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.eventNo"
         ></cm-text>
         @if (hasError(theForm.get('EventNo'))) {
         <span class="text-invalid">{{ validationError(theForm.get('EventNo'), 'Event No.') }}</span>
@@ -62,6 +65,7 @@
           maxlength="10"
           [readonly]="isInquiry"
           [cmclass]="hasError(theForm.get('QMNo')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.qmNo"
         ></cm-text>
         @if (hasError(theForm.get('QMNo'))) {
         <span class="text-invalid">{{ validationError(theForm.get('QMNo'), 'QM No.') }}</span>
@@ -81,6 +85,7 @@
           dictionary="Services"
           fieldLabelText="Service"
           [readonly]="isInquiry"
+          [attr.data-testid]="testIds.service"
         ></cm-dictionary>
       </div>
       <div class="col-md-3 form-icon-wrapper">
@@ -90,6 +95,7 @@
           dictionary="Departments"
           fieldLabelText="Department"
           [readonly]="isInquiry"
+          [attr.data-testid]="testIds.department"
         ></cm-dictionary>
       </div>
       <div class="col-md-3 form-icon-wrapper">
@@ -100,6 +106,7 @@
           fieldLabelText="Facility"
           [readonly]="isInquiry"
           [cmclass]="hasError(theForm.get('Facility')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.facility"
         ></cm-dictionary>
         @if (hasError(theForm.get('Facility'))) {
         <span class="text-invalid">{{ validationError(theForm.get('Facility'), 'Facility') }}</span>
@@ -112,6 +119,7 @@
           maxlength="22"
           [readonly]="isInquiry"
           [cmclass]="hasError(theForm.get('ClaimNo')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.claimNo"
         ></cm-text>
         @if (hasError(theForm.get('ClaimNo'))) {
         <span class="text-invalid">{{ validationError(theForm.get('ClaimNo'), 'Claim No.') }}</span>
@@ -126,6 +134,7 @@
           dictionary="ClaimsType"
           fieldLabelText="Claim Type"
           [readonly]="isInquiry"
+          [attr.data-testid]="testIds.claimType"
         ></cm-dictionary>
       </div>
       <div class="col-md-3 form-icon-wrapper">
@@ -136,6 +145,7 @@
           dictionary="ClaimsInjuryType"
           fieldLabelText="Injury Type"
           [readonly]="isInquiry"
+          [attr.data-testid]="testIds.injuryType"
         ></cm-dictionary>
       </div>
       <div class="col-md-3 form-icon-wrapper">
@@ -145,6 +155,7 @@
           dictionary="ClaimsLegalType"
           fieldLabelText="Legal Type"
           [readonly]="isInquiry"
+          [attr.data-testid]="testIds.legalType"
         ></cm-dictionary>
       </div>
     </div>
@@ -161,6 +172,7 @@
           maxlength="40"
           [readonly]="isInquiry"
           [cmclass]="hasError(theForm.get('Plaintiff')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.plaintiff"
         ></cm-text>
         @if (hasError(theForm.get('Plaintiff'))) {
         <span class="text-invalid">{{ validationError(theForm.get('Plaintiff'), 'Plaintiff') }}</span>
@@ -173,6 +185,7 @@
           dictionary="ClaimsInsCompanies"
           fieldLabelText="Responsible Insurance Co."
           [readonly]="isInquiry"
+          [attr.data-testid]="testIds.insuranceCompany"
         ></cm-dictionary>
       </div>
       <div class="col-md-4 form-icon-wrapper">
@@ -182,6 +195,7 @@
           dictionary="ClaimsManagers"
           fieldLabelText="Manager"
           [readonly]="isInquiry"
+          [attr.data-testid]="testIds.manager"
         ></cm-dictionary>
       </div>
     </div>
@@ -203,6 +217,7 @@
             [readonly]="isInquiry"
             [currentDateError]="validationError(theForm.get('DateSuitFiled'), 'Date Suit Filed')"
             [cmclass]="hasError(theForm.get('DateSuitFiled')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.dateSuitFiled"
           ></cm-date>
           @if (hasError(theForm.get('DateSuitFiled'))) {
           <span class="text-invalid">{{ validationError(theForm.get('DateSuitFiled'), 'Date Suit Filed') }}</span>
@@ -215,6 +230,7 @@
             [readonly]="isInquiry"
             [currentDateError]="validationError(theForm.get('DateSuitServed'), 'Date Suit Served')"
             [cmclass]="hasError(theForm.get('DateSuitServed')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.dateSuitServed"
           ></cm-date>
           @if (hasError(theForm.get('DateSuitServed'))) {
           <span class="text-invalid">{{ validationError(theForm.get('DateSuitServed'), 'Date Suit Served') }}</span>
@@ -237,6 +253,7 @@
         (addRow)="addRow.emit('PlaintiffAttorneys')"
         (removeRow)="removeRow.emit({ arrayName: 'PlaintiffAttorneys', index: $event })"
         (duplicateRow)="duplicateRow.emit({ arrayName: 'PlaintiffAttorneys', index: $event })"
+        [attr.data-testid]="testIds.cmClaimsAccordionGrid"
       ></cm-claims-accordion-grid>
 
       <cm-claims-accordion-grid
@@ -254,6 +271,7 @@
         (addRow)="addRow.emit('HospitalAttorneys')"
         (removeRow)="removeRow.emit({ arrayName: 'HospitalAttorneys', index: $event })"
         (duplicateRow)="duplicateRow.emit({ arrayName: 'HospitalAttorneys', index: $event })"
+        [attr.data-testid]="testIds.cmClaimsAccordionGrid2"
       ></cm-claims-accordion-grid>
 
       <cm-claims-accordion-grid
@@ -271,6 +289,7 @@
         (addRow)="addRow.emit('Deposition')"
         (removeRow)="removeRow.emit({ arrayName: 'Deposition', index: $event })"
         (duplicateRow)="duplicateRow.emit({ arrayName: 'Deposition', index: $event })"
+        [attr.data-testid]="testIds.cmClaimsAccordionGrid3"
       ></cm-claims-accordion-grid>
 
       <cm-claims-accordion-grid
@@ -288,6 +307,7 @@
         (addRow)="addRow.emit('Trial')"
         (removeRow)="removeRow.emit({ arrayName: 'Trial', index: $event })"
         (duplicateRow)="duplicateRow.emit({ arrayName: 'Trial', index: $event })"
+        [attr.data-testid]="testIds.cmClaimsAccordionGrid4"
       ></cm-claims-accordion-grid>
 
       <cm-claims-accordion-grid
@@ -303,6 +323,7 @@
         (addRow)="addRow.emit('Allegations')"
         (removeRow)="removeRow.emit({ arrayName: 'Allegations', index: $event })"
         (duplicateRow)="duplicateRow.emit({ arrayName: 'Allegations', index: $event })"
+        [attr.data-testid]="testIds.cmClaimsAccordionGrid5"
       ></cm-claims-accordion-grid>
     </div>
     }
@@ -327,6 +348,7 @@
             [inquire]="isInquiry"
             fullheight="true"
             id="claimsAbstract"
+            [attr.data-testid]="testIds.abstract"
           ></cm-comment>
         </div>
         <div class="col-md-6">
@@ -339,6 +361,7 @@
             [inquire]="isInquiry"
             fullheight="true"
             id="claimsLegalStatus"
+            [attr.data-testid]="testIds.legalStatus"
           ></cm-comment>
         </div>
       </div>
@@ -362,6 +385,7 @@
             [readonly]="isInquiry"
             [currentDateError]="validationError(theForm.get('DateSuitClaimClosed'), 'Date Closed')"
             [cmclass]="hasError(theForm.get('DateSuitClaimClosed')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.dateSuitClaimClosed"
           ></cm-date>
           @if (hasError(theForm.get('DateSuitClaimClosed'))) {
           <span class="text-invalid">{{ validationError(theForm.get('DateSuitClaimClosed'), 'Date Closed') }}</span>
@@ -373,6 +397,7 @@
             formControlName="AmtSettled"
             [readonly]="isInquiry"
             [cmclass]="hasError(theForm.get('AmtSettled')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.amtSettled"
           ></cm-text>
           @if (hasError(theForm.get('AmtSettled'))) {
           <span class="text-invalid">{{ validationError(theForm.get('AmtSettled'), 'Settled') }}</span>
@@ -385,6 +410,7 @@
             dictionary="ClaimsStatus"
             fieldLabelText="Status"
             [readonly]="isInquiry"
+            [attr.data-testid]="testIds.status"
           ></cm-dictionary>
         </div>
       </div>

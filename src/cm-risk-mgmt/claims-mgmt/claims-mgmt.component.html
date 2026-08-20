@@ -22,6 +22,7 @@
       (deleteEntryClick)="deleteEntry()"
       (commentsSidebarClick)="toggleCommentSidebar()"
       (claimsHistoryClick)="openClaimHistory()"
+      [attr.data-testid]="testIds.claimsManagement"
     ></cm-risk-mgmt-header>
     <!-- main form pane -->
     <div #mainform class="container-fluid no-padding fill-available alloybody form-background claims-mgmt-form" [(appSelectFirstInvalid)]="focusInvalidField"
@@ -36,6 +37,7 @@
               has-extended-separator="false"
               #cmAlloyTabs
               (selectedTabWithInfo)="onTabSelect($event)"
+              [attr.data-testid]="testIds.cmAlloyTabs"
             >
               <!-- 1. Basic Info (consolidated: Event Overview, Location & Service, Involved Parties, Suit, Case Summary, Closing) -->
               <sympl-tab
@@ -43,6 +45,7 @@
                 disabled="false"
                 [selected]="selectedTabIndex === 1"
                 [icon]="isTabValid('BasicInfo') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab + '-' + (TabHeaders.BasicInfo)"
               >
                 <div
                   class="container-fluid"
@@ -65,8 +68,9 @@
                     (addRow)="addRow($event)"
                     (removeRow)="removeRow($event.arrayName, $event.index)"
                     (duplicateRow)="duplicateRow($event.arrayName, $event.index)"
+                    [attr.data-testid]="testIds.cmClaimsGeneral"
                   ></cm-claims-general>
-                  <cm-claims-financial-status [theForm]="claimsForm" [isInquiry]="isInquiryMode"></cm-claims-financial-status>
+                  <cm-claims-financial-status [theForm]="claimsForm" [isInquiry]="isInquiryMode" [attr.data-testid]="testIds.cmClaimsFinancialStatus"></cm-claims-financial-status>
                 </div>
               </sympl-tab>
 
@@ -76,6 +80,7 @@
                 disabled="false"
                 [selected]="selectedTabIndex === 2"
                 [icon]="isTabValid('CoDefendants') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab2 + '-' + (TabHeaders.CoDefendants)"
               >
                 <div
                   class="container-fluid"
@@ -99,8 +104,9 @@
                     (removeOther)="removeRow('DefendantsOther', $event)"
                     (duplicateProvider)="duplicateRow('DefendantsProvider', $event)"
                     (duplicateOther)="duplicateRow('DefendantsOther', $event)"
+                    [attr.data-testid]="testIds.cmClaimsCodefendantsMergedGrid"
                   ></cm-claims-codefendants-merged-grid>
-                  <cm-claims-financial-status [theForm]="claimsForm" [isInquiry]="isInquiryMode"></cm-claims-financial-status>
+                  <cm-claims-financial-status [theForm]="claimsForm" [isInquiry]="isInquiryMode" [attr.data-testid]="testIds.cmClaimsFinancialStatus2"></cm-claims-financial-status>
                 </div>
               </sympl-tab>
 
@@ -110,6 +116,7 @@
                 disabled="false"
                 [selected]="selectedTabIndex === 3"
                 [icon]="isTabValid('Expenses') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab3 + '-' + (TabHeaders.Expenses)"
               >
                 <div
                   class="container-fluid"
@@ -128,8 +135,9 @@
                     (addDetail)="addDetailRow($event)"
                     (removeDetail)="removeDetailRow($event.expenseIndex, $event.detailIndex)"
                     (duplicateDetail)="duplicateDetailRow($event.expenseIndex, $event.detailIndex)"
+                    [attr.data-testid]="testIds.cmClaimsExpenseGrid"
                   ></cm-claims-expense-grid>
-                  <cm-claims-financial-status [theForm]="claimsForm" [isInquiry]="isInquiryMode"></cm-claims-financial-status>
+                  <cm-claims-financial-status [theForm]="claimsForm" [isInquiry]="isInquiryMode" [attr.data-testid]="testIds.cmClaimsFinancialStatus3"></cm-claims-financial-status>
                 </div>
               </sympl-tab>
 
@@ -139,6 +147,7 @@
                 disabled="false"
                 [selected]="selectedTabIndex === 4"
                 [icon]="isTabValid('ReserveHistory') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab4 + '-' + (TabHeaders.ReserveHistory)"
               >
                 <div
                   class="container-fluid"
@@ -163,6 +172,7 @@
                     (addRow)="addRow('IndemnityReserveHistory')"
                     (removeRow)="removeRow('IndemnityReserveHistory', $event)"
                     (duplicateRow)="duplicateRow('IndemnityReserveHistory', $event)"
+                    [attr.data-testid]="testIds.cmClaimsAccordionGrid"
                   ></cm-claims-accordion-grid>
                   <cm-claims-accordion-grid
                     gridTitle="Expense Reserve History"
@@ -180,8 +190,9 @@
                     (addRow)="addRow('ExpenseReserveHistory')"
                     (removeRow)="removeRow('ExpenseReserveHistory', $event)"
                     (duplicateRow)="duplicateRow('ExpenseReserveHistory', $event)"
+                    [attr.data-testid]="testIds.cmClaimsAccordionGrid2"
                   ></cm-claims-accordion-grid>
-                  <cm-claims-financial-status [theForm]="claimsForm" [isInquiry]="isInquiryMode"></cm-claims-financial-status>
+                  <cm-claims-financial-status [theForm]="claimsForm" [isInquiry]="isInquiryMode" [attr.data-testid]="testIds.cmClaimsFinancialStatus4"></cm-claims-financial-status>
                 </div>
               </sympl-tab>
 
@@ -191,6 +202,7 @@
                 disabled="false"
                 [selected]="selectedTabIndex === 5"
                 [icon]="isTabValid('Interviews') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab5 + '-' + (TabHeaders.Interviews)"
               >
                 <div
                   class="container-fluid"
@@ -219,8 +231,9 @@
                     (addRow)="addRow('Interviews')"
                     (removeRow)="removeRow('Interviews', $event)"
                     (duplicateRow)="duplicateRow('Interviews', $event)"
+                    [attr.data-testid]="testIds.cmClaimsAccordionGrid3"
                   ></cm-claims-accordion-grid>
-                  <cm-claims-financial-status [theForm]="claimsForm" [isInquiry]="isInquiryMode"></cm-claims-financial-status>
+                  <cm-claims-financial-status [theForm]="claimsForm" [isInquiry]="isInquiryMode" [attr.data-testid]="testIds.cmClaimsFinancialStatus5"></cm-claims-financial-status>
                 </div>
               </sympl-tab>
 
@@ -230,6 +243,7 @@
                 disabled="false"
                 [selected]="selectedTabIndex === 6"
                 [icon]="isTabValid('Referrals') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab6 + '-' + (TabHeaders.Referrals)"
               >
                 <div
                   class="container-fluid"
@@ -262,8 +276,9 @@
                     (addRow)="addRow('Referrals')"
                     (removeRow)="removeRow('Referrals', $event)"
                     (duplicateRow)="duplicateRow('Referrals', $event)"
+                    [attr.data-testid]="testIds.cmClaimsAccordionGrid4"
                   ></cm-claims-accordion-grid>
-                  <cm-claims-financial-status [theForm]="claimsForm" [isInquiry]="isInquiryMode"></cm-claims-financial-status>
+                  <cm-claims-financial-status [theForm]="claimsForm" [isInquiry]="isInquiryMode" [attr.data-testid]="testIds.cmClaimsFinancialStatus6"></cm-claims-financial-status>
                 </div>
               </sympl-tab>
 
@@ -274,6 +289,7 @@
                 disabled="false"
                 [selected]="selectedTabIndex === 7"
                 [icon]="isTabValid('NonPatient') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab7 + '-' + (TabHeaders.NonPatient)"
               >
                 <div
                   class="container-fluid"
@@ -290,6 +306,7 @@
                     [theModel]="claimsModel"
                     [disableNonpatientForm]="isInquiryMode"
                     [showId]="false"
+                    [attr.data-testid]="testIds.cmTabNonPatient"
                   ></cm-tab-non-patient>
                 </div>
               </sympl-tab>
@@ -301,6 +318,7 @@
                 disabled="false"
                 [selected]="selectedTabIndex === (patientOID === 0 ? 8 : 7)"
                 [icon]="!isTabValid('UserFields') || isInvalidUF ? 'si-alert-triangle' : ''"
+                [attr.data-testid]="testIds.symplTab8 + '-' + (TabHeaders.UserFields)"
               >
                 <div
                   class="container-fluid userfields-tab-overflow over-flow-x-auto"
@@ -312,6 +330,7 @@
                       [isInquiry]="isInquiryMode"
                       [deferRenderUntilSelected]="true"
                       [tabIsSelected]="selectedTabIndex === (patientOID === 0 ? 8 : 7)"
+                      [attr.data-testid]="testIds.cmTabUserFields"
                     ></cm-tab-user-fields>
                   }
                 </div>
@@ -336,6 +355,7 @@
           class="text-nowrap button-pad"
           [hidden]="functionCode === 'CMI'"
           (click)="cancelForm(claimsForm, claimsEvent, accessLog)"
+          [attr.data-testid]="testIds.cancelBtn"
         ></sympl-tertiary-button>
         <sympl-secondary-button
           type="button"
@@ -343,6 +363,7 @@
           class="text-nowrap button-pad"
           [hidden]="functionCode === 'CMI'"
           (click)="saveForm(false)"
+          [attr.data-testid]="testIds.saveBtn"
         ></sympl-secondary-button>
         <sympl-primary-button
           type="button"
@@ -350,6 +371,7 @@
           class="text-nowrap"
           [hidden]="functionCode === 'CMI'"
           (click)="saveForm(true)"
+          [attr.data-testid]="testIds.saveCloseBtn"
         ></sympl-primary-button>
         <sympl-secondary-button
           type="button"
@@ -357,6 +379,7 @@
           class="text-nowrap"
           [hidden]="functionCode !== 'CMI' || !isInquiryMode"
           (click)="cancelForm(claimsForm, claimsEvent, accessLog)"
+          [attr.data-testid]="testIds.closeBtn"
         ></sympl-secondary-button>
       </div>
     </div>

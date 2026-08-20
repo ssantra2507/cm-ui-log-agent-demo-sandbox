@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
+import { CodefendantsGridTestIds } from './codefendants-grid.testids';
 
 /** Column definition for the co-defendants grid. */
 export interface CoDefendantsColumn {
@@ -22,6 +23,8 @@ export interface CoDefendantsColumn {
   styleUrls: ['./grids.scss'],
 })
 export class ClaimsCoDefendantsGridComponent {
+  readonly testIds: Readonly<Record<string, string>> = CodefendantsGridTestIds;
+
   @Input() title: string;
   @Input() arrayName: string;
   @Input() rows: UntypedFormArray;
