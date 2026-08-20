@@ -18,19 +18,20 @@ import {
   AbstractControl,
   FormsModule,
   ReactiveFormsModule,
+  UntypedFormArray,
   UntypedFormBuilder,
   UntypedFormGroup,
   Validators,
 } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { DictDisplayFields, MidasFunctions } from 'projects/cm-midas-api';
+import { DictDisplayFields, DictTerm, MidasFunctions } from 'projects/cm-midas-api';
 import { DictFilter } from 'projects/cm-midas-api/model/dictFilter';
 import { DictSearchIndices } from 'projects/cm-midas-api/model/dictSearchIndices';
 import { ReporTrackGroupItem } from 'projects/cm-midas-api/model/reporTrackGroupItem';
 import { ReporTrackGroupItemList } from 'projects/cm-midas-api/model/reporTrackGroupItemList';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { constantRDE } from 'src/cm-core/classes/constant';
-import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { DictionaryConfigs, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities, updateFormValidity } from 'src/cm-core/classes/utilities';
 import { DictTermItem } from 'src/cm-core/controls/commondictionary.component';
@@ -43,7 +44,6 @@ import {
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ReportingService } from 'src/cm-services/reporting/reporting.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { DocumentListComponent } from './document-list/document-list.component';
 
 /** What the parent hands the Sheet when it opens. */
 export interface GroupSheetData {
@@ -89,7 +89,7 @@ export interface GroupSheetState {
 @Component({
   selector: 'cm-group-sheet',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, CmCoreModule, DocumentListComponent],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './group-sheet.component.html',
   styleUrl: './group-sheet.component.scss',
@@ -272,7 +272,14 @@ export class GroupSheetComponent {
   readonly mode = signal<'create' | 'edit'>('create');
   /** Resolved function code for the chosen Function term (legacy `msFuncCode`). */
   readonly functionCode = signal('');
-  readonly documents = signal<ReporTrackGroupItem[]>([]);
+  /**
+   * Document rows as last seeded (load, Function/Focus clear, or pill restore) — feeds
+   * `cm-dictionarymultr`'s `[parentArray]`. Not re-derived on every edit: that control only rebuilds its
+   * FormArray when this reference changes, so a fresh array per keystroke would blow away the row being typed.
+   */
+  readonly documentsSeed = signal<{ Document: DictTerm; DocumentName: string }[]>([]);
+  /** `templateItem` for `cm-dictionarymultr` — the empty-row shape it requires. */
+  readonly documentTemplate = { Document: [''], DocumentName: '' };
   readonly submittedInvalid = signal(false);
   readonly isSaving = signal(false);
   /** Set when the collection rule fails, so the message is surfaced rather than swallowed. */
@@ -285,6 +292,9 @@ export class GroupSheetComponent {
     groupName: ['', [this.customValidators.noInvalidCacheCharacters()]],
     functionTerm: [null],
     focusTerm: [null],
+    // `cm-dictionarymultr` reapplies this control's own validator on every rebuild, so the duplicate
+    // check survives reseeds. Keyed 'Document', matching `documentTemplate`'s dict-key field.
+    documents: this.formBuilder.array([], this.customValidators.noDuplicateValidator('Document')),
   });
 
   /** Focus is revealed only for the five Focus-type function codes (legacy `dicFunction_Validated`:450). */
@@ -333,6 +343,36 @@ export class GroupSheetComponent {
   readonly documentDictionary = computed<keyof typeof DictionaryEnum>(() =>
     this.functionCode() ? 'CareManagementDocuments' : 'UserReportDefnReporTrackQueries'
   );
+
+  /** Legacy's `ReporTrackNameTracer` display set (`ReporTrackGroupDefn.vb`:241) — Name plus Tracer. */
+  readonly documentDisplayFields = DictDisplayFields.ReporTrackNameTracer;
+  /**
+   * AB#1722260 — the search-icon modal has no `MaxToReturn` of its own, so it fell back to the
+   * environment's `Config.DictLookupMaxToReturn` (1000 on CMQA5), truncating the list well short of
+   * legacy's full data. Overriding via this input reaches both the modal and the inline typeahead.
+   */
+  readonly documentMaxToReturn = DictionaryConfigs.MaxToReturn;
+
+  /** `ReporTrackGroupItem[]` → `cm-dictionarymultr`'s row shape, for seeding `documentsSeed`. */
+  private toDocumentControlRows(items: ReporTrackGroupItem[]): { Document: DictTerm; DocumentName: string }[] {
+    return items.map((item) => ({
+      Document: { OID: item.ReportOID, Name: item.ReportName, Code: '' } as DictTerm,
+      DocumentName: item.ReportName,
+    }));
+  }
+
+  /** Live rows read off `theForm`'s `documents` FormArray. CF-016 — filtered by a real OID, never a fixed size. */
+  private currentDocumentRows(): ReporTrackGroupItem[] {
+    const fa = this.theForm.get('documents') as UntypedFormArray;
+    const value = (fa?.value ?? []) as { Document?: DictTerm; DocumentName?: string }[];
+    return value
+      .filter((row) => Number(row?.Document?.OID))
+      .map((row) => ({
+        ReportName: row.Document.Name,
+        ReportOID: Number(row.Document.OID),
+        FunctionCode: (this.functionCode() || '') as MidasFunctions,
+      }));
+  }
 
   /**
    * The `data()` object already seeded, so a re-run of the seeding effect cannot re-seed it.
@@ -442,7 +482,7 @@ export class GroupSheetComponent {
       functionTerm: (this.theForm.get('functionTerm')?.value as DictTermItem) ?? null,
       focusTerm: (this.theForm.get('focusTerm')?.value as DictTermItem) ?? null,
       functionCode: this.functionCode(),
-      documents: this.documents().map((row) => ({ ...row })),
+      documents: this.currentDocumentRows(),
       submittedInvalid: this.submittedInvalid(),
       documentsError: this.documentsError(),
       isDirty: this.isDirty(),
@@ -473,7 +513,7 @@ export class GroupSheetComponent {
     const items = group?.Items ?? [];
     // CF-016 — patch the collection from the saved count, never from a fixed-size template, or a
     // group with more rows than the template silently loses the overflow.
-    this.documents.set(items.map((item) => ({ ...item })));
+    this.documentsSeed.set(this.toDocumentControlRows(items));
 
     // The list row and DocumentGroupGet both carry FunctionName; the code comes off the first item
     // (legacy `dicName_Validated`:284 reads itm.FunctionCode, not a second server call).
@@ -534,7 +574,7 @@ export class GroupSheetComponent {
    */
   private applyRestoredState(state: GroupSheetState): void {
     this.functionCode.set(state.functionCode ?? '');
-    this.documents.set((state.documents ?? []).map((row) => ({ ...row })));
+    this.documentsSeed.set(this.toDocumentControlRows(state.documents ?? []));
     this.patchWithoutDictionaryEvents({
       groupName: state.groupName ?? '',
       functionTerm: state.functionTerm ?? null,
@@ -574,11 +614,10 @@ export class GroupSheetComponent {
       name?.setValidators([this.customValidators.noInvalidCacheCharacters()]);
     }
     name?.updateValueAndValidity({ emitEvent: false });
-    // AB#1722062: Function is required in both modes — a group with no function produces orphaned
-    // document rows (every row carries FunctionCode, which is derived from the Function term).
-    // Legacy sets it mandatory in btnAddNew_Click:222; edit mode inherits the same need.
-    this.theForm.get('functionTerm')?.setValidators([Validators.required]);
-    this.theForm.get('functionTerm')?.updateValueAndValidity({ emitEvent: false });
+    // AB#1732687 — Function is NOT mandatory in either mode. Legacy designer default
+    // (`ReporTrackGroupDefn.designer.vb:203` `SetMandatory(dicFunction, False)`) is never overridden
+    // to True anywhere in `ReporTrackGroupDefn.vb`; a prior fix (AB#1722062) wrongly added a required
+    // validator here, citing `btnAddNew_Click:222`, which is actually `SetMandatory(dicName, True)`.
   }
 
   /** Pull the Function / Focus display names off the controls into the signals the caption reads. */
@@ -638,7 +677,7 @@ export class GroupSheetComponent {
     const nameBeforeChange = this.knownFunctionName;
     this.knownFunctionName = incomingName;
     this.syncSelectedNames();
-    if (this.documents().length === 0) {
+    if (this.currentDocumentRows().length === 0) {
       this.resolveFunctionAndReload();
       return;
     }
@@ -696,7 +735,7 @@ export class GroupSheetComponent {
    * set behind it is stale).
    */
   private resolveFunctionAndReload(): void {
-    this.documents.set([]);
+    this.documentsSeed.set([]);
     this.documentsError.set('');
     // Clearing Focus is a consequence of the Function change, not a Focus edit — an unsuppressed write
     // would re-enter onFocusChanged and rebuild the document term set against the function code we are
@@ -739,7 +778,7 @@ export class GroupSheetComponent {
     }
     this.knownFocusOID = incomingOID;
     this.syncSelectedNames();
-    this.documents.set([]);
+    this.documentsSeed.set([]);
     this.documentsError.set('');
     this.refreshDocumentLookup();
     // Clearing the collection is a state change `theForm.valueChanges` cannot see.
@@ -757,13 +796,11 @@ export class GroupSheetComponent {
   /** `FilterParameter` for the Focus dictionary (legacy `SetFocusFilterParameter`:377). */
   readonly focusFilterParameter = computed(() => ReportingService.focusFilterParameter(this.functionCode()));
 
-  onDocumentsChanged(rows: ReporTrackGroupItem[]): void {
-    this.documents.set(rows);
-    if (rows.length > 0) {
+  /** `cm-dictionarymultr` (changed) — clears the collection error once a row exists, publishes state. */
+  onDocumentsChanged(): void {
+    if (this.currentDocumentRows().length > 0) {
       this.documentsError.set('');
     }
-    // The collection is not part of `theForm`, so its `valueChanges` never fires for a document
-    // add/remove. Publish explicitly or the pill badge misses a documents-only edit.
     this.publishState();
   }
 
@@ -827,7 +864,7 @@ export class GroupSheetComponent {
 
   private documentsDirty(): boolean {
     const original = this.data()?.group?.Items ?? [];
-    const current = this.documents();
+    const current = this.currentDocumentRows();
     if (original.length !== current.length) {
       return true;
     }
@@ -843,7 +880,7 @@ export class GroupSheetComponent {
     updateFormValidity(this.theForm);
 
     // Legacy `ReportItemsBuildFromGrid`:92 — mandatory check first, then the collection rule.
-    const rows = this.documents().filter((row) => !!row.ReportName && !!row.ReportOID);
+    const rows = this.currentDocumentRows();
     if (rows.length === 0) {
       this.documentsError.set('At least one document must be chosen for the group.');
     } else {
