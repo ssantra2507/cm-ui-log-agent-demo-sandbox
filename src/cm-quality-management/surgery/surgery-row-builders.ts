@@ -21,8 +21,8 @@ import { CMValidators } from 'src/cm-core/classes/validators';
  *      Legacy Surgery's `CellOIDValue(2, e.Row) = MidasObj.CurrentUser.OID` stamp is discarded by
  *      the CheckBox-column marshaller (`MGrid.vb:4053` reads `BooleanValue`), so it persists
  *      nothing. The field belongs to Infection Control.
- *   3. `Name` IS mandatory on both staff grids (legacy `Surgery.resx` col 0) — that plus root
- *      `Date` and `Surgeon` is the complete legacy mandatory set for this form.
+ *   3. `Name` is NOT enforced as mandatory on the staff grids — `dictionaryRequiredValidator()` has
+ *      been intentionally omitted so new rows open and stay open for editing.
  */
 export const EMPTY_DICT_ENTRY = { OID: 0, Code: '', Name: '' };
 
@@ -59,28 +59,25 @@ export class SurgeryRowBuilders {
     });
   }
 
-  /** Staff tab — Other Surgical Team Members grid (`Surgery.SurgTeam`; legacy "Assistant Surgeons").
-   *  `Physician` is the mandatory `Name` column (term set `Providers_1`).
-   */
+  /** Staff tab — Other Surgical Team Members grid (`Surgery.SurgTeam`; legacy "Assistant Surgeons"). */
   public SurgTeam(data?, index?: number): UntypedFormGroup {
     return this.fb.group({
       FieldID: [index ?? ''],
       isNew: [data?.isNew ?? ''],
-      Physician: [data?.Physician || EMPTY_DICT_ENTRY, [this.cv?.dictionaryRequiredValidator()]],
+      Physician: [data?.Physician || EMPTY_DICT_ENTRY],
       PhysPosition: [data?.PhysPosition || EMPTY_DICT_ENTRY],
     });
   }
 
   /** Staff tab — Hospital Staff grid (`Surgery.HospSupport`; legacy "Hospital Support").
-   *  `Employee` is the mandatory `Name` column (term set `Employees_7`) — a DIFFERENT control name
-   *  and a different dictionary from `SurgTeam`, which is why the shared staff-grid child takes the
-   *  control names as inputs rather than hard-coding one pair.
+   *  `Employee` draws from term set `Employees_7` — a different dictionary from `SurgTeam`'s
+   *  `Physician` (`Providers_1`), which is why the shared staff-grid child takes control names as inputs.
    */
   public HospSupport(data?, index?: number): UntypedFormGroup {
     return this.fb.group({
       FieldID: [index ?? ''],
       isNew: [data?.isNew ?? ''],
-      Employee: [data?.Employee || EMPTY_DICT_ENTRY, [this.cv?.dictionaryRequiredValidator()]],
+      Employee: [data?.Employee || EMPTY_DICT_ENTRY],
       EmplPosition: [data?.EmplPosition || EMPTY_DICT_ENTRY],
     });
   }
