@@ -25,12 +25,7 @@ export enum MicrobiologyTabs {
   UserFields,
 }
 
-/** Maps MicrobiologyTabs enum keys to the sympl-tab `name` text actually rendered in the DOM.
- *  Interface transaction/Responses are conditional tabs (@if showInterfaceTab()/showResponsesTab()),
- *  so the User Fields tab's DOM position shifts depending on which of those are present — it never
- *  reliably matches the fixed MicrobiologyTabs.UserFields index. processInvalidSave() (modulecomponent.ts)
- *  uses this map to re-resolve the DOM index by tab name before clicking, the same way RE/PRE do for
- *  their own conditional tabs. */
+
 export enum MicrobiologyTabHeaders {
   General = 'General',
   Organisms = 'Organisms / Antibiotics',

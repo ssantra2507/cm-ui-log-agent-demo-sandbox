@@ -152,11 +152,7 @@
                   disabled="false"
                   [icon]="isTabValid('UserFields') ? '' : 'si-alert-triangle'"
                   selected="false">
-                  <!-- Wrapper div like every other tab, not `tab-pane-flush` on `cm-tab-user-fields`
-                       itself: a component host is `display: inline` unless its own styles say otherwise,
-                       and vertical margins have no effect on an inline box — only the side ones would
-                       have landed. -->
-                  <div class="tab-pane-flush ps-3 pe-3">
+                  <div class="tab-pane-flush p-0 over-flow-x-hidden">
                     @if (extScreenDataSig()?.RootField) {
                       <cm-tab-user-fields
                         [formRawData]="extScreenDataSig()"
