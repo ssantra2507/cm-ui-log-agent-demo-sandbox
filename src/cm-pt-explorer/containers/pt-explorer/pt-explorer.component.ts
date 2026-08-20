@@ -446,7 +446,6 @@ export class PtExplorerComponent
                   ) {
                     this.selectedRecord = eachRecord;
                   }
-                  // Select Infection Control record
                   if (
                     eachRecord.episodeOID === this.episodeOID &&
                     (this.functioncode === CMFunctionsTree.Surgery.IDEdit ||
@@ -702,11 +701,16 @@ export class PtExplorerComponent
           functioncode === CMFunctionsTree.FocusStudyEncounter.IDView)
       ) {
         return true;
+      } else if (
+        label === 'Surgery' &&
+        (functioncode === CMFunctionsTree.Surgery.IDEdit || functioncode === CMFunctionsTree.Surgery.IDView)
+      ) {
+        return true;
+      } else {
+        return false;
       }
-    } else {
-      return false;
     }
-  }
+}
 
   /** topLevelPatientShow ensures top level patient info is displayed on table when clicked */
   topLevelPatientShow() {
