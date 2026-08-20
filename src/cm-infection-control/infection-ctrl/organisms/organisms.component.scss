@@ -46,21 +46,4 @@
   padding-top: 0 !important;
 }
 
-// Expand view field spacing: 16px gap between fields
-:host ::ng-deep .expandedContainer {
-  .row {
-    margin-left: 0;
-    margin-right: 0;
-  }
-
-  .form-group[class*='col-'] {
-    padding-left: 0;
-    padding-right: 0;
-
-    // Add 16px gap between fields (except last in row)
-    &.pr-3 {
-      padding-right: 16px !important;
-    }
-  }
-}
 
