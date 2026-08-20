@@ -1151,6 +1151,11 @@ export class InfectionCtrlComponent
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
 
+    // Recompute from scratch on every Save click — otherwise a tab whose issue was already fixed
+    // keeps its stale entry (and alert-triangle icon) until every other tab becomes valid too,
+    // since processInvalidSave() below only ADDS to this map, it never removes a now-valid tab.
+    this.invalidTabAndFields.clear();
+
     /*
      * Match the working HCM implementation (Certification/DischargePlanning/
      * ConcurrentReviewEntry): a single validation pass, no early-return-and-
