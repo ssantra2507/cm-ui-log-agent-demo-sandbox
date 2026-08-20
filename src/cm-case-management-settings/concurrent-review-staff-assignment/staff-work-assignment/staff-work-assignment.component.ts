@@ -5,6 +5,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import {
+  Dictionary,
   DictTerm,
   HCMAssignMethByRules,
   HCMAssignMethByRulesFacility,
@@ -29,9 +30,22 @@ import {
   WorkAssignmentField,
   WorkAssignmentNavigateRequest,
   WorkAssignmentNode,
+  WorkAssignmentRuleRow,
   WorkAssignmentView,
 } from 'src/cm-services/app/sidebar-comments.service';
-import { Observable, Subject, catchError, debounceTime, forkJoin, map, of } from 'rxjs';
+import {
+  Observable,
+  Subject,
+  catchError,
+  concatMap,
+  debounceTime,
+  forkJoin,
+  from,
+  map,
+  of,
+  switchMap,
+  toArray,
+} from 'rxjs';
 
 /** Column the employee grid is sorted by. */
 type EmployeeSortColumn = 'code' | 'name';
@@ -417,7 +431,57 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       this.loadOpenRule();
       return;
     }
+
     this.openOrUpdateSidebar();
+
+    if (this.view === 'rules') {
+      this.loadFacilityRuleDefs();
+    }
+  }
+
+  /**
+   * Re-reads each of the open facility's rules from the assignment definition. GetRules answers with
+   * the whole employee in one go, and a rule's definition — its priority, whether it is still active,
+   * and whether the employee has data against it — can have moved on since, so opening a facility asks
+   * for the current state of the rules it is about to list.
+   */
+  private loadFacilityRuleDefs(): void {
+    const facility = this.openFacility;
+    const employeeOID = this.selectedEmployeeOID;
+    if (!facility?.rules?.length || !employeeOID) {
+      return;
+    }
+
+    // One read per rule, each keyed by the definition row it belongs to. A failure leaves that rule
+    // showing what GetRules said rather than emptying the list.
+    const reads = facility.rules.map((rule) =>
+      this.hcmApiService
+        .hCMAssignWorkByRulesGetDef(employeeOID, facility.facilityOID, rule.assignOID ?? 0)
+        .pipe(catchError(() => of(null as HCMAssignWorkByRulesRule | null)))
+    );
+
+    this.subSink.sink = forkJoin(reads).subscribe((definitions) => {
+      definitions.forEach((definition, index) => {
+        const rule = facility.rules[index];
+        if (!definition || !rule) {
+          return;
+        }
+        if (Number(definition.Rule?.OID) > 0) {
+          rule.ruleOID = Number(definition.Rule.OID);
+          rule.ruleName = definition.Rule.Name ?? rule.ruleName;
+        }
+        if (Number(definition.AssignOID) > 0) {
+          rule.assignOID = Number(definition.AssignOID);
+        }
+        rule.active = definition.Active ?? rule.active;
+        rule.priority = definition.Priority ?? rule.priority;
+        rule.savedAssignment = definition.AssignmentExists ?? rule.savedAssignment;
+        // An unsaved edit still counts as configured, so the server's answer only ever adds to it.
+        rule.configured = rule.configured || rule.savedAssignment;
+      });
+      this.refreshSidebar();
+      this.cdr.markForCheck();
+    });
   }
 
   // ── Assigning facilities ────────────────────────────────────────────────────
@@ -575,46 +639,105 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     }
 
     const key = this.ruleKey(this.openFacilityOID, rule.index);
-    const cachedFields = this.ruleFields.get(rule.ruleOID);
-    const cachedNodes = this.editedNodes.get(key) ?? this.loadedNodes.get(key);
-    if (cachedFields && cachedNodes) {
-      this.loadingRule = false;
-      this.openOrUpdateSidebar();
-      return;
-    }
-
     this.loadingRule = true;
     this.openOrUpdateSidebar();
 
-    const fields$: Observable<WorkAssignmentField[]> = cachedFields
-      ? of(cachedFields)
-      : this.hcmApiService.hCMAssignWorkByRulesGetProp(rule.ruleOID).pipe(
-          map((formData: HCMAssignWorkByRulesFormData) => this.toFields(formData)),
-          catchError(() => {
-            this.toastService.ErrorToast('Failed to load rule fields', 'Please try again.');
-            return of([] as WorkAssignmentField[]);
-          })
-        );
+    // Opening a rule runs the same three reads, in this order, every time — nothing is served from a
+    // previous open. The properties name the levels and their fileman numbers, the assignment data
+    // gives the employee's values, and each number is then translated into the dictionary its values
+    // come from. The last two cannot start any earlier: they are keyed by what the properties return.
+    const fields$: Observable<WorkAssignmentField[]> = this.hcmApiService
+      .hCMAssignWorkByRulesGetProp(rule.ruleOID)
+      .pipe(
+        map((formData: HCMAssignWorkByRulesFormData) => this.toFields(formData)),
+        catchError(() => {
+          this.toastService.ErrorToast('Failed to load rule fields', 'Please try again.');
+          return of([] as WorkAssignmentField[]);
+        })
+      );
 
-    // Employee + facility + the definition's AssignOID is what identifies the record. It is called
-    // even for a rule with no values yet — the API answers with an empty record — and a failure is
-    // tolerated so the editor stays usable.
-    const values$: Observable<HCMAssignWorkByRulesAssData> = this.hcmApiService
+    this.subSink.sink = fields$
+      .pipe(
+        switchMap((fields: WorkAssignmentField[]) =>
+          this.readAssignmentValues(rule).pipe(map((values: HCMAssignWorkByRulesAssData) => ({ fields, values })))
+        ),
+        switchMap(({ fields, values }) =>
+          this.withDictionaries(fields).pipe(map((named: WorkAssignmentField[]) => ({ fields: named, values })))
+        )
+      )
+      .subscribe(({ fields, values }) => {
+        this.ruleFields.set(rule.ruleOID, fields);
+        if (values?.RuleActive) {
+          this.ruleActive.set(key, values.RuleActive);
+        }
+        // The read is the server's current answer, so it replaces what an earlier open recorded. An
+        // unsaved edit is held separately and still wins on screen, so nothing typed is lost here.
+        this.loadedNodes.set(key, this.readAssignLevel(values?.Assign1 as AssignLevelItem[], 1));
+        this.loadingRule = false;
+        this.openOrUpdateSidebar();
+        this.cdr.markForCheck();
+      });
+  }
+
+  /**
+   * The employee's held values for one rule. Employee + facility + the definition's AssignOID is what
+   * identifies the record. It is read even for a rule with no values yet — the API answers with an
+   * empty record — and a failure is tolerated so the editor stays usable.
+   */
+  private readAssignmentValues(rule: WorkAssignmentRuleRow): Observable<HCMAssignWorkByRulesAssData> {
+    return this.hcmApiService
       .hCMAssignWorkByRulesGetAssData(this.selectedEmployeeOID, this.openFacilityOID ?? 0, rule.assignOID ?? 0)
       .pipe(catchError(() => of({} as HCMAssignWorkByRulesAssData)));
+  }
 
-    this.subSink.sink = forkJoin({ fields: fields$, values: values$ }).subscribe(({ fields, values }) => {
-      this.ruleFields.set(rule.ruleOID, fields);
-      if (values?.RuleActive) {
-        this.ruleActive.set(key, values.RuleActive);
-      }
-      if (!this.loadedNodes.has(key)) {
-        this.loadedNodes.set(key, this.readAssignLevel(values?.Assign1 as AssignLevelItem[], 1));
-      }
-      this.loadingRule = false;
-      this.openOrUpdateSidebar();
-      this.cdr.markForCheck();
-    });
+  /**
+   * Names the dictionary behind each of the rule's fileman numbers, one read at a time. Every number
+   * the properties reported is translated on every open; a number appearing at two levels is only
+   * asked about once. The translation cannot be worked out on this side: 342 is `ProviderGroups_242`
+   * and 605 is `EncounterType_505`, so the name a number carries does not follow from the number.
+   */
+  private withDictionaries(fields: WorkAssignmentField[]): Observable<WorkAssignmentField[]> {
+    const numbers = [...new Set(fields.filter((field) => field.dictNumber > 0).map((field) => field.dictNumber))];
+
+    if (!numbers.length) {
+      return of(this.applyDictionaries(fields, new Map<number, Dictionary>()));
+    }
+
+    return from(numbers).pipe(
+      concatMap((dictNumber) =>
+        this.resolveDictionaryNumber(dictNumber).pipe(map((dictionary) => ({ dictNumber, dictionary })))
+      ),
+      toArray(),
+      map((resolved) => {
+        const named = new Map<number, Dictionary>();
+        resolved
+          .filter((entry) => !!entry.dictionary)
+          .forEach((entry) => named.set(entry.dictNumber, entry.dictionary));
+        return this.applyDictionaries(fields, named);
+      })
+    );
+  }
+
+  /**
+   * `Dictionary` the fileman number stands for, as the server names it, or null when it names none.
+   * A read that fails is answered with null too, so one unnameable level never costs the rest of the
+   * editor.
+   */
+  private resolveDictionaryNumber(filemanNumber: number): Observable<Dictionary | null> {
+    return this.dictionaryService
+      .getFilemanDictionaryEnum(filemanNumber)
+      .pipe(catchError(() => of(null as Dictionary | null)));
+  }
+
+  /** Hands each level the dictionary named for its number, so the editor never sees the number alone. */
+  private applyDictionaries(
+    fields: WorkAssignmentField[],
+    named: Map<number, Dictionary>
+  ): WorkAssignmentField[] {
+    return fields.map((field) => ({
+      ...field,
+      dictionary: named.get(field.dictNumber) ?? null,
+    }));
   }
 
   /** Accepts an edited value tree from the drawer and marks the rule as needing a save. */

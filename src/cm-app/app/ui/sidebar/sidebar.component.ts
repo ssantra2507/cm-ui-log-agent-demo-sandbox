@@ -1416,7 +1416,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     if (!this.resolveFieldDictionary(field)) {
       this.toastService.error(
         field.isDict
-          ? `No dictionary number was supplied for ${field.prompt}.`
+          ? `The dictionary behind ${field.prompt} could not be identified, so its values cannot be listed.`
           : `${field.prompt} is not picked from a dictionary, so its values cannot be looked up.`,
         'Unable to add values'
       );
@@ -1529,38 +1529,22 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   /**
-   * The rule properties endpoint reports every assignment level as a raw MIDAS dictionary number,
-   * while the lookup modal takes a `Dictionary` value. Any level of any rule can name any dictionary,
-   * so the number is what this resolves on — never the prompt.
+   * The rule properties endpoint reports every assignment level as a raw MIDAS fileman number, while
+   * the lookup modal takes a `Dictionary` value. Only the server can turn one into the other, so the
+   * tab's translation is what this resolves on.
    */
   private resolveFieldDictionary(field: WorkAssignmentField): Dictionary | null {
-    const dictNumber = Number(field?.dictNumber) || 0;
-    if (dictNumber > 0) {
-      // The generated Dictionary union only lists the numbers MIDAS' swagger declares — dictionary
-      // 101 (Admitting Physician), for one, is missing. DictNum is posted as-is and the API resolves
-      // it on the number behind the name, so an unlisted dictionary is sent as the bare number.
-      return this.namedDictionary(dictNumber, field.prompt) ?? (dictNumber as unknown as Dictionary);
+    // The tab has the server name each level's number, and that answer wins: 131 is Payer_31 and 605
+    // is EncounterType_505, so the name a number carries does not follow from the number.
+    if (field?.dictionary) {
+      return field.dictionary;
     }
 
-    // A level with no dictionary number at all can still be matched on its prompt. Comparing on
-    // letters and digits only lets 'Referral Source' reach 'ReferralSource_169', and the trailing-s
-    // check covers dictionaries the API names in the singular ('Location' vs 'Locations_5').
+    // Nothing came back for the number, so the level's own prompt is all that is left. Comparing on
+    // letters and digits only lets 'Encounter Type' reach 'EncounterType_505', and the trailing-s check
+    // covers dictionaries the API names in the plural ('Location' vs 'Locations_5'). The number itself
+    // is never guessed at: a near miss would quietly list another dictionary's values as this level's.
     return this.dictionaryByPrompt(Object.values(Dictionary) as string[], field?.prompt);
-  }
-
-  /**
-   * Canonical `Dictionary` value for a MIDAS dictionary number, or null when the generated union does
-   * not list that number. A number can carry two names ('RiskManagement_11', 'SurgicalClass_11'), so
-   * the prompt breaks the tie — both resolve to the same dictionary server-side, but the matching name
-   * is the one worth putting on the wire.
-   */
-  private namedDictionary(dictNumber: number, prompt: string): Dictionary | null {
-    const suffix = `_${dictNumber}`;
-    const matches = (Object.values(Dictionary) as string[]).filter((value) => value.endsWith(suffix));
-    if (!matches.length) {
-      return null;
-    }
-    return this.dictionaryByPrompt(matches, prompt) ?? (matches[0] as Dictionary);
   }
 
   /** Picks the value out of `values` whose name is the prompt, ignoring case, spacing and plurals. */

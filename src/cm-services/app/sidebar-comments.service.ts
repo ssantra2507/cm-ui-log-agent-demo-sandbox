@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Inject, Injectable, signal } from '@angular/core';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { CommentsObj, CrossTabObj, DocumentObj } from 'src/cm-model/sidebarComments';
-import { DictTerm, HCMAssignMethByRulesRule } from 'projects/cm-midas-api';
+import { Dictionary, DictTerm, HCMAssignMethByRulesRule } from 'projects/cm-midas-api';
 
 export interface SysRuleFunctionRow {
   Function: string;
@@ -38,6 +38,12 @@ export interface WorkAssignmentField {
   /** MIDAS dictionary the level's values are picked from. 0 when the level is not dictionary-backed. */
   dictNumber: number;
   isDict: boolean;
+  /**
+   * The dictionary `dictNumber` names, as DictionaryValueToEnum resolved it. Null when the level has
+   * no dictionary or the server could not name it — the number itself is not enough to work it out,
+   * since 131 is `Payer_31` rather than `PhysicianQMNumAssign_131`.
+   */
+  dictionary?: Dictionary | null;
 }
 
 /** A chosen value in a rule's assignment tree. Mirrors one Assign1..Assign4 entry in the payload. */
