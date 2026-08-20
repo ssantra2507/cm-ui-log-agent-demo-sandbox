@@ -34,6 +34,7 @@ describe('Navigation', () => {
       'lockCheck',
       'obstetricsLockCheck',
       'bloodBankLockCheck',
+      'criticalCareLockCheck',
       'getFocusLockedTitle',
       'getFocusLockedMessage',
     ]);
@@ -554,6 +555,104 @@ describe('Navigation', () => {
       spyOn(navigation, 'showFormIsLockedMessage');
       navigation.navigate('BE', 100, 200, 0, 'name', {} as BsModalRef);
       expect(navigation.showFormIsLockedMessage).toHaveBeenCalled();
+    });
+  });
+
+  // ===========================================================================
+  // MIDCC (Critical Care) — 7.9-QM-CriticalCare
+  //
+  // An ADDITIVE literal arm inserted before the generic else. The regression tests at the end of this
+  // block are the point: it must not shadow MIDBB / MIDOB / MIDNEO, nor swallow the generic fallback.
+  // ===========================================================================
+  describe('routeToPage - MIDCC (Critical Care) branch', () => {
+    beforeEach(() => {
+      authService.isFunctionSupported.and.returnValue(true);
+      openItemsService.getItemByProp.and.returnValue(null);
+    });
+
+    it('should use criticalCareLockCheck (not the generic lockCheck) with BOTH OIDs', () => {
+      // CE = Critical Care Entry, globref MIDCC, FeatureLevel Episode (D-16 CUT ⇒ Blood Bank's shape).
+      // CF-024: lockCheck('MIDCC', episodeOID || encounterOID, …) would name MIDCC record #episodeOID —
+      // a different, usually non-existent record — and answer 'Not Locked' forever. Unlike Blood Bank and
+      // Obstetrics this endpoint takes BOTH OIDs, because CriticalCareGet is episode-keyed.
+      lockingService.criticalCareLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      navigation.navigate('CE', 100, 200, 500, 'name', {} as BsModalRef);
+      expect(lockingService.criticalCareLockCheck).toHaveBeenCalledWith(200, 500);
+      expect(lockingService.lockCheck).not.toHaveBeenCalled();
+    });
+
+    // `this.episodeOID ?? 0` — a new episode carries no OID.
+    it('should pass episodeOID 0 when the route carries no episode', () => {
+      lockingService.criticalCareLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      navigation.navigate('CE', 100, 200, null, 'name', {} as BsModalRef);
+      expect(lockingService.criticalCareLockCheck).toHaveBeenCalledWith(200, 0);
+    });
+
+    it('should navigate when the Critical Care record is Not Locked', () => {
+      lockingService.criticalCareLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      navigation.navigate('CE', 100, 200, 500, 'name', {} as BsModalRef);
+      expect(router.navigate).toHaveBeenCalled();
+    });
+
+    it('should show the record-locked message when the Critical Care record is Locked', () => {
+      lockingService.criticalCareLockCheck.and.returnValue(
+        of({ Result: 'Locked', UserName: 'Jane' } as UIUXLockStatus)
+      );
+      spyOn(navigation, 'openMessage');
+      navigation.navigate('CE', 100, 200, 500, 'name', {} as BsModalRef);
+      expect(navigation.openMessage).toHaveBeenCalledWith(
+        'Record is Locked',
+        jasmine.stringContaining('Jane'),
+        MessageIcon.warning,
+        jasmine.any(Array)
+      );
+    });
+
+    it('should NOT navigate when the Critical Care record is Locked', () => {
+      lockingService.criticalCareLockCheck.and.returnValue(
+        of({ Result: 'Locked', UserName: 'Jane' } as UIUXLockStatus)
+      );
+      spyOn(navigation, 'openMessage');
+      navigation.navigate('CE', 100, 200, 500, 'name', {} as BsModalRef);
+      expect(router.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should show the form-locked message for any other result', () => {
+      lockingService.criticalCareLockCheck.and.returnValue(
+        of({ Result: 'Form is locked by someone' } as UIUXLockStatus)
+      );
+      spyOn(navigation, 'showFormIsLockedMessage');
+      navigation.navigate('CE', 100, 200, 500, 'name', {} as BsModalRef);
+      expect(navigation.showFormIsLockedMessage).toHaveBeenCalled();
+    });
+
+    // The inquiry code takes no lock — a reader does not contend.
+    it('should not take a Critical Care lock on the inquiry code', () => {
+      lockingService.criticalCareLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      navigation.navigate('CI', 100, 200, 500, 'name', {} as BsModalRef);
+      expect(lockingService.criticalCareLockCheck).not.toHaveBeenCalled();
+      expect(lockingService.lockCheck).not.toHaveBeenCalled();
+    });
+
+    // ===== REGRESSION: the additive MIDCC arm must shadow nothing =====
+    it('should leave the MIDBB (Blood Bank) arm routing through bloodBankLockCheck', () => {
+      lockingService.bloodBankLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      navigation.navigate('BE', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(lockingService.bloodBankLockCheck).toHaveBeenCalledWith(200);
+      expect(lockingService.criticalCareLockCheck).not.toHaveBeenCalled();
+    });
+
+    it('should leave the MIDOB (Obstetrics) arm routing through obstetricsLockCheck', () => {
+      lockingService.obstetricsLockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      navigation.navigate('OBE', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(lockingService.obstetricsLockCheck).toHaveBeenCalledWith(200);
+      expect(lockingService.criticalCareLockCheck).not.toHaveBeenCalled();
+    });
+
+    it('should leave an unrecognised globref falling through to the generic lockCheck', () => {
+      lockingService.lockCheck.and.returnValue(of({ Result: 'Not Locked' } as UIUXLockStatus));
+      navigation.navigate('RE', 100, 200, 0, 'name', {} as BsModalRef);
+      expect(lockingService.criticalCareLockCheck).not.toHaveBeenCalled();
     });
   });
 

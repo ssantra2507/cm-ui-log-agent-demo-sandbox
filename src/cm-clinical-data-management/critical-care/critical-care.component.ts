@@ -1,0 +1,1160 @@
+import { CommonModule } from '@angular/common';
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  inject,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
+import { ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { TabsModule } from 'ngx-bootstrap/tabs';
+import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
+import { ToastrService } from 'ngx-toastr';
+import { delay, filter, map, of, take } from 'rxjs';
+import {
+  AccessLogAction,
+  BaseFieldTypes,
+  CriticalCare,
+  CriticalCareExtendedScreenTuple,
+  CriticalCareMonitors,
+  CriticalCareSupports,
+  MidasFunctions,
+  ReporTrackDocumentListQuery,
+  UserFormField,
+  UserFormForm,
+} from 'projects/cm-midas-api';
+import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
+import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
+import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { CommentsObj } from 'src/cm-model/sidebarComments';
+import { ModuleInfo } from 'src/cm-model/documen-generate';
+import {
+  CriticalCareEvent,
+  CriticalCareStorageEntity,
+  CriticalCareTabs,
+  GetCriticalCareTabReference,
+} from 'src/cm-model/public-api';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { LoaderService } from 'src/cm-services/core/loader.service';
+import { RulesService } from 'src/cm-services/core/rules.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import {
+  AccessLogService,
+  AuthenticationService,
+  closePillEventData,
+  CoreService,
+  LockingService,
+  OpenitemsService,
+  PatientService,
+  QMService,
+} from 'src/cm-services/public-api';
+import { buildMonitorRow, buildSupportRow, criticalCareDateLOS } from './critical-care-row-builders';
+import { GeneralTabComponent } from './general-tab/general-tab.component';
+import { ConsultantsTabComponent } from './consultants-tab/consultants-tab.component';
+import { SupportMonitorsTabComponent } from './support-monitors-tab/support-monitors-tab.component';
+
+/**
+ * Critical Care Entry / Inquiry (CE / CI) — parent container.
+ *
+ * Owns the single FormGroup (11 root controls + four child FormArrays: Consultants, AdmissionReasons,
+ * Supports, Monitors), the load/save, tab validation, the comment sidebar and the pill storage.
+ * One child per target tab: General, Consultants / Admit Reasons, Support Systems / Monitors, plus the
+ * shared `cm-tab-user-fields` (not a new component).
+ *
+ * Shape copied from Blood Bank (same module, same QMController, same ExtendedScreenTuple contract), with
+ * the differences this form actually has:
+ *  - the record is EPISODE-keyed: CriticalCareGet(EncOID, EpOID, …) needs both OIDs, unlike BloodGet.
+ *  - ONE save endpoint (`SetCriticalCare`), not Blood Bank's Save / SaveAndClose pair — CriticalCareSet
+ *    has no SaveOnly overload and no route split (CF-027 verified: both stacks are (obj, SessionID)).
+ *  - NO Delete: legacy exposes none and the design shows none.
+ *  - the comment sheet has NO template picker (D-4) — legacy sets TemplateType = None.
+ */
+@Component({
+  standalone: true,
+  selector: 'cm-app-critical-care',
+  templateUrl: './critical-care.component.html',
+  styleUrls: ['./critical-care.component.scss'],
+  // No `encapsulation` key => Emulated (default). Do NOT copy cm-app-grid's ViewEncapsulation.None.
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    AlloyFormsModule,
+    TabsModule,
+    NgxSpinnerModule,
+    CmCoreModule,
+    GenerateDocumentsComponent,
+    GeneralTabComponent,
+    ConsultantsTabComponent,
+    SupportMonitorsTabComponent,
+  ],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+})
+export class CriticalCareComponent
+  extends ModuleComponent<CriticalCareEvent, CriticalCareStorageEntity>
+  implements OnInit, AfterViewInit, OnDestroy
+{
+  /** Container for the episode user fields form */
+  public extScreenData: UserFormForm = {};
+  /** User Fields lazy-render gate — set true BEFORE assignFields() (see user-fields-pattern.md). */
+  public loadedUserFields = false;
+  public moduleInfo: ModuleInfo;
+  public documentGenerateSelected: string = null;
+
+  /** Set true for a Save & close, false for a plain Save. */
+  public saveAndCloseStatus = false;
+  /** Local, not inherited — the plain-Save re-pristine block reads it. */
+  public saveBtnDisabledStatus: boolean;
+  /** The OID returned by the FIRST successful save. Preferred over the route param on every later read:
+   * CriticalCareSet allocates the episode OID and legacy adopts it immediately
+   * (objCritCare.OID = iReturn, CriticalCare.vb:1320). Dropping it makes the next Save post a DUPLICATE
+   * record and log Create again instead of Modify. */
+  public updatedEpisodeOID: number = null;
+
+  /** Selected/expanded row index per grid — separate fields so the two grids never share state (CF-017). */
+  public selectedSupportIndex = 0;
+  public selectedMonitorIndex = 0;
+
+  /** User Fields validation state.
+   *  - `isInvalidUF` drives the UF tab's invalid highlight (bound in the template);
+   *  - `hasMandatoryUserFields` is the RULE-driven mandatory flag (an OnLoadChange rule marking a field
+   *    mandatory), `hasMandatory` the DEFINITION-driven one (Mandatory + empty in the ext-screen data).
+   * All three were dead state until the save gate below started writing them: with
+   * `[deferRenderUntilSelected]="true"` a user who never opens the tab presents an EMPTY, VALID child
+   * form, so the save posted a record with unfilled mandatory extended-screen fields where legacy hard
+   * refuses (`If Not UserFieldsValidate() Then Return False`, CriticalCare.vb:1296). */
+  public isInvalidUF = false;
+  public hasMandatoryUserFields: boolean;
+  public hasMandatory: boolean;
+  /** True once the User Fields tab has been opened in this session (so its form really is built and its
+   * own validation is meaningful). Persisted to the pill as `userfieldsClicked`. */
+  public renderedUF = false;
+  /** The restored `userfieldsClicked` from pill storage. */
+  public storedRenderedUf: boolean;
+
+  /** Document-list query + the edit-mode function code the list is keyed on (an `…I` inquiry code must
+   * map back to its edit code or the count comes back 0). */
+  public valueData: ReporTrackDocumentListQuery;
+  public functionCodeDocumentList: MidasFunctions;
+  /** True once the record carries a saved Comments value — drives the sidebar's old-comment label. */
+  public hasOldComments = false;
+  /** Comment-sidebar open state. Separate from the base class's `sidebarEnabled`, which tracks the
+   * DOCUMENT sidebar — sharing one flag makes the two panels fight (CF-010's collision variant). */
+  public commentSidebarEnabled = false;
+  /** Captured so a pill restore can reopen the sheet; ngOnDestroy forces it closed. */
+  private lastCommentSidebarState = false;
+
+  /** Secure-comment flag for the single comment field (CRITICALCARE.COMMENTS) + the ESCM override.
+   * The base class defaults BOTH to false with NO fetch — inherit and forget and the field is
+   * permanently non-secure with nothing on screen to indicate it (CF-006). */
+  public secureComments = false;
+
+  /** Tab enum exposed for the template's isTabValid() calls — preferred over string literals. */
+  public CriticalCareTabs = CriticalCareTabs;
+
+  @ViewChild('formTabs') formTabs;
+
+  /** Needed to complete the generate-documents handshake after a save (CF-009). */
+  @ViewChild(GenerateDocumentsComponent) generateDocumentsComponent!: GenerateDocumentsComponent;
+
+  /** Extra deps beyond the base class's super() signature — injected via inject(), not the constructor. */
+  private qmService = inject(QMService);
+
+  constructor(
+    authenticationService: AuthenticationService,
+    patientService: PatientService,
+    fb: UntypedFormBuilder,
+    router: Router,
+    route: ActivatedRoute,
+    toastr: ToastrService,
+    modalService: BsModalService,
+    openItemsService: OpenitemsService,
+    customValidators: CMValidators,
+    lockingService: LockingService,
+    cd: ChangeDetectorRef,
+    coreService: CoreService,
+    accesslogService: AccessLogService,
+    fieldRulesService: FieldRulesService,
+    loaderService: LoaderService,
+    rulesService: RulesService,
+    spinner: NgxSpinnerService,
+    helpService: HelpService,
+    protected toastService: ToastNotificationService
+  ) {
+    super(
+      authenticationService,
+      patientService,
+      fb,
+      router,
+      route,
+      toastr,
+      modalService,
+      openItemsService,
+      customValidators,
+      lockingService,
+      cd,
+      coreService,
+      accesslogService,
+      fieldRulesService,
+      loaderService,
+      rulesService,
+      spinner,
+      CMFunctionsTree.CriticalCare,
+      helpService,
+      toastService
+    );
+    this.formName = 'Critical Care';
+  }
+
+  public async ngOnInit(): Promise<void> {
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    // beforeOnInit resolves functionCode / OIDs from the route snapshot (no withComponentInputBinding in
+    // this app), inits the pill, and either restores from storage or loads fresh via loadTheData().
+    await this.beforeOnInit();
+    this.getSecureComments();
+    this.moduleInfo = {
+      functionCode: this.route?.snapshot?.paramMap?.get('FunctionCode'),
+      EncounterOID: String(this.encounterOID),
+      EpisodeOID: this.route?.snapshot?.paramMap?.get('EpisodeOID'),
+      UserOID: Number(this.route?.snapshot?.paramMap?.get('UserOID')),
+      PageSize: 5,
+      PatientOID: this.route?.snapshot?.paramMap?.get('PatientOID'),
+    };
+    // CF-005: without this the open-item pill's "X" does nothing — and the lock is never released.
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
+      if (event?.id === this.footerItemIndex) {
+        this.cancelForm(this.theForm, this.theData, this.accessLog, event.closeDirtyForm);
+      }
+    });
+    this.initDocumentList();
+  }
+
+  ngAfterViewInit(): void {
+    // Deferred like Blood Bank / avoidable-denied: the comment sidebar's panel measures its rendered
+    // dimensions synchronously once opened, so registering before the view has laid out makes the
+    // textarea render with zero size on first load.
+    setTimeout(() => {
+      this.registerForSidebarDocument();
+      this.registerForSidebarComments();
+    }, 100);
+  }
+
+  ngOnDestroy(): void {
+    this.lastCommentSidebarState = this.commentSidebarEnabled;
+    this.sidebarCommentService.setCommentSidebarStatus(false);
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    window.removeEventListener('storage', this.storageListener);
+    super.ngOnDestroy();
+  }
+
+  /** Document-list count + query (CF-010). Without valueData the base countOfList() reports 0 and the
+   * tools-bar button reads "Document list (0)" forever. Inquiry codes map back to their edit code. */
+  private initDocumentList(): void {
+    this.functionCodeDocumentList = this.functionCode;
+    if (this.functionCode?.endsWith('I')) {
+      this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+        this.functionCode
+      ) as MidasFunctions;
+    }
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.patientOID,
+      FunctionCode: this.functionCodeDocumentList,
+      EncounterOID: this.encounterOID,
+      FocusOID: null,
+    };
+    this.setValueData(this.valueData);
+    this.countOfList();
+    // cm-app-document-list pushes the API rows into the FormArray it is handed via
+    // setDocumentDetails({ documentList }). Without this control that binding is null, every push is a
+    // silent no-op and the sidebar renders an empty grid.
+    if (!this.theForm.get('documentList')) {
+      this.theForm.addControl('documentList', this.fb.array([]));
+    }
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
+    window.addEventListener('storage', this.storageListener);
+  }
+
+  /** registerForSidebarDocument override — the base version omits episodeOID and passes the raw function
+   * code. Both matter: episodeOID feeds the sidebar's storage key, and an `…I` inquiry code must be
+   * mapped back to its edit code for the list query (CF-010). */
+  public override registerForSidebarDocument(): void {
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        map((status: boolean) => {
+          this.sidebarEnabled = status;
+          if (status) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.theForm?.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              episodeOID: this.updatedEpisodeOID ?? this.episodeOID,
+              formOID: null,
+              documentLength: this.documentLength,
+              functionCode: this.functionCodeDocumentList,
+              isInquiryMode: this.isInquiryMode,
+              // sidebar.component filters on this exact id; a wrong/missing one is a silently empty panel.
+              id: 'sidebarDocument',
+            });
+          }
+        })
+      )
+      .subscribe();
+  }
+
+  /** Document list button — mutually exclusive with the comment sidebar (the two share the rail slot). */
+  public override toggleDocumentSidebar(): void {
+    if (!this.sidebarEnabled) this.sidebarCommentService.setCommentSidebarStatus(false);
+    super.toggleDocumentSidebar();
+  }
+
+  /**
+   * Comments sidebar — the ONLY editor for the Comments field (D-3: legacy's Comments tab became the
+   * sidebar sheet). Without setCommentDetails the sheet opens blank and the field can never be edited;
+   * without the getCommentDetails subscription the typed text never reaches the form.
+   *
+   * CF-006's display half lands here: `isSecure` / `overrideSecure` are this sidebar's equivalents of
+   * `cm-comment`'s `[secure]` / `[override]`, and both must be passed — the sheet renders the shared
+   * cm-comment internally.
+   *
+   * D-4: `showTemplateSelection: false` — legacy sets wpComments.TemplateType = None
+   * (CriticalCare.vb:1206), so there is NO comment-template picker on this form and GetCommentTemplate is
+   * deliberately not called, even though the design draws one.
+   */
+  public registerForSidebarComments(): void {
+    this.subSink.sink = this.sidebarCommentService
+      .getCommentSidebarStatus()
+      .pipe(
+        map((status: boolean) => {
+          this.commentSidebarEnabled = status;
+          if (status) {
+            const commentsData = this.theForm?.get('Comments')?.value as string;
+            this.sidebarCommentService.setCommentDetails({
+              showTemplateSelection: false,
+              isSecure: this.secureComments,
+              commentsData,
+              overrideSecure: this.secureOverride,
+              id: 'sidebarComment',
+              inSidebar: true,
+              showNewCommentLabel: true,
+              isInquiryMode: this.isInquiryMode,
+              hasOldComments: this.hasOldComments || !!commentsData,
+              label: 'Comments',
+              // CF-001: the sheet is the ONLY place this field exists, so if it were ever made required
+              // again the error would have to render THERE. Comments is NOT required on this form —
+              // derived from the control so the flag cannot drift from the validator.
+              isMandatory: !!this.theForm?.get('Comments')?.hasValidator(Validators.required),
+              encounterOID: this.encounterOID,
+              functionCode: this.functionCode,
+              patientOID: this.patientOID,
+              episodeOID: (this.updatedEpisodeOID ?? this.episodeOID)?.toString(),
+            });
+          }
+        })
+      )
+      .subscribe();
+
+    this.subSink.sink = this.sidebarCommentService
+      ?.getCommentDetails()
+      ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
+      .subscribe((commentsData: string) => {
+        this.theForm?.get('Comments')?.patchValue(commentsData);
+        this.theForm?.updateValueAndValidity();
+        this.theForm?.get('Comments')?.markAsDirty();
+      });
+  }
+
+  /* -------- Form model -------- */
+  /**
+   * The single FormGroup. 11 root controls + four child FormArrays (CF-016).
+   *
+   * Mandatory, legacy-derived: `Location` (SetMandatory, CriticalCare.vb:470) and `DateOfAdmission`
+   * (:571), both with bold labels. Mandatory, DESIGN-derived (D-9, user-directed 2026-08-13):
+   * `Room`, `Acuity`, `DateOfDischarge` and `Comments`. Accepted, user-directed regression: legacy
+   * records with any of those four blank — including every still-admitted patient — load fine but refuse
+   * to re-save until filled.
+   *
+   * `CriticalCareLOS` renders the design's asterisk but carries NO validator: it is built disabled and is
+   * always populated whenever both dates are, so a required would be unsatisfiable by the user (D-9).
+   *
+   * D-12 (codebase standard): `noInvalidCacheCharacters()` on every Cache-bound free-text/dictionary
+   * control and `dateSyntaxValidator()` on every cm-date — rules legacy did not have.
+   *
+   * The two dates' ordering rules use CONTROL-level validators, not a group validator:
+   * `startNotAfterEndValidator` does not exist in this branch, and this pairing (with matching messages
+   * in Utilities.validationError) is the mechanism the sibling forms ship. Legacy's two conditional rules
+   * are preserved: a Discharge Date cannot precede the Admit Date, and the Admit Date cannot be cleared
+   * while a Discharge Date exists (CriticalCare.vb:1547-1577) — the latter now doubly covered, since
+   * Admit Date is unconditionally required.
+   */
+  protected getReactiveForm(): UntypedFormGroup {
+    return this.fb.group({
+      OID: [0],
+      LockID: [0],
+      ExtScreenID: [''],
+      PatientOID: [''],
+      EncounterOID: [''],
+      // --- Critical Care Details
+      Location: [this.emptyDictEntry, [this.customValidators.dictionaryRequiredValidator()]],
+      Room: ['', [Validators.maxLength(10), this.customValidators.noInvalidCacheCharacters()]],
+      FromLocation: [this.emptyDictEntry],
+      Specialty: [this.emptyDictEntry],
+      Physician: [this.emptyDictEntry],
+      // --- Length of Stay
+      DateOfAdmission: [
+        '',
+        [
+          Validators.required,
+          this.customValidators.dateSyntaxValidator('Admit Date'),
+          this.customValidators.notAfterOtherDateValidator('DateOfDischarge', 'Discharge Date', 'Admit Date'),
+        ],
+      ],
+      DateOfDischarge: [
+        '',
+        [
+          this.customValidators.dateSyntaxValidator('Discharge Date'),
+          this.customValidators.notBeforeOtherDateValidator('DateOfAdmission', 'Admit Date', 'Discharge Date'),
+        ],
+      ],
+      // Read-only in the UI (legacy MakeControlReadOnly, :1247) but PERSISTED (ServerClasses.vb:957).
+      // getRawValue() serialises disabled controls, so recalcLOS() must setValue it (CF-018).
+      CriticalCareLOS: [{ value: '', disabled: true }],
+      // --- Disposition & Acuity
+      CodeStatus: [this.emptyDictEntry],
+      Disposition: [this.emptyDictEntry],
+      Acuity: [
+        '',
+        [
+          Validators.maxLength(8),
+          this.customValidators.nonNegativeNumeric(),
+          this.customValidators.noInvalidCacheCharacters(),
+        ],
+      ],
+      // --- Comments (sidebar sheet, D-3). Not required. MaxLength 32500 (CriticalCare.vb:1201).
+      Comments: ['', [Validators.maxLength(32500), this.customValidators.noInvalidCacheCharacters()]],
+      // --- Child collections.
+      // Consultants / AdmissionReasons are PLACEHOLDERS: cm-dictionarymultr replaces each control with
+      // its own UntypedFormArray (setMultiSelectControl) and re-applies whatever validator was here
+      // (dictionarymultr.component.ts:242) — matching the noDuplicateValidator wiring drug-therapy's
+      // AdverseReactions uses (drug-therapy.component.ts:297-300).
+      Consultants: this.fb.array([], [this.customValidators.noDuplicateValidator('Consultant')]),
+      AdmissionReasons: this.fb.array([], [this.customValidators.noDuplicateValidator('Reason')]),
+      // Grid arrays — no rowRequired(): neither grid has a minimum-row rule in legacy
+      // (CheckMandatoryColumns is called for both, but only over rows that exist).
+      Supports: this.fb.array([]),
+      Monitors: this.fb.array([]),
+    });
+  }
+
+  public get supports(): UntypedFormArray {
+    return this.theForm.get('Supports') as UntypedFormArray;
+  }
+
+  public get monitors(): UntypedFormArray {
+    return this.theForm.get('Monitors') as UntypedFormArray;
+  }
+
+  protected getTabReferences(): { ByField; ByTab? } {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+    return GetCriticalCareTabReference();
+  }
+
+  /**
+   * updateModelFromForm — OVERRIDDEN to serialise with `getRawValue()` instead of `theForm.value`.
+   *
+   * This is CF-018's second half, and without it the first half is dead. Angular's `FormGroup.value`
+   * OMITS DISABLED CONTROLS, and all three of this form's persisted computed values are built
+   * `disabled: true` — `CriticalCareLOS` (:421) and each row's `SupportTotalDays` / `MonitorTotalDays`
+   * (critical-care-row-builders.ts:67, :102). The base implementation (modulecomponent.ts:1768-1776)
+   * uses `theForm.value`, so with it:
+   *
+   *   - `CriticalCareLOS` is ABSENT from the spread, so `{...theData, ...formValue}` silently retains
+   *     whatever LOS the record was LOADED with — edit the dates and the old LOS is what gets saved;
+   *   - `formValue.Supports` / `.Monitors` REPLACE the whole array with row objects that have no
+   *     `*TotalDays` key at all, so every save blanks Total Days in the legacy client — including on
+   *     rows legacy itself authored and that loaded here correctly.
+   *
+   * `getRawValue()` includes disabled controls, which is exactly why the three recalc paths `setValue`
+   * onto these controls rather than into display-only state. It also pulls in the sidebar's
+   * `documentList` array and the grid-only `isNew` / `FieldID` keys — both already handled downstream by
+   * `cleanUpForm()` (below) and `stripTransientKeys()` (:731) respectively.
+   */
+  public override updateModelFromForm(): void {
+    if (this.child) {
+      this.extScreenData = this.child.userFieldsData();
+    }
+    const formValue = this.theForm.getRawValue() as Partial<CriticalCareEvent>;
+    this.theData = { ...this.theData, ...formValue };
+    this.cleanUpForm();
+  }
+
+  /**
+   * cleanUpForm — abstract hook invoked by the base class at the end of updateModelFromForm.
+   *
+   * Two obligations:
+   *  1. drop the sidebar's `documentList` FormArray, which the `{...theData, ...getRawValue()}` spread
+   *     would otherwise carry into the CriticalCareSet payload.
+   *  2. strip cm-dictionarymultr's TRAILING EMPTY ROW from both single-term collections. The control
+   *     always keeps one empty row (fillLastItem) — that row IS the design's search box — and it would
+   *     POST as `{ Consultant: '' }`. Precedent: drug-therapy.component.ts's cleanUpForm.
+   */
+  protected cleanUpForm(): void {
+    if (this.theData) delete (this.theData as Record<string, unknown>).documentList;
+    const keep = (term: { OID?: number } | string): boolean =>
+      !!(term && (typeof term === 'string' || (term as { OID?: number })?.OID > 0));
+    if (this.theData) {
+      this.theData.Consultants = (this.theData.Consultants ?? []).filter((r) => keep(r?.Consultant));
+      this.theData.AdmissionReasons = (this.theData.AdmissionReasons ?? []).filter((r) => keep(r?.Reason));
+    }
+  }
+
+  /** loadTheData — invoked by beforeOnInit when there is no stored pill data.
+   * CriticalCareGet is EPISODE-keyed, so both OIDs go out; a new episode passes episodeOID 0 and the
+   * server allocates the real OID on save. */
+  public loadTheData(): void {
+    this.subSink.sink = this.qmService
+      .getCriticalCare(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
+      .subscribe({
+        next: (res: CriticalCareExtendedScreenTuple) => {
+          this.theData = res?.Data as CriticalCareEvent;
+          if (this.patientOID && !this.theData.PatientOID) this.theData.PatientOID = this.patientOID;
+          if (this.encounterOID && !this.theData.EncounterOID) this.theData.EncounterOID = this.encounterOID;
+          // CF-024, variant (b): NEW ENTRY UNDER CONTENTION.
+          //
+          // The DISCRIMINATOR IS `LockMessage`, NOT `LockID`. Legacy's HandleLockInfo gates the whole
+          // branch on `If sLockMsg <> String.Empty` and only then lets bNewEntry choose refuse-vs-readonly
+          // (ModuleBaseForm.vb:2309-2330), and its own comment is explicit that the uncontended case has
+          // no message: "note that a new entry (Add) usually returns an empty sLockMsg" (:2311). Keying on
+          // `LockID === 0` instead would refuse EVERY new episode — the normal, uncontended path — with
+          // "Data cannot be entered at this time." Contention is what legacy names as reachable here: the
+          // User Fields definition being open locks the function itself (FO-LOCK, :2315-2318).
+          //
+          // Legacy computes bNewEntry = (objCritCare.OID = 0) and REFUSES the load outright —
+          // `If Not bContinue Then Return False` (CriticalCare.vb:1256-1259), whose comment names the
+          // case: "don't load form if adding new episode and there is lock contention w/UF defintion".
+          // A blank read-only form is useless, so do not fall through to setInquiryMode's silent degrade.
+          const lockMessage = this.theData?.LockMessage ?? '';
+          if (!this.isInquiryMode && this.theData?.OID === 0 && lockMessage !== '') {
+            this.refuseLockedNewEntry(lockMessage);
+            return;
+          }
+          // CF-024, mechanism 3: ANNOUNCE the degrade, don't let it happen silently.
+          // setInquiryMode forces read-only from `LockID === 0` alone and NEVER reads LockMessage, even
+          // though the payload carries it — where legacy's HandleLockInfo shows the message
+          // unconditionally as part of the conversion to inquiry mode. Announce on EITHER signal: the
+          // message is legacy's own trigger, and `LockID === 0` is what the base class silently degrades
+          // on, so covering both means no read-only load is ever unexplained.
+          if (!this.isInquiryMode && this.theData?.OID > 0 && (lockMessage !== '' || this.theData?.LockID === 0)) {
+            this.announceLockedReadOnly(lockMessage);
+          }
+          if (res?.ExtScreenData?.RootField) {
+            this.extScreenData = { ...res.ExtScreenData };
+            this.theData.ExtScreen = this.extScreenData;
+            this.loadedUserFields = true; // BEFORE assignFields() — see user-fields-pattern.md
+          }
+          this.hasOldComments = !!this.theData?.Comments;
+          // Grow both grid arrays BEFORE patchValue — patchValue only fills controls that already exist
+          // (CF-016). D-14: the stored Total Days values are patched in as-is and NEVER recomputed on
+          // load; recomputing would silently rewrite every open-ended row on every visit.
+          this.growGridArrays(this.theData?.Supports, this.theData?.Monitors);
+          this.assignFields(false);
+          // OnPush: the arrays were rebuilt outside any template-bound event, so without an explicit
+          // nudge the grids stay empty until the next unrelated CD pass.
+          this.cd.markForCheck();
+          this.spinner?.hide();
+        },
+        error: () => {
+          this.theData = {
+            OID: 0,
+            LockID: 0,
+            PatientOID: this.patientOID,
+            EncounterOID: this.encounterOID,
+            Consultants: [],
+            AdmissionReasons: [],
+            Supports: [],
+            Monitors: [],
+          } as CriticalCareEvent;
+          this.growGridArrays([], []);
+          this.assignFields(false);
+          this.cd.markForCheck();
+          this.spinner?.hide();
+        },
+      });
+  }
+
+  /**
+   * Legacy's new-entry-under-contention refusal (CriticalCare.vb:1256-1259). Shows the server's own
+   * LockMessage when it sent one, otherwise legacy's verbatim wording, then leaves the page rather than
+   * opening a blank read-only form. leavePage releases the lock and navigates to the return route.
+   */
+  private refuseLockedNewEntry(lockMessage?: string): void {
+    this.spinner?.hide();
+    this.openMessage(
+      'Record is Locked',
+      lockMessage || 'Data cannot be entered at this time.',
+      MessageIcon.warning,
+      [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+    ).subscribe(() => this.leavePage(this.theData, this.accessLog));
+  }
+
+  /** Announce a lock-forced read-only load on an EXISTING record. The form still loads (legacy converts
+   * to inquiry mode rather than refusing), but the user is told why it is read-only. */
+  private announceLockedReadOnly(lockMessage?: string): void {
+    this.openMessage(
+      'Record is Locked',
+      (lockMessage || 'This record is currently being edited by another user.') +
+        ' Function will be converted to Inquiry mode.',
+      MessageIcon.warning,
+      [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+    ).subscribe();
+  }
+
+  /** countOfList override — the base sets documentLength inside a subscribe with no CD nudge, so under
+   * OnPush the tools-bar button keeps reading "Document list (0)". */
+  public override countOfList(): void {
+    this.subSink.sink = this.documentService?.documentCount(this.valueData).subscribe((res: number) => {
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+      this.cd.markForCheck();
+    });
+  }
+
+  /** Grow the two grid FormArrays to the saved row counts. */
+  private growGridArrays(supports?: CriticalCareSupports[], monitors?: CriticalCareMonitors[]): void {
+    this.supports.clear();
+    this.monitors.clear();
+    let fieldId = 0;
+    (supports ?? []).forEach((row) => this.supports.push(buildSupportRow(this.fb, this.customValidators, row, fieldId++)));
+    fieldId = 0;
+    (monitors ?? []).forEach((row) => this.monitors.push(buildMonitorRow(this.fb, this.customValidators, row, fieldId++)));
+  }
+
+  /* -------- Computed LOS (CF-018) -------- */
+  /**
+   * Recompute the persisted LOS after an Admit/Discharge Date edit, and cross-revalidate the two dates.
+   *
+   * Legacy blanks LOS when EITHER date is cleared (CriticalCare.vb:1512, :1532) — it does NOT leave the
+   * last computed value on screen. `''`, not `0` and not null, is legacy's empty state.
+   *
+   * Driven by the child's `(changed)` output rather than `valueChanges`, so it fires only on a USER edit:
+   * a valueChanges subscription would also fire during the load patchValue and recompute a stored value.
+   *
+   * The cross-revalidate is required because the ordering rules are control-level validators, which only
+   * re-run when their own control changes — fixing one date would otherwise leave a resolved error stuck
+   * on the other.
+   */
+  public onAdmitOrDischargeChanged(): void {
+    const admit = this.theForm.get('DateOfAdmission');
+    const discharge = this.theForm.get('DateOfDischarge');
+    // criticalCareDateLOS, not Utilities.calculateDays: the shared helper returns 0 for a same-day range
+    // where legacy's DateLOS returns 1, which would silently store a different value than every legacy
+    // record holds. Legacy blanks LOS when EITHER date is empty — it does NOT assume today here (that
+    // substitution is the GRIDS' rule only), and the helper's !start || !end guard reproduces that.
+    const los = criticalCareDateLOS(admit?.value as string, discharge?.value as string);
+    // setValue onto the DTO-mapped control, not a display-only value: getRawValue() serialises disabled
+    // controls, so an unassigned one posts '' forever and legacy shows LOS blank.
+    this.theForm.get('CriticalCareLOS')?.setValue(los, { emitEvent: false });
+    admit?.updateValueAndValidity({ emitEvent: false });
+    discharge?.updateValueAndValidity({ emitEvent: false });
+    this.cd.markForCheck();
+  }
+
+  /* -------- Secure comments (CF-006) -------- */
+  public getSecureComments(): void {
+    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
+    // Derived id, not authored: <ServerClasses class>.<field> UPPERCASE. `mhtControls("Comments") =
+    // .wpComments` (CriticalCare.vb:1347) + `Comments As String` on ServerClasses.CriticalCare.
+    // SecureCommentFieldName = "" (:1203) is the NORMAL state and does NOT mean "not securable" — only
+    // the "DoNotSecure" sentinel opts out, and this form does not use it.
+    this.subSink.sink = this.coreService.getSecureComment('CRITICALCARE.COMMENTS').subscribe({
+      next: (response) => (this.secureComments = response?.Secured ?? false),
+      error: () => (this.secureComments = false),
+    });
+  }
+
+  /* -------- Save -------- */
+  /** saveForm — the saveAndClose boolean drives the Save vs Save & close distinction. */
+  public async saveForm(saveAndClose: boolean = false): Promise<void> {
+    this.saveAndCloseStatus = saveAndClose;
+    this.saveClicked = true;
+    this.closeEvent = saveAndClose ? 'SaveClose' : 'Save';
+    if (this.invalidTabAndFields?.clear) this.invalidTabAndFields.clear();
+    this.beforeSave();
+    await this.waitForAsyncValidation();
+    this.updateModelFromForm();
+    this.rulesService.setValidationDisplayStatus(true);
+    if (this.child) this.updateFormValidity(this.child.theForm);
+    this.rulesService.setclikedsaveformStatus(true);
+    this.theForm.markAllAsTouched();
+
+    // MANDATORY USER FIELDS ON A NEVER-VISITED TAB (user-fields-pattern.md item 9).
+    //
+    // `[deferRenderUntilSelected]="true"` means the child's formly form is not built until the tab is
+    // selected, so `child.theForm` is EMPTY and VALID for a user who never opened it — the checks below
+    // therefore read the RAW ext-screen payload (MandatoryFieldChecker is written for exactly this: "works
+    // even if user fields tab hasn't been visited") rather than the child's controls.
+    //
+    // Deviation from risk-event, recorded deliberately: it awaits `child.processOnSaveRules()` inside this
+    // block. Here the block instead navigates to the tab, which is what triggers the child to render at
+    // all (`[tabIsSelected]`), so running save rules against a form that is mid-build would race it. The
+    // non-blocked path below still runs them.
+    this.updateMandatoryFlags();
+    this.hasMandatory = this.hasMandatoryField(this.extScreenData?.RootField?.Fields ?? []);
+    if (
+      this.theForm.valid &&
+      (this.hasMandatory || this.hasMandatoryUserFields) &&
+      !this.renderedUF &&
+      !this.isInquiryMode
+    ) {
+      // Only block when a mandatory field will actually be VISIBLE once the OnLoad rules run — a
+      // mandatory field a rule hides is unreachable, and blocking on it would make the form unsaveable.
+      if (this.hasVisibleMandatoryUserFields()) {
+        // Same reset the invalid-save branch does: a blocked save must not leave a document selection
+        // armed for whatever the NEXT save turns out to be (CF-009).
+        this.documentGenerateSelected = null;
+        this.isInvalidUF = true;
+        if (this.invalidTabAndFields?.clear) this.invalidTabAndFields.clear();
+        this.navigateToUserFieldsTab();
+        this.processInvalidSave(CriticalCareTabs);
+        this.spinner?.hide();
+        this.cd.markForCheck();
+        return;
+      }
+    }
+    this.isInvalidUF = false;
+
+    const userFieldRulesPassed = await this.child?.processOnSaveRules();
+
+    if (
+      this.theForm.valid &&
+      (!this.child || (this.child?.theForm?.valid && userFieldRulesPassed)) &&
+      !this.isLoading
+    ) {
+      if (!this.theData?.PatientOID && this.patientOID) this.theData.PatientOID = this.patientOID;
+      if (!this.theData?.EncounterOID && this.encounterOID) this.theData.EncounterOID = this.encounterOID;
+      this.stripTransientKeys();
+      this.saveData();
+    } else {
+      this.documentGenerateSelected = null;
+      this.processInvalidSaveForCriticalCare();
+    }
+    this.spinner?.hide();
+  }
+
+  /**
+   * ONE processInvalidSave call over the whole form, with `checkForFormArrays: true` so the two grids'
+   * rows are walked in the same pass.
+   *
+   * It used to be three calls ("grids" then "everything else"), but that split was NOMINAL, not real:
+   * `processInvalidSave` resolves its scope as `customForm?.controls ?? this.theForm.controls`
+   * (modulecomponent.ts:1562), and
+   *  - the two grid calls passed a ROW FormGroup whose control names (`Support`, `SupportStartDate`, …)
+   *    are absent from `ByField` (quality-management.ts:356-377), so every one of them resolved
+   *    `tabsEnum[undefined]` and `addInvalidTab` dropped it — the row scope flagged no tab at all;
+   *  - the third call passed a PLAIN OBJECT (`Object.fromEntries(...)`) with no `.controls`, so it fell
+   *    back to the whole form anyway, grids included.
+   * One honest call does what all three together actually did, and `displayMessage: true` on it keeps the
+   * single toast the split was arranging by hand.
+   *
+   * `Comments` is not required, but it lives in the sidebar sheet, not a tab — so if maxLength or another
+   * validator ever does make it invalid, the offending field would otherwise be off-screen with no way to
+   * discover it. An invalid Comments still forces the sheet open, same as any other invalid field.
+   */
+  private processInvalidSaveForCriticalCare(): void {
+    this.processInvalidSave(CriticalCareTabs, true, null, true);
+    if (this.theForm.get('Comments')?.invalid) {
+      this.openCommentSidebar();
+    }
+  }
+
+  /* -------- User Fields mandatory gate (user-fields-pattern.md item 9 + helpers) -------- */
+  /** Tab-click handler for the User Fields tab: once opened, the child's form is really built, so its own
+   * validation takes over from the raw-payload gate. */
+  public loadUFOnSelect(event?: unknown): void {
+    if (event) this.renderedUF = true;
+  }
+
+  /** The data the gate validates against: the child's live data once the tab has been opened, otherwise
+   * the RAW payload. `userFieldsData()` rebuilds `formRawData` from the child's controls
+   * (user-fields.component.ts:404-408), which on an unrendered tab are empty — reading it there would
+   * report every mandatory field as satisfied, which is the bug this gate exists to close. */
+  private currentUserFieldsData(): UserFormForm {
+    return this.renderedUF && this.child ? this.child.userFieldsData() : this.extScreenData;
+  }
+
+  /** Rule-driven mandatory flag, plus the reset half: once nothing is outstanding the UF tab stops
+   * rendering as invalid. */
+  private updateMandatoryFlags(): void {
+    if (!this.extScreenData) return;
+    this.hasMandatoryUserFields = MandatoryFieldChecker.checkMandatoryFromRawData(
+      this.currentUserFieldsData(),
+      this.theForm
+    );
+    if (!this.hasMandatory && !this.hasMandatoryUserFields) this.isInvalidUF = false;
+  }
+
+  /** Any mandatory ext-screen field that is still empty AND not hidden by an OnLoad rule. */
+  private hasVisibleMandatoryUserFields(): boolean {
+    if (!this.extScreenData) return false;
+    return MandatoryFieldChecker.hasVisibleMandatoryFields(this.currentUserFieldsData(), this.theForm);
+  }
+
+  /**
+   * Definition-driven mandatory check over the raw ext-screen field tree (ported from
+   * risk-event.component.ts:581-641, the pattern's reference implementation).
+   *
+   * A mandatory GRID is treated specially: grid values are stored against the CHILD field ids, not the
+   * grid's own, so "empty" means no row carries a value for any child field.
+   */
+  private hasMandatoryField(fields: UserFormField[]): boolean {
+    if (!Array.isArray(fields)) return false;
+    return fields.some((field) => {
+      if (field?.Mandatory === true) {
+        if (field?.Type === BaseFieldTypes.Grid) {
+          const childFieldIDs = (field?.Fields ?? []).map((f) => f.FieldID);
+          if (!childFieldIDs.length) return true;
+          const gridData = (this.extScreenData?.Data ?? []).filter((d) => childFieldIDs.includes(d.FieldID));
+          if (!gridData.length) return true;
+          if (!gridData.some((rowData) => this.hasExtScreenValue(rowData?.DisplayValue ?? rowData?.LogicalValue))) {
+            return true;
+          }
+          return this.hasMandatoryField(field.Fields);
+        }
+        const fieldData = (this.extScreenData?.Data ?? []).find((d) => d.FieldID === field.FieldID);
+        if (!fieldData) return true;
+        if (!this.hasExtScreenValue(fieldData?.DisplayValue ?? fieldData?.LogicalValue)) return true;
+      }
+      // A non-mandatory container can still hold mandatory children.
+      return Array.isArray(field?.Fields) && this.hasMandatoryField(field.Fields);
+    });
+  }
+
+  /** An ext-screen value counts as filled unless it is blank, '0', or a dictionary term with OID 0 —
+   * the same three empty states risk-event's copy tests for. */
+  private hasExtScreenValue(value: unknown): boolean {
+    if (!value || value === '' || value === '0') return false;
+    return !(typeof value === 'object' && (value as { OID?: number })?.OID === 0);
+  }
+
+  /** Select the User Fields tab and flag it. Selecting it is also what makes the child RENDER (the tab's
+   * `[tabIsSelected]` input), so the user lands on the fields they have to fill. */
+  private navigateToUserFieldsTab(): void {
+    this.addInvalidTab('UserFields', 'UserFields');
+    if (this.formTabs?.tabs?.length > CriticalCareTabs.UserFields) {
+      this.selectTab(CriticalCareTabs.UserFields);
+      this.renderedUF = true;
+    }
+  }
+
+  private waitForAsyncValidation(): Promise<void> {
+    return new Promise((resolve) => {
+      if (this.theForm.status !== 'PENDING') resolve();
+      const sub = this.theForm.statusChanges.subscribe((status) => {
+        if (status !== 'PENDING') {
+          sub.unsubscribe();
+          resolve();
+        }
+      });
+    });
+  }
+
+  /**
+   * cleanUpSecureCommentBeforeSave — the SAVE half of the secure-comment contract (CF-006), and the
+   * FIRST thing finishSave does.
+   *
+   * IRIS prepends $C(4) to a secured comment on LOAD so the client can render the append-only UI. That
+   * marker must be stripped before the entity is POSTed back, or the control character reaches the
+   * ObjectScript Set routine and the WebAPI throws a hard 500 ("Cache ServerMethod errored"). Omitting
+   * this makes the form render correctly and be UNSAVEABLE — strictly worse than non-secure.
+   *
+   * This form has exactly ONE comment field: the four child collections carry no comment member.
+   */
+  private cleanUpSecureCommentBeforeSave(): void {
+    if (!this.theData) return;
+    this.theData.Comments = this.prepCommentForSave(this.theData?.Comments) || '';
+  }
+
+  /** Strip the grid-only `isNew` / `FieldID` keys from both grid arrays before the POST — neither is a
+   * model field and the Cache setter would reject the unknown members. */
+  private stripTransientKeys(): void {
+    if (this.theData?.Supports) {
+      this.theData.Supports = this.clearEmptyArrays(this.theData.Supports, ['isNew', 'FieldID']);
+    }
+    if (this.theData?.Monitors) {
+      this.theData.Monitors = this.clearEmptyArrays(this.theData.Monitors, ['isNew', 'FieldID']);
+    }
+  }
+
+  private buildSavePayload(): CriticalCareExtendedScreenTuple {
+    if (this.child) {
+      this.extScreenData = this.child.userFieldsData();
+      // Save side (a) of the secure-comment contract: the User Fields comments' own $C(4) strip.
+      this.coreService.cleanupSecureCommentsFrom(this.extScreenData);
+    }
+    // Prefer the server-allocated OID once we have saved once, else the next Save duplicates the record.
+    if (this.updatedEpisodeOID) this.theData.OID = this.updatedEpisodeOID;
+    return {
+      Data: this.theData as CriticalCare,
+      ExtScreenData: this.extScreenData,
+      // No SaveOnly key — CriticalCareSet(obj, SessionID) has no such parameter (CF-027 verified).
+    };
+  }
+
+  /** finishSave — cleanUpSecureCommentBeforeSave FIRST, then the document-list side-saves, then POST. */
+  private saveData(): void {
+    this.cleanUpSecureCommentBeforeSave();
+    // Document-list edits (row comments / attachments) persist through their own endpoint, not through
+    // CriticalCareSet — without these two the sidebar's typed comments are dropped on save.
+    this.sharedProcessSessionStorageData();
+    this.sharedDocumentListSave();
+    this.subSink.sink = this.qmService.setCriticalCare(this.buildSavePayload()).subscribe({
+      next: (response) => this.handleSaveResponse(response),
+      error: () => {
+        this.showSaveFailure();
+        this.documentGenerateSelected = null;
+      },
+    });
+  }
+
+  private showSaveFailure(): void {
+    this.toastService.ErrorToast('There was a problem with the save.', 'Data was not saved.');
+  }
+
+  private handleSaveResponse(response: number): void {
+    if (response > 0) {
+      // OID adoption — the single highest-risk line on the save path. CriticalCareSet allocates the
+      // episode OID; legacy assigns it straight back (:1320) and writes it to FormPatientInfo (:1327).
+      // Without this a second Save posts a DUPLICATE record and logs Create again instead of Modify.
+      this.updatedEpisodeOID = response;
+      this.moduleInfo = { ...this.moduleInfo, EpisodeOID: this.updatedEpisodeOID.toString() };
+      this.cd.detectChanges();
+      if (this.theData.OID === 0) {
+        this.episodeOID = response;
+        this.theData.OID = response;
+        this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+      } else {
+        this.accessLogApi(AccessLogAction.Modify);
+      }
+      this.AccessLogSaved = true;
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
+
+      // CF-004: all FOUR args. Omitting the 4th leaves it `undefined`, and `undefined !== null` swallows
+      // the success toast. blockRedirection = !saveAndClose — the close branch is what reaches
+      // cleanupPage(this.theData.LockID) and releases the lock.
+      this.afterSuccessfulSave(true, !this.saveAndCloseStatus, null, this.documentGenerateSelected);
+
+      // CF-009: the generate-documents branch. Rendering cm-app-generate-documents is not enough — the
+      // handshake is two-sided, and without this callback the flow ends at the save with only a toast.
+      // Returns early: successToast and the re-pristine block must NOT also run on this path.
+      if (this.documentGenerateSelected !== null) {
+        const documentSelection = this.documentGenerateSelected;
+        this.documentGenerateSelected = null;
+        this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+        this.theForm?.markAsPristine();
+        if (documentSelection === 'singleDocument') {
+          this.generateDocumentsComponent?.loadSingleDocument();
+        } else if (documentSelection === 'groupDocument') {
+          this.generateDocumentsComponent?.loadGroupDocument();
+        }
+        return;
+      }
+
+      if (!this.saveAndCloseStatus) {
+        this.saveBtnDisabledStatus = true;
+        of({})
+          .pipe(delay(10), take(1))
+          .subscribe(() => {
+            this.submittedInvalid = false;
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            this.theForm?.markAsPristine();
+            this.child?.theForm.markAsPristine();
+            this.updateFormIsNewStatus();
+          });
+      }
+    } else {
+      // CriticalCareSet returned <= 0 — surface the failure, do not silently succeed.
+      this.showSaveFailure();
+      this.documentGenerateSelected = null;
+    }
+  }
+
+  private accessLogApi(action: AccessLogAction, oid: number = null): void {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe();
+  }
+
+  /** Clears the row-level isNew flag across both grid arrays after a plain Save. */
+  private updateFormIsNewStatus(): void {
+    [this.supports, this.monitors].forEach((array) => {
+      array?.controls?.forEach((row) => row.get('isNew')?.setValue(false));
+    });
+  }
+
+  /** Document generation (CF-009) — arrives via validateForm with the selection, then saves. */
+  public validateForm(event: string): void {
+    this.documentGenerateSelected = event;
+    this.saveForm();
+  }
+
+  /* -------- Grid row selection + collapse blocks (CF-021) -------- */
+  public get getCurrentSupportForm() {
+    return this.supports?.at(this.selectedSupportIndex);
+  }
+
+  public get getCurrentMonitorForm() {
+    return this.monitors?.at(this.selectedMonitorIndex);
+  }
+
+  public onSupportRowSelected(index: number): void {
+    this.selectedSupportIndex = index ?? 0;
+  }
+
+  public onMonitorRowSelected(index: number): void {
+    this.selectedMonitorIndex = index ?? 0;
+  }
+
+  /**
+   * A collapse / duplicate / row-swap was refused because the open row is invalid.
+   *
+   * NOTE ON THE SHARED HELPERS: `src/cm-core/classes/grid-messages.ts` — `revalidateRow()`,
+   * `showUnresolvedErrorsModal()`, `UNRESOLVED_ERRORS_*` — does NOT exist on this branch (grep returns
+   * nothing repo-wide). This reproduces its behaviour with the same copy Blood Bank uses
+   * (blood-bank.component.ts's onCollapseAttempted), which documents the same absence in-code.
+   *
+   * `processInvalidSave` is what force-surfaces the row's messages: `Utilities.hasError` hides a LONE
+   * `required` error until `submittedInvalid` is set, so a fresh row with a blank mandatory Support
+   * System would otherwise block with NO visible error until Save. It is deliberately used INSTEAD of
+   * `setErrors({ required: true })`, which the reference grid's `triggerExpandRowValidation()` does and
+   * which masks a dateSyntax / invalidCacheCharacters failure as "Required".
+   */
+  public onSupportsCollapseAttempted(): void {
+    this.showUnresolvedRowErrors(this.getCurrentSupportForm);
+  }
+
+  public onMonitorsCollapseAttempted(): void {
+    this.showUnresolvedRowErrors(this.getCurrentMonitorForm);
+  }
+
+  private showUnresolvedRowErrors(row: { invalid?: boolean }): void {
+    if (row?.invalid) {
+      this.openMessage(
+        'Unresolved errors',
+        'This entry has invalid data in one or more fields. Please resolve these before duplicating or closing it.',
+        MessageIcon.warning,
+        [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+      ).subscribe(() => {
+        if (this.invalidTabAndFields?.clear) this.invalidTabAndFields.clear();
+        this.processInvalidSave(CriticalCareTabs, false, row, true);
+        this.cd.markForCheck();
+      });
+    }
+  }
+
+  /* -------- Chrome -------- */
+  /** Close on the read-only (inquiry) path — releases the lock and navigates to the return route. */
+  public closeForm(): void {
+    this.leavePage(this.theData, this.accessLog);
+  }
+
+  /** Comments button — mutually exclusive with the document sidebar, and a toggle (not a one-way open).
+   * Gate on `enabled && invalid`, not `!valid`: a disabled control (whole form disabled in inquiry mode,
+   * CF-024/setInquiryMode) has status DISABLED, so `.valid` is false with no real error — `!valid` was
+   * blocking the sidebar from ever opening in inquiry mode (matches avoidable-denied's guard). */
+  public toggleCommentSidebar(): void {
+    const docCtrl = this.theForm?.get('documentList');
+    if (docCtrl?.enabled && docCtrl?.invalid) return;
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.sidebarCommentService.setCommentSidebarStatus(!this.commentSidebarEnabled);
+  }
+
+  /** Force the comment sheet open (used by the invalid-save path for the required Comments field). */
+  private openCommentSidebar(): void {
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.sidebarCommentService.setCommentSidebarStatus(true);
+  }
+
+  /** Help target for CE / CI. Keyed like Blood Bank's 'BloodBank_BB'; if no Critical Care help document
+   * is configured the service surfaces its own "not found" path rather than failing silently. */
+  public loadHelpDocument(): void {
+    this.helpService.loadHelpDocument('CriticalCare_CC');
+  }
+
+  /* -------- Pill storage -------- */
+  public getDataToStore(): CriticalCareStorageEntity {
+    if (this.child) this.extScreenData = this.child.userFieldsData();
+    this.updateModelFromForm();
+    return {
+      theData: this.theData,
+      patient: this.patient,
+      extScreenData: this.extScreenData,
+      updatedEpisodeOID: this.updatedEpisodeOID,
+      expandedSupportRowIndex: this.selectedSupportIndex,
+      expandedMonitorRowIndex: this.selectedMonitorIndex,
+      functionCode: this.functionCode,
+      isInquiryMode: this.isInquiryMode,
+      encounterOID: this.encounterOID,
+      patientOID: this.patientOID,
+      episodeOID: this.updatedEpisodeOID ? this.updatedEpisodeOID : this.episodeOID,
+      // CF-006's restore half: both flags default to FALSE on the base class and are NOT re-fetched on
+      // restore, so a reopened pill would silently show privileged comment text.
+      secureOverride: this.secureOverride,
+      secureComments: this.secureComments,
+      lastCommentSidebarState: this.lastCommentSidebarState,
+      isInvalidDocSidebar: false,
+      isInvalidUf: this.isInvalidUF,
+      hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
+      // user-fields-pattern.md items 6-7: without this the mandatory-UF gate would re-arm on every pill
+      // restore and re-block a save for a tab the user HAS already filled in.
+      userfieldsClicked: this.renderedUF,
+    } as CriticalCareStorageEntity;
+  }
+
+  protected assignDataFromStorage(storedData: CriticalCareStorageEntity): void {
+    if (storedData) {
+      this.theData = storedData.theData;
+      this.extScreenData = storedData.extScreenData;
+      this.patient = storedData.patient;
+      this.updatedEpisodeOID = storedData.updatedEpisodeOID;
+      this.selectedSupportIndex = storedData.expandedSupportRowIndex ?? 0;
+      this.selectedMonitorIndex = storedData.expandedMonitorRowIndex ?? 0;
+      this.secureOverride = storedData.secureOverride;
+      this.secureComments = storedData.secureComments;
+      this.lastCommentSidebarState = storedData.lastCommentSidebarState ?? false;
+      // UF state (user-fields-pattern.md item 5): restore the clicked flag and the mandatory flags, or the
+      // save gate treats an already-visited tab as never visited.
+      this.storedRenderedUf = storedData.userfieldsClicked;
+      this.renderedUF = storedData.userfieldsClicked ?? false;
+      this.isInvalidUF = storedData.isInvalidUf ?? false;
+      this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
+      if (this.extScreenData?.RootField) this.loadedUserFields = true;
+    }
+    this.hasOldComments = !!this.theData?.Comments;
+    // D-14 again: rows are rebuilt from the STORED values; Total Days is never recomputed here.
+    this.growGridArrays(this.theData?.Supports, this.theData?.Monitors);
+    this.assignFields(true);
+    if (this.lastCommentSidebarState) this.openCommentSidebar();
+    this.spinner?.hide();
+  }
+}

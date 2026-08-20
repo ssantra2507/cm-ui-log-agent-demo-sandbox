@@ -82,6 +82,11 @@ export interface pTableParameters {
    * sets this false — its rows have mandatory fields, so array-level invalidity would permanently
    * disable Add after the first row (blood-bank.component.ts:292-293 states this intent). */
   disableAddOnInvalid?: boolean;
+  /** Whether a COLLAPSED row whose FormGroup is invalid renders the `invalid-row` marker (CF-021's
+   * visual half). Opt-in and undefined by default, so every existing consumer renders exactly as
+   * before. Set it on a grid that deliberately keeps `disableAddOnInvalid: false` — there the Add
+   * button no longer explains itself, so the collapsed row has to. */
+  highlightInvalidRows?: boolean;
 }
 export interface expandRowDetail {
   ID: number;

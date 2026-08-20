@@ -240,7 +240,14 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
     if (this.requiredExpandRowValidation && !isRowExpanded) {
       let selectedGrid = this.theForm as unknown as UntypedFormArray;
       const originalFormGroup = selectedGrid.at(this.selectedRow) as UntypedFormGroup;
-      if (this.triggerExpandRowValidation(originalFormGroup)) return;
+      if (this.triggerExpandRowValidation(originalFormGroup)) {
+        // CF-021: the row swap is refused because the OPEN row is invalid. Announce it — returning
+        // silently here (before both collapseAttempted and selectedRowIndex) made a click on another
+        // row do nothing at all, with no feedback. selectedRowIndex is deliberately NOT emitted: the
+        // selection must stay on the still-open invalid row so the host's message names that row.
+        this.collapseAttempted.emit();
+        return;
+      }
     }
     if (this.pTableParam?.isExpandInError && this.theForm?.controls[index]?.invalid && index >= 0 && !isRowExpanded) {
       this.customGrid?.toggleRow(this.getSelectedGrid(expandRowIndex));
@@ -473,12 +480,21 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
     }
   }
 
+  /**
+   * Re-runs validation over the open row and reports whether it must stay open.
+   *
+   * CF-021: this used to `setErrors({ required: true })` over every invalid child, which OVERWROTE the
+   * real error — a `dateSyntax` or `invalidCacheCharacters` failure then reported as "Required", and a
+   * lone `required` error is hidden by `Utilities.hasError` until a save is attempted, so the block had
+   * no visible cause at all. `updateFormValidity` already re-evaluates each control, so the errors the
+   * validators actually produced are the ones that survive and render.
+   */
   triggerExpandRowValidation(selectedRowGrid): boolean {
     let isRestrictDuplicate = false;
     updateFormValidity(selectedRowGrid);
     Object.keys(selectedRowGrid?.controls).forEach((formKey) => {
       if (selectedRowGrid?.controls[formKey]?.invalid) {
-        selectedRowGrid?.controls[formKey]?.setErrors({ required: true });
+        selectedRowGrid?.controls[formKey]?.markAsTouched();
         isRestrictDuplicate = true;
       }
     });

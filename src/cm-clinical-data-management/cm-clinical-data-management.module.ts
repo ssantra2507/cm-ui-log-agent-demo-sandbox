@@ -19,6 +19,11 @@ import { BloodBankComponent } from './blood-bank/blood-bank.component';
 import { GeneralTabComponent } from './blood-bank/general-tab/general-tab.component';
 import { AbstractActionsTabComponent } from './blood-bank/abstract-actions-tab/abstract-actions-tab.component';
 import { ComponentCriteriaComponent } from './blood-bank/component-criteria/component-criteria.component';
+import { CriticalCareComponent } from './critical-care/critical-care.component';
+// Aliased: this module already imports Blood Bank's GeneralTabComponent under that name.
+import { GeneralTabComponent as CriticalCareGeneralTabComponent } from './critical-care/general-tab/general-tab.component';
+import { ConsultantsTabComponent } from './critical-care/consultants-tab/consultants-tab.component';
+import { SupportMonitorsTabComponent } from './critical-care/support-monitors-tab/support-monitors-tab.component';
 import { DrugTherapyComponent } from './drug-therapy/drug-therapy.component';
 import { DrugTherapyGeneralComponent } from './drug-therapy/general/drug-therapy-general.component';
 
@@ -47,6 +52,12 @@ import { DrugTherapyGeneralComponent } from './drug-therapy/general/drug-therapy
     GeneralTabComponent,
     AbstractActionsTabComponent,
     ComponentCriteriaComponent,
+    // Critical Care feature — all four standalone, so they carry their own `imports` arrays and belong in
+    // `imports` here, never `declarations` (a standalone component in declarations is NG6008).
+    CriticalCareComponent,
+    CriticalCareGeneralTabComponent,
+    ConsultantsTabComponent,
+    SupportMonitorsTabComponent,
   ],
   providers: [CMValidators],
   exports: [],
