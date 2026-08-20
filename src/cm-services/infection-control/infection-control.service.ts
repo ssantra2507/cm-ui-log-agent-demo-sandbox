@@ -59,12 +59,16 @@ export class InfectionControlService {
   /** getSurgery retrieves the surgery record to link to this infection episode.
    *  The returned object carries its own `LockID`/`LockMessage` — the message must be
    *  *prepended* to the generic failure sentence, never replaced (CF-024).
+   *  `skipLock` mirrors legacy's `SurgeryGet(..., Not mbSurgEntryAllowedByInf)` — the surgery
+   *  record's lock is skipped when the site parameter disallows infection-side entry (the fields
+   *  will be read-only anyway). Legacy only reaches this call when NOT read-only/inquiry (the Link
+   *  button is disabled otherwise), so inquiry mode is not part of this flag.
    * @param encounterOID the encounter OID
    * @param episodeOID the surgery episode OID chosen in the picker
-   * @param functionCode IE for Infection Entry, II for Infection Inquiry
+   * @param skipLock true when the surgery fields will be read-only regardless of lock outcome
    */
-  public getSurgery(encounterOID: number, episodeOID: number, functionCode: MidasFunctions) {
-    return this.apiInfectionService.getInfectionSurgery(encounterOID, episodeOID, functionCode === 'II');
+  public getSurgery(encounterOID: number, episodeOID: number, skipLock: boolean) {
+    return this.apiInfectionService.getInfectionSurgery(encounterOID, episodeOID, skipLock);
   }
 
   /** buildProcedureLookup asks the server to build the procedure lookup set for the linked surgery.

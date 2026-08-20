@@ -3598,37 +3598,17 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.hasSelectedOrganismsTab()).toBeTrue();
     });
 
-    // Verifies User Fields render on first selection once their data has arrived
-    it('should render the user fields when their tab is first selected', () => {
-      const cdSpy = spyOn(component['cd'], 'detectChanges');
+    // loadedUserFields is now driven only by the data-load paths (initializeDetailView,
+    // loadExtScreenDataForNewResult, assignDataFromStorage) — selecting the tab must not touch it.
+    // Rendering of <cm-tab-user-fields> is gated in the template on extScreenDataSig()?.RootField,
+    // matching Infection Control.
+    it('should not toggle loadedUserFields when selecting the User Fields tab', () => {
       component.extScreenDataSig.set({ FormOID: 1 } as never);
-      component.loadedUserFields.set(false);
-
-      component.selectedTabWithInfo({ detail: { name: 'User Fields' } });
-
-      expect(component.loadedUserFields()).toBeTrue();
-      expect(cdSpy).toHaveBeenCalled();
-    });
-
-    // Verifies the tab does not render before its extended-screen data exists
-    it('should not render the user fields before their data has arrived', () => {
-      component.extScreenDataSig.set(null);
       component.loadedUserFields.set(false);
 
       component.selectedTabWithInfo({ detail: { name: 'User Fields' } });
 
       expect(component.loadedUserFields()).toBeFalse();
-    });
-
-    // Verifies re-selecting the tab does not re-run the render
-    it('should not re-render already loaded user fields', () => {
-      component.extScreenDataSig.set({ FormOID: 1 } as never);
-      component.loadedUserFields.set(true);
-      const cdSpy = spyOn(component['cd'], 'detectChanges');
-
-      component.selectedTabWithInfo({ detail: { name: 'User Fields' } });
-
-      expect(cdSpy).not.toHaveBeenCalled();
     });
 
     // Verifies an unrelated tab leaves both lazy gates alone
@@ -3642,7 +3622,7 @@ describe('InfectionResultEntryComponent', () => {
     });
 
     // Verifies the deferred cm-tab-user-fields build is explicitly triggered on first selection —
-    // GenericUF.next(true) in ngOnInit puts it into tab-deferred mode, so without this it never builds
+    // mirrors loadUFOnSelect in Infection Control.
     it('should trigger the deferred user fields build on first selection', () => {
       const deferSpy = spyOn(uiControlService.saveOrTabDeferGeneric, 'next');
       component.extScreenDataSig.set({ FormOID: 1 } as never);

@@ -45,14 +45,14 @@
     </ng-template>
     <ng-template pTemplate="body" let-row>
       <tr [pSelectableRow]="row">
-        <td>{{ row.CollectDate }} {{ row.CollectTime }}</td>
-        <td>{{ row.DiagnosticTest?.Name }}</td>
-        <td>{{ row.CultureSource?.Name }}</td>
-        <td>{{ getOrganismDisplay(row) }}</td>
-        <td>{{ row.ResultStatus }}</td>
-        <td>{{ row.LastUpdateDate }}</td>
-        <td>{{ row.ResultReviewStatus?.Name }}</td>
-        <td>{{ row.AttachImportFlag }}</td>
+        <td>{{ (row.CollectDate ? row.CollectDate + ' ' + row.CollectTime : null) || '—' }}</td>
+        <td>{{ row.DiagnosticTest?.Name || '—' }}</td>
+        <td>{{ row.CultureSource?.Name || '—' }}</td>
+        <td>{{ getOrganismDisplay(row) || '—' }}</td>
+        <td>{{ row.ResultStatus || '—' }}</td>
+        <td>{{ row.LastUpdateDate || '—' }}</td>
+        <td>{{ row.ResultReviewStatus?.Name || '—' }}</td>
+        <td>{{ row.AttachImportFlag || '—' }}</td>
       </tr>
     </ng-template>
     <ng-template pTemplate="emptymessage">

@@ -4,6 +4,7 @@ import {
   ChangeDetectorRef,
   Component,
   EffectRef,
+  Inject,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -170,7 +171,7 @@ export class ObstetricsComponent
     protected override spinner: NgxSpinnerService,
     protected override helpService: HelpService,
     protected qmService: QMService,
-    protected neonatalService: NeonatalService,
+    @Inject(NeonatalService) private neonatalService: NeonatalService,
     // Needed only so the Add Baby / View Baby traverses can build a Navigation instance, which runs the
     // MIDNEO lock check BEFORE the Neonatal form is opened (same pre-launch popup as the patient lookup).
     protected encounterService: EncounterService,
@@ -404,8 +405,14 @@ export class ObstetricsComponent
     }, 100);
   }
 
-  /**
-   * Teardown (finding #8). The class declared `implements OnDestroy` but had no ngOnDestroy, so the
+  override updateTheFlagOnPage(): void {
+    this.sidebarCommentService.setDocumentDetails({
+      discardCleanup: this.forDiscard,
+      id: 'sidebarDocument',
+    });
+  }
+
+  /** Teardown (finding #8). The class declared `implements OnDestroy` but had no ngOnDestroy, so the
    * app-wide comment/document sidebars stayed open when navigating away, the countOfDocument effect
    * leaked, and the storage listener was never removed. Mirror QM's destroy sequence.
    */
@@ -419,6 +426,9 @@ export class ObstetricsComponent
     super.ngOnDestroy();
     this.coreService.countOfDocument?.set(false);
     this.countEffect?.destroy();
+    if (this.finalCleanUpForDocList) {
+      this.onClosePillRemoveDocDetails(this.storageKey);
+    }
     window.removeEventListener('storage', this.storageListener);
   }
 
@@ -449,6 +459,8 @@ export class ObstetricsComponent
         this.obstetrics = response.Data;
         this.theData = this.obstetrics;
         this.obstetricsOID = this.obstetrics?.OID ?? 0;
+        this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.theData?.ExtScreenID}`;
+        this.registerForSidebarDocument({ formOID: null, extID: this.theData?.ExtScreenID });
         this.applyLoad(response);
         this.spinner.hide();
       },
@@ -845,6 +857,11 @@ export class ObstetricsComponent
       SaveOnly: this.saveOnly,
     };
 
+    // Persist per-document comments/files captured in the sidebar session store, then push them to
+    // the server before the OB save (mirrors quality-review.finishSave).
+    this.sharedProcessSessionStorageData();
+    this.sharedDocumentListSave();
+
     this.subSink.sink = this.qmService.setObstetrics(tuple).subscribe(
       (oid: number) => {
         if (oid < 0) {
@@ -873,6 +890,7 @@ export class ObstetricsComponent
         // (mirrors QM quality-management.component.ts:1196/1218). footerItemIndex was set by getOrInitializePill.
         this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
         if (saveAndClose && this.documentGenerateSelected === null) {
+          this.onClosePillRemoveDocDetails(this.storageKey);
           this.cleanupPage(this.theData?.LockID);
           this.router.navigate([this.getReturnRoute()]);
         }
@@ -1141,6 +1159,8 @@ export class ObstetricsComponent
     if (this.extScreenData?.RootField) {
       this.loadedUserFields = true;
     }
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.theData?.ExtScreenID}`;
+    this.registerForSidebarDocument({ formOID: null, extID: this.theData?.ExtScreenID });
     if (this.obstetrics) {
       this.applyStoredData();
     }

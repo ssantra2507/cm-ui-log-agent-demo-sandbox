@@ -79,6 +79,8 @@ export class InfectionPriorConditionsComponent
       deleteText: 'antimicrobial',
       deleteTitle: 'antimicrobial?',
       isExpandInError: true,
+      tableHeight: '228px',
+      heightPro: '228px',
     };
   }
 
