@@ -9,6 +9,7 @@ export * from './patient';
 export * from './user';
 export * from './risk-event';
 export * from './patient-relations';
+export * from './claims-mgmt';
 export * from './pt-explorer';
 export * from './encounter';
 export * from './emergency-room';

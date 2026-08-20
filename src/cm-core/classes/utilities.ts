@@ -1,5 +1,5 @@
 /* eslint-disable prefer-arrow/prefer-arrow-functions */
-import { Injectable } from '@angular/core';
+import { ElementRef, Injectable } from '@angular/core';
 import {
   AbstractControl,
   FormArray,
@@ -449,6 +449,34 @@ export class Utilities {
       }
     }
     return label$?.innerText;
+  }
+
+  /**
+   * Scrolls a freshly expanded accordion row fully into view and focuses its first editable control.
+   *
+   * Callers set their expansion state (`expandedIndex` / `expandedKey`) synchronously, but the expanded
+   * `<tr>` only exists after the next change-detection pass — hence the `requestAnimationFrame`. Mirrors
+   * the avoidable-denied grid's `scrollToTop()` (`cm-case-management/avoidable-denied/grid/grid.component.ts`).
+   *
+   * `block: 'center'` (not `'start'`) because the expanded editor is tall enough that top-aligning it still
+   * clips the lower fields. Focus is scoped to `.accordion-expanded-body` so the expanded header's
+   * Delete / Duplicate / Close buttons cannot win it.
+   *
+   * @param host the component's `ElementRef` (the grid root to search within)
+   * @returns the `requestAnimationFrame` handle, so the caller can cancel it on destroy
+   */
+  public static revealExpandedAccordionRow(host: ElementRef): number {
+    return requestAnimationFrame(() => {
+      const expandedCell: HTMLElement = host?.nativeElement?.querySelector('.expandedBackground');
+      if (!expandedCell) {
+        return;
+      }
+      expandedCell.scrollIntoView({ behavior: 'instant', block: 'center' });
+      const firstField: HTMLElement = expandedCell.querySelector(
+        '.accordion-expanded-body input:not([readonly]):not([disabled]), .accordion-expanded-body textarea:not([readonly]):not([disabled])'
+      );
+      firstField?.focus();
+    });
   }
 
   /**

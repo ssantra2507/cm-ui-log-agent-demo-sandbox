@@ -1036,7 +1036,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.onClosePillRemoveDocDetails(this.storageKey);
   }
 
-  public updateTheFlagOnPage(){
+  public updateTheFlagOnPage() {
     //abstract overriden at documentlist-utility
   }
   /** setFormStatus - Used to set form clean or dirty programmatically */
@@ -1205,6 +1205,30 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
     /* Function Specific AccessLog Configuration */
     switch (functionCode) {
+      case MidasFunctions.CME:
+      case MidasFunctions.CMI:
+        // AB#1731141: Claims Management uses ClaimNo, not EventNo
+        accessLog.GenericID = theData?.ClaimNo;
+        accessLog.NonPatientName = null;
+        accessLog.IncorrectPatientOID = 0;
+        break;
+      case MidasFunctions.EMHE:
+      case MidasFunctions.EMHI:
+        // AB#1731141: Employee Health is employee-keyed, not encounter/patient-keyed
+        accessLog.EmployeeOID = theData?.Employee?.OID;
+        accessLog.GenericID = theData?.Employee?.Code; // Employee number
+        accessLog.EncounterOID = 0; // EH has no encounter
+        accessLog.PatientOID = 0; // EH has no patient
+        accessLog.IncorrectPatientOID = 0;
+        break;
+      case MidasFunctions.WKCPE:
+      case MidasFunctions.WKCPI:
+        // AB#1731141: Workers Comp is employee-keyed, not encounter/patient-keyed
+        accessLog.EmployeeOID = theData?.Employee?.OID;
+        accessLog.GenericID = theData?.FileNo; // Case/File number
+        accessLog.EncounterOID = 0; // WC has no encounter
+        accessLog.PatientOID = 0; // WC has no patient
+        break;
       case MidasFunctions.DC:
         if (theData?.OID > 0 && !theData.EndDate && action !== AccessLogAction.Modify) {
           accessLog.Action = AccessLogAction.Create;

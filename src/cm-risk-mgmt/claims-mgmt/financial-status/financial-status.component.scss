@@ -1,0 +1,18 @@
+.financial-status-block {
+  border-top: 1px solid var(--alloy-alias-color-border-subtle, #dee2e6);
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+
+  .financial-status-title {
+    display: block;
+    padding-bottom: 0.5rem;
+  }
+
+  .financial-status-row {
+    flex-wrap: wrap;
+  }
+
+  cm-text {
+    max-width: 9rem;
+  }
+}
