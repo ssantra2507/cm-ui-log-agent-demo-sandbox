@@ -7,13 +7,21 @@ import {
   NgZone,
   OnDestroy,
   OnInit,
+  output,
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { catchError, forkJoin, map, Observable, of, switchMap, take } from 'rxjs';
 import { SubSink } from 'subsink';
-import { DictTerm, FunctionListFavorites, FunctionListItem, HCMService } from 'projects/cm-midas-api';
+import {
+  DictTerm,
+  FunctionListFavorites,
+  FunctionListItem,
+  HCMService,
+  MidasFunctions,
+  SmarTrackWorklistFromRulesToFavorites,
+} from 'projects/cm-midas-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -24,6 +32,7 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
+import { LockingService } from 'src/cm-services/core/locking.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 /** Worklist rule codes backing the two rule columns of the grid. */
@@ -52,6 +61,36 @@ interface FacilityDictItem {
   Code?: string;
 }
 
+/**
+ * A rule function as MIDAS reads it. The generated `FunctionListItem` renames the item's function to
+ * `_Function` — a name that would not bind on the wire — so the key is spelled out here instead.
+ */
+type SysRuleFunctionItem = Omit<FunctionListItem, '_Function'> & { Function?: DictTerm };
+
+/**
+ * The rules read as MIDAS answers it. A read that hands a record out for editing locks it and returns
+ * the lock, which the generated response model does not declare — so it is read off the payload.
+ */
+type SysRuleFunctionsResponse = SmarTrackWorklistFromRulesToFavorites & { LockID?: number; LockMessage?: string };
+
+/** The entry function a rule enrols a facility in. */
+interface RuleEntryFunction {
+  /** MIDAS function number, as the legacy payload sends it. */
+  oid: number;
+  code: MidasFunctions;
+  name: string;
+}
+
+/**
+ * Function each rule puts on the facilities it is enabled for: checking Concurrent review enrols the
+ * facility in Concurrent Review Entry, Support services in Support Services Entry. MIDAS reads the
+ * function off the item, so an enabled facility with no function would be saved with nothing to open.
+ */
+const RULE_ENTRY_FUNCTIONS: Record<SystemRuleCode, RuleEntryFunction> = {
+  URE: { oid: 116, code: MidasFunctions.URE, name: 'Concurrent Review Entry' },
+  URSE: { oid: 464, code: MidasFunctions.URSE, name: 'Support Services Entry' },
+};
+
 /** Facility dictionary is loaded unpaged — high enough to cover every facility in a tenant. */
 const FACILITY_MAX_TO_RETURN = 10000;
 
@@ -74,6 +113,12 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy 
   ];
 
   readonly pageSize = PAGE_SIZE;
+
+  /**
+   * A lock the read took, handed to the page so it can register it on the pill. The footer releases a
+   * pill's lock when it is closed, which reaches this screen even when it is not the page on display.
+   */
+  readonly lockAcquired = output<number>();
 
   /** Every facility available to the tenant, sorted by name. */
   readonly facilities = signal<FacilityRow[]>([]);
@@ -113,13 +158,17 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy 
 
   private readonly subSink = new SubSink();
 
+  /** Locks the reads took, at most one per rule. Given back when this screen or its pill goes away. */
+  private lockIDs: number[] = [];
+
   /** Rule functions already configured per rule and facility, preserved untouched on save. */
-  private readonly ruleItems = new Map<string, FunctionListItem[]>();
+  private readonly ruleItems = new Map<string, SysRuleFunctionItem[]>();
 
   private readonly hcmApiService = inject(HCMService);
   private readonly dictionaryService = inject(DictionaryService);
   private readonly modalService = inject(BsModalService);
   private readonly toastService = inject(ToastNotificationService);
+  private readonly lockingService = inject(LockingService);
   private readonly ngZone = inject(NgZone);
 
   ngOnInit(): void {
@@ -127,6 +176,8 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy 
   }
 
   ngOnDestroy(): void {
+    // Navigating away or closing the pill destroys this screen, so this is the last chance to unlock.
+    this.releaseLocks();
     this.subSink.unsubscribe();
   }
 
@@ -211,7 +262,7 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy 
       const ruleFavorites: FunctionListFavorites[] = [...facilitiesByOID.values()]
         .filter((facility) => pending[facility.OID]?.[column.code])
         .map((facility) => ({
-          Items: this.ruleItems.get(this.itemsKey(column.code, facility.OID)) ?? [],
+          Items: this.itemsForSave(column.code, facility.OID),
           WorklistRule: column.code,
           Facility: { OID: facility.OID, Name: facility.Name, Code: facility.Code },
         }));
@@ -224,7 +275,10 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy 
       map(() => {
         payloads.forEach((payload) =>
           payload.ruleFavorites.forEach((favorite) =>
-            this.ruleItems.set(this.itemsKey(payload.rule, favorite.Facility.OID), favorite.Items ?? [])
+            this.ruleItems.set(
+              this.itemsKey(payload.rule, favorite.Facility.OID),
+              (favorite.Items ?? []) as SysRuleFunctionItem[]
+            )
           )
         );
         this.savedState.set({ ...pending });
@@ -249,6 +303,8 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy 
       supportServices: this.hcmApiService.sysRuleFunctionsGet('URSE', false),
     }).subscribe({
       next: ({ facilities, concurrentReview, supportServices }) => {
+        this.captureLocks([concurrentReview, supportServices]);
+
         const dictItems = ((facilities?.Results as { Dict?: FacilityDictItem[] })?.Dict ?? []).filter(
           (item) => item?.OID != null
         );
@@ -276,6 +332,31 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy 
   }
 
   /**
+   * Keeps any lock the reads returned and reports the first, so the pill can release it from the footer.
+   * A read that hands nothing out locks nothing, in which case there is simply nothing to give back.
+   */
+  private captureLocks(responses: SysRuleFunctionsResponse[]): void {
+    this.releaseLocks();
+    this.lockIDs = responses.map((response) => Number(response?.LockID) || 0).filter((lockID) => lockID > 0);
+
+    const lockMessage = responses.find((response) => response?.LockMessage?.trim())?.LockMessage;
+    if (lockMessage) {
+      this.toastService.ErrorToast('Record is locked', lockMessage);
+    }
+
+    const [first] = this.lockIDs;
+    if (first) {
+      this.lockAcquired.emit(first);
+    }
+  }
+
+  /** Gives back every lock the reads took. Safe to call twice — a released lock is forgotten. */
+  private releaseLocks(): void {
+    this.lockIDs.forEach((lockID) => this.lockingService.removeLock(lockID));
+    this.lockIDs = [];
+  }
+
+  /**
    * Marks the facilities already enrolled in `rule` and caches their rule functions. A facility
    * enrolled in a rule but missing from the dictionary (typically deactivated) is added to the
    * grid so its locked state stays visible instead of silently dropping out of the payload.
@@ -296,8 +377,38 @@ export class SystemRuleFunctionDefinitionComponent implements OnInit, OnDestroy 
         rows.set(oid, { OID: oid, Name: facility.Name ?? '', Code: facility.Code ?? '' });
       }
       state[oid] = { ...(state[oid] ?? { URE: false, URSE: false }), [rule]: true } as FacilityRuleState;
-      this.ruleItems.set(this.itemsKey(rule, oid), favorite.Items ?? []);
+      // Kept as the read returned them — including the `Function` the generated model does not name —
+      // so a facility already enrolled round-trips its own configuration on the next save.
+      this.ruleItems.set(this.itemsKey(rule, oid), (favorite.Items ?? []) as SysRuleFunctionItem[]);
     });
+  }
+
+  /**
+   * Functions posted for a facility on a rule: the ones already configured, with the rule's entry
+   * function added when it is not among them — which is the case for a facility being enabled now.
+   * An already-enrolled facility keeps what it holds, so saving does not rewrite another rule's setup.
+   */
+  private itemsForSave(rule: SystemRuleCode, facilityOID: number): SysRuleFunctionItem[] {
+    const items = this.ruleItems.get(this.itemsKey(rule, facilityOID)) ?? [];
+    const entry = RULE_ENTRY_FUNCTIONS[rule];
+    const configured = items.some(
+      (item) => Number(item?.Function?.OID) === entry.oid || Number(item?.FunctionOID) === entry.oid
+    );
+    return configured ? items : [...items, this.buildEntryItem(entry)];
+  }
+
+  /** The rule's entry function in the shape MIDAS expects, field for field with the legacy payload. */
+  private buildEntryItem(entry: RuleEntryFunction): SysRuleFunctionItem {
+    return {
+      ButtonText: entry.name,
+      FunctionCode: entry.code,
+      FunctionMenuText: entry.name,
+      FunctionOID: entry.oid,
+      // No focus study is involved, and no subreport — both are sent empty rather than left out.
+      Focus: { OID: 0, Name: '', Code: '' },
+      Function: { OID: entry.oid, Name: entry.name, Code: '' },
+      SubreportOID: 0,
+    };
   }
 
   private itemsKey(rule: SystemRuleCode, facilityOID: number): string {
