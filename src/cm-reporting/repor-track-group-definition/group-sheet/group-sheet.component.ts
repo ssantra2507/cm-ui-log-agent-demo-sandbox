@@ -20,6 +20,7 @@ import {
   ReactiveFormsModule,
   UntypedFormArray,
   UntypedFormBuilder,
+  UntypedFormControl,
   UntypedFormGroup,
   Validators,
 } from '@angular/forms';
@@ -361,6 +362,31 @@ export class GroupSheetComponent {
     }));
   }
 
+  /**
+   * Writes `rows` onto the live `documents` FormArray immediately, so `currentDocumentRows()` is correct
+   * the instant this returns — `documentsSeed.set(...)` alone only reaches the control on the next change
+   * detection pass (when `cm-dictionarymultr` sees `[parentArray]` change and rebuilds), which is too late
+   * for a `publishState()` called synchronously right after a seed/clear. `cm-dictionarymultr`'s own
+   * rebuild later replaces this array wholesale from the same `documentsSeed` value — harmless, since it
+   * reproduces the same rows.
+   */
+  private syncDocumentsFormArray(rows: { Document: DictTerm; DocumentName: string }[]): void {
+    const fa = this.theForm.get('documents') as UntypedFormArray;
+    if (!fa) {
+      return;
+    }
+    fa.clear({ emitEvent: false });
+    for (const row of rows) {
+      fa.push(
+        new UntypedFormGroup({
+          Document: new UntypedFormControl(row.Document),
+          DocumentName: new UntypedFormControl(row.DocumentName),
+        }),
+        { emitEvent: false }
+      );
+    }
+  }
+
   /** Live rows read off `theForm`'s `documents` FormArray. CF-016 — filtered by a real OID, never a fixed size. */
   private currentDocumentRows(): ReporTrackGroupItem[] {
     const fa = this.theForm.get('documents') as UntypedFormArray;
@@ -513,7 +539,9 @@ export class GroupSheetComponent {
     const items = group?.Items ?? [];
     // CF-016 — patch the collection from the saved count, never from a fixed-size template, or a
     // group with more rows than the template silently loses the overflow.
-    this.documentsSeed.set(this.toDocumentControlRows(items));
+    const documentRows = this.toDocumentControlRows(items);
+    this.documentsSeed.set(documentRows);
+    this.syncDocumentsFormArray(documentRows);
 
     // The list row and DocumentGroupGet both carry FunctionName; the code comes off the first item
     // (legacy `dicName_Validated`:284 reads itm.FunctionCode, not a second server call).
@@ -574,7 +602,9 @@ export class GroupSheetComponent {
    */
   private applyRestoredState(state: GroupSheetState): void {
     this.functionCode.set(state.functionCode ?? '');
-    this.documentsSeed.set(this.toDocumentControlRows(state.documents ?? []));
+    const documentRows = this.toDocumentControlRows(state.documents ?? []);
+    this.documentsSeed.set(documentRows);
+    this.syncDocumentsFormArray(documentRows);
     this.patchWithoutDictionaryEvents({
       groupName: state.groupName ?? '',
       functionTerm: state.functionTerm ?? null,
@@ -736,6 +766,7 @@ export class GroupSheetComponent {
    */
   private resolveFunctionAndReload(): void {
     this.documentsSeed.set([]);
+    this.syncDocumentsFormArray([]);
     this.documentsError.set('');
     // Clearing Focus is a consequence of the Function change, not a Focus edit — an unsuppressed write
     // would re-enter onFocusChanged and rebuild the document term set against the function code we are
@@ -779,6 +810,7 @@ export class GroupSheetComponent {
     this.knownFocusOID = incomingOID;
     this.syncSelectedNames();
     this.documentsSeed.set([]);
+    this.syncDocumentsFormArray([]);
     this.documentsError.set('');
     this.refreshDocumentLookup();
     // Clearing the collection is a state change `theForm.valueChanges` cannot see.
@@ -798,10 +830,14 @@ export class GroupSheetComponent {
 
   /** `cm-dictionarymultr` (changed) — clears the collection error once a row exists, publishes state. */
   onDocumentsChanged(): void {
-    if (this.currentDocumentRows().length > 0) {
+    // `documents` lives on `theForm`, so its own `valueChanges` subscription has already published this
+    // same mutation before `cm-dictionarymultr` gets to emitting `(changed)` — publish again here only
+    // when clearing the error is itself a further change `valueChanges` cannot see (documentsError is a
+    // separate signal, not part of the form).
+    if (this.currentDocumentRows().length > 0 && this.documentsError()) {
       this.documentsError.set('');
+      this.publishState();
     }
-    this.publishState();
   }
 
   /** Error text for a control, surfaced in the template. */

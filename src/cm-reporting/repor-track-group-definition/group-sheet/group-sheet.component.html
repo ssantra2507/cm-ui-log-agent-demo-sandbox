@@ -112,7 +112,7 @@
         @if (documentsError()) {
           <span class="text-invalid pt-1 d-block mt-1">{{ documentsError() }}</span>
         }
-        @if (theForm.get('documents').hasError('duplicates')) {
+        @if (theForm.get('documents')?.hasError('duplicates')) {
           <span class="text-invalid pt-1 d-block mt-1">Duplicate entries found.</span>
         }
       </div>

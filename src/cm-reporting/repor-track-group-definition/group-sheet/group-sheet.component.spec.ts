@@ -674,6 +674,50 @@ describe('GroupSheetComponent', () => {
       pushDocumentRow({ ReportName: 'Doc Two', ReportOID: 12 });
       expect(component.theForm.get('documents')?.hasError('duplicates')).toBeFalse();
     });
+
+    // PR review — documentsSeed.set([]) alone only reaches the FormArray on the next change-detection
+    // pass; syncDocumentsFormArray() makes the clear immediate, so a publishState() called synchronously
+    // right after (no fixture.detectChanges() in between) must already see zero rows.
+    it('should clear the live FormArray synchronously on a Function change, with no change detection in between', () => {
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      const hidden = modalRefWith('Continue');
+      component.theForm.get('functionTerm')?.setValue({ OID: 0, Name: 'Risk Entry', Code: '' });
+      component.onFunctionChanged();
+      hidden.next(null);
+      expect(currentRows()).toEqual([]);
+    });
+
+    it('should clear the live FormArray synchronously on a Focus change, with no change detection in between', () => {
+      component.functionCode.set('FEE');
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      component.theForm.get('focusTerm')?.setValue({ OID: 55, Name: 'Falls', Code: '' });
+      component.onFocusChanged();
+      expect(currentRows()).toEqual([]);
+    });
+
+    // PR review — documents live inside theForm, so theForm.valueChanges already publishes on every
+    // FormArray mutation; onDocumentsChanged() must not publish a second time for the same edit.
+    it('should not double-publish stateChanged for a single document add', () => {
+      const pushed = jasmine.createSpy('stateChanged');
+      component.stateChanged.subscribe(pushed);
+      pushed.calls.reset();
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      component.onDocumentsChanged();
+      expect(pushed.calls.count()).toBe(1);
+    });
+
+    // The one case onDocumentsChanged() must still publish itself: clearing a stale collection error is
+    // a signal-only change theForm.valueChanges cannot see.
+    it('should publish exactly once more when clearing a stale collection error', () => {
+      component.documentsError.set('At least one document must be chosen for the group.');
+      const pushed = jasmine.createSpy('stateChanged');
+      component.stateChanged.subscribe(pushed);
+      pushed.calls.reset();
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      component.onDocumentsChanged();
+      expect(pushed.calls.count()).toBe(2);
+      expect(pushed.calls.mostRecent().args[0].documentsError).toBe('');
+    });
   });
 
   describe('hasError', () => {
