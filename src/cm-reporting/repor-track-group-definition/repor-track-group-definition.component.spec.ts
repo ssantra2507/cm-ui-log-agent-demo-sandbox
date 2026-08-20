@@ -5,6 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, Subject, throwError } from 'rxjs';
 import { OpenitemsService } from 'src/cm-services/app/openitems.service';
+import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { ReportingService } from 'src/cm-services/reporting/reporting.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -28,6 +29,7 @@ describe('ReporTrackGroupDefinitionComponent', () => {
   let mockReportingService: jasmine.SpyObj<ReportingService>;
   let mockToastService: jasmine.SpyObj<ToastNotificationService>;
   let mockPatientService: jasmine.SpyObj<PatientService>;
+  let mockSidebarService: jasmine.SpyObj<SidebarCommentsService>;
 
   beforeEach(async () => {
     mockOpenitemsService = {
@@ -62,6 +64,9 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       'genericToast',
     ]);
     mockPatientService = jasmine.createSpyObj('PatientService', ['clearPatient', 'clearNonPatient']);
+    const scheduleCloseRequest$ = new Subject<void>();
+    mockSidebarService = jasmine.createSpyObj('SidebarCommentsService', ['setScheduleSidebarStatus']);
+    (mockSidebarService as any).scheduleCloseRequest$ = scheduleCloseRequest$;
 
     mockReportingService.getAllDocumentGroups.and.returnValue(
       of([{ groupName: 'Alpha Group', functionName: 'Risk Entry' }])
@@ -81,6 +86,7 @@ describe('ReporTrackGroupDefinitionComponent', () => {
         { provide: ReportingService, useValue: mockReportingService },
         { provide: ToastNotificationService, useValue: mockToastService },
         { provide: PatientService, useValue: mockPatientService },
+        { provide: SidebarCommentsService, useValue: mockSidebarService },
         { provide: ActivatedRoute, useValue: { snapshot: { params: { FunctionCode: 'RTGD' } } } },
       ],
     })
@@ -223,6 +229,32 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       mockRouter.navigate.calls.reset();
       mockOpenitemsService.pillCloseEvent.next(null);
       expect(mockRouter.navigate).not.toHaveBeenCalled();
+    });
+
+    // AB#1724181 — sort state restore
+    it('should restore sortField and sortOrder from session storage', () => {
+      withExistingPill({ functionCode: 'RTGD', searchTerm: '', pageNumber: 1, sortField: 'groupName', sortOrder: -1 });
+      fixture.detectChanges();
+      expect(component.sortField).toBe('groupName');
+      expect(component.sortOrder).toBe(-1);
+    });
+
+    it('should apply the restored sort to the API response on load', () => {
+      const rows = [
+        { groupName: 'Zebra', functionName: '' },
+        { groupName: 'Alpha', functionName: '' },
+      ];
+      mockReportingService.getAllDocumentGroups.and.returnValue(of(rows));
+      withExistingPill({ functionCode: 'RTGD', searchTerm: '', pageNumber: 1, sortField: 'groupName', sortOrder: 1 });
+      fixture.detectChanges();
+      expect(component.groups().map((r) => r.groupName)).toEqual(['Alpha', 'Zebra']);
+    });
+
+    it('should default sortField to empty string and sortOrder to 1 when absent from stored data', () => {
+      withExistingPill({ functionCode: 'RTGD', searchTerm: '', pageNumber: 1 });
+      fixture.detectChanges();
+      expect(component.sortField).toBe('');
+      expect(component.sortOrder).toBe(1);
     });
   });
 
@@ -471,6 +503,16 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       expect(component.groups().map((r) => r.groupName)).toEqual(['Beta', 'Alpha', 'Gamma']);
     });
 
+    // AB#1724181 — getDataToStore() round-trip ------------------------------------------
+
+    it('should include the active sortField and sortOrder in getDataToStore()', () => {
+      component.onHeaderClick('groupName');
+      component.onHeaderClick('groupName'); // toggle to descending
+      const state = (component as any).getDataToStore();
+      expect(state.sortField).toBe('groupName');
+      expect(state.sortOrder).toBe(-1);
+    });
+
     // search + sort interaction ----------------------------------------------------------
 
     it('should apply sort to filtered results after search', () => {
@@ -562,6 +604,46 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       expect(component.sheetData()).toBeNull();
       expect(mockToastService.successToast).toHaveBeenCalled();
       expect(mockReportingService.getAllDocumentGroups).toHaveBeenCalled();
+    });
+
+    // AB#1721820-B — sidebar mutual exclusion
+    it('should call setScheduleSidebarStatus(true) when opening via New Definition', () => {
+      mockSidebarService.setScheduleSidebarStatus.calls.reset();
+      component.onNewDefinition();
+      expect(mockSidebarService.setScheduleSidebarStatus).toHaveBeenCalledWith(true);
+    });
+
+    it('should call setScheduleSidebarStatus(true) when opening via row click', () => {
+      mockReportingService.getDocumentGroup.and.returnValue(of({ GroupName: 'Alpha Group', Items: [] } as any));
+      mockSidebarService.setScheduleSidebarStatus.calls.reset();
+      component.onRowClick({ groupName: 'Alpha Group', functionName: '' });
+      expect(mockSidebarService.setScheduleSidebarStatus).toHaveBeenCalledWith(true);
+    });
+
+    it('should call setScheduleSidebarStatus(false) when the sheet is closed', () => {
+      component.onNewDefinition();
+      mockSidebarService.setScheduleSidebarStatus.calls.reset();
+      component.onSheetClosed();
+      expect(mockSidebarService.setScheduleSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should call setScheduleSidebarStatus(false) on save (which routes through onSheetClosed)', () => {
+      component.onNewDefinition();
+      mockSidebarService.setScheduleSidebarStatus.calls.reset();
+      component.onSheetSaved();
+      expect(mockSidebarService.setScheduleSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    it('should close the sheet when scheduleCloseRequest$ emits while the sheet is open', () => {
+      component.onNewDefinition();
+      expect(component.sheetOpen()).toBeTrue();
+      (mockSidebarService as any).scheduleCloseRequest$.next();
+      expect(component.sheetOpen()).toBeFalse();
+    });
+
+    it('should not throw when scheduleCloseRequest$ emits while the sheet is closed', () => {
+      expect(component.sheetOpen()).toBeFalse();
+      expect(() => (mockSidebarService as any).scheduleCloseRequest$.next()).not.toThrow();
     });
   });
 
@@ -710,20 +792,30 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('ReporTrackGroupDefn_RTGD');
     });
 
-    it('should store the search term and page for pill restore', () => {
+    it('should store the search term, page, and sort state for pill restore', () => {
       component.searchTerm.set('alpha');
       component.currentPage.set(3);
+      component.sortField = 'functionName';
+      component.sortOrder = -1;
       const state = (component as any).getDataToStore();
       expect(state).toEqual({
         functionCode: 'RTGD',
         searchTerm: 'alpha',
         pageNumber: 3,
+        sortField: 'functionName',
+        sortOrder: -1,
         // Sheet fields are always present; with no drawer open they carry the closed defaults.
         sheetOpen: false,
         sheetMode: 'create',
         sheetGroupName: '',
         sheetState: null,
       });
+    });
+
+    it('should include default sortField/sortOrder in getDataToStore() when no sort has been applied', () => {
+      const state = (component as any).getDataToStore();
+      expect(state.sortField).toBe('');
+      expect(state.sortOrder).toBe(1);
     });
 
     it('should return a portalled menu to its host on destroy', () => {
