@@ -63,6 +63,10 @@ import { DashboardService } from 'src/cm-services/app/dashboard.service';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { ToastrService } from 'ngx-toastr';
 import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
+import {
+  WorkAssignmentAddLevel,
+  WorkAssignmentAddValuesComponent,
+} from './work-assignment-add-values/work-assignment-add-values.component';
 
 type UICMFunction = FunctionListItem & CMFunction;
 
@@ -1397,18 +1401,19 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   /**
-   * Opens the dictionary behind one assignment level and grafts the picked terms onto the tree.
-   * `parentPath` is null when adding at level 1, otherwise it is the row the values nest under.
+   * Opens the cascading picker for one assignment level and grafts the chain it returns onto the tree.
+   * `parentPath` is null when adding at level 1, otherwise it is the row the values nest under. Every
+   * level below the one being added is offered as a further step, so one pass can fill the whole chain.
    */
   addWorkAssignmentValues(parentPath: string | null): void {
-    const level = parentPath === null ? 1 : parentPath.split('.').length + 1;
-    const field = this.workAssignmentDetails?.fields?.[level - 1];
+    const startLevel = parentPath === null ? 1 : parentPath.split('.').length + 1;
+    const fields = this.workAssignmentDetails?.fields ?? [];
+    const field = fields[startLevel - 1];
     if (!field) {
       return;
     }
 
-    const dictionary = this.resolveFieldDictionary(field);
-    if (dictionary === null) {
+    if (!this.resolveFieldDictionary(field)) {
       this.toastService.error(
         field.isDict
           ? `No dictionary number was supplied for ${field.prompt}.`
@@ -1431,36 +1436,49 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       branch = target.siblings[target.index].children;
     }
 
-    const ignoreList = branch.map((child) => child.term?.OID).filter((oid): oid is number => oid != null);
+    const levels: WorkAssignmentAddLevel[] = fields.slice(startLevel - 1).map((entry) => ({
+      level: entry.level,
+      prompt: entry.prompt,
+      dictionary: this.resolveFieldDictionary(entry),
+    }));
 
-    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
+    const modalOptions = Utilities.getModalOptions<WorkAssignmentAddValuesComponent>(
       {
-        dictionary,
-        lookuptitle: null,
-        fieldLabelText: field.prompt,
-        selectionMode: 'multiple',
-        searchSelectors: ['Code', 'Description'],
-        ignoreList,
+        levels,
+        // What the parent already holds is left out of the first step, since each of those rows carries
+        // its own Add button for going deeper.
+        excludeOIDs: branch.map((child) => child.term?.OID).filter((oid): oid is number => oid != null),
       },
-      'dictionary-lookup-modal',
+      'work-assignment-add-modal',
       false
     );
-    this.bsModalRef = this.modalService.show(DictLookupComponent, modalOptions);
+    this.bsModalRef = this.modalService.show(WorkAssignmentAddValuesComponent, modalOptions);
 
     const sub = this.modalService.onHide.subscribe(() => {
       sub.unsubscribe();
-      const selected: DictTerm[] =
-        (this.bsModalRef as BsModalRef<DictLookupComponent>).content?.selectedData ?? [];
-      if (!selected.length) {
+      const chain: DictTerm[] =
+        (this.bsModalRef as BsModalRef<WorkAssignmentAddValuesComponent>).content?.selectedChain ?? [];
+      if (!chain.length) {
         return;
       }
-      const existing = new Set(ignoreList);
-      selected
-        .filter((term) => !existing.has(term.OID))
-        .forEach((term) =>
-          branch.push({ term: { OID: term.OID, Name: term.Name, Code: term.Code }, children: [] })
-        );
+      this.graftWorkAssignmentChain(branch, chain);
       this.sidebarCommentStatus.requestWorkAssignmentNodesChange(nodes);
+    });
+  }
+
+  /**
+   * Writes a picked chain into the tree one level at a time, reusing a value that is already there so a
+   * second pass through the picker deepens that branch instead of repeating it.
+   */
+  private graftWorkAssignmentChain(branch: WorkAssignmentNode[], chain: DictTerm[]): void {
+    let siblings = branch;
+    chain.forEach((term) => {
+      let node = siblings.find((child) => child.term?.OID === term.OID);
+      if (!node) {
+        node = { term: { OID: term.OID, Name: term.Name, Code: term.Code }, children: [] };
+        siblings.push(node);
+      }
+      siblings = node.children;
     });
   }
 
