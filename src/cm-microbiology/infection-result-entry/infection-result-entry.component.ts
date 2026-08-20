@@ -838,6 +838,12 @@ export class InfectionResultEntryComponent
       };
     }
 
+    // API returns OIDs as 0/unset on the result DTO; accessLogAdd() reads PatientOID/EncounterOID off
+    // theData, so without this an Access Log entry for an existing (Modify) result would post with
+    // blank patient identity and land under Reporting/Other Functions instead of the patient's log.
+    if (this.patientOID && !result?.PatientOID) result.PatientOID = this.patientOID;
+    if (this.encounterOID && !result?.EncounterOID) result.EncounterOID = this.encounterOID;
+
     this.selectedResult.set(result);
     this.theData = result;
 
@@ -1116,6 +1122,8 @@ export class InfectionResultEntryComponent
     // logged as Modify. Mirrors the Certification/Infection Control save flow — theData already
     // carries PatientOID/EncounterOID (set in initNewResult/onResultLoaded), so the log entry picks
     // those up automatically via accessLogAdd().
+    if (!this.theData?.PatientOID && this.patientOID) this.theData.PatientOID = this.patientOID;
+    if (!this.theData?.EncounterOID && this.encounterOID) this.theData.EncounterOID = this.encounterOID;
     if ((this.theData?.OID === 0 || this.theData?.OID === undefined) && this.formState === undefined) {
       this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
       this.formState = 'Modify';
@@ -1255,6 +1263,8 @@ export class InfectionResultEntryComponent
     // logged as Modify. Mirrors the Certification/Infection Control save flow — theData already
     // carries PatientOID/EncounterOID (set in initNewResult/onResultLoaded), so the log entry picks
     // those up automatically via accessLogAdd().
+    if (!this.theData?.PatientOID && this.patientOID) this.theData.PatientOID = this.patientOID;
+    if (!this.theData?.EncounterOID && this.encounterOID) this.theData.EncounterOID = this.encounterOID;
     if ((this.theData?.OID === 0 || this.theData?.OID === undefined) && this.formState === undefined) {
       this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
       this.formState = 'Modify';
