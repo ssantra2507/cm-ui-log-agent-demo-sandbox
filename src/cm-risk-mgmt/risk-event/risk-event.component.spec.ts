@@ -4021,7 +4021,6 @@ describe('RiskEventComponent', () => {
 
       component['afterUserFieldsLoaded'](false);
 
-      // formPatchCompleted should have been set
       expect(uiControlComponentService.formPatchCompleted()).toEqual(true);
     });
   });
