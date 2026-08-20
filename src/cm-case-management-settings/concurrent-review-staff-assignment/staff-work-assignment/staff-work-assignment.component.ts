@@ -20,6 +20,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { LockingService } from 'src/cm-services/core/locking.service';
 import {
   SidebarCommentsService,
   WorkAssignmentAssignableFacility,
@@ -145,6 +146,13 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
 
   private workAssignmentSidebarEnabled = false;
 
+  /**
+   * Lock GetRules took on the open employee's record. It is held for as long as that employee is open
+   * and released when another employee is read or the tab goes away, so closing the pill does not leave
+   * the record locked against the next user.
+   */
+  private lockID = 0;
+
   private readonly selectionChanged = new Subject<void>();
 
   constructor(
@@ -153,6 +161,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     private toastService: ToastNotificationService,
     private sidebarCommentsService: SidebarCommentsService,
     private authenticationService: AuthenticationService,
+    private lockingService: LockingService,
     private ngZone: NgZone,
     private cdr: ChangeDetectorRef,
     modalService: BsModalService
@@ -174,6 +183,8 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
   }
 
   override ngOnDestroy(): void {
+    // Closing the pill destroys this tab, so this is the last chance to give the employee's record back.
+    this.releaseLock();
     this.sidebarCommentsService.setWorkAssignmentSidebarStatus(false);
     super.ngOnDestroy();
   }
@@ -314,6 +325,10 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     // list — so it is read alongside the employee rather than on demand.
     this.loadDefinitionFacilities();
 
+    // GetRules locks the record it reads, so the lock held for the employee being left is given back
+    // before another one is taken.
+    this.releaseLock();
+
     this.subSink.sink = this.hcmApiService.hCMAssignWorkByRulesGetRules(row.oid).subscribe({
       next: (response: HCMAssignWorkByRules) => {
         this.applyRules(response, row);
@@ -330,6 +345,14 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
   }
 
   private applyRules(response: HCMAssignWorkByRules, row: EmployeeGridRow): void {
+    this.lockID = Number(response?.LockID) || 0;
+    // No lock and a message means someone else holds the record. The read still returns their data, so
+    // the drawer opens read-through and the conflict is stated rather than silently swallowed.
+    const lockMessage = response?.LockMessage?.trim();
+    if (lockMessage) {
+      this.toastService.ErrorToast('Record is locked', lockMessage);
+    }
+
     this.employeeCode = response?.EmployeeCode || row.code || '';
     this.jobTitle = response?.JobTitle?.Name ?? '';
     this.department = response?.Department?.Name ?? '';
@@ -806,6 +829,9 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       code: this.selectedEmployee?.Code ?? '',
       name: this.selectedEmployee?.Name ?? '',
     };
+    // The re-read takes its own lock, so the one from the read being replaced is released first.
+    this.releaseLock();
+
     this.subSink.sink = this.hcmApiService.hCMAssignWorkByRulesGetRules(oid).subscribe({
       next: (response: HCMAssignWorkByRules) => {
         this.applyRules(response, row);
@@ -814,5 +840,13 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       },
       error: () => this.toastService.ErrorToast('Failed to load staff work rules', 'Please try again.'),
     });
+  }
+
+  /** Gives back the lock the last GetRules took, if one is still held. */
+  private releaseLock(): void {
+    if (this.lockID) {
+      this.lockingService.removeLock(this.lockID);
+      this.lockID = 0;
+    }
   }
 }
