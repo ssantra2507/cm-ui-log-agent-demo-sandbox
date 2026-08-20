@@ -96,13 +96,15 @@ export class StandardReportTabComponent implements OnInit {
   private helpSubReportName = signal<string | null>(null);
   private formatHelpTopic(name: string): string {
     return name
-      .replace(/\s*([^a-zA-Z0-9\s])\s*/g, '$1')
+      .replace(/\s*\/\s*/g, '_or_')
+      .replace(/\s*&\s*/g, '_and_')
+      .replace(/\s*([^a-zA-Z0-9\s_])\s*/g, '$1')
       .replace(/\s+/g, '_');
   }
   /** Help topic for the current selection — read by parent to route help. */
   readonly helpTopic = computed<string>(() => {
     const sub = this.helpSubReportName();
-    if (sub) return `${this.formatHelpTopic(sub)}_Sub-report`;
+    if (sub) return `${this.formatHelpTopic(sub)}_Sub-Report`;
     const rpt = this.helpReportName();
     if (rpt) return this.formatHelpTopic(rpt);
     return 'Standard_reports';
