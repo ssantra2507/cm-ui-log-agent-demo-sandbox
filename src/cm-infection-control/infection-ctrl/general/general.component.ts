@@ -1,8 +1,20 @@
-import { ChangeDetectorRef, Component, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  OnDestroy,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 import { AbstractControl, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { CommonModule } from '@angular/common';
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { InfectionControl } from 'projects/cm-midas-api';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
@@ -10,11 +22,13 @@ import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-ma
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { constantRDE } from 'src/cm-core/classes/constant';
 
 /** General tab of the Infection Control form. */
 @Component({
   standalone: true,
   selector: 'cm-infection-general',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule, AlloyFormsModule, GridComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './general.component.html',
@@ -22,11 +36,20 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 })
 export class InfectionGeneralComponent extends MidasTabComponent<InfectionControl> implements OnInit, OnDestroy {
   /** the expanded-row state for the Agency grid */
-  @Input() agencyExpandedRow: { ID; Status } = { ID: -1, Status: false };
+  agencyExpandedRow = input<{ ID; Status }>({ ID: -1, Status: false });
   /** the expanded-row state for the Predisposing Treatment grid */
-  @Input() treatmentExpandedRow: { ID; Status } = { ID: -1, Status: false };
+  treatmentExpandedRow = input<{ ID; Status }>({ ID: -1, Status: false });
   /** fired when a treatment date changes so the parent can recompute Total Days */
-  @Output() treatmentDatesChanged = new EventEmitter<UntypedFormGroup>();
+  treatmentDatesChanged = output<UntypedFormGroup>();
+
+  private readonly cdRef = inject(ChangeDetectorRef);
+  public asterisksMessage = constantRDE?.asterisksMessage;
+  /**
+   * ViewChild references for grids. Used to call `setDefaultMenuItems()` on value changes,
+   * which refreshes the context menu's "Duplicate row" enabled/disabled state.
+   */
+  private readonly agencyGridRef = viewChild<GridComponent>('agencyGridRef');
+  private readonly treatmentGridRef = viewChild<GridComponent>('treatmentGridRef');
 
   /** column + parameter definitions for the Agency grid */
   public agencyTable: Array<customTable> = [];
@@ -48,12 +71,10 @@ export class InfectionGeneralComponent extends MidasTabComponent<InfectionContro
    */
   private pendingAddRow = new Map<string, number>();
 
-  /** Construct current instance.
-   * @param modalService manages modal pop-ups
-   * @param cdRef provides change detection
-   */
-  constructor(protected modalService: BsModalService, private cdRef: ChangeDetectorRef) {
-    super(modalService);
+  /** Construct current instance. */
+  constructor() {
+    super(inject(BsModalService));
+    this.setupGridMenuUpdates();
     this.agencyTable = [
       {
         tableHeader: { headerName: 'Agency', headerCssClass: 'col-6', isMandatory: true },
@@ -61,7 +82,7 @@ export class InfectionGeneralComponent extends MidasTabComponent<InfectionContro
         rowCssClass: 'word-break-all',
       },
       {
-        tableHeader: { headerName: 'Reported date', headerCssClass: 'col-4' },
+        tableHeader: { headerName: 'Reported date', headerCssClass: 'col-6' },
         formControl: 'ReportedDate',
       },
     ];
@@ -86,8 +107,8 @@ export class InfectionGeneralComponent extends MidasTabComponent<InfectionContro
         formControl: 'Treatment',
         rowCssClass: 'word-break-all',
       },
-      { tableHeader: { headerName: 'Start date', headerCssClass: 'col-2' }, formControl: 'DateTreatmentStarts' },
-      { tableHeader: { headerName: 'End date', headerCssClass: 'col-2' }, formControl: 'DateTreatmentStops' },
+      { tableHeader: { headerName: 'Start date', headerCssClass: 'col-3' }, formControl: 'DateTreatmentStarts' },
+      { tableHeader: { headerName: 'End date', headerCssClass: 'col-3' }, formControl: 'DateTreatmentStops' },
       {
         tableHeader: { headerName: 'Total days', headerCssClass: 'col-2' },
         formControl: 'TreatmentTotalDays',
@@ -129,6 +150,14 @@ export class InfectionGeneralComponent extends MidasTabComponent<InfectionContro
     return this.theForm?.get('PredispTreatment') as UntypedFormArray;
   }
 
+  /** Controls whether the "Add agency" button should be enabled.
+   * Following the microbiology results pattern: button is only enabled when not in inquiry mode. */
+  canAddAgency = computed<boolean>(() => !this.isInquiry);
+
+  /** Controls whether the "Add treatments" button should be enabled.
+   * Following the microbiology results pattern: button is only enabled when not in inquiry mode. */
+  canAddTreatment = computed<boolean>(() => !this.isInquiry);
+
   /** validationError surfaces the message for an invalid control. */
   public validationError(field: AbstractControl): string | boolean {
     return Utilities.validationError(field);
@@ -167,5 +196,34 @@ export class InfectionGeneralComponent extends MidasTabComponent<InfectionContro
   public onTreatmentDateChange(row: UntypedFormGroup): void {
     this.treatmentDatesChanged.emit(row);
     this.cdRef.detectChanges();
+  }
+
+  /** Sets up effects to refresh grid context menus on value changes */
+  private setupGridMenuUpdates(): void {
+    // Agency grid
+    effect(
+      (onCleanup) => {
+        const arr = this.agencyForm;
+        if (!arr) return;
+        const sub = arr.valueChanges.subscribe(() => {
+          this.agencyGridRef()?.setDefaultMenuItems();
+        });
+        onCleanup(() => sub.unsubscribe());
+      },
+      { allowSignalWrites: true }
+    );
+
+    // Treatment grid
+    effect(
+      (onCleanup) => {
+        const arr = this.treatmentForm;
+        if (!arr) return;
+        const sub = arr.valueChanges.subscribe(() => {
+          this.treatmentGridRef()?.setDefaultMenuItems();
+        });
+        onCleanup(() => sub.unsubscribe());
+      },
+      { allowSignalWrites: true }
+    );
   }
 }

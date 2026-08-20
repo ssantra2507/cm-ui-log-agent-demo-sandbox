@@ -1260,7 +1260,23 @@ export class InfectionCtrlComponent
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
           this.theForm?.markAsPristine();
           this.child?.theForm?.markAsPristine();
-          this.openGenerateDocumentLookup();
+
+          // Handle document generation (similar to microbiology pattern)
+          if (this.documentGenerateSelected !== null) {
+            // Update moduleInfo with the latest episode OID
+            this.buildModuleInfo();
+
+            // Trigger the appropriate document generation
+            if (this.documentGenerateSelected === 'singleDocument') {
+              this.generateDocumentsComponent()?.loadSingleDocument();
+            } else if (this.documentGenerateSelected === 'groupDocument') {
+              this.generateDocumentsComponent()?.loadGroupDocument();
+            }
+
+            this.documentGenerateSelected = null; // Reset after triggering
+            return; // Don't show toast or navigate when generating documents
+          }
+
           if (saveAndClose) {
             // BOTH locks are released on this exit path.
             this.infectionService.removeLock(this.surgeryLockID);
@@ -1271,6 +1287,7 @@ export class InfectionCtrlComponent
             // Save-only: Refresh the form data after save (similar to microbiology pattern)
             this.refreshCurrentResult();
           }
+          // Normal save flow (no document generation)
           this.toastService.successToast();
         },
         () => this.toastService.ErrorToast()
@@ -1518,24 +1535,6 @@ export class InfectionCtrlComponent
     void this.saveForm();
   }
 
-  /** openGenerateDocumentLookup opens the single/group document lookup for a save that the Generate
-   *  documents menu requested, and is a no-op for every other save. */
-  private openGenerateDocumentLookup(): void {
-    if (!this.documentGenerateSelected) {
-      return;
-    }
-    // A brand-new episode was saved under OID 0; finishSave has just stamped the real OID, and the
-    // lookup filters the document list by episode, so re-stamp the context before opening it.
-    this.buildModuleInfo();
-    this.cd.detectChanges();
-
-    if (this.documentGenerateSelected === 'singleDocument') {
-      this.generateDocumentsComponent()?.loadSingleDocument();
-    } else if (this.documentGenerateSelected === 'groupDocument') {
-      this.generateDocumentsComponent()?.loadGroupDocument();
-    }
-    this.documentGenerateSelected = null;
-  }
 
   /** infectionSelected reports whether the header Infection dictionary has a value
    *  (the Infection Details tool is enabled only then). */
