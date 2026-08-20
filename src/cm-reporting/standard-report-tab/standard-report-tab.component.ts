@@ -1898,10 +1898,10 @@ export class StandardReportTabComponent implements OnInit {
   private focusTypeForSubReport(raw: StdReport): FocusDefnType | null {
     if (raw.Code?.trim().toUpperCase() !== 'FRR') return null;
     const name = (this.helpSubReportName() ?? '').toUpperCase();
-    if (name.includes('ENCOUNTER')) return FocusDefnType.Encounter;
     if (name.includes('PROCESS')) return FocusDefnType.Process;
     if (name.includes('PATIENT')) return FocusDefnType.Patient;
-    return null;
+    // Default to Encounter for any FRR sub-report not otherwise matched.
+    return FocusDefnType.Encounter;
   }
 
   private startFocusPanel(focusType: FocusDefnType): void {
