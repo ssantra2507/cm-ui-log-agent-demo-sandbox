@@ -1570,6 +1570,24 @@ describe('PtExplorerComponent', () => {
       expect(component.selectedRecord).toBeTruthy();
     });
 
+    it('should select InfectionControl record for IDEdit matching episodeOID', () => {
+      component.episodeOID = 10;
+      component.functioncode = CMFunctionsTree.InfectionControl.IDEdit;
+      component.selectedEncounter = { Global: 'MIDINF(', label: 'Infection' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 10)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MIDINF(');
+      expect(component.selectedRecord).toBeTruthy();
+    });
+
+    it('should select InfectionControl record for IDView matching episodeOID', () => {
+      component.episodeOID = 10;
+      component.functioncode = CMFunctionsTree.InfectionControl.IDView;
+      component.selectedEncounter = { Global: 'MIDINF(', label: 'Infection' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 10)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MIDINF(');
+      expect(component.selectedRecord).toBeTruthy();
+    });
+
     it('should not build columns when response is null', () => {
       component.selectedEncounter = { Global: 'MENC(5)', label: 'Enc' };
       spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(null));
@@ -1611,6 +1629,22 @@ describe('PtExplorerComponent', () => {
       component.selectedEncounter = { Global: 'MIDQR(5)', label: 'QR' };
       component.isLegacyOnly = true;
       component.getPtExplorerDetails(1, 1, 'Level', 'MIDQR(5)');
+      expect(component.isLegacyOnly).toBeFalse();
+    });
+
+    it('should set isLegacyOnly false when global starts with MIDINF(', () => {
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(1, 1)));
+      component.selectedEncounter = { Global: 'MIDINF(1)', label: 'Infection' };
+      component.isLegacyOnly = true;
+      component.getPtExplorerDetails(1, 1, 'Level', 'MIDINF(1)');
+      expect(component.isLegacyOnly).toBeFalse();
+    });
+
+    it('should set isLegacyOnly false when global starts with MIDINFE(', () => {
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(1, 1)));
+      component.selectedEncounter = { Global: 'MIDINFE(1)', label: 'Infection Event' };
+      component.isLegacyOnly = true;
+      component.getPtExplorerDetails(1, 1, 'Level', 'MIDINFE(1)');
       expect(component.isLegacyOnly).toBeFalse();
     });
   });
