@@ -1590,9 +1590,9 @@ export class InfectionResultEntryComponent
       this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
       this.renderedUF = true;
     } else if (e && this.storedRenderedUf) {
-      this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
-    }
-  }
+        this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
+        this.storedRenderedUf = false;
+      }
 
   toggleCommentSidebar(): void {
     const docCtrl = this.microResultForm?.get('documentList');
