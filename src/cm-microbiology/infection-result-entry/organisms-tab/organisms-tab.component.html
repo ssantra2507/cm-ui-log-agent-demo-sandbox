@@ -1,8 +1,8 @@
-<div class="tab-content-area">
+<div>
   <!-- Organisms grid (master) -->
-  <div class="organisms-section pt-3">
+  <div class="organisms-section mb-3">
     <div class="pb-3">
-      <span class="heading-small-grid pr-3">Organism</span>
+      <span class="modal-title pr-3">Organism</span>
     </div>
     <cm-app-grid
       #organismsGridRef
@@ -63,7 +63,7 @@
   <!-- Susceptibilities / Lab Antimicrobial grid (detail) -->
   <div class="susceptibilities-section position-relative">
     <div class="pb-3">
-      <span class="heading-small-grid pr-3">Lab antimicrobial{{ selectedOrganismName() ? ' - ' + selectedOrganismName() : '' }}</span>
+      <span class="modal-title pr-3">Lab antimicrobial{{ selectedOrganismName() ? ' - ' + selectedOrganismName() : '' }}</span>
     </div>
     @if (susceptibilitiesLoading()) {
     <div class="susceptibilities-loading-overlay">

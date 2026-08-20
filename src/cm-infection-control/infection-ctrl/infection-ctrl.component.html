@@ -164,7 +164,7 @@
               class="infection-ctrl-tabs"
               has-separator="true"
               has-extended-separator="false"
-              active-index="0"
+              [attr.active-index]="initialActiveTabIndex()"
               #cmAlloyTabs
               (selectedTabWithInfo)="selectedTabWithInfo($event)"
             >

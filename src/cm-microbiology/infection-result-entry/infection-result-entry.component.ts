@@ -120,6 +120,19 @@ export class InfectionResultEntryComponent
   /** True once the Organisms/Antibiotics tab has been selected at least once — gates its @defer block. */
   hasSelectedOrganismsTab = signal(false);
   MicrobiologyTabs = MicrobiologyTabs;
+  /** Drives <sympl-tabs active-index>. Set whenever the detail view (re)mounts — from a restored pill
+   *  (resolveInitialActiveTabIndex()) or a fresh/new result (always General) — so the tab strip mounts
+   *  directly on the right tab instead of flashing General first and then jumping. */
+  initialActiveTabIndex = signal(0);
+  /** Tab heading text keyed the same way invalidTabAndFields/isTabValid() key it (see the template's
+   *  sympl-tab name= attributes) — used to resolve a tab key to/from the persisted heading string. */
+  private static readonly TAB_HEADINGS: Record<string, string> = {
+    General: 'General',
+    Organisms: 'Organisms / Antibiotics',
+    Interface: 'Interface transaction',
+    Responses: 'Responses',
+    UserFields: 'User Fields',
+  };
   loadedUserFields = signal(false);
   /** True when the form has been fully loaded and populated */
   isFormLoaded = signal(false);
@@ -285,11 +298,13 @@ export class InfectionResultEntryComponent
 
     this.registerForSidebarDocument();
 
-    // super.ngAfterViewInit() above always forces selectTab(0), so restore the tab the user was
-    // actually on (this.selectedTab, restored from the pill's session storage in beforeOnInit) once
-    // the sympl-tabs DOM has rendered — same setActiveTab() pattern used by the HCM case-management
-    // modules (certification/avoidable-denied.component.ts).
-    setTimeout(() => this.setActiveTab(), 100);
+    // super.ngAfterViewInit() above unconditionally clicks tab 0 (selectTab(0)). Undo that
+    // synchronously — not via setTimeout — so the DOM settles on initialActiveTabIndex() before the
+    // browser's next paint instead of visibly flashing General first and then jumping.
+    const index = this.initialActiveTabIndex();
+    if (index > 0) {
+      this.selectTab(index);
+    }
   }
 
   ngOnDestroy(): void {
@@ -450,6 +465,18 @@ export class InfectionResultEntryComponent
         this.isDirty = false;
         this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
       }
+
+      // Resolve the tab to reopen on now that showInterfaceTab/showResponsesTab are known — before
+      // showDetailView flips true and <sympl-tabs> mounts, so it renders directly on the right tab.
+      const visibleKeys = this.getVisibleTabKeys();
+      const targetIndex = this.resolveInitialActiveTabIndex(storedData.selectedTab);
+      this.initialActiveTabIndex.set(targetIndex);
+      if (visibleKeys[targetIndex] === 'Organisms') {
+        // Mirrors selectedTabWithInfo(): the @defer block gating the Organisms tab's content only
+        // triggers from that click handler, which the restored tab may mount without firing.
+        this.hasSelectedOrganismsTab.set(true);
+      }
+
       this.showDetailView.set(true);
       this.isFormLoaded.set(true); // Enable generate document button
     }
@@ -692,6 +719,7 @@ export class InfectionResultEntryComponent
         'Status',
         'Last update',
         'Review status',
+        'Attach/Import',
       ],
       Episodes: this.resultsList().map(
         (r) =>
@@ -707,6 +735,7 @@ export class InfectionResultEntryComponent
               r.ResultStatus || '',
               r.LastUpdateDate ? `${r.LastUpdateDate} ${r.LastUpdateTime || ''}`.trim() : '',
               r.ResultReviewStatus?.Name || '',
+              r.AttachImportFlag || '',
             ],
             IsSecured: false,
           } as EpisodeLUResultsEpisode)
@@ -856,6 +885,8 @@ export class InfectionResultEntryComponent
     this.showInterfaceTab.set(this.isInterfaced());
     this.showResponsesTab.set(!!(result.Response && result.Response.length > 0));
     this.canViewAttached.set(this.canCreateInfection() && !!result.AttachImportFlag);
+    // A freshly loaded/selected result has no last-viewed tab to restore — always reopen on General.
+    this.initialActiveTabIndex.set(0);
 
     this.episodeOID = result.OID || this.episodeOID;
     this.setDocumentStorageKey();
@@ -986,6 +1017,8 @@ export class InfectionResultEntryComponent
     this.showInterfaceTab.set(false);
     this.showResponsesTab.set(false);
     this.canViewAttached.set(false);
+    // A brand-new result has no last-viewed tab to restore — always open on General.
+    this.initialActiveTabIndex.set(0);
 
     // Update moduleInfo with the current episode OID (0 for new results)
     if (this.moduleInfo) {
@@ -1474,6 +1507,38 @@ export class InfectionResultEntryComponent
   /** Opens the same Online Help page as the Help icon in the application header */
   loadHelpDocument(): void {
     this.helpService.loadHelpDocument('');
+  }
+
+  /** getVisibleTabKeys lists the tab keys in DOM order for the CURRENT render — Interface/Responses are
+   *  conditional (@if showInterfaceTab()/showResponsesTab()), so the index of every tab after them shifts
+   *  depending on which are present. */
+  private getVisibleTabKeys(): string[] {
+    const keys = ['General', 'Organisms'];
+    if (this.showInterfaceTab()) {
+      keys.push('Interface');
+    }
+    if (this.showResponsesTab()) {
+      keys.push('Responses');
+    }
+    keys.push('UserFields');
+    return keys;
+  }
+
+  /** resolveInitialActiveTabIndex picks which tab <sympl-tabs active-index> should mount on when
+   *  restoring a pill: a tab already marked errored (invalidTabAndFields, set by a prior Save click)
+   *  takes priority over the plain last-viewed tab (lastViewedHeading) — same precedence
+   *  processInvalidSave uses when jumping to the first invalid tab on Save itself. Falls back to
+   *  General (0) when neither is present. */
+  private resolveInitialActiveTabIndex(lastViewedHeading?: string): number {
+    const visibleKeys = this.getVisibleTabKeys();
+    const erroredKey = visibleKeys.find((key) => this.invalidTabAndFields?.has(key));
+    if (erroredKey) {
+      return visibleKeys.indexOf(erroredKey);
+    }
+    const lastViewedIndex = visibleKeys.findIndex(
+      (key) => InfectionResultEntryComponent.TAB_HEADINGS[key] === lastViewedHeading
+    );
+    return lastViewedIndex >= 0 ? lastViewedIndex : 0;
   }
 
   selectedTabWithInfo(event: { detail?: { name: string } }): void {

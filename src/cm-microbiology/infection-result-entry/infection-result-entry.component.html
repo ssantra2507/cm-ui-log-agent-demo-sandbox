@@ -79,7 +79,7 @@
           @if (showDetailView()) {
               <sympl-tabs
                 has-separator="true"
-                active-index="0"
+                [attr.active-index]="initialActiveTabIndex()"
                 has-extended-separator="false"
                 #cmAlloyTabs
                 class="microbiology-tabs"
@@ -153,7 +153,7 @@
                     disabled="false"
                     [icon]="isTabValid('UserFields') ? '' : 'si-alert-triangle'"
                     selected="false">
-                    <div class="container-fluid ps-3 pe-3 tab-content-area over-flow-x-auto">
+                    <div class="container-fluid p-0 over-flow-x-hidden">
                       @if (loadedUserFields()) {
                         <cm-tab-user-fields
                           [formRawData]="extScreenDataSig()"
