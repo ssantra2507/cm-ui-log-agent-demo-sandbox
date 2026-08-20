@@ -30,6 +30,19 @@ export class DictionaryService {
   /** Contains all functions available from Care Management Functions  */
   protected careManagementFunctions = new CareManagementFunctions();
 
+  /** Functions whose Web display name differs from the legacy MIDAS function name stored in Cache.
+   *  Each entry does two jobs: `updateFavoriteList` renames the term so every Favorites surface shows the
+   *  name the rest of the Web app uses, and `getFavoriteSearchAliases` lets the lookup be searched by that
+   *  same name — the Cache lookup prefix-matches the stored legacy name, so the display name alone never
+   *  matches. RTGD's screen title and pill both read 'Report Group definition'
+   *  (`src/cm-reporting/repor-track-group-definition/repor-track-group-definition.component.ts`).
+   */
+  private static readonly favoriteDisplayAliases: {
+    code: MidasFunctions;
+    legacyName: string;
+    displayName: string;
+  }[] = [{ code: MidasFunctions.RTGD, legacyName: 'ReporTrack Group Definition', displayName: 'Report Group definition' }];
+
   /** Constructor for Dictionary Service
    * @param apiCoreService is the core service
    * @param authenticationService is the authentication service
@@ -252,6 +265,11 @@ export class DictionaryService {
             ) {
               item[label] = 'Indicators';
             }
+            // Functions the Web app displays under a different name than the legacy Cache function name
+            const alias = DictionaryService.favoriteDisplayAliases.find((a) => a.code === item[code]);
+            if (alias) {
+              item[label] = alias.displayName;
+            }
           }
           // If ENTRY function, do not filter
           // If INQUIRY function - filter only if ENTRY function exists
@@ -331,5 +349,27 @@ export class DictionaryService {
         return false;
       }
     });
+  }
+
+  /** Legacy function names the Favorites lookup must search for in addition to the term the user typed.
+   *  The lookup sends '[<term>' to Cache, which prefix-matches the stored legacy function name, so a term
+   *  that prefixes only the Web display name ('Report Group def...') finds nothing while the legacy name
+   *  ('ReporTrack Group Definition') does. Returns the aliases the typed term prefixes by display name but
+   *  not by legacy name - i.e. exactly the ones the Cache search would otherwise miss. Empty for every
+   *  ordinary term, so no additional lookup is issued.
+   * @param term is the text typed into the Favorites lookup
+   * @returns the alias function codes whose legacy name must also be searched for
+   */
+  public getFavoriteSearchAliases(term: string): { code: MidasFunctions; legacyName: string }[] {
+    const search = term?.trim()?.toLowerCase();
+    if (!search) {
+      return [];
+    }
+    return DictionaryService.favoriteDisplayAliases
+      .filter(
+        (alias) =>
+          alias.displayName.toLowerCase().startsWith(search) && !alias.legacyName.toLowerCase().startsWith(search)
+      )
+      .map((alias) => ({ code: alias.code, legacyName: alias.legacyName }));
   }
 }
