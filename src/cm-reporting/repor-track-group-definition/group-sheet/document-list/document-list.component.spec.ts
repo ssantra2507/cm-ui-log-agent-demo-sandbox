@@ -2,10 +2,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
-import { of } from 'rxjs';
-import { CoreService } from 'projects/cm-midas-api/api/core.service';
+import { Subject } from 'rxjs';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { DictTerm } from 'projects/cm-midas-api';
 import { ReporTrackGroupItem } from 'projects/cm-midas-api/model/reporTrackGroupItem';
-import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { DocumentListComponent } from './document-list.component';
 
@@ -13,6 +13,12 @@ describe('DocumentListComponent', () => {
   let component: DocumentListComponent;
   let fixture: ComponentFixture<DocumentListComponent>;
   let mockToastService: jasmine.SpyObj<ToastNotificationService>;
+  /**
+   * DocumentListComponent imports CmCoreModule, which provides the real BsModalService through
+   * ModalModule.forRoot() in the component's own injector — this beats the TestBed root injector, so
+   * the spy must go on the instance the component actually holds, after createComponent.
+   */
+  let showSpy: jasmine.Spy;
 
   const rows: ReporTrackGroupItem[] = [
     { GroupName: 'Alpha', ReportName: 'Doc One', ReportOID: 11 },
@@ -25,6 +31,16 @@ describe('DocumentListComponent', () => {
     fixture.detectChanges();
   };
 
+  /**
+   * Configure showSpy to return a modal ref with the given selectedData, then return a trigger
+   * function that fires onHide (simulating the user closing the modal).
+   */
+  const makeRef = (selectedData: DictTerm[] = []): (() => void) => {
+    const onHide = new Subject<void>();
+    showSpy.and.returnValue({ content: { selectedData }, onHide: onHide.asObservable() } as any);
+    return () => onHide.next();
+  };
+
   beforeEach(async () => {
     mockToastService = jasmine.createSpyObj('ToastNotificationService', [
       'successToast',
@@ -33,18 +49,15 @@ describe('DocumentListComponent', () => {
     ]);
 
     await TestBed.configureTestingModule({
-      // cm-dictionary pulls DictionaryService -> CoreService -> HttpClient through CmCoreModule.
+      // HttpClientTestingModule satisfies CmCoreModule's transitive HttpClient dependency.
       imports: [DocumentListComponent, HttpClientTestingModule],
       schemas: [NO_ERRORS_SCHEMA],
-      providers: [
-        { provide: ToastNotificationService, useValue: mockToastService },
-        { provide: CoreService, useValue: { dictionaryLookup: () => of({}) } },
-        { provide: DictionaryService, useValue: {} },
-      ],
+      providers: [{ provide: ToastNotificationService, useValue: mockToastService }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(DocumentListComponent);
     component = fixture.componentInstance;
+    showSpy = spyOn((component as unknown as { modalService: BsModalService }).modalService, 'show');
     fixture.detectChanges();
   });
 
@@ -64,73 +77,128 @@ describe('DocumentListComponent', () => {
     });
   });
 
-  describe('onDocumentSelected', () => {
-    it('should ignore a null pick', () => {
-      component.documentCtrl.setValue(null);
+  describe('openDocumentLookup', () => {
+    it('should not open a modal when dictionary is empty (default)', () => {
+      component.openDocumentLookup();
+      expect(showSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not open a modal when dictionary is not a recognised DictionaryEnum key', () => {
+      fixture.componentRef.setInput('dictionary', 'NotAValidKey');
+      component.openDocumentLookup();
+      expect(showSpy).not.toHaveBeenCalled();
+    });
+
+    it('should open the dictionary lookup modal in multi-select mode', () => {
+      fixture.componentRef.setInput('dictionary', 'CareManagementDocuments');
+      makeRef([]);
+      component.openDocumentLookup();
+      expect(showSpy).toHaveBeenCalled();
+      const opts = showSpy.calls.mostRecent().args[1] as any;
+      expect(opts.initialState.selectionMode).toBe('multiple');
+    });
+
+    it('should not emit rowsChanged when the modal closes with no selection', () => {
+      fixture.componentRef.setInput('dictionary', 'CareManagementDocuments');
+      const trigger = makeRef([]);
       const emitted = spyOn(component.rowsChanged, 'emit');
-      component.onDocumentSelected();
+      component.openDocumentLookup();
+      trigger();
       expect(emitted).not.toHaveBeenCalled();
     });
 
-    it('should ignore a term with no resolved OID — legacy stamps ReportOID on every Items row', () => {
-      component.documentCtrl.setValue({ OID: 0, Name: 'Unresolved', Code: '' });
-      const emitted = spyOn(component.rowsChanged, 'emit');
-      component.onDocumentSelected();
-      expect(emitted).not.toHaveBeenCalled();
-    });
-
-    it('should ignore a term with no Name', () => {
-      component.documentCtrl.setValue({ OID: 99, Name: '', Code: '' });
-      const emitted = spyOn(component.rowsChanged, 'emit');
-      component.onDocumentSelected();
-      expect(emitted).not.toHaveBeenCalled();
-    });
-
-    it('should append the picked row, stamp the function code, and clear the lookup', () => {
+    it('should emit rowsChanged with the new row appended to existing rows', () => {
       setRows(rows);
-      fixture.componentRef.setInput('functionCode', 'RE');
-      fixture.detectChanges();
+      fixture.componentRef.setInput('dictionary', 'CareManagementDocuments');
+      const term = { OID: 13, Name: 'Doc Three', Code: '' } as DictTerm;
+      const trigger = makeRef([term]);
       const emitted = spyOn(component.rowsChanged, 'emit');
-
-      component.documentCtrl.setValue({ OID: 13, Name: 'Doc Three', Code: '' });
-      component.onDocumentSelected();
-
+      component.openDocumentLookup();
+      trigger();
       expect(emitted).toHaveBeenCalled();
       const next = emitted.calls.mostRecent().args[0] as ReporTrackGroupItem[];
-      // CF-016 — the emitted collection must carry every pre-existing row, not a fixed-size template.
+      // CF-016 — the emitted collection must carry every pre-existing row.
       expect(next.length).toBe(3);
-      expect(next[2]).toEqual(
-        jasmine.objectContaining({ ReportName: 'Doc Three', ReportOID: 13, FunctionCode: 'RE' })
-      );
-      // `cm-dictionary`'s CVA normalizes a null write into its empty term
-      // (`dictionary.component.ts:129-134`), so assert "no term selected", not literal null.
-      expect(Number((component.documentCtrl.value as { OID?: number })?.OID ?? 0)).toBe(0);
+      expect(next[2]).toEqual(jasmine.objectContaining({ ReportName: 'Doc Three', ReportOID: 13 }));
+    });
+
+    it('should stamp the current functionCode onto each new row', () => {
+      fixture.componentRef.setInput('dictionary', 'CareManagementDocuments');
+      fixture.componentRef.setInput('functionCode', 'RE');
+      const term = { OID: 20, Name: 'Doc Four', Code: '' } as DictTerm;
+      const trigger = makeRef([term]);
+      const emitted = spyOn(component.rowsChanged, 'emit');
+      component.openDocumentLookup();
+      trigger();
+      const next = emitted.calls.mostRecent().args[0] as ReporTrackGroupItem[];
+      expect(next[0].FunctionCode).toBe('RE' as any);
     });
 
     it('should not mutate the incoming rows array', () => {
       setRows(rows);
+      fixture.componentRef.setInput('dictionary', 'CareManagementDocuments');
+      const term = { OID: 13, Name: 'Doc Three', Code: '' } as DictTerm;
+      const trigger = makeRef([term]);
       spyOn(component.rowsChanged, 'emit');
-      component.documentCtrl.setValue({ OID: 13, Name: 'Doc Three', Code: '' });
-      component.onDocumentSelected();
+      component.openDocumentLookup();
+      trigger();
       expect(rows.length).toBe(2);
     });
 
-    it('should refuse a duplicate OID with a warning toast and clear the lookup', () => {
+    it('should toast a warning and not emit when all selected items are duplicates', () => {
       setRows(rows);
+      fixture.componentRef.setInput('dictionary', 'CareManagementDocuments');
+      const dup = { OID: 12, Name: 'Doc Two', Code: '' } as DictTerm;
+      const trigger = makeRef([dup]);
       const emitted = spyOn(component.rowsChanged, 'emit');
-
-      component.documentCtrl.setValue({ OID: 12, Name: 'Doc Two', Code: '' });
-      component.onDocumentSelected();
-
+      component.openDocumentLookup();
+      trigger();
       expect(emitted).not.toHaveBeenCalled();
       expect(mockToastService.genericToast).toHaveBeenCalledWith(
-        'Doc Two is already in the group.',
+        'Doc Two already in the group.',
         undefined,
         'warning'
       );
-      // `cm-dictionary`'s CVA normalizes a null write into its empty term
-      // (`dictionary.component.ts:129-134`), so assert "no term selected", not literal null.
-      expect(Number((component.documentCtrl.value as { OID?: number })?.OID ?? 0)).toBe(0);
+    });
+
+    it('should add new items and toast only for duplicates when the selection is mixed', () => {
+      setRows(rows);
+      fixture.componentRef.setInput('dictionary', 'CareManagementDocuments');
+      const newTerm = { OID: 13, Name: 'Doc Three', Code: '' } as DictTerm;
+      const dupTerm = { OID: 11, Name: 'Doc One', Code: '' } as DictTerm;
+      const trigger = makeRef([newTerm, dupTerm]);
+      const emitted = spyOn(component.rowsChanged, 'emit');
+      component.openDocumentLookup();
+      trigger();
+      expect(emitted).toHaveBeenCalled();
+      const next = emitted.calls.mostRecent().args[0] as ReporTrackGroupItem[];
+      expect(next.length).toBe(3);
+      expect(next.some((r) => r.ReportOID === 13)).toBeTrue();
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Doc One already in the group.',
+        undefined,
+        'warning'
+      );
+    });
+
+    it('should skip a selected term with no Name', () => {
+      fixture.componentRef.setInput('dictionary', 'CareManagementDocuments');
+      const noName = { OID: 99, Name: '', Code: '' } as DictTerm;
+      const trigger = makeRef([noName]);
+      const emitted = spyOn(component.rowsChanged, 'emit');
+      component.openDocumentLookup();
+      trigger();
+      expect(emitted).not.toHaveBeenCalled();
+    });
+
+    it('should skip a selected term with a zero OID', () => {
+      fixture.componentRef.setInput('dictionary', 'CareManagementDocuments');
+      const noOid = { OID: 0, Name: 'No OID Doc', Code: '' } as DictTerm;
+      const trigger = makeRef([noOid]);
+      const emitted = spyOn(component.rowsChanged, 'emit');
+      component.openDocumentLookup();
+      trigger();
+      expect(emitted).not.toHaveBeenCalled();
     });
   });
 

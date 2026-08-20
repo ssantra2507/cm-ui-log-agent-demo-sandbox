@@ -10,12 +10,16 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule, ReactiveFormsModule, UntypedFormControl } from '@angular/forms';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
-import { DictDisplayFields, MidasFunctions } from 'projects/cm-midas-api';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { take } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DictDisplayFields, DictTerm, Dictionary, MidasFunctions } from 'projects/cm-midas-api';
 import { ReporTrackGroupItem } from 'projects/cm-midas-api/model/reporTrackGroupItem';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { DictTermItem } from 'src/cm-core/controls/commondictionary.component';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 
 /**
@@ -30,7 +34,7 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 @Component({
   selector: 'cm-document-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, CmCoreModule, TooltipModule],
+  imports: [CommonModule, CmCoreModule, TooltipModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './document-list.component.html',
   styleUrl: './document-list.component.scss',
@@ -48,10 +52,9 @@ export class DocumentListComponent {
 
   readonly rowsChanged = output<ReporTrackGroupItem[]>();
 
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly modalService = inject(BsModalService);
   private toastService = inject(ToastNotificationService);
-
-  /** The add-a-document lookup. Cleared after each successful add so the next one can be typed. */
-  readonly documentCtrl = new UntypedFormControl(null);
 
   readonly rtgdFunctionCode = MidasFunctions.RTGD;
 
@@ -79,36 +82,69 @@ export class DocumentListComponent {
   constructor() {
     // Return a portalled menu to its host before the view goes away, or the node leaks onto
     // document.body. Registered on DestroyRef rather than an ngOnDestroy hook.
-    inject(DestroyRef).onDestroy(() => this.returnPortalledMenu());
+    this.destroyRef.onDestroy(() => this.returnPortalledMenu());
   }
 
-  /**
-   * A term was picked. Legacy's `DeleteEmptyRows()` + the grid's own OID column mean an empty pick is
-   * a no-op and the same document cannot be added twice.
-   */
-  onDocumentSelected(): void {
-    const term = this.documentCtrl.value as DictTermItem;
-    const oid = Number(term?.OID ?? 0);
-    if (!term?.Name || !oid) {
+  /** Opens DictLookupComponent in multi-select mode — add several documents in one modal open. */
+  openDocumentLookup(): void {
+    const dictValue = DictionaryEnum[this.dictionary() as keyof typeof DictionaryEnum] as string as Dictionary;
+    if (!dictValue) {
       return;
     }
 
-    const current = [...(this.rows() ?? [])];
-    if (current.some((row) => row.ReportOID === oid)) {
-      this.toastService.genericToast(`${term.Name} is already in the group.`, undefined, 'warning');
-      this.documentCtrl.setValue(null, { emitEvent: false });
-      return;
-    }
+    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
+      {
+        dictionary: dictValue,
+        lookuptitle: this.title(),
+        fieldLabelText: this.title(),
+        seedValue: null,
+        selectionMode: 'multiple',
+        ignoreList: [],
+        searchSelectors: ['Code', 'Description'],
+        addlParams: { DisplayFields: this.documentDisplayFields },
+        functionCode: this.rtgdFunctionCode,
+      },
+      'dictionary-lookup-modal',
+      false
+    );
 
-    current.push({
-      ReportName: term.Name,
-      ReportOID: oid,
-      // GroupName / FunctionCode / Focus are stamped by the parent at save time from the resolved
-      // values, so a row added before the Function was chosen still round-trips correctly.
-      FunctionCode: (this.functionCode() || '') as MidasFunctions,
-    });
-    this.rowsChanged.emit(current);
-    this.documentCtrl.setValue(null, { emitEvent: false });
+    const ref = this.modalService.show(DictLookupComponent, modalOptions);
+    ref.onHide
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        const selected: DictTerm[] = ref.content?.selectedData ?? [];
+        if (!selected.length) {
+          return;
+        }
+
+        const current = [...(this.rows() ?? [])];
+        const duplicates: string[] = [];
+        let changed = false;
+
+        for (const term of selected) {
+          const oid = Number(term.OID ?? 0);
+          if (!term.Name || !oid) {
+            continue;
+          }
+          if (current.some((r) => r.ReportOID === oid)) {
+            duplicates.push(term.Name);
+            continue;
+          }
+          current.push({
+            ReportName: term.Name,
+            ReportOID: oid,
+            FunctionCode: (this.functionCode() || '') as MidasFunctions,
+          });
+          changed = true;
+        }
+
+        if (duplicates.length) {
+          this.toastService.genericToast(`${duplicates.join(', ')} already in the group.`, undefined, 'warning');
+        }
+        if (changed) {
+          this.rowsChanged.emit(current);
+        }
+      });
   }
 
   onRowMenu(event: { detail?: string } | CustomEvent<string>, row: ReporTrackGroupItem): void {
