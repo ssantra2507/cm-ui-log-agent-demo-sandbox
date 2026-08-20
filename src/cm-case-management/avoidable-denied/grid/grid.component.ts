@@ -354,7 +354,7 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
         text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'Duplicate',
-        disabled: this.isInquiry || this.theForm?.invalid ? true : false,
+        disabled: this.isInquiry || this.theForm?.invalid || this.pTableParam?.disableDuplicate ? true : false,
       },
       {
         text: 'Delete',

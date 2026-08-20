@@ -299,7 +299,7 @@
                       text="Duplicate"
                       [hidden]="pTableParam?.actionsButton"
                       (click)="duplicateRow(index)"
-                      [disabled]="isInquiry || expandedGrid?.invalid"
+                      [disabled]="isInquiry || expandedGrid?.invalid|| pTableParam?.disableDuplicate"
                     >
                     </sympl-tertiary-button>
                     <sympl-secondary-button

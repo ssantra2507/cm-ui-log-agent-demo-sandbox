@@ -198,6 +198,7 @@
     emptyText="No encounters present."
     [gridReadOnly]="encounterProcsReadOnly"
     [allowAdd]="!encounterProcsReadOnly"
+    [hideDuplicate]="true"
     (procedureChanged)="onProcedureChanged($event)"
   ></cm-surgery-procedure-grid>
 </form>

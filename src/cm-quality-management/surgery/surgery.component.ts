@@ -418,14 +418,23 @@ export class SurgeryComponent
   }
 
   /** buildArray pushes one row group per loaded record so patchValue has somewhere to land (CF-016).
-   *  Resets to zero rows first so a pill restore / reload does not stack duplicate rows. */
+   *  Resets to zero rows first so a pill restore / reload does not stack duplicate rows.
+   *  Empty rows (key field OID === 0) saved by a prior session are dropped on load. */
   private buildArray(name: string, data: unknown[]): void {
+    const keyField: Record<string, string> = {
+      Procedures: 'Procedure',
+      EncounterProcedures: 'Procedure',
+      SurgTeam: 'Physician',
+      HospSupport: 'Employee',
+    };
     const arr = this.surgeryForm.get(name) as UntypedFormArray;
     while (arr.length > 0) {
       arr.removeAt(0);
     }
-    for (let i = 0; i < (data?.length ?? 0); i++) {
-      arr.push(this.rowBuilders[name](data[i], i));
+    const key = keyField[name];
+    const filtered = key ? (data ?? []).filter((row: unknown) => (row as Record<string, { OID: number }>)?.[key]?.OID !== 0) : (data ?? []);
+    for (let i = 0; i < filtered.length; i++) {
+      arr.push(this.rowBuilders[name](filtered[i], i));
     }
   }
 

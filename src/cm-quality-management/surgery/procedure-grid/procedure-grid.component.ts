@@ -45,6 +45,8 @@ export class ProcedureGridComponent extends MidasTabComponent<Surgery> {
   @Input() gridReadOnly = false;
   /** whether Add is available (false ⇒ Add disabled AND the grid read-only — D-13). */
   @Input() allowAdd = true;
+  /** whether the Duplicate button/menu item is hidden — set true on Encounter Procedures. */
+  @Input() hideDuplicate = false;
   /** persisted expanded-row state for pill restore. */
   @Input() expandedRow: { ID; Status } = { ID: -1, Status: false };
 
@@ -83,8 +85,8 @@ export class ProcedureGridComponent extends MidasTabComponent<Surgery> {
       deleteTitle: 'procedure?',
       tableHeight: '228px',
       heightPro: '228px',
-      // Procedure column is NOT mandatory on this form, so array-level invalidity must not disable Add.
       disableAddOnInvalid: false,
+      disableDuplicate: this.hideDuplicate,
       // CF-022 — long procedure names truncate with an ellipsis + hover tooltip (grid renders it natively).
       tooltipEnable: true,
     };
