@@ -224,12 +224,20 @@ export function GetSurgeryTabReference() {
       Diagnosis: SurgeryTabs.General,
       Procedures: SurgeryTabs.General,
       EncounterProcedures: SurgeryTabs.General,
+      // Times tab — six editable time fields (validateTime validators)
+      PatientTimeIn: SurgeryTabs.Times,
+      PatientTimeOut: SurgeryTabs.Times,
+      AnesStartTime: SurgeryTabs.Times,
+      AnesEndTime: SurgeryTabs.Times,
+      SurgStartTime: SurgeryTabs.Times,
+      SurgEndTime: SurgeryTabs.Times,
       // Staff tab — `Name` is mandatory on both grids (Surgery.resx col 0)
       SurgTeam: SurgeryTabs.Staff,
       HospSupport: SurgeryTabs.Staff,
     },
     ByTab: {
       General: ['DateOfSurgery', 'Surgeon', 'Diagnosis', 'Procedures', 'EncounterProcedures'],
+      Times: ['PatientTimeIn', 'PatientTimeOut', 'AnesStartTime', 'AnesEndTime', 'SurgStartTime', 'SurgEndTime'],
       Staff: ['SurgTeam', 'HospSupport'],
     },
   };

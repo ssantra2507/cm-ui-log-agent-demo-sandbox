@@ -70,7 +70,7 @@ export class StaffGridComponent extends MidasTabComponent<Surgery> implements On
 
     this.tableInfo = [
       {
-        tableHeader: { headerName: 'Name', headerCssClass: 'col-6', isMandatory: true },
+        tableHeader: { headerName: 'Name', headerCssClass: 'col-6', isMandatory: false },
         formControl: this.nameControl,
         rowCssClass: 'word-break-all',
       },
@@ -98,8 +98,8 @@ export class StaffGridComponent extends MidasTabComponent<Surgery> implements On
       tooltipEnable: true,
       // CF-021 — Name is mandatory, so an invalid row must not collapse or let another row open. With
       // requiredExpandRowValidation on the grid, isExpandInError keeps the errored row expanded.
-      isExpandInError: true,
-      SelectionRequired: true,
+      isExpandInError: false,
+      SelectionRequired: false,
     };
   }
 

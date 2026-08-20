@@ -446,6 +446,14 @@ export class PtExplorerComponent
                   ) {
                     this.selectedRecord = eachRecord;
                   }
+                  // Select Infection Control record
+                  if (
+                    eachRecord.episodeOID === this.episodeOID &&
+                    (this.functioncode === CMFunctionsTree.Surgery.IDEdit ||
+                      this.functioncode === CMFunctionsTree.Surgery.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
                 }
                 if (this.selectedEncounter) {
                   if (
