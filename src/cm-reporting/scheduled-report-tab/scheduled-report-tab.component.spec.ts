@@ -8,6 +8,7 @@ import { ScheduledReportService, ScheduledReport } from 'src/cm-services/reporti
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { ReportTimelineComponent } from './report-timeline/report-timeline.component';
 import { ReportCalendarComponent } from './report-calendar/report-calendar.component';
+import { ReportTableComponent } from './report-table/report-table.component';
 import { ReportItem, ScheduledReportsState, TableStateSnapshot } from 'src/cm-model/scheduled-reports';
 
 const mockReports: ScheduledReport[] = [
@@ -96,7 +97,7 @@ describe('ScheduledReportTabComponent', () => {
       ],
     })
     .overrideComponent(ScheduledReportTabComponent, {
-      remove: { imports: [ReportTimelineComponent, ReportCalendarComponent] },
+      remove: { imports: [ReportTimelineComponent, ReportCalendarComponent, ReportTableComponent] },
     })
     .compileComponents();
 
@@ -134,7 +135,7 @@ describe('ScheduledReportTabComponent', () => {
       ],
     })
     .overrideComponent(ScheduledReportTabComponent, {
-      remove: { imports: [ReportTimelineComponent, ReportCalendarComponent] },
+      remove: { imports: [ReportTimelineComponent, ReportCalendarComponent, ReportTableComponent] },
     })
     .compileComponents();
 
@@ -1427,6 +1428,73 @@ describe('ScheduledReportTabComponent', () => {
     });
   });
 
+  describe('getStateForStorage (table snapshot sourcing)', () => {
+    it('sources table.currentPage from the parent tableCurrentPage signal, not the child snapshot', () => {
+      // The parent owns the page (kept current by onTablePageChange/loadPagedReports). Even if a
+      // stale child snapshot reports page 1, the persisted state must reflect the parent's page.
+      component.tableCurrentPage.set(3);
+      component.reportTable = {
+        getStateForStorage: () => ({ currentPage: 1, pageSize: 4, sortColumn: 'reportName', sortAsc: false }),
+      } as any;
+      const state = component.getStateForStorage();
+      expect(state.table?.currentPage).toBe(3);
+    });
+
+    it('sources table.currentPage from the parent even when the table child is unavailable', () => {
+      component.tableCurrentPage.set(4);
+      component.reportTable = undefined as any;
+      component['cachedTableState'] = null;
+      const state = component.getStateForStorage();
+      expect(state.table?.currentPage).toBe(4);
+    });
+
+    it('sources table.pageSize from the parent tablePageSize', () => {
+      component.tablePageSize = 5;
+      const state = component.getStateForStorage();
+      expect(state.table?.pageSize).toBe(5);
+    });
+
+    it('merges sort state (sortColumn/sortAsc) from the live child snapshot', () => {
+      component.reportTable = {
+        getStateForStorage: () => ({ currentPage: 1, pageSize: 4, sortColumn: 'recipientName', sortAsc: false }),
+      } as any;
+      const state = component.getStateForStorage();
+      expect(state.table?.sortColumn).toBe('recipientName');
+      expect(state.table?.sortAsc).toBe(false);
+    });
+
+    it('falls back to cached sort state when the table child is unavailable', () => {
+      component.reportTable = undefined as any;
+      component['cachedTableState'] = { currentPage: 9, pageSize: 4, sortColumn: 'reportName', sortAsc: true };
+      const state = component.getStateForStorage();
+      expect(state.table?.sortColumn).toBe('reportName');
+      expect(state.table?.sortAsc).toBe(true);
+    });
+
+    it('defaults sort state to empty/ascending when no live or cached table state exists', () => {
+      component.reportTable = undefined as any;
+      component['cachedTableState'] = null;
+      const state = component.getStateForStorage();
+      expect(state.table?.sortColumn).toBe('');
+      expect(state.table?.sortAsc).toBe(true);
+    });
+
+    it('persists the page set by onTablePageChange through getStateForStorage', () => {
+      component.onTablePageChange(2);
+      const state = component.getStateForStorage();
+      expect(state.table?.currentPage).toBe(2);
+    });
+
+    it('persists the page set by a paged load through getStateForStorage', () => {
+      mockScheduledReportService.getScheduledReportsPaged.and.returnValue(
+        of({ reports: mockReports, totalCount: 10, pageCount: 3 })
+      );
+      component.onTablePageChange(3);
+      const state = component.getStateForStorage();
+      expect(state.table?.currentPage).toBe(3);
+    });
+  });
+
   describe('restoreState (calendar additions)', () => {
     it('should cache the calendar state from restored state', () => {
       const calendarState = { currentDate: new Date(), selectedDate: null, sidebar: null, filter: null };
@@ -1557,21 +1625,33 @@ describe('ScheduledReportTabComponent', () => {
       expect(component.tablePageCount()).toBe(2);
     });
 
-    it('does not trigger paged API call when table state is null', () => {
+    // The paged fetch is gated on reportsLoaded (not state.table): a session that only ever
+    // visited calendar/timeline persists table === null, yet the table must populate when the
+    // user later switches to it. So table === null with reportsLoaded === true still fetches
+    // (defaulting to page 1); only reportsLoaded === false suppresses the fetch.
+    it('re-fetches page 1 when reportsLoaded is true but table state is null', () => {
       mockScheduledReportService.getScheduledReportsPaged.calls.reset();
       component.restoreState(baseState({ table: null }));
+      expect(mockScheduledReportService.getScheduledReportsPaged).toHaveBeenCalled();
+      const args = mockScheduledReportService.getScheduledReportsPaged.calls.mostRecent().args;
+      expect(args[3]).toBe(1);
+    });
+
+    it('does not trigger paged API call when reportsLoaded is false', () => {
+      mockScheduledReportService.getScheduledReportsPaged.calls.reset();
+      component.restoreState(baseState({ reportsLoaded: false }));
       expect(mockScheduledReportService.getScheduledReportsPaged).not.toHaveBeenCalled();
     });
 
-    it('does not touch tableTotalCount when table state is null', () => {
+    it('does not touch tableTotalCount when reportsLoaded is false', () => {
       component.tableTotalCount.set(99);
-      component.restoreState(baseState({ table: null }));
+      component.restoreState(baseState({ reportsLoaded: false }));
       expect(component.tableTotalCount()).toBe(99);
     });
 
-    it('does not touch tableCurrentPage when table state is null', () => {
+    it('does not touch tableCurrentPage when reportsLoaded is false', () => {
       component.tableCurrentPage.set(5);
-      component.restoreState(baseState({ table: null }));
+      component.restoreState(baseState({ reportsLoaded: false }));
       expect(component.tableCurrentPage()).toBe(5);
     });
 
@@ -1603,6 +1683,93 @@ describe('ScheduledReportTabComponent', () => {
       mockScheduledReportService.getScheduledReportsPaged.calls.reset();
       component.restoreState(baseState({ viewMode: 'calendar' }));
       expect(mockScheduledReportService.getScheduledReportsPaged).toHaveBeenCalled();
+    });
+  });
+
+  // Regression: switching tabs must NOT refresh the displayed data or lose the
+  // "Include all reports" checkbox when the user changed a selection without
+  // clicking "Load reports". Data is driven by the COMMITTED range/flag; the
+  // dropdown and checkbox reflect the LIVE (uncommitted) user choice.
+  describe('committed vs live state on tab switch (AB regression)', () => {
+    const restoreBaseState = (overrides: Partial<ScheduledReportsState> = {}): ScheduledReportsState => ({
+      formValues: { dateRange: 'Next 30 days', includeAllReports: false, fromDate: '', toDate: '', fromDateTouched: false, fromDateDirty: false, toDateTouched: false, toDateDirty: false },
+      scheduledDateRange: 'Next 30 days',
+      includeAllReports: false,
+      customRange: null,
+      loadedDateRange: { start: new Date('2026-07-30'), end: new Date('2026-08-29') },
+      reportsLoaded: true,
+      dateRangeLabel: '07/30/2026 – 08/29/2026',
+      viewMode: 'table',
+      reports: [],
+      reportCount: 5,
+      timeline: null,
+      calendar: null,
+      table: { currentPage: 1, pageSize: 5, sortColumn: '', sortAsc: true },
+      ...overrides,
+    });
+
+    it('fetches with the committed loadedDateRange, not the live dropdown, on restore', () => {
+      mockScheduledReportService.getScheduledReportsPaged.calls.reset();
+      // Live dropdown says "Custom range" (changed but not loaded); committed range is Next 30 days.
+      component.restoreState(
+        restoreBaseState({
+          scheduledDateRange: 'Custom range',
+          formValues: { dateRange: 'Custom range', includeAllReports: false, fromDate: '', toDate: '', fromDateTouched: false, fromDateDirty: false, toDateTouched: false, toDateDirty: false },
+        })
+      );
+      const args = mockScheduledReportService.getScheduledReportsPaged.calls.mostRecent().args;
+      // startDate/endDate must come from the committed range, not be null (Custom range with no dates).
+      expect(args[1]).toEqual(new Date('2026-07-30'));
+      expect(args[2]).toEqual(new Date('2026-08-29'));
+    });
+
+    it('restores loadedDateRange from the committed state, not the live dropdown', () => {
+      component.restoreState(restoreBaseState({ scheduledDateRange: 'Custom range' }));
+      expect(component.loadedDateRange()).toEqual({ start: new Date('2026-07-30'), end: new Date('2026-08-29') });
+    });
+
+    it('restores the checkbox from the live formValues.includeAllReports', () => {
+      // User checked the box but did not click Load: live=true, committed=false.
+      component.restoreState(
+        restoreBaseState({
+          includeAllReports: false,
+          formValues: { dateRange: 'Next 30 days', includeAllReports: true, fromDate: '', toDate: '', fromDateTouched: false, fromDateDirty: false, toDateTouched: false, toDateDirty: false },
+        })
+      );
+      expect(component.scheduledForm.get('includeAllReports')?.value).toBe(true);
+    });
+
+    it('keeps the committed includeAllReports signal separate from the checkbox on restore', () => {
+      component.restoreState(
+        restoreBaseState({
+          includeAllReports: false,
+          formValues: { dateRange: 'Next 30 days', includeAllReports: true, fromDate: '', toDate: '', fromDateTouched: false, fromDateDirty: false, toDateTouched: false, toDateDirty: false },
+        })
+      );
+      // Not yet loaded → committed flag stays false, so the fetch does not include all reports.
+      expect(component.includeAllReports()).toBe(false);
+    });
+
+    it('does not restore a checked box when the user lacks RSMGR access', async () => {
+      await createComponent(false); // no RSMGR access
+      component.restoreState(
+        restoreBaseState({
+          formValues: { dateRange: 'Next 30 days', includeAllReports: true, fromDate: '', toDate: '', fromDateTouched: false, fromDateDirty: false, toDateTouched: false, toDateDirty: false },
+        })
+      );
+      expect(component.scheduledForm.get('includeAllReports')?.value).toBe(false);
+    });
+
+    it('persists loadedDateRange in getStateForStorage', () => {
+      component.loadedDateRange.set({ start: new Date('2026-07-30'), end: new Date('2026-08-29') });
+      const state = component.getStateForStorage();
+      expect(state.loadedDateRange).toEqual({ start: new Date('2026-07-30'), end: new Date('2026-08-29') });
+    });
+
+    it('falls back to the live dropdown range for older cached state without loadedDateRange', () => {
+      component.restoreState(restoreBaseState({ loadedDateRange: undefined, scheduledDateRange: 'Next 30 days' }));
+      // dateRangeDates() computes Next 30 days from the restored dropdown → non-null.
+      expect(component.loadedDateRange()).not.toBeNull();
     });
   });
 
@@ -1954,7 +2121,7 @@ describe('ScheduledReportTabComponent', () => {
         ],
       })
       .overrideComponent(ScheduledReportTabComponent, {
-        remove: { imports: [ReportTimelineComponent] },
+        remove: { imports: [ReportTimelineComponent, ReportTableComponent] },
       })
       .compileComponents();
 
@@ -1983,7 +2150,7 @@ describe('ScheduledReportTabComponent', () => {
         ],
       })
       .overrideComponent(ScheduledReportTabComponent, {
-        remove: { imports: [ReportTimelineComponent] },
+        remove: { imports: [ReportTimelineComponent, ReportTableComponent] },
       })
       .compileComponents();
 
@@ -2105,7 +2272,7 @@ describe('ScheduledReportTabComponent', () => {
         ],
       })
       .overrideComponent(ScheduledReportTabComponent, {
-        remove: { imports: [ReportTimelineComponent, ReportCalendarComponent] },
+        remove: { imports: [ReportTimelineComponent, ReportCalendarComponent, ReportTableComponent] },
       })
       .compileComponents();
 
@@ -2134,7 +2301,7 @@ describe('ScheduledReportTabComponent', () => {
         ],
       })
       .overrideComponent(ScheduledReportTabComponent, {
-        remove: { imports: [ReportTimelineComponent, ReportCalendarComponent] },
+        remove: { imports: [ReportTimelineComponent, ReportCalendarComponent, ReportTableComponent] },
       })
       .compileComponents();
 
@@ -2162,7 +2329,7 @@ describe('ScheduledReportTabComponent', () => {
         ],
       })
       .overrideComponent(ScheduledReportTabComponent, {
-        remove: { imports: [ReportTimelineComponent, ReportCalendarComponent] },
+        remove: { imports: [ReportTimelineComponent, ReportCalendarComponent, ReportTableComponent] },
       })
       .compileComponents();
 
@@ -2191,7 +2358,7 @@ describe('ScheduledReportTabComponent', () => {
         ],
       })
       .overrideComponent(ScheduledReportTabComponent, {
-        remove: { imports: [ReportTimelineComponent, ReportCalendarComponent] },
+        remove: { imports: [ReportTimelineComponent, ReportCalendarComponent, ReportTableComponent] },
       })
       .compileComponents();
 
@@ -2217,6 +2384,26 @@ describe('ScheduledReportTabComponent', () => {
         'No' // Should be 'No' because isMaintenanceMode is true
       );
       testFixture.destroy();
+    });
+  });
+
+  describe('reloadAfterEdit', () => {
+    it('should call loadPagedReports (getScheduledReportsPaged) when reloadAfterEdit is invoked', () => {
+      component.reloadAfterEdit();
+      expect(mockScheduledReportService.getScheduledReportsPaged).toHaveBeenCalled();
+    });
+
+    it('should call loadAllReports (getScheduledReports) when reloadAfterEdit is invoked', () => {
+      component.reloadAfterEdit();
+      expect(mockScheduledReportService.getScheduledReports).toHaveBeenCalled();
+    });
+
+    it('should call both getScheduledReportsPaged and getScheduledReports in the same invocation', () => {
+      mockScheduledReportService.getScheduledReportsPaged.calls.reset();
+      mockScheduledReportService.getScheduledReports.calls.reset();
+      component.reloadAfterEdit();
+      expect(mockScheduledReportService.getScheduledReportsPaged).toHaveBeenCalledTimes(1);
+      expect(mockScheduledReportService.getScheduledReports).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -9,10 +9,18 @@
 
   .popup-header {
     @include commonStyles(display flex, align-items start, justify-content space-between);
+    gap: 0.5rem;
     .mainTitle {
       font-size: 1.125rem !important;
       @include typography-content(headingsm, --alloy-alias-color-text-strong);
       margin: 0;
+      min-width: 0;
+      flex: 1 1 auto;
+      overflow-wrap: break-word;
+      word-break: break-word;
+    }
+    sympl-icon {
+      flex: 0 0 auto;
     }
   }
 
@@ -37,6 +45,13 @@
     .description {
       margin: 0 0 1rem;
       font-size: 0.875rem;
+      color: var(--alloy-alias-color-text-subtle);
+    }
+
+    .description-note {
+      margin: 0 0 1rem;
+      font-size: 0.875rem;
+      font-weight: 700;
       color: var(--alloy-alias-color-text-subtle);
     }
 

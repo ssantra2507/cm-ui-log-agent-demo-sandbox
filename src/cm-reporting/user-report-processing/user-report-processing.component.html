@@ -104,7 +104,7 @@
                           "
                         ></cm-dictionary>
                         @if (compileAttempted() && controls.episodeEntry.invalid) {
-                        <div class="invalid-feedback d-block">Observation entries is required</div>
+                        <div class="text-invalid">Required</div>
                         }
                       </section>
 
@@ -214,23 +214,84 @@
                         </ul>
                         }
                       </fieldset>
+                          } @else if (isIndicatorField(field)) {
+                            <div class="col-lg-12 col-md-12 mb-3">
+                              <label class="form-label mb-1">{{ getIndicatorName(field) }}</label>
+                              @let rangeConfig = getIndicatorRangeConfig(field);
+                              @if (rangeConfig) {
+                                <div [class.date-error]="compileAttempted() && isIndicatorRangeHasErrors(field)">
+                                  <formly-form
+                                    [form]="criteria"
+                                    [fields]="[rangeConfig]"
+                                    [model]="selectionCriteriaModel">
+                                  </formly-form>
+                                </div>
+                              }
+                              <div class="mb-2 mt-2 d-flex justify-content-end">
+                                <label class="form-check d-inline-flex align-items-center mb-0">
+                                  <input type="checkbox" class="form-check-input mt-0"
+                                    [checked]="allFacilitiesMap[field.key.toString()]"
+                                    (change)="toggleAllFacilities(field.key.toString(), $any($event.target).checked, field)">
+                                  <span class="form-check-label ms-2">Select All Facilities</span>
+                                </label>
+                              </div>
+                              <div class="date-required" [class.dict-error]="compileAttempted() && isIndicatorFacilitiesEmpty(field)">
+                                <formly-form
+                                  [form]="criteria"
+                                  [fields]="[field]"
+                                  [model]="selectionCriteriaModel">
+                                </formly-form>
+                              </div>
+                              @if (compileAttempted() && isIndicatorFacilitiesEmpty(field)) {
+                                <div class="text-invalid">Required</div>
+                              }
+                              @if (!allFacilitiesMap[field.key.toString()] && multiDictEntries[field.key.toString()]?.length > 0) {
+                                <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected facilities for ' + getIndicatorName(field)">
+                                  @for (entry of multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
+                                    <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
+                                      <span class="text-truncate" [title]="entry.Name">{{ entry.Name }}</span>
+                                      <sympl-icon
+                                        name="si-x"
+                                        size="sm"
+                                        role="button"
+                                        tabindex="0"
+                                        class="multi-text-delete-icon ms-2"
+                                        [attr.aria-label]="'Remove ' + entry.Name"
+                                        (click)="removeDictEntry(field.key.toString(), i)"
+                                        (keydown.enter)="removeDictEntry(field.key.toString(), i)"
+                                      ></sympl-icon>
+                                    </li>
+                                  }
+                                </ul>
+                              }
+                            </div>
                       } @else {
                       <div
                         [class.date-error]="
                           (isDateField(field) || isDateRangeField(field)) &&
                           compileAttempted() &&
-                          isDateFieldEmpty(field)
+                          (isDateFieldEmpty(field) || isDateRangeEndBeforeStart(field) || isDateBeforeMinimum(field) || isDateAfterMaximum(field))
                         "
                         [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)"
+                                 [class.text-error]="isTextField(field) && compileAttempted() && isTextFieldEmpty(field)"
                       >
                         <formly-form [form]="criteria" [fields]="[field]" [model]="selectionCriteriaModel">
                         </formly-form>
                       </div>
-                      @if ((isDateField(field) || isDateRangeField(field)) && compileAttempted() &&
+                      @if (isTextField(field) && compileAttempted() && isTextFieldEmpty(field)) {
+                              <div class="text-invalid">Required</div>
+                            }
+                            @if (isDateField(field) && compileAttempted() &&
                       isDateFieldEmpty(field)) {
-                      <div class="invalid-feedback d-block">{{ getDateFieldLabel(field) }} is required</div>
+                      <div class="text-invalid">Required</div>
+                            }
+                            @if (isDateField(field) && compileAttempted() && isDateBeforeMinimum(field)) {
+                              <div class="text-invalid">Invalid date</div>
+                            }
+                            @if (isDateField(field) && compileAttempted() && isDateAfterMaximum(field)) {
+                              <div class="text-invalid">Must be before 2700</div>
                       } @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
-                      <div class="invalid-feedback d-block">{{ field.props?.label }} is required</div>
+                      <div class="text-invalid">Required</div>
                       } @if (isDictionaryField(field) && multiDictEntries[field.key.toString()]?.length > 0) {
                       <ul
                         class="list-unstyled mb-2 mt-0 scrollable-entry-list"
@@ -242,14 +303,14 @@
                           class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry"
                           role="listitem"
                         >
-                          <span class="text-truncate" [title]="entry.Name">{{ entry.Name }}</span>
+                          <span class="text-truncate" [title]="getDictEntryDisplay(field, entry)">{{ getDictEntryDisplay(field, entry) }}</span>
                           <sympl-icon
                             name="si-x"
                             size="sm"
                             role="button"
                             tabindex="0"
                             class="multi-text-delete-icon ms-2"
-                            [attr.aria-label]="'Remove ' + entry.Name"
+                            [attr.aria-label]="'Remove ' + getDictEntryDisplay(field, entry)"
                             (click)="removeDictEntry(field.key.toString(), i)"
                             (keydown.enter)="removeDictEntry(field.key.toString(), i)"
                           ></sympl-icon>
@@ -556,23 +617,84 @@
                         </ul>
                         }
                       </fieldset>
+                        } @else if (isIndicatorField(field)) {
+                          <div class="col-lg-12 col-md-12 mb-3">
+                            <label class="form-label mb-1">{{ getIndicatorName(field) }}</label>
+                            @let rangeConfigR = getIndicatorRangeConfig(field);
+                            @if (rangeConfigR) {
+                              <div [class.date-error]="compileAttempted() && isIndicatorRangeHasErrors(field)">
+                                <formly-form
+                                  [form]="criteria"
+                                  [fields]="[rangeConfigR]"
+                                  [model]="selectionCriteriaModel">
+                                </formly-form>
+                              </div>
+                            }
+                            <div class="mb-2 mt-2 d-flex justify-content-end">
+                              <label class="form-check d-inline-flex align-items-center mb-0">
+                                <input type="checkbox" class="form-check-input mt-0"
+                                  [checked]="allFacilitiesMap[field.key.toString()]"
+                                  (change)="toggleAllFacilities(field.key.toString(), $any($event.target).checked, field)">
+                                <span class="form-check-label ms-2">Select All Facilities</span>
+                              </label>
+                            </div>
+                            <div class="date-required" [class.dict-error]="compileAttempted() && isIndicatorFacilitiesEmpty(field)">
+                              <formly-form
+                                [form]="criteria"
+                                [fields]="[field]"
+                                [model]="selectionCriteriaModel">
+                              </formly-form>
+                            </div>
+                            @if (compileAttempted() && isIndicatorFacilitiesEmpty(field)) {
+                              <div class="text-invalid">Required</div>
+                            }
+                            @if (!allFacilitiesMap[field.key.toString()] && multiDictEntries[field.key.toString()]?.length > 0) {
+                              <ul class="list-unstyled mb-2 mt-0 scrollable-entry-list" role="list" [attr.aria-label]="'Selected facilities for ' + getIndicatorName(field)">
+                                @for (entry of multiDictEntries[field.key.toString()]; track entry.OID; let i = $index) {
+                                  <li class="d-flex align-items-center justify-content-between py-1 px-2 multi-text-entry" role="listitem">
+                                    <span class="text-truncate" [title]="getDictEntryDisplay(field, entry)">{{ getDictEntryDisplay(field, entry) }}</span>
+                                    <sympl-icon
+                                      name="si-x"
+                                      size="sm"
+                                      role="button"
+                                      tabindex="0"
+                                      class="multi-text-delete-icon ms-2"
+                                      [attr.aria-label]="'Remove ' + getDictEntryDisplay(field, entry)"
+                                      (click)="removeDictEntry(field.key.toString(), i)"
+                                      (keydown.enter)="removeDictEntry(field.key.toString(), i)"
+                                    ></sympl-icon>
+                                  </li>
+                                }
+                              </ul>
+                            }
+                          </div>
                       } @else {
                       <div
                         [class.date-error]="
                           (isDateField(field) || isDateRangeField(field)) &&
                           compileAttempted() &&
-                          isDateFieldEmpty(field)
+                          (isDateFieldEmpty(field) || isDateRangeEndBeforeStart(field) || isDateBeforeMinimum(field) || isDateAfterMaximum(field))
                         "
                         [class.dict-error]="isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)"
+                               [class.text-error]="isTextField(field) && compileAttempted() && isTextFieldEmpty(field)"
                       >
                         <formly-form [form]="criteria" [fields]="[field]" [model]="selectionCriteriaModel">
                         </formly-form>
                       </div>
-                      @if ((isDateField(field) || isDateRangeField(field)) && compileAttempted() &&
+                      @if (isTextField(field) && compileAttempted() && isTextFieldEmpty(field)) {
+                            <div class="text-invalid">Required</div>
+                          }
+                          @if (isDateField(field) && compileAttempted() &&
                       isDateFieldEmpty(field)) {
-                      <div class="invalid-feedback d-block">{{ getDateFieldLabel(field) }} is required</div>
+                      <div class="text-invalid">Required</div>
+                          }
+                          @if (isDateField(field) && compileAttempted() && isDateBeforeMinimum(field)) {
+                            <div class="text-invalid">Invalid date</div>
+                          }
+                          @if (isDateField(field) && compileAttempted() && isDateAfterMaximum(field)) {
+                            <div class="text-invalid">Must be before 2700</div>
                       } @if (isDictionaryField(field) && compileAttempted() && isDictFieldEmpty(field)) {
-                      <div class="invalid-feedback d-block">{{ field.props?.label }} is required</div>
+                      <div class="text-invalid">Required</div>
                       } @if (isDictionaryField(field) && multiDictEntries[field.key.toString()]?.length > 0) {
                       <ul
                         class="list-unstyled mb-2 mt-0 scrollable-entry-list"
@@ -678,19 +800,20 @@
                     #standardReportTab
                     [active]="activeTab() === 'Standard reports'"
                     (compile)="onStandardCompile($event)"
+                    (stateChanged)="onStandardReportsStateChanged($event)"
                   ></cm-standard-report-tab>
                 </sympl-tab>
                 }
               </sympl-tabs>
-              <sympl-tertiary-button
-                icon="si-help-circle"
-                text="Help"
-                class="mirror-sympl-tools-menu -mx-1 help-action"
-                aria-label="Open Help Document"
-                (click)="loadHelpDocument()"
-              >
-              </sympl-tertiary-button>
             </form>
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              class="mirror-sympl-tools-menu -mx-1 help-action"
+              aria-label="Open Help Document"
+              (click)="loadHelpDocument()"
+            >
+            </sympl-tertiary-button>
           </div>
         </div>
       </div>
@@ -731,6 +854,30 @@
                   class="text-nowrap button-pad float-end"
                   [disabled]="false"
                   (click)="cleanUpForm()"
+                ></sympl-tertiary-button>
+              </div>
+              }
+              @if (activeTab() === 'Standard reports') {
+              <div class="button-section float-end lower-btn-section padding-right mr-6">
+                <sympl-primary-button
+                  type="button"
+                  text="Compile"
+                  class="text-nowrap button-pad float-end"
+                  (click)="standardReportTab?.onCompile()"
+                ></sympl-primary-button>
+                @if (standardReportTab?.reportType() === 'Mumps' && standardReportTab?.canScheduleReport()) {
+                <sympl-secondary-button
+                  type="button"
+                  text="Schedule"
+                  class="text-nowrap button-pad float-end"
+                  (click)="standardReportTab?.onSchedule()"
+                ></sympl-secondary-button>
+                }
+                <sympl-tertiary-button
+                  type="button"
+                  text="Clear"
+                  class="text-nowrap button-pad float-end"
+                  (click)="standardReportTab?.onClear()"
                 ></sympl-tertiary-button>
               </div>
               }

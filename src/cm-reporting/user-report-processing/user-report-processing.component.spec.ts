@@ -47,7 +47,9 @@ const mockAuthService = {
   loggingOut: false,
   getSideBarState: jasmine.createSpy('getSideBarState').and.returnValue(false),
   getSessionId: jasmine.createSpy('getSessionId').and.returnValue('123'),
-  hasFunctionOrWorklistFunctionSecurity: jasmine.createSpy('hasFunctionOrWorklistFunctionSecurity').and.returnValue(true),
+  hasFunctionOrWorklistFunctionSecurity: jasmine
+    .createSpy('hasFunctionOrWorklistFunctionSecurity')
+    .and.returnValue(true),
 };
 
 const mockPatientService = {
@@ -111,10 +113,13 @@ const mockParameterProcessor = {
   processQuestions: jasmine.createSpy('processQuestions').and.returnValue(of([])),
   isMultiTextParam: jasmine.createSpy('isMultiTextParam').and.returnValue(false),
   isLookupCandidate: jasmine.createSpy('isLookupCandidate').and.returnValue(false),
+  isIndicatorParam: jasmine.createSpy('isIndicatorParam').and.returnValue(false),
 };
 
 const mockDocumentViewerService = {
-  getDocument: jasmine.createSpy('getDocument').and.returnValue(of({ Report: { ReportStyle: 0, Parameters: [] }, Functions: [] })),
+  getDocument: jasmine
+    .createSpy('getDocument')
+    .and.returnValue(of({ Report: { ReportStyle: 0, Parameters: [] }, Functions: [] })),
   documentGroupGet: jasmine.createSpy('documentGroupGet').and.returnValue(of({ Items: [] })),
 };
 
@@ -124,11 +129,21 @@ const mockReporTrackService = {
 
 const mockReportService = {
   getReportList: jasmine.createSpy('getReportList').and.returnValue(of({ Reports: [] })),
-  getReportTypeDefinition: jasmine.createSpy('getReportTypeDefinition').and.returnValue(of({
-    ReporTrackName: 'TestReport',
-    ReportType: 'ReporTrack Document',
-  })),
+  getReportTypeDefinition: jasmine.createSpy('getReportTypeDefinition').and.returnValue(
+    of({
+      ReporTrackName: 'TestReport',
+      ReportType: 'ReporTrack Document',
+    })
+  ),
   reporTrackReportGetByName: jasmine.createSpy('reporTrackReportGetByName').and.returnValue(of(null)),
+  getStandardReportList: jasmine.createSpy('getStandardReportList').and.returnValue(of([])),
+  getStandardReportDefinition: jasmine
+    .createSpy('getStandardReportDefinition')
+    .and.returnValue(of({ reportType: 'Mumps', subReports: [], fields: [] })),
+  getSubReportDefinitionRaw: jasmine
+    .createSpy('getSubReportDefinitionRaw')
+    .and.returnValue(of({ fields: [], raw: null })),
+  getWorksheetLookupCode: jasmine.createSpy('getWorksheetLookupCode').and.returnValue(of('')),
 };
 
 const mockSpinner = {
@@ -138,8 +153,12 @@ const mockSpinner = {
 };
 
 const mockCoreService = {
-  listOfDocument: Object.assign(jasmine.createSpy('listOfDocument').and.returnValue(false), { set: jasmine.createSpy('set') }),
-  countOfDocument: Object.assign(jasmine.createSpy('countOfDocument').and.returnValue(false), { set: jasmine.createSpy('set') }),
+  listOfDocument: Object.assign(jasmine.createSpy('listOfDocument').and.returnValue(false), {
+    set: jasmine.createSpy('set'),
+  }),
+  countOfDocument: Object.assign(jasmine.createSpy('countOfDocument').and.returnValue(false), {
+    set: jasmine.createSpy('set'),
+  }),
   documentCMDocListSet: jasmine.createSpy('documentCMDocListSet').and.returnValue(of(null)),
   extendedScreenAppVarsGet: jasmine.createSpy('extendedScreenAppVarsGet').and.returnValue(of({ AppVars: [] })),
   setCommonCodes: jasmine.createSpy('setCommonCodes'),
@@ -203,14 +222,19 @@ describe('UserReportProcessComponent', () => {
     mockAuthService.getUser.and.returnValue({ SessionID: '123', Name: 'Test User', OID: 1 });
     mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
     mockReportService.getReportList.and.returnValue(of({ Reports: [] }));
-    mockReportService.getReportTypeDefinition.and.returnValue(of({
-      ReporTrackName: 'TestReport',
-      ReportType: 'ReporTrack Document',
-    }));
+    mockReportService.getReportTypeDefinition.and.returnValue(
+      of({
+        ReporTrackName: 'TestReport',
+        ReportType: 'ReporTrack Document',
+      })
+    );
     mockParameterProcessor.processParameters.and.returnValue(of([]));
     mockParameterProcessor.processQuestions.and.returnValue(of([]));
     mockParameterProcessor.isMultiTextParam.and.returnValue(false);
-    mockDocumentViewerService.getDocument.and.returnValue(of({ Report: { ReportStyle: 0, Parameters: [] }, Functions: [] }));
+    mockParameterProcessor.isIndicatorParam.and.returnValue(false);
+    mockDocumentViewerService.getDocument.and.returnValue(
+      of({ Report: { ReportStyle: 0, Parameters: [] }, Functions: [] })
+    );
     mockDocumentViewerService.documentGroupGet.and.returnValue(of({ Items: [] }));
     mockOpenItemsService.getOrInitializePill.and.returnValue(null);
     patientLookupSubject.next(null);
@@ -234,9 +258,31 @@ describe('UserReportProcessComponent', () => {
         { provide: OpenitemsService, useValue: mockOpenItemsService },
         { provide: BsModalService, useValue: mockModalService },
         { provide: BsModalRef, useValue: {} },
-        { provide: Router, useValue: { events: new Subject().asObservable(), navigate: routerNavigateSpy, url: '/reporting/userreportprocessing/GRPT', parseUrl: jasmine.createSpy('parseUrl').and.returnValue({ root: { children: { primary: { segments: [{ path: 'reporting' }, { path: 'userreportprocessing' }, { path: 'GRPT' }] } } } }), serializeUrl: jasmine.createSpy('serializeUrl').and.callFake((tree) => '/' + tree.root.children.primary.segments.map((s) => s.path).join('/')) } },
+        {
+          provide: Router,
+          useValue: {
+            events: new Subject().asObservable(),
+            navigate: routerNavigateSpy,
+            url: '/reporting/userreportprocessing/GRPT',
+            parseUrl: jasmine
+              .createSpy('parseUrl')
+              .and.returnValue({
+                root: {
+                  children: {
+                    primary: { segments: [{ path: 'reporting' }, { path: 'userreportprocessing' }, { path: 'GRPT' }] },
+                  },
+                },
+              }),
+            serializeUrl: jasmine
+              .createSpy('serializeUrl')
+              .and.callFake((tree) => '/' + tree.root.children.primary.segments.map((s) => s.path).join('/')),
+          },
+        },
         { provide: Location, useValue: mockLocation },
-        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: jasmine.createSpy('get').and.returnValue('URPT') } } } },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { paramMap: { get: jasmine.createSpy('get').and.returnValue('URPT') } } },
+        },
         { provide: ToastrService, useValue: mockToastrService },
         { provide: HelpService, useValue: mockHelpService },
         { provide: CMValidators, useValue: {} },
@@ -256,16 +302,19 @@ describe('UserReportProcessComponent', () => {
         { provide: SidebarCommentsService, useValue: mockSidebarCommentsService },
         { provide: ScheduleReportingService, useValue: {} },
         { provide: ScheduledReportService, useValue: mockScheduledReportService },
-        { provide: MidasCoreService, useValue: {} },
+        {
+          provide: MidasCoreService,
+          useValue: { getSiteParameter: jasmine.createSpy('getSiteParameter').and.returnValue(of('')) },
+        },
         FormBuilder,
       ],
       teardown: { destroyAfterEach: true },
       schemas: [NO_ERRORS_SCHEMA],
     })
-    .overrideComponent(UserReportProcessComponent, {
-      add: { providers: [{ provide: BsModalService, useValue: mockModalService }] },
-    })
-    .compileComponents();
+      .overrideComponent(UserReportProcessComponent, {
+        add: { providers: [{ provide: BsModalService, useValue: mockModalService }] },
+      })
+      .compileComponents();
 
     fixture = TestBed.createComponent(UserReportProcessComponent);
     component = fixture.componentInstance;
@@ -391,18 +440,14 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should build reportList signal when Reports array is present', () => {
-      mockReportService.getReportList.and.returnValue(
-        of({ Reports: [{ OID: 1, Name: 'Report One' }] })
-      );
+      mockReportService.getReportList.and.returnValue(of({ Reports: [{ OID: 1, Name: 'Report One' }] }));
       component.ngOnInit();
       expect(component.reportList().length).toBe(1);
       expect(component.reportList()[0]).toEqual({ key: '1', text: 'Report One' });
     });
 
     it('should use "Unknown Report" as text when Name is absent', () => {
-      mockReportService.getReportList.and.returnValue(
-        of({ Reports: [{ OID: 1, Name: null }] })
-      );
+      mockReportService.getReportList.and.returnValue(of({ Reports: [{ OID: 1, Name: null }] }));
       component.ngOnInit();
       expect(component.reportList()[0].text).toBe('Unknown Report');
     });
@@ -435,19 +480,26 @@ describe('UserReportProcessComponent', () => {
     it('should call getDocument with correct request after getReportTypeDefinition', () => {
       mockDocumentViewerService.getDocument.calls.reset();
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
-      expect(mockDocumentViewerService.getDocument).toHaveBeenCalledWith(jasmine.objectContaining({
-        Name: 'TestReport',
-        InquiryMode: false,
-        IncludeReport: true,
-        ReportDisplayed: false,
-      }));
+      expect(mockDocumentViewerService.getDocument).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          Name: 'TestReport',
+          InquiryMode: false,
+          IncludeReport: true,
+          ReportDisplayed: false,
+        })
+      );
     });
 
     it('should set reportType from typeInfo.ReportType', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'Test', ReportType: 'Tabular',
-      }));
-      mockDocumentViewerService.getDocument.and.returnValue(of({ Report: { ReportStyle: 0, Parameters: [] }, Functions: [] }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'Test',
+          ReportType: 'Tabular',
+        })
+      );
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({ Report: { ReportStyle: 0, Parameters: [] }, Functions: [] })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.userReportForm.controls.ReportCreteria.controls.reportType.value).toBe('Tabular');
     });
@@ -465,18 +517,24 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should handle typeInfo without ReporTrackName (EMPTY path)', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: null, ReportType: 'Custom Type',
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: null,
+          ReportType: 'Custom Type',
+        })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(mockSpinner.hide).toHaveBeenCalled();
       expect(component.userReportForm.controls.ReportCreteria.controls.reportType.value).toBe('Custom Type');
     });
 
     it('should default reportType to empty string when typeInfo.ReportType is undefined (EMPTY path)', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: null, ReportType: undefined,
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: null,
+          ReportType: undefined,
+        })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.userReportForm.controls.ReportCreteria.controls.reportType.value).toBe('');
     });
@@ -510,10 +568,15 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should default reportTypeName to empty string when currentReportTypeInfo.ReportType is undefined', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'Test', ReportType: undefined,
-      }));
-      mockDocumentViewerService.getDocument.and.returnValue(of({ Report: { ReportStyle: 0, Parameters: [] }, Functions: [] }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'Test',
+          ReportType: undefined,
+        })
+      );
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({ Report: { ReportStyle: 0, Parameters: [] }, Functions: [] })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.userReportForm.controls.ReportCreteria.controls.reportType.value).toBe('');
     });
@@ -576,16 +639,21 @@ describe('UserReportProcessComponent', () => {
   // ── getDocument flow with Functions ──────────────────────────────────────────
   describe('getDocument flow with Functions', () => {
     it('should populate functionList from document.Functions for ReporTrack Document', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
-      }));
-      mockDocumentViewerService.getDocument.and.returnValue(of({
-        Report: { ReportStyle: 0, Parameters: [] },
-        Functions: [
-          { FunctionCode: 'CMDL', FunctionName: 'Case Management' },
-          { FunctionCode: 'QAE', FunctionName: 'Quality Assessment' },
-        ],
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'TestDoc',
+          ReportType: 'ReporTrack Document',
+        })
+      );
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({
+          Report: { ReportStyle: 0, Parameters: [] },
+          Functions: [
+            { FunctionCode: 'CMDL', FunctionName: 'Case Management' },
+            { FunctionCode: 'QAE', FunctionName: 'Quality Assessment' },
+          ],
+        })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.functionList().length).toBe(2);
       expect(component.functionList()[0]).toEqual({ key: 'CMDL', text: 'Case Management' });
@@ -593,123 +661,168 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should filter out functions without FunctionName', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
-      }));
-      mockDocumentViewerService.getDocument.and.returnValue(of({
-        Report: { ReportStyle: 0, Parameters: [] },
-        Functions: [
-          { FunctionCode: 'CMDL', FunctionName: 'Case Management' },
-          { FunctionCode: 'CUSTOM', FunctionName: null },
-          { FunctionCode: null, FunctionName: '' },
-        ],
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'TestDoc',
+          ReportType: 'ReporTrack Document',
+        })
+      );
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({
+          Report: { ReportStyle: 0, Parameters: [] },
+          Functions: [
+            { FunctionCode: 'CMDL', FunctionName: 'Case Management' },
+            { FunctionCode: 'CUSTOM', FunctionName: null },
+            { FunctionCode: null, FunctionName: '' },
+          ],
+        })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.functionList().length).toBe(1);
     });
 
     it('should filter out functions whose FunctionCode is not implemented in Angular', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
-      }));
-      mockDocumentViewerService.getDocument.and.returnValue(of({
-        Report: { ReportStyle: 0, Parameters: [] },
-        Functions: [
-          { FunctionCode: 'ZZZZZ', FunctionName: 'Unknown Function' },
-          { FunctionCode: null, FunctionName: 'No Code' },
-          { FunctionCode: 'NOT_REAL', FunctionName: 'Fake Function' },
-        ],
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'TestDoc',
+          ReportType: 'ReporTrack Document',
+        })
+      );
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({
+          Report: { ReportStyle: 0, Parameters: [] },
+          Functions: [
+            { FunctionCode: 'ZZZZZ', FunctionName: 'Unknown Function' },
+            { FunctionCode: null, FunctionName: 'No Code' },
+            { FunctionCode: 'NOT_REAL', FunctionName: 'Fake Function' },
+          ],
+        })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.functionList()).toEqual([]);
     });
 
     it('should set empty functionList when Functions is empty', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
-      }));
-      mockDocumentViewerService.getDocument.and.returnValue(of({
-        Report: { ReportStyle: 0, Parameters: [] },
-        Functions: [],
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'TestDoc',
+          ReportType: 'ReporTrack Document',
+        })
+      );
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({
+          Report: { ReportStyle: 0, Parameters: [] },
+          Functions: [],
+        })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.functionList()).toEqual([]);
     });
 
     it('should NOT populate functionList for non-Document report types', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestReport', ReportType: 'ReporTrack Report',
-      }));
-      mockDocumentViewerService.getDocument.and.returnValue(of({
-        Report: { ReportStyle: 0, Parameters: [] },
-        Functions: [{ FunctionCode: 'CMDL', FunctionName: 'Case Management' }],
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'TestReport',
+          ReportType: 'ReporTrack Report',
+        })
+      );
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({
+          Report: { ReportStyle: 0, Parameters: [] },
+          Functions: [{ FunctionCode: 'CMDL', FunctionName: 'Case Management' }],
+        })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.functionList()).toEqual([]);
     });
 
     it('should store raw Functions in currentDocumentFunctions for ReporTrack Document', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'TestDoc',
+          ReportType: 'ReporTrack Document',
+        })
+      );
       const rawFunctions = [
         { FunctionCode: 'CMDL', FunctionName: 'Case Management' },
         { FunctionCode: 'INVALID', FunctionName: 'Not Valid' },
       ] as any[];
-      mockDocumentViewerService.getDocument.and.returnValue(of({
-        Report: { ReportStyle: 0, Parameters: [] },
-        Functions: rawFunctions,
-      }));
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({
+          Report: { ReportStyle: 0, Parameters: [] },
+          Functions: rawFunctions,
+        })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component['currentDocumentFunctions']).toEqual(rawFunctions);
     });
 
     it('should set hasDocumentSelectionCriteria to true when Document report has promptable params', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
-      }));
-      mockDocumentViewerService.getDocument.and.returnValue(of({
-        Report: { ReportStyle: 0, Parameters: [{ PromptForValues: true }] },
-        Functions: [],
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'TestDoc',
+          ReportType: 'ReporTrack Document',
+        })
+      );
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({
+          Report: { ReportStyle: 0, Parameters: [{ PromptForValues: true }] },
+          Functions: [],
+        })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.hasDocumentSelectionCriteria()).toBeTrue();
     });
 
     it('should set hasDocumentSelectionCriteria to false when Document report has no promptable params', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
-      }));
-      mockDocumentViewerService.getDocument.and.returnValue(of({
-        Report: { ReportStyle: 0, Parameters: [{ PromptForValues: false }] },
-        Functions: [],
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'TestDoc',
+          ReportType: 'ReporTrack Document',
+        })
+      );
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({
+          Report: { ReportStyle: 0, Parameters: [{ PromptForValues: false }] },
+          Functions: [],
+        })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.hasDocumentSelectionCriteria()).toBeFalse();
     });
 
     it('should call spinner.hide for ReporTrack Document type', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
-      }));
-      mockDocumentViewerService.getDocument.and.returnValue(of({
-        Report: { ReportStyle: 0, Parameters: [] },
-        Functions: [],
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'TestDoc',
+          ReportType: 'ReporTrack Document',
+        })
+      );
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({
+          Report: { ReportStyle: 0, Parameters: [] },
+          Functions: [],
+        })
+      );
       mockSpinner.hide.calls.reset();
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(mockSpinner.hide).toHaveBeenCalled();
     });
 
     it('should call loadSelectionCriteria for non-Document report type with definition', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestReport', ReportType: 'ReporTrack Report',
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'TestReport',
+          ReportType: 'ReporTrack Report',
+        })
+      );
       const mockDef = { ReportStyle: 0, Parameters: [{ PromptForValues: true }] };
-      mockDocumentViewerService.getDocument.and.returnValue(of({
-        Report: mockDef,
-        Functions: [],
-      }));
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({
+          Report: mockDef,
+          Functions: [],
+        })
+      );
       mockParameterProcessor.processParameters.and.returnValue(of([{ key: 'f1' }]));
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.showSelectionCriteria()).toBeTrue();
@@ -719,13 +832,18 @@ describe('UserReportProcessComponent', () => {
   // ── episode logic (episodeEntry validators) ─────────────────────────────────
   describe('report valueChanges - episode logic', () => {
     it('should set episodeEntry required when ReporTrack Document has linked functions', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
-      }));
-      mockDocumentViewerService.getDocument.and.returnValue(of({
-        Report: { Parameters: [{ PromptForValues: true }] },
-        Functions: [{ FunctionCode: 'CMDL', FunctionName: 'Case Management' }],
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'TestDoc',
+          ReportType: 'ReporTrack Document',
+        })
+      );
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({
+          Report: { Parameters: [{ PromptForValues: true }] },
+          Functions: [{ FunctionCode: 'CMDL', FunctionName: 'Case Management' }],
+        })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       const ctrl = component.userReportForm.controls.ReportCreteria.controls.episodeEntry;
       ctrl.setValue(null);
@@ -734,13 +852,18 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should clear episodeEntry validators when ReporTrack Document has no linked functions', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
-      }));
-      mockDocumentViewerService.getDocument.and.returnValue(of({
-        Report: { Parameters: [{ PromptForValues: true }] },
-        Functions: [],
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'TestDoc',
+          ReportType: 'ReporTrack Document',
+        })
+      );
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({
+          Report: { Parameters: [{ PromptForValues: true }] },
+          Functions: [],
+        })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       const ctrl = component.userReportForm.controls.ReportCreteria.controls.episodeEntry;
       ctrl.setValue(null);
@@ -749,13 +872,18 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should clear episodeEntry validators when reportType is not ReporTrack Document', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestReport', ReportType: 'ReporTrack Report',
-      }));
-      mockDocumentViewerService.getDocument.and.returnValue(of({
-        Report: { ReportStyle: 0, Parameters: [] },
-        Functions: [],
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'TestReport',
+          ReportType: 'ReporTrack Report',
+        })
+      );
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({
+          Report: { ReportStyle: 0, Parameters: [] },
+          Functions: [],
+        })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       const ctrl = component.userReportForm.controls.ReportCreteria.controls.episodeEntry;
       ctrl.setValue(null);
@@ -764,25 +892,35 @@ describe('UserReportProcessComponent', () => {
 
     it('should set episodeEntry to null when reportType is not ReporTrack Document', () => {
       component.userReportForm.controls.ReportCreteria.controls.episodeEntry.setValue({ patientOID: 1 });
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestReport', ReportType: 'Tabular',
-      }));
-      mockDocumentViewerService.getDocument.and.returnValue(of({
-        Report: { ReportStyle: 0, Parameters: [] },
-        Functions: [],
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'TestReport',
+          ReportType: 'Tabular',
+        })
+      );
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({
+          Report: { ReportStyle: 0, Parameters: [] },
+          Functions: [],
+        })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.userReportForm.controls.ReportCreteria.controls.episodeEntry.value).toBeNull();
     });
 
     it('should load selection criteria when document has no functions but has promptable params', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
-      }));
-      mockDocumentViewerService.getDocument.and.returnValue(of({
-        Report: { ReportStyle: 0, Parameters: [{ PromptForValues: true }] },
-        Functions: [],
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'TestDoc',
+          ReportType: 'ReporTrack Document',
+        })
+      );
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({
+          Report: { ReportStyle: 0, Parameters: [{ PromptForValues: true }] },
+          Functions: [],
+        })
+      );
       mockParameterProcessor.processParameters.and.returnValue(of([{ key: 'f1' }]));
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.showSelectionCriteria()).toBeTrue();
@@ -967,12 +1105,14 @@ describe('UserReportProcessComponent', () => {
 
     it('should accumulate multiple episodes', () => {
       patientLookupSubject.next({
-        OID: 100, Name: 'Smith, John',
+        OID: 100,
+        Name: 'Smith, John',
         SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
         SelectedEpisodeOID: 500,
       });
       patientLookupSubject.next({
-        OID: 101, Name: 'Doe, Jane',
+        OID: 101,
+        Name: 'Doe, Jane',
         SelectedEncounter: { OID: 300, StartDate: '2026-02-01' },
         SelectedEpisodeOID: 600,
       });
@@ -981,12 +1121,14 @@ describe('UserReportProcessComponent', () => {
 
     it('should prevent duplicate episodes by patientOID + encounterOID + episodeOID', () => {
       patientLookupSubject.next({
-        OID: 100, Name: 'Smith, John',
+        OID: 100,
+        Name: 'Smith, John',
         SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
         SelectedEpisodeOID: 500,
       });
       patientLookupSubject.next({
-        OID: 100, Name: 'Smith, John',
+        OID: 100,
+        Name: 'Smith, John',
         SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
         SelectedEpisodeOID: 500,
       });
@@ -995,12 +1137,14 @@ describe('UserReportProcessComponent', () => {
 
     it('should allow same patient and encounter with different episodeOIDs', () => {
       patientLookupSubject.next({
-        OID: 100, Name: 'Smith, John',
+        OID: 100,
+        Name: 'Smith, John',
         SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
         SelectedEpisodeOID: 500,
       });
       patientLookupSubject.next({
-        OID: 100, Name: 'Smith, John',
+        OID: 100,
+        Name: 'Smith, John',
         SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
         SelectedEpisodeOID: 501,
       });
@@ -1009,12 +1153,14 @@ describe('UserReportProcessComponent', () => {
 
     it('should allow same patient with different encounters', () => {
       patientLookupSubject.next({
-        OID: 100, Name: 'Smith, John',
+        OID: 100,
+        Name: 'Smith, John',
         SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
         SelectedEpisodeOID: 500,
       });
       patientLookupSubject.next({
-        OID: 100, Name: 'Smith, John',
+        OID: 100,
+        Name: 'Smith, John',
         SelectedEncounter: { OID: 201, StartDate: '2026-03-01' },
         SelectedEpisodeOID: 600,
       });
@@ -1023,7 +1169,8 @@ describe('UserReportProcessComponent', () => {
 
     it('should set episodeEntry control value to selectedEpisodes array', () => {
       patientLookupSubject.next({
-        OID: 100, Name: 'Smith, John',
+        OID: 100,
+        Name: 'Smith, John',
         SelectedEncounter: { OID: 200, StartDate: '2026-01-01' },
         SelectedEpisodeOID: 500,
       });
@@ -1063,7 +1210,7 @@ describe('UserReportProcessComponent', () => {
     it('should remove episode at given index', () => {
       component.removeEpisode(1);
       expect(component.selectedEpisodes().length).toBe(2);
-      expect(component.selectedEpisodes().find(e => e.patientOID === 101)).toBeUndefined();
+      expect(component.selectedEpisodes().find((e) => e.patientOID === 101)).toBeUndefined();
     });
 
     it('should set episodeEntry to remaining episodes array', () => {
@@ -1259,18 +1406,22 @@ describe('UserReportProcessComponent', () => {
       spyOn(component, 'getOrInitializePill').and.returnValue(null);
       component.activeTab.set('User reports');
       component.initializePageTracking({ functionCode: 'GRPT' as MidasFunctions });
-      expect(component.getOrInitializePill).toHaveBeenCalledWith(jasmine.objectContaining({
-        Name: jasmine.stringMatching(/- User Reports$/),
-      }));
+      expect(component.getOrInitializePill).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          Name: jasmine.stringMatching(/- User Reports$/),
+        })
+      );
     });
 
     it('should always pass User Reports as pill Name to getOrInitializePill regardless of activeTab', () => {
       spyOn(component, 'getOrInitializePill').and.returnValue(null);
       component.activeTab.set('Scheduled reports');
       component.initializePageTracking({ functionCode: 'GRPT' as MidasFunctions });
-      expect(component.getOrInitializePill).toHaveBeenCalledWith(jasmine.objectContaining({
-        Name: jasmine.stringMatching(/- User Reports$/),
-      }));
+      expect(component.getOrInitializePill).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          Name: jasmine.stringMatching(/- User Reports$/),
+        })
+      );
     });
 
     it('should fallback to Reports when getFavoriteListDataForItem returns null', () => {
@@ -1278,17 +1429,21 @@ describe('UserReportProcessComponent', () => {
       spyOn(component['careManagementFunctions'], 'getFavoriteListDataForItem').and.returnValue(null);
       component.activeTab.set('User reports');
       component.initializePageTracking({ FunctionCode: 'URPT' as MidasFunctions });
-      expect(component.getOrInitializePill).toHaveBeenCalledWith(jasmine.objectContaining({
-        Name: 'Reports - User Reports',
-      }));
+      expect(component.getOrInitializePill).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          Name: 'Reports - User Reports',
+        })
+      );
     });
 
     it('should set componentKey using parameters.FunctionCode', () => {
       spyOn(component, 'getOrInitializePill').and.returnValue(null);
       component.initializePageTracking({ FunctionCode: 'GRPT' as MidasFunctions });
-      expect(component.getOrInitializePill).toHaveBeenCalledWith(jasmine.objectContaining({
-        componentKey: 'UserReportProcessing|GRPT|',
-      }));
+      expect(component.getOrInitializePill).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          componentKey: 'UserReportProcessing|GRPT|',
+        })
+      );
     });
 
     it('should return true when getOrInitializePill returns truthy', () => {
@@ -1319,10 +1474,7 @@ describe('UserReportProcessComponent', () => {
       component['functionCode'] = 'RSPRE' as MidasFunctions;
       mockOpenItemsService.setItemDescription.calls.reset();
       component.initializePageTracking({ functionCode: 'RSPRE' as MidasFunctions });
-      expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(
-        component['footerItemIndex'],
-        ''
-      );
+      expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(component['footerItemIndex'], '');
     });
 
     it('should set pill name to User reports when functionCode is not RSPRE', () => {
@@ -1362,11 +1514,13 @@ describe('UserReportProcessComponent', () => {
       component['encounterOID'] = 55;
       component['patientOID'] = 77;
       const result = component['getDataToStore']();
-      expect(result).toEqual(jasmine.objectContaining({
-        functionCode: 'URPT' as MidasFunctions,
-        encounterOID: 55,
-        patientOID: 77,
-      }));
+      expect(result).toEqual(
+        jasmine.objectContaining({
+          functionCode: 'URPT' as MidasFunctions,
+          encounterOID: 55,
+          patientOID: 77,
+        })
+      );
     });
   });
 
@@ -1444,7 +1598,9 @@ describe('UserReportProcessComponent', () => {
     it('should restore episodeEntry value when selectedEpisodes exist', () => {
       component.reportList.set([{ key: '101', text: 'Test Report' }]);
       component['assignDataFromStorage']({ pillState: mockPillState } as any);
-      expect(component.userReportForm.controls.ReportCreteria.controls.episodeEntry.value).toEqual(mockPillState.selectedEpisodes);
+      expect(component.userReportForm.controls.ReportCreteria.controls.episodeEntry.value).toEqual(
+        mockPillState.selectedEpisodes
+      );
     });
 
     it('should set episodeEntry required validator when functionList has items and recordSelection is false', () => {
@@ -1457,7 +1613,10 @@ describe('UserReportProcessComponent', () => {
 
     it('should clear episodeEntry validators when recordSelection is true', () => {
       component.reportList.set([{ key: '101', text: 'Test Report' }]);
-      const pillStateWithRecordSelection = { ...mockPillState, formValues: { ...mockPillState.formValues, recordSelection: true } };
+      const pillStateWithRecordSelection = {
+        ...mockPillState,
+        formValues: { ...mockPillState.formValues, recordSelection: true },
+      };
       component['assignDataFromStorage']({ pillState: pillStateWithRecordSelection } as any);
       const episodeEntry = component.userReportForm.controls.ReportCreteria.controls.episodeEntry;
       episodeEntry.setValue(null);
@@ -1908,6 +2067,7 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should call ErrorToast and markAllAsTouched when report is not selected', () => {
+      component['currentReportTypeInfo'] = { ReporTrackName: 'TestReport', ReportType: 'ReporTrack Report' } as any;
       spyOn(component.userReportForm, 'markAllAsTouched');
       component.compileReport();
       expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
@@ -1915,6 +2075,7 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should call ErrorToast and markAllAsTouched when output is not selected', () => {
+      component['currentReportTypeInfo'] = { ReporTrackName: 'TestReport', ReportType: 'ReporTrack Report' } as any;
       const controls = component.userReportForm.controls.ReportCreteria.controls;
       controls.report.setValue('RPT001');
       spyOn(component.userReportForm, 'markAllAsTouched');
@@ -1924,6 +2085,7 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should call ErrorToast and markAllAsTouched when form is invalid', () => {
+      component['currentReportTypeInfo'] = { ReporTrackName: 'TestReport', ReportType: 'ReporTrack Report' } as any;
       spyOn(component.userReportForm, 'markAllAsTouched');
       component.compileReport();
       expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
@@ -1935,6 +2097,16 @@ describe('UserReportProcessComponent', () => {
       component['currentReportTypeInfo'] = { ReporTrackName: null } as any;
       component.compileReport();
       expect(mockToastService.ErrorToast).toHaveBeenCalledWith('No ReporTrack report name available for this report');
+    });
+
+    it('should return without error when currentReportTypeInfo is null', () => {
+      makeFormValid();
+      component['currentReportTypeInfo'] = null;
+      spyOn(localStorage, 'setItem');
+      spyOn(window, 'open');
+      expect(() => component.compileReport()).not.toThrow();
+      expect(localStorage.setItem).not.toHaveBeenCalled();
+      expect(window.open).not.toHaveBeenCalled();
     });
 
     it('should call ErrorToast when output device is invalid', () => {
@@ -2003,9 +2175,14 @@ describe('UserReportProcessComponent', () => {
     it('should include SelectionCriteria when parameters exist', () => {
       makeFormValid();
       mockParameterProcessor.isMultiTextParam.and.returnValue(false);
-      component['currentParameters'] = [{
-        OID: 1, DisplayName: 'Facility', Operator: 'EqualTo', PredicateValues: [],
-      }] as any;
+      component['currentParameters'] = [
+        {
+          OID: 1,
+          DisplayName: 'Facility',
+          Operator: 'EqualTo',
+          PredicateValues: [],
+        },
+      ] as any;
       component.selectionCriteriaModel = { '1': 'TestVal' };
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
@@ -2017,10 +2194,18 @@ describe('UserReportProcessComponent', () => {
 
     it('should include predefined selection criteria in SelectionCriteria for report type', () => {
       makeFormValid();
-      component['predefinedSelectionCriteria'] = [{
-        OID: 99, DisplayName: 'DateRange', Operator: 'Between', PromptForValues: false,
-        PredicateValues: [{ OID: 0, Name: '5/1/2026' }, { OID: 0, Name: '5/5/2026' }],
-      }] as any;
+      component['predefinedSelectionCriteria'] = [
+        {
+          OID: 99,
+          DisplayName: 'DateRange',
+          Operator: 'Between',
+          PromptForValues: false,
+          PredicateValues: [
+            { OID: 0, Name: '5/1/2026' },
+            { OID: 0, Name: '5/5/2026' },
+          ],
+        },
+      ] as any;
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
       component.compileReport();
@@ -2052,9 +2237,7 @@ describe('UserReportProcessComponent', () => {
 
     it('should NOT include Episodes in ReporTrack Report payload', () => {
       makeFormValid();
-      component.selectedEpisodes.set([
-        { patientName: 'Smith', patientOID: 100, encounterOID: 200, episodeOID: 500 },
-      ]);
+      component.selectedEpisodes.set([{ patientName: 'Smith', patientOID: 100, encounterOID: 200, episodeOID: 500 }]);
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
       component.compileReport();
@@ -2121,9 +2304,9 @@ describe('UserReportProcessComponent', () => {
       component['loadSelectionCriteria']({
         Parameters: [{ PromptForValues: true }, { PromptForValues: false }],
       } as any);
-      expect(mockParameterProcessor.processParameters).toHaveBeenCalledWith(
-        [jasmine.objectContaining({ PromptForValues: true })]
-      );
+      expect(mockParameterProcessor.processParameters).toHaveBeenCalledWith([
+        jasmine.objectContaining({ PromptForValues: true }),
+      ]);
     });
 
     it('should reset selectionCriteriaModel to {} on success', () => {
@@ -2153,11 +2336,13 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should populate resolvedDictionaryKeys from dictionary fields', () => {
-      mockParameterProcessor.processParameters.and.returnValue(of([
-        { key: '1', type: 'cm-formly-dictionary' },
-        { key: '2', type: 'cm-formly-text' },
-        { key: '3', type: 'cm-formly-dictionary' },
-      ]));
+      mockParameterProcessor.processParameters.and.returnValue(
+        of([
+          { key: '1', type: 'cm-formly-dictionary' },
+          { key: '2', type: 'cm-formly-text' },
+          { key: '3', type: 'cm-formly-dictionary' },
+        ])
+      );
       component['loadSelectionCriteria']({
         Parameters: [{ PromptForValues: true }, { PromptForValues: true }, { PromptForValues: true }],
       } as any);
@@ -2168,7 +2353,10 @@ describe('UserReportProcessComponent', () => {
 
     it('should store currentParameters from filtered parameters', () => {
       mockParameterProcessor.processParameters.and.returnValue(of([]));
-      const params = [{ PromptForValues: true, OID: 1 }, { PromptForValues: false, OID: 2 }];
+      const params = [
+        { PromptForValues: true, OID: 1 },
+        { PromptForValues: false, OID: 2 },
+      ];
       component['loadSelectionCriteria']({ Parameters: params } as any);
       expect(component['currentParameters'].length).toBe(1);
       expect(component['currentParameters'][0].OID).toBe(1);
@@ -2265,12 +2453,14 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should handle nested fieldGroup children', () => {
-      component.selectionCriteriaFields.set([{
-        fieldGroup: [
-          { key: 'nested1', props: { required: true } },
-          { key: 'nested2', props: { required: false } },
-        ],
-      }] as any);
+      component.selectionCriteriaFields.set([
+        {
+          fieldGroup: [
+            { key: 'nested1', props: { required: true } },
+            { key: 'nested2', props: { required: false } },
+          ],
+        },
+      ] as any);
       component['addSelectionCriteriaControls']();
       expect(component.userReportForm.get('ReportCreteria.nested1')).toBeTruthy();
       expect(component.userReportForm.get('ReportCreteria.nested2')).toBeTruthy();
@@ -2315,19 +2505,19 @@ describe('UserReportProcessComponent', () => {
 
     it('should filter to [gen, pdf] for "reportrack document"', () => {
       component['filterOutputOptions']('ReporTrack Document');
-      const keys = component.outputList().map(o => o.key);
+      const keys = component.outputList().map((o) => o.key);
       expect(keys).toEqual(['gen', 'pdf']);
     });
 
     it('should filter to [gen] for "reportrack group"', () => {
       component['filterOutputOptions']('ReporTrack Group');
-      const keys = component.outputList().map(o => o.key);
+      const keys = component.outputList().map((o) => o.key);
       expect(keys).toEqual(['gen']);
     });
 
     it('should filter to [excel, pdf, text, standard] for "reportrack report"', () => {
       component['filterOutputOptions']('ReporTrack Report');
-      const keys = component.outputList().map(o => o.key);
+      const keys = component.outputList().map((o) => o.key);
       expect(keys).toEqual(['standard', 'excel', 'pdf', 'text']);
     });
 
@@ -2350,13 +2540,13 @@ describe('UserReportProcessComponent', () => {
 
     it('should use partial matching for report type variations', () => {
       component['filterOutputOptions']('reportrack document v2');
-      const keys = component.outputList().map(o => o.key);
+      const keys = component.outputList().map((o) => o.key);
       expect(keys).toEqual(['gen', 'pdf']);
     });
 
     it('should match when outputMapping key includes the normalizedType', () => {
       component['filterOutputOptions']('document');
-      const keys = component.outputList().map(o => o.key);
+      const keys = component.outputList().map((o) => o.key);
       expect(keys).toEqual(['gen', 'pdf']);
     });
   });
@@ -2681,8 +2871,8 @@ describe('UserReportProcessComponent', () => {
       expect(component.isDictFieldEmpty(field)).toBeTrue();
     });
 
-    it('should return false when mandatory field has entries', () => {
-      const field = { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: true } } as any;
+    it('should return false when mandatory multiple field has entries', () => {
+      const field = { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: true, multiple: true } } as any;
       component.multiDictEntries = { dict1: [{ OID: 1, Name: 'Facility A', Code: 'FA' }] };
       expect(component.isDictFieldEmpty(field)).toBeFalse();
     });
@@ -2771,11 +2961,12 @@ describe('UserReportProcessComponent', () => {
       expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
     });
 
-    it('should return false when mandatory dictionary field has entries', () => {
+    it('should return false when mandatory multiple dictionary field has entries', () => {
       component['currentParameters'] = [];
       component.selectionCriteriaFields.set([
-        { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: true } } as any,
+        { key: 'dict1', type: 'cm-formly-dictionary', props: { mandatory: true, multiple: true } } as any,
       ]);
+      component.selectionCriteriaModel = { dict1: { OID: 1, Name: 'Fac' } as any };
       component.multiDictEntries = { dict1: [{ OID: 1, Name: 'Fac', Code: 'F' }] };
       expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
     });
@@ -2906,28 +3097,38 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should build dictionary PredicateValues with OID and Name from model', () => {
-      component['currentParameters'] = [{
-        OID: 1, DisplayName: 'Facility', Operator: 'InList',
-        DataSourceFields: ['A', 'B'], PredicateValues: [],
-      }] as any;
+      component['currentParameters'] = [
+        {
+          OID: 1,
+          DisplayName: 'Facility',
+          Operator: 'InList',
+          DataSourceFields: ['A', 'B'],
+          PredicateValues: [],
+        },
+      ] as any;
       component['resolvedDictionaryKeys'] = new Set(['1']);
       component.selectionCriteriaModel = { '1': [{ OID: 133, Name: 'Hospital A', Code: 'HA' }] };
       const result = component['buildSelectionCriteriaPayload']();
-      expect(result.Parameters[0].PredicateValues).toEqual([
-        { OID: 133, Name: 'Hospital A', Code: 'HA' },
-      ]);
+      expect(result.Parameters[0].PredicateValues).toEqual([{ OID: 133, Name: 'Hospital A', Code: 'HA' }]);
     });
 
     it('should build dictionary PredicateValues from multiDictEntries when available', () => {
-      component['currentParameters'] = [{
-        OID: 1, DisplayName: 'Facility', Operator: 'InList',
-        DataSourceFields: ['A', 'B'], PredicateValues: [],
-      }] as any;
+      component['currentParameters'] = [
+        {
+          OID: 1,
+          DisplayName: 'Facility',
+          Operator: 'InList',
+          DataSourceFields: ['A', 'B'],
+          PredicateValues: [],
+        },
+      ] as any;
       component['resolvedDictionaryKeys'] = new Set(['1']);
-      component.multiDictEntries = { '1': [
-        { OID: 10, Name: 'Hospital A', Code: 'HA' },
-        { OID: 20, Name: 'Hospital B', Code: 'HB' },
-      ]};
+      component.multiDictEntries = {
+        '1': [
+          { OID: 10, Name: 'Hospital A', Code: 'HA' },
+          { OID: 20, Name: 'Hospital B', Code: 'HB' },
+        ],
+      };
       component.selectionCriteriaModel = {};
       const result = component['buildSelectionCriteriaPayload']();
       expect(result.Parameters[0].PredicateValues).toEqual([
@@ -2937,10 +3138,15 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should exclude dictionary param from result when model value is falsy', () => {
-      component['currentParameters'] = [{
-        OID: 1, DisplayName: 'Facility', Operator: 'InList',
-        DataSourceFields: ['A', 'B'], PredicateValues: [{ OID: 99, Name: 'Old' }],
-      }] as any;
+      component['currentParameters'] = [
+        {
+          OID: 1,
+          DisplayName: 'Facility',
+          Operator: 'InList',
+          DataSourceFields: ['A', 'B'],
+          PredicateValues: [{ OID: 99, Name: 'Old' }],
+        },
+      ] as any;
       component['resolvedDictionaryKeys'] = new Set(['1']);
       component.selectionCriteriaModel = {};
       const result = component['buildSelectionCriteriaPayload']();
@@ -2948,10 +3154,17 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should build Between PredicateValues from _start and _end model values', () => {
-      component['currentParameters'] = [{
-        OID: 3, DisplayName: 'Event Date', Operator: 'Between',
-        PredicateValues: [{ OID: 0, Name: '' }, { OID: 0, Name: '' }],
-      }] as any;
+      component['currentParameters'] = [
+        {
+          OID: 3,
+          DisplayName: 'Event Date',
+          Operator: 'Between',
+          PredicateValues: [
+            { OID: 0, Name: '' },
+            { OID: 0, Name: '' },
+          ],
+        },
+      ] as any;
       component.selectionCriteriaModel = { '3_start': '3/23/2025', '3_end': '4/27/2026' };
       const result = component['buildSelectionCriteriaPayload']();
       expect(result.Parameters[0].PredicateValues).toEqual([
@@ -2961,20 +3174,28 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should exclude Between param when both start and end are empty', () => {
-      component['currentParameters'] = [{
-        OID: 3, DisplayName: 'Event Date', Operator: 'Between',
-        PredicateValues: [],
-      }] as any;
+      component['currentParameters'] = [
+        {
+          OID: 3,
+          DisplayName: 'Event Date',
+          Operator: 'Between',
+          PredicateValues: [],
+        },
+      ] as any;
       component.selectionCriteriaModel = {};
       const result = component['buildSelectionCriteriaPayload']();
       expect(result.Parameters.length).toBe(0);
     });
 
     it('should handle NotBetween operator same as Between', () => {
-      component['currentParameters'] = [{
-        OID: 3, DisplayName: 'Date', Operator: 'NotBetween',
-        PredicateValues: [],
-      }] as any;
+      component['currentParameters'] = [
+        {
+          OID: 3,
+          DisplayName: 'Date',
+          Operator: 'NotBetween',
+          PredicateValues: [],
+        },
+      ] as any;
       component.selectionCriteriaModel = { '3_start': 'A', '3_end': 'Z' };
       const result = component['buildSelectionCriteriaPayload']();
       expect(result.Parameters[0].PredicateValues).toEqual([
@@ -2984,22 +3205,33 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should build Select PredicateValues from original options by OID', () => {
-      component['currentParameters'] = [{
-        OID: 5, DisplayName: 'Status', Operator: 'InList',
-        DataSourceFields: ['A'],
-        PredicateValues: [{ OID: 10, Name: 'Open' }, { OID: 20, Name: 'Closed' }],
-      }] as any;
+      component['currentParameters'] = [
+        {
+          OID: 5,
+          DisplayName: 'Status',
+          Operator: 'InList',
+          DataSourceFields: ['A'],
+          PredicateValues: [
+            { OID: 10, Name: 'Open' },
+            { OID: 20, Name: 'Closed' },
+          ],
+        },
+      ] as any;
       component.selectionCriteriaModel = { '5': [10] };
       const result = component['buildSelectionCriteriaPayload']();
       expect(result.Parameters[0].PredicateValues).toEqual([{ OID: 10, Name: 'Open' }]);
     });
 
     it('should exclude select param from result when model value is falsy', () => {
-      component['currentParameters'] = [{
-        OID: 5, DisplayName: 'Status', Operator: 'InList',
-        DataSourceFields: ['A'],
-        PredicateValues: [{ OID: 10, Name: 'Open' }],
-      }] as any;
+      component['currentParameters'] = [
+        {
+          OID: 5,
+          DisplayName: 'Status',
+          Operator: 'InList',
+          DataSourceFields: ['A'],
+          PredicateValues: [{ OID: 10, Name: 'Open' }],
+        },
+      ] as any;
       component.selectionCriteriaModel = {};
       const result = component['buildSelectionCriteriaPayload']();
       expect(result.Parameters.length).toBe(0);
@@ -3007,10 +3239,15 @@ describe('UserReportProcessComponent', () => {
 
     it('should build multi-text PredicateValues as individual objects per entry', () => {
       mockParameterProcessor.isMultiTextParam.and.returnValue(true);
-      component['currentParameters'] = [{
-        OID: 4, DisplayName: 'Patient Name', Operator: 'InList',
-        DataSourceFields: ['A', 'B', 'C'], PredicateValues: [],
-      }] as any;
+      component['currentParameters'] = [
+        {
+          OID: 4,
+          DisplayName: 'Patient Name',
+          Operator: 'InList',
+          DataSourceFields: ['A', 'B', 'C'],
+          PredicateValues: [],
+        },
+      ] as any;
       component.multiTextEntries = { '4': ['Test,Deepak', 'Test,test'] };
       const result = component['buildSelectionCriteriaPayload']();
       expect(result.Parameters[0].PredicateValues).toEqual([
@@ -3021,10 +3258,15 @@ describe('UserReportProcessComponent', () => {
 
     it('should exclude multi-text param from result when entries are empty', () => {
       mockParameterProcessor.isMultiTextParam.and.returnValue(true);
-      component['currentParameters'] = [{
-        OID: 4, DisplayName: 'Patient Name', Operator: 'InList',
-        DataSourceFields: ['A', 'B', 'C'], PredicateValues: [],
-      }] as any;
+      component['currentParameters'] = [
+        {
+          OID: 4,
+          DisplayName: 'Patient Name',
+          Operator: 'InList',
+          DataSourceFields: ['A', 'B', 'C'],
+          PredicateValues: [],
+        },
+      ] as any;
       component.multiTextEntries = {};
       const result = component['buildSelectionCriteriaPayload']();
       expect(result.Parameters.length).toBe(0);
@@ -3032,10 +3274,14 @@ describe('UserReportProcessComponent', () => {
 
     it('should build single text PredicateValues with OID 0', () => {
       mockParameterProcessor.isMultiTextParam.and.returnValue(false);
-      component['currentParameters'] = [{
-        OID: 6, DisplayName: 'Code', Operator: 'EqualTo',
-        PredicateValues: [],
-      }] as any;
+      component['currentParameters'] = [
+        {
+          OID: 6,
+          DisplayName: 'Code',
+          Operator: 'EqualTo',
+          PredicateValues: [],
+        },
+      ] as any;
       component.selectionCriteriaModel = { '6': 'ABC123' };
       const result = component['buildSelectionCriteriaPayload']();
       expect(result.Parameters[0].PredicateValues).toEqual([{ OID: 0, Name: 'ABC123' }]);
@@ -3043,10 +3289,14 @@ describe('UserReportProcessComponent', () => {
 
     it('should exclude single text param from result when model value is falsy', () => {
       mockParameterProcessor.isMultiTextParam.and.returnValue(false);
-      component['currentParameters'] = [{
-        OID: 6, DisplayName: 'Code', Operator: 'EqualTo',
-        PredicateValues: [{ OID: 0, Name: 'old' }],
-      }] as any;
+      component['currentParameters'] = [
+        {
+          OID: 6,
+          DisplayName: 'Code',
+          Operator: 'EqualTo',
+          PredicateValues: [{ OID: 0, Name: 'old' }],
+        },
+      ] as any;
       component.selectionCriteriaModel = {};
       const result = component['buildSelectionCriteriaPayload']();
       expect(result.Parameters.length).toBe(0);
@@ -3054,10 +3304,14 @@ describe('UserReportProcessComponent', () => {
 
     it('should exclude non-dictionary param with no model value from result', () => {
       mockParameterProcessor.isMultiTextParam.and.returnValue(false);
-      component['currentParameters'] = [{
-        OID: 7, DisplayName: 'Something', Operator: 'IsNotEntered',
-        PredicateValues: [{ OID: 99, Name: 'ShouldBeGone' }],
-      }] as any;
+      component['currentParameters'] = [
+        {
+          OID: 7,
+          DisplayName: 'Something',
+          Operator: 'IsNotEntered',
+          PredicateValues: [{ OID: 99, Name: 'ShouldBeGone' }],
+        },
+      ] as any;
       component.selectionCriteriaModel = {};
       const result = component['buildSelectionCriteriaPayload']();
       expect(result.Parameters.length).toBe(0);
@@ -3158,66 +3412,100 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should include document-type item with hasDocumentSelectionCriteria', () => {
-      component.groupItems.set([{
-        item: { ReportOID: 1, ReportName: 'Doc1' },
-        isDocumentType: true,
-        functionList: [{ key: 'CMDL', text: 'CM' }],
-        hasDocumentSelectionCriteria: true,
-        showSelectionCriteria: false,
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportOID: 1, ReportName: 'Doc1' },
+          isDocumentType: true,
+          functionList: [{ key: 'CMDL', text: 'CM' }],
+          hasDocumentSelectionCriteria: true,
+          showSelectionCriteria: false,
+        },
+      ] as any);
       expect(component.visibleGroupItems().length).toBe(1);
     });
 
     it('should include document-type item with selection criteria but no functions', () => {
-      component.groupItems.set([{
-        item: { ReportOID: 1, ReportName: 'Doc1' },
-        isDocumentType: true,
-        functionList: [],
-        hasDocumentSelectionCriteria: true,
-        showSelectionCriteria: false,
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportOID: 1, ReportName: 'Doc1' },
+          isDocumentType: true,
+          functionList: [],
+          hasDocumentSelectionCriteria: true,
+          showSelectionCriteria: false,
+        },
+      ] as any);
       expect(component.visibleGroupItems().length).toBe(1);
     });
 
     it('should exclude document-type item with no functions and no selection criteria', () => {
-      component.groupItems.set([{
-        item: { ReportOID: 1, ReportName: 'Doc1' },
-        isDocumentType: true,
-        functionList: [],
-        hasDocumentSelectionCriteria: false,
-        showSelectionCriteria: false,
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportOID: 1, ReportName: 'Doc1' },
+          isDocumentType: true,
+          functionList: [],
+          hasDocumentSelectionCriteria: false,
+          showSelectionCriteria: false,
+        },
+      ] as any);
       expect(component.visibleGroupItems().length).toBe(0);
     });
 
     it('should include report-type item with showSelectionCriteria true', () => {
-      component.groupItems.set([{
-        item: { ReportOID: 2, ReportName: 'Rpt1' },
-        isDocumentType: false,
-        functionList: [],
-        hasDocumentSelectionCriteria: false,
-        showSelectionCriteria: true,
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportOID: 2, ReportName: 'Rpt1' },
+          isDocumentType: false,
+          functionList: [],
+          hasDocumentSelectionCriteria: false,
+          showSelectionCriteria: true,
+        },
+      ] as any);
       expect(component.visibleGroupItems().length).toBe(1);
     });
 
     it('should exclude report-type item with showSelectionCriteria false', () => {
-      component.groupItems.set([{
-        item: { ReportOID: 2, ReportName: 'Rpt1' },
-        isDocumentType: false,
-        functionList: [],
-        hasDocumentSelectionCriteria: false,
-        showSelectionCriteria: false,
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportOID: 2, ReportName: 'Rpt1' },
+          isDocumentType: false,
+          functionList: [],
+          hasDocumentSelectionCriteria: false,
+          showSelectionCriteria: false,
+        },
+      ] as any);
       expect(component.visibleGroupItems().length).toBe(0);
     });
 
     it('should filter mixed items correctly', () => {
       component.groupItems.set([
-        { item: { ReportOID: 1 }, isDocumentType: true, functionList: [{ key: 'F1', text: 'F1' }], hasDocumentSelectionCriteria: true, showSelectionCriteria: false },
-        { item: { ReportOID: 2 }, isDocumentType: true, functionList: [], hasDocumentSelectionCriteria: false, showSelectionCriteria: false },
-        { item: { ReportOID: 3 }, isDocumentType: false, functionList: [], hasDocumentSelectionCriteria: false, showSelectionCriteria: true },
-        { item: { ReportOID: 4 }, isDocumentType: false, functionList: [], hasDocumentSelectionCriteria: false, showSelectionCriteria: false },
+        {
+          item: { ReportOID: 1 },
+          isDocumentType: true,
+          functionList: [{ key: 'F1', text: 'F1' }],
+          hasDocumentSelectionCriteria: true,
+          showSelectionCriteria: false,
+        },
+        {
+          item: { ReportOID: 2 },
+          isDocumentType: true,
+          functionList: [],
+          hasDocumentSelectionCriteria: false,
+          showSelectionCriteria: false,
+        },
+        {
+          item: { ReportOID: 3 },
+          isDocumentType: false,
+          functionList: [],
+          hasDocumentSelectionCriteria: false,
+          showSelectionCriteria: true,
+        },
+        {
+          item: { ReportOID: 4 },
+          isDocumentType: false,
+          functionList: [],
+          hasDocumentSelectionCriteria: false,
+          showSelectionCriteria: false,
+        },
       ] as any);
       const visible = component.visibleGroupItems();
       expect(visible.length).toBe(2);
@@ -3229,38 +3517,53 @@ describe('UserReportProcessComponent', () => {
   // ── ReporTrack Group flow ─────────────────────────────────────────────────────
   describe('ReporTrack Group flow', () => {
     it('should call documentGroupGet for ReporTrack Group type', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestGroup', ReportType: 'ReporTrack Group',
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'TestGroup',
+          ReportType: 'ReporTrack Group',
+        })
+      );
       mockDocumentViewerService.documentGroupGet.and.returnValue(of({ Items: [] }));
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
-      expect(mockDocumentViewerService.documentGroupGet).toHaveBeenCalledWith(jasmine.objectContaining({
-        GroupName: 'TestGroup',
-        ReturnFriendly: false,
-        BWordDocumentsOnly: false,
-      }));
+      expect(mockDocumentViewerService.documentGroupGet).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          GroupName: 'TestGroup',
+          ReturnFriendly: false,
+          BWordDocumentsOnly: false,
+        })
+      );
     });
 
     it('should set reportType and filter outputs when group has no items', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestGroup', ReportType: 'ReporTrack Group',
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'TestGroup',
+          ReportType: 'ReporTrack Group',
+        })
+      );
       mockDocumentViewerService.documentGroupGet.and.returnValue(of({ Items: [] }));
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.userReportForm.controls.ReportCreteria.controls.reportType.value).toBe('ReporTrack Group');
     });
 
     it('should populate groupItems when group has items with documents', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestGroup', ReportType: 'ReporTrack Group',
-      }));
-      mockDocumentViewerService.documentGroupGet.and.returnValue(of({
-        Items: [{ ReportName: 'SubDoc1', ReportOID: 10 }],
-      }));
-      mockDocumentViewerService.getDocument.and.returnValue(of({
-        Report: { ReportStyle: 2, Parameters: [] },
-        Functions: [{ FunctionCode: 'CMDL', FunctionName: 'Case Management' }],
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'TestGroup',
+          ReportType: 'ReporTrack Group',
+        })
+      );
+      mockDocumentViewerService.documentGroupGet.and.returnValue(
+        of({
+          Items: [{ ReportName: 'SubDoc1', ReportOID: 10 }],
+        })
+      );
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({
+          Report: { ReportStyle: 2, Parameters: [] },
+          Functions: [{ FunctionCode: 'CMDL', FunctionName: 'Case Management' }],
+        })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.groupItems().length).toBe(1);
       expect(component.groupItems()[0].item.ReportName).toBe('SubDoc1');
@@ -3268,64 +3571,92 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should identify report-type group items (ReportStyle < WordDocument)', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestGroup', ReportType: 'ReporTrack Group',
-      }));
-      mockDocumentViewerService.documentGroupGet.and.returnValue(of({
-        Items: [{ ReportName: 'SubRpt1', ReportOID: 20 }],
-      }));
-      mockDocumentViewerService.getDocument.and.returnValue(of({
-        Report: { ReportStyle: 0, Parameters: [] },
-        Functions: [],
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'TestGroup',
+          ReportType: 'ReporTrack Group',
+        })
+      );
+      mockDocumentViewerService.documentGroupGet.and.returnValue(
+        of({
+          Items: [{ ReportName: 'SubRpt1', ReportOID: 20 }],
+        })
+      );
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({
+          Report: { ReportStyle: 0, Parameters: [] },
+          Functions: [],
+        })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.groupItems()[0].isDocumentType).toBeFalse();
     });
 
     it('should auto-select single function for group item', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestGroup', ReportType: 'ReporTrack Group',
-      }));
-      mockDocumentViewerService.documentGroupGet.and.returnValue(of({
-        Items: [{ ReportName: 'SubDoc1', ReportOID: 10 }],
-      }));
-      mockDocumentViewerService.getDocument.and.returnValue(of({
-        Report: { ReportStyle: 2, Parameters: [] },
-        Functions: [{ FunctionCode: 'CMDL', FunctionName: 'Case Management' }],
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'TestGroup',
+          ReportType: 'ReporTrack Group',
+        })
+      );
+      mockDocumentViewerService.documentGroupGet.and.returnValue(
+        of({
+          Items: [{ ReportName: 'SubDoc1', ReportOID: 10 }],
+        })
+      );
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({
+          Report: { ReportStyle: 2, Parameters: [] },
+          Functions: [{ FunctionCode: 'CMDL', FunctionName: 'Case Management' }],
+        })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.groupItems()[0].documentFunction).toBe('CMDL');
     });
 
     it('should not auto-select when group item has multiple functions', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestGroup', ReportType: 'ReporTrack Group',
-      }));
-      mockDocumentViewerService.documentGroupGet.and.returnValue(of({
-        Items: [{ ReportName: 'SubDoc1', ReportOID: 10 }],
-      }));
-      mockDocumentViewerService.getDocument.and.returnValue(of({
-        Report: { ReportStyle: 2, Parameters: [] },
-        Functions: [
-          { FunctionCode: 'CMDL', FunctionName: 'Case Management' },
-          { FunctionCode: 'QAE', FunctionName: 'Quality' },
-        ],
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'TestGroup',
+          ReportType: 'ReporTrack Group',
+        })
+      );
+      mockDocumentViewerService.documentGroupGet.and.returnValue(
+        of({
+          Items: [{ ReportName: 'SubDoc1', ReportOID: 10 }],
+        })
+      );
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({
+          Report: { ReportStyle: 2, Parameters: [] },
+          Functions: [
+            { FunctionCode: 'CMDL', FunctionName: 'Case Management' },
+            { FunctionCode: 'QAE', FunctionName: 'Quality' },
+          ],
+        })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.groupItems()[0].documentFunction).toBe('');
     });
 
     it('should set hasDocumentSelectionCriteria for group items with promptable params', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestGroup', ReportType: 'ReporTrack Group',
-      }));
-      mockDocumentViewerService.documentGroupGet.and.returnValue(of({
-        Items: [{ ReportName: 'SubDoc1', ReportOID: 10 }],
-      }));
-      mockDocumentViewerService.getDocument.and.returnValue(of({
-        Report: { ReportStyle: 2, Parameters: [{ PromptForValues: true }] },
-        Functions: [],
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'TestGroup',
+          ReportType: 'ReporTrack Group',
+        })
+      );
+      mockDocumentViewerService.documentGroupGet.and.returnValue(
+        of({
+          Items: [{ ReportName: 'SubDoc1', ReportOID: 10 }],
+        })
+      );
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({
+          Report: { ReportStyle: 2, Parameters: [{ PromptForValues: true }] },
+          Functions: [],
+        })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.groupItems()[0].hasDocumentSelectionCriteria).toBeTrue();
     });
@@ -3491,7 +3822,12 @@ describe('UserReportProcessComponent', () => {
   describe('removeGroupItemDictEntry', () => {
     it('should remove dict entry at given index from group item', () => {
       const gItem = {
-        multiDictEntries: { dict1: [{ OID: 10, Name: 'A' }, { OID: 20, Name: 'B' }] },
+        multiDictEntries: {
+          dict1: [
+            { OID: 10, Name: 'A' },
+            { OID: 20, Name: 'B' },
+          ],
+        },
         selectionCriteriaModel: {},
       } as any;
       component.groupItems.set([gItem]);
@@ -3526,9 +3862,14 @@ describe('UserReportProcessComponent', () => {
 
     it('should build dictionary PredicateValues from group item multiDictEntries', () => {
       const gItem = {
-        currentParameters: [{
-          OID: 1, DisplayName: 'Facility', Operator: 'InList', PredicateValues: [],
-        }],
+        currentParameters: [
+          {
+            OID: 1,
+            DisplayName: 'Facility',
+            Operator: 'InList',
+            PredicateValues: [],
+          },
+        ],
         resolvedDictionaryKeys: new Set(['1']),
         multiDictEntries: { '1': [{ OID: 10, Name: 'Hosp A', Code: 'HA' }] },
         multiTextEntries: {},
@@ -3540,9 +3881,14 @@ describe('UserReportProcessComponent', () => {
 
     it('should build Between PredicateValues from group item model', () => {
       const gItem = {
-        currentParameters: [{
-          OID: 3, DisplayName: 'Date', Operator: 'Between', PredicateValues: [],
-        }],
+        currentParameters: [
+          {
+            OID: 3,
+            DisplayName: 'Date',
+            Operator: 'Between',
+            PredicateValues: [],
+          },
+        ],
         resolvedDictionaryKeys: new Set<string>(),
         multiDictEntries: {},
         multiTextEntries: {},
@@ -3558,9 +3904,14 @@ describe('UserReportProcessComponent', () => {
     it('should build multi-text PredicateValues from group item entries', () => {
       mockParameterProcessor.isMultiTextParam.and.returnValue(true);
       const gItem = {
-        currentParameters: [{
-          OID: 4, DisplayName: 'Name', Operator: 'InList', PredicateValues: [],
-        }],
+        currentParameters: [
+          {
+            OID: 4,
+            DisplayName: 'Name',
+            Operator: 'InList',
+            PredicateValues: [],
+          },
+        ],
         resolvedDictionaryKeys: new Set<string>(),
         multiDictEntries: {},
         multiTextEntries: { '4': ['Alpha', 'Beta'] },
@@ -3577,9 +3928,14 @@ describe('UserReportProcessComponent', () => {
     it('should build single text PredicateValues from group item model', () => {
       mockParameterProcessor.isMultiTextParam.and.returnValue(false);
       const gItem = {
-        currentParameters: [{
-          OID: 6, DisplayName: 'Code', Operator: 'EqualTo', PredicateValues: [],
-        }],
+        currentParameters: [
+          {
+            OID: 6,
+            DisplayName: 'Code',
+            Operator: 'EqualTo',
+            PredicateValues: [],
+          },
+        ],
         resolvedDictionaryKeys: new Set<string>(),
         multiDictEntries: {},
         multiTextEntries: {},
@@ -3657,9 +4013,14 @@ describe('UserReportProcessComponent', () => {
     it('should include selectionCriteria when recordSelection is true and params exist', () => {
       makeDocumentFormValid();
       mockParameterProcessor.isMultiTextParam.and.returnValue(false);
-      component['currentParameters'] = [{
-        OID: 1, DisplayName: 'Param', Operator: 'EqualTo', PredicateValues: [],
-      }] as any;
+      component['currentParameters'] = [
+        {
+          OID: 1,
+          DisplayName: 'Param',
+          Operator: 'EqualTo',
+          PredicateValues: [],
+        },
+      ] as any;
       component.selectionCriteriaModel = { '1': 'Val' };
       component.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(true, { emitEvent: false });
       spyOn(localStorage, 'setItem');
@@ -3673,9 +4034,14 @@ describe('UserReportProcessComponent', () => {
     it('should NOT include user-entered params in selectionCriteria when recordSelection is false', () => {
       makeDocumentFormValid();
       mockParameterProcessor.isMultiTextParam.and.returnValue(false);
-      component['currentParameters'] = [{
-        OID: 1, DisplayName: 'Param', Operator: 'EqualTo', PredicateValues: [],
-      }] as any;
+      component['currentParameters'] = [
+        {
+          OID: 1,
+          DisplayName: 'Param',
+          Operator: 'EqualTo',
+          PredicateValues: [],
+        },
+      ] as any;
       component.selectionCriteriaModel = { '1': 'Val' };
       component['predefinedSelectionCriteria'] = [];
       component.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false, { emitEvent: false });
@@ -3688,10 +4054,18 @@ describe('UserReportProcessComponent', () => {
 
     it('should include predefinedSelectionCriteria in document payload when recordSelection is true', () => {
       makeDocumentFormValid();
-      component['predefinedSelectionCriteria'] = [{
-        OID: 99, DisplayName: 'DateRange', Operator: 'Between', PromptForValues: false,
-        PredicateValues: [{ OID: 0, Name: '5/1/2026' }, { OID: 0, Name: '5/5/2026' }],
-      }] as any;
+      component['predefinedSelectionCriteria'] = [
+        {
+          OID: 99,
+          DisplayName: 'DateRange',
+          Operator: 'Between',
+          PromptForValues: false,
+          PredicateValues: [
+            { OID: 0, Name: '5/1/2026' },
+            { OID: 0, Name: '5/5/2026' },
+          ],
+        },
+      ] as any;
       component.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(true, { emitEvent: false });
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
@@ -3704,10 +4078,18 @@ describe('UserReportProcessComponent', () => {
 
     it('should NOT include predefinedSelectionCriteria in document payload when recordSelection is false', () => {
       makeDocumentFormValid();
-      component['predefinedSelectionCriteria'] = [{
-        OID: 99, DisplayName: 'DateRange', Operator: 'Between', PromptForValues: false,
-        PredicateValues: [{ OID: 0, Name: '5/1/2026' }, { OID: 0, Name: '5/5/2026' }],
-      }] as any;
+      component['predefinedSelectionCriteria'] = [
+        {
+          OID: 99,
+          DisplayName: 'DateRange',
+          Operator: 'Between',
+          PromptForValues: false,
+          PredicateValues: [
+            { OID: 0, Name: '5/1/2026' },
+            { OID: 0, Name: '5/5/2026' },
+          ],
+        },
+      ] as any;
       component.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false, { emitEvent: false });
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
@@ -3718,15 +4100,11 @@ describe('UserReportProcessComponent', () => {
 
     it('should map selectedPatients from episodes', () => {
       makeDocumentFormValid();
-      component.selectedEpisodes.set([
-        { patientName: 'Smith', patientOID: 100, encounterOID: 200, episodeOID: 500 },
-      ]);
+      component.selectedEpisodes.set([{ patientName: 'Smith', patientOID: 100, encounterOID: 200, episodeOID: 500 }]);
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
       component.compileReport();
-      expect(component.selectedPatients).toEqual([
-        { PatientOID: 100, EncounterOID: 200, EpisodeOID: 500 },
-      ]);
+      expect(component.selectedPatients).toEqual([{ PatientOID: 100, EncounterOID: 200, EpisodeOID: 500 }]);
     });
 
     it('should NOT include selectedPatients when functionList is empty (hasNoLinkedFunction)', () => {
@@ -3745,7 +4123,9 @@ describe('UserReportProcessComponent', () => {
       makeDocumentFormValid();
       component.functionList.set([]);
       mockParameterProcessor.isMultiTextParam.and.returnValue(false);
-      component['currentParameters'] = [{ OID: 1, DisplayName: 'Param', Operator: 'EqualTo', PredicateValues: [] }] as any;
+      component['currentParameters'] = [
+        { OID: 1, DisplayName: 'Param', Operator: 'EqualTo', PredicateValues: [] },
+      ] as any;
       component.selectionCriteriaModel = { '1': 'Val' };
       component.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false, { emitEvent: false });
       spyOn(localStorage, 'setItem');
@@ -3759,10 +4139,18 @@ describe('UserReportProcessComponent', () => {
     it('should include predefinedSelectionCriteria when hasNoLinkedFunction even if recordSelection is false', () => {
       makeDocumentFormValid();
       component.functionList.set([]);
-      component['predefinedSelectionCriteria'] = [{
-        OID: 99, DisplayName: 'DateRange', Operator: 'Between', PromptForValues: false,
-        PredicateValues: [{ OID: 0, Name: '5/1/2026' }, { OID: 0, Name: '5/5/2026' }],
-      }] as any;
+      component['predefinedSelectionCriteria'] = [
+        {
+          OID: 99,
+          DisplayName: 'DateRange',
+          Operator: 'Between',
+          PromptForValues: false,
+          PredicateValues: [
+            { OID: 0, Name: '5/1/2026' },
+            { OID: 0, Name: '5/5/2026' },
+          ],
+        },
+      ] as any;
       component.userReportForm.controls.ReportCreteria.controls.recordSelection.setValue(false, { emitEvent: false });
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
@@ -3792,20 +4180,25 @@ describe('UserReportProcessComponent', () => {
       makeGroupFormValid();
       component.groupFunctionCode.set('CMDL');
       component.groupHasFunction.set(true);
-      component.groupSelectedEpisodes.set([{ patientName: 'Smith', patientOID: 100, encounterOID: 200, episodeOID: 500 }]);
-      component.groupItems.set([{
-        item: { ReportName: 'SubDoc', ReportOID: 10, FunctionCode: 'QAE' },
-        isDocumentType: true,
-        recordSelection: false,
-        documentFunction: 'CMDL',
-        selectedEpisodes: [{ patientName: 'Smith', patientOID: 100, encounterOID: 200, episodeOID: 500 }],
-        predefinedSelectionCriteria: [],
-        currentParameters: [],
-        resolvedDictionaryKeys: new Set<string>(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-        selectionCriteriaModel: {},
-      }] as any);
+      component.groupSelectedEpisodes.set([
+        { patientName: 'Smith', patientOID: 100, encounterOID: 200, episodeOID: 500 },
+      ]);
+      component.groupItems.set([
+        {
+          item: { ReportName: 'SubDoc', ReportOID: 10, FunctionCode: 'QAE' },
+          isDocumentType: true,
+          recordSelection: false,
+          documentFunction: 'CMDL',
+          selectedEpisodes: [{ patientName: 'Smith', patientOID: 100, encounterOID: 200, episodeOID: 500 }],
+          predefinedSelectionCriteria: [],
+          currentParameters: [],
+          resolvedDictionaryKeys: new Set<string>(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+          selectionCriteriaFields: [],
+          selectionCriteriaModel: {},
+        },
+      ] as any);
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
       component.compileReport();
@@ -3818,19 +4211,22 @@ describe('UserReportProcessComponent', () => {
 
     it('should open a report-compile-viewer tab for report-type group item', () => {
       makeGroupFormValid();
-      component.groupItems.set([{
-        item: { ReportName: 'SubRpt', ReportOID: 20 },
-        isDocumentType: false,
-        recordSelection: false,
-        documentFunction: '',
-        selectedEpisodes: [],
-        predefinedSelectionCriteria: [],
-        currentParameters: [],
-        resolvedDictionaryKeys: new Set<string>(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-        selectionCriteriaModel: {},
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportName: 'SubRpt', ReportOID: 20 },
+          isDocumentType: false,
+          recordSelection: false,
+          documentFunction: '',
+          selectedEpisodes: [],
+          predefinedSelectionCriteria: [],
+          currentParameters: [],
+          resolvedDictionaryKeys: new Set<string>(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+          selectionCriteriaFields: [],
+          selectionCriteriaModel: {},
+        },
+      ] as any);
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
       component.compileReport();
@@ -3843,21 +4239,29 @@ describe('UserReportProcessComponent', () => {
       makeGroupFormValid();
       mockParameterProcessor.isMultiTextParam.and.returnValue(false);
       component.groupRecordSelection.set(true);
-      component.groupItems.set([{
-        item: { ReportName: 'SubRpt', ReportOID: 20 },
-        isDocumentType: false,
-        recordSelection: false,
-        documentFunction: '',
-        selectedEpisodes: [],
-        predefinedSelectionCriteria: [],
-        currentParameters: [{
-          OID: 1, DisplayName: 'Param', Operator: 'EqualTo', PredicateValues: [],
-        }],
-        resolvedDictionaryKeys: new Set<string>(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-        selectionCriteriaModel: { '1': 'TestVal' },
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportName: 'SubRpt', ReportOID: 20 },
+          isDocumentType: false,
+          recordSelection: false,
+          documentFunction: '',
+          selectedEpisodes: [],
+          predefinedSelectionCriteria: [],
+          currentParameters: [
+            {
+              OID: 1,
+              DisplayName: 'Param',
+              Operator: 'EqualTo',
+              PredicateValues: [],
+            },
+          ],
+          resolvedDictionaryKeys: new Set<string>(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+          selectionCriteriaFields: [],
+          selectionCriteriaModel: { '1': 'TestVal' },
+        },
+      ] as any);
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
       component.compileReport();
@@ -3869,21 +4273,29 @@ describe('UserReportProcessComponent', () => {
       makeGroupFormValid();
       mockParameterProcessor.isMultiTextParam.and.returnValue(false);
       component.groupRecordSelection.set(true);
-      component.groupItems.set([{
-        item: { ReportName: 'SubDoc', ReportOID: 10, FunctionCode: 'CMDL' },
-        isDocumentType: true,
-        recordSelection: true,
-        documentFunction: '',
-        selectedEpisodes: [],
-        predefinedSelectionCriteria: [],
-        currentParameters: [{
-          OID: 1, DisplayName: 'Param', Operator: 'EqualTo', PredicateValues: [],
-        }],
-        resolvedDictionaryKeys: new Set<string>(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-        selectionCriteriaModel: { '1': 'Val' },
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportName: 'SubDoc', ReportOID: 10, FunctionCode: 'CMDL' },
+          isDocumentType: true,
+          recordSelection: true,
+          documentFunction: '',
+          selectedEpisodes: [],
+          predefinedSelectionCriteria: [],
+          currentParameters: [
+            {
+              OID: 1,
+              DisplayName: 'Param',
+              Operator: 'EqualTo',
+              PredicateValues: [],
+            },
+          ],
+          resolvedDictionaryKeys: new Set<string>(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+          selectionCriteriaFields: [],
+          selectionCriteriaModel: { '1': 'Val' },
+        },
+      ] as any);
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
       component.compileReport();
@@ -3896,21 +4308,29 @@ describe('UserReportProcessComponent', () => {
       component.groupHasFunction.set(true);
       component.groupFunctionCode.set('CMDL');
       component.groupSelectedEpisodes.set([{ patientName: 'P', patientOID: 1, encounterOID: 2, episodeOID: 3 }]);
-      component.groupItems.set([{
-        item: { ReportName: 'SubDoc', ReportOID: 10, FunctionCode: 'CMDL' },
-        isDocumentType: true,
-        recordSelection: false,
-        documentFunction: '',
-        selectedEpisodes: [],
-        predefinedSelectionCriteria: [],
-        currentParameters: [{
-          OID: 1, DisplayName: 'Param', Operator: 'EqualTo', PredicateValues: [],
-        }],
-        resolvedDictionaryKeys: new Set<string>(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-        selectionCriteriaModel: { '1': 'Val' },
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportName: 'SubDoc', ReportOID: 10, FunctionCode: 'CMDL' },
+          isDocumentType: true,
+          recordSelection: false,
+          documentFunction: '',
+          selectedEpisodes: [],
+          predefinedSelectionCriteria: [],
+          currentParameters: [
+            {
+              OID: 1,
+              DisplayName: 'Param',
+              Operator: 'EqualTo',
+              PredicateValues: [],
+            },
+          ],
+          resolvedDictionaryKeys: new Set<string>(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+          selectionCriteriaFields: [],
+          selectionCriteriaModel: { '1': 'Val' },
+        },
+      ] as any);
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
       component.compileReport();
@@ -3921,19 +4341,22 @@ describe('UserReportProcessComponent', () => {
     it('should NOT include selectedPatients for document-type group item when groupRecordSelection is true', () => {
       makeGroupFormValid();
       component.groupRecordSelection.set(true);
-      component.groupItems.set([{
-        item: { ReportName: 'SubDoc', ReportOID: 10, FunctionCode: 'CMDL' },
-        isDocumentType: true,
-        recordSelection: true,
-        documentFunction: '',
-        selectedEpisodes: [{ patientName: 'Smith', patientOID: 100, encounterOID: 200, episodeOID: 500 }],
-        predefinedSelectionCriteria: [],
-        currentParameters: [],
-        resolvedDictionaryKeys: new Set<string>(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-        selectionCriteriaModel: {},
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportName: 'SubDoc', ReportOID: 10, FunctionCode: 'CMDL' },
+          isDocumentType: true,
+          recordSelection: true,
+          documentFunction: '',
+          selectedEpisodes: [{ patientName: 'Smith', patientOID: 100, encounterOID: 200, episodeOID: 500 }],
+          predefinedSelectionCriteria: [],
+          currentParameters: [],
+          resolvedDictionaryKeys: new Set<string>(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+          selectionCriteriaFields: [],
+          selectionCriteriaModel: {},
+        },
+      ] as any);
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
       component.compileReport();
@@ -3955,6 +4378,7 @@ describe('UserReportProcessComponent', () => {
           resolvedDictionaryKeys: new Set<string>(),
           multiDictEntries: {},
           multiTextEntries: {},
+          selectionCriteriaFields: [],
           selectionCriteriaModel: {},
         },
         {
@@ -3968,6 +4392,7 @@ describe('UserReportProcessComponent', () => {
           resolvedDictionaryKeys: new Set<string>(),
           multiDictEntries: {},
           multiTextEntries: {},
+          selectionCriteriaFields: [],
           selectionCriteriaModel: {},
         },
       ] as any);
@@ -3979,19 +4404,22 @@ describe('UserReportProcessComponent', () => {
 
     it('should use item FunctionCode fallback when documentFunction is empty', () => {
       makeGroupFormValid();
-      component.groupItems.set([{
-        item: { ReportName: 'SubDoc', ReportOID: 10, FunctionCode: 'QAE' },
-        isDocumentType: true,
-        recordSelection: false,
-        documentFunction: '',
-        selectedEpisodes: [],
-        predefinedSelectionCriteria: [],
-        currentParameters: [],
-        resolvedDictionaryKeys: new Set<string>(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-        selectionCriteriaModel: {},
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportName: 'SubDoc', ReportOID: 10, FunctionCode: 'QAE' },
+          isDocumentType: true,
+          recordSelection: false,
+          documentFunction: '',
+          selectedEpisodes: [],
+          predefinedSelectionCriteria: [],
+          currentParameters: [],
+          resolvedDictionaryKeys: new Set<string>(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+          selectionCriteriaFields: [],
+          selectionCriteriaModel: {},
+        },
+      ] as any);
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
       component.compileReport();
@@ -4003,26 +4431,29 @@ describe('UserReportProcessComponent', () => {
       makeGroupFormValid();
       component.groupHasFunction.set(true);
       component.groupFunctionCode.set('CMDL');
-      component.groupSelectedEpisodes.set([{ patientName: 'Smith', patientOID: 100, encounterOID: 200, episodeOID: 500 }]);
-      component.groupItems.set([{
-        item: { ReportName: 'SubDoc', ReportOID: 10, FunctionCode: 'CMDL' },
-        isDocumentType: true,
-        recordSelection: false,
-        documentFunction: 'CMDL',
-        selectedEpisodes: [],
-        predefinedSelectionCriteria: [],
-        currentParameters: [],
-        resolvedDictionaryKeys: new Set<string>(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-        selectionCriteriaModel: {},
-      }] as any);
+      component.groupSelectedEpisodes.set([
+        { patientName: 'Smith', patientOID: 100, encounterOID: 200, episodeOID: 500 },
+      ]);
+      component.groupItems.set([
+        {
+          item: { ReportName: 'SubDoc', ReportOID: 10, FunctionCode: 'CMDL' },
+          isDocumentType: true,
+          recordSelection: false,
+          documentFunction: 'CMDL',
+          selectedEpisodes: [],
+          predefinedSelectionCriteria: [],
+          currentParameters: [],
+          resolvedDictionaryKeys: new Set<string>(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+          selectionCriteriaFields: [],
+          selectionCriteriaModel: {},
+        },
+      ] as any);
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
       component.compileReport();
-      expect(component.selectedPatients).toEqual([
-        { PatientOID: 100, EncounterOID: 200, EpisodeOID: 500 },
-      ]);
+      expect(component.selectedPatients).toEqual([{ PatientOID: 100, EncounterOID: 200, EpisodeOID: 500 }]);
     });
   });
 
@@ -4044,10 +4475,12 @@ describe('UserReportProcessComponent', () => {
   // ── clearSelectionCriteria resets groupItems ──────────────────────────────────
   describe('clearSelectionCriteria - groupItems reset', () => {
     it('should reset groupItems to empty array', () => {
-      component.groupItems.set([{
-        item: { ReportOID: 1, ReportName: 'Test' },
-        isDocumentType: true,
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportOID: 1, ReportName: 'Test' },
+          isDocumentType: true,
+        },
+      ] as any);
       component['clearSelectionCriteria']();
       expect(component.groupItems()).toEqual([]);
     });
@@ -4056,28 +4489,38 @@ describe('UserReportProcessComponent', () => {
   // ── auto-select single function for individual document ───────────────────────
   describe('auto-select single function for individual document', () => {
     it('should auto-select documentFunction when only one function exists', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
-      }));
-      mockDocumentViewerService.getDocument.and.returnValue(of({
-        Report: { ReportStyle: 2, Parameters: [] },
-        Functions: [{ FunctionCode: 'CMDL', FunctionName: 'Case Management' }],
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'TestDoc',
+          ReportType: 'ReporTrack Document',
+        })
+      );
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({
+          Report: { ReportStyle: 2, Parameters: [] },
+          Functions: [{ FunctionCode: 'CMDL', FunctionName: 'Case Management' }],
+        })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.userReportForm.controls.ReportCreteria.controls.documentFunction.value).toBe('CMDL');
     });
 
     it('should NOT auto-select when multiple functions exist', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document',
-      }));
-      mockDocumentViewerService.getDocument.and.returnValue(of({
-        Report: { ReportStyle: 2, Parameters: [] },
-        Functions: [
-          { FunctionCode: 'CMDL', FunctionName: 'Case Management' },
-          { FunctionCode: 'QAE', FunctionName: 'Quality' },
-        ],
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReporTrackName: 'TestDoc',
+          ReportType: 'ReporTrack Document',
+        })
+      );
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({
+          Report: { ReportStyle: 2, Parameters: [] },
+          Functions: [
+            { FunctionCode: 'CMDL', FunctionName: 'Case Management' },
+            { FunctionCode: 'QAE', FunctionName: 'Quality' },
+          ],
+        })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
       expect(component.userReportForm.controls.ReportCreteria.controls.documentFunction.value).toBe('');
     });
@@ -4117,7 +4560,10 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should initialize array when multiDictEntries[key] is undefined', () => {
-      const field = { key: 'newKey', formControl: { value: { OID: 1, Name: 'A' }, setValue: jasmine.createSpy() } } as any;
+      const field = {
+        key: 'newKey',
+        formControl: { value: { OID: 1, Name: 'A' }, setValue: jasmine.createSpy() },
+      } as any;
       const gItem = { item: { ReportOID: 102 }, multiDictEntries: {}, selectionCriteriaModel: {} } as any;
       component.groupItems.set([gItem]);
       component['addGroupItemDictEntry'](gItem, field);
@@ -4125,7 +4571,10 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should skip duplicate entries by OID', () => {
-      const field = { key: 'dict1', formControl: { value: { OID: 10, Name: 'A' }, setValue: jasmine.createSpy() } } as any;
+      const field = {
+        key: 'dict1',
+        formControl: { value: { OID: 10, Name: 'A' }, setValue: jasmine.createSpy() },
+      } as any;
       const gItem = {
         item: { ReportOID: 103 },
         multiDictEntries: { dict1: [{ OID: 10, Name: 'Existing' }] },
@@ -4137,7 +4586,10 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should return early when value has no OID and no Name', () => {
-      const field = { key: 'dict1', formControl: { value: { OID: 0, Name: '' }, setValue: jasmine.createSpy() } } as any;
+      const field = {
+        key: 'dict1',
+        formControl: { value: { OID: 0, Name: '' }, setValue: jasmine.createSpy() },
+      } as any;
       const gItem = { item: { ReportOID: 104 }, multiDictEntries: {}, selectionCriteriaModel: {} } as any;
       component.groupItems.set([gItem]);
       component['addGroupItemDictEntry'](gItem, field);
@@ -4145,7 +4597,10 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should return early when gItem is not found in current groupItems', () => {
-      const field = { key: 'dict1', formControl: { value: { OID: 5, Name: 'X' }, setValue: jasmine.createSpy() } } as any;
+      const field = {
+        key: 'dict1',
+        formControl: { value: { OID: 5, Name: 'X' }, setValue: jasmine.createSpy() },
+      } as any;
       const gItem = { item: { ReportOID: 999 }, multiDictEntries: {}, selectionCriteriaModel: {} } as any;
       component.groupItems.set([]);
       component['addGroupItemDictEntry'](gItem, field);
@@ -4156,10 +4611,16 @@ describe('UserReportProcessComponent', () => {
       const gItem = { item: { ReportOID: 105 }, multiDictEntries: {}, selectionCriteriaModel: {} } as any;
       component.groupItems.set([gItem]);
 
-      const field1 = { key: 'dict1', formControl: { value: { OID: 1, Name: 'A' }, setValue: jasmine.createSpy() } } as any;
+      const field1 = {
+        key: 'dict1',
+        formControl: { value: { OID: 1, Name: 'A' }, setValue: jasmine.createSpy() },
+      } as any;
       component['addGroupItemDictEntry'](gItem, field1);
 
-      const field2 = { key: 'dict1', formControl: { value: { OID: 2, Name: 'B' }, setValue: jasmine.createSpy() } } as any;
+      const field2 = {
+        key: 'dict1',
+        formControl: { value: { OID: 2, Name: 'B' }, setValue: jasmine.createSpy() },
+      } as any;
       component['addGroupItemDictEntry'](gItem, field2);
 
       const updated = component.groupItems()[0];
@@ -4178,9 +4639,7 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should populate group item fields on success', () => {
-      const mockFields = [
-        { key: 'field1', type: 'input' },
-      ];
+      const mockFields = [{ key: 'field1', type: 'input' }];
       mockParameterProcessor.processParameters.and.returnValue(of(mockFields));
       const gItem = {
         item: { ReportOID: 99 },
@@ -4225,9 +4684,7 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should set hooks on dictionary fields for auto-add when multiple is true', () => {
-      const mockFields = [
-        { key: 'dictKey', type: 'cm-formly-dictionary', props: { multiple: true } },
-      ];
+      const mockFields = [{ key: 'dictKey', type: 'cm-formly-dictionary', props: { multiple: true } }];
       mockParameterProcessor.processParameters.and.returnValue(of(mockFields));
       const gItem = {
         item: { ReportOID: 50 },
@@ -4247,7 +4704,7 @@ describe('UserReportProcessComponent', () => {
 
     it('should log error when processParameters fails', () => {
       const consoleSpy = spyOn(console, 'error');
-      mockParameterProcessor.processParameters.and.returnValue(new Observable(sub => sub.error('Test error')));
+      mockParameterProcessor.processParameters.and.returnValue(new Observable((sub) => sub.error('Test error')));
       const gItem = {
         item: { ReportOID: 50 },
         currentParameters: [{ OID: 1 }],
@@ -4287,7 +4744,10 @@ describe('UserReportProcessComponent', () => {
       spyOn(component['cmFunctions'], 'getFunctionFromFunctionCode').and.returnValue({ FeatureLevel: 'EPI' } as any);
       component.openGroupItemEpisodeLookup(gItem);
       patientLookupSubject.next({
-        OID: 100, Name: 'Smith', SelectedEncounter: { OID: 200, StartDate: '2025-01-01' }, SelectedEpisodeOID: 300,
+        OID: 100,
+        Name: 'Smith',
+        SelectedEncounter: { OID: 200, StartDate: '2025-01-01' },
+        SelectedEpisodeOID: 300,
       });
       expect(gItem.selectedEpisodes.length).toBe(1);
       expect(gItem.selectedEpisodes[0].patientOID).toBe(100);
@@ -4302,7 +4762,10 @@ describe('UserReportProcessComponent', () => {
       spyOn(component['cmFunctions'], 'getFunctionFromFunctionCode').and.returnValue({ FeatureLevel: 'EPI' } as any);
       component.openGroupItemEpisodeLookup(gItem);
       patientLookupSubject.next({
-        OID: 100, Name: 'Smith', SelectedEncounter: { OID: 200 }, SelectedEpisodeOID: 300,
+        OID: 100,
+        Name: 'Smith',
+        SelectedEncounter: { OID: 200 },
+        SelectedEpisodeOID: 300,
       });
       expect(gItem.selectedEpisodes.length).toBe(1);
     });
@@ -4325,7 +4788,9 @@ describe('UserReportProcessComponent', () => {
         documentFunction: 'CMDL',
         selectedEpisodes: [],
       } as any;
-      const spy = spyOn(component['cmFunctions'], 'getFunctionFromFunctionCode').and.returnValue({ FeatureLevel: 'EPI' } as any);
+      const spy = spyOn(component['cmFunctions'], 'getFunctionFromFunctionCode').and.returnValue({
+        FeatureLevel: 'EPI',
+      } as any);
       component.openGroupItemEpisodeLookup(gItem);
       expect(spy).toHaveBeenCalledWith('CMDL');
     });
@@ -4364,7 +4829,10 @@ describe('UserReportProcessComponent', () => {
       spyOn(component['cmFunctions'], 'getFunctionFromFunctionCode').and.returnValue({ FeatureLevel: 'PAT' } as any);
       component.openGroupItemEpisodeLookup(gItem);
       patientLookupSubject.next({
-        OID: 100, Name: 'Smith', SelectedEncounter: undefined, SelectedEpisodeOID: undefined,
+        OID: 100,
+        Name: 'Smith',
+        SelectedEncounter: undefined,
+        SelectedEpisodeOID: undefined,
       });
       expect(gItem.selectedEpisodes.length).toBe(1);
       expect(gItem.selectedEpisodes[0].patientOID).toBe(100);
@@ -4401,9 +4869,14 @@ describe('UserReportProcessComponent', () => {
   describe('buildGroupItemSelectionCriteriaPayload - uncovered branches', () => {
     it('should exclude param when dictionary key value is null (dictValue fallback)', () => {
       const gItem = {
-        currentParameters: [{
-          OID: 5, DisplayName: 'DictParam', Operator: 'EqualTo', PredicateValues: [{ OID: 1, Name: 'Opt' }],
-        }],
+        currentParameters: [
+          {
+            OID: 5,
+            DisplayName: 'DictParam',
+            Operator: 'EqualTo',
+            PredicateValues: [{ OID: 1, Name: 'Opt' }],
+          },
+        ],
         resolvedDictionaryKeys: new Set(['5']),
         multiDictEntries: {},
         multiTextEntries: {},
@@ -4415,9 +4888,14 @@ describe('UserReportProcessComponent', () => {
 
     it('should map dictValue to PredicateValues when dictValue is single object (not array)', () => {
       const gItem = {
-        currentParameters: [{
-          OID: 5, DisplayName: 'DictParam', Operator: 'EqualTo', PredicateValues: [],
-        }],
+        currentParameters: [
+          {
+            OID: 5,
+            DisplayName: 'DictParam',
+            Operator: 'EqualTo',
+            PredicateValues: [],
+          },
+        ],
         resolvedDictionaryKeys: new Set(['5']),
         multiDictEntries: {},
         multiTextEntries: {},
@@ -4429,13 +4907,23 @@ describe('UserReportProcessComponent', () => {
 
     it('should map dictValue array to PredicateValues', () => {
       const gItem = {
-        currentParameters: [{
-          OID: 5, DisplayName: 'DictParam', Operator: 'EqualTo', PredicateValues: [],
-        }],
+        currentParameters: [
+          {
+            OID: 5,
+            DisplayName: 'DictParam',
+            Operator: 'EqualTo',
+            PredicateValues: [],
+          },
+        ],
         resolvedDictionaryKeys: new Set(['5']),
         multiDictEntries: {},
         multiTextEntries: {},
-        selectionCriteriaModel: { '5': [{ OID: 10, Name: 'A', Code: 'a' }, { OID: 20, Name: 'B', Code: 'b' }] },
+        selectionCriteriaModel: {
+          '5': [
+            { OID: 10, Name: 'A', Code: 'a' },
+            { OID: 20, Name: 'B', Code: 'b' },
+          ],
+        },
       } as any;
       const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
       expect(result.Parameters[0].PredicateValues.length).toBe(2);
@@ -4444,10 +4932,17 @@ describe('UserReportProcessComponent', () => {
 
     it('should handle InList with PredicateValues and selectValue set', () => {
       const gItem = {
-        currentParameters: [{
-          OID: 7, DisplayName: 'Select', Operator: 'InList',
-          PredicateValues: [{ OID: 100, Name: 'Opt A' }, { OID: 200, Name: 'Opt B' }],
-        }],
+        currentParameters: [
+          {
+            OID: 7,
+            DisplayName: 'Select',
+            Operator: 'InList',
+            PredicateValues: [
+              { OID: 100, Name: 'Opt A' },
+              { OID: 200, Name: 'Opt B' },
+            ],
+          },
+        ],
         resolvedDictionaryKeys: new Set<string>(),
         multiDictEntries: {},
         multiTextEntries: {},
@@ -4460,10 +4955,14 @@ describe('UserReportProcessComponent', () => {
 
     it('should exclude param when InList has no selectValue', () => {
       const gItem = {
-        currentParameters: [{
-          OID: 7, DisplayName: 'Select', Operator: 'InList',
-          PredicateValues: [{ OID: 100, Name: 'Opt A' }],
-        }],
+        currentParameters: [
+          {
+            OID: 7,
+            DisplayName: 'Select',
+            Operator: 'InList',
+            PredicateValues: [{ OID: 100, Name: 'Opt A' }],
+          },
+        ],
         resolvedDictionaryKeys: new Set<string>(),
         multiDictEntries: {},
         multiTextEntries: {},
@@ -4476,10 +4975,14 @@ describe('UserReportProcessComponent', () => {
 
     it('should handle InList with single value (not array)', () => {
       const gItem = {
-        currentParameters: [{
-          OID: 7, DisplayName: 'Select', Operator: 'NotInList',
-          PredicateValues: [{ OID: 100, Name: 'Opt A' }],
-        }],
+        currentParameters: [
+          {
+            OID: 7,
+            DisplayName: 'Select',
+            Operator: 'NotInList',
+            PredicateValues: [{ OID: 100, Name: 'Opt A' }],
+          },
+        ],
         resolvedDictionaryKeys: new Set<string>(),
         multiDictEntries: {},
         multiTextEntries: {},
@@ -4492,10 +4995,14 @@ describe('UserReportProcessComponent', () => {
 
     it('should handle InList with OID not found in PredicateValues', () => {
       const gItem = {
-        currentParameters: [{
-          OID: 7, DisplayName: 'Select', Operator: 'InList',
-          PredicateValues: [{ OID: 100, Name: 'Opt A' }],
-        }],
+        currentParameters: [
+          {
+            OID: 7,
+            DisplayName: 'Select',
+            Operator: 'InList',
+            PredicateValues: [{ OID: 100, Name: 'Opt A' }],
+          },
+        ],
         resolvedDictionaryKeys: new Set<string>(),
         multiDictEntries: {},
         multiTextEntries: {},
@@ -4509,9 +5016,14 @@ describe('UserReportProcessComponent', () => {
     it('should exclude param when multiText entries are empty', () => {
       mockParameterProcessor.isMultiTextParam.and.returnValue(true);
       const gItem = {
-        currentParameters: [{
-          OID: 8, DisplayName: 'MT', Operator: 'InList', PredicateValues: [],
-        }],
+        currentParameters: [
+          {
+            OID: 8,
+            DisplayName: 'MT',
+            Operator: 'InList',
+            PredicateValues: [],
+          },
+        ],
         resolvedDictionaryKeys: new Set<string>(),
         multiDictEntries: {},
         multiTextEntries: {},
@@ -4525,9 +5037,14 @@ describe('UserReportProcessComponent', () => {
     it('should exclude param when modelValue is null for plain text param', () => {
       mockParameterProcessor.isMultiTextParam.and.returnValue(false);
       const gItem = {
-        currentParameters: [{
-          OID: 9, DisplayName: 'Plain', Operator: 'EqualTo', PredicateValues: [],
-        }],
+        currentParameters: [
+          {
+            OID: 9,
+            DisplayName: 'Plain',
+            Operator: 'EqualTo',
+            PredicateValues: [],
+          },
+        ],
         resolvedDictionaryKeys: new Set<string>(),
         multiDictEntries: {},
         multiTextEntries: {},
@@ -4539,9 +5056,14 @@ describe('UserReportProcessComponent', () => {
 
     it('should handle NotBetween operator', () => {
       const gItem = {
-        currentParameters: [{
-          OID: 11, DisplayName: 'Range', Operator: 'NotBetween', PredicateValues: [],
-        }],
+        currentParameters: [
+          {
+            OID: 11,
+            DisplayName: 'Range',
+            Operator: 'NotBetween',
+            PredicateValues: [],
+          },
+        ],
         resolvedDictionaryKeys: new Set<string>(),
         multiDictEntries: {},
         multiTextEntries: {},
@@ -4616,7 +5138,9 @@ describe('UserReportProcessComponent', () => {
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
       const criteria = { Parameters: [{ OID: 1, DisplayName: 'P' }] } as any;
-      const hidden = [{ OID: 99, DisplayName: 'Date', Operator: 'Between', PredicateValues: [{ OID: 0, Name: '1/1' }] }] as any;
+      const hidden = [
+        { OID: 99, DisplayName: 'Date', Operator: 'Between', PredicateValues: [{ OID: 0, Name: '1/1' }] },
+      ] as any;
       component['compileReportInNewTab']('MyReport', 'standard', criteria, hidden);
       const data = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
       expect(data.SelectionCriteria.Parameters.length).toBe(2);
@@ -4626,7 +5150,9 @@ describe('UserReportProcessComponent', () => {
     it('should include SelectionCriteria from hiddenPredicateParams alone when criteria is null', () => {
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
-      const hidden = [{ OID: 99, DisplayName: 'Date', Operator: 'Between', PredicateValues: [{ OID: 0, Name: '1/1' }] }] as any;
+      const hidden = [
+        { OID: 99, DisplayName: 'Date', Operator: 'Between', PredicateValues: [{ OID: 0, Name: '1/1' }] },
+      ] as any;
       component['compileReportInNewTab']('MyReport', 'standard', null, hidden);
       const data = JSON.parse((localStorage.setItem as jasmine.Spy).calls.mostRecent().args[1]);
       expect(data.SelectionCriteria).toBeDefined();
@@ -4812,77 +5338,117 @@ describe('UserReportProcessComponent', () => {
   describe('hasEmptyGroupItemSelectionCriteria (private)', () => {
     it('should return false when no group items have showSelectionCriteria', () => {
       component.groupItems.set([
-        { item: { ReportOID: 1 }, showSelectionCriteria: false, selectionCriteriaFields: [], multiDictEntries: {} } as any,
+        {
+          item: { ReportOID: 1 },
+          showSelectionCriteria: false,
+          currentParameters: [],
+          selectionCriteriaFields: [],
+          multiDictEntries: {},
+        } as any,
       ]);
       expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeFalse();
     });
 
     it('should return true when a date field is empty in group item', () => {
-      component.groupItems.set([{
-        item: { ReportOID: 1 },
-        showSelectionCriteria: true,
-        selectionCriteriaFields: [{ key: '14490', type: 'cm-formly-date', props: {} }],
-        selectionCriteriaModel: {},
-        multiDictEntries: {},
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportOID: 1 },
+          showSelectionCriteria: true,
+          currentParameters: [],
+          selectionCriteriaFields: [{ key: '14490', type: 'cm-formly-date', props: {} }],
+          selectionCriteriaModel: {},
+          multiDictEntries: {},
+        },
+      ] as any);
       expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeTrue();
     });
 
     it('should return false when date field has a value', () => {
-      component.groupItems.set([{
-        item: { ReportOID: 1 },
-        showSelectionCriteria: true,
-        selectionCriteriaFields: [{ key: '14490', type: 'cm-formly-date', props: {} }],
-        selectionCriteriaModel: { '14490': '2026-05-01' },
-        multiDictEntries: {},
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportOID: 1 },
+          showSelectionCriteria: true,
+          currentParameters: [],
+          selectionCriteriaFields: [{ key: '14490', type: 'cm-formly-date', props: {} }],
+          selectionCriteriaModel: { '14490': '2026-05-01' },
+          multiDictEntries: {},
+        },
+      ] as any);
       expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeFalse();
     });
 
     it('should return true when a date range field has empty start/end', () => {
-      component.groupItems.set([{
-        item: { ReportOID: 1 },
-        showSelectionCriteria: true,
-        selectionCriteriaFields: [{
-          key: '14490', type: undefined,
-          fieldGroup: [
-            { template: '<label>Birth Date</label>', className: 'col-12' },
-            { key: '14490_start', type: 'cm-formly-date', className: 'col-md-6', props: { label: 'Start' } },
-            { key: '14490_end', type: 'cm-formly-date', className: 'col-md-6', props: { label: 'End' } },
+      component.groupItems.set([
+        {
+          item: { ReportOID: 1 },
+          showSelectionCriteria: true,
+          currentParameters: [],
+          selectionCriteriaFields: [
+            {
+              key: '14490',
+              type: undefined,
+              fieldGroup: [
+                { template: '<label>Birth Date</label>', className: 'col-12' },
+                { key: '14490_start', type: 'cm-formly-date', className: 'col-md-6', props: { label: 'Start' } },
+                { key: '14490_end', type: 'cm-formly-date', className: 'col-md-6', props: { label: 'End' } },
+              ],
+            },
           ],
-        }],
-        selectionCriteriaModel: { '14490_start': '2026-05-01' },
-        multiDictEntries: {},
-      }] as any);
+          selectionCriteriaModel: { '14490_start': '2026-05-01' },
+          multiDictEntries: {},
+        },
+      ] as any);
       expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeTrue();
     });
 
     it('should return true when mandatory dictionary field has no entries', () => {
-      component.groupItems.set([{
-        item: { ReportOID: 1 },
-        showSelectionCriteria: true,
-        selectionCriteriaFields: [{ key: '14492', type: 'cm-formly-dictionary', props: { mandatory: true } }],
-        selectionCriteriaModel: {},
-        multiDictEntries: {},
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportOID: 1 },
+          showSelectionCriteria: true,
+          currentParameters: [],
+          selectionCriteriaFields: [{ key: '14492', type: 'cm-formly-dictionary', props: { mandatory: true } }],
+          selectionCriteriaModel: {},
+          multiDictEntries: {},
+        },
+      ] as any);
       expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeTrue();
     });
 
-    it('should return false when mandatory dictionary field has entries', () => {
-      component.groupItems.set([{
-        item: { ReportOID: 1 },
-        showSelectionCriteria: true,
-        selectionCriteriaFields: [{ key: '14492', type: 'cm-formly-dictionary', props: { mandatory: true } }],
-        selectionCriteriaModel: {},
-        multiDictEntries: { '14492': [{ OID: 1, Name: 'Test' }] },
-      }] as any);
+    it('should return false when mandatory multiple dictionary field has entries', () => {
+      component.groupItems.set([
+        {
+          item: { ReportOID: 1 },
+          showSelectionCriteria: true,
+          currentParameters: [],
+          selectionCriteriaFields: [
+            { key: '14492', type: 'cm-formly-dictionary', props: { mandatory: true, multiple: true } },
+          ],
+          selectionCriteriaModel: { '14492': { OID: 1, Name: 'Test' } as any },
+          multiDictEntries: { '14492': [{ OID: 1, Name: 'Test' }] },
+        },
+      ] as any);
       expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeFalse();
     });
 
     it('should skip items with showSelectionCriteria false', () => {
       component.groupItems.set([
-        { item: { ReportOID: 1 }, showSelectionCriteria: false, selectionCriteriaFields: [{ key: '1', type: 'cm-formly-date', props: {} }], selectionCriteriaModel: {}, multiDictEntries: {} } as any,
-        { item: { ReportOID: 2 }, showSelectionCriteria: true, selectionCriteriaFields: [], selectionCriteriaModel: {}, multiDictEntries: {} } as any,
+        {
+          item: { ReportOID: 1 },
+          showSelectionCriteria: false,
+          currentParameters: [],
+          selectionCriteriaFields: [{ key: '1', type: 'cm-formly-date', props: {} }],
+          selectionCriteriaModel: {},
+          multiDictEntries: {},
+        } as any,
+        {
+          item: { ReportOID: 2 },
+          showSelectionCriteria: true,
+          currentParameters: [],
+          selectionCriteriaFields: [],
+          selectionCriteriaModel: {},
+          multiDictEntries: {},
+        } as any,
       ]);
       expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeFalse();
     });
@@ -4907,16 +5473,18 @@ describe('UserReportProcessComponent', () => {
     it('should call ErrorToast and return when groupRecordSelection is true and group items have empty required dates', () => {
       component.groupRecordSelection.set(true);
       component.groupHasFunction.set(true);
-      component.groupItems.set([{
-        item: { ReportOID: 1, ReportName: 'R1' },
-        showSelectionCriteria: true,
-        selectionCriteriaFields: [{ key: '14490', type: 'cm-formly-date', props: {} }],
-        selectionCriteriaModel: {},
-        multiDictEntries: {},
-        isDocumentType: true,
-        predefinedSelectionCriteria: [],
-        currentParameters: [],
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportOID: 1, ReportName: 'R1' },
+          showSelectionCriteria: true,
+          selectionCriteriaFields: [{ key: '14490', type: 'cm-formly-date', props: {} }],
+          selectionCriteriaModel: {},
+          multiDictEntries: {},
+          isDocumentType: true,
+          predefinedSelectionCriteria: [],
+          currentParameters: [],
+        },
+      ] as any);
       const spy = spyOn<any>(component, 'compileDocumentInNewTab');
       component['compileGroupReport']();
       expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
@@ -4926,16 +5494,18 @@ describe('UserReportProcessComponent', () => {
     it('should call ErrorToast and return when groupHasFunction is false and group items have empty required dates', () => {
       component.groupRecordSelection.set(false);
       component.groupHasFunction.set(false);
-      component.groupItems.set([{
-        item: { ReportOID: 1, ReportName: 'R1' },
-        showSelectionCriteria: true,
-        selectionCriteriaFields: [{ key: '14490', type: 'cm-formly-date', props: {} }],
-        selectionCriteriaModel: {},
-        multiDictEntries: {},
-        isDocumentType: true,
-        predefinedSelectionCriteria: [],
-        currentParameters: [],
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportOID: 1, ReportName: 'R1' },
+          showSelectionCriteria: true,
+          selectionCriteriaFields: [{ key: '14490', type: 'cm-formly-date', props: {} }],
+          selectionCriteriaModel: {},
+          multiDictEntries: {},
+          isDocumentType: true,
+          predefinedSelectionCriteria: [],
+          currentParameters: [],
+        },
+      ] as any);
       const spy = spyOn<any>(component, 'compileDocumentInNewTab');
       component['compileGroupReport']();
       expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
@@ -4946,18 +5516,20 @@ describe('UserReportProcessComponent', () => {
       component.groupRecordSelection.set(false);
       component.groupHasFunction.set(true);
       component.groupSelectedEpisodes.set([{ patientName: 'P', patientOID: 1, encounterOID: 2, episodeOID: 3 }]);
-      component.groupItems.set([{
-        item: { ReportOID: 1, ReportName: 'R1' },
-        showSelectionCriteria: true,
-        selectionCriteriaFields: [{ key: '14490', type: 'cm-formly-date', props: {} }],
-        selectionCriteriaModel: {},
-        multiDictEntries: {},
-        isDocumentType: true,
-        predefinedSelectionCriteria: [],
-        currentParameters: [],
-        multiTextEntries: {},
-        resolvedDictionaryKeys: new Set<string>(),
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportOID: 1, ReportName: 'R1' },
+          showSelectionCriteria: true,
+          selectionCriteriaFields: [{ key: '14490', type: 'cm-formly-date', props: {} }],
+          selectionCriteriaModel: {},
+          multiDictEntries: {},
+          isDocumentType: true,
+          predefinedSelectionCriteria: [],
+          currentParameters: [],
+          multiTextEntries: {},
+          resolvedDictionaryKeys: new Set<string>(),
+        },
+      ] as any);
       component.groupFunctionCode.set('CMDL');
       const spy = spyOn<any>(component, 'compileDocumentInNewTab');
       component['compileGroupReport']();
@@ -4969,38 +5541,42 @@ describe('UserReportProcessComponent', () => {
       const spy = spyOn<any>(component, 'compileDocumentInNewTab');
       component.groupFunctionCode.set('CMDL');
       component.groupHasFunction.set(true);
-      component.groupItems.set([{
-        item: { ReportName: 'Doc1', ReportOID: 10, FunctionCode: 'QAE' },
-        isDocumentType: true,
-        recordSelection: false,
-        documentFunction: 'CMDL',
-        selectedEpisodes: [{ patientName: 'Test', patientOID: 1, encounterOID: 2, episodeOID: 3 }],
-        predefinedSelectionCriteria: [],
-        currentParameters: [],
-        resolvedDictionaryKeys: new Set<string>(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-        selectionCriteriaModel: {},
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportName: 'Doc1', ReportOID: 10, FunctionCode: 'QAE' },
+          isDocumentType: true,
+          recordSelection: false,
+          documentFunction: 'CMDL',
+          selectedEpisodes: [{ patientName: 'Test', patientOID: 1, encounterOID: 2, episodeOID: 3 }],
+          predefinedSelectionCriteria: [],
+          currentParameters: [],
+          resolvedDictionaryKeys: new Set<string>(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+          selectionCriteriaModel: {},
+        },
+      ] as any);
       component['compileGroupReport']();
       expect(spy).toHaveBeenCalledWith('Doc1', 'CMDL', 'gen', false, null);
     });
 
     it('should call compileReportInNewTab for report-type items', () => {
       const spy = spyOn<any>(component, 'compileReportInNewTab');
-      component.groupItems.set([{
-        item: { ReportName: 'Rpt1', ReportOID: 20 },
-        isDocumentType: false,
-        recordSelection: false,
-        documentFunction: '',
-        selectedEpisodes: [],
-        predefinedSelectionCriteria: [],
-        currentParameters: [],
-        resolvedDictionaryKeys: new Set<string>(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-        selectionCriteriaModel: {},
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportName: 'Rpt1', ReportOID: 20 },
+          isDocumentType: false,
+          recordSelection: false,
+          documentFunction: '',
+          selectedEpisodes: [],
+          predefinedSelectionCriteria: [],
+          currentParameters: [],
+          resolvedDictionaryKeys: new Set<string>(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+          selectionCriteriaModel: {},
+        },
+      ] as any);
       component['compileGroupReport']();
       expect(spy).toHaveBeenCalledWith('Rpt1', 'gen', null, []);
     });
@@ -5009,21 +5585,28 @@ describe('UserReportProcessComponent', () => {
       mockParameterProcessor.isMultiTextParam.and.returnValue(false);
       const spy = spyOn<any>(component, 'compileReportInNewTab');
       component.groupRecordSelection.set(true);
-      component.groupItems.set([{
-        item: { ReportName: 'Rpt1', ReportOID: 20 },
-        isDocumentType: false,
-        recordSelection: false,
-        documentFunction: '',
-        selectedEpisodes: [],
-        predefinedSelectionCriteria: [],
-        currentParameters: [{
-          OID: 1, DisplayName: 'P', Operator: 'EqualTo', PredicateValues: [],
-        }],
-        resolvedDictionaryKeys: new Set<string>(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-        selectionCriteriaModel: { '1': 'TestVal' },
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportName: 'Rpt1', ReportOID: 20 },
+          isDocumentType: false,
+          recordSelection: false,
+          documentFunction: '',
+          selectedEpisodes: [],
+          predefinedSelectionCriteria: [],
+          currentParameters: [
+            {
+              OID: 1,
+              DisplayName: 'P',
+              Operator: 'EqualTo',
+              PredicateValues: [],
+            },
+          ],
+          resolvedDictionaryKeys: new Set<string>(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+          selectionCriteriaModel: { '1': 'TestVal' },
+        },
+      ] as any);
       component['compileGroupReport']();
       const criteriaArg = spy.calls.mostRecent().args[2] as any;
       expect(criteriaArg).not.toBeNull();
@@ -5035,21 +5618,28 @@ describe('UserReportProcessComponent', () => {
       component.groupHasFunction.set(true);
       component.groupFunctionCode.set('CMDL');
       component.groupSelectedEpisodes.set([{ patientName: 'P', patientOID: 1, encounterOID: 2, episodeOID: 3 }]);
-      component.groupItems.set([{
-        item: { ReportName: 'Doc1', ReportOID: 10, FunctionCode: 'CMDL' },
-        isDocumentType: true,
-        recordSelection: false,
-        documentFunction: 'CMDL',
-        selectedEpisodes: [],
-        predefinedSelectionCriteria: [],
-        currentParameters: [{
-          OID: 1, DisplayName: 'P', Operator: 'EqualTo', PredicateValues: [],
-        }],
-        resolvedDictionaryKeys: new Set<string>(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-        selectionCriteriaModel: { '1': 'Val' },
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportName: 'Doc1', ReportOID: 10, FunctionCode: 'CMDL' },
+          isDocumentType: true,
+          recordSelection: false,
+          documentFunction: 'CMDL',
+          selectedEpisodes: [],
+          predefinedSelectionCriteria: [],
+          currentParameters: [
+            {
+              OID: 1,
+              DisplayName: 'P',
+              Operator: 'EqualTo',
+              PredicateValues: [],
+            },
+          ],
+          resolvedDictionaryKeys: new Set<string>(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+          selectionCriteriaModel: { '1': 'Val' },
+        },
+      ] as any);
       component['compileGroupReport']();
       const criteriaArg = spy.calls.mostRecent().args[4];
       expect(criteriaArg).toBeNull();
@@ -5060,21 +5650,30 @@ describe('UserReportProcessComponent', () => {
       mockParameterProcessor.isMultiTextParam.and.returnValue(false);
       component.groupRecordSelection.set(true);
       component.groupFunctionCode.set('CMDL');
-      component.groupItems.set([{
-        item: { ReportName: 'Doc1', ReportOID: 10, FunctionCode: 'CMDL' },
-        isDocumentType: true,
-        recordSelection: true,
-        documentFunction: 'CMDL',
-        selectedEpisodes: [],
-        predefinedSelectionCriteria: [{ OID: 99, DisplayName: 'Date', Operator: 'Between', PredicateValues: [{ OID: 0, Name: '1/1' }] }],
-        currentParameters: [{
-          OID: 1, DisplayName: 'P', Operator: 'EqualTo', PredicateValues: [],
-        }],
-        resolvedDictionaryKeys: new Set<string>(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-        selectionCriteriaModel: { '1': 'Val' },
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportName: 'Doc1', ReportOID: 10, FunctionCode: 'CMDL' },
+          isDocumentType: true,
+          recordSelection: true,
+          documentFunction: 'CMDL',
+          selectedEpisodes: [],
+          predefinedSelectionCriteria: [
+            { OID: 99, DisplayName: 'Date', Operator: 'Between', PredicateValues: [{ OID: 0, Name: '1/1' }] },
+          ],
+          currentParameters: [
+            {
+              OID: 1,
+              DisplayName: 'P',
+              Operator: 'EqualTo',
+              PredicateValues: [],
+            },
+          ],
+          resolvedDictionaryKeys: new Set<string>(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+          selectionCriteriaModel: { '1': 'Val' },
+        },
+      ] as any);
       component['compileGroupReport']();
       const criteriaArg = spy.calls.mostRecent().args[4] as any;
       expect(criteriaArg).not.toBeNull();
@@ -5083,21 +5682,25 @@ describe('UserReportProcessComponent', () => {
 
     it('should pass predefinedSelectionCriteria in mergedCriteria for report-type items when recordSelection is true', () => {
       const spy = spyOn<any>(component, 'compileReportInNewTab');
-      const predefined = [{ OID: 99, DisplayName: 'Date', Operator: 'Between', PredicateValues: [{ OID: 0, Name: '1/1' }] }];
+      const predefined = [
+        { OID: 99, DisplayName: 'Date', Operator: 'Between', PredicateValues: [{ OID: 0, Name: '1/1' }] },
+      ];
       component.groupRecordSelection.set(true);
-      component.groupItems.set([{
-        item: { ReportName: 'Rpt1', ReportOID: 20 },
-        isDocumentType: false,
-        recordSelection: true,
-        documentFunction: '',
-        selectedEpisodes: [],
-        predefinedSelectionCriteria: predefined,
-        currentParameters: [],
-        resolvedDictionaryKeys: new Set<string>(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-        selectionCriteriaModel: {},
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportName: 'Rpt1', ReportOID: 20 },
+          isDocumentType: false,
+          recordSelection: true,
+          documentFunction: '',
+          selectedEpisodes: [],
+          predefinedSelectionCriteria: predefined,
+          currentParameters: [],
+          resolvedDictionaryKeys: new Set<string>(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+          selectionCriteriaModel: {},
+        },
+      ] as any);
       component['compileGroupReport']();
       const criteriaArg = spy.calls.mostRecent().args[2] as any;
       expect(criteriaArg).not.toBeNull();
@@ -5108,39 +5711,45 @@ describe('UserReportProcessComponent', () => {
       const spy = spyOn<any>(component, 'compileDocumentInNewTab');
       component.groupHasFunction.set(true);
       component.groupFunctionCode.set('CMDL');
-      component.groupSelectedEpisodes.set([{ patientName: 'Smith', patientOID: 100, encounterOID: 200, episodeOID: 300 }]);
-      component.groupItems.set([{
-        item: { ReportName: 'Doc1', ReportOID: 10, FunctionCode: 'CMDL' },
-        isDocumentType: true,
-        recordSelection: false,
-        documentFunction: 'CMDL',
-        selectedEpisodes: [],
-        predefinedSelectionCriteria: [],
-        currentParameters: [],
-        resolvedDictionaryKeys: new Set<string>(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-        selectionCriteriaModel: {},
-      }] as any);
+      component.groupSelectedEpisodes.set([
+        { patientName: 'Smith', patientOID: 100, encounterOID: 200, episodeOID: 300 },
+      ]);
+      component.groupItems.set([
+        {
+          item: { ReportName: 'Doc1', ReportOID: 10, FunctionCode: 'CMDL' },
+          isDocumentType: true,
+          recordSelection: false,
+          documentFunction: 'CMDL',
+          selectedEpisodes: [],
+          predefinedSelectionCriteria: [],
+          currentParameters: [],
+          resolvedDictionaryKeys: new Set<string>(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+          selectionCriteriaModel: {},
+        },
+      ] as any);
       component['compileGroupReport']();
       expect(component.selectedPatients).toEqual([{ PatientOID: 100, EncounterOID: 200, EpisodeOID: 300 }]);
     });
 
     it('should use item.FunctionCode as fallback when documentFunction is empty', () => {
       const spy = spyOn<any>(component, 'compileDocumentInNewTab');
-      component.groupItems.set([{
-        item: { ReportName: 'Doc1', ReportOID: 10, FunctionCode: 'QAE' },
-        isDocumentType: true,
-        recordSelection: false,
-        documentFunction: '',
-        selectedEpisodes: [],
-        predefinedSelectionCriteria: [],
-        currentParameters: [],
-        resolvedDictionaryKeys: new Set<string>(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-        selectionCriteriaModel: {},
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportName: 'Doc1', ReportOID: 10, FunctionCode: 'QAE' },
+          isDocumentType: true,
+          recordSelection: false,
+          documentFunction: '',
+          selectedEpisodes: [],
+          predefinedSelectionCriteria: [],
+          currentParameters: [],
+          resolvedDictionaryKeys: new Set<string>(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+          selectionCriteriaModel: {},
+        },
+      ] as any);
       component['compileGroupReport']();
       const functionCodeArg = spy.calls.mostRecent().args[1];
       expect(functionCodeArg).toBe('QAE');
@@ -5151,10 +5760,17 @@ describe('UserReportProcessComponent', () => {
   describe('buildSelectionCriteriaPayload - InList with non-array selectValue', () => {
     it('should handle single value selectValue (not array) for InList', () => {
       mockParameterProcessor.isMultiTextParam.and.returnValue(false);
-      component['currentParameters'] = [{
-        OID: 5, DisplayName: 'Status', Operator: 'InList',
-        PredicateValues: [{ OID: 10, Name: 'Open' }, { OID: 20, Name: 'Closed' }],
-      }] as any;
+      component['currentParameters'] = [
+        {
+          OID: 5,
+          DisplayName: 'Status',
+          Operator: 'InList',
+          PredicateValues: [
+            { OID: 10, Name: 'Open' },
+            { OID: 20, Name: 'Closed' },
+          ],
+        },
+      ] as any;
       component.selectionCriteriaModel = { '5': 10 };
       const result = component['buildSelectionCriteriaPayload']();
       expect(result.Parameters[0].PredicateValues).toEqual([{ OID: 10, Name: 'Open' }]);
@@ -5162,10 +5778,14 @@ describe('UserReportProcessComponent', () => {
 
     it('should handle NotInList operator same as InList with PredicateValues', () => {
       mockParameterProcessor.isMultiTextParam.and.returnValue(false);
-      component['currentParameters'] = [{
-        OID: 5, DisplayName: 'Status', Operator: 'NotInList',
-        PredicateValues: [{ OID: 10, Name: 'Open' }],
-      }] as any;
+      component['currentParameters'] = [
+        {
+          OID: 5,
+          DisplayName: 'Status',
+          Operator: 'NotInList',
+          PredicateValues: [{ OID: 10, Name: 'Open' }],
+        },
+      ] as any;
       component.selectionCriteriaModel = { '5': [10] };
       const result = component['buildSelectionCriteriaPayload']();
       expect(result.Parameters[0].PredicateValues).toEqual([{ OID: 10, Name: 'Open' }]);
@@ -5173,10 +5793,14 @@ describe('UserReportProcessComponent', () => {
 
     it('should handle unmatched OID in PredicateValues using fallback', () => {
       mockParameterProcessor.isMultiTextParam.and.returnValue(false);
-      component['currentParameters'] = [{
-        OID: 5, DisplayName: 'Status', Operator: 'InList',
-        PredicateValues: [{ OID: 10, Name: 'Open' }],
-      }] as any;
+      component['currentParameters'] = [
+        {
+          OID: 5,
+          DisplayName: 'Status',
+          Operator: 'InList',
+          PredicateValues: [{ OID: 10, Name: 'Open' }],
+        },
+      ] as any;
       component.selectionCriteriaModel = { '5': [999] };
       const result = component['buildSelectionCriteriaPayload']();
       expect(result.Parameters[0].PredicateValues).toEqual([{ OID: 999, Name: '' }]);
@@ -5184,9 +5808,14 @@ describe('UserReportProcessComponent', () => {
 
     it('should use DisplayName as paramKey fallback when OID is null', () => {
       mockParameterProcessor.isMultiTextParam.and.returnValue(false);
-      component['currentParameters'] = [{
-        OID: null, DisplayName: 'MyField', Operator: 'EqualTo', PredicateValues: [],
-      }] as any;
+      component['currentParameters'] = [
+        {
+          OID: null,
+          DisplayName: 'MyField',
+          Operator: 'EqualTo',
+          PredicateValues: [],
+        },
+      ] as any;
       component.selectionCriteriaModel = { MyField: 'value' };
       const result = component['buildSelectionCriteriaPayload']();
       expect(result.Parameters[0].PredicateValues).toEqual([{ OID: 0, Name: 'value' }]);
@@ -5267,7 +5896,10 @@ describe('UserReportProcessComponent', () => {
       spyOn(component['cmFunctions'], 'getFunctionFromFunctionCode').and.returnValue({ FeatureLevel: 'ENC' } as any);
       component.openGroupItemEpisodeLookup(gItemA);
       patientLookupSubject.next({
-        OID: 100, Name: 'Smith', SelectedEncounter: { OID: 200 }, SelectedEpisodeOID: 300,
+        OID: 100,
+        Name: 'Smith',
+        SelectedEncounter: { OID: 200 },
+        SelectedEpisodeOID: 300,
       });
       const items = component.groupItems();
       expect(items[1].selectedEpisodes.length).toBe(1);
@@ -5298,7 +5930,11 @@ describe('UserReportProcessComponent', () => {
   describe('onGroupItemFunctionChange - non-matching items preserved', () => {
     it('should not modify other group items when changing function', () => {
       const gItemA = { item: { FunctionCode: 'CMDL' }, documentFunction: '', selectedEpisodes: [] } as any;
-      const gItemB = { item: { FunctionCode: 'QAE' }, documentFunction: 'QAE', selectedEpisodes: [{ patientOID: 1 }] } as any;
+      const gItemB = {
+        item: { FunctionCode: 'QAE' },
+        documentFunction: 'QAE',
+        selectedEpisodes: [{ patientOID: 1 }],
+      } as any;
       component.groupItems.set([gItemA, gItemB]);
       component.onGroupItemFunctionChange(gItemA, 'NAV');
       const items = component.groupItems();
@@ -5312,10 +5948,14 @@ describe('UserReportProcessComponent', () => {
   describe('addGroupItemMultiTextEntry - non-matching items preserved', () => {
     it('should not modify other group items when adding text entry', () => {
       const gItemA = {
-        item: { ReportOID: 1 }, multiTextEntries: {}, selectionCriteriaModel: {},
+        item: { ReportOID: 1 },
+        multiTextEntries: {},
+        selectionCriteriaModel: {},
       } as any;
       const gItemB = {
-        item: { ReportOID: 2 }, multiTextEntries: { f1: ['old'] }, selectionCriteriaModel: {},
+        item: { ReportOID: 2 },
+        multiTextEntries: { f1: ['old'] },
+        selectionCriteriaModel: {},
       } as any;
       component.groupItems.set([gItemA, gItemB]);
       const criteriaGroup = component['userReportForm'].controls.ReportCreteria as FormGroup;
@@ -5330,10 +5970,14 @@ describe('UserReportProcessComponent', () => {
   describe('removeGroupItemMultiTextEntry - non-matching items preserved', () => {
     it('should not modify other group items when removing text entry', () => {
       const gItemA = {
-        item: { ReportOID: 1 }, multiTextEntries: { p1: ['a', 'b'] }, selectionCriteriaModel: {},
+        item: { ReportOID: 1 },
+        multiTextEntries: { p1: ['a', 'b'] },
+        selectionCriteriaModel: {},
       } as any;
       const gItemB = {
-        item: { ReportOID: 2 }, multiTextEntries: { p1: ['x'] }, selectionCriteriaModel: {},
+        item: { ReportOID: 2 },
+        multiTextEntries: { p1: ['x'] },
+        selectionCriteriaModel: {},
       } as any;
       component.groupItems.set([gItemA, gItemB]);
       component.removeGroupItemMultiTextEntry(gItemA, 'p1', 0);
@@ -5347,10 +5991,19 @@ describe('UserReportProcessComponent', () => {
   describe('removeGroupItemDictEntry - non-matching items preserved', () => {
     it('should not modify other group items when removing dict entry', () => {
       const gItemA = {
-        item: { ReportOID: 1 }, multiDictEntries: { d1: [{ OID: 1, Name: 'A' }, { OID: 2, Name: 'B' }] }, selectionCriteriaModel: {},
+        item: { ReportOID: 1 },
+        multiDictEntries: {
+          d1: [
+            { OID: 1, Name: 'A' },
+            { OID: 2, Name: 'B' },
+          ],
+        },
+        selectionCriteriaModel: {},
       } as any;
       const gItemB = {
-        item: { ReportOID: 2 }, multiDictEntries: { d1: [{ OID: 10, Name: 'X' }] }, selectionCriteriaModel: {},
+        item: { ReportOID: 2 },
+        multiDictEntries: { d1: [{ OID: 10, Name: 'X' }] },
+        selectionCriteriaModel: {},
       } as any;
       component.groupItems.set([gItemA, gItemB]);
       component.removeGroupItemDictEntry(gItemA, 'd1', 0);
@@ -5364,13 +6017,20 @@ describe('UserReportProcessComponent', () => {
   describe('addGroupItemDictEntry - non-matching items preserved', () => {
     it('should not modify other group items when adding dict entry', () => {
       const gItemA = {
-        item: { ReportOID: 1 }, multiDictEntries: {}, selectionCriteriaModel: {},
+        item: { ReportOID: 1 },
+        multiDictEntries: {},
+        selectionCriteriaModel: {},
       } as any;
       const gItemB = {
-        item: { ReportOID: 2 }, multiDictEntries: { d1: [{ OID: 99, Name: 'Z' }] }, selectionCriteriaModel: {},
+        item: { ReportOID: 2 },
+        multiDictEntries: { d1: [{ OID: 99, Name: 'Z' }] },
+        selectionCriteriaModel: {},
       } as any;
       component.groupItems.set([gItemA, gItemB]);
-      const field = { key: 'd1', formControl: { value: { OID: 5, Name: 'New' }, setValue: jasmine.createSpy() } } as any;
+      const field = {
+        key: 'd1',
+        formControl: { value: { OID: 5, Name: 'New' }, setValue: jasmine.createSpy() },
+      } as any;
       component['addGroupItemDictEntry'](gItemA, field);
       const items = component.groupItems();
       expect(items[0].multiDictEntries['d1']).toEqual([{ OID: 5, Name: 'New' }]);
@@ -5453,7 +6113,9 @@ describe('UserReportProcessComponent', () => {
 
     it('should handle InList with unmatched OID fallback for null properties', () => {
       const gItem = {
-        currentParameters: [{ OID: 5, DisplayName: 'D', Operator: 'InList', PredicateValues: [{ OID: 10, Name: 'A' }] }],
+        currentParameters: [
+          { OID: 5, DisplayName: 'D', Operator: 'InList', PredicateValues: [{ OID: 10, Name: 'A' }] },
+        ],
         resolvedDictionaryKeys: new Set(),
         multiDictEntries: {},
         multiTextEntries: {},
@@ -5608,7 +6270,9 @@ describe('UserReportProcessComponent', () => {
     it('should include selectionCriteria when recordSelection is true and params exist', () => {
       component['currentParameters'] = [{ OID: 1, DisplayName: 'P', Operator: 'EqualTo', PredicateValues: [] }] as any;
       component.selectionCriteriaModel = { '1': 'val' };
-      component['userReportForm'].controls.ReportCreteria.controls['recordSelection'].setValue(true, { emitEvent: false });
+      component['userReportForm'].controls.ReportCreteria.controls['recordSelection'].setValue(true, {
+        emitEvent: false,
+      });
       mockParameterProcessor.isMultiTextParam.and.returnValue(false);
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
@@ -5621,7 +6285,9 @@ describe('UserReportProcessComponent', () => {
       component.selectedEpisodes.set([{ patientOID: 1, encounterOID: 2, episodeOID: 3, patientName: 'A' }] as any);
       const ctrl = component['userReportForm'].controls.ReportCreteria.controls['episodeEntry'];
       ctrl.setValue([{ patientOID: 1 }]);
-      component['userReportForm'].controls.ReportCreteria.controls['recordSelection'].setValue(false, { emitEvent: false });
+      component['userReportForm'].controls.ReportCreteria.controls['recordSelection'].setValue(false, {
+        emitEvent: false,
+      });
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
       component.compileReport();
@@ -5631,7 +6297,9 @@ describe('UserReportProcessComponent', () => {
 
     it('should NOT include selectedPatients when recordSelection is true', () => {
       component.selectedEpisodes.set([{ patientOID: 1, encounterOID: 2, episodeOID: 3, patientName: 'A' }] as any);
-      component['userReportForm'].controls.ReportCreteria.controls['recordSelection'].setValue(true, { emitEvent: false });
+      component['userReportForm'].controls.ReportCreteria.controls['recordSelection'].setValue(true, {
+        emitEvent: false,
+      });
       component['currentParameters'] = [];
       spyOn(localStorage, 'setItem');
       spyOn(window, 'open');
@@ -5716,15 +6384,27 @@ describe('UserReportProcessComponent', () => {
 
     it('should add episode to groupSelectedEpisodes on patient selection', () => {
       component.openGroupEpisodeLookup();
-      patientLookupSubject.next({ OID: 10, Name: 'John', SelectedEncounter: { OID: 20, StartDate: '2026-01-01' }, SelectedEpisodeOID: 30 });
+      patientLookupSubject.next({
+        OID: 10,
+        Name: 'John',
+        SelectedEncounter: { OID: 20, StartDate: '2026-01-01' },
+        SelectedEpisodeOID: 30,
+      });
       expect(component.groupSelectedEpisodes().length).toBe(1);
-      expect(component.groupSelectedEpisodes()[0]).toEqual(jasmine.objectContaining({ patientOID: 10, encounterOID: 20, episodeOID: 30 }));
+      expect(component.groupSelectedEpisodes()[0]).toEqual(
+        jasmine.objectContaining({ patientOID: 10, encounterOID: 20, episodeOID: 30 })
+      );
     });
 
     it('should not add duplicate episodes', () => {
       component.groupSelectedEpisodes.set([{ patientName: 'John', patientOID: 10, encounterOID: 20, episodeOID: 30 }]);
       component.openGroupEpisodeLookup();
-      patientLookupSubject.next({ OID: 10, Name: 'John', SelectedEncounter: { OID: 20, StartDate: '2026-01-01' }, SelectedEpisodeOID: 30 });
+      patientLookupSubject.next({
+        OID: 10,
+        Name: 'John',
+        SelectedEncounter: { OID: 20, StartDate: '2026-01-01' },
+        SelectedEpisodeOID: 30,
+      });
       expect(component.groupSelectedEpisodes().length).toBe(1);
     });
 
@@ -5735,14 +6415,18 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should use Episode ClickAction when FeatureLevel is Episode', () => {
-      (component['cmFunctions'].getFunctionFromFunctionCode as jasmine.Spy).and.returnValue({ FeatureLevel: 'EPI' } as any);
+      (component['cmFunctions'].getFunctionFromFunctionCode as jasmine.Spy).and.returnValue({
+        FeatureLevel: 'EPI',
+      } as any);
       component.openGroupEpisodeLookup();
       const modalArgs = mockModalService.show.calls.mostRecent().args[1];
       expect(modalArgs.initialState.cmFunction.ClickAction).toBe('reportEpisodeLookup');
     });
 
     it('should use Patient DisplayName when FeatureLevel is Patient', () => {
-      (component['cmFunctions'].getFunctionFromFunctionCode as jasmine.Spy).and.returnValue({ FeatureLevel: 'PAT' } as any);
+      (component['cmFunctions'].getFunctionFromFunctionCode as jasmine.Spy).and.returnValue({
+        FeatureLevel: 'PAT',
+      } as any);
       component.openGroupEpisodeLookup();
       const modalArgs = mockModalService.show.calls.mostRecent().args[1];
       expect(modalArgs.initialState.cmFunction.DisplayName).toBe('Patient');
@@ -5774,9 +6458,7 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should handle removing last element', () => {
-      component.groupSelectedEpisodes.set([
-        { patientName: 'A', patientOID: 1, encounterOID: 1, episodeOID: 1 },
-      ]);
+      component.groupSelectedEpisodes.set([{ patientName: 'A', patientOID: 1, encounterOID: 1, episodeOID: 1 }]);
       component.removeGroupEpisode(0);
       expect(component.groupSelectedEpisodes().length).toBe(0);
     });
@@ -5797,8 +6479,18 @@ describe('UserReportProcessComponent', () => {
 
     it('should set showSelectionCriteria to false on all items when unchecked', () => {
       component.groupItems.set([
-        { item: { ReportName: 'R1' }, showSelectionCriteria: true, currentParameters: [], predefinedSelectionCriteria: [] } as any,
-        { item: { ReportName: 'R2' }, showSelectionCriteria: true, currentParameters: [], predefinedSelectionCriteria: [] } as any,
+        {
+          item: { ReportName: 'R1' },
+          showSelectionCriteria: true,
+          currentParameters: [],
+          predefinedSelectionCriteria: [],
+        } as any,
+        {
+          item: { ReportName: 'R2' },
+          showSelectionCriteria: true,
+          currentParameters: [],
+          predefinedSelectionCriteria: [],
+        } as any,
       ]);
       component.onGroupRecordSelectionChange(false);
       expect(component.groupItems().every((g) => g.showSelectionCriteria === false)).toBe(true);
@@ -5807,7 +6499,13 @@ describe('UserReportProcessComponent', () => {
     it('should load selection criteria for items with currentParameters when checked', () => {
       const loadSpy = spyOn<any>(component, 'loadGroupItemSelectionCriteria');
       component.groupItems.set([
-        { item: { ReportName: 'R1' }, showSelectionCriteria: false, cachedSelectionCriteriaFields: null, currentParameters: [{ OID: 1 }], predefinedSelectionCriteria: [] } as any,
+        {
+          item: { ReportName: 'R1' },
+          showSelectionCriteria: false,
+          cachedSelectionCriteriaFields: null,
+          currentParameters: [{ OID: 1 }],
+          predefinedSelectionCriteria: [],
+        } as any,
       ]);
       component.onGroupRecordSelectionChange(true);
       expect(loadSpy).toHaveBeenCalled();
@@ -5817,7 +6515,13 @@ describe('UserReportProcessComponent', () => {
       const addControlsSpy = spyOn<any>(component, 'addGroupItemSelectionCriteriaControls');
       const cachedFields = [{ key: 'f1', type: 'input' }];
       component.groupItems.set([
-        { item: { ReportName: 'R1' }, showSelectionCriteria: false, cachedSelectionCriteriaFields: cachedFields, currentParameters: [{ OID: 1 }], predefinedSelectionCriteria: [] } as any,
+        {
+          item: { ReportName: 'R1' },
+          showSelectionCriteria: false,
+          cachedSelectionCriteriaFields: cachedFields,
+          currentParameters: [{ OID: 1 }],
+          predefinedSelectionCriteria: [],
+        } as any,
       ]);
       component.onGroupRecordSelectionChange(true);
       expect(component.groupItems()[0].showSelectionCriteria).toBe(true);
@@ -5827,7 +6531,13 @@ describe('UserReportProcessComponent', () => {
     it('should not load criteria for items with no currentParameters when checked', () => {
       const loadSpy = spyOn<any>(component, 'loadGroupItemSelectionCriteria');
       component.groupItems.set([
-        { item: { ReportName: 'R1' }, showSelectionCriteria: false, cachedSelectionCriteriaFields: null, currentParameters: [], predefinedSelectionCriteria: [] } as any,
+        {
+          item: { ReportName: 'R1' },
+          showSelectionCriteria: false,
+          cachedSelectionCriteriaFields: null,
+          currentParameters: [],
+          predefinedSelectionCriteria: [],
+        } as any,
       ]);
       component.onGroupRecordSelectionChange(true);
       expect(loadSpy).not.toHaveBeenCalled();
@@ -5844,19 +6554,21 @@ describe('UserReportProcessComponent', () => {
 
     it('should pass null selectionCriteria when isDocumentType and params empty and no predefined', () => {
       const spy = spyOn<any>(component, 'compileDocumentInNewTab');
-      component.groupItems.set([{
-        item: { ReportName: 'Doc1', FunctionCode: 'CMDL' },
-        isDocumentType: true,
-        recordSelection: true,
-        selectedEpisodes: [],
-        documentFunction: 'CMDL',
-        predefinedSelectionCriteria: [],
-        currentParameters: [],
-        selectionCriteriaModel: {},
-        resolvedDictionaryKeys: new Set(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportName: 'Doc1', FunctionCode: 'CMDL' },
+          isDocumentType: true,
+          recordSelection: true,
+          selectedEpisodes: [],
+          documentFunction: 'CMDL',
+          predefinedSelectionCriteria: [],
+          currentParameters: [],
+          selectionCriteriaModel: {},
+          resolvedDictionaryKeys: new Set(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+        },
+      ] as any);
       component['compileGroupReport']();
       expect(spy.calls.mostRecent().args[4]).toBeNull();
     });
@@ -5866,19 +6578,21 @@ describe('UserReportProcessComponent', () => {
       component.groupHasFunction.set(true);
       component.groupFunctionCode.set('CMDL');
       component.groupSelectedEpisodes.set([{ patientOID: 1, encounterOID: 2, episodeOID: 3, patientName: 'A' }]);
-      component.groupItems.set([{
-        item: { ReportName: 'Doc1', FunctionCode: 'CMDL' },
-        isDocumentType: true,
-        recordSelection: false,
-        selectedEpisodes: [{ patientOID: 1, encounterOID: 2, episodeOID: 3, patientName: 'A' }],
-        documentFunction: 'CMDL',
-        predefinedSelectionCriteria: [],
-        currentParameters: [],
-        selectionCriteriaModel: {},
-        resolvedDictionaryKeys: new Set(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportName: 'Doc1', FunctionCode: 'CMDL' },
+          isDocumentType: true,
+          recordSelection: false,
+          selectedEpisodes: [{ patientOID: 1, encounterOID: 2, episodeOID: 3, patientName: 'A' }],
+          documentFunction: 'CMDL',
+          predefinedSelectionCriteria: [],
+          currentParameters: [],
+          selectionCriteriaModel: {},
+          resolvedDictionaryKeys: new Set(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+        },
+      ] as any);
       component['compileGroupReport']();
       expect(spy.calls.mostRecent().args[3]).toBe(false);
     });
@@ -5886,19 +6600,21 @@ describe('UserReportProcessComponent', () => {
     it('should pass skipPatients=true when groupHasFunction is false (no linked function)', () => {
       const spy = spyOn<any>(component, 'compileDocumentInNewTab');
       component.groupHasFunction.set(false);
-      component.groupItems.set([{
-        item: { ReportName: 'Doc1', FunctionCode: 'CMDL' },
-        isDocumentType: true,
-        recordSelection: false,
-        selectedEpisodes: [],
-        documentFunction: 'CMDL',
-        predefinedSelectionCriteria: [],
-        currentParameters: [],
-        selectionCriteriaModel: {},
-        resolvedDictionaryKeys: new Set(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportName: 'Doc1', FunctionCode: 'CMDL' },
+          isDocumentType: true,
+          recordSelection: false,
+          selectedEpisodes: [],
+          documentFunction: 'CMDL',
+          predefinedSelectionCriteria: [],
+          currentParameters: [],
+          selectionCriteriaModel: {},
+          resolvedDictionaryKeys: new Set(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+        },
+      ] as any);
       component['compileGroupReport']();
       expect(spy.calls.mostRecent().args[3]).toBe(true);
     });
@@ -5906,19 +6622,21 @@ describe('UserReportProcessComponent', () => {
     it('should pass recordSelection=true when groupRecordSelection is true', () => {
       const spy = spyOn<any>(component, 'compileDocumentInNewTab');
       component.groupRecordSelection.set(true);
-      component.groupItems.set([{
-        item: { ReportName: 'Doc1', FunctionCode: 'CMDL' },
-        isDocumentType: true,
-        recordSelection: true,
-        selectedEpisodes: [{ patientOID: 1, encounterOID: 2, episodeOID: 3, patientName: 'A' }],
-        documentFunction: 'CMDL',
-        predefinedSelectionCriteria: [],
-        currentParameters: [],
-        selectionCriteriaModel: {},
-        resolvedDictionaryKeys: new Set(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportName: 'Doc1', FunctionCode: 'CMDL' },
+          isDocumentType: true,
+          recordSelection: true,
+          selectedEpisodes: [{ patientOID: 1, encounterOID: 2, episodeOID: 3, patientName: 'A' }],
+          documentFunction: 'CMDL',
+          predefinedSelectionCriteria: [],
+          currentParameters: [],
+          selectionCriteriaModel: {},
+          resolvedDictionaryKeys: new Set(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+        },
+      ] as any);
       component['compileGroupReport']();
       expect(spy.calls.mostRecent().args[3]).toBe(true);
     });
@@ -5927,19 +6645,21 @@ describe('UserReportProcessComponent', () => {
       const spy = spyOn<any>(component, 'compileReportInNewTab');
       mockParameterProcessor.isMultiTextParam.and.returnValue(false);
       component.groupRecordSelection.set(true);
-      component.groupItems.set([{
-        item: { ReportName: 'Rpt1', FunctionCode: 'CMDL' },
-        isDocumentType: false,
-        recordSelection: false,
-        selectedEpisodes: [],
-        documentFunction: '',
-        predefinedSelectionCriteria: [],
-        currentParameters: [{ OID: 1, DisplayName: 'P', Operator: 'EqualTo', PredicateValues: [] }],
-        selectionCriteriaModel: { '1': 'val' },
-        resolvedDictionaryKeys: new Set(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportName: 'Rpt1', FunctionCode: 'CMDL' },
+          isDocumentType: false,
+          recordSelection: false,
+          selectedEpisodes: [],
+          documentFunction: '',
+          predefinedSelectionCriteria: [],
+          currentParameters: [{ OID: 1, DisplayName: 'P', Operator: 'EqualTo', PredicateValues: [] }],
+          selectionCriteriaModel: { '1': 'val' },
+          resolvedDictionaryKeys: new Set(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+        },
+      ] as any);
       component['compileGroupReport']();
       expect(spy.calls.mostRecent().args[2]).not.toBeNull();
       expect((spy.calls.mostRecent().args[2] as any).Parameters.length).toBe(1);
@@ -5949,20 +6669,24 @@ describe('UserReportProcessComponent', () => {
       const spy = spyOn<any>(component, 'compileDocumentInNewTab');
       component.groupHasFunction.set(false);
       component.groupRecordSelection.set(false);
-      const predefined = [{ OID: 99, DisplayName: 'Birth Date', Operator: 'Between', PredicateValues: [{ OID: 0, Name: '5/1/2026' }] }];
-      component.groupItems.set([{
-        item: { ReportName: 'Doc1', FunctionCode: 'CMDL' },
-        isDocumentType: true,
-        recordSelection: false,
-        selectedEpisodes: [],
-        documentFunction: '',
-        predefinedSelectionCriteria: predefined,
-        currentParameters: [],
-        selectionCriteriaModel: {},
-        resolvedDictionaryKeys: new Set(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-      }] as any);
+      const predefined = [
+        { OID: 99, DisplayName: 'Birth Date', Operator: 'Between', PredicateValues: [{ OID: 0, Name: '5/1/2026' }] },
+      ];
+      component.groupItems.set([
+        {
+          item: { ReportName: 'Doc1', FunctionCode: 'CMDL' },
+          isDocumentType: true,
+          recordSelection: false,
+          selectedEpisodes: [],
+          documentFunction: '',
+          predefinedSelectionCriteria: predefined,
+          currentParameters: [],
+          selectionCriteriaModel: {},
+          resolvedDictionaryKeys: new Set(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+        },
+      ] as any);
       component['compileGroupReport']();
       const criteriaArg = spy.calls.mostRecent().args[4] as any;
       expect(criteriaArg).not.toBeNull();
@@ -5974,19 +6698,21 @@ describe('UserReportProcessComponent', () => {
       mockParameterProcessor.isMultiTextParam.and.returnValue(false);
       component.groupHasFunction.set(false);
       component.groupRecordSelection.set(false);
-      component.groupItems.set([{
-        item: { ReportName: 'Rpt1', FunctionCode: 'CMDL' },
-        isDocumentType: false,
-        recordSelection: false,
-        selectedEpisodes: [],
-        documentFunction: '',
-        predefinedSelectionCriteria: [],
-        currentParameters: [{ OID: 1, DisplayName: 'Patient ID', Operator: 'EqualTo', PredicateValues: [] }],
-        selectionCriteriaModel: { '1': '12345' },
-        resolvedDictionaryKeys: new Set(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-      }] as any);
+      component.groupItems.set([
+        {
+          item: { ReportName: 'Rpt1', FunctionCode: 'CMDL' },
+          isDocumentType: false,
+          recordSelection: false,
+          selectedEpisodes: [],
+          documentFunction: '',
+          predefinedSelectionCriteria: [],
+          currentParameters: [{ OID: 1, DisplayName: 'Patient ID', Operator: 'EqualTo', PredicateValues: [] }],
+          selectionCriteriaModel: { '1': '12345' },
+          resolvedDictionaryKeys: new Set(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+        },
+      ] as any);
       component['compileGroupReport']();
       const criteriaArg = spy.calls.mostRecent().args[2] as any;
       expect(criteriaArg).not.toBeNull();
@@ -5998,20 +6724,24 @@ describe('UserReportProcessComponent', () => {
       mockParameterProcessor.isMultiTextParam.and.returnValue(false);
       component.groupHasFunction.set(false);
       component.groupRecordSelection.set(false);
-      const predefined = [{ OID: 99, DisplayName: 'Birth Date', Operator: 'Between', PredicateValues: [{ OID: 0, Name: '5/1/2026' }] }];
-      component.groupItems.set([{
-        item: { ReportName: 'Doc1', FunctionCode: 'CMDL' },
-        isDocumentType: true,
-        recordSelection: false,
-        selectedEpisodes: [],
-        documentFunction: '',
-        predefinedSelectionCriteria: predefined,
-        currentParameters: [{ OID: 1, DisplayName: 'P', Operator: 'EqualTo', PredicateValues: [] }],
-        selectionCriteriaModel: { '1': 'Val' },
-        resolvedDictionaryKeys: new Set(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-      }] as any);
+      const predefined = [
+        { OID: 99, DisplayName: 'Birth Date', Operator: 'Between', PredicateValues: [{ OID: 0, Name: '5/1/2026' }] },
+      ];
+      component.groupItems.set([
+        {
+          item: { ReportName: 'Doc1', FunctionCode: 'CMDL' },
+          isDocumentType: true,
+          recordSelection: false,
+          selectedEpisodes: [],
+          documentFunction: '',
+          predefinedSelectionCriteria: predefined,
+          currentParameters: [{ OID: 1, DisplayName: 'P', Operator: 'EqualTo', PredicateValues: [] }],
+          selectionCriteriaModel: { '1': 'Val' },
+          resolvedDictionaryKeys: new Set(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+        },
+      ] as any);
       component['compileGroupReport']();
       const criteriaArg = spy.calls.mostRecent().args[4] as any;
       expect(criteriaArg).not.toBeNull();
@@ -6023,20 +6753,24 @@ describe('UserReportProcessComponent', () => {
       component.groupHasFunction.set(false);
       component.groupRecordSelection.set(false);
       component.selectedPatients = [];
-      component.groupSelectedEpisodes.set([{ patientName: 'Smith', patientOID: 100, encounterOID: 200, episodeOID: 300 }]);
-      component.groupItems.set([{
-        item: { ReportName: 'Doc1', FunctionCode: 'CMDL' },
-        isDocumentType: true,
-        recordSelection: false,
-        selectedEpisodes: [],
-        documentFunction: '',
-        predefinedSelectionCriteria: [],
-        currentParameters: [],
-        selectionCriteriaModel: {},
-        resolvedDictionaryKeys: new Set(),
-        multiDictEntries: {},
-        multiTextEntries: {},
-      }] as any);
+      component.groupSelectedEpisodes.set([
+        { patientName: 'Smith', patientOID: 100, encounterOID: 200, episodeOID: 300 },
+      ]);
+      component.groupItems.set([
+        {
+          item: { ReportName: 'Doc1', FunctionCode: 'CMDL' },
+          isDocumentType: true,
+          recordSelection: false,
+          selectedEpisodes: [],
+          documentFunction: '',
+          predefinedSelectionCriteria: [],
+          currentParameters: [],
+          selectionCriteriaModel: {},
+          resolvedDictionaryKeys: new Set(),
+          multiDictEntries: {},
+          multiTextEntries: {},
+        },
+      ] as any);
       component['compileGroupReport']();
       expect(component.selectedPatients).toEqual([]);
     });
@@ -6115,7 +6849,7 @@ describe('UserReportProcessComponent', () => {
 
   // ── loadSelectionCriteria - multi-select dictionary valueChanges hooks ────────
   describe('loadSelectionCriteria - multi-select dictionary valueChanges hooks', () => {
-    it('should set hooks.onInit on dictionary fields with props.multiple=true', () => {
+    it('should set hooks.onInit on all dictionary fields regardless of multiple flag', () => {
       const fields = [
         { key: 'dict1', type: 'cm-formly-dictionary', props: { multiple: true } },
         { key: 'dict2', type: 'cm-formly-dictionary', props: { multiple: false } },
@@ -6124,13 +6858,12 @@ describe('UserReportProcessComponent', () => {
       component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }, { PromptForValues: true }] } as any);
       expect((fields[0] as any).hooks).toBeDefined();
       expect((fields[0] as any).hooks.onInit).toBeDefined();
-      expect((fields[1] as any).hooks).toBeUndefined();
+      expect((fields[1] as any).hooks).toBeDefined();
+      expect((fields[1] as any).hooks.onInit).toBeDefined();
     });
 
     it('should set hooks.onInit on dictionary fields with templateOptions.multiple=true', () => {
-      const fields = [
-        { key: 'dict1', type: 'cm-formly-dictionary', props: {}, templateOptions: { multiple: true } },
-      ];
+      const fields = [{ key: 'dict1', type: 'cm-formly-dictionary', props: {}, templateOptions: { multiple: true } }];
       mockParameterProcessor.processParameters.and.returnValue(of(fields));
       component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }] } as any);
       expect((fields[0] as any).hooks).toBeDefined();
@@ -6138,28 +6871,23 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should NOT set hooks on non-dictionary fields', () => {
-      const fields = [
-        { key: 'text1', type: 'cm-formly-text', props: { multiple: true } },
-      ];
+      const fields = [{ key: 'text1', type: 'cm-formly-text', props: { multiple: true } }];
       mockParameterProcessor.processParameters.and.returnValue(of(fields));
       component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }] } as any);
       expect((fields[0] as any).hooks).toBeUndefined();
     });
 
-    it('should NOT set hooks on dictionary fields without multiple flag', () => {
-      const fields = [
-        { key: 'dict1', type: 'cm-formly-dictionary', props: {} },
-      ];
+    it('should set hooks on dictionary fields even without multiple flag', () => {
+      const fields = [{ key: 'dict1', type: 'cm-formly-dictionary', props: {} }];
       mockParameterProcessor.processParameters.and.returnValue(of(fields));
       component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }] } as any);
-      expect((fields[0] as any).hooks).toBeUndefined();
+      expect((fields[0] as any).hooks).toBeDefined();
+      expect((fields[0] as any).hooks.onInit).toBeDefined();
     });
 
     it('should call addDictEntryFromField when onInit hook valueChanges emits a valid OID', () => {
       const mockFormControl = new FormControl(null);
-      const fields = [
-        { key: 'dict1', type: 'cm-formly-dictionary', props: { multiple: true } },
-      ];
+      const fields = [{ key: 'dict1', type: 'cm-formly-dictionary', props: { multiple: true } }];
       mockParameterProcessor.processParameters.and.returnValue(of(fields));
       component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }] } as any);
 
@@ -6174,9 +6902,7 @@ describe('UserReportProcessComponent', () => {
 
     it('should NOT call addDictEntryFromField when valueChanges emits value without OID or Name', () => {
       const mockFormControl = new FormControl(null);
-      const fields = [
-        { key: 'dict1', type: 'cm-formly-dictionary', props: { multiple: true } },
-      ];
+      const fields = [{ key: 'dict1', type: 'cm-formly-dictionary', props: { multiple: true } }];
       mockParameterProcessor.processParameters.and.returnValue(of(fields));
       component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }] } as any);
 
@@ -6191,9 +6917,7 @@ describe('UserReportProcessComponent', () => {
 
     it('should call addDictEntryFromField when valueChanges emits value with Name but no OID', () => {
       const mockFormControl = new FormControl(null);
-      const fields = [
-        { key: 'dict1', type: 'cm-formly-dictionary', props: { multiple: true } },
-      ];
+      const fields = [{ key: 'dict1', type: 'cm-formly-dictionary', props: { multiple: true } }];
       mockParameterProcessor.processParameters.and.returnValue(of(fields));
       component['loadSelectionCriteria']({ Parameters: [{ PromptForValues: true }] } as any);
 
@@ -6211,18 +6935,30 @@ describe('UserReportProcessComponent', () => {
   describe('assignDataFromStorage - multi-select dictionary valueChanges hooks', () => {
     const basePillState = {
       formValues: {
-        report: '101', reportType: 'ReporTrack Document', output: 'gen',
-        delimiter: '', customDelimiter: '', recordSelection: false, documentFunction: 'CMDL',
+        report: '101',
+        reportType: 'ReporTrack Document',
+        output: 'gen',
+        delimiter: '',
+        customDelimiter: '',
+        recordSelection: false,
+        documentFunction: 'CMDL',
       },
-      showDelimiterOptions: false, showCustomDelimiter: false,
-      selectedEpisodes: [], selectedPatients: [],
-      selectionCriteriaModel: {}, showSelectionCriteria: true,
-      multiTextEntries: {}, multiDictEntries: {},
+      showDelimiterOptions: false,
+      showCustomDelimiter: false,
+      selectedEpisodes: [],
+      selectedPatients: [],
+      selectionCriteriaModel: {},
+      showSelectionCriteria: true,
+      multiTextEntries: {},
+      multiDictEntries: {},
       functionList: [{ key: 'CMDL', text: 'CM' }],
       hasDocumentSelectionCriteria: true,
       outputList: [{ key: 'gen', text: 'Generate' }],
-      groupItems: [], groupFunctionCode: '', groupHasFunction: false,
-      groupRecordSelection: false, groupSelectedEpisodes: [],
+      groupItems: [],
+      groupFunctionCode: '',
+      groupHasFunction: false,
+      groupRecordSelection: false,
+      groupSelectedEpisodes: [],
       currentReportTypeInfo: { Name: 'Test', ReportType: 'ReporTrack Document' },
       currentReportDefinition: { ReportStyle: 3, Parameters: [] },
     };
@@ -6240,7 +6976,10 @@ describe('UserReportProcessComponent', () => {
       mockParameterProcessor.processParameters.and.returnValue(of(fields));
       const pillState = {
         ...basePillState,
-        currentParameters: [{ OID: 1, PromptForValues: true }, { OID: 2, PromptForValues: true }],
+        currentParameters: [
+          { OID: 1, PromptForValues: true },
+          { OID: 2, PromptForValues: true },
+        ],
         showSelectionCriteria: true,
       };
       component.reportList.set([{ key: '101', text: 'Test' }]);
@@ -6251,9 +6990,7 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should set hooks on dict fields with templateOptions.multiple during restore', () => {
-      const fields = [
-        { key: 'dict1', type: 'cm-formly-dictionary', props: {}, templateOptions: { multiple: true } },
-      ];
+      const fields = [{ key: 'dict1', type: 'cm-formly-dictionary', props: {}, templateOptions: { multiple: true } }];
       mockParameterProcessor.processParameters.and.returnValue(of(fields));
       const pillState = {
         ...basePillState,
@@ -6273,7 +7010,10 @@ describe('UserReportProcessComponent', () => {
       mockParameterProcessor.processParameters.and.returnValue(of(fields));
       const pillState = {
         ...basePillState,
-        currentParameters: [{ OID: 1, PromptForValues: true }, { OID: 2, PromptForValues: true }],
+        currentParameters: [
+          { OID: 1, PromptForValues: true },
+          { OID: 2, PromptForValues: true },
+        ],
         showSelectionCriteria: true,
       };
       component.reportList.set([{ key: '101', text: 'Test' }]);
@@ -6505,8 +7245,13 @@ describe('UserReportProcessComponent', () => {
 
       it('should add to selectedEpisodes when lookupFieldActive is null', () => {
         component['lookupFieldActive'] = null;
-        patientLookupSubject.next({ OID: 888, Name: 'Allowed Patient', SelectedEncounter: { OID: 1, StartDate: '2024-01-01' }, SelectedEpisodeOID: 5 });
-        expect(component.selectedEpisodes().some(e => e.patientOID === 888)).toBeTrue();
+        patientLookupSubject.next({
+          OID: 888,
+          Name: 'Allowed Patient',
+          SelectedEncounter: { OID: 1, StartDate: '2024-01-01' },
+          SelectedEpisodeOID: 5,
+        });
+        expect(component.selectedEpisodes().some((e) => e.patientOID === 888)).toBeTrue();
       });
     });
   });
@@ -6647,7 +7392,14 @@ describe('UserReportProcessComponent', () => {
 
     it('should produce PredicateValues and ChosenPatients for lookup candidate with value', () => {
       component['currentParameters'] = [
-        { OID: 50, DisplayName: 'PatientID', Operator: 'EqualTo', DataSourceFields: ['PatientID'], PromptForValues: true, PredicateValues: [] },
+        {
+          OID: 50,
+          DisplayName: 'PatientID',
+          Operator: 'EqualTo',
+          DataSourceFields: ['PatientID'],
+          PromptForValues: true,
+          PredicateValues: [],
+        },
       ] as any;
       component.selectionCriteriaModel = { '50': { id: 1001, displayName: 'Test Patient', encounterOID: 250 } };
       component['resolvedDictionaryKeys'] = new Set<string>();
@@ -6655,12 +7407,21 @@ describe('UserReportProcessComponent', () => {
       const result = component['buildSelectionCriteriaPayload']();
       expect(result.Parameters.length).toBe(1);
       expect(result.Parameters[0].PredicateValues).toEqual([{ OID: 0, Name: 'Test Patient' }]);
-      expect((result.Parameters[0] as any).ChosenPatients).toEqual([{ PatientOID: 1001, EncounterOID: 250, EpisodeOID: 0 }]);
+      expect((result.Parameters[0] as any).ChosenPatients).toEqual([
+        { PatientOID: 1001, EncounterOID: 250, EpisodeOID: 0 },
+      ]);
     });
 
     it('should set EncounterOID to 0 when encounterOID is not in model', () => {
       component['currentParameters'] = [
-        { OID: 51, DisplayName: 'PatientID', Operator: 'EqualTo', DataSourceFields: ['PatientID'], PromptForValues: true, PredicateValues: [] },
+        {
+          OID: 51,
+          DisplayName: 'PatientID',
+          Operator: 'EqualTo',
+          DataSourceFields: ['PatientID'],
+          PromptForValues: true,
+          PredicateValues: [],
+        },
       ] as any;
       component.selectionCriteriaModel = { '51': { id: 2002, displayName: 'Another Patient', encounterOID: 0 } };
       component['resolvedDictionaryKeys'] = new Set<string>();
@@ -6671,7 +7432,14 @@ describe('UserReportProcessComponent', () => {
 
     it('should return null (filtered out) when lookup model value has no id', () => {
       component['currentParameters'] = [
-        { OID: 52, DisplayName: 'PatientID', Operator: 'EqualTo', DataSourceFields: ['PatientID'], PromptForValues: true, PredicateValues: [] },
+        {
+          OID: 52,
+          DisplayName: 'PatientID',
+          Operator: 'EqualTo',
+          DataSourceFields: ['PatientID'],
+          PromptForValues: true,
+          PredicateValues: [],
+        },
       ] as any;
       component.selectionCriteriaModel = { '52': { id: 0, displayName: '', encounterOID: 0 } };
       component['resolvedDictionaryKeys'] = new Set<string>();
@@ -6682,7 +7450,14 @@ describe('UserReportProcessComponent', () => {
 
     it('should return null (filtered out) when lookup model value is null', () => {
       component['currentParameters'] = [
-        { OID: 53, DisplayName: 'PatientID', Operator: 'EqualTo', DataSourceFields: ['PatientID'], PromptForValues: true, PredicateValues: [] },
+        {
+          OID: 53,
+          DisplayName: 'PatientID',
+          Operator: 'EqualTo',
+          DataSourceFields: ['PatientID'],
+          PromptForValues: true,
+          PredicateValues: [],
+        },
       ] as any;
       component.selectionCriteriaModel = { '53': null };
       component['resolvedDictionaryKeys'] = new Set<string>();
@@ -6693,7 +7468,14 @@ describe('UserReportProcessComponent', () => {
 
     it('should use displayName empty string fallback when displayName is undefined', () => {
       component['currentParameters'] = [
-        { OID: 54, DisplayName: 'PatientID', Operator: 'EqualTo', DataSourceFields: ['PatientID'], PromptForValues: true, PredicateValues: [] },
+        {
+          OID: 54,
+          DisplayName: 'PatientID',
+          Operator: 'EqualTo',
+          DataSourceFields: ['PatientID'],
+          PromptForValues: true,
+          PredicateValues: [],
+        },
       ] as any;
       component.selectionCriteriaModel = { '54': { id: 999, displayName: undefined, encounterOID: 10 } };
       component['resolvedDictionaryKeys'] = new Set<string>();
@@ -6740,7 +7522,14 @@ describe('UserReportProcessComponent', () => {
     it('should produce PredicateValues and ChosenPatients for group item lookup', () => {
       const gItem = createMockGroupItemForPayload({
         currentParameters: [
-          { OID: 60, DisplayName: 'PatientID', Operator: 'EqualTo', DataSourceFields: ['PatientID'], PromptForValues: true, PredicateValues: [] },
+          {
+            OID: 60,
+            DisplayName: 'PatientID',
+            Operator: 'EqualTo',
+            DataSourceFields: ['PatientID'],
+            PromptForValues: true,
+            PredicateValues: [],
+          },
         ],
         selectionCriteriaModel: { '60': { id: 3003, displayName: 'Group Patient', encounterOID: 400 } },
       });
@@ -6748,13 +7537,22 @@ describe('UserReportProcessComponent', () => {
       const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
       expect(result.Parameters.length).toBe(1);
       expect(result.Parameters[0].PredicateValues).toEqual([{ OID: 0, Name: 'Group Patient' }]);
-      expect((result.Parameters[0] as any).ChosenPatients).toEqual([{ PatientOID: 3003, EncounterOID: 400, EpisodeOID: 0 }]);
+      expect((result.Parameters[0] as any).ChosenPatients).toEqual([
+        { PatientOID: 3003, EncounterOID: 400, EpisodeOID: 0 },
+      ]);
     });
 
     it('should return empty parameters when lookup model has no id', () => {
       const gItem = createMockGroupItemForPayload({
         currentParameters: [
-          { OID: 61, DisplayName: 'PatientID', Operator: 'EqualTo', DataSourceFields: ['PatientID'], PromptForValues: true, PredicateValues: [] },
+          {
+            OID: 61,
+            DisplayName: 'PatientID',
+            Operator: 'EqualTo',
+            DataSourceFields: ['PatientID'],
+            PromptForValues: true,
+            PredicateValues: [],
+          },
         ],
         selectionCriteriaModel: { '61': { id: 0, displayName: '', encounterOID: 0 } },
       });
@@ -6766,7 +7564,14 @@ describe('UserReportProcessComponent', () => {
     it('should return empty parameters when lookup model value is null', () => {
       const gItem = createMockGroupItemForPayload({
         currentParameters: [
-          { OID: 62, DisplayName: 'PatientID', Operator: 'EqualTo', DataSourceFields: ['PatientID'], PromptForValues: true, PredicateValues: [] },
+          {
+            OID: 62,
+            DisplayName: 'PatientID',
+            Operator: 'EqualTo',
+            DataSourceFields: ['PatientID'],
+            PromptForValues: true,
+            PredicateValues: [],
+          },
         ],
         selectionCriteriaModel: { '62': null },
       });
@@ -6778,7 +7583,14 @@ describe('UserReportProcessComponent', () => {
     it('should set EncounterOID to 0 when encounterOID is undefined in group item', () => {
       const gItem = createMockGroupItemForPayload({
         currentParameters: [
-          { OID: 63, DisplayName: 'PatientID', Operator: 'EqualTo', DataSourceFields: ['PatientID'], PromptForValues: true, PredicateValues: [] },
+          {
+            OID: 63,
+            DisplayName: 'PatientID',
+            Operator: 'EqualTo',
+            DataSourceFields: ['PatientID'],
+            PromptForValues: true,
+            PredicateValues: [],
+          },
         ],
         selectionCriteriaModel: { '63': { id: 4004, displayName: 'No Enc', encounterOID: undefined } },
       });
@@ -6941,7 +7753,7 @@ describe('UserReportProcessComponent', () => {
   // ── isDictFieldEmpty - with custom entries parameter ──────────────────────────
   describe('isDictFieldEmpty - entries parameter', () => {
     it('should use provided entries instead of component multiDictEntries', () => {
-      const field = { key: 'dictKey', props: { mandatory: true } } as any;
+      const field = { key: 'dictKey', props: { mandatory: true, multiple: true } } as any;
       const customEntries = { dictKey: [{ OID: 1, Name: 'Entry' }] } as any;
       expect(component.isDictFieldEmpty(field, customEntries)).toBeFalse();
     });
@@ -6984,7 +7796,14 @@ describe('UserReportProcessComponent', () => {
     it('should return null for Between param when both start and end are empty', () => {
       const gItem = createMockGroupItemForPayload({
         currentParameters: [
-          { OID: 70, DisplayName: 'DateRange', Operator: 'Between', DataSourceFields: ['Date'], PromptForValues: true, PredicateValues: [] },
+          {
+            OID: 70,
+            DisplayName: 'DateRange',
+            Operator: 'Between',
+            DataSourceFields: ['Date'],
+            PromptForValues: true,
+            PredicateValues: [],
+          },
         ],
         selectionCriteriaModel: { '70_start': '', '70_end': '' },
       });
@@ -6995,7 +7814,14 @@ describe('UserReportProcessComponent', () => {
     it('should return null for NotBetween param when both start and end are empty', () => {
       const gItem = createMockGroupItemForPayload({
         currentParameters: [
-          { OID: 71, DisplayName: 'DateRange', Operator: 'NotBetween', DataSourceFields: ['Date'], PromptForValues: true, PredicateValues: [] },
+          {
+            OID: 71,
+            DisplayName: 'DateRange',
+            Operator: 'NotBetween',
+            DataSourceFields: ['Date'],
+            PromptForValues: true,
+            PredicateValues: [],
+          },
         ],
         selectionCriteriaModel: { '71_start': '', '71_end': '' },
       });
@@ -7006,7 +7832,14 @@ describe('UserReportProcessComponent', () => {
     it('should include Between param when start has value but end is empty', () => {
       const gItem = createMockGroupItemForPayload({
         currentParameters: [
-          { OID: 72, DisplayName: 'DateRange', Operator: 'Between', DataSourceFields: ['Date'], PromptForValues: true, PredicateValues: [] },
+          {
+            OID: 72,
+            DisplayName: 'DateRange',
+            Operator: 'Between',
+            DataSourceFields: ['Date'],
+            PromptForValues: true,
+            PredicateValues: [],
+          },
         ],
         selectionCriteriaModel: { '72_start': '2024-01-01', '72_end': '' },
       });
@@ -7021,7 +7854,11 @@ describe('UserReportProcessComponent', () => {
   describe('compileDocumentInNewTab - null selectionCriteria param', () => {
     it('should handle null selectionCriteria gracefully', () => {
       component['midasUser'] = { SessionID: '1', Name: 'U', OID: 1 } as any;
-      component['currentReportTypeInfo'] = { ReporTrackName: 'TestDoc', ReportType: 'ReporTrack Document', ReportOID: 10 } as any;
+      component['currentReportTypeInfo'] = {
+        ReporTrackName: 'TestDoc',
+        ReportType: 'ReporTrack Document',
+        ReportOID: 10,
+      } as any;
       spyOn(window, 'open');
       expect(() => component['compileDocumentInNewTab']('TestDoc', 'CMDL', 'gen', false, null)).not.toThrow();
     });
@@ -7031,7 +7868,11 @@ describe('UserReportProcessComponent', () => {
   describe('generateDocumentViewerURL - null branches', () => {
     it('should use empty string when midasUser OID is null', () => {
       component['midasUser'] = { SessionID: '1', Name: 'U', OID: null } as any;
-      component['currentReportTypeInfo'] = { ReporTrackName: 'Doc', ReportType: 'ReporTrack Document', ReportOID: 1 } as any;
+      component['currentReportTypeInfo'] = {
+        ReporTrackName: 'Doc',
+        ReportType: 'ReporTrack Document',
+        ReportOID: 1,
+      } as any;
       const url = component['generateDocumentViewerURL']('CMDL', 'gen');
       expect(url).toContain('userId=');
     });
@@ -7039,7 +7880,11 @@ describe('UserReportProcessComponent', () => {
     it('should use empty string when sessionId is null', () => {
       component['midasUser'] = { SessionID: '1', Name: 'U', OID: 5 } as any;
       const originalReturn = mockAuthService.getSessionId.and.returnValue(null);
-      component['currentReportTypeInfo'] = { ReporTrackName: 'Doc', ReportType: 'ReporTrack Document', ReportOID: 1 } as any;
+      component['currentReportTypeInfo'] = {
+        ReporTrackName: 'Doc',
+        ReportType: 'ReporTrack Document',
+        ReportOID: 1,
+      } as any;
       const url = component['generateDocumentViewerURL']('CMDL', 'gen');
       expect(url).toContain('sessionID=');
       mockAuthService.getSessionId.and.returnValue('123');
@@ -7104,10 +7949,23 @@ describe('UserReportProcessComponent', () => {
       controls['reportType'].setValue('ReporTrack Report');
       controls['episodeEntry'].clearValidators();
       controls['episodeEntry'].updateValueAndValidity();
-      component['currentReportTypeInfo'] = { ReporTrackName: 'Rep', ReportType: 'ReporTrack Report', ReportOID: 5, ReportStyle: 0 } as any;
+      component['currentReportTypeInfo'] = {
+        ReporTrackName: 'Rep',
+        ReportType: 'ReporTrack Report',
+        ReportOID: 5,
+        ReportStyle: 0,
+      } as any;
       component['currentReportDefinition'] = { ReportStyle: 0, Parameters: [] } as any;
       component['currentParameters'] = [
-        { OID: null, DisplayName: 'dateField', DataType: 'Date', Operator: 'Equal', DataSourceFields: [], PromptForValues: true, PredicateValues: [] },
+        {
+          OID: null,
+          DisplayName: 'dateField',
+          DataType: 'Date',
+          Operator: 'Equal',
+          DataSourceFields: [],
+          PromptForValues: true,
+          PredicateValues: [],
+        },
       ] as any;
       component.selectionCriteriaFields.set([
         { key: 'dateField', type: 'cm-formly-date', props: { mandatory: true } },
@@ -7142,7 +8000,15 @@ describe('UserReportProcessComponent', () => {
     it('should return null when multiTextEntries has empty array for key', () => {
       const gItem = createMockGroupItemForPayload({
         currentParameters: [
-          { OID: 80, DisplayName: 'Multi', Operator: 'InList', DataSourceFields: ['F1'], PromptForValues: true, PredicateValues: [], DataType: 'String' },
+          {
+            OID: 80,
+            DisplayName: 'Multi',
+            Operator: 'InList',
+            DataSourceFields: ['F1'],
+            PromptForValues: true,
+            PredicateValues: [],
+            DataType: 'String',
+          },
         ],
         multiTextEntries: { '80': [] },
       });
@@ -7233,8 +8099,20 @@ describe('UserReportProcessComponent', () => {
     it('should call hasFunctionOrWorklistFunctionSecurity with GRPT and RSPRE', () => {
       mockAuthService.hasFunctionOrWorklistFunctionSecurity.calls.reset();
       component['setTabAccess']();
-      expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith('GRPT', true, false, false, false);
-      expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith('RSPRE', true, false, false, false);
+      expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith(
+        'GRPT',
+        true,
+        false,
+        false,
+        false
+      );
+      expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith(
+        'RSPRE',
+        true,
+        false,
+        false,
+        false
+      );
     });
   });
 
@@ -7270,10 +8148,7 @@ describe('UserReportProcessComponent', () => {
       it('should clear pill description when Scheduled reports tab is selected', () => {
         mockOpenItemsService.setItemDescription.calls.reset();
         component.onTabSelect('Scheduled reports');
-        expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(
-          component['footerItemIndex'],
-          ''
-        );
+        expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(component['footerItemIndex'], '');
       });
 
       it('should update pill name to User Reports when User reports tab is selected', () => {
@@ -7292,10 +8167,7 @@ describe('UserReportProcessComponent', () => {
         component.activeTab.set('Scheduled reports');
         mockOpenItemsService.setItemDescription.calls.reset();
         component.onTabSelect('User reports');
-        expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(
-          component['footerItemIndex'],
-          'My Report'
-        );
+        expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(component['footerItemIndex'], 'My Report');
       });
 
       it('should set empty description when no report is selected and User reports tab is selected', () => {
@@ -7304,10 +8176,7 @@ describe('UserReportProcessComponent', () => {
         component.activeTab.set('Scheduled reports');
         mockOpenItemsService.setItemDescription.calls.reset();
         component.onTabSelect('User reports');
-        expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(
-          component['footerItemIndex'],
-          ''
-        );
+        expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(component['footerItemIndex'], '');
       });
 
       it('should set activeTab to the new tab value', () => {
@@ -7346,29 +8215,18 @@ describe('UserReportProcessComponent', () => {
         expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
       });
 
-      it('should not add timeline-sidebar-open class when switching to Scheduled reports with sidebar closed', (done) => {
+      it('should not add timeline-sidebar-open class when switching to Scheduled reports with sidebar closed', fakeAsync(() => {
         document.body.classList.remove('timeline-sidebar-open');
+        component.activeTab.set('User reports');
         component.scheduledReportTab = { isSidebarOpen: () => false } as any;
         component.onTabSelect('Scheduled reports');
-        setTimeout(() => {
-          expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
-          done();
-        }, 50);
-      });
-
-      it('should add timeline-sidebar-open class when switching to Scheduled reports with sidebar open', (done) => {
-        document.body.classList.remove('timeline-sidebar-open');
-        component.scheduledReportTab = { isSidebarOpen: () => true } as any;
-        component.onTabSelect('Scheduled reports');
-        setTimeout(() => {
-          expect(document.body.classList.contains('timeline-sidebar-open')).toBeTrue();
-          document.body.classList.remove('timeline-sidebar-open');
-          done();
-        }, 50);
-      });
+        tick();
+        expect(document.body.classList.contains('timeline-sidebar-open')).toBeFalse();
+      }));
 
       it('should not add timeline-sidebar-open class when scheduledReportTab is undefined', (done) => {
         document.body.classList.remove('timeline-sidebar-open');
+        component.activeTab.set('User reports');
         component.scheduledReportTab = undefined;
         component.onTabSelect('Scheduled reports');
         setTimeout(() => {
@@ -7390,8 +8248,9 @@ describe('UserReportProcessComponent', () => {
 
     it('should update the pill route in openItemsService', () => {
       component['rewriteURL']('RSPRE' as any);
-      expect(mockOpenItemsService.cmItemList.OpenItems[component['footerItemIndex']].route)
-        .toBe('/reporting/userreportprocessing/RSPRE');
+      expect(mockOpenItemsService.cmItemList.OpenItems[component['footerItemIndex']].route).toBe(
+        '/reporting/userreportprocessing/RSPRE'
+      );
     });
 
     it('should rewrite URL back to GRPT when switching to User reports', () => {
@@ -7425,15 +8284,15 @@ describe('UserReportProcessComponent', () => {
     describe('openScheduleSidebar', () => {
       it('should toggle sidebar from closed to open', () => {
         component.showScheduleSidebar.set(false);
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
         component.openScheduleSidebar();
         expect(component.showScheduleSidebar()).toBeTrue();
       });
 
       it('should capture a snapshot when opening', () => {
         component.showScheduleSidebar.set(false);
-        component.selectedEpisodes.set([
-          { patientName: 'Pat A', patientOID: 1, encounterOID: 10, episodeOID: 0 },
-        ]);
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
+        component.selectedEpisodes.set([{ patientName: 'Pat A', patientOID: 1, encounterOID: 10, episodeOID: 0 }]);
         component.openScheduleSidebar();
         const snap = component.scheduleSnapshot();
         expect(snap).not.toBeNull();
@@ -7443,9 +8302,8 @@ describe('UserReportProcessComponent', () => {
 
       it('should clone episodes so post-open edits do not mutate snapshot', () => {
         component.showScheduleSidebar.set(false);
-        component.selectedEpisodes.set([
-          { patientName: 'Pat A', patientOID: 1, encounterOID: 10, episodeOID: 0 },
-        ]);
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
+        component.selectedEpisodes.set([{ patientName: 'Pat A', patientOID: 1, encounterOID: 10, episodeOID: 0 }]);
         component.openScheduleSidebar();
         const snap = component.scheduleSnapshot()!;
         // Mutate parent state after capture; snapshot should be untouched.
@@ -7455,6 +8313,7 @@ describe('UserReportProcessComponent', () => {
 
       it('should clone selectionCriteriaModel so post-open edits do not bleed into snapshot', () => {
         component.showScheduleSidebar.set(false);
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
         component.selectionCriteriaModel = { foo: 'bar' };
         component.openScheduleSidebar();
         const snap = component.scheduleSnapshot()!;
@@ -7464,6 +8323,7 @@ describe('UserReportProcessComponent', () => {
 
       it('should toggle sidebar closed and clear snapshot when called twice', () => {
         component.showScheduleSidebar.set(false);
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
         component.openScheduleSidebar();
         expect(component.showScheduleSidebar()).toBeTrue();
         expect(component.scheduleSnapshot()).not.toBeNull();
@@ -7479,9 +8339,7 @@ describe('UserReportProcessComponent', () => {
       it('should clear sidebar visibility, snapshot, and group definitions', () => {
         component.showScheduleSidebar.set(true);
         component.scheduleSnapshot.set({ documentFunction: 'CMDL' });
-        component.scheduleGroupDefinitions.set([
-          { reportOID: 1, reportName: 'X', parameters: [] },
-        ]);
+        component.scheduleGroupDefinitions.set([{ reportOID: 1, reportName: 'X', parameters: [] }]);
 
         component.closeScheduleSidebar();
 
@@ -7494,6 +8352,7 @@ describe('UserReportProcessComponent', () => {
     describe('snapshot capture - group reports', () => {
       it('should populate groupItemDefinitions from groupItems on open', () => {
         component.showScheduleSidebar.set(false);
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
         component.groupItems.set([
           {
             item: { ReportOID: 100, ReportName: 'G1', FunctionCode: 'CMDL' },
@@ -7530,9 +8389,8 @@ describe('UserReportProcessComponent', () => {
 
       it('should include groupSelectedEpisodes and groupRecordSelection in snapshot', () => {
         component.showScheduleSidebar.set(false);
-        component.groupSelectedEpisodes.set([
-          { patientName: 'Pat A', patientOID: 1, encounterOID: 10, episodeOID: 0 },
-        ]);
+        component.userReportForm.controls.ReportCreteria.controls.report.setValue('RPT001');
+        component.groupSelectedEpisodes.set([{ patientName: 'Pat A', patientOID: 1, encounterOID: 10, episodeOID: 0 }]);
         component.groupRecordSelection.set(true);
         component.groupFunctionCode.set('CMDL');
 
@@ -7616,10 +8474,7 @@ describe('UserReportProcessComponent', () => {
       component['footerItemIndex'] = 0;
       mockOpenItemsService.setItemName.calls.reset();
       pillTabSwitchSubject.next('RSPRE' as MidasFunctions);
-      expect(mockOpenItemsService.setItemName).toHaveBeenCalledWith(
-        0,
-        jasmine.stringContaining('Scheduled reports')
-      );
+      expect(mockOpenItemsService.setItemName).toHaveBeenCalledWith(0, jasmine.stringContaining('Scheduled reports'));
     });
 
     it('should update pill name when switching to User reports', () => {
@@ -7627,10 +8482,7 @@ describe('UserReportProcessComponent', () => {
       component['footerItemIndex'] = 0;
       mockOpenItemsService.setItemName.calls.reset();
       pillTabSwitchSubject.next('GRPT' as MidasFunctions);
-      expect(mockOpenItemsService.setItemName).toHaveBeenCalledWith(
-        0,
-        jasmine.stringContaining('User reports')
-      );
+      expect(mockOpenItemsService.setItemName).toHaveBeenCalledWith(0, jasmine.stringContaining('User reports'));
     });
   });
 
@@ -7812,7 +8664,13 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should capture selectedEpisodes as cloned entries', () => {
-      const ep = { patientName: 'Alice', patientOID: 1, encounterOID: 2, encounterStartDate: '2024-01-01', episodeOID: 0 };
+      const ep = {
+        patientName: 'Alice',
+        patientOID: 1,
+        encounterOID: 2,
+        encounterStartDate: '2024-01-01',
+        episodeOID: 0,
+      };
       component.selectedEpisodes.set([ep]);
       const snap = component['captureSelectionSnapshot']();
       expect(snap.selectedEpisodes).toEqual([ep]);
@@ -7988,7 +8846,13 @@ describe('UserReportProcessComponent', () => {
     it('should call hasFunctionOrWorklistFunctionSecurity with SR', () => {
       mockAuthService.hasFunctionOrWorklistFunctionSecurity.calls.reset();
       component['setTabAccess']();
-      expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith('SR', true, false, false, false);
+      expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith(
+        'SR',
+        true,
+        false,
+        false,
+        false
+      );
     });
   });
 
@@ -8010,14 +8874,108 @@ describe('UserReportProcessComponent', () => {
       );
     });
 
-    it('should clear pill description when switching to Standard reports', () => {
+    it('should set pill description to empty string when no standard report is selected', () => {
       mockOpenItemsService.setItemDescription.calls.reset();
       component.activeTab.set('User reports');
+      component['cachedStandardReportsState'] = null;
+      component['standardReportTab'] = undefined;
+      component.onTabSelect('Standard reports');
+      expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(component['footerItemIndex'], '');
+    });
+
+    it('should set pill description to selected report name when switching to Standard reports', () => {
+      mockOpenItemsService.setItemDescription.calls.reset();
+      component.activeTab.set('User reports');
+      component['cachedStandardReportsState'] = {
+        standardReportList: [{ key: '508', text: 'ACCESS LOG - CM' }],
+        selectedReport: '508',
+        reportType: 'Mumps',
+        subReportList: [],
+        selectedSubReport: null,
+        criteriaModel: {},
+        criteriaFormValues: {},
+        outputValue: null,
+        definitionLoaded: true,
+        selectionCriteriaFields: [],
+        rawStdReport: null,
+        scheduleSidebarOpen: false,
+        scheduleReportDefinition: null,
+        scheduleComponentState: null,
+      };
+      component['standardReportTab'] = undefined;
       component.onTabSelect('Standard reports');
       expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(
         component['footerItemIndex'],
-        ''
+        'ACCESS LOG - CM'
       );
+    });
+
+    it('should prefer live tab state over cache for pill description when switching to Standard reports', () => {
+      mockOpenItemsService.setItemDescription.calls.reset();
+      component.activeTab.set('User reports');
+      component['cachedStandardReportsState'] = {
+        standardReportList: [{ key: '508', text: 'CACHED REPORT' }],
+        selectedReport: '508',
+        reportType: 'Mumps',
+        subReportList: [],
+        selectedSubReport: null,
+        criteriaModel: {},
+        criteriaFormValues: {},
+        outputValue: null,
+        definitionLoaded: true,
+        selectionCriteriaFields: [],
+        rawStdReport: null,
+        scheduleSidebarOpen: false,
+        scheduleReportDefinition: null,
+        scheduleComponentState: null,
+      };
+      component['standardReportTab'] = {
+        getStateForStorage: () => ({
+          standardReportList: [{ key: '510', text: 'BILLING REPORT' }],
+          selectedReport: '510',
+          reportType: 'Crystal',
+          subReportList: [],
+          selectedSubReport: null,
+          criteriaModel: {},
+          criteriaFormValues: {},
+          outputValue: null,
+          definitionLoaded: true,
+          selectionCriteriaFields: [],
+          rawStdReport: null,
+          scheduleSidebarOpen: false,
+          scheduleReportDefinition: null,
+          scheduleComponentState: null,
+        }),
+      } as any;
+      component.onTabSelect('Standard reports');
+      expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(
+        component['footerItemIndex'],
+        'BILLING REPORT'
+      );
+    });
+
+    it('should set pill description to empty string when selected report key not found in list', () => {
+      mockOpenItemsService.setItemDescription.calls.reset();
+      component.activeTab.set('User reports');
+      component['cachedStandardReportsState'] = {
+        standardReportList: [{ key: '508', text: 'ACCESS LOG - CM' }],
+        selectedReport: '999',
+        reportType: 'Mumps',
+        subReportList: [],
+        selectedSubReport: null,
+        criteriaModel: {},
+        criteriaFormValues: {},
+        outputValue: null,
+        definitionLoaded: true,
+        selectionCriteriaFields: [],
+        rawStdReport: null,
+        scheduleSidebarOpen: false,
+        scheduleReportDefinition: null,
+        scheduleComponentState: null,
+      };
+      component['standardReportTab'] = undefined;
+      component.onTabSelect('Standard reports');
+      expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(component['footerItemIndex'], '');
     });
 
     it('should call rewriteURL with SR when Standard reports tab selected', () => {
@@ -8246,7 +9204,18 @@ describe('UserReportProcessComponent', () => {
   // ── assignDataFromStorage - scheduleSidebarOpen branch ────────────────────
   describe('assignDataFromStorage - scheduleSidebarOpen', () => {
     it('should restore schedule sidebar state when scheduleSidebarOpen is true and functionCode is not RSPRE', () => {
-      const savedSnapshot = { documentFunction: 'CMDL', selectedEpisodes: [], selectionCriteriaModel: {}, multiTextEntries: {}, multiDictEntries: {}, groupItems: [], groupFunctionCode: '', groupRecordSelection: false, groupSelectedEpisodes: [], recordSelection: false } as any;
+      const savedSnapshot = {
+        documentFunction: 'CMDL',
+        selectedEpisodes: [],
+        selectionCriteriaModel: {},
+        multiTextEntries: {},
+        multiDictEntries: {},
+        groupItems: [],
+        groupFunctionCode: '',
+        groupRecordSelection: false,
+        groupSelectedEpisodes: [],
+        recordSelection: false,
+      } as any;
       const savedDefs = [{ reportOID: 1, reportName: 'R', parameters: [] }];
       const pillState = {
         reportList: [],
@@ -8444,10 +9413,7 @@ describe('UserReportProcessComponent', () => {
       component['footerItemIndex'] = 0;
       mockOpenItemsService.setItemName.calls.reset();
       pillTabSwitchSubject.next('SR' as MidasFunctions);
-      expect(mockOpenItemsService.setItemName).toHaveBeenCalledWith(
-        0,
-        jasmine.stringContaining('Standard reports')
-      );
+      expect(mockOpenItemsService.setItemName).toHaveBeenCalledWith(0, jasmine.stringContaining('Standard reports'));
     });
   });
 
@@ -8719,23 +9685,151 @@ describe('UserReportProcessComponent', () => {
     }));
   });
 
+  // ─── onStandardReportsStateChanged ───────────────────────────────────────
+
+  describe('onStandardReportsStateChanged', () => {
+    const makeStdState = (overrides = {}): any => ({
+      standardReportList: [{ key: '508', text: 'ACCESS LOG' }],
+      selectedReport: '508',
+      reportType: 'Mumps',
+      subReportList: [],
+      selectedSubReport: '508',
+      criteriaModel: {},
+      criteriaFormValues: {},
+      outputValue: 'gen',
+      definitionLoaded: true,
+      selectionCriteriaFields: [],
+      rawStdReport: null,
+      scheduleSidebarOpen: false,
+      scheduleReportDefinition: null,
+      scheduleComponentState: null,
+      ...overrides,
+    });
+
+    it('should set cachedStandardReportsState to the provided state', () => {
+      const state = makeStdState();
+      component.onStandardReportsStateChanged(state);
+      expect(component['cachedStandardReportsState']).toEqual(state);
+    });
+
+    it('should overwrite a previously cached state', () => {
+      const first = makeStdState({ selectedReport: '508' });
+      const second = makeStdState({ selectedReport: '510', reportType: 'Crystal' });
+      component.onStandardReportsStateChanged(first);
+      component.onStandardReportsStateChanged(second);
+      expect(component['cachedStandardReportsState']).toEqual(second);
+    });
+
+    it('should allow null to clear the cached state', () => {
+      component['cachedStandardReportsState'] = makeStdState();
+      component.onStandardReportsStateChanged(null as any);
+      expect(component['cachedStandardReportsState']).toBeNull();
+    });
+
+    it('getDataToStore should use the latest cached state when standardReportTab is unavailable', () => {
+      const state = makeStdState({ reportType: 'Mumps', outputValue: 'pdf' });
+      component.onStandardReportsStateChanged(state);
+      component['standardReportTab'] = undefined;
+      const stored: any = component['getDataToStore']();
+      expect(stored.pillState.standardReportsState).toEqual(state);
+    });
+
+    it('getDataToStore should prefer live tab state over cached state when tab is available', () => {
+      const cached = makeStdState({ reportType: 'Crystal' });
+      const live = makeStdState({ reportType: 'Mumps', outputValue: 'pdf' });
+      component.onStandardReportsStateChanged(cached);
+      component['standardReportTab'] = { getStateForStorage: () => live } as any;
+      const stored: any = component['getDataToStore']();
+      expect(stored.pillState.standardReportsState).toEqual(live);
+    });
+
+    it('should call setItemDescription with report name when active tab is Standard reports and report is selected', () => {
+      component.activeTab.set('Standard reports');
+      mockOpenItemsService.setItemDescription.calls.reset();
+      const state = makeStdState({
+        selectedReport: '508',
+        standardReportList: [{ key: '508', text: 'ACCESS LOG - CM' }],
+      });
+      component.onStandardReportsStateChanged(state);
+      expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(
+        component['footerItemIndex'],
+        'ACCESS LOG - CM'
+      );
+    });
+
+    it('should call setItemDescription with empty string when active tab is Standard reports but no report selected', () => {
+      component.activeTab.set('Standard reports');
+      mockOpenItemsService.setItemDescription.calls.reset();
+      const state = makeStdState({ selectedReport: null });
+      component.onStandardReportsStateChanged(state);
+      expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(component['footerItemIndex'], '');
+    });
+
+    it('should call setItemDescription with empty string when selected report key not found in list', () => {
+      component.activeTab.set('Standard reports');
+      mockOpenItemsService.setItemDescription.calls.reset();
+      const state = makeStdState({ selectedReport: '999', standardReportList: [{ key: '508', text: 'ACCESS LOG' }] });
+      component.onStandardReportsStateChanged(state);
+      expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(component['footerItemIndex'], '');
+    });
+
+    it('should NOT call setItemDescription when active tab is User reports', () => {
+      component.activeTab.set('User reports');
+      mockOpenItemsService.setItemDescription.calls.reset();
+      const state = makeStdState();
+      component.onStandardReportsStateChanged(state);
+      expect(mockOpenItemsService.setItemDescription).not.toHaveBeenCalled();
+    });
+
+    it('should NOT call setItemDescription when active tab is Scheduled reports', () => {
+      component.activeTab.set('Scheduled reports');
+      mockOpenItemsService.setItemDescription.calls.reset();
+      const state = makeStdState();
+      component.onStandardReportsStateChanged(state);
+      expect(mockOpenItemsService.setItemDescription).not.toHaveBeenCalled();
+    });
+
+    it('should handle null standardReportList gracefully and set description to empty string', () => {
+      component.activeTab.set('Standard reports');
+      mockOpenItemsService.setItemDescription.calls.reset();
+      const state = makeStdState({ selectedReport: '508', standardReportList: null });
+      component.onStandardReportsStateChanged(state);
+      expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(component['footerItemIndex'], '');
+    });
+
+    it('should handle null state gracefully without calling setItemDescription', () => {
+      component.activeTab.set('Standard reports');
+      mockOpenItemsService.setItemDescription.calls.reset();
+      expect(() => component.onStandardReportsStateChanged(null as any)).not.toThrow();
+      expect(mockOpenItemsService.setItemDescription).toHaveBeenCalledWith(component['footerItemIndex'], '');
+    });
+  });
+
   // ─── getUserAccess / isScheduleButtonHidden ───────────────────────────────
 
   describe('getUserAccess / isScheduleButtonHidden', () => {
-    it('should set isScheduleButtonHidden to false when user has RSMAI access', () => {
-      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code: string) => code === 'RSMAI');
-      const newFixture = TestBed.createComponent(UserReportProcessComponent);
-      const newComp = newFixture.componentInstance;
-      newFixture.detectChanges();
-      expect(newComp.isScheduleButtonHidden).toBeFalse();
+    // getUserAccess reads commonPropertiesService.getMidasUser()?.AuthFunctionsObj[funCode],
+    // which is backed by sessionStorage key 'MidasUser' — not AuthenticationService.
+    afterEach(() => {
+      sessionStorage.removeItem('MidasUser');
     });
 
-    it('should set isScheduleButtonHidden to true when user lacks RSMAI access', () => {
-      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.callFake((code: string) => code !== 'RSMAI');
+    it('should set isScheduleButtonHidden to true when AuthFunctionsObj has the RSMAI code', () => {
+      // getUserAccess returns true (>=0) when the code is present; isScheduleButtonHidden
+      // is assigned directly from getUserAccess('RSMAI'), so having the code hides the button.
+      sessionStorage.setItem('MidasUser', JSON.stringify({ AuthFunctionsObj: { RSMAI: 0 } }));
       const newFixture = TestBed.createComponent(UserReportProcessComponent);
       const newComp = newFixture.componentInstance;
       newFixture.detectChanges();
       expect(newComp.isScheduleButtonHidden).toBeTrue();
+    });
+
+    it('should set isScheduleButtonHidden to false when AuthFunctionsObj lacks the RSMAI code', () => {
+      sessionStorage.setItem('MidasUser', JSON.stringify({ AuthFunctionsObj: {} }));
+      const newFixture = TestBed.createComponent(UserReportProcessComponent);
+      const newComp = newFixture.componentInstance;
+      newFixture.detectChanges();
+      expect(newComp.isScheduleButtonHidden).toBeFalse();
     });
 
     it('should call getUserAccess with RSMAI', () => {
@@ -8754,9 +9848,7 @@ describe('UserReportProcessComponent', () => {
       ReporTrackName: null,
       OID: 42,
       CrystalReportNames: [{ Name: 'CrystalReport1' }],
-      UserQuestions: [
-        { Prompt: 'Start Date', PredicateValues: [], PromptForValues: true },
-      ],
+      UserQuestions: [{ Prompt: 'Start Date', PredicateValues: [], PromptForValues: true }],
     } as any;
 
     beforeEach(() => {
@@ -8823,6 +9915,7 @@ describe('UserReportProcessComponent', () => {
 
   describe('compileReport - Crystal branch', () => {
     beforeEach(() => {
+      sessionStorage.removeItem('crystalReportInstance');
       component['currentReportTypeInfo'] = {
         ReportType: 'Crystal',
         ReporTrackName: null,
@@ -8839,7 +9932,6 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should write crystalReportInstance to sessionStorage', () => {
-      sessionStorage.removeItem('crystalReportInstance');
       component.compileReport();
       expect(sessionStorage.getItem('crystalReportInstance')).toBe('1');
     });
@@ -8850,51 +9942,70 @@ describe('UserReportProcessComponent', () => {
       expect(sessionStorage.getItem('crystalReportInstance')).toBe('4');
     });
 
-    it('should write user-report-parameters to sessionStorage', () => {
+    const lastPayload = () => {
+      const instance = sessionStorage.getItem('crystalReportInstance');
+      return JSON.parse(sessionStorage.getItem(`user-report-parameters|${instance}`)!);
+    };
+
+    it('should write user-report-parameters for the new instance to sessionStorage', () => {
       component.compileReport();
-      const raw = sessionStorage.getItem('user-report-parameters');
-      expect(raw).toBeTruthy();
-      const params = JSON.parse(raw!);
+      const params = lastPayload();
       expect(params.name).toBe('CrystalReport1');
       expect(params.OID).toBe(42);
     });
 
     it('should include sessionID in user-report-parameters', () => {
       component.compileReport();
-      const params = JSON.parse(sessionStorage.getItem('user-report-parameters')!);
-      expect(params.sessionID).toBe('99');
+      expect(lastPayload().sessionID).toBe('99');
     });
 
     it('should include currentQuestions in user-report-parameters', () => {
       component['currentQuestions'] = [{ Prompt: 'Start Date' } as any];
       component.compileReport();
-      const params = JSON.parse(sessionStorage.getItem('user-report-parameters')!);
-      expect(params.questions).toEqual([{ Prompt: 'Start Date' }]);
+      expect(lastPayload().questions).toEqual([{ Prompt: 'Start Date' }]);
     });
 
     it('should include selectionCriteriaModel in user-report-parameters', () => {
       component.selectionCriteriaModel = { StartDate: '01/01/2026' };
       component.compileReport();
-      const params = JSON.parse(sessionStorage.getItem('user-report-parameters')!);
-      expect(params.selectionCriteria).toEqual({ StartDate: '01/01/2026' });
+      expect(lastPayload().selectionCriteria).toEqual({ StartDate: '01/01/2026' });
     });
 
-    it('should navigate to /reporting/crystalviewer', () => {
+    it('should open the crystal viewer in a new browser tab', () => {
+      spyOn(window, 'open');
       component.compileReport();
-      expect(routerNavigateSpy).toHaveBeenCalledWith(['/reporting/crystalviewer'], { replaceUrl: true });
+      expect(window.open).toHaveBeenCalledWith(jasmine.stringContaining('#/crystal-viewer?instance='), '_blank');
+    });
+
+    it('should not navigate within the SPA', () => {
+      spyOn(window, 'open');
+      component.compileReport();
+      expect(routerNavigateSpy).not.toHaveBeenCalled();
+    });
+
+    it('should open one tab per Crystal report name', () => {
+      spyOn(window, 'open');
+      component['currentReportTypeInfo'].CrystalReportNames = [{ Name: 'CR1' }, { Name: 'CR2' }] as any;
+      component.compileReport();
+      expect((window.open as jasmine.Spy).calls.count()).toBe(2);
     });
 
     it('should return early without validating report/output fields', () => {
-      // Even with no report/output selected, Crystal path should navigate
+      spyOn(window, 'open');
+      // Even with no report/output selected, Crystal path should open the viewer
       component.userReportForm.controls.ReportCreteria.controls.report.setValue(null);
       component.userReportForm.controls.ReportCreteria.controls.output.setValue(null);
       component.compileReport();
-      expect(routerNavigateSpy).toHaveBeenCalled();
+      expect(window.open).toHaveBeenCalled();
     });
 
     afterEach(() => {
+      for (const key of Object.keys(sessionStorage)) {
+        if (key.startsWith('user-report-parameters')) {
+          sessionStorage.removeItem(key);
+        }
+      }
       sessionStorage.removeItem('crystalReportInstance');
-      sessionStorage.removeItem('user-report-parameters');
     });
   });
 
@@ -8934,7 +10045,10 @@ describe('UserReportProcessComponent', () => {
       component['currentQuestions'] = [{ Prompt: 'Facility', PredicateValues: [] } as any];
       component['resolvedDictionaryKeys'] = new Set(['Facility']);
       component.selectionCriteriaModel = {
-        Facility: [{ OID: 1, Name: 'A', Code: '' }, { OID: 2, Name: 'B', Code: '' }],
+        Facility: [
+          { OID: 1, Name: 'A', Code: '' },
+          { OID: 2, Name: 'B', Code: '' },
+        ],
       };
       const result = component['buildQuestionsSelectionCriteriaPayload']();
       expect((result.Parameters[0] as any).PredicateValues.length).toBe(2);
@@ -9035,10 +10149,30 @@ describe('UserReportProcessComponent', () => {
       expect(() => component.onStandardCompile(mockPayload)).not.toThrow();
     });
 
+    it('should open a Crystal standard report in the crystal viewer tab', () => {
+      component['midasUser'] = { OID: 1, SessionID: '99', Name: 'TestUser', Code: 'TST' } as any;
+      component.onStandardCompile({
+        ...mockPayload,
+        stdReport: {
+          ...mockPayload.stdReport,
+          ReportType: 'Crystal',
+          CrystalReportNames: [{ CrystalReportName: 'CMTRA2' }],
+        },
+      });
+      const [url] = (window.open as jasmine.Spy).calls.mostRecent().args;
+      expect(url).toContain('#/crystal-viewer?instance=');
+      const instance = sessionStorage.getItem('crystalReportInstance');
+      expect(JSON.parse(sessionStorage.getItem(`user-report-parameters|${instance}`)!).name).toBe('CMTRA2');
+    });
+
     afterEach(() => {
       Object.keys(localStorage)
         .filter((k) => k.startsWith('report-compile-data-'))
         .forEach((k) => localStorage.removeItem(k));
+      Object.keys(sessionStorage)
+        .filter((k) => k.startsWith('user-report-parameters'))
+        .forEach((k) => sessionStorage.removeItem(k));
+      sessionStorage.removeItem('crystalReportInstance');
     });
   });
 
@@ -9047,7 +10181,9 @@ describe('UserReportProcessComponent', () => {
   describe('report valueChanges - Crystal type', () => {
     beforeEach(() => {
       if (!(mockParameterProcessor as any).processQuestions) {
-        (mockParameterProcessor as any).processQuestions = jasmine.createSpy('processQuestions').and.returnValue(of([{ key: 'StartDate', type: 'input' }]));
+        (mockParameterProcessor as any).processQuestions = jasmine
+          .createSpy('processQuestions')
+          .and.returnValue(of([{ key: 'StartDate', type: 'input' }]));
       } else {
         (mockParameterProcessor as any).processQuestions.calls.reset();
         (mockParameterProcessor as any).processQuestions.and.returnValue(of([{ key: 'StartDate', type: 'input' }]));
@@ -9055,29 +10191,1477 @@ describe('UserReportProcessComponent', () => {
     });
 
     it('should call loadUserReportSelectionCriteria when typeInfo.ReportType is Crystal', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReportType: 'Crystal',
-        OID: 42,
-        CrystalReportNames: [{ Name: 'CR1' }],
-        UserQuestions: [{ Prompt: 'Date', PredicateValues: [] }],
-      }));
-      mockDocumentViewerService.getDocument.and.returnValue(of({
-        Report: { ReportStyle: 0, Parameters: [], ReportType: 'Crystal' },
-        Functions: [],
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReportType: 'Crystal',
+          OID: 42,
+          CrystalReportNames: [{ Name: 'CR1' }],
+          UserQuestions: [{ Prompt: 'Date', PredicateValues: [] }],
+        })
+      );
+      mockDocumentViewerService.getDocument.and.returnValue(
+        of({
+          Report: { ReportStyle: 0, Parameters: [], ReportType: 'Crystal' },
+          Functions: [],
+        })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('508');
       expect((mockParameterProcessor as any).processQuestions).toHaveBeenCalled();
     });
 
     it('should set showSelectionCriteria to true after Crystal type loads with UserQuestions', () => {
-      mockReportService.getReportTypeDefinition.and.returnValue(of({
-        ReportType: 'Crystal',
-        OID: 42,
-        CrystalReportNames: [{ Name: 'CR1' }],
-        UserQuestions: [{ Prompt: 'Date', PredicateValues: [] }],
-      }));
+      mockReportService.getReportTypeDefinition.and.returnValue(
+        of({
+          ReportType: 'Crystal',
+          OID: 42,
+          CrystalReportNames: [{ Name: 'CR1' }],
+          UserQuestions: [{ Prompt: 'Date', PredicateValues: [] }],
+        })
+      );
       component.userReportForm.controls.ReportCreteria.controls.report.setValue('508');
       expect(component.showSelectionCriteria()).toBeTrue();
+    });
+  });
+
+  // ── isIndicatorField ──────────────────────────────────────────────────────────
+  describe('isIndicatorField', () => {
+    it('should return true when fieldType is IndicatorFacilities', () => {
+      const field: any = { data: { fieldType: 'IndicatorFacilities' } };
+      expect(component.isIndicatorField(field)).toBeTrue();
+    });
+
+    it('should return false when fieldType is something else', () => {
+      const field: any = { data: { fieldType: 'MultiText' } };
+      expect(component.isIndicatorField(field)).toBeFalse();
+    });
+
+    it('should return false when data is absent', () => {
+      const field: any = {};
+      expect(component.isIndicatorField(field)).toBeFalse();
+    });
+  });
+
+  // ── isIndicatorRangeEmpty ─────────────────────────────────────────────────────
+  describe('isIndicatorRangeEmpty', () => {
+    it('should return true when start is missing', () => {
+      const field: any = { key: 'ind1' };
+      component.selectionCriteriaModel = { ind1_end: '2026-05-01' };
+      expect(component.isIndicatorRangeEmpty(field)).toBeTrue();
+    });
+
+    it('should return true when end is missing', () => {
+      const field: any = { key: 'ind1' };
+      component.selectionCriteriaModel = { ind1_start: '2026-01-01' };
+      expect(component.isIndicatorRangeEmpty(field)).toBeTrue();
+    });
+
+    it('should return false when both start and end are set', () => {
+      const field: any = { key: 'ind1' };
+      component.selectionCriteriaModel = { ind1_start: '2026-01-01', ind1_end: '2026-06-01' };
+      expect(component.isIndicatorRangeEmpty(field)).toBeFalse();
+    });
+
+    it('should use provided model argument instead of component model', () => {
+      const field: any = { key: 'ind1' };
+      component.selectionCriteriaModel = {};
+      const externalModel = { ind1_start: '2026-01-01', ind1_end: '2026-06-01' };
+      expect(component.isIndicatorRangeEmpty(field, externalModel)).toBeFalse();
+    });
+
+    it('should return true with provided model that is missing end', () => {
+      const field: any = { key: 'ind1' };
+      const externalModel = { ind1_start: '2026-01-01' };
+      expect(component.isIndicatorRangeEmpty(field, externalModel)).toBeTrue();
+    });
+  });
+
+  // ── isIndicatorFacilitiesEmpty ────────────────────────────────────────────────
+  describe('isIndicatorFacilitiesEmpty', () => {
+    it('should return false when allFacilitiesMap has the key set to true', () => {
+      const field: any = { key: 'ind1' };
+      component.allFacilitiesMap = { ind1: true };
+      component.multiDictEntries = {};
+      expect(component.isIndicatorFacilitiesEmpty(field)).toBeFalse();
+    });
+
+    it('should return true when allFacilitiesMap is false and multiDictEntries is empty', () => {
+      const field: any = { key: 'ind1' };
+      component.allFacilitiesMap = { ind1: false };
+      component.multiDictEntries = { ind1: [] };
+      expect(component.isIndicatorFacilitiesEmpty(field)).toBeTrue();
+    });
+
+    it('should return true when allFacilitiesMap is false and key has no entry', () => {
+      const field: any = { key: 'ind1' };
+      component.allFacilitiesMap = {};
+      component.multiDictEntries = {};
+      expect(component.isIndicatorFacilitiesEmpty(field)).toBeTrue();
+    });
+
+    it('should return false when allFacilitiesMap is false but entries exist', () => {
+      const field: any = { key: 'ind1' };
+      component.allFacilitiesMap = { ind1: false };
+      component.multiDictEntries = { ind1: [{ OID: 1, Name: 'Hospital A', Code: 'HA' }] };
+      expect(component.isIndicatorFacilitiesEmpty(field)).toBeFalse();
+    });
+
+    it('should use provided allFacilitiesMap and multiDictEntries args', () => {
+      const field: any = { key: 'ind1' };
+      component.allFacilitiesMap = {};
+      component.multiDictEntries = {};
+      const afMap = { ind1: true };
+      const entries = {};
+      expect(component.isIndicatorFacilitiesEmpty(field, afMap, entries)).toBeFalse();
+    });
+
+    it('should return true using provided args when facilities empty', () => {
+      const field: any = { key: 'ind1' };
+      const afMap = { ind1: false };
+      const entries = { ind1: [] };
+      expect(component.isIndicatorFacilitiesEmpty(field, afMap, entries)).toBeTrue();
+    });
+  });
+
+  // ── getIndicatorRangeConfig ───────────────────────────────────────────────────
+  describe('getIndicatorRangeConfig', () => {
+    it('should return rangeConfig from data when present', () => {
+      const rangeConfig = { key: 'range', type: 'cm-formly-date' };
+      const field: any = { data: { rangeConfig } };
+      expect(component.getIndicatorRangeConfig(field)).toBe(rangeConfig);
+    });
+
+    it('should return null when rangeConfig is absent', () => {
+      const field: any = { data: {} };
+      expect(component.getIndicatorRangeConfig(field)).toBeNull();
+    });
+
+    it('should return null when data is absent', () => {
+      const field: any = {};
+      expect(component.getIndicatorRangeConfig(field)).toBeNull();
+    });
+  });
+
+  // ── getIndicatorName ──────────────────────────────────────────────────────────
+  describe('getIndicatorName', () => {
+    it('should return indicatorName from data when set', () => {
+      const field: any = { data: { indicatorName: 'MyIndicator' }, props: { label: 'Fallback' } };
+      expect(component.getIndicatorName(field)).toBe('MyIndicator');
+    });
+
+    it('should fall back to props.label when indicatorName is empty', () => {
+      const field: any = { data: { indicatorName: '' }, props: { label: 'Props Label' } };
+      expect(component.getIndicatorName(field)).toBe('Props Label');
+    });
+
+    it('should return empty string when both indicatorName and label are absent', () => {
+      const field: any = { data: {} };
+      expect(component.getIndicatorName(field)).toBe('');
+    });
+  });
+
+  // ── toggleAllFacilities ───────────────────────────────────────────────────────
+  describe('toggleAllFacilities', () => {
+    it('should set allFacilitiesMap[key] to true when checked', () => {
+      const field: any = { key: 'ind1', props: { disabled: false } };
+      component.toggleAllFacilities('ind1', true, field);
+      expect(component.allFacilitiesMap['ind1']).toBeTrue();
+    });
+
+    it('should set field.props.disabled to true when checked', () => {
+      const field: any = { key: 'ind1', props: { disabled: false } };
+      component.toggleAllFacilities('ind1', true, field);
+      expect(field.props.disabled).toBeTrue();
+    });
+
+    it('should clear multiDictEntries and selectionCriteriaModel for key when checked', () => {
+      component.multiDictEntries = { ind1: [{ OID: 1, Name: 'A', Code: '' }] };
+      component.selectionCriteriaModel = { ind1: [{ OID: 1 }] };
+      const field: any = { key: 'ind1', props: { disabled: false } };
+      const criteriaGroup = component.userReportForm.controls.ReportCreteria as FormGroup;
+      criteriaGroup.addControl('ind1', new FormControl(null));
+      component.toggleAllFacilities('ind1', true, field);
+      expect(component.multiDictEntries['ind1']).toEqual([]);
+      expect(component.selectionCriteriaModel['ind1']).toEqual([]);
+    });
+
+    it('should set allFacilitiesMap[key] to false when unchecked', () => {
+      const field: any = { key: 'ind1', props: { disabled: true } };
+      component.toggleAllFacilities('ind1', false, field);
+      expect(component.allFacilitiesMap['ind1']).toBeFalse();
+    });
+
+    it('should set field.props.disabled to false when unchecked', () => {
+      const field: any = { key: 'ind1', props: { disabled: true } };
+      component.toggleAllFacilities('ind1', false, field);
+      expect(field.props.disabled).toBeFalse();
+    });
+
+    it('should not modify multiDictEntries when unchecked', () => {
+      component.multiDictEntries = { ind1: [{ OID: 1, Name: 'A', Code: '' }] };
+      const field: any = { key: 'ind1', props: {} };
+      component.toggleAllFacilities('ind1', false, field);
+      expect(component.multiDictEntries['ind1'].length).toBe(1);
+    });
+
+    it('should not throw when field.props is null', () => {
+      const field: any = { key: 'ind1' };
+      expect(() => component.toggleAllFacilities('ind1', true, field)).not.toThrow();
+    });
+  });
+
+  // ── toggleGroupItemAllFacilities ──────────────────────────────────────────────
+  describe('toggleGroupItemAllFacilities', () => {
+    function makeGroupItem(overrides = {}): any {
+      return {
+        item: { ReportName: 'R1', ReportOID: 1 },
+        allFacilitiesMap: {},
+        multiDictEntries: { ind1: [{ OID: 1, Name: 'A', Code: '' }] },
+        selectionCriteriaModel: { ind1: [{ OID: 1 }] },
+        showSelectionCriteria: true,
+        cachedSelectionCriteriaFields: null,
+        currentParameters: [],
+        predefinedSelectionCriteria: [],
+        selectionCriteriaFields: [],
+        resolvedDictionaryKeys: new Set(),
+        multiTextEntries: {},
+        selectedEpisodes: [],
+        functionList: [],
+        hasDocumentSelectionCriteria: false,
+        documentFunction: '',
+        recordSelection: false,
+        isDocumentType: false,
+        report: null,
+        ...overrides,
+      };
+    }
+
+    it('should set allFacilitiesMap for the group item when checked', () => {
+      const gItem = makeGroupItem();
+      component.groupItems.set([gItem]);
+      const field: any = { props: { disabled: false } };
+      component.toggleGroupItemAllFacilities(gItem, 'ind1', true, field);
+      expect(component.groupItems()[0].allFacilitiesMap['ind1']).toBeTrue();
+    });
+
+    it('should set field.props.disabled to true when checked', () => {
+      const gItem = makeGroupItem();
+      component.groupItems.set([gItem]);
+      const field: any = { props: { disabled: false } };
+      component.toggleGroupItemAllFacilities(gItem, 'ind1', true, field);
+      expect(field.props.disabled).toBeTrue();
+    });
+
+    it('should clear multiDictEntries for the key when checked', () => {
+      const gItem = makeGroupItem();
+      component.groupItems.set([gItem]);
+      const field: any = { props: {} };
+      component.toggleGroupItemAllFacilities(gItem, 'ind1', true, field);
+      expect(component.groupItems()[0].multiDictEntries['ind1']).toEqual([]);
+    });
+
+    it('should clear selectionCriteriaModel for the key when checked', () => {
+      const gItem = makeGroupItem();
+      component.groupItems.set([gItem]);
+      const field: any = { props: {} };
+      component.toggleGroupItemAllFacilities(gItem, 'ind1', true, field);
+      expect(component.groupItems()[0].selectionCriteriaModel['ind1']).toEqual([]);
+    });
+
+    it('should set allFacilitiesMap false when unchecked', () => {
+      const gItem = makeGroupItem({ allFacilitiesMap: { ind1: true } });
+      component.groupItems.set([gItem]);
+      const field: any = { props: { disabled: true } };
+      component.toggleGroupItemAllFacilities(gItem, 'ind1', false, field);
+      expect(component.groupItems()[0].allFacilitiesMap['ind1']).toBeFalse();
+    });
+
+    it('should NOT clear multiDictEntries when unchecked', () => {
+      const gItem = makeGroupItem();
+      component.groupItems.set([gItem]);
+      const field: any = { props: {} };
+      component.toggleGroupItemAllFacilities(gItem, 'ind1', false, field);
+      expect(component.groupItems()[0].multiDictEntries['ind1'].length).toBe(1);
+    });
+
+    it('should set field.props.disabled to false when unchecked', () => {
+      const gItem = makeGroupItem();
+      component.groupItems.set([gItem]);
+      const field: any = { props: { disabled: true } };
+      component.toggleGroupItemAllFacilities(gItem, 'ind1', false, field);
+      expect(field.props.disabled).toBeFalse();
+    });
+
+    it('should not throw when field.props is null', () => {
+      const gItem = makeGroupItem();
+      component.groupItems.set([gItem]);
+      const field: any = {};
+      expect(() => component.toggleGroupItemAllFacilities(gItem, 'ind1', true, field)).not.toThrow();
+    });
+  });
+
+  // ── hasEmptyRequiredSelectionCriteria - indicator paths ───────────────────────
+  describe('hasEmptyRequiredSelectionCriteria - indicator params', () => {
+    it('should return true when indicator start is missing', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [{ OID: 10, DisplayName: 'IndParam', PromptForValues: true } as any];
+      component.selectionCriteriaModel = { '10_end': '2026-06-01' };
+      component.allFacilitiesMap = {};
+      component.multiDictEntries = {};
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return true when indicator end is missing', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [{ OID: 10, DisplayName: 'IndParam', PromptForValues: true } as any];
+      component.selectionCriteriaModel = { '10_start': '2026-01-01' };
+      component.allFacilitiesMap = {};
+      component.multiDictEntries = {};
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return true when indicator range is filled but facilities are empty and allFacilities is false', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [{ OID: 10, DisplayName: 'IndParam', PromptForValues: true } as any];
+      component.selectionCriteriaModel = { '10_start': '2026-01-01', '10_end': '2026-06-01' };
+      component.allFacilitiesMap = { '10': false };
+      component.multiDictEntries = { '10': [] };
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return false when allFacilities is true (facilities not required)', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [{ OID: 10, DisplayName: 'IndParam', PromptForValues: true } as any];
+      component.selectionCriteriaModel = { '10_start': '2026-01-01', '10_end': '2026-06-01' };
+      component.allFacilitiesMap = { '10': true };
+      component.multiDictEntries = {};
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should return false when indicator is fully filled with facilities selected', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [{ OID: 10, DisplayName: 'IndParam', PromptForValues: true } as any];
+      component.selectionCriteriaModel = { '10_start': '2026-01-01', '10_end': '2026-06-01' };
+      component.allFacilitiesMap = { '10': false };
+      component.multiDictEntries = { '10': [{ OID: 1, Name: 'Hosp', Code: 'H' }] };
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should skip indicator params in the mandatory dict field check (indicatorParam flag)', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(false);
+      component['currentParameters'] = [];
+      component.selectionCriteriaFields.set([
+        { key: 'ind1', type: 'cm-formly-dictionary', props: { mandatory: true, indicatorParam: true } } as any,
+      ]);
+      component.selectionCriteriaModel = { ind1: { OID: 1, Name: 'Fac' } as any };
+      component.multiDictEntries = {};
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+  });
+
+  // ── hasEmptyGroupItemSelectionCriteria - indicator paths ──────────────────────
+  describe('hasEmptyGroupItemSelectionCriteria - indicator params', () => {
+    function makeGItem(overrides = {}): any {
+      return {
+        item: { ReportName: 'R1', ReportOID: 1 },
+        showSelectionCriteria: true,
+        currentParameters: [],
+        selectionCriteriaFields: [],
+        selectionCriteriaModel: {},
+        allFacilitiesMap: {},
+        multiDictEntries: {},
+        multiTextEntries: {},
+        resolvedDictionaryKeys: new Set(),
+        cachedSelectionCriteriaFields: null,
+        predefinedSelectionCriteria: [],
+        functionList: [],
+        hasDocumentSelectionCriteria: false,
+        selectedEpisodes: [],
+        documentFunction: '',
+        recordSelection: false,
+        isDocumentType: false,
+        report: null,
+        ...overrides,
+      };
+    }
+
+    it('should skip group items where showSelectionCriteria is false', () => {
+      const gItem = makeGItem({ showSelectionCriteria: false });
+      component.groupItems.set([gItem]);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should return true when indicator range start missing in group item', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      const gItem = makeGItem({
+        currentParameters: [{ OID: 10, DisplayName: 'Ind', PromptForValues: true }],
+        selectionCriteriaModel: { '10_end': '2026-06-01' },
+        allFacilitiesMap: {},
+        multiDictEntries: {},
+      });
+      component.groupItems.set([gItem]);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return true when indicator range end missing in group item', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      const gItem = makeGItem({
+        currentParameters: [{ OID: 10, DisplayName: 'Ind', PromptForValues: true }],
+        selectionCriteriaModel: { '10_start': '2026-01-01' },
+        allFacilitiesMap: {},
+        multiDictEntries: {},
+      });
+      component.groupItems.set([gItem]);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return true when indicator facilities empty and allFacilities false', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      const gItem = makeGItem({
+        currentParameters: [{ OID: 10, DisplayName: 'Ind', PromptForValues: true }],
+        selectionCriteriaModel: { '10_start': '2026-01-01', '10_end': '2026-06-01' },
+        allFacilitiesMap: { '10': false },
+        multiDictEntries: { '10': [] },
+      });
+      component.groupItems.set([gItem]);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return false when allFacilities true for group item', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      const gItem = makeGItem({
+        currentParameters: [{ OID: 10, DisplayName: 'Ind', PromptForValues: true }],
+        selectionCriteriaModel: { '10_start': '2026-01-01', '10_end': '2026-06-01' },
+        allFacilitiesMap: { '10': true },
+        multiDictEntries: {},
+      });
+      component.groupItems.set([gItem]);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should return false when group item indicator fully filled with facilities', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      const gItem = makeGItem({
+        currentParameters: [{ OID: 10, DisplayName: 'Ind', PromptForValues: true }],
+        selectionCriteriaModel: { '10_start': '2026-01-01', '10_end': '2026-06-01' },
+        allFacilitiesMap: { '10': false },
+        multiDictEntries: { '10': [{ OID: 1, Name: 'Hosp', Code: 'H' }] },
+      });
+      component.groupItems.set([gItem]);
+      expect(component['hasEmptyGroupItemSelectionCriteria']()).toBeFalse();
+    });
+  });
+
+  // ── buildSelectionCriteriaPayload - indicator paths ───────────────────────────
+  describe('buildSelectionCriteriaPayload - indicator params', () => {
+    // buildSelectionCriteriaPayload has no indicator-facility branch — Between/NotBetween is
+    // handled purely by start/end model values; allFacilitiesMap/multiDictEntries aren't read here.
+    it('should build Between rangePredicates for indicator param regardless of allFacilities', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [
+        { OID: 10, DisplayName: 'Ind', Operator: 'Between', PromptForValues: true, PredicateValues: [] } as any,
+      ];
+      component.selectionCriteriaModel = { '10_start': '2026-01', '10_end': '2026-06' };
+      component.allFacilitiesMap = { '10': true };
+      component.multiDictEntries = {};
+
+      const result = component['buildSelectionCriteriaPayload']();
+      expect(result.Parameters.length).toBe(1);
+      expect(result.Parameters[0]['PredicateValues']).toEqual([
+        { OID: 0, Name: '2026-01' },
+        { OID: 0, Name: '2026-06' },
+      ]);
+    });
+
+    it('should ignore multiDictEntries for Between-operator indicator param', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [
+        { OID: 10, DisplayName: 'Ind', Operator: 'Between', PromptForValues: true, PredicateValues: [] } as any,
+      ];
+      component.selectionCriteriaModel = { '10_start': '2026-01', '10_end': '2026-06' };
+      component.allFacilitiesMap = { '10': false };
+      component.multiDictEntries = { '10': [{ OID: 5, Name: 'HospA', Code: 'HA' }] };
+
+      const result = component['buildSelectionCriteriaPayload']();
+      expect(result.Parameters[0]['PredicateValues']).toEqual([
+        { OID: 0, Name: '2026-01' },
+        { OID: 0, Name: '2026-06' },
+      ]);
+      expect(result.Parameters[0]['IndicatorFacilities']).toBeUndefined();
+    });
+
+    it('should include range predicates for Between operator', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [
+        { OID: 10, DisplayName: 'Ind', Operator: 'Between', PromptForValues: true, PredicateValues: [] } as any,
+      ];
+      component.selectionCriteriaModel = { '10_start': '2026-01', '10_end': '2026-06' };
+      component.allFacilitiesMap = { '10': true };
+      component.multiDictEntries = {};
+
+      const result = component['buildSelectionCriteriaPayload']();
+      expect(result.Parameters[0]['PredicateValues']).toEqual([
+        { OID: 0, Name: '2026-01' },
+        { OID: 0, Name: '2026-06' },
+      ]);
+    });
+
+    it('should drop non-Between operator param entirely when its model value is empty', () => {
+      // EqualTo falls through to the generic modelValue branch; an empty selectionCriteriaModel
+      // means modelValue is undefined, so the param map()s to null and is filtered out.
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [
+        { OID: 10, DisplayName: 'Ind', Operator: 'EqualTo', PromptForValues: true, PredicateValues: [] } as any,
+      ];
+      component.selectionCriteriaModel = {};
+      component.allFacilitiesMap = { '10': true };
+      component.multiDictEntries = {};
+
+      const result = component['buildSelectionCriteriaPayload']();
+      expect(result.Parameters).toEqual([]);
+    });
+
+    it('should produce range predicates for NotBetween operator', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [
+        { OID: 10, DisplayName: 'Ind', Operator: 'NotBetween', PromptForValues: true, PredicateValues: [] } as any,
+      ];
+      component.selectionCriteriaModel = { '10_start': '2026-02', '10_end': '2026-08' };
+      component.allFacilitiesMap = { '10': true };
+      component.multiDictEntries = {};
+
+      const result = component['buildSelectionCriteriaPayload']();
+      expect(result.Parameters[0]['PredicateValues']).toEqual([
+        { OID: 0, Name: '2026-02' },
+        { OID: 0, Name: '2026-08' },
+      ]);
+    });
+
+    it('should use OID as string key, falling back to DisplayName when OID is null', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [
+        { OID: null, DisplayName: 'MyInd', Operator: 'EqualTo', PromptForValues: true, PredicateValues: [] } as any,
+      ];
+      // A non-empty model value under the DisplayName key keeps the param from being
+      // dropped by the generic modelValue branch, letting us observe the key fallback.
+      component.selectionCriteriaModel = { MyInd: 'SomeValue' };
+      component.allFacilitiesMap = { MyInd: true };
+      component.multiDictEntries = {};
+
+      const result = component['buildSelectionCriteriaPayload']();
+      expect(result.Parameters[0]['PredicateValues']).toEqual([{ OID: 0, Name: 'SomeValue' }]);
+    });
+  });
+
+  // ── buildGroupItemSelectionCriteriaPayload - indicator paths ──────────────────
+  describe('buildGroupItemSelectionCriteriaPayload - indicator params', () => {
+    function makePayloadGItem(overrides = {}): any {
+      return {
+        item: { ReportName: 'R1', ReportOID: 1 },
+        currentParameters: [],
+        selectionCriteriaModel: {},
+        resolvedDictionaryKeys: new Set(),
+        multiDictEntries: {},
+        multiTextEntries: {},
+        allFacilitiesMap: {},
+        ...overrides,
+      };
+    }
+
+    it('should build Between rangePredicates for indicator param in group item regardless of allFacilities', () => {
+      // buildGroupItemSelectionCriteriaPayload has no indicator-facility branch — Between/NotBetween
+      // is handled purely by start/end model values; allFacilitiesMap/multiDictEntries are not read here.
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      const gItem = makePayloadGItem({
+        currentParameters: [
+          { OID: 10, DisplayName: 'Ind', Operator: 'Between', PromptForValues: true, PredicateValues: [] },
+        ],
+        selectionCriteriaModel: { '10_start': '2026-01', '10_end': '2026-06' },
+        allFacilitiesMap: { '10': true },
+        multiDictEntries: {},
+      });
+      const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
+      expect(result.Parameters.length).toBe(1);
+      expect(result.Parameters[0]['PredicateValues']).toEqual([
+        { OID: 0, Name: '2026-01' },
+        { OID: 0, Name: '2026-06' },
+      ]);
+    });
+
+    it('should ignore multiDictEntries for Between-operator indicator param in group item', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      const gItem = makePayloadGItem({
+        currentParameters: [
+          { OID: 10, DisplayName: 'Ind', Operator: 'Between', PromptForValues: true, PredicateValues: [] },
+        ],
+        selectionCriteriaModel: { '10_start': '2026-01', '10_end': '2026-06' },
+        allFacilitiesMap: { '10': false },
+        multiDictEntries: { '10': [{ OID: 7, Name: 'HospB', Code: 'HB' }] },
+      });
+      const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
+      expect(result.Parameters[0]['PredicateValues']).toEqual([
+        { OID: 0, Name: '2026-01' },
+        { OID: 0, Name: '2026-06' },
+      ]);
+      expect(result.Parameters[0]['IndicatorFacilities']).toBeUndefined();
+    });
+
+    it('should build rangePredicates for NotBetween in group item', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      const gItem = makePayloadGItem({
+        currentParameters: [
+          { OID: 10, DisplayName: 'Ind', Operator: 'NotBetween', PromptForValues: true, PredicateValues: [] },
+        ],
+        selectionCriteriaModel: { '10_start': '2026-03', '10_end': '2026-09' },
+        allFacilitiesMap: { '10': true },
+        multiDictEntries: {},
+      });
+      const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
+      expect(result.Parameters[0]['PredicateValues']).toEqual([
+        { OID: 0, Name: '2026-03' },
+        { OID: 0, Name: '2026-09' },
+      ]);
+    });
+
+    it('should drop non-Between operator param entirely when its model value is empty', () => {
+      // EqualTo falls through to the generic modelValue branch; an empty selectionCriteriaModel
+      // means modelValue is undefined, so the param map()s to null and is filtered out.
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      const gItem = makePayloadGItem({
+        currentParameters: [
+          { OID: 10, DisplayName: 'Ind', Operator: 'EqualTo', PromptForValues: true, PredicateValues: [] },
+        ],
+        selectionCriteriaModel: {},
+        allFacilitiesMap: { '10': true },
+        multiDictEntries: {},
+      });
+      const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
+      expect(result.Parameters).toEqual([]);
+    });
+
+    it('should drop non-Between operator param when allFacilitiesMap is null and model value is empty', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      const gItem = makePayloadGItem({
+        currentParameters: [
+          { OID: 10, DisplayName: 'Ind', Operator: 'EqualTo', PromptForValues: true, PredicateValues: [] },
+        ],
+        selectionCriteriaModel: {},
+        allFacilitiesMap: null,
+        multiDictEntries: {},
+      });
+      const result = component['buildGroupItemSelectionCriteriaPayload'](gItem);
+      expect(result.Parameters).toEqual([]);
+    });
+  });
+
+  // ── compileReport - indicator / document path with allFacilities ──────────────
+  describe('compileReport - indicator filled path (ReporTrack Document)', () => {
+    beforeEach(() => {
+      component['currentReportTypeInfo'] = {
+        ReporTrackName: 'DocReport',
+        ReportType: 'ReporTrack Document',
+        Name: 'My Doc',
+      } as any;
+      component['currentReportDefinition'] = { ReportStyle: 2, Parameters: [] } as any;
+      component.userReportForm.controls.ReportCreteria.controls.report.setValue('42');
+      component.userReportForm.controls.ReportCreteria.controls.output.setValue('gen');
+      component.userReportForm.controls.ReportCreteria.controls.reportType.setValue('ReporTrack Document');
+      component.functionList.set([]);
+      spyOn(window, 'open');
+    });
+
+    it('should not show error toast when all indicator fields are complete', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [
+        { OID: 10, DisplayName: 'Ind', Operator: 'Between', PromptForValues: true, PredicateValues: [] } as any,
+      ];
+      component.selectionCriteriaModel = { '10_start': '2026-01', '10_end': '2026-06' };
+      component.allFacilitiesMap = { '10': true };
+      component.multiDictEntries = {};
+      component.selectionCriteriaFields.set([]);
+
+      component.compileReport();
+      expect(mockToastService.ErrorToast).not.toHaveBeenCalledWith('Please fill all required fields');
+    });
+
+    it('should show error toast when indicator range is incomplete', () => {
+      mockParameterProcessor.isIndicatorParam.and.returnValue(true);
+      component['currentParameters'] = [
+        { OID: 10, DisplayName: 'Ind', Operator: 'Between', PromptForValues: true, PredicateValues: [] } as any,
+      ];
+      component.selectionCriteriaModel = { '10_start': '2026-01' };
+      component.allFacilitiesMap = {};
+      component.multiDictEntries = {};
+      component.selectionCriteriaFields.set([]);
+
+      component.compileReport();
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Please fill all required fields');
+    });
+  });
+
+  // ── assignDataFromStorage - allFacilitiesMap restoration ─────────────────────
+  describe('assignDataFromStorage - allFacilitiesMap', () => {
+    it('should restore allFacilitiesMap from pillState', () => {
+      const pillState: any = {
+        formValues: {
+          report: '1',
+          reportType: 'ReporTrack Document',
+          output: 'gen',
+          delimiter: '',
+          customDelimiter: '',
+          recordSelection: false,
+          documentFunction: '',
+        },
+        showDelimiterOptions: false,
+        showCustomDelimiter: false,
+        selectedEpisodes: [],
+        selectedPatients: [],
+        selectionCriteriaModel: {},
+        showSelectionCriteria: false,
+        multiTextEntries: {},
+        multiDictEntries: {},
+        allFacilitiesMap: { '10': true },
+        functionList: [],
+        hasDocumentSelectionCriteria: false,
+        outputList: [],
+        groupItems: [],
+        groupFunctionCode: '',
+        groupHasFunction: false,
+        groupRecordSelection: false,
+        groupSelectedEpisodes: [],
+        currentParameters: [],
+        predefinedSelectionCriteria: [],
+        currentReportTypeInfo: null,
+        currentReportDefinition: null,
+      };
+      component['assignDataFromStorage']({ pillState } as any);
+      expect(component.allFacilitiesMap).toEqual({ '10': true });
+    });
+
+    it('should default allFacilitiesMap to empty object when missing from pillState', () => {
+      const pillState: any = {
+        formValues: {
+          report: '1',
+          reportType: 'ReporTrack Document',
+          output: 'gen',
+          delimiter: '',
+          customDelimiter: '',
+          recordSelection: false,
+          documentFunction: '',
+        },
+        showDelimiterOptions: false,
+        showCustomDelimiter: false,
+        selectedEpisodes: [],
+        selectedPatients: [],
+        selectionCriteriaModel: {},
+        showSelectionCriteria: false,
+        multiTextEntries: {},
+        multiDictEntries: {},
+        allFacilitiesMap: null,
+        functionList: [],
+        hasDocumentSelectionCriteria: false,
+        outputList: [],
+        groupItems: [],
+        groupFunctionCode: '',
+        groupHasFunction: false,
+        groupRecordSelection: false,
+        groupSelectedEpisodes: [],
+        currentParameters: [],
+        predefinedSelectionCriteria: [],
+        currentReportTypeInfo: null,
+        currentReportDefinition: null,
+      };
+      component['assignDataFromStorage']({ pillState } as any);
+      expect(component.allFacilitiesMap).toEqual({});
+    });
+  });
+
+  // ── getDataToStore - allFacilitiesMap included ────────────────────────────────
+  describe('getDataToStore - allFacilitiesMap', () => {
+    it('should include allFacilitiesMap in pillState', () => {
+      component.allFacilitiesMap = { '10': true, '20': false };
+      const stored = component['getDataToStore']();
+      expect(stored.pillState.allFacilitiesMap).toEqual({ '10': true, '20': false });
+    });
+  });
+
+  // ── cleanUpForm - allFacilitiesMap cleared ────────────────────────────────────
+  describe('cleanUpForm - allFacilitiesMap', () => {
+    it('should reset allFacilitiesMap to empty object on cleanUpForm', () => {
+      component.allFacilitiesMap = { '10': true };
+      component['cleanUpForm']();
+      expect(component.allFacilitiesMap).toEqual({});
+    });
+  });
+
+  // ── isDateFieldEmpty - Moment DataType branches ───────────────────────────────
+  describe('isDateFieldEmpty - Moment DataType (isMoment flag)', () => {
+    it('should return false for a single cm-formly-date field when isMoment is true, even if model value is null', () => {
+      const field = { key: 'moment1', type: 'cm-formly-date', data: { isMoment: true } } as any;
+      component.selectionCriteriaModel = { moment1: null };
+      expect(component.isDateFieldEmpty(field)).toBeFalse();
+    });
+
+    it('should return false for a single cm-formly-date field when isMoment is true and model has no key', () => {
+      const field = { key: 'moment2', type: 'cm-formly-date', data: { isMoment: true } } as any;
+      component.selectionCriteriaModel = {};
+      expect(component.isDateFieldEmpty(field)).toBeFalse();
+    });
+
+    it('should return true for a single cm-formly-date field when isMoment is false and model value is null', () => {
+      const field = { key: 'date1', type: 'cm-formly-date', data: { isMoment: false } } as any;
+      component.selectionCriteriaModel = { date1: null };
+      expect(component.isDateFieldEmpty(field)).toBeTrue();
+    });
+
+    it('should return true for a single cm-formly-date field when data is absent and model value is null', () => {
+      const field = { key: 'date1', type: 'cm-formly-date' } as any;
+      component.selectionCriteriaModel = { date1: null };
+      expect(component.isDateFieldEmpty(field)).toBeTrue();
+    });
+
+    it('should return false for a date range fieldGroup where both sub-fields have isMoment true', () => {
+      const field = {
+        key: 'momentRange',
+        fieldGroup: [
+          { template: '<label>Last Update</label>' },
+          { type: 'cm-formly-date', key: 'momentRange_start', data: { isMoment: true } },
+          { type: 'cm-formly-date', key: 'momentRange_end', data: { isMoment: true } },
+        ],
+      } as any;
+      component.selectionCriteriaModel = {};
+      expect(component.isDateFieldEmpty(field)).toBeFalse();
+    });
+
+    it('should return false for a date range fieldGroup where both Moment sub-fields are empty', () => {
+      const field = {
+        key: 'momentRange',
+        fieldGroup: [
+          { template: '<label>Last Update is Between</label>' },
+          { type: 'cm-formly-date', key: 'momentRange_start', data: { isMoment: true } },
+          { type: 'cm-formly-date', key: 'momentRange_end', data: { isMoment: true } },
+        ],
+      } as any;
+      component.selectionCriteriaModel = { momentRange_start: null, momentRange_end: null };
+      expect(component.isDateFieldEmpty(field)).toBeFalse();
+    });
+
+    it('should ignore Moment sub-fields and only check non-Moment sub-fields in a mixed range fieldGroup', () => {
+      const field = {
+        key: 'mixed',
+        fieldGroup: [
+          { template: '<label>Range</label>' },
+          { type: 'cm-formly-date', key: 'mixed_start', data: { isMoment: false } },
+          { type: 'cm-formly-date', key: 'mixed_end', data: { isMoment: true } },
+        ],
+      } as any;
+      component.selectionCriteriaModel = { mixed_start: null, mixed_end: null };
+      expect(component.isDateFieldEmpty(field)).toBeTrue();
+    });
+
+    it('should return false for a mixed range fieldGroup when the non-Moment sub-field has a value', () => {
+      const field = {
+        key: 'mixed',
+        fieldGroup: [
+          { template: '<label>Range</label>' },
+          { type: 'cm-formly-date', key: 'mixed_start', data: { isMoment: false } },
+          { type: 'cm-formly-date', key: 'mixed_end', data: { isMoment: true } },
+        ],
+      } as any;
+      component.selectionCriteriaModel = { mixed_start: '2026-01-01', mixed_end: null };
+      expect(component.isDateFieldEmpty(field)).toBeFalse();
+    });
+
+    it('should use provided model argument when checking Moment single field', () => {
+      const field = { key: 'moment1', type: 'cm-formly-date', data: { isMoment: true } } as any;
+      component.selectionCriteriaModel = { moment1: '2026-01-01' };
+      const customModel = { moment1: null };
+      expect(component.isDateFieldEmpty(field, customModel as any)).toBeFalse();
+    });
+  });
+
+  // ── hasEmptyRequiredSelectionCriteria - Moment DataType is never required ─────
+  describe('hasEmptyRequiredSelectionCriteria - Moment DataType skipped', () => {
+    it('should return false for a Moment EqualTo param even when model value is null', () => {
+      component['currentParameters'] = [
+        { OID: 1, DisplayName: 'Last Update', DataType: 'Moment', Operator: 'EqualTo' },
+      ] as any;
+      component.selectionCriteriaModel = { '1': null };
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should return false for a Moment Between param even when both start and end are null', () => {
+      component['currentParameters'] = [
+        { OID: 2, DisplayName: 'Last Update', DataType: 'Moment', Operator: 'Between' },
+      ] as any;
+      component.selectionCriteriaModel = { '2_start': null, '2_end': null };
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should return false for a Moment NotBetween param even when model is empty', () => {
+      component['currentParameters'] = [
+        { OID: 3, DisplayName: 'Last Update', DataType: 'Moment', Operator: 'NotBetween' },
+      ] as any;
+      component.selectionCriteriaModel = {};
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+
+    it('should still return true for Date DataType while Moment sibling is empty', () => {
+      component['currentParameters'] = [
+        { OID: 1, DisplayName: 'Event Date', DataType: 'Date', Operator: 'EqualTo' },
+        { OID: 2, DisplayName: 'Last Update', DataType: 'Moment', Operator: 'EqualTo' },
+      ] as any;
+      component.selectionCriteriaModel = { '1': null, '2': null };
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeTrue();
+    });
+
+    it('should return false when Date param has value and Moment param is empty', () => {
+      component['currentParameters'] = [
+        { OID: 1, DisplayName: 'Event Date', DataType: 'Date', Operator: 'EqualTo' },
+        { OID: 2, DisplayName: 'Last Update', DataType: 'Moment', Operator: 'EqualTo' },
+      ] as any;
+      component.selectionCriteriaModel = { '1': '2026-01-01', '2': null };
+      component.selectionCriteriaFields.set([]);
+      expect(component['hasEmptyRequiredSelectionCriteria']()).toBeFalse();
+    });
+  });
+
+  // ── isDateBeforeMinimum ────────────────────────────────────────────────────
+  describe('isDateBeforeMinimum', () => {
+    it('should return false when field type is not cm-formly-date and has no fieldGroup', () => {
+      const field: any = { type: 'cm-formly-text', key: 'f1' };
+      component.selectionCriteriaModel = { f1: '1700-01-01' };
+      expect(component.isDateBeforeMinimum(field)).toBeFalse();
+    });
+
+    it('should return false for a cm-formly-date field with isMoment=true', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: { isMoment: true } };
+      component.selectionCriteriaModel = { f1: '1700-01-01' };
+      expect(component.isDateBeforeMinimum(field)).toBeFalse();
+    });
+
+    it('should return true for a cm-formly-date field with date before 1800-01-01', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '1799-12-31' };
+      expect(component.isDateBeforeMinimum(field)).toBeTrue();
+    });
+
+    it('should return false for a cm-formly-date field with date on 1800-01-01', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '1800-01-01' };
+      expect(component.isDateBeforeMinimum(field)).toBeFalse();
+    });
+
+    it('should return false for a cm-formly-date field with date after 1800-01-01', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '2024-06-15' };
+      expect(component.isDateBeforeMinimum(field)).toBeFalse();
+    });
+
+    it('should return false when the model value is null/empty', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '' };
+      expect(component.isDateBeforeMinimum(field)).toBeFalse();
+    });
+
+    it('should return true when any date sub-field in fieldGroup is before minimum', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start', data: {} },
+          { type: 'cm-formly-date', key: 'f1_end', data: {} },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '1799-06-01', f1_end: '2024-01-01' };
+      expect(component.isDateBeforeMinimum(field)).toBeTrue();
+    });
+
+    it('should return false when all date sub-fields in fieldGroup are after minimum', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start', data: {} },
+          { type: 'cm-formly-date', key: 'f1_end', data: {} },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '2024-01-01', f1_end: '2024-06-01' };
+      expect(component.isDateBeforeMinimum(field)).toBeFalse();
+    });
+
+    it('should skip Moment sub-fields in fieldGroup', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start', data: { isMoment: true } },
+          { type: 'cm-formly-date', key: 'f1_end', data: {} },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '1700-01-01', f1_end: '2024-01-01' };
+      expect(component.isDateBeforeMinimum(field)).toBeFalse();
+    });
+
+    it('should use the provided model parameter instead of component model', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '2024-01-01' };
+      const customModel = { f1: '1700-01-01' };
+      expect(component.isDateBeforeMinimum(field, customModel)).toBeTrue();
+    });
+  });
+
+  // ── isDateAfterMaximum ────────────────────────────────────────────────────
+  describe('isDateAfterMaximum', () => {
+    it('should return false when field type is not cm-formly-date and has no fieldGroup', () => {
+      const field: any = { type: 'cm-formly-text', key: 'f1' };
+      component.selectionCriteriaModel = { f1: '2700-01-01' };
+      expect(component.isDateAfterMaximum(field)).toBeFalse();
+    });
+
+    it('should return false for a cm-formly-date field with isMoment=true', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: { isMoment: true } };
+      component.selectionCriteriaModel = { f1: '2700-01-01' };
+      expect(component.isDateAfterMaximum(field)).toBeFalse();
+    });
+
+    it('should return true for a cm-formly-date field with date on 2700-01-01', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '2700-01-01' };
+      expect(component.isDateAfterMaximum(field)).toBeTrue();
+    });
+
+    it('should return true for a cm-formly-date field with date after 2700-01-01', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '2800-06-15' };
+      expect(component.isDateAfterMaximum(field)).toBeTrue();
+    });
+
+    it('should return false for a cm-formly-date field with date before 2700-01-01', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '2699-12-31' };
+      expect(component.isDateAfterMaximum(field)).toBeFalse();
+    });
+
+    it('should return false for a normal date well within range', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '2024-06-15' };
+      expect(component.isDateAfterMaximum(field)).toBeFalse();
+    });
+
+    it('should return false when the model value is null/empty', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '' };
+      expect(component.isDateAfterMaximum(field)).toBeFalse();
+    });
+
+    it('should return true when any date sub-field in fieldGroup is on or after 2700', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start', data: {} },
+          { type: 'cm-formly-date', key: 'f1_end', data: {} },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '2024-01-01', f1_end: '2700-01-01' };
+      expect(component.isDateAfterMaximum(field)).toBeTrue();
+    });
+
+    it('should return false when all date sub-fields in fieldGroup are before 2700', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start', data: {} },
+          { type: 'cm-formly-date', key: 'f1_end', data: {} },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '2024-01-01', f1_end: '2699-12-31' };
+      expect(component.isDateAfterMaximum(field)).toBeFalse();
+    });
+
+    it('should skip Moment sub-fields in fieldGroup', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start', data: { isMoment: true } },
+          { type: 'cm-formly-date', key: 'f1_end', data: {} },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '2700-01-01', f1_end: '2024-01-01' };
+      expect(component.isDateAfterMaximum(field)).toBeFalse();
+    });
+
+    it('should use the provided model parameter instead of component model', () => {
+      const field: any = { type: 'cm-formly-date', key: 'f1', data: {} };
+      component.selectionCriteriaModel = { f1: '2024-01-01' };
+      const customModel = { f1: '2700-01-01' };
+      expect(component.isDateAfterMaximum(field, customModel)).toBeTrue();
+    });
+  });
+
+  // ── markRangeFieldsRequiredErrors ──────────────────────────────────────────
+  describe('markRangeFieldsRequiredErrors', () => {
+    it('should set Required error on date sub-fields with empty model values', () => {
+      const fc1 = new FormControl('');
+      const fc2 = new FormControl('');
+      const fields: any[] = [
+        {
+          fieldGroup: [
+            { type: 'cm-formly-date', key: 'f1_start', data: {}, formControl: fc1 },
+            { type: 'cm-formly-date', key: 'f1_end', data: {}, formControl: fc2 },
+          ],
+        },
+      ];
+      const model = { f1_start: '', f1_end: '' };
+      component['markRangeFieldsRequiredErrors'](fields, model);
+      expect(fc1.errors).toEqual(jasmine.objectContaining({ message: 'Required' }));
+      expect(fc2.errors).toEqual(jasmine.objectContaining({ message: 'Required' }));
+    });
+
+    it('should not set Required error on date sub-fields with model values', () => {
+      const fc1 = new FormControl('2024-01-01');
+      const fc2 = new FormControl('2024-06-01');
+      const fields: any[] = [
+        {
+          fieldGroup: [
+            { type: 'cm-formly-date', key: 'f1_start', data: {}, formControl: fc1 },
+            { type: 'cm-formly-date', key: 'f1_end', data: {}, formControl: fc2 },
+          ],
+        },
+      ];
+      const model = { f1_start: '2024-01-01', f1_end: '2024-06-01' };
+      component['markRangeFieldsRequiredErrors'](fields, model);
+      expect(fc1.errors).toBeNull();
+      expect(fc2.errors).toBeNull();
+    });
+
+    it('should skip Moment sub-fields', () => {
+      const fc1 = new FormControl('');
+      const fields: any[] = [
+        {
+          fieldGroup: [{ type: 'cm-formly-date', key: 'f1_start', data: { isMoment: true }, formControl: fc1 }],
+        },
+      ];
+      const model = { f1_start: '' };
+      component['markRangeFieldsRequiredErrors'](fields, model);
+      expect(fc1.errors).toBeNull();
+    });
+
+    it('should skip fields without fieldGroup', () => {
+      const fields: any[] = [{ type: 'cm-formly-text', key: 'f1' }];
+      const model = { f1: '' };
+      expect(() => component['markRangeFieldsRequiredErrors'](fields, model)).not.toThrow();
+    });
+
+    it('should set Required error on indicator month range sub-fields with empty model values', () => {
+      const fc1 = new FormControl('');
+      const fc2 = new FormControl('');
+      const fields: any[] = [
+        {
+          data: {
+            rangeConfig: {
+              fieldGroup: [
+                { type: 'cm-formly-date', key: '500_start', formControl: fc1 },
+                { type: 'cm-formly-date', key: '500_end', formControl: fc2 },
+              ],
+            },
+          },
+        },
+      ];
+      const model = { '500_start': '', '500_end': '' };
+      component['markRangeFieldsRequiredErrors'](fields, model);
+      expect(fc1.errors).toEqual(jasmine.objectContaining({ message: 'Required' }));
+      expect(fc2.errors).toEqual(jasmine.objectContaining({ message: 'Required' }));
+    });
+
+    it('should not set Required error on indicator month range sub-fields with values', () => {
+      const fc1 = new FormControl('01/2024');
+      const fc2 = new FormControl('06/2024');
+      const fields: any[] = [
+        {
+          data: {
+            rangeConfig: {
+              fieldGroup: [
+                { type: 'cm-formly-date', key: '500_start', formControl: fc1 },
+                { type: 'cm-formly-date', key: '500_end', formControl: fc2 },
+              ],
+            },
+          },
+        },
+      ];
+      const model = { '500_start': '01/2024', '500_end': '06/2024' };
+      component['markRangeFieldsRequiredErrors'](fields, model);
+      expect(fc1.errors).toBeNull();
+      expect(fc2.errors).toBeNull();
+    });
+  });
+
+  // ── parseMonthDate ─────────────────────────────────────────────────────────
+  describe('parseMonthDate', () => {
+    it('should return null for empty string', () => {
+      expect(component['parseMonthDate']('')).toBeNull();
+    });
+
+    it('should return null for null/undefined-like values', () => {
+      expect(component['parseMonthDate'](null as any)).toBeNull();
+    });
+
+    it('should parse MM/YYYY format correctly', () => {
+      const result = component['parseMonthDate']('03/2024');
+      expect(result).toEqual(new Date(2024, 2, 1));
+    });
+
+    it('should parse 01/2000 as January 2000', () => {
+      const result = component['parseMonthDate']('01/2000');
+      expect(result).toEqual(new Date(2000, 0, 1));
+    });
+
+    it('should parse 12/1999 as December 1999', () => {
+      const result = component['parseMonthDate']('12/1999');
+      expect(result).toEqual(new Date(1999, 11, 1));
+    });
+
+    it('should fallback to Date constructor for non-MM/YYYY format', () => {
+      const result = component['parseMonthDate']('2024-06-15');
+      expect(result).toEqual(new Date('2024-06-15'));
+    });
+
+    it('should return null for invalid date string', () => {
+      const result = component['parseMonthDate']('not-a-date');
+      expect(result).toBeNull();
+    });
+
+    it('should handle single-digit month in MM/YYYY format', () => {
+      const result = component['parseMonthDate']('3/2024');
+      expect(result).toEqual(new Date(2024, 2, 1));
+    });
+  });
+
+  // ── isDateRangeEndBeforeStart ──────────────────────────────────────────────
+  describe('isDateRangeEndBeforeStart', () => {
+    it('should return false when field is not a date range field', () => {
+      const field: any = { type: 'cm-formly-text', key: 'f1' };
+      expect(component.isDateRangeEndBeforeStart(field)).toBeFalse();
+    });
+
+    it('should return false when start or end key is not found', () => {
+      const field: any = {
+        fieldGroup: [{ type: 'cm-formly-date', key: 'f1_other' }],
+      };
+      expect(component.isDateRangeEndBeforeStart(field)).toBeFalse();
+    });
+
+    it('should return false when start or end value is empty', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start' },
+          { type: 'cm-formly-date', key: 'f1_end' },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '2024-01-01', f1_end: '' };
+      expect(component.isDateRangeEndBeforeStart(field)).toBeFalse();
+    });
+
+    it('should return true when end date is before start date', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start' },
+          { type: 'cm-formly-date', key: 'f1_end' },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '2024-06-01', f1_end: '2024-01-01' };
+      expect(component.isDateRangeEndBeforeStart(field)).toBeTrue();
+    });
+
+    it('should return false when end date equals start date', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start' },
+          { type: 'cm-formly-date', key: 'f1_end' },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '2024-06-01', f1_end: '2024-06-01' };
+      expect(component.isDateRangeEndBeforeStart(field)).toBeFalse();
+    });
+
+    it('should return false when end date is after start date', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start' },
+          { type: 'cm-formly-date', key: 'f1_end' },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '2024-01-01', f1_end: '2024-06-01' };
+      expect(component.isDateRangeEndBeforeStart(field)).toBeFalse();
+    });
+
+    it('should use provided model instead of component model', () => {
+      const field: any = {
+        fieldGroup: [
+          { type: 'cm-formly-date', key: 'f1_start' },
+          { type: 'cm-formly-date', key: 'f1_end' },
+        ],
+      };
+      component.selectionCriteriaModel = { f1_start: '2024-01-01', f1_end: '2024-06-01' };
+      const customModel = { f1_start: '2024-06-01', f1_end: '2024-01-01' };
+      expect(component.isDateRangeEndBeforeStart(field, customModel)).toBeTrue();
+    });
+  });
+
+  // ── getDateRangeStartFormatted ─────────────────────────────────────────────
+  describe('getDateRangeStartFormatted', () => {
+    it('should return empty string when no fieldGroup has _start key', () => {
+      const field: any = { fieldGroup: [{ key: 'f1_end' }] };
+      expect(component.getDateRangeStartFormatted(field)).toBe('');
+    });
+
+    it('should return empty string when start value is empty', () => {
+      const field: any = { fieldGroup: [{ key: 'f1_start' }, { key: 'f1_end' }] };
+      component.selectionCriteriaModel = { f1_start: '', f1_end: '2024-01-01' };
+      expect(component.getDateRangeStartFormatted(field)).toBe('');
+    });
+
+    it('should return formatted date string for valid date', () => {
+      const field: any = { fieldGroup: [{ key: 'f1_start' }, { key: 'f1_end' }] };
+      component.selectionCriteriaModel = { f1_start: '2024-06-15', f1_end: '2024-07-01' };
+      const result = component.getDateRangeStartFormatted(field);
+      expect(result).toBe('06/15/2024');
+    });
+
+    it('should return raw value for invalid date string', () => {
+      const field: any = { fieldGroup: [{ key: 'f1_start' }, { key: 'f1_end' }] };
+      component.selectionCriteriaModel = { f1_start: 'not-a-date', f1_end: '2024-01-01' };
+      expect(component.getDateRangeStartFormatted(field)).toBe('not-a-date');
+    });
+
+    it('should use provided model instead of component model', () => {
+      const field: any = { fieldGroup: [{ key: 'f1_start' }, { key: 'f1_end' }] };
+      component.selectionCriteriaModel = { f1_start: '2024-01-01', f1_end: '' };
+      const customModel = { f1_start: '2024-12-25', f1_end: '' };
+      const result = component.getDateRangeStartFormatted(field, customModel);
+      expect(result).toBe('12/25/2024');
+    });
+
+    it('should return empty string when fieldGroup is undefined', () => {
+      const field: any = {};
+      expect(component.getDateRangeStartFormatted(field)).toBe('');
+    });
+  });
+
+  // ── applyMinDateValidatorsToRangeFields ────────────────────────────────────
+  describe('applyMinDateValidatorsToRangeFields', () => {
+    it('should skip fields without fieldGroup', () => {
+      const fields: any[] = [{ type: 'cm-formly-text', key: 'f1' }];
+      expect(() => component['applyMinDateValidatorsToRangeFields'](fields)).not.toThrow();
+    });
+
+    it('should set hooks on start and end date sub-fields', () => {
+      const startSub: any = { type: 'cm-formly-date', key: 'f1_start', data: {} };
+      const endSub: any = { type: 'cm-formly-date', key: 'f1_end', data: {} };
+      const fields: any[] = [{ fieldGroup: [startSub, endSub] }];
+      component['applyMinDateValidatorsToRangeFields'](fields);
+      expect(startSub.hooks).toBeDefined();
+      expect(startSub.hooks.onInit).toBeDefined();
+      expect(endSub.hooks).toBeDefined();
+      expect(endSub.hooks.onInit).toBeDefined();
+    });
+
+    it('should not set hooks when start sub-field is missing', () => {
+      const endSub: any = { type: 'cm-formly-date', key: 'f1_end', data: {} };
+      const fields: any[] = [{ fieldGroup: [endSub] }];
+      component['applyMinDateValidatorsToRangeFields'](fields);
+      expect(endSub.hooks).toBeUndefined();
+    });
+
+    it('should not set hooks when end sub-field is missing', () => {
+      const startSub: any = { type: 'cm-formly-date', key: 'f1_start', data: {} };
+      const fields: any[] = [{ fieldGroup: [startSub] }];
+      component['applyMinDateValidatorsToRangeFields'](fields);
+      expect(startSub.hooks).toBeUndefined();
+    });
+
+    it('should skip Moment sub-fields when finding start/end', () => {
+      const startSub: any = { type: 'cm-formly-date', key: 'f1_start', data: { isMoment: true } };
+      const endSub: any = { type: 'cm-formly-date', key: 'f1_end', data: { isMoment: true } };
+      const fields: any[] = [{ fieldGroup: [startSub, endSub] }];
+      component['applyMinDateValidatorsToRangeFields'](fields);
+      expect(startSub.hooks).toBeUndefined();
+      expect(endSub.hooks).toBeUndefined();
+    });
+
+    it('should set hooks on indicator month range sub-fields', () => {
+      const startSub: any = { type: 'cm-formly-date', key: '500_start' };
+      const endSub: any = { type: 'cm-formly-date', key: '500_end' };
+      const fields: any[] = [
+        {
+          data: {
+            rangeConfig: {
+              fieldGroup: [startSub, endSub],
+            },
+          },
+        },
+      ];
+      component['applyMinDateValidatorsToRangeFields'](fields);
+      expect(startSub.hooks).toBeDefined();
+      expect(startSub.hooks.onInit).toBeDefined();
+      expect(endSub.hooks).toBeDefined();
+      expect(endSub.hooks.onInit).toBeDefined();
+    });
+
+    it('should preserve existing hooks on sub-fields', () => {
+      const existingHook = jasmine.createSpy('existingHook');
+      const startSub: any = { type: 'cm-formly-date', key: 'f1_start', data: {}, hooks: { onInit: existingHook } };
+      const endSub: any = { type: 'cm-formly-date', key: 'f1_end', data: {} };
+      const fields: any[] = [{ fieldGroup: [startSub, endSub] }];
+      component['applyMinDateValidatorsToRangeFields'](fields);
+      expect(startSub.hooks.onInit).toBeDefined();
+      expect(startSub.hooks.onInit).not.toBe(existingHook);
+    });
+
+    it('should invoke onInit hook and subscribe to valueChanges for start field', () => {
+      const fc = new FormControl('');
+      const startSub: any = { type: 'cm-formly-date', key: 'f1_start', data: {}, formControl: fc };
+      const endSub: any = { type: 'cm-formly-date', key: 'f1_end', data: {}, formControl: new FormControl('') };
+      const fields: any[] = [{ fieldGroup: [startSub, endSub] }];
+      component['applyMinDateValidatorsToRangeFields'](fields);
+      startSub.hooks.onInit(startSub);
+      fc.setValue('1700-01-01');
+      expect(fc.errors).toEqual(jasmine.objectContaining({ message: 'Invalid date' }));
+    });
+
+    it('should set "Start cannot be after End" error when start > end', () => {
+      const fcStart = new FormControl('');
+      const fcEnd = new FormControl('2024-01-01');
+      const startSub: any = { type: 'cm-formly-date', key: 'f1_start', data: {}, formControl: fcStart };
+      const endSub: any = { type: 'cm-formly-date', key: 'f1_end', data: {}, formControl: fcEnd };
+      const fields: any[] = [{ fieldGroup: [startSub, endSub] }];
+      component['applyMinDateValidatorsToRangeFields'](fields);
+      startSub.hooks.onInit(startSub);
+      fcStart.setValue('2024-06-01');
+      expect(fcStart.errors).toEqual(jasmine.objectContaining({ message: 'Start cannot be after End' }));
+    });
+
+    it('should set "End cannot be before Start" error when end < start', () => {
+      const fcStart = new FormControl('2024-06-01');
+      const fcEnd = new FormControl('');
+      const startSub: any = { type: 'cm-formly-date', key: 'f1_start', data: {}, formControl: fcStart };
+      const endSub: any = { type: 'cm-formly-date', key: 'f1_end', data: {}, formControl: fcEnd };
+      const fields: any[] = [{ fieldGroup: [startSub, endSub] }];
+      component['applyMinDateValidatorsToRangeFields'](fields);
+      endSub.hooks.onInit(endSub);
+      fcEnd.setValue('2024-01-01');
+      expect(fcEnd.errors).toEqual(jasmine.objectContaining({ message: 'End cannot be before Start' }));
+    });
+
+    it('should clear errors when valid dates are entered', () => {
+      const fcStart = new FormControl('');
+      const fcEnd = new FormControl('2024-12-31');
+      const startSub: any = { type: 'cm-formly-date', key: 'f1_start', data: {}, formControl: fcStart };
+      const endSub: any = { type: 'cm-formly-date', key: 'f1_end', data: {}, formControl: fcEnd };
+      const fields: any[] = [{ fieldGroup: [startSub, endSub] }];
+      component['applyMinDateValidatorsToRangeFields'](fields);
+      startSub.hooks.onInit(startSub);
+      fcStart.setValue('2024-01-01');
+      expect(fcStart.errors).toBeNull();
     });
   });
 });

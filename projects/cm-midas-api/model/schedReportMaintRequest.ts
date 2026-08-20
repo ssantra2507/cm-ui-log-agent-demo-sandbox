@@ -9,9 +9,12 @@
  * https://github.com/swagger-api/swagger-codegen.git
  * Do not edit the class manually.
  */
+import { ListOfStrings } from './listOfStrings';
 import { SchedReports } from './schedReports';
 
 export interface SchedReportMaintRequest { 
     MOption?: number;
     SchobjList?: Array<SchedReports>;
+    MailAlert?: string;
+    ListOfDates?: ListOfStrings;
 }

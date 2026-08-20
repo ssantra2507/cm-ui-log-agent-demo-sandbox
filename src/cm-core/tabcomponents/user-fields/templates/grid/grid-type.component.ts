@@ -291,6 +291,11 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
 
   /** Subscription variable to dispose when leave the form */
   public subSink = new SubSink();
+  /** Controls already wired to valueChanges so we don't stack duplicate
+   *  subscribers each time displayGridValidations runs (every grid row add /
+   *  save click). Each duplicate would re-run setCurrentRow and amplify the
+   *  Subject feedback loop that froze the main thread. */
+  private rowValueChangeAttached = new WeakSet<AbstractControl>();
   invalidCharacters: string;
   private gridVisibleTimeout: ReturnType<typeof setTimeout> | null = null;
   private destroyed = false;
@@ -1039,7 +1044,8 @@ export class DatatableTypeComponent extends FieldArrayType implements OnInit, On
   }
 
   private attachRowValueChange(control: AbstractControl): void {
-    if (!control) return;
+    if (!control || this.rowValueChangeAttached.has(control)) return;
+    this.rowValueChangeAttached.add(control);
 
     this.subSink.sink = control.valueChanges.pipe(debounceTime(50)).subscribe(() => {
       // Row might have been removed/reordered

@@ -1,3 +1,52 @@
-.cm-logi-viewer {
+@use 'src/cm-app/variables' as *;
+@use 'src/cm-app/commonmixins' as *;
+
+.crystal-viewer-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: calc(100vh - 8rem);
   min-width: 100%;
+}
+
+.toolbar-spacing {
+  height: 4.5rem;
+  padding-top: 1rem;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--alloy-alias-color-background-subtle, #e5e7eb);
+}
+
+.doc-name-text {
+  @include typography-content('headingxssemibold', --alloy-alias-color-text-strong);
+  padding-bottom: 0.2rem;
+  padding-left: 0.15rem;
+}
+
+.toolbar-title-row {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+}
+
+.toolbar-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  .form-icon-wrapper {
+    position: relative;
+  }
+
+  .search-box-wrapper {
+    min-width: 12rem;
+    max-width: 20rem;
+  }
+}
+.crystal-viewer-frame {
+  width: 100%;
+  border: 0;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: block;
 }

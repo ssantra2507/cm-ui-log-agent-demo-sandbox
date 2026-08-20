@@ -1,21 +1,29 @@
+// Grid overlay instead of position:relative — position:relative on this
+// wrapper made it the offsetParent for the "Choose a report" dropdown's
+// floating-ui callout, which threw off flip()'s downward-space calculation
+// and made the menu open upward. Grid item stacking achieves the same
+// top-right overlay without becoming a positioned ancestor.
 .tabs-with-help {
-  position: relative;
-}
+  display: grid;
 
-.help-action {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
+  > form,
+  > .help-action {
+    grid-area: 1 / 1;
+  }
+
+  > .help-action {
+    justify-self: end;
+    align-self: start;
+    margin: 1rem;
+    z-index: 1;
+  }
 }
 
 .form-background {
   flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
-  min-height: auto;
-  max-height: calc(100vh - 85px);
   padding: 1.5rem 3.5rem 0;
 }
+
 ::ng-deep .sympl-input-field:read-only:not(:disabled) {
   border: none !important;
   outline: none !important;
@@ -121,8 +129,10 @@
       color: var(--alloy-alias-color-status-critical-strong);
     }
 
-    // Date fields mandatory marker
-    .date-required formly-wrapper-form-field .form-label::after {
+    // Date/dict/text fields mandatory marker
+    .date-required formly-wrapper-form-field .form-label::after,
+    .dict-required formly-wrapper-form-field .form-label::after,
+    .text-required formly-wrapper-form-field .form-label::after {
       content: ' *';
       color: var(--alloy-alias-color-status-critical-strong);
     }
@@ -132,6 +142,41 @@
       padding-left: 0.5rem;
       padding-right: 0.5rem;
     }
+  }
+
+  // Mandatory marker when date-required/dict-required/text-required wraps a formly-form
+  .date-required formly-form formly-wrapper-form-field .form-label::after,
+  .dict-required formly-form formly-wrapper-form-field .form-label::after,
+  .text-required formly-form formly-wrapper-form-field .form-label::after {
+    content: ' *';
+    color: var(--alloy-alias-color-status-critical-strong);
+  }
+
+  // Remove formly form-group bottom margin when error message is about to follow
+  .date-error formly-form .form-group,
+  .dict-error formly-form .form-group,
+  .date-required formly-form .form-group {
+    margin-bottom: 0;
+  }
+
+  // Remove formly-field host mb-3 inside facilities (date-required/text-required) and dict-error blocks
+  .date-required formly-form formly-field,
+  .dict-error formly-form formly-field,
+  .text-required formly-form formly-field,
+  formly-field.date-required,
+  formly-field.text-required {
+    margin-bottom: 0 !important;
+  }
+
+  // Text field red border on validation error
+  .text-error .sympl-input-field,
+  .text-error input.form-control {
+    border-color: var(--alloy-alias-color-status-critical-strong) !important;
+  }
+
+  // Reduce formly wrapper inner div spacing so error message gap matches other fields
+  formly-wrapper-form-field > .mb-3 {
+    margin-bottom: 0 !important;
   }
 
   // Date field red border on validation error
@@ -174,10 +219,6 @@
   app-user-fields-date .col-3 {
     display: none !important;
   }
-}
-
-.invalid-feedback {
-  margin-bottom: 0.5rem;
 }
 
 // Help link styling
@@ -395,23 +436,27 @@ fieldset.mb-3 {
 }
 
 // Schedule sidebar layout
+// 48px header + 38px fixed page-pill footer (see footer.component.scss .bottom-bar)
 .user-report-layout-container {
   display: flex;
   width: 100%;
-  height: calc(100vh - 48px);
+  height: calc(100vh - 48px - 38px);
   min-height: 100%;
 }
 
 .user-report-content-area {
   width: 100%;
   height: 100%;
-  //overflow-y: auto;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
   transition: width 0.3s ease, transform 0.3s ease;
   flex-shrink: 0;
   will-change: width;
 
   .lower-button-bar {
     position: sticky;
+    bottom: 0;
+    background: var(--alloy-alias-color-background-default, #fff);
   }
 
   &.with-sidebar {

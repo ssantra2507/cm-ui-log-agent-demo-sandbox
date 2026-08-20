@@ -31,7 +31,26 @@ export interface SubReportField {
   selectItems: { key: string; text: string }[];
   filter?: string;
   filterParameter?: string;
+  defaultValue?: string;
+  dictLookupId?: string;
+  lookupFunctionCode?: string;
+  dictSearchIndices?: string;
+  dictSortColumnDirection?: 'Descending' | 'Ascending';
+  displayStar?: boolean;
+  isBeginEndTitle?: boolean;
+  spacerAbove?: boolean;
+  validationCode?: string;
+  /** Key of the "at least one of these is required" group this field belongs to (see
+   *  StandardReportTabComponent.detectOrGroups) — undefined for fields outside any group. */
+  orGroupKey?: string;
 }
+
+export const WORKSHEET_LOOKUP_CODES: Record<string, string> = {
+  AUW: 'AUE', // Authorization worksheet
+  CMGW: 'CMGRE', // CCM worksheet
+  BRW: 'BE', // Blood bank worksheet
+  QRW: 'QAE', // QM worksheet
+};
 
 // Extended interface for mock data that includes Code property
 interface ReportListItemWithCode extends ReportListItem {
@@ -162,7 +181,10 @@ export class ReportService {
   }
 
   /** Same as getSubReportDefinition but also returns the raw StdReport for compile. */
-  getSubReportDefinitionRaw(reportOid: string, subOid: string): Observable<{ fields: SubReportField[]; raw: StdReport } | null> {
+  getSubReportDefinitionRaw(
+    reportOid: string,
+    subOid: string
+  ): Observable<{ fields: SubReportField[]; raw: StdReport } | null> {
     const oid = parseInt(reportOid, 10);
     const subOidNum = parseInt(subOid, 10);
     if (isNaN(oid) || isNaN(subOidNum)) return of(null);
@@ -176,6 +198,13 @@ export class ReportService {
         return of(null);
       })
     );
+  }
+
+  /** Returns the report-specific patient-lookup function code for a worksheet report
+   *  (e.g. AUW→AUE), or null for a normal report that uses the plain encounter lookup. */
+  getWorksheetLookupCode(code: string | null | undefined): string | null {
+    if (!code) return null;
+    return WORKSHEET_LOOKUP_CODES[code.toUpperCase()] ?? null;
   }
 
   private mapBaseFields(fields: StdReport['Fields'] & {}): SubReportField[] {
@@ -201,8 +230,13 @@ export class ReportService {
       let filterParameter: string | undefined;
 
       if (dictFilter) {
-        // Check if it's a MUMPS function call (e.g., "$$ALLFOC^M2A22(pswd)")
-        if (dictFilter.startsWith('$$')) {
+        // MUMPS expressions (start with $$ or $P or contain ^ or ( ) → use BaseFieldFilter
+        const isMumpsExpression =
+          dictFilter.startsWith('$$') ||
+          dictFilter.startsWith('$P') ||
+          dictFilter.includes('^') ||
+          dictFilter.includes('(');
+        if (isMumpsExpression) {
           filter = 'BaseFieldFilter';
           filterParameter = dictFilter;
         } else {
@@ -221,6 +255,12 @@ export class ReportService {
         selectItems,
         filter,
         filterParameter,
+        defaultValue: f.Values?.[0]?.Name ?? undefined,
+        dictLookupId: f.DictLookupID ?? undefined,
+        lookupFunctionCode: f.LookupFunctionCode ?? undefined,
+        dictSearchIndices: f.DictSearchIndices ?? undefined,
+        dictSortColumnDirection: 'Descending',
+        validationCode: f.ValidationCode ?? undefined,
       };
     });
   }

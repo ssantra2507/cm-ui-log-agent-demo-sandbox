@@ -588,6 +588,21 @@ describe('ReportCalendarComponent', () => {
       expect(component['selectedDate']).toBeNull();
     });
 
+    it('should re-apply cell styling after cancelling a future date click', fakeAsync(() => {
+      const mockElement = createMockSchedulerElement(35);
+      component['schedulerElement'] = mockElement;
+      component.currentDate.set(new Date(component.today.getFullYear(), component.today.getMonth(), 1));
+      spyOn<any>(component, 'applyCellStyling');
+
+      const futureDate = new Date(component.today.getFullYear() + 1, 0, 1);
+      const event = { cancel: false, cellData: { startDate: futureDate } } as any;
+      component.onCellClick(event);
+      tick(16); // requestAnimationFrame
+
+      expect(event.cancel).toBeTrue();
+      expect(component['applyCellStyling']).toHaveBeenCalled();
+    }));
+
     it('should set selectedDate when cell date is today or in the past', fakeAsync(() => {
       spyOn(component['cdRef'], 'detectChanges').and.stub();
       const pastDate = new Date(pastMonth.getFullYear(), pastMonth.getMonth(), 5);
@@ -1181,99 +1196,48 @@ describe('ReportCalendarComponent', () => {
   });
 
   describe('PUBLIC METHODS - onReportsDeleted', () => {
-    it('should remove reports with deleted OIDs from reports signal', () => {
+    // The calendar no longer filters reports by oid locally: for future/maintenance occurrences
+    // r.oid is the SHARED series OID (every recipient carries the identical oid), so a client-side
+    // filter would drop every recipient of the occurrence. It now bubbles the delete up via
+    // reportsDeleted so the parent refetches from the server (source of truth) — mirroring the
+    // table view.
+    it('should emit reportsDeleted with the deleted OIDs so the parent refetches', () => {
       component.reports.set(mockReports);
       const deletedOids = ['1', '2'];
+      let emitted: string[] | undefined;
+      component.reportsDeleted.subscribe(o => (emitted = o));
 
       component.onReportsDeleted(deletedOids);
 
-      expect(component.reports().length).toBe(1);
-      expect(component.reports().find(r => r.oid === '1')).toBeUndefined();
-      expect(component.reports().find(r => r.oid === '2')).toBeUndefined();
-      expect(component.reports().find(r => r.oid === '3')).toBeDefined();
+      expect(emitted).toEqual(deletedOids);
     });
 
-    it('should update appointments signal after deletion', () => {
+    it('should not mutate the reports signal locally (parent-driven refetch owns the refresh)', () => {
       component.reports.set(mockReports);
-      const deletedOids = ['1'];
-      spyOn(component as any, 'transformReports').and.returnValue([]);
+      const initialLength = component.reports().length;
 
-      component.onReportsDeleted(deletedOids);
+      component.onReportsDeleted(['1']);
 
-      expect((component as any).transformReports).toHaveBeenCalledWith(component.reports());
-      expect(component.appointments()).toEqual([]);
-    });
-
-    it('should schedule scheduler repaint after deletion', () => {
-      component.reports.set(mockReports);
-      const deletedOids = ['1'];
-      const repaintSpy = jasmine.createSpy('repaint');
-      component.scheduler = { instance: { repaint: repaintSpy } } as any;
-      spyOn(animationFrameScheduler, 'schedule').and.callFake((work: any) => {
-        work();
-        return { unsubscribe: () => undefined } as any;
-      });
-
-      component.onReportsDeleted(deletedOids);
-
-      expect(repaintSpy).toHaveBeenCalled();
-    });
-
-    it('should call emitStateChanged after deletion', () => {
-      component.reports.set(mockReports);
-      const deletedOids = ['1'];
-      spyOn(component as any, 'emitStateChanged');
-
-      component.onReportsDeleted(deletedOids);
-
-      expect((component as any).emitStateChanged).toHaveBeenCalled();
+      expect(component.reports().length).toBe(initialLength);
     });
 
     it('should handle empty deletedOids array', () => {
       component.reports.set(mockReports);
       const initialLength = component.reports().length;
+      let emitted: string[] | undefined;
+      component.reportsDeleted.subscribe(o => (emitted = o));
 
       component.onReportsDeleted([]);
 
       expect(component.reports().length).toBe(initialLength);
+      expect(emitted).toEqual([]);
     });
 
     it('should not error when scheduler instance is undefined', () => {
       component.reports.set(mockReports);
-      const deletedOids = ['1'];
       component.scheduler = undefined as any;
 
-      expect(() => component.onReportsDeleted(deletedOids)).not.toThrow();
-    });
-
-    it('should handle deleting all reports', () => {
-      component.reports.set(mockReports);
-      const allOids = mockReports.map(r => r.oid);
-
-      component.onReportsDeleted(allOids);
-
-      expect(component.reports().length).toBe(0);
-      expect(component.appointments().length).toBe(0);
-    });
-
-    it('should handle deleting non-existent OIDs gracefully', () => {
-      component.reports.set(mockReports);
-      const initialLength = component.reports().length;
-
-      component.onReportsDeleted(['non-existent-1', 'non-existent-2']);
-
-      expect(component.reports().length).toBe(initialLength);
-    });
-
-    it('should handle mix of existing and non-existing OIDs', () => {
-      component.reports.set(mockReports);
-
-      component.onReportsDeleted(['1', 'non-existent', '2']);
-
-      expect(component.reports().length).toBe(1);
-      expect(component.reports().find(r => r.oid === '1')).toBeUndefined();
-      expect(component.reports().find(r => r.oid === '2')).toBeUndefined();
-      expect(component.reports().find(r => r.oid === '3')).toBeDefined();
+      expect(() => component.onReportsDeleted(['1'])).not.toThrow();
     });
   });
 
@@ -3304,6 +3268,24 @@ describe('ReportCalendarComponent', () => {
 
       expect(event.cancel).toBeTrue();
       expect(component['selectedDate']).toBeNull();
+    }));
+
+    it('should re-apply cell styling after cancelling click on date outside current month in maintenance mode', fakeAsync(() => {
+      fixture.componentRef.setInput('isMaintenanceMode', true);
+      const mockElement = createMockSchedulerElement(35);
+      component['schedulerElement'] = mockElement;
+      component.currentDate.set(new Date(component.today.getFullYear(), component.today.getMonth(), 1));
+      spyOn<any>(component, 'applyCellStyling');
+
+      const todayDate = component.today;
+      const prevMonthDate = new Date(todayDate.getFullYear(), todayDate.getMonth() - 1, 15);
+      const event = { cancel: false, cellData: { startDate: prevMonthDate } } as any;
+
+      component.onCellClick(event);
+      tick(16); // requestAnimationFrame
+
+      expect(event.cancel).toBeTrue();
+      expect(component['applyCellStyling']).toHaveBeenCalled();
     }));
 
     it('should allow click on dates within current real-world month in maintenance mode', fakeAsync(() => {

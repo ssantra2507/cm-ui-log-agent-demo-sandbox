@@ -1142,6 +1142,54 @@ describe('DatatableTypeComponent', () => {
       component.ngOnInit();
       expect(() => (component as any).attachRowValueChange(null)).not.toThrow();
     });
+
+    // ── Regression tests for AB#1666936 ────────────────────────────────────
+
+    it('should subscribe a row control only once even when called multiple times', fakeAsync(() => {
+      // displayGridValidations runs on every save click and every grid mutation
+      // and used to push a fresh valueChanges subscriber each time. The fix
+      // tracks attached controls in a WeakSet so only one subscriber exists.
+      component.ngOnInit();
+      const fa = component.field.formControl as UntypedFormArray;
+      const fb = new UntypedFormBuilder();
+      fa.clear();
+      fa.push(fb.group({ col1: '', col2: '' }));
+      const ctrl = fa.controls[0];
+
+      const setCurrentRow = spyOn(component as any, 'setCurrentRow').and.callFake(() => {});
+
+      (component as any).attachRowValueChange(ctrl);
+      (component as any).attachRowValueChange(ctrl);
+      (component as any).attachRowValueChange(ctrl);
+
+      ctrl.get('col1').setValue('changed', { emitEvent: true });
+      tick(100);
+
+      // Without the WeakSet guard, setCurrentRow would have been called 3 times.
+      expect(setCurrentRow).toHaveBeenCalledTimes(1);
+    }));
+
+    it('should attach independent subscribers to different row controls', fakeAsync(() => {
+      component.ngOnInit();
+      const fa = component.field.formControl as UntypedFormArray;
+      const fb = new UntypedFormBuilder();
+      fa.clear();
+      fa.push(fb.group({ col1: '', col2: '' }));
+      fa.push(fb.group({ col1: '', col2: '' }));
+
+      const setCurrentRow = spyOn(component as any, 'setCurrentRow').and.callFake(() => {});
+
+      (component as any).attachRowValueChange(fa.controls[0]);
+      (component as any).attachRowValueChange(fa.controls[1]);
+
+      fa.controls[0].get('col1').setValue('a', { emitEvent: true });
+      fa.controls[1].get('col1').setValue('b', { emitEvent: true });
+      tick(100);
+
+      expect(setCurrentRow).toHaveBeenCalledTimes(2);
+      expect(setCurrentRow).toHaveBeenCalledWith(0);
+      expect(setCurrentRow).toHaveBeenCalledWith(1);
+    }));
   });
 
   describe('findInvalidControls', () => {

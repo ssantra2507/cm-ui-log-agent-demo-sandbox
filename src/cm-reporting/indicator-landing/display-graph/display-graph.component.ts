@@ -1485,6 +1485,17 @@ export class DisplayGraphComponent
     this.closeAllDropdowns();
     this.includeLegendToggle = !this.includeLegendToggle;
     this.saveDataToSessionStorage();
+
+    // Toggling legend visibility forces the chart to re-render, which drops the
+    // axis configuration applied imperatively via chartInstance.option(...).
+    // Re-apply the user's saved axis properties (e.g. vertical X-axis labels) so
+    // they are retained instead of reverting to defaults.
+    if (this.isCartesianChart) {
+      setTimeout(() => {
+        this.applyAxisSettings();
+        this.applyAxisConfigToInstance();
+      }, 10);
+    }
   }
 
   hasFacilityData(facility: DictTerm): boolean {

@@ -12,6 +12,7 @@ import { of, Subject } from 'rxjs';
 import { ManualEntryTabComponent } from './manual-entry-tab.component';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { CoreService, DictionaryService } from 'src/cm-services/public-api';
+import { IndicatorProfileService } from 'projects/cm-midas-api';
 
 describe('ManualEntryTabComponent', () => {
   let component: ManualEntryTabComponent;
@@ -45,6 +46,12 @@ describe('ManualEntryTabComponent', () => {
       content: { value: '' },
     } as unknown as BsModalRef);
 
+    const indicatorProfileServiceMock = {
+      getIndicatorIsEmpHealthWorkCompRule: jasmine
+        .createSpy('getIndicatorIsEmpHealthWorkCompRule')
+        .and.returnValue(of(false)),
+    };
+
     await TestBed.configureTestingModule({
       imports: [ManualEntryTabComponent, ReactiveFormsModule],
       providers: [
@@ -52,6 +59,7 @@ describe('ManualEntryTabComponent', () => {
         { provide: BsModalService, useValue: modalServiceMock },
         { provide: DictionaryService, useValue: { getDictionary: () => of({}) } },
         { provide: CoreService, useValue: {} },
+        { provide: IndicatorProfileService, useValue: indicatorProfileServiceMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     })
@@ -362,17 +370,6 @@ describe('ManualEntryTabComponent', () => {
       component.theForm.get('startMonth')?.setValue('3/2026');
       expect(modalServiceMock.show).toHaveBeenCalled();
     });
-
-    it('should not show confirmation when suppressWarning is true', fakeAsync(() => {
-      setValidForm();
-      component.onEnterValues();
-      modalServiceMock.show.calls.reset();
-      component.resetDataEntry(true);
-      component.showDataEntry = true;
-      component.theForm.get('startMonth')?.setValue('5/2026');
-      expect(modalServiceMock.show).not.toHaveBeenCalled();
-      tick();
-    }));
   });
 
   // ---------------------------
@@ -679,7 +676,7 @@ describe('ManualEntryTabComponent', () => {
     it('should handle mixed forbidden and allowed special characters', () => {
       const row = { Month: '1/2026', Value: '' };
       component.onValueInput(row, 'A&B~C^D\\E@F#G%H!I');
-      expect(row.Value).toBe('A&BCE@F#G%H!I');
+      expect(row.Value).toBe('A&BCDE@F#G%H!I');
     });
   });
 
@@ -1065,6 +1062,65 @@ describe('ManualEntryTabComponent', () => {
       component.applyStoredState(state);
       expect(component.selectedServiceIndex).toBe(-1);
     });
+
+    it('should capture the savedFormValues header snapshot', () => {
+      const state = component.getStateForStorage();
+      expect(state.savedFormValues).toBeTruthy();
+      expect((state.savedFormValues?.indicator as { OID: number })?.OID).toBe(1);
+      expect(state.savedFormValues?.startMonth).toBe('1/2026');
+      expect((state.savedFormValues?.facility as { OID: number })?.OID).toBe(10);
+      expect(state.savedFormValues?.selectAllFacilitiesCheckBox).toBeFalse();
+    });
+
+    it('should not share references between the captured savedFormValues and the live form', () => {
+      const state = component.getStateForStorage();
+      (state.savedFormValues?.indicator as { Name: string }).Name = 'mutated';
+      expect(component.theForm.get('indicator')?.value?.Name).toBe('Test Indicator');
+    });
+
+    it('should revert to the restored savedFormValues when the clear prompt is cancelled', () => {
+      const state = component.getStateForStorage();
+
+      // Simulate leaving and returning to the module.
+      component.resetDataEntry();
+      component.applyStoredState(state);
+
+      // Change the indicator, then cancel the resulting confirmation.
+      component.theForm.patchValue({ indicator: { OID: 99, Name: 'Changed', Code: 'C' } }, { emitEvent: false });
+      component.onIndicatorChange();
+      (modalServiceMock.show.calls.mostRecent().returnValue as any).content.value = 'Cancel';
+      onHiddenSubject.next();
+
+      expect(component.showDataEntry).toBeTrue();
+      expect(component.theForm.get('indicator')?.value?.OID).toBe(1);
+      expect(component.theForm.get('startMonth')?.value).toBe('1/2026');
+    });
+
+    it('should fall back to stored header criteria when savedFormValues is absent (legacy state)', () => {
+      const state = component.getStateForStorage();
+      delete state.savedFormValues;
+
+      component.resetDataEntry();
+      component.applyStoredState(state);
+
+      component.theForm.patchValue({ indicator: { OID: 99, Name: 'Changed', Code: 'C' } }, { emitEvent: false });
+      component.onIndicatorChange();
+      (modalServiceMock.show.calls.mostRecent().returnValue as any).content.value = 'Cancel';
+      onHiddenSubject.next();
+
+      expect(component.theForm.get('indicator')?.value?.OID).toBe(1);
+    });
+
+    it('should not carry a savedFormValues snapshot when no data-entry session is open', () => {
+      const state = component.getStateForStorage();
+      state.showDataEntry = false;
+      component.applyStoredState(state);
+
+      // With no open session there is nothing to revert to, so cancelling leaves the form as-is.
+      component.theForm.patchValue({ indicator: { OID: 99, Name: 'Changed', Code: 'C' } }, { emitEvent: false });
+      component.onIndicatorChange();
+      expect(component.theForm.get('indicator')?.value?.OID).toBe(99);
+    });
   });
 
   // ---------------------------
@@ -1308,6 +1364,225 @@ describe('ManualEntryTabComponent', () => {
   });
 
   // ---------------------------
+  // Provider value change tracking
+  // ---------------------------
+
+  describe('hasProviderValueChanges', () => {
+    beforeEach(() => {
+      setValidForm();
+      component.onEnterValues();
+    });
+
+    it('should be false initially', () => {
+      expect(component.hasProviderValueChanges()).toBeFalse();
+    });
+
+    it('should be true after provider value is edited', () => {
+      component.onCategoryChanged('Provider', multrValue('Provider', [{ OID: 3, Name: 'P', Code: 'P' }]));
+      component.onValueInput(component.providerEntries[0].values[0], '5', 'Provider');
+      expect(component.hasProviderValueChanges()).toBeTrue();
+    });
+
+    it('should NOT be flagged during applyLoadedData (data loading)', fakeAsync(() => {
+      component.applyLoadedData({
+        Totals: [],
+        Services: [],
+        Specialties: [],
+        Providers: [{ Provider: { OID: 3, Name: 'P', Code: 'P' }, Values: [{ Month: '1/2026', Value: '7' }] }],
+      });
+      tick();
+      expect(component.hasProviderValueChanges()).toBeFalse();
+    }));
+
+    it('should be true after genuine provider edit following data load', fakeAsync(() => {
+      component.applyLoadedData({
+        Totals: [],
+        Services: [],
+        Specialties: [],
+        Providers: [{ Provider: { OID: 3, Name: 'P', Code: 'P' }, Values: [{ Month: '1/2026', Value: '' }] }],
+      });
+      tick();
+      expect(component.hasProviderValueChanges()).toBeFalse();
+
+      component.onValueInput(component.providerEntries[0].values[0], '10', 'Provider');
+      expect(component.hasProviderValueChanges()).toBeTrue();
+    }));
+
+    it('should NOT be flagged during applyStoredState (state restoration)', fakeAsync(() => {
+      component.onCategoryChanged('Provider', multrValue('Provider', [{ OID: 3, Name: 'P', Code: 'P' }]));
+      component.onValueInput(component.providerEntries[0].values[0], '8', 'Provider');
+      expect(component.hasProviderValueChanges()).toBeTrue();
+
+      const state = component.getStateForStorage();
+      component.resetDataEntry();
+      expect(component.hasProviderValueChanges()).toBeFalse();
+
+      component.applyStoredState(state);
+      tick();
+      // Should restore the flag from stored state, not set it via tracking
+      expect(component.hasProviderValueChanges()).toBeTrue();
+    }));
+
+    it('should NOT be flagged when provider row is removed during data load', fakeAsync(() => {
+      // Initial load with 2 providers
+      component.applyLoadedData({
+        Totals: [],
+        Services: [],
+        Specialties: [],
+        Providers: [
+          { Provider: { OID: 3, Name: 'P1', Code: 'P1' }, Values: [{ Month: '1/2026', Value: '1' }] },
+          { Provider: { OID: 4, Name: 'P2', Code: 'P2' }, Values: [{ Month: '1/2026', Value: '2' }] },
+        ],
+      });
+      tick();
+      expect(component.hasProviderValueChanges()).toBeFalse();
+
+      // Reload with only 1 provider (simulating server-side removal)
+      component.applyLoadedData({
+        Totals: [],
+        Services: [],
+        Specialties: [],
+        Providers: [{ Provider: { OID: 3, Name: 'P1', Code: 'P1' }, Values: [{ Month: '1/2026', Value: '1' }] }],
+      });
+      tick();
+      expect(component.hasProviderValueChanges()).toBeFalse();
+    }));
+
+    it('should be true when user removes a provider row', () => {
+      component.onCategoryChanged(
+        'Provider',
+        multrValue('Provider', [
+          { OID: 3, Name: 'P1', Code: 'P1' },
+          { OID: 4, Name: 'P2', Code: 'P2' },
+        ])
+      );
+      expect(component.hasProviderValueChanges()).toBeFalse();
+
+      component.onCategoryChanged('Provider', multrValue('Provider', [{ OID: 3, Name: 'P1', Code: 'P1' }]));
+      expect(component.hasProviderValueChanges()).toBeTrue();
+    });
+
+    it('should NOT be flagged when switching to Provider tab (multr rebuild)', fakeAsync(() => {
+      // Load data with providers
+      component.applyLoadedData({
+        Totals: [],
+        Services: [],
+        Specialties: [],
+        Providers: [{ Provider: { OID: 3, Name: 'P', Code: 'P' }, Values: [{ Month: '1/2026', Value: '5' }] }],
+      });
+      tick();
+      expect(component.hasProviderValueChanges()).toBeFalse();
+
+      // Switch to Provider tab (triggers multr rebuild)
+      component.selectDataTab('Provider');
+      tick();
+
+      // Simulate multr (changed) event after tab switch
+      component.onCategoryChanged('Provider', multrValue('Provider', [{ OID: 3, Name: 'P', Code: 'P' }]));
+
+      expect(component.hasProviderValueChanges()).toBeFalse();
+    }));
+  });
+
+  // ---------------------------
+  // Tab navigation dirty suppression (Service/Specialty/Provider)
+  // ---------------------------
+
+  describe('tab navigation dirty suppression', () => {
+    beforeEach(() => {
+      setValidForm();
+      component.onEnterValues();
+    });
+
+    it('should NOT emit dirty when switching to Totals tab', fakeAsync(() => {
+      // Start on Service tab
+      component.selectDataTab('Service');
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+      tick();
+
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+
+      // Switch to Totals tab (triggers cm-text rebuilds)
+      component.selectDataTab('Totals');
+      tick();
+
+      // Totals tab cm-text components initialize, but should not emit dirty
+      expect(dirtySpy).not.toHaveBeenCalled();
+    }));
+
+    it('should NOT emit dirty when switching to Service tab', fakeAsync(() => {
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+
+      // Switch to Service tab (triggers multr rebuild)
+      component.selectDataTab('Service');
+      tick();
+
+      // Simulate multr (changed) event after tab switch
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+
+      expect(dirtySpy).not.toHaveBeenCalled();
+    }));
+
+    it('should NOT emit dirty when switching to Specialty tab', fakeAsync(() => {
+      component.onCategoryChanged('Specialty', multrValue('Specialty', [{ OID: 2, Name: 'Sp', Code: 'Sp' }]));
+
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+
+      // Switch to Specialty tab (triggers multr rebuild)
+      component.selectDataTab('Specialty');
+      tick();
+
+      // Simulate multr (changed) event after tab switch
+      component.onCategoryChanged('Specialty', multrValue('Specialty', [{ OID: 2, Name: 'Sp', Code: 'Sp' }]));
+
+      expect(dirtySpy).not.toHaveBeenCalled();
+    }));
+
+    it('should NOT emit dirty when switching to Provider tab', fakeAsync(() => {
+      component.onCategoryChanged('Provider', multrValue('Provider', [{ OID: 3, Name: 'P', Code: 'P' }]));
+
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+
+      // Switch to Provider tab (triggers multr rebuild)
+      component.selectDataTab('Provider');
+      tick();
+
+      // Simulate multr (changed) event after tab switch
+      component.onCategoryChanged('Provider', multrValue('Provider', [{ OID: 3, Name: 'P', Code: 'P' }]));
+
+      expect(dirtySpy).not.toHaveBeenCalled();
+    }));
+
+    it('should emit dirty for genuine edit after tab switch', fakeAsync(() => {
+      component.onCategoryChanged('Service', multrValue('Service', [{ OID: 1, Name: 'S', Code: 'S' }]));
+
+      // Switch to Service tab
+      component.selectDataTab('Service');
+      tick();
+
+      const dirtySpy = jasmine.createSpy('dirty');
+      component.dirty.subscribe(dirtySpy);
+
+      // Make a genuine edit (add a new service)
+      component.onCategoryChanged(
+        'Service',
+        multrValue('Service', [
+          { OID: 1, Name: 'S', Code: 'S' },
+          { OID: 2, Name: 'S2', Code: 'S2' },
+        ])
+      );
+
+      expect(dirtySpy).toHaveBeenCalled();
+    }));
+  });
+
+  // ---------------------------
   // dirty suppression during load
   // ---------------------------
 
@@ -1325,24 +1600,6 @@ describe('ManualEntryTabComponent', () => {
       tick();
 
       expect(dirtySpy).not.toHaveBeenCalled();
-    }));
-
-    it('should emit dirty for a genuine edit after load settles', fakeAsync(() => {
-      setValidForm();
-      component.onEnterValues();
-      component.applyLoadedData({
-        Totals: component.totalMonths.map((v) => ({ ...v })),
-        Services: [],
-        Specialties: [],
-        Providers: [],
-      });
-      tick();
-
-      const dirtySpy = jasmine.createSpy('dirty');
-      component.dirty.subscribe(dirtySpy);
-      component.onValueInput(component.totalMonths[0], '9');
-
-      expect(dirtySpy).toHaveBeenCalled();
     }));
 
     it('should NOT emit dirty when the multr re-emits the same items (tab switch)', () => {

@@ -9,6 +9,7 @@ import { switchMap, tap, catchError, map } from 'rxjs/operators';
 import { of, EMPTY, Observable } from 'rxjs';
 import { saveAs } from 'file-saver';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 
 import { OpenComponent } from 'src/cm-core/classes/opencomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -20,23 +21,27 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { ReportDataTransferService, PreCheckRequest, PreCheckResponse, FacilityDto, FileGetFromDiskResponse } from 'src/cm-services/reporting/report-data-transfer.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
-import { CoreService as ApiCoreService } from 'projects/cm-midas-api';
+import { AccessLog, AccessLogAction, CoreService as ApiCoreService, MidasFunctions } from 'projects/cm-midas-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
+import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { DatavisionNode, DatavisionNavigatorState } from 'src/cm-model/datavision-navigator';
+import { ReportDataTransferTabState } from 'src/cm-model/indicatorStorageEntity';
+import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { GetTabularReportRequest } from 'projects/cm-midas-api/model/getTabularReportRequest';
 import { LoaderComponent } from 'src/cm-app/app/ui/spinner/loader.component';
 
+/** Pill-store state for the STANDALONE Report Toolpack route (/reporting/report-data-transfer/:FunctionCode).
+ * The embedded Report Data Transfer tab does not use this — the host (Indicator Landing) persists it
+ * via IndicatorStorageEntity.reportDataTransferState (see getStateForStorage/applyStoredState). */
 interface ReportDataTransferState extends DatavisionNavigatorState {
-  formData?: unknown;
-  selectedNode?: DatavisionNode;
   isMacroMode?: boolean;
   isIndicatorReadonly?: boolean;
   startMonth?: string;
   endMonth?: string;
   indicator?: { OID: number; Name: string };
   allFacilitiesCheckBox?: boolean;
-  facilities?: Array<{ facility: number[]; facilityName: string }>;
+  facilities?: Array<{ facility: unknown; facilityName?: string }>;
 }
 
 @Component({
@@ -59,6 +64,7 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   private patientService = inject(PatientService);
   private apiCoreService = inject(ApiCoreService);
   private helpService = inject(HelpService);
+  private accessLogService = inject(AccessLogService);
   private commonPropertiesService = inject(CommonPropertiesService);
 
   /** CPT copyright notice shown at the bottom of the standalone Report Tool Pack page. */
@@ -97,8 +103,7 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   sessionID = 0;
   userName = '';
 
-  // For embedded mode: session storage key (since embedded doesn't use pill system)
-  private readonly EMBEDDED_STORAGE_KEY = 'ReportDataTransferEmbedded';
+  private isClosing = false;
 
   constructor(
     openItemsService: OpenitemsService,
@@ -128,27 +133,16 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
 
     if (this.embedded) {
       // Embedded as the Report Data Transfer tab in Indicator Landing.
+      // Persistence is fully owned by the host: it calls getStateForStorage() to snapshot
+      // and applyStoredState() to restore. The child does not touch sessionStorage.
       this.isMacroMode.set(false);
       this.pageTitle.set('Report Data Transfer');
 
-      // Check if parent signalled a fresh DataVision redirect (not a tab switch)
-      const isFreshRedirect = sessionStorage.getItem('ReportDataTransferFreshRedirect') === '1';
-      if (isFreshRedirect) {
-        // Consume the flag immediately so it doesn't affect future tab switches
-        sessionStorage.removeItem('ReportDataTransferFreshRedirect');
-        // Clear any previously saved embedded state
-        sessionStorage.removeItem(this.EMBEDDED_STORAGE_KEY);
-        // Show blank form with only the indicator pre-filled
-        this.reportForm.reset({ indicator: { OID: 0, Name: '' }, allFacilitiesCheckBox: false });
-        this.facilitiesArray.clear();
-        this.multiSelectData.facilities = [];
+      // Only DataVision-hand-off with an indicator locks the field. Everything else stays editable.
+      // Restoration is driven by the host after ViewChild is available (see applyStoredState).
+      if (this.selectedNode?.Indicator?.OID) {
         this.prefillIndicator(this.selectedNode);
-        this.isIndicatorReadonly.set(true);
-        return;
       }
-
-      // Tab switch — restore from storage
-      this.restoreEmbeddedState();
       return;
     }
 
@@ -160,59 +154,33 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     this.isMacroMode.set(isMacroFromRouter);
     this.pageTitle.set(isMacroFromRouter ? 'Report Tool Pack' : 'Report Data Transfer');
 
-    // footerItemIndex (needed by getStoredData) is only set once initializePill() runs
-    this.initializePill();
-
-    // Subscribe to pill close event to clean up when user closes the pill
+    // foundPill is true only when this pill already exists in the in-memory OpenItems list
+    // (a genuine tab switch within the running SPA). That in-memory list is reset on a full
+    // page reload, so foundPill is false after F5 — matches Scheduled Report Maintenance's
+    // "restore only when foundPill" pattern.
+    const foundPill = this.initializePill();
     this.subscribeToPillClose();
 
+    // Fresh navigation from DataVision with router state — reset form and prefill indicator.
     if (hasRouterState) {
-      // Fresh navigation from DataVision — reset form and only prefill indicator
-      this.reportForm.reset({ indicator: { OID: 0, Name: '' }, allFacilitiesCheckBox: false });
-      this.facilitiesArray.clear();
-      this.multiSelectData.facilities = [];
       this.prefillIndicator(selectedNode);
-      this.isIndicatorReadonly.set(true);
       return;
     }
 
-    // Returning to an existing pill (e.g. clicked its footer tab) - restore saved state
+    if (!foundPill) {
+      // New pill registration with no router state: first open or full page reload → blank form.
+      return;
+    }
+
+    // Returning to an existing pill (tab switch) — restore saved state from the pill store.
     const stored = this.getStoredData();
-    if (stored && stored.isMacroMode !== undefined && stored.isMacroMode !== null) {
+    if (!stored) return;
+
+    if (stored.isMacroMode !== undefined && stored.isMacroMode !== null) {
       this.isMacroMode.set(stored.isMacroMode);
       this.pageTitle.set(stored.isMacroMode ? 'Report Tool Pack' : 'Report Data Transfer');
     }
-    if (stored?.formData) {
-      this.reportForm.patchValue(stored.formData);
-    }
-    // Explicitly restore individual form fields to ensure they persist across pill switches
-    if (stored?.startMonth) {
-      this.reportForm.get('startMonth')?.setValue(stored.startMonth, { emitEvent: false });
-    }
-    if (stored?.endMonth) {
-      this.reportForm.get('endMonth')?.setValue(stored.endMonth, { emitEvent: false });
-    }
-    if (stored?.indicator) {
-      this.reportForm.get('indicator')?.setValue(stored.indicator, { emitEvent: false });
-    }
-    if (stored?.allFacilitiesCheckBox !== undefined) {
-      this.reportForm.get('allFacilitiesCheckBox')?.setValue(stored.allFacilitiesCheckBox, { emitEvent: false });
-    }
-    if (stored?.facilities && Array.isArray(stored.facilities)) {
-      const facilitiesArray = this.reportForm.get('facilities') as FormArray;
-      if (facilitiesArray) {
-        facilitiesArray.clear();
-        stored.facilities.forEach(facility => {
-          facilitiesArray.push(this.fb.group(facility));
-        });
-        // Sync multiSelectData with restored facilities so cm-dictionarymultr displays them
-        this.multiSelectData.facilities = stored.facilities;
-      }
-    }
-    // Keep the indicator locked when it was pre-filled from a DataVision node
-    if (stored?.isIndicatorReadonly) {
-      this.isIndicatorReadonly.set(true);
-    }
+    this.applyFormState(stored);
   }
 
   private initializeForm(): void {
@@ -243,14 +211,14 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     }
   }
 
-  private initializePill(): void {
+  private initializePill(): boolean {
     const isMacro = this.isMacroMode();
     const pillMode = isMacro ? 'RTK' : 'RDT';
     // Report Tool Pack is launched from DataVision, so its pill reads "DataVision / Report Toolpack"
     // (matching the DataVision Navigator pill). Report Data Transfer keeps its single-title pill.
     const pillName = isMacro ? 'DataVision' : 'Report Data Transfer';
     const pillDescription = isMacro ? 'Report Tool Pack' : 'Report Data Transfer';
-    this.getOrInitializePill({
+    return this.getOrInitializePill({
       Name: pillName,
       Description: pillDescription,
       Route: `/reporting/report-data-transfer/${this.functionCode}`,
@@ -311,25 +279,163 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
       return;
     }
 
-    this.isCompiling.set(true);
-    this.progress.set(0);
-    this.subSink.sink = this.performCompileFlow().subscribe();
+    const isDvn = this.route.snapshot.paramMap.get('FunctionCode') === 'DVN';
+
+    if (isDvn) {
+      const confirmRef = this.modalService.show(
+        MessageComponent,
+        Utilities.getModalOptions<MessageComponent>(
+          {
+            title: 'Confirm Report Tool Pack Excel download',
+            message: 'Compiling downloads the report data, then opens Excel to build the tables and graphs. This usually takes 3–4 minutes. Excel will open and run on its own — please wait until compiling finishes before using it.',
+            icon: MessageIcon.warning,
+            iconDisplay: true,
+            responseButtons: [
+              {
+                text: 'Cancel',
+                value: 'Cancel',
+                buttonType: MessageButtonType.secondary,
+                action: MessageAction.close,
+              },
+              {
+                text: 'Confirm',
+                value: 'Confirm',
+                buttonType: MessageButtonType.primary,
+                action: MessageAction.save,
+              },
+            ],
+          },
+          'message-dialog'
+        )
+      );
+
+      const sub = confirmRef.onHidden.subscribe(() => {
+        sub.unsubscribe();
+        if (confirmRef.content?.value === 'Confirm') {
+           this.logCompileClick();
+          this.isCompiling.set(true);
+          this.progress.set(0);
+          this.subSink.sink = this.performCompileFlow().subscribe();
+        }
+      });
+    } else {
+       this.logCompileClick();
+      this.isCompiling.set(true);
+      this.progress.set(0);
+      this.subSink.sink = this.performCompileFlow().subscribe();
+    }
   }
 
   private performCompileFlow(): Observable<unknown> {
     const request = this.buildPreCheckRequest();
+    const isDvn = this.route.snapshot.paramMap.get('FunctionCode') === 'DVN';
 
-    return of(undefined).pipe(
-      switchMap(() => this.service.preCheckReport(request)),
+    return this.service.preCheckReport(request).pipe(
       tap((result: PreCheckResponse) => this.handlePreCheckResponse(result)),
       switchMap(() => this.service.reportDataTsfr(request)),
       tap((result) => this.validateTsfrResponse(result)),
       switchMap((tsfResult) => this.checkReportStatus(tsfResult)),
-      switchMap((tsfResult) => this.getFileFromDisk(tsfResult)),
-      switchMap(({ fileResult, tsfResult }) => this.downloadExcelFile(fileResult, tsfResult)),
-      tap(({ blob, dataFileName }) => this.processDownloadedFile(blob, dataFileName)),
+      switchMap((tsfResult) =>
+        isDvn
+          ? this.performDvnFlow(tsfResult)
+          : this.performStandardFlow(tsfResult)
+      ),
       catchError((error) => this.handleError(error))
     );
+  }
+  private performDvnFlow(tsfResult: unknown): Observable<unknown> {
+    return this.applyMacro(tsfResult as { Filename?: string }).pipe(
+      tap(({ fileResult }: { fileResult: FileGetFromDiskResponse; tsfResult: { Filename?: string } }) => {
+        this.progress.set(90);
+        const base64 = fileResult.FileStream || fileResult.FileData;
+        if (!base64) {
+          throw new Error('No file data returned from applyMacro');
+        }
+        const binaryString = atob(base64);
+        const bytes = new Uint8Array(binaryString.length);
+        for (let i = 0; i < binaryString.length; i++) {
+          bytes[i] = binaryString.charCodeAt(i);
+        }
+        const blob = new Blob([bytes], { type: 'application/vnd.ms-excel' });
+        const fileName = fileResult.Name || 'finalmacro.xls';
+        saveAs(blob, fileName);
+        this.progress.set(100);
+        this.isCompiling.set(false);
+        this.toastService.genericToast('Success', 'Excel file downloaded successfully', 'success');
+      })
+    );
+  }
+
+  private performStandardFlow(tsfResult: unknown): Observable<unknown> {
+    return this.getFileFromDisk(tsfResult).pipe(
+      switchMap(({ fileResult, tsfResult: innerTsfResult }) =>
+        this.downloadExcelFile(fileResult, innerTsfResult)
+      ),
+      tap(({ blob, dataFileName }) =>
+        this.processDownloadedFile(blob, dataFileName)
+      )
+    );
+  }
+
+
+  private saveExcelDownload(blob: Blob, dataFileName: string, useDirectFilename = false): void {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const text = e.target?.result as string;
+        const lines = text.split('\n').filter((line) => line.trim());
+        const colHeaderIndex = lines.findIndex((line) => line.includes('\t'));
+        const metaLines = colHeaderIndex > 0 ? lines.slice(0, colHeaderIndex) : [];
+        const tabBlock = colHeaderIndex >= 0 ? lines.slice(colHeaderIndex) : lines;
+
+        let lastTabIndex = -1;
+        for (let i = tabBlock.length - 1; i >= 0; i--) {
+          if (tabBlock[i].includes('\t')) { lastTabIndex = i; break; }
+        }
+        const dataLines = lastTabIndex >= 0 ? tabBlock.slice(0, lastTabIndex + 1) : tabBlock;
+        const footerLines = lastTabIndex >= 0 ? tabBlock.slice(lastTabIndex + 1) : [];
+
+        const colCount = Math.max((dataLines[0] || '').split('\t').length, 7);
+        const blank = () => Object.fromEntries(Array.from({ length: colCount }, (_, i) => [`col${i}`, '']));
+        const metaRow = (line: string) => ({ col0: line.trim(), ...Object.fromEntries(Array.from({ length: colCount - 1 }, (_, i) => [`col${i + 1}`, ''])) });
+        const splitRow = (line: string) => Object.fromEntries(line.split('\t').map((c, i) => [`col${i}`, c.trim()]));
+
+        const excelData = [
+          blank(),
+          ...metaLines.map(metaRow),
+          blank(),
+          ...dataLines.map(splitRow),
+          ...(footerLines.length ? [blank(), ...footerLines.map(metaRow)] : []),
+        ];
+
+        let fileName: string;
+        let sheetName: string;
+        if (useDirectFilename) {
+          // DVN flow: use server-provided name as-is, strip extension for sheet name
+          fileName = dataFileName;
+          const dotIdx = dataFileName.lastIndexOf('.');
+          sheetName = (dotIdx > 0 ? dataFileName.substring(0, dotIdx) : dataFileName).substring(0, 31);
+        } else {
+          const baseName = this.buildLegacyFileBaseName(dataFileName);
+          fileName = `${baseName}.xlsx`;
+          sheetName = baseName.substring(0, 31);
+        }
+
+        Utilities.exportToExcelFile(excelData, fileName, [], undefined, true, sheetName);
+
+        this.progress.set(100);
+        this.isCompiling.set(false);
+        this.toastService.genericToast('Success', 'Excel file downloaded successfully', 'success');
+      } catch (error) {
+        console.error('Error processing Excel file:', error);
+        const fallbackName = useDirectFilename ? dataFileName : `${this.buildLegacyFileBaseName(dataFileName)}.xls`;
+        saveAs(blob, fallbackName);
+        this.progress.set(100);
+        this.isCompiling.set(false);
+        this.toastService.genericToast('Success', 'Excel file downloaded successfully', 'success');
+      }
+    };
+    reader.readAsText(blob, 'windows-1252');
   }
 
   private handlePreCheckResponse(result: PreCheckResponse): void {
@@ -380,6 +486,15 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
       map((fileResult) => ({ fileResult, tsfResult }))
     );
   }
+  private applyMacro(tsfResult: { Filename?: string }): Observable<{ fileResult: FileGetFromDiskResponse; tsfResult: { Filename?: string } }> {
+    if (!tsfResult.Filename) {
+      throw new Error('No filename available');
+    }
+    return this.service.applyMacro(tsfResult.Filename).pipe(
+      tap(() => this.progress.set(60)),
+      map((fileResult) => ({ fileResult, tsfResult }))
+    );
+  }
 
   private downloadExcelFile(fileResult: FileGetFromDiskResponse, tsfResult: { Filename?: string }): Observable<{ blob: Blob; dataFileName: string }> {
     return this.service.getExcelFieldInfo().pipe(
@@ -417,69 +532,11 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
       return;
     }
 
-    // Convert blob to text and parse for Utilities.exportToExcelFile
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const text = e.target?.result as string;
-        const lines = text.split('\n').filter((line) => line.trim());
-        const colHeaderIndex = lines.findIndex((line) => line.includes('\t'));
-        const metaLines = colHeaderIndex > 0 ? lines.slice(0, colHeaderIndex) : [];
-        const tabBlock = colHeaderIndex >= 0 ? lines.slice(colHeaderIndex) : lines;
-
-        // Trailing lines with no tab are the footer (e.g. CPT copyright notice) that the
-        // server appends after the data rows. Split them off so we can insert a blank row
-        // between the last data row and the CPT line (legacy keeps a space there).
-        let lastTabIndex = -1;
-        for (let i = tabBlock.length - 1; i >= 0; i--) {
-          if (tabBlock[i].includes('\t')) {
-            lastTabIndex = i;
-            break;
-          }
-        }
-        const dataLines = lastTabIndex >= 0 ? tabBlock.slice(0, lastTabIndex + 1) : tabBlock;
-        const footerLines = lastTabIndex >= 0 ? tabBlock.slice(lastTabIndex + 1) : [];
-
-        // Determine column count from header line
-        const colCount = Math.max((dataLines[0] || '').split('\t').length, 7);
-        const blank = () => Object.fromEntries(Array.from({ length: colCount }, (_, i) => [`col${i}`, '']));
-        const metaRow = (line: string) => ({ col0: line.trim(), ...Object.fromEntries(Array.from({ length: colCount - 1 }, (_, i) => [`col${i + 1}`, ''])) });
-        const splitRow = (line: string) => Object.fromEntries(line.split('\t').map((c, i) => [`col${i}`, c.trim()]));
-
-        const excelData = [
-          blank(),                              // Row 1: blank at top
-          ...metaLines.map(metaRow),            // Indicator, Start/End, facility name(s) in col A only
-          blank(),                              // blank gap after last facility
-          ...dataLines.map(splitRow),           // Column headers + data rows (tab-split)
-          // Insert a blank row between the data and the CPT copyright footer (Issue 3).
-          ...(footerLines.length ? [blank(), ...footerLines.map(metaRow)] : []),
-        ];
-
-        // Legacy names the workbook (and the worksheet tab) "{login}.{TRANS…}"
-        // e.g. "sxgfamie.TRANS124588". Build the same base name here.
-        const baseName = this.buildLegacyFileBaseName(dataFileName);
-        const fileName = `${baseName}.xlsx`;
-        // Worksheet tab matches the file name; Excel caps sheet names at 31 chars.
-        const sheetName = baseName.substring(0, 31);
-
-        // forceTextFormat = true keeps every cell as TEXT so values are not altered
-        // (no "General" reformat, no dropped leading zeros) — matches legacy (Issue 2).
-        Utilities.exportToExcelFile(excelData, fileName, [], undefined, true, sheetName);
-
-        this.progress.set(100);
-        this.isCompiling.set(false);
-        this.toastService.genericToast('Success', 'Excel file downloaded successfully', 'success');
-      } catch (error) {
-        console.error('Error processing Excel file:', error);
-        // Fallback: download blob as-is, keeping the legacy "{login}.{TRANS…}" name.
-        const fileName = `${this.buildLegacyFileBaseName(dataFileName)}.xls`;
-        saveAs(blob, fileName);
-        this.progress.set(100);
-        this.isCompiling.set(false);
-        this.toastService.genericToast('Success', 'Excel file downloaded successfully', 'success');
-      }
-    };
-    reader.readAsText(blob);
+    // Convert blob to text and parse for Utilities.exportToExcelFile.
+    // The server sends the CPT copyright footer (® = single byte 0xAE) in windows-1252/Latin-1,
+    // not UTF-8 — decoding as UTF-8 turns that lone byte into the replacement character, which
+    // Excel then shows as "?". Read as windows-1252 so ® round-trips correctly.
+    this.saveExcelDownload(blob, dataFileName);
   }
 
   /**
@@ -648,11 +705,36 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     this.helpService.loadHelpDocument('Report_Tool_Pack');
   }
 
+  /** logCompileClick - fires an Access audit-log entry each time the Compile button is clicked,
+   * matching DataVision Navigator's per-action-button audit logging. */
+  private logCompileClick(): void {
+    const compileLog: AccessLog = this.accessLogService.setAccessLogAction(
+      AccessLogAction.Access,
+      undefined,
+      GetDefaultAccessLog()
+    );
+    const patientInfo = this.patientService.getPatient()?.Info;
+    const selectedIndicator = this.reportForm.get('indicator')?.value as { OID?: number; Name?: string } | undefined;
+    compileLog.GenericID = selectedIndicator?.OID ? String(selectedIndicator.OID) : '0';
+    compileLog.EncounterOID = patientInfo?.EncounterOID || 0;
+    compileLog.PatientOID = patientInfo?.PatientOID || 0;
+    compileLog.FunctionCode = this.functionCode as MidasFunctions;
+    compileLog.ReportName = selectedIndicator?.Name || '';
+
+    this.accessLogService.addAuditLog(compileLog).subscribe();
+  }
+
   /** Clears all form fields in place (both the embedded Report Data Transfer tab and the
    * standalone Report Toolpack page use this - neither navigates away on Clear). */
   onClear(): void {
     this.submittedForm.set(false);
-    this.reportForm.reset({ indicator: { OID: 0, Name: '' }, allFacilitiesCheckBox: false });
+
+    // Preserve indicator if it's readonly (pre-filled from DataVision); otherwise clear it
+    const indicatorValue = this.isIndicatorReadonly()
+      ? this.reportForm.get('indicator')?.value
+      : { OID: 0, Name: '' };
+
+    this.reportForm.reset({ indicator: indicatorValue, allFacilitiesCheckBox: false });
     this.facilitiesArray.clear();
     // Reassign to a new array reference so cm-dictionarymultr's [parentArray] input change
     // fires ngOnChanges -> buildControl(), which re-adds the mandatory empty row. Without
@@ -663,92 +745,97 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   private subscribeToPillClose(): void {
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event: closePillEventData) => {
       if (event?.id === this.footerItemIndex) {
+        // Pill closing (X on footer) - suppress save-on-destroy and purge pill store.
+        this.isClosing = true;
         this.purgeSelf();
         this.navRouter.navigate([this.getReturnRoute()]);
       }
     });
   }
 
+  /** Standalone pill store payload (Report Toolpack route only). */
   protected getDataToStore(): ReportDataTransferState {
-    const formValue = this.reportForm.value;
     return {
-      formData: formValue,
+      ...this.snapshotFormState(),
       isMacroMode: this.isMacroMode(),
-      isIndicatorReadonly: this.isIndicatorReadonly(),
-      // Explicitly capture each form field for persistence across pill switches
+    };
+  }
+
+  /** Snapshot the form + UI state for persistence. Shared by the standalone pill store and the
+   * embedded getStateForStorage() the host uses. */
+  private snapshotFormState(): ReportDataTransferState {
+    const formValue = this.reportForm?.value ?? {};
+    return {
       startMonth: formValue.startMonth,
       endMonth: formValue.endMonth,
       indicator: formValue.indicator,
       allFacilitiesCheckBox: formValue.allFacilitiesCheckBox,
-      facilities: formValue.facilities
-    };
-  }
-
-  /** Restores embedded form state from session storage (used for tab switches). */
-  private restoreEmbeddedState(): void {
-    try {
-      const stored = sessionStorage.getItem(this.EMBEDDED_STORAGE_KEY);
-      if (!stored) {
-        return;
-      }
-      const state: ReportDataTransferState = JSON.parse(stored);
-      if (state?.formData) {
-        this.reportForm.patchValue(state.formData, { emitEvent: false });
-      }
-      // Explicitly restore individual form fields
-      if (state?.startMonth) {
-        this.reportForm.get('startMonth')?.setValue(state.startMonth, { emitEvent: false });
-      }
-      if (state?.endMonth) {
-        this.reportForm.get('endMonth')?.setValue(state.endMonth, { emitEvent: false });
-      }
-      if (state?.indicator) {
-        this.reportForm.get('indicator')?.setValue(state.indicator, { emitEvent: false });
-      }
-      if (state?.allFacilitiesCheckBox !== undefined) {
-        this.reportForm.get('allFacilitiesCheckBox')?.setValue(state.allFacilitiesCheckBox, { emitEvent: false });
-      }
-      if (state?.facilities && Array.isArray(state.facilities)) {
-        const facilitiesArray = this.reportForm.get('facilities') as FormArray;
-        if (facilitiesArray) {
-          facilitiesArray.clear();
-          state.facilities.forEach(facility => {
-            facilitiesArray.push(this.fb.group(facility));
-          });
-          this.multiSelectData.facilities = state.facilities;
-        }
-      }
-      if (state?.isIndicatorReadonly) {
-        this.isIndicatorReadonly.set(true);
-      }
-    } catch (error) {
-      console.error('Error restoring embedded state:', error);
-    }
-  }
-
-  /** Saves embedded form state to session storage (used for tab switches). */
-  private saveEmbeddedState(): void {
-    if (!this.embedded || !this.reportForm) {
-      return;
-    }
-    const formValue = this.reportForm.value;
-    const state: ReportDataTransferState = {
-      startMonth: formValue.startMonth,
-      endMonth: formValue.endMonth,
-      indicator: formValue.indicator,
-      allFacilitiesCheckBox: formValue.allFacilitiesCheckBox,
-      facilities: formValue.facilities,
+      facilities: formValue.facilities ?? [],
       isIndicatorReadonly: this.isIndicatorReadonly(),
-      formData: formValue
     };
-    sessionStorage.setItem(this.EMBEDDED_STORAGE_KEY, JSON.stringify(state));
+  }
+
+  /** Restores form fields + UI flags from a stored snapshot. Used for both the standalone pill
+   * restore path (ngOnInit) and the embedded host-driven restore (applyStoredState). */
+  private applyFormState(state: ReportDataTransferState | ReportDataTransferTabState | null | undefined): void {
+    if (!state || !this.reportForm) return;
+
+    if (state.startMonth !== undefined) {
+      this.reportForm.get('startMonth')?.setValue(state.startMonth, { emitEvent: false });
+    }
+    if (state.endMonth !== undefined) {
+      this.reportForm.get('endMonth')?.setValue(state.endMonth, { emitEvent: false });
+    }
+    if (state.indicator !== undefined) {
+      this.reportForm.get('indicator')?.setValue(state.indicator, { emitEvent: false });
+    }
+    if (state.allFacilitiesCheckBox !== undefined) {
+      this.reportForm.get('allFacilitiesCheckBox')?.setValue(state.allFacilitiesCheckBox, { emitEvent: false });
+      this.applyAllFacilitiesState(!!state.allFacilitiesCheckBox);
+    }
+    if (Array.isArray(state.facilities)) {
+      this.facilitiesArray.clear();
+      state.facilities.forEach((facility) => {
+        this.facilitiesArray.push(this.fb.group(facility));
+      });
+      // Sync multiSelectData with restored facilities so cm-dictionarymultr displays them.
+      this.multiSelectData.facilities = state.facilities as [];
+    }
+    if (state.isIndicatorReadonly) {
+      this.isIndicatorReadonly.set(true);
+    }
+  }
+
+  /** PUBLIC API for the embedded host (Indicator Landing).
+   * Mirrors ManualEntryTabComponent.getStateForStorage() — the parent snapshots this into
+   * IndicatorStorageEntity.reportDataTransferState before persisting the pill data. */
+  public getStateForStorage(): ReportDataTransferTabState {
+    const snap = this.snapshotFormState();
+    return {
+      startMonth: snap.startMonth,
+      endMonth: snap.endMonth,
+      indicator: snap.indicator,
+      allFacilitiesCheckBox: snap.allFacilitiesCheckBox,
+      facilities: snap.facilities,
+      isIndicatorReadonly: snap.isIndicatorReadonly,
+      submittedForm: this.submittedForm(),
+    };
+  }
+
+  /** PUBLIC API for the embedded host — restore state produced by getStateForStorage(). */
+  public applyStoredState(state: ReportDataTransferTabState | null | undefined): void {
+    if (!state) return;
+    this.applyFormState(state);
+    if (state.submittedForm) {
+      this.submittedForm.set(true);
+    }
   }
 
   override ngOnDestroy(): void {
-    // Save embedded state when switching tabs, or use pill system for standalone
-    if (this.embedded) {
-      this.saveEmbeddedState();
-    } else {
+    // Standalone route: on tab switch (isClosing === false) persist via the pill store.
+    // On page reload nothing runs here (no framework destroy on unload), so state naturally clears.
+    // Embedded mode: the host (Indicator Landing) owns persistence — nothing to do here.
+    if (!this.embedded && !this.isClosing) {
       this.saveDataToSessionStorage();
     }
     super.ngOnDestroy();

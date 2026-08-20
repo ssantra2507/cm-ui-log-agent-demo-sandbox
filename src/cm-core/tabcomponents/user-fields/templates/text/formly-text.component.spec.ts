@@ -144,4 +144,81 @@ describe('FormlyTextComponent', () => {
       expect(onChangeSpy).toHaveBeenCalledWith('testText', '');
     });
   });
+
+  describe('onBlurField', () => {
+    it('should call fieldData.onBlur with key and gridName when defined', () => {
+      const onBlurSpy = jasmine.createSpy('onBlur');
+      (component.field as any).data.onBlur = onBlurSpy;
+      component.gridName = 'myGrid';
+      component.onBlurField();
+      expect(onBlurSpy).toHaveBeenCalledWith('testText', 'myGrid');
+    });
+
+    it('should not throw when fieldData.onBlur is not defined', () => {
+      (component.field as any).data.onBlur = undefined;
+      expect(() => component.onBlurField()).not.toThrow();
+    });
+
+    it('should pass empty gridName when not in grid', () => {
+      const onBlurSpy = jasmine.createSpy('onBlur');
+      (component.field as any).data.onBlur = onBlurSpy;
+      component.gridName = '';
+      component.onBlurField();
+      expect(onBlurSpy).toHaveBeenCalledWith('testText', '');
+    });
+
+    it('should not call onChange logic when only onBlur is invoked', () => {
+      const onChangeSpy = jasmine.createSpy('onChange');
+      const onBlurSpy = jasmine.createSpy('onBlur');
+      (component.field as any).data.onChange = onChangeSpy;
+      (component.field as any).data.onBlur = onBlurSpy;
+      component.onBlurField();
+      expect(onBlurSpy).toHaveBeenCalled();
+      expect(onChangeSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('shouldShowIcons', () => {
+    it('should return true when hasHelpText is true (not inGrid, no label, has helpText)', () => {
+      (component.field as any).data.inGrid = false;
+      (component.field as any).props = { label: undefined, helpText: 'Some help text' };
+      mockFieldRulesService.showRules$.next(false);
+      expect(component.shouldShowIcons()).toBeTrue();
+    });
+
+    it('should return false when inGrid is true even with helpText and no label', () => {
+      (component.field as any).data.inGrid = true;
+      (component.field as any).props = { label: undefined, helpText: 'Some help text' };
+      mockFieldRulesService.showRules$.next(false);
+      expect(component.shouldShowIcons()).toBeFalse();
+    });
+
+    it('should return false when label is set even without inGrid and with helpText', () => {
+      (component.field as any).data.inGrid = false;
+      (component.field as any).props = { label: 'Has a label', helpText: 'Some help text' };
+      mockFieldRulesService.showRules$.next(false);
+      expect(component.shouldShowIcons()).toBeFalse();
+    });
+
+    it('should return false when helpText is not set and no legacy HelpText and showRuleIcon is false', () => {
+      (component.field as any).data.inGrid = false;
+      (component.field as any).props = { label: undefined, helpText: undefined };
+      mockFieldRulesService.showRules$.next(false);
+      expect(component.shouldShowIcons()).toBeFalse();
+    });
+
+    it('should return true when legacy HelpText is present and field.data is falsy', () => {
+      (component as any).field.data = undefined;
+      (component.field as any).HelpText = 'Legacy help text';
+      mockFieldRulesService.showRules$.next(false);
+      expect(component.shouldShowIcons()).toBeTrue();
+    });
+
+    it('should return true when showRuleIcon is true via showRules$', () => {
+      (component.field as any).data.inGrid = false;
+      (component.field as any).props = { label: 'Has a label', helpText: undefined };
+      mockFieldRulesService.showRules$.next(true);
+      expect(component.shouldShowIcons()).toBeTrue();
+    });
+  });
 });

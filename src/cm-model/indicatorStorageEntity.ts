@@ -29,6 +29,8 @@ export interface ProfileViewContext {
   IndicatorProfiles?: IndicatorProfiles;
   confidentialityStatement?: string;
   profileComment?: string;
+  /** Display-only Profile name from a DVN hand-off when no confirmed IndicatorProfiles record was resolved */
+  profileNameHint?: string;
 }
 export interface ScheduleReportState {
   reportName?: string;
@@ -42,8 +44,8 @@ export interface ScheduleReportState {
   recipients?: Array<{ id: number; name: string; sendEmail: boolean; hasEmail: boolean }>;
   recipientsInitialized?: boolean;
   setupRecurrence?: boolean;
-  relativeToSelectedDate?: boolean;
-  monthlyRelative?: boolean;
+  relativeToSelectedDateMap?: Record<string, boolean>;
+  monthlyRelativeMap?: Record<string, boolean>;
   recurrenceTab?: 'daily' | 'weekly' | 'monthly' | 'yearly';
   daily?: { type: 'every' | 'weekday' | 'weekend'; every: number };
   weekly?: { every: number; days: string[] };
@@ -58,6 +60,19 @@ export interface ScheduleReportState {
   criteriaSubmitted?: boolean;
 }
 
+/** Serialised Report Data Transfer embedded tab state, produced by
+ * ReportDataTransferComponent.getStateForStorage() and consumed by applyStoredState().
+ * Persisted by the host (Indicator Landing) via the pill store, mirroring the Manual Entry pattern. */
+export interface ReportDataTransferTabState {
+  indicator?: { OID: number; Name: string };
+  startMonth?: string;
+  endMonth?: string;
+  allFacilitiesCheckBox?: boolean;
+  facilities?: Array<{ facility: unknown; facilityName?: string }>;
+  isIndicatorReadonly?: boolean;
+  submittedForm?: boolean;
+}
+
 export interface IndicatorStorageEntity extends PillEntity {
   functionCode: MidasFunctions;
   theData: IndicatorEntity;
@@ -65,13 +80,20 @@ export interface IndicatorStorageEntity extends PillEntity {
   isSmartMenuCountUpdatedMIND?: boolean;
   activeTab?: 'GraphTab' | 'ProfileTab' | 'ManualEntryTab' | 'ReportDataTransferTab' | null;
   reportDataTransferNode?: DatavisionNode;
+  /** Persisted Report Data Transfer tab state (form fields + UI flags). */
+  reportDataTransferState?: ReportDataTransferTabState;
   restrictionData?: {
+    mbSingleFacility: boolean;
+    mbHasSecurityForAllFacilities: boolean;
+  };
+  restrictionDataManualEntry?: {
     mbSingleFacility: boolean;
     mbHasSecurityForAllFacilities: boolean;
   };
   spHasValue?: boolean;
   siteParametersLoaded?: boolean;
   facilityRestrictionsLoaded?: boolean;
+  facilityRestrictionsLoadedManualEntry?: boolean;
   disableLookupMap?: TabBooleanMap;
   facilityCheckStatus?: {
     value: boolean;

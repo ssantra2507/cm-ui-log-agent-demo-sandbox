@@ -10,6 +10,7 @@
         </div>
       } @else {
         <sympl-dropdown
+          #reportDropdown
           lang="en"
           [label]="'Choose a report'"
           required
@@ -17,11 +18,12 @@
           [value]="selectedReport()"
           [options]="standardReportList()"
           (symplvalue)="onReportSelect($event.detail)"
+          (click)="scrollSelectedIntoView(reportDropdown)"
           [class.field-error]="compileAttempted() && !selectedReport()"
         >
         </sympl-dropdown>
         @if (compileAttempted() && !selectedReport()) {
-          <div class="invalid-feedback d-block">Choose a report is required</div>
+          <div class="invalid-feedback d-block">Required</div>
         }
       }
     </div>
@@ -48,7 +50,7 @@
         >
         </sympl-dropdown>
         @if (compileAttempted() && !selectedSubReport()) {
-          <div class="invalid-feedback d-block">Select a sub report is required</div>
+          <div class="invalid-feedback d-block">Required</div>
         }
       </div>
     </div>
@@ -61,6 +63,7 @@
     </div>
     <sympl-card-header size="sm" class="pb-2">Selection criteria</sympl-card-header>
     <formly-form
+      class="selection-criteria-form"
       [form]="criteriaForm"
       [fields]="selectionCriteriaFields()"
       [model]="criteriaModel">
@@ -80,46 +83,18 @@
           [label]="'Select the output'"
           required
           [value]="criteriaForm.get('output')?.value"
-          [options]="outputOptions"
+          [options]="outputOptions()"
           (symplvalue)="onOutputChange($event.detail)"
           [class.field-error]="compileAttempted() && !criteriaForm.get('output')?.value"
         >
         </sympl-dropdown>
         @if (compileAttempted() && !criteriaForm.get('output')?.value) {
-          <div class="invalid-feedback d-block">Output is required</div>
+          <div class="invalid-feedback d-block">Required</div>
         }
       </div>
     </div>
   }
 
-  <!-- Action buttons -->
-  @if (definitionLoaded()) {
-    <div class="col-lg-12 col-md-12 mt-3">
-      <hr class="form-separator" />
-    </div>
-    <div class="button-section float-end lower-btn-section">
-      <sympl-primary-button
-        type="button"
-        text="Compile"
-        class="text-nowrap button-pad float-end"
-        (click)="onCompile()"
-      ></sympl-primary-button>
-      @if (reportType() === 'Mumps') {
-        <sympl-secondary-button
-          type="button"
-          text="Schedule"
-          class="text-nowrap button-pad float-end"
-          (click)="onSchedule()"
-        ></sympl-secondary-button>
-      }
-      <sympl-tertiary-button
-        type="button"
-        text="Clear"
-        class="text-nowrap button-pad float-end"
-        (click)="onClear()"
-      ></sympl-tertiary-button>
-    </div>
-  }
 
 </form>
 

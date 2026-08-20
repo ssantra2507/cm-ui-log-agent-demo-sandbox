@@ -2,7 +2,7 @@
 <div>
   <div class="col">
     <div class="row">
-      <div class="col d-inline-flex">
+      <div class="col d-inline-flex form-icon-wrapper">
         @if ((to.disabled || this.fieldData.isInquiry) && !to.multiple) {
         <div>
           <cm-text
@@ -28,6 +28,7 @@
           [attr.grid-field-name]="fieldID"
           (change)="onChange()"
           [searchable]="false"
+          [clearable]="to.clearable ?? true"
           [disabled]="to.disabled"
           [ngClass]="getFormlySelectCSS(this.rulesService.validationDisplayStatus$ | async)"
           [tooltip]="this.field?.formControl?.value?.label"
@@ -35,8 +36,12 @@
         >
         </ng-select>
         }
+        <div class="field-icons-overlay">
+        @if (!to.hideIcons) {
         <div class="pl-4">
           <cm-common-icons [to]="to" [field]="field"></cm-common-icons>
+        </div>
+        }
         </div>
       </div>
     </div>
@@ -69,6 +74,7 @@
   [attr.grid-field-name]="fieldID"
   (change)="onChange()"
   [searchable]="false"
+  [clearable]="to.clearable ?? true"
   [tooltip]="this.field?.formControl?.value?.label"
   [ngClass]="getFormlySelectCSS(this.rulesService.validationDisplayStatus$ | async)"
 ></ng-select>

@@ -29,4 +29,5 @@ export interface DatavisionNavigatorState extends PillEntity {
   nodeChildrenMap?: Array<{ key: string; children: DatavisionNode[] }>;
   searchTerm?: string;
   lastSearchedTerm?: string;
+  accessLogID?: number;
 }

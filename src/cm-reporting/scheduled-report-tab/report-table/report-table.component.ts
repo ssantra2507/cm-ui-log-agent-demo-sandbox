@@ -64,7 +64,7 @@ export class ReportTableComponent implements OnDestroy {
   @Output() pageChange = new EventEmitter<number>();
   @Output() stateChanged = new EventEmitter<TableStateSnapshot>();
   @Output() reportsDeleted = new EventEmitter<string[]>();
-  @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[] }>();
+  @Output() editReportClicked = new EventEmitter<{ report: SidebarReportDetail; editMode: RecurrenceScopeMode; recurrenceData: RecurrencePatternDefn | null; recipientList: RecipientDetail[]; selectedOids: string[] }>();
 
   private scheduleReportingService = inject(ScheduleReportingService);
   private scheduledReportService = inject(ScheduledReportService);
@@ -314,14 +314,72 @@ export class ReportTableComponent implements OnDestroy {
   }
 
   editReport(report: ReportItem): void {
+    const recipients = this.buildRecipientItems(report);
+    if (recipients.length > 1) {
+      this.openRecipientSelectionForEdit(report, recipients);
+    } else {
+      this.proceedWithEdit(report, [recipients[0]?.oid || report.oid]);
+    }
+  }
+
+  private openRecipientSelectionForEdit(
+    report: ReportItem,
+    recipients: Array<{ oid: string; recipientName: string }>
+  ): void {
+    const reportName = report?.userReportName || report?.reportName;
+    const modalRecipients = recipients.map((r) => ({
+      oid: r.oid,
+      recipientName: r.recipientName,
+      selected: false,
+    }));
+
+    const modalOptions = {
+      class: 'recipient-selection-modal',
+      backdrop: true,
+      keyboard: true,
+      initialState: {
+        modalData: {
+          title: `Edit scheduled report for ${reportName}`,
+          description: 'Select the recipient(s) whose report you want to edit.',
+          descriptionNote:
+            'Warning: Changes apply only to the recipients you select. Unselected recipients will be overridden.',
+          submitLabel: 'Edit',
+          reportName,
+          reportDate: report.compiledLocalDate ?? report.scheduledStart,
+          recipients: modalRecipients,
+        },
+      },
+    };
+
+    const modalRef = this.modalService.show(RecipientSelectionModalComponent, modalOptions);
+    const sub = modalRef.content?.submitClicked.subscribe((selectedOids: string[]) => {
+      sub?.unsubscribe();
+      if (selectedOids.length > 0) {
+        this.proceedWithEdit(report, selectedOids);
+      }
+    });
+  }
+
+  private proceedWithEdit(report: ReportItem, selectedOids: string[]): void {
     const sidebarReport = this.toSidebarReportDetail(report);
     const reportName = report.userReportName || report.reportName;
     this.scheduledReportService
-      .initiateEditFlow(report.oid, reportName)
+      .initiateEditFlow(selectedOids[0], reportName)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((result) => {
         if (result) {
-          this.editReportClicked.emit({ report: sidebarReport, editMode: result.mode, recurrenceData: result.recurrencePattern, recipientList: result.recipientList });
+          const recipientList: RecipientDetail[] = selectedOids.map((oid) => {
+            const detail = (report.recipientList ?? []).find((r) => r.SchedReportID === oid);
+            const fallbackFromApi = result.recipientList?.find((r) => r.Recipient?.OID === (detail?.Recipient?.OID ?? (report.recipientOID ? parseInt(report.recipientOID, 10) : 0)));
+            return {
+              Recipient: {
+                OID: detail?.Recipient?.OID ?? (report.recipientOID ? parseInt(report.recipientOID, 10) : 0),
+                Name: detail?.Recipient?.Name ?? report.recipientName ?? '',
+              },
+              MailAlert: detail?.MailAlert ?? fallbackFromApi?.MailAlert ?? false,
+            };
+          });
+          this.editReportClicked.emit({ report: { ...sidebarReport, lockID: result.lockID }, editMode: result.mode, recurrenceData: result.recurrencePattern, recipientList, selectedOids });
         }
       });
   }
@@ -381,7 +439,7 @@ export class ReportTableComponent implements OnDestroy {
   ): void {
     if (this.isMaintenanceMode()) {
       this.scheduledReportService
-        .startMaintenanceDelete(report, oidsToDelete)
+        .startMaintenanceDelete(report, oidsToDelete, allRecipients)
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe((successfulOids) => {
           if (successfulOids.length > 0) {
@@ -456,7 +514,7 @@ export class ReportTableComponent implements OnDestroy {
           hour: '2-digit',
           minute: '2-digit',
           hour12: true,
-        })
+        }).replace(',', '')
       : '';
 
     const isDeletingAll = oidsToDelete.length === allRecipients.length;
@@ -491,6 +549,7 @@ export class ReportTableComponent implements OnDestroy {
     allRecipients: Array<{ oid: string; recipientName: string }>,
     oidsToDelete: string[]
   ): void {
+    const reportName = report.userReportName || report.reportName;
     const oidToRecipientMap = new Map<string, string>();
     oidsToDelete.forEach((oid) => {
       const item = allRecipients.find((r) => r.oid === oid);
@@ -529,7 +588,7 @@ export class ReportTableComponent implements OnDestroy {
 
         response?.Items?.forEach((item, index) => {
           const oid = oidsToDelete[index];
-          const recipientName = oidToRecipientMap.get(oid) || 'Unknown';
+          const recipientName = oidToRecipientMap.get(oid);
           if (item.Result?.MessageError || item.Result?.MessageWarning) {
             failedRecipients.push(recipientName);
           } else {
@@ -538,35 +597,24 @@ export class ReportTableComponent implements OnDestroy {
           }
         });
 
-        const wasDirectDeletion = oidsToDelete.length === 1 && allRecipients.length === 1;
+        // Direct instance delete → single scheduled occurrence scope (not all-future). Message
+        // wording/count is centralized in the service so all delete paths stay consistent.
+        const distinctSuccessfulRecipients = [...new Set(successfulRecipients.filter(Boolean))];
 
-        if (failedRecipients.length === 0 && successfulRecipients.length > 0) {
-          if (wasDirectDeletion) {
-            this.toastService.genericToast('Delete Success', 'Report instance deleted successfully', 'success');
-          } else {
-            const instanceText = successfulRecipients.length > 1 ? 'instances' : 'instance';
-            this.toastService.genericToast(
-              'Delete Success',
-              `Report ${instanceText} deleted successfully ${successfulRecipients.join(', ')}`,
-              'success'
-            );
-          }
-        } else {
-          if (successfulRecipients.length > 0) {
-            const instanceText = successfulRecipients.length > 1 ? 'instances' : 'instance';
-            this.toastService.genericToast(
-              'Delete Success',
-              `Report ${instanceText} deleted successfully ${successfulRecipients.join(', ')}`,
-              'success'
-            );
-          }
-          if (failedRecipients.length > 0) {
-            this.toastService.genericToast(
-              'Delete Failed',
-              `Couldn't delete ${failedRecipients.join(', ')}. Please try again`,
-              'error'
-            );
-          }
+        if (successfulRecipients.length > 0) {
+          const message = this.scheduledReportService.buildDeleteSuccessMessage(
+            reportName,
+            false,
+            distinctSuccessfulRecipients.length
+          );
+          this.toastService.genericToast('Deleted successfully', message, 'success');
+        }
+        if (failedRecipients.length > 0) {
+          this.toastService.genericToast(
+            'Delete failed',
+            this.scheduledReportService.buildDeleteFailedMessage(reportName, failedRecipients),
+            'error'
+          );
         }
 
         if (successfulOids.length > 0) {
@@ -575,10 +623,10 @@ export class ReportTableComponent implements OnDestroy {
       },
       error: (err: unknown) => {
         console.error('Failed to delete report instances:', err);
-        const allNames = oidsToDelete.map((oid) => oidToRecipientMap.get(oid)).filter(Boolean).join(', ');
+        const allNames = oidsToDelete.map((oid) => oidToRecipientMap.get(oid)).filter(Boolean);
         this.toastService.genericToast(
-          'Delete Failed',
-          `Couldn't delete ${allNames}. Please try again`,
+          'Delete failed',
+          this.scheduledReportService.buildDeleteFailedMessage(reportName, allNames),
           'error'
         );
       },
