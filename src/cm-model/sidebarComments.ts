@@ -22,6 +22,7 @@ export interface CommentsObj {
   disableFields?: boolean;
   hasOldComments?: boolean;
   label?: string;
+  extID? :string;
 }
 
 export interface DocumentObj {
@@ -34,6 +35,8 @@ export interface DocumentObj {
   functionCode?: MidasFunctions;
   isInquiryMode?: Boolean;
   nonPatientName?: string;
+  extID? : string;
+  discardCleanup?: boolean;
   id?: string;
 }
 

@@ -5,7 +5,8 @@
       <span class="modal-title pr-3">Organism</span>
     </div>
     <cm-app-grid
-      [isInquiry]="isInquiry()"
+      #organismsGridRef
+      [isInquiry]="isInquiry() || isInterfaced()"
       [theForm]="organismsArray()"
       [expandedRowTemplateRef]="organismExpand"
       [tableInfo]="tableData"
@@ -56,6 +57,9 @@
     }
   </ng-template>
 
+  <!-- Divider -->
+  <sympl-separator type="horizontal" class="separator"></sympl-separator>
+
   <!-- Susceptibilities / Lab Antimicrobial grid (detail) -->
   <div class="susceptibilities-section position-relative">
     <div class="pb-3">
@@ -69,7 +73,7 @@
     @if (selectedOrganismName() !== '') {
       <ng-container
         [ngTemplateOutlet]="susceptibilityGrid"
-        [ngTemplateOutletContext]="{ isInquiry: isInquiry(), enableAddBtn: true }"
+        [ngTemplateOutletContext]="{ isInquiry: isInquiry() || isInterfaced(), enableAddBtn: true }"
       ></ng-container>
     } @else {
       <ng-container
