@@ -289,12 +289,12 @@ export class FocusReportOptionsService {
       const sumByItems = [{ key: '', text: '' }, ...sumByLabels.map((l) => ({ key: l, text: l }))];
       set.fields.push(
         {
-          ...blank(FOCUS_FIELD_ID.sumBy1, 'SelectSingleFromList', 'Primary Summarize By:'),
+          ...blank(FOCUS_FIELD_ID.sumBy1, 'SelectSingleFromList', 'Primary Sort:'),
           selectItems: sumByItems,
           defaultValue: input.sumBy1 ?? '',
         },
         {
-          ...blank(FOCUS_FIELD_ID.sumBy2, 'SelectSingleFromList', 'Secondary Summarize By:'),
+          ...blank(FOCUS_FIELD_ID.sumBy2, 'SelectSingleFromList', 'Secondary Sort:'),
           selectItems: sumByItems,
           defaultValue: input.sumBy2 ?? '',
         }
