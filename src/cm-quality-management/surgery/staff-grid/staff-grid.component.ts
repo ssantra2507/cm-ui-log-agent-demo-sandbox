@@ -17,9 +17,7 @@ import { CmCaseManagementService } from 'src/cm-case-management/cm-case-manageme
  *   - SurgTeam:    Name → `Physician` (Providers_1), Position → `PhysPosition` (Positions_108)
  *   - HospSupport: Name → `Employee`  (Employees_7), Position → `EmplPosition` (Positions_108)
  *
- * `Name` is the only mandatory column on this form's grids (legacy Surgery.resx col 0). The mandatory
- * validator is attached in the row builder; `requiredExpandRowValidation` keeps an invalid row from
- * collapsing.
+ * `Name` is not mandatory — no validator is attached in the row builder, so new rows open freely.
  */
 @Component({
   standalone: false,
@@ -96,8 +94,6 @@ export class StaffGridComponent extends MidasTabComponent<Surgery> implements On
       heightPro: '228px',
       // CF-022 — long provider/employee names truncate with an ellipsis + hover tooltip.
       tooltipEnable: true,
-      // CF-021 — Name is mandatory, so an invalid row must not collapse or let another row open. With
-      // requiredExpandRowValidation on the grid, isExpandInError keeps the errored row expanded.
       isExpandInError: false,
       SelectionRequired: false,
     };
