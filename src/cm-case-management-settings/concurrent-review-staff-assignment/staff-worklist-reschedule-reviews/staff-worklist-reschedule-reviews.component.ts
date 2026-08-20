@@ -14,6 +14,7 @@ import { CommonModule } from '@angular/common';
 import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { EMPTY, Observable, filter, map, skip, switchMap, take, takeUntil } from 'rxjs';
+import moment from 'moment';
 import {
   DictTerm,
   HCMReschReview,
@@ -36,11 +37,24 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
 /** Reschedule pool options - map to the legacy HCMReschReviewOptions dialog radios. */
 type RescheduleOption = 'ADD' | 'MD' | 'CE';
 
+/** Columns the Scheduled Reviews grid can be sorted by. */
+export type RescheduleSortColumn = 'PatientName' | 'EncounterNumber' | 'AssignedTo' | 'ReviewDate' | 'Status';
+
+/** A grid row paired with its position in the Cases FormArray, which the drawer edits by index. */
+interface RescheduleRowView {
+  index: number;
+  group: FormGroup;
+}
+
+/** Rows per page. Matches the other tabs of this screen. */
+const PAGE_SIZE = 10;
+
 /**
  * Reschedule Reviews tab of the Concurrent Review Staff Assignment (URSD/URPR) screen.
- * Master-detail: an option gate selects the review pool, a Cases grid lists the reviews to
- * reschedule, "+ Add Review" opens an Encounter Lookup, and selecting a row opens the right-side
- * "Details for [patient]" drawer (via SidebarCommentsService) with the per-case reschedule fields.
+ * Master-detail: an option gate selects the review pool, the Scheduled Reviews grid lists the
+ * reviews to reschedule, "Select Reviews" opens an Encounter Lookup, and selecting a Pending row
+ * opens the right-side reschedule drawer (via SidebarCommentsService) with the per-case fields.
+ * A rescheduled row is marked Rescheduled and locked; the screen's Save persists the whole pool.
  */
 @Component({
   selector: 'cm-staff-worklist-reschedule-reviews',
@@ -70,13 +84,40 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
   /** Row FormGroups mirroring the Cases FormArray - signal-backed for OnPush rendering. */
   readonly rows = signal<FormGroup[]>([]);
 
-  /** Index of the selected grid row (drawer target), or null when none selected. */
+  /** FormArray index of the selected grid row (drawer target), or null when none selected. */
   readonly selectedIndex = signal<number | null>(null);
 
   /** Tracks unsaved changes for the parent shell's Save gating. */
   readonly dirty = signal<boolean>(false);
 
-  /** Disables the parent Save / Save & close until there is at least one case with unsaved edits. */
+  readonly pageSize = PAGE_SIZE;
+  readonly currentPage = signal<number>(1);
+  readonly sortColumn = signal<RescheduleSortColumn>('PatientName');
+  readonly sortAscending = signal<boolean>(true);
+
+  /** Grid columns rendered as sort buttons, in display order. */
+  readonly sortableColumns: { key: RescheduleSortColumn; label: string }[] = [
+    { key: 'PatientName', label: 'Patient Name' },
+    { key: 'EncounterNumber', label: 'Encounter No.' },
+    { key: 'AssignedTo', label: 'Assigned To' },
+    { key: 'ReviewDate', label: 'Review Date' },
+    { key: 'Status', label: 'Status' },
+  ];
+
+  /** Rows in the active sort order, each carrying its FormArray index. */
+  readonly sortedRows = computed<RescheduleRowView[]>(() => {
+    const direction = this.sortAscending() ? 1 : -1;
+    const views = this.rows().map((group, index) => ({ index, group }));
+    return views.sort((a, b) => this.compareRows(a.group, b.group) * direction);
+  });
+
+  /** The current page of the sorted grid. */
+  readonly pagedRows = computed<RescheduleRowView[]>(() => {
+    const start = (this.currentPage() - 1) * this.pageSize;
+    return this.sortedRows().slice(start, start + this.pageSize);
+  });
+
+  /** Disables the parent Save / Save & close until at least one case has been rescheduled. */
   readonly saveDisabled = computed(() => !this.dirty() || this.rows().length === 0);
 
   constructor(modalService: BsModalService) {
@@ -98,11 +139,11 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
     });
 
     this.loadOptions();
-    this.registerDrawerUpdates();
+    this.registerRescheduleApplied();
   }
 
   override ngOnDestroy(): void {
-    this.sidebarCommentsService.setRescheduleDetailsSidebarStatus(false);
+    this.closeDrawer();
     super.ngOnDestroy();
   }
 
@@ -132,8 +173,7 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
       return;
     }
     this.option.set(code);
-    this.selectedIndex.set(null);
-    this.sidebarCommentsService.setRescheduleDetailsSidebarStatus(false);
+    this.closeDrawer();
     this.loadCases(code);
   }
 
@@ -147,12 +187,15 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
           this.setLockMessages(response?.LockMessages);
           this.cases.clear();
           (response?.Cases ?? []).forEach((c) => this.cases.push(this.createCaseGroup(c)));
+          // A fresh pool is a different result set, so start the grid back at page one.
+          this.currentPage.set(1);
           this.syncRows();
           this.dirty.set(false);
           this.cdRef.markForCheck();
         },
         error: (err) => {
           this.cases.clear();
+          this.currentPage.set(1);
           this.syncRows();
           this.toastService.ErrorToast('Unable to load reviews', err?.message);
           this.cdRef.markForCheck();
@@ -166,9 +209,9 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
       PatientName: [c?.PatientName ?? ''],
       EncounterNumber: [c?.EncounterNumber ?? ''],
       AssignedTo: [c?.AssignedTo ?? null],
-      // Current review date - shown disabled in the drawer.
+      // Current review date - shown read-only in the drawer.
       ReviewDate: [c?.ReviewDate ?? ''],
-      // New (rescheduled) date - editable in the drawer. Empty until the user picks one.
+      // New (rescheduled) date - set from the drawer. Empty until the user reschedules the row.
       RescheduleDate: [''],
       ReschReason: [c?.ReschReason ?? null],
       Comments: [c?.Comments ?? ''],
@@ -182,6 +225,15 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
   /** syncRows - refresh the signal-backed row list from the FormArray for OnPush rendering. */
   private syncRows(): void {
     this.rows.set([...(this.cases.controls as FormGroup[])]);
+    this.clampPage();
+  }
+
+  /** clampPage - keeps the paginator on a page that still has rows. */
+  private clampPage(): void {
+    const lastPage = Math.max(1, Math.ceil(this.rows().length / this.pageSize));
+    if (this.currentPage() > lastPage) {
+      this.currentPage.set(lastPage);
+    }
   }
 
   /** setLockMessages - surface any URPR lock conflicts returned by the server. */
@@ -204,20 +256,90 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
     return (row.get('PatientName')?.value as string) ?? '';
   }
 
-  /** selectRow - highlight the row and open the right-side Details drawer for it. */
+  /** isRescheduled - a row is Rescheduled once a new date has been applied from the drawer. */
+  isRescheduled(row: FormGroup): boolean {
+    return !!(row.get('RescheduleDate')?.value as string);
+  }
+
+  /** effectiveReviewDate - the rescheduled date once applied, otherwise the loaded review date. */
+  effectiveReviewDate(row: FormGroup): string {
+    return ((row.get('RescheduleDate')?.value || row.get('ReviewDate')?.value) as string) ?? '';
+  }
+
+  /** Review Date sorts chronologically, Status by label, every other column as text. */
+  private compareRows(a: FormGroup, b: FormGroup): number {
+    const column = this.sortColumn();
+    if (column === 'ReviewDate') {
+      return (
+        moment(this.effectiveReviewDate(a), 'MM/DD/YYYY').valueOf() -
+        moment(this.effectiveReviewDate(b), 'MM/DD/YYYY').valueOf()
+      );
+    }
+    if (column === 'Status') {
+      return Number(this.isRescheduled(a)) - Number(this.isRescheduled(b));
+    }
+    if (column === 'AssignedTo') {
+      return this.assignedToName(a).localeCompare(this.assignedToName(b));
+    }
+    const aValue = (a.get(column)?.value as string) ?? '';
+    const bValue = (b.get(column)?.value as string) ?? '';
+    return aValue.localeCompare(bValue);
+  }
+
+  /** Sort affordance for a column header: direction when active, the both-ways arrow when not. */
+  sortIcon(column: RescheduleSortColumn): string {
+    if (this.sortColumn() !== column) {
+      return 'si-arrow-up-down';
+    }
+    return this.sortAscending() ? 'si-arrow-up' : 'si-arrow-down';
+  }
+
+  /** Sort state for the header's `aria-sort`. */
+  sortDirection(column: RescheduleSortColumn): string {
+    if (this.sortColumn() !== column) {
+      return 'none';
+    }
+    return this.sortAscending() ? 'ascending' : 'descending';
+  }
+
+  toggleSort(column: RescheduleSortColumn): void {
+    if (this.sortColumn() === column) {
+      this.sortAscending.update((ascending) => !ascending);
+    } else {
+      this.sortColumn.set(column);
+      this.sortAscending.set(true);
+    }
+    this.currentPage.set(1);
+  }
+
+  onPageChange(event: CustomEvent<{ page?: number; current?: number }>): void {
+    const detail = event?.detail ?? {};
+    this.currentPage.set(detail.page ?? detail.current ?? 1);
+  }
+
+  /** selectRow - highlight a Pending row and open the reschedule drawer for it. Clicking the
+   * selected row again closes the drawer. Rescheduled rows are locked until save or cancel. */
   selectRow(index: number): void {
+    const row = this.cases.at(index) as FormGroup;
+    if (!row || this.isRescheduled(row)) {
+      return;
+    }
+    if (this.selectedIndex() === index) {
+      this.closeDrawer();
+      return;
+    }
     this.selectedIndex.set(index);
     this.openRescheduleDrawer(index);
   }
 
-  /** addReview - open the Encounter Lookup; on selection add the case via hCMReschReviewAddCase. */
-  addReview(): void {
+  /** selectReviews - open the Encounter Lookup; on selection add the case via hCMReschReviewAddCase. */
+  selectReviews(): void {
     const cmFunction: CMFunction = {
       FunctionCode: 'URE' as MidasFunctions,
       ClickAction: 'reportEncounterLookup',
       DisplayName: 'Encounter',
       LookupOptions: {
-        LookupTitle: 'Reschedule Review',
+        LookupTitle: 'Select Reviews',
         FormLevel: 'Encounter',
         ReadOnly: true,
         HideOptionOnlyFieldsWithData: true,
@@ -250,7 +372,6 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
     }
     this.cases.push(this.createCaseGroup(result));
     this.syncRows();
-    this.dirty.set(true);
     const newIndex = this.cases.length - 1;
     this.selectRow(newIndex);
     this.cdRef.markForCheck();
@@ -265,22 +386,34 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
     if (!this.authenticationService.getSideBarState()) {
       this.authenticationService.setSideBarState(true, false);
     }
-    this.sidebarCommentsService.setRescheduleDetailsSidebarStatus(true);
-    this.sidebarCommentsService.setRescheduleDetails({
-      title: `Details for ${this.patientName(row) || 'Review'}`,
+    this.sidebarCommentsService.setRescheduleReviewSidebarStatus(true);
+    this.sidebarCommentsService.setRescheduleReviewDetails({
+      title: this.patientName(row) || 'Review Details',
       index,
-      patientName: this.patientName(row),
-      reviewDate: (row.get('ReviewDate')?.value as string) ?? '',
-      rescheduleDate: (row.get('RescheduleDate')?.value as string) ?? '',
-      reschReason: (row.get('ReschReason')?.value as DictTerm) ?? null,
-      comments: (row.get('Comments')?.value as string) ?? '',
+      PatientName: this.patientName(row),
+      EncounterNo: (row.get('EncounterNumber')?.value as string) ?? '',
+      AssignedTo: this.assignedToName(row),
+      ReviewDate: (row.get('ReviewDate')?.value as string) ?? '',
+      RescheduleDate: (row.get('RescheduleDate')?.value as string) ?? '',
+      ReschReason: (row.get('ReschReason')?.value as DictTerm) ?? null,
+      Comments: (row.get('Comments')?.value as string) ?? '',
+      ReviewOID: (row.get('ReviewOID')?.value as number) ?? 0,
+      ReviewSubOID: (row.get('ReviewSubOID')?.value as number) ?? 0,
+      EncounterOID: (row.get('EncounterOID')?.value as number) ?? 0,
+      Option: this.option(),
     });
   }
 
-  /** registerDrawerUpdates - apply edits made in the drawer back onto the selected row.
-   * A non-empty, changed Reschedule Date is validated for duplicates via hCMReschReviewExists. */
-  private registerDrawerUpdates(): void {
-    this.sidebarCommentsService.rescheduleDetailUpdate$
+  /** closeDrawer - hide the reschedule drawer and drop the row highlight. */
+  private closeDrawer(): void {
+    this.selectedIndex.set(null);
+    this.sidebarCommentsService.setRescheduleReviewSidebarStatus(false);
+  }
+
+  /** registerRescheduleApplied - apply a Reschedule from the drawer onto the selected row.
+   * The new date is validated for duplicates via hCMReschReviewExists before it is committed. */
+  private registerRescheduleApplied(): void {
+    this.sidebarCommentsService.rescheduleReviewSave$
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         switchMap((update) => {
@@ -288,27 +421,28 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
           if (!row) {
             return EMPTY;
           }
-          // Reason + Comments apply immediately.
-          row.patchValue({ ReschReason: update.reschReason, Comments: update.comments }, { emitEvent: false });
-          this.dirty.set(true);
-
           const encOID = row.get('EncounterOID')?.value as number;
-          const currentDate = (row.get('RescheduleDate')?.value as string) ?? '';
           const newDate = update.rescheduleDate ?? '';
-
-          if (newDate && newDate !== currentDate && encOID) {
-            // Duplicate-date guard before committing the new reschedule date.
-            return this.hcm
-              .hCMReschReviewExists(encOID, newDate)
-              .pipe(map((exists) => ({ row, newDate, exists })));
+          if (!newDate) {
+            return EMPTY;
           }
-
-          row.patchValue({ RescheduleDate: newDate }, { emitEvent: false });
-          return EMPTY;
+          if (!encOID) {
+            // Nothing to check the date against, so commit it as-is.
+            this.commitReschedule(row, update.reschReason, update.comments, newDate);
+            return EMPTY;
+          }
+          // Duplicate-date guard before committing the new reschedule date.
+          return this.hcm
+            .hCMReschReviewExists(encOID, newDate.replace(/\//g, '-'))
+            .pipe(map((exists) => ({ row, update, newDate, exists })));
         })
       )
       .subscribe({
-        next: ({ row, newDate, exists }) => {
+        next: (result) => {
+          if (!result) {
+            return;
+          }
+          const { row, update, newDate, exists } = result;
           if (exists) {
             this.toastService.ErrorToast(
               'Duplicate reschedule date',
@@ -316,11 +450,47 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
             );
             return;
           }
-          row.patchValue({ RescheduleDate: newDate }, { emitEvent: false });
-          this.dirty.set(true);
-          this.cdRef.markForCheck();
+          this.commitReschedule(row, update.reschReason, update.comments, newDate);
         },
         error: (err) => this.toastService.ErrorToast('Unable to validate date', err?.message),
+      });
+  }
+
+  /** commitReschedule - write the drawer values onto the row, mark it Rescheduled and persist.
+   * The drawer's Reschedule button is the only commit action on this tab - there is no screen-level
+   * Save behind it - so the change goes to the server straight away and the row is rolled back if
+   * the server rejects it. */
+  private commitReschedule(row: FormGroup, reschReason: DictTerm | null, comments: string, newDate: string): void {
+    const previous = {
+      RescheduleDate: (row.get('RescheduleDate')?.value as string) ?? '',
+      ReschReason: (row.get('ReschReason')?.value as DictTerm) ?? null,
+      Comments: (row.get('Comments')?.value as string) ?? '',
+    };
+    row.patchValue({ RescheduleDate: newDate, ReschReason: reschReason, Comments: comments }, { emitEvent: false });
+    this.selectedIndex.set(null);
+    this.dirty.set(true);
+    this.syncRows();
+    this.cdRef.markForCheck();
+
+    this.save()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.dirty.set(false);
+          this.toastService.genericToast(
+            'Review Rescheduled',
+            'The review date has been updated successfully.',
+            'success'
+          );
+          this.cdRef.markForCheck();
+        },
+        error: (err) => {
+          row.patchValue(previous, { emitEvent: false });
+          this.dirty.set(false);
+          this.syncRows();
+          this.toastService.ErrorToast('Unable to save reschedule', err?.message);
+          this.cdRef.markForCheck();
+        },
       });
   }
 
@@ -334,7 +504,7 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
   }
 
   /** toCase - map a row FormGroup to the HCMReschReviewCase payload.
-   * The editable RescheduleDate becomes the new ReviewDate; the loaded ReviewDate is kept as PreviousReviewDate. */
+   * The applied RescheduleDate becomes the new ReviewDate; the loaded ReviewDate is kept as PreviousReviewDate. */
   private toCase(row: FormGroup): HCMReschReviewCase {
     const loadedReviewDate = (row.get('ReviewDate')?.value as string) ?? '';
     const rescheduleDate = (row.get('RescheduleDate')?.value as string) ?? '';

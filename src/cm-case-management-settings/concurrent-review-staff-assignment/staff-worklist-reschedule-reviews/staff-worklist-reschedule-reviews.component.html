@@ -1,7 +1,8 @@
 <div class="container-fluid py-3">
   <!-- Option gate: which review pool to reschedule -->
-  <div class="row align-items-center mb-3">
-    <div class="col-auto">
+  @if (options()?.MissingDataVisible || options()?.CriticalEventVisible) {
+    <div class="swrr-pool-bar">
+      <span class="swrr-pool-label">Reviews to reschedule</span>
       <div class="form-check form-check-inline">
         <input
           class="form-check-input"
@@ -42,56 +43,84 @@
         </div>
       }
     </div>
+  }
+
+  <!-- Grid heading + the route to add more reviews -->
+  <div class="swrr-header">
+    <h2 class="swrr-title">Scheduled Reviews</h2>
+    <sympl-primary-button
+      type="button"
+      text="Select Reviews"
+      class="text-nowrap"
+      [disabled]="option() !== 'ADD'"
+      (click)="selectReviews()"
+    ></sympl-primary-button>
   </div>
 
-  <!-- Cases grid header row + Add Review -->
-  <div class="row align-items-center mb-2">
-    <div class="col-auto">
-      <label class="mb-0 fw-semibold">Reschedule Reviews</label>
-    </div>
-    <div class="col-auto">
-      <sympl-secondary-button
-        type="button"
-        text="Add Review"
-        icon="si-plus"
-        class="text-nowrap button-pad"
-        [disabled]="option() !== 'ADD'"
-        (click)="addReview()"
-      ></sympl-secondary-button>
-    </div>
-  </div>
-
-  <div class="row mb-2">
-    <div class="col-12 ps-0 pe-0 grid-table">
-      <div class="row form-row row mx-0 p-0">
-        <div class="col multiline-table-header pt-0">
-          <div class="form-row row border-gray p-0">
-            <div class="col referral-header py-1"><label class="py-0 my-0 ps-3">Patient Name</label></div>
-            <div class="col referral-header py-1"><label class="py-0 my-0">Encounter No.</label></div>
-            <div class="col referral-header py-1"><label class="py-0 my-0">Assigned To</label></div>
-          </div>
-        </div>
-      </div>
-      <div class="reschedule-table-overflow border-view">
+  <div class="swrr-table-container">
+    <table class="table table-borderless mb-0">
+      <colgroup>
+        <col />
+        <col class="swrr-encounter-col" />
+        <col />
+        <col class="swrr-date-col" />
+        <col class="swrr-status-col" />
+      </colgroup>
+      <thead>
+        <tr>
+          @for (column of sortableColumns; track column.key) {
+            <th class="swrr-table-header" [attr.aria-sort]="sortDirection(column.key)">
+              <button type="button" class="swrr-sort-button" (click)="toggleSort(column.key)">
+                {{ column.label }}
+                <sympl-icon [name]="sortIcon(column.key)" size="sm"></sympl-icon>
+              </button>
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
         @if (rows().length === 0) {
-          <div class="form-row row p-0 pe-2 m-0 grid-row-border">
-            <div class="col py-3 my-1 px-3 text-center text-muted">No reviews to reschedule.</div>
-          </div>
+          <tr>
+            <td colspan="5" class="text-center py-4 swrr-empty-state">
+              No scheduled reviews. Use "Select Reviews" to add encounters to the queue.
+            </td>
+          </tr>
+        } @else {
+          @for (view of pagedRows(); track view.group) {
+            <tr
+              class="swrr-table-row"
+              [class.swrr-row-rescheduled]="isRescheduled(view.group)"
+              [class.swrr-row-selected]="selectedIndex() === view.index"
+              id="RescheduleGrid{{ view.index }}"
+              [attr.role]="isRescheduled(view.group) ? null : 'button'"
+              (click)="selectRow(view.index)"
+            >
+              <td class="swrr-table-cell swrr-cell-truncate">{{ view.group.get('PatientName')?.value }}</td>
+              <td class="swrr-table-cell swrr-cell-truncate">{{ view.group.get('EncounterNumber')?.value }}</td>
+              <td class="swrr-table-cell swrr-cell-truncate">{{ assignedToName(view.group) }}</td>
+              <td class="swrr-table-cell">{{ effectiveReviewDate(view.group) }}</td>
+              <td class="swrr-table-cell">
+                @if (isRescheduled(view.group)) {
+                  <span class="swrr-status swrr-status-rescheduled">Rescheduled</span>
+                } @else {
+                  <span class="swrr-status swrr-status-pending">Pending</span>
+                }
+              </td>
+            </tr>
+          }
         }
-        @for (row of rows(); track row; let i = $index) {
-          <div
-            class="form-row row p-0 pe-2 m-0 grid-row-border reschedule-row"
-            [class.selected-row]="selectedIndex() === i"
-            id="RescheduleGrid{{ i }}"
-            role="button"
-            (click)="selectRow(i)"
-          >
-            <div class="col py-1 my-1 px-3">{{ row.get('PatientName')?.value }}</div>
-            <div class="col py-1 my-1">{{ row.get('EncounterNumber')?.value }}</div>
-            <div class="col py-1 my-1">{{ assignedToName(row) }}</div>
-          </div>
-        }
-      </div>
-    </div>
+      </tbody>
+    </table>
   </div>
+
+  @if (rows().length > pageSize) {
+    <sympl-paginator
+      class="pt-2"
+      [current]="currentPage()"
+      [pageSize]="pageSize"
+      [total]="rows().length"
+      [showSizeChanger]="false"
+      (paginate)="onPageChange($event)"
+    ></sympl-paginator>
+  }
 </div>

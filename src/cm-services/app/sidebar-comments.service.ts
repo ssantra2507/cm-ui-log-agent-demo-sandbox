@@ -26,6 +26,29 @@ export interface AssignmentRulesSidebarDetails {
   rules: HCMAssignMethByRulesRule[];
 }
 
+/** One content row of a comment template — the text and the blank lines that follow it. */
+export interface CommentTemplatePromptRow {
+  Comments: string;
+  Lines: string;
+}
+
+/** Template pushed into the drawer for editing. `mode` drives the heading and the save button label. */
+export interface CommentTemplateSidebarDetails {
+  mode: 'new' | 'edit';
+  name: string;
+  code: string;
+  functions: DictTerm[];
+  prompts: CommentTemplatePromptRow[];
+}
+
+/** Edited template values flowing back from the drawer to the Comments Template Definition screen. */
+export interface CommentTemplateSaveRequest {
+  name: string;
+  code: string;
+  functions: DictTerm[];
+  prompts: CommentTemplatePromptRow[];
+}
+
 /** Details pushed into the right-side "Details for [patient]" drawer for the Reschedule Reviews tab. */
 export interface RescheduleDetailsSidebarDetails {
   title: string;
@@ -58,6 +81,20 @@ export interface RescheduleReviewSidebarDetails {
   ReviewSubOID?: number;
   EncounterOID?: number;
   Option?: string;
+  /** Index of the grid row the drawer was opened for, so edits can be applied back to it. */
+  index?: number;
+  /** In-progress reschedule values, so reopening a row shows what was already entered. */
+  RescheduleDate?: string;
+  ReschReason?: DictTerm | null;
+  Comments?: string;
+}
+
+/** Reschedule values applied in the drawer, flowing back to the Reschedule Reviews tab. */
+export interface RescheduleReviewSaveRequest {
+  index: number;
+  rescheduleDate: string;
+  reschReason: DictTerm | null;
+  comments: string;
 }
 
 /** Selected item from sidebar (crosstab or provider) */
@@ -116,6 +153,9 @@ export class SidebarCommentsService {
 
   rescheduleReviewDetails = new BehaviorSubject<RescheduleReviewSidebarDetails | null>(null);
 
+  readonly #rescheduleReviewSave = new Subject<RescheduleReviewSaveRequest>();
+  readonly rescheduleReviewSave$ = this.#rescheduleReviewSave.asObservable();
+
   readonly #assignmentRuleAdd = new Subject<void>();
   readonly assignmentRuleAdd$ = this.#assignmentRuleAdd.asObservable();
 
@@ -156,6 +196,18 @@ export class SidebarCommentsService {
 
   requestAssignmentRuleUpdate(index: number, rule: HCMAssignMethByRulesRule): void {
     this.#assignmentRuleUpdate.next({ index, rule });
+  }
+
+  showCommentTemplateSidebar = new BehaviorSubject<boolean>(false);
+
+  commentTemplateDetails = new BehaviorSubject<CommentTemplateSidebarDetails | null>(null);
+
+  readonly #commentTemplateSave = new Subject<CommentTemplateSaveRequest>();
+  readonly commentTemplateSave$ = this.#commentTemplateSave.asObservable();
+
+  /** Push the drawer's edited template back to the Comments Template Definition screen to persist. */
+  requestCommentTemplateSave(request: CommentTemplateSaveRequest): void {
+    this.#commentTemplateSave.next(request);
   }
 
   showSysRuleFunctionsSidebar = new BehaviorSubject<boolean>(false);
@@ -259,6 +311,22 @@ export class SidebarCommentsService {
     this.#rescheduleDetailUpdate.next(update);
   }
 
+  getCommentTemplateSidebarStatus(): Observable<boolean> {
+    return this.showCommentTemplateSidebar.asObservable();
+  }
+
+  setCommentTemplateSidebarStatus(state: boolean): void {
+    this.showCommentTemplateSidebar.next(state);
+  }
+
+  getCommentTemplateDetails(): Observable<CommentTemplateSidebarDetails | null> {
+    return this.commentTemplateDetails.asObservable();
+  }
+
+  setCommentTemplateDetails(details: CommentTemplateSidebarDetails | null): void {
+    this.commentTemplateDetails.next(details);
+  }
+
   getSysRuleFunctionsSidebarStatus(): Observable<boolean> {
     return this.showSysRuleFunctionsSidebar.asObservable();
   }
@@ -289,6 +357,11 @@ export class SidebarCommentsService {
 
   setRescheduleReviewDetails(details: RescheduleReviewSidebarDetails | null): void {
     this.rescheduleReviewDetails.next(details);
+  }
+
+  /** requestRescheduleReviewSave - drawer asks the owning tab to apply the reschedule to its row. */
+  requestRescheduleReviewSave(request: RescheduleReviewSaveRequest): void {
+    this.#rescheduleReviewSave.next(request);
   }
 
   getCrossTabSidebarStatus(): Observable<boolean> {

@@ -1,19 +1,43 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, NgZone, OnDestroy, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors } from '@angular/forms';
-import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalService } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { DictTerm, HCMAssignMethByRules, HCMAssignMethByRulesFacility, HCMAssignMethByRulesRule, HCMService } from 'projects/cm-midas-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
-import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
-import { Utilities } from 'src/cm-core/classes/utilities';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { tap } from 'rxjs/operators';
-import { EMPTY, switchMap } from 'rxjs';
+import { catchError, EMPTY, forkJoin, map, of, switchMap } from 'rxjs';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { LockingService } from 'src/cm-services/core/locking.service';
+
+/** Column the facility grid is sorted by. */
+type FacilitySortColumn = 'facility' | 'rules';
+
+/** A row of the facility grid. `index` points back into the `Facilities` form array. */
+interface FacilityGridRow {
+  index: number;
+  oid: number;
+  name: string;
+  ruleCount: number;
+}
+
+/** Shape of a facility term returned by the Facility dictionary lookup. */
+interface FacilityDictItem {
+  OID?: number;
+  Name?: string;
+  DisplayValue?: string;
+  Code?: string;
+}
+
+/** Facility dictionary is read unpaged — high enough to cover every facility in a tenant. */
+const FACILITY_MAX_TO_RETURN = 10000;
+
+/** Rows shown per page of the facility grid. */
+const PAGE_SIZE = 10;
 
 @Component({
   selector: 'cm-staff-work-assignment-definition',
@@ -30,22 +54,33 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
 
   selectedFacilityIndex: number | null = null;
 
-  facilityTemplate = { Facility: [null] };
+  readonly pageSize = PAGE_SIZE;
 
-  private bsModalRef: BsModalRef<DictLookupComponent>;
+  filterText = '';
+
+  sortColumn: FacilitySortColumn = 'facility';
+
+  sortAscending = true;
+
+  currentPage = 1;
 
   private assignmentRulesSidebarEnabled = false;
 
   /** LockID from the API response, required for save */
   private lockID: number = 0;
 
+  /** Every facility in the tenant, read once and reused across reloads. */
+  private facilityTerms: FacilityDictItem[] = [];
+
   constructor(
     private fb: FormBuilder,
     private hcmApiService: HCMService,
+    private dictionaryService: DictionaryService,
     private toastService: ToastNotificationService,
     private sidebarCommentsService: SidebarCommentsService,
     private authenticationService: AuthenticationService,
     private lockingService: LockingService,
+    private ngZone: NgZone,
     private cdr: ChangeDetectorRef,
     modalService: BsModalService
   ) {
@@ -74,8 +109,81 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     return this.facilitiesFormArray.controls;
   }
 
-  hasNewFacilities(): boolean {
-    return this.facilitiesFormArray.controls.some(c => c.get('isNew')?.value === true);
+  /** Every facility as a grid row, in form-array order. */
+  get facilityRows(): FacilityGridRow[] {
+    return this.facilitiesFormArray.controls.map((control, index) => {
+      const facility = control.get('Facility')?.value as DictTerm;
+      return {
+        index,
+        oid: Number(facility?.OID) || 0,
+        name: facility?.Name ?? '',
+        ruleCount: (control.get('Rules') as FormArray)?.length ?? 0,
+      };
+    });
+  }
+
+  /** Grid rows after the name filter and the active column sort. */
+  get filteredFacilityRows(): FacilityGridRow[] {
+    const term = this.filterText.trim().toLowerCase();
+    const rows = term ? this.facilityRows.filter((row) => row.name.toLowerCase().includes(term)) : this.facilityRows;
+    const direction = this.sortAscending ? 1 : -1;
+    return [...rows].sort((a, b) => {
+      // Facilities with the same rule count stay alphabetical, so the rules sort is stable.
+      const comparison =
+        this.sortColumn === 'rules' ? a.ruleCount - b.ruleCount || a.name.localeCompare(b.name) : a.name.localeCompare(b.name);
+      return comparison * direction;
+    });
+  }
+
+  get totalCount(): number {
+    return this.filteredFacilityRows.length;
+  }
+
+  get pagedFacilityRows(): FacilityGridRow[] {
+    const start = (this.currentPage - 1) * this.pageSize;
+    return this.filteredFacilityRows.slice(start, start + this.pageSize);
+  }
+
+  /** Sort affordance for a column header: direction when active, the both-ways arrow when not. */
+  sortIcon(column: FacilitySortColumn): string {
+    if (this.sortColumn !== column) {
+      return 'si-arrow-up-down';
+    }
+    return this.sortAscending ? 'si-arrow-up' : 'si-arrow-down';
+  }
+
+  /** Sort state for the header's `aria-sort`. */
+  sortDirection(column: FacilitySortColumn): string {
+    if (this.sortColumn !== column) {
+      return 'none';
+    }
+    return this.sortAscending ? 'ascending' : 'descending';
+  }
+
+  toggleSort(column: FacilitySortColumn): void {
+    if (this.sortColumn === column) {
+      this.sortAscending = !this.sortAscending;
+    } else {
+      this.sortColumn = column;
+      this.sortAscending = true;
+    }
+    this.currentPage = 1;
+  }
+
+  onFilterChange(value: string): void {
+    this.ngZone.run(() => {
+      this.filterText = value ?? '';
+      this.currentPage = 1;
+      this.cdr.markForCheck();
+    });
+  }
+
+  onPageChange(event: CustomEvent<{ page?: number; current?: number }>): void {
+    const detail = event?.detail ?? {};
+    this.ngZone.run(() => {
+      this.currentPage = detail.page ?? detail.current ?? 1;
+      this.cdr.markForCheck();
+    });
   }
 
   get selectedFacility(): DictTerm | null {
@@ -84,17 +192,14 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     return item ? (item.get('Facility').value as DictTerm) : null;
   }
 
-  /** selectFacility sets the active facility and opens/updates the sidebar */
+  /** selectFacility sets the active facility and opens/updates the rules sidebar */
   selectFacility(index: number): void {
     const item = this.facilitiesFormArray.controls[index];
-    if (!this.hasValue(item)) {
-      console.log('hasValue returned false for index:', index);
+    if (!item) {
       return;
     }
-    console.log('Setting selectedFacilityIndex to:', index);
     this.selectedFacilityIndex = index;
     this.cdr.detectChanges();
-    console.log('selectedFacilityIndex after cdr:', this.selectedFacilityIndex);
     this.openOrUpdateAssignmentRulesSidebar();
   }
 
@@ -209,11 +314,10 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     });
   }
 
-  private buildFacilityGroup(facility?: HCMAssignMethByRulesFacility, isNew = false): FormGroup {
+  private buildFacilityGroup(facility?: HCMAssignMethByRulesFacility): FormGroup {
     return this.fb.group({
       Facility: [facility?.Facility ?? null],
       Rules: this.fb.array((facility?.Rules ?? []).map((rule) => this.buildRuleGroup(rule))),
-      isNew: [isNew],
     });
   }
 
@@ -239,27 +343,78 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     }, { validators: this.ruleRowValidator });
   }
 
-  // eslint-disable-next-line  @typescript-eslint/no-unsafe-return
-  private loadAssignMethByRules() {
-    const previousIndex = this.selectedFacilityIndex;
-    this.hcmApiService.hCMAssignMethByRulesGet().subscribe({
-      next: (response: HCMAssignMethByRules) => {
-        this.lockID = response?.LockID ?? 0;
-        this.facilitiesFormArray.clear();
-        (response?.Facilities ?? []).forEach((facility) => {
-          this.facilitiesFormArray.push(this.buildFacilityGroup(facility));
+  /** Reads the facility dictionary once, then keeps serving the cached terms on reload. */
+  private getFacilityTerms() {
+    if (this.facilityTerms.length) {
+      return of(this.facilityTerms);
+    }
+    return this.dictionaryService
+      .getDictionary(DictionaryEnum.Facilities, { MaxToReturn: FACILITY_MAX_TO_RETURN }, false)
+      .pipe(
+        map((results) => {
+          this.facilityTerms = ((results?.Results as { Dict?: FacilityDictItem[] })?.Dict ?? []).filter(
+            (item) => Number(item?.OID) > 0
+          );
+          return this.facilityTerms;
+        }),
+        catchError(() => {
+          this.toastService.ErrorToast('Failed to load facilities', 'Please try again.');
+          return of([] as FacilityDictItem[]);
+        })
+      );
+  }
+
+  /**
+   * Builds one grid row per facility in the tenant, merging in whatever rules the server holds for
+   * it. Facilities with no rules are listed too, so any of them can be set up from the grid.
+   */
+  private loadAssignMethByRules(): void {
+    const previousOID = Number(this.selectedFacility?.OID) || 0;
+
+    this.subSink.sink = forkJoin({
+      facilities: this.getFacilityTerms(),
+      assignments: this.hcmApiService.hCMAssignMethByRulesGet(),
+    }).subscribe({
+      next: ({ facilities, assignments }) => {
+        this.lockID = assignments?.LockID ?? 0;
+
+        const savedByOID = new Map<number, HCMAssignMethByRulesFacility>();
+        (assignments?.Facilities ?? []).forEach((facility) => {
+          const oid = Number(facility?.Facility?.OID);
+          if (oid > 0) {
+            savedByOID.set(oid, facility);
+          }
         });
 
-        const restoreIndex = previousIndex != null && previousIndex < this.facilitiesFormArray.length
-          ? previousIndex
-          : null;
+        this.facilitiesFormArray.clear();
+        facilities.forEach((term) => {
+          const oid = Number(term.OID);
+          const saved = savedByOID.get(oid);
+          savedByOID.delete(oid);
+          this.facilitiesFormArray.push(
+            this.buildFacilityGroup({
+              Facility: saved?.Facility ?? { OID: oid, Name: term.Name ?? term.DisplayValue ?? '', Code: term.Code ?? '' },
+              Rules: saved?.Rules ?? [],
+            })
+          );
+        });
+        // A facility holding rules but missing from the dictionary (typically deactivated) still gets
+        // a row, so its rules stay visible instead of silently dropping out of the payload.
+        savedByOID.forEach((saved) => this.facilitiesFormArray.push(this.buildFacilityGroup(saved)));
 
-        if (restoreIndex != null && this.hasValue(this.facilitiesFormArray.at(restoreIndex))) {
-          this.selectedFacilityIndex = restoreIndex;
+        const restoreIndex = previousOID
+          ? this.facilitiesFormArray.controls.findIndex(
+              (control) => Number((control.get('Facility').value as DictTerm)?.OID) === previousOID
+            )
+          : -1;
+        this.selectedFacilityIndex = restoreIndex >= 0 ? restoreIndex : null;
+        if (this.selectedFacilityIndex != null) {
           this.openOrUpdateAssignmentRulesSidebar();
         }
 
+        this.clampPage();
         this.theForm.markAsPristine();
+        this.cdr.markForCheck();
       },
       error: () => {
         this.toastService.ErrorToast('Failed to load Staff Work Assignment Definitions', 'Please try again.');
@@ -267,54 +422,12 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     });
   }
 
-  openAddFacilityLookup(): void {
-    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
-      {
-        dictionary: DictionaryEnum.Facility,
-        lookuptitle: null,
-        fieldLabelText: 'Facility',
-        selectionMode: 'multiple',
-        searchSelectors: ['Code', 'Description'],
-        ignoreList: this.facilitiesFormArray.controls
-          .map((c) => (c.get('Facility').value as DictTerm)?.OID)
-          .filter((oid): oid is number => oid != null),
-      },
-      'dictionary-lookup-modal',
-      false
-    );
-    this.bsModalRef = this.modalService.show(DictLookupComponent, modalOptions);
-
-    const sub = this.modalService.onHide.subscribe(() => {
-      sub.unsubscribe();
-      const selected: DictTerm[] = this.bsModalRef.content?.selectedData ?? [];
-      selected.forEach((facility) => this.addFacility(facility));
-      if (selected.length) {
-        this.theForm.markAsDirty();
-        if (this.selectedFacilityIndex == null) {
-          this.selectedFacilityIndex = 0;
-          this.openOrUpdateAssignmentRulesSidebar();
-        }
-      }
-    });
-  }
-
-  private addFacility(facility: DictTerm): void {
-    const alreadyAdded = this.facilitiesFormArray.controls.some(
-      (c) => (c.get('Facility').value as DictTerm)?.OID === facility.OID
-    );
-    if (alreadyAdded) return;
-    this.facilitiesFormArray.push(this.buildFacilityGroup({ Facility: facility, Rules: [] }, true));
-  }
-
-  removeFacility(index: number): void {
-    if (this.selectedFacilityIndex === index) {
-      this.selectedFacilityIndex = null;
-      this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
-    } else if (this.selectedFacilityIndex != null && index < this.selectedFacilityIndex) {
-      this.selectedFacilityIndex -= 1;
+  /** Keeps the paginator on a page that still has rows after a filter or reload. */
+  private clampPage(): void {
+    const maxPage = Math.max(1, Math.ceil(this.totalCount / this.pageSize));
+    if (this.currentPage > maxPage) {
+      this.currentPage = maxPage;
     }
-    this.facilitiesFormArray.removeAt(index);
-    this.theForm.markAsDirty();
   }
 
   get saveDisabled(): boolean {
@@ -331,6 +444,9 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
       LockID: this.lockID,
       Facilities: this.facilitiesFormArray.controls
         .filter((facility) => Number((facility.get('Facility').value as DictTerm)?.OID) > 0)
+        // A facility only exists in this collection because it has rules, and the whole collection is
+        // replaced on save — so clearing a facility's rules means leaving it out of the payload.
+        .filter((facility) => (facility.get('Rules') as FormArray).length > 0)
         .map((facility) => {
           const fac: DictTerm = facility.get('Facility').value;
           return {
