@@ -93,7 +93,15 @@ const YES_NO_OPTIONS: Record<string, { key: string; text: string }[]> = {
 
 const formatDate = (value: unknown): string => {
   if (!value) return '';
-  const d = value instanceof Date ? value : new Date(String(value));
+  let d: Date;
+  if (value instanceof Date) {
+    d = value;
+  } else {
+    const s = String(value);
+    // ISO date-only strings (YYYY-MM-DD) must be treated as local, not UTC.
+    const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    d = iso ? new Date(+iso[1], +iso[2] - 1, +iso[3]) : new Date(s);
+  }
   if (isNaN(d.getTime())) return String(value);
   const mm = String(d.getMonth() + 1).padStart(2, '0');
   const dd = String(d.getDate()).padStart(2, '0');
