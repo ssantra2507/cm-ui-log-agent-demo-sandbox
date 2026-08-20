@@ -5223,4 +5223,330 @@ describe('ScheduleReportComponent', () => {
       expect(schedReport.OID).toBe('data-oid');
     });
   });
+
+  // ─── hasRecurrenceChanged ────────────────────────────────────────────────
+
+  describe('hasRecurrenceChanged (private)', () => {
+    const callHasChanged = (c: typeof component) => (c as any)['hasRecurrenceChanged']() as boolean;
+
+    it('returns false when recurrenceData is null', () => {
+      fixture.componentRef.setInput('recurrenceData', null);
+      fixture.detectChanges();
+      expect(callHasChanged(component)).toBeFalse();
+    });
+
+    it('returns true when recurrenceTab does not match RecurrencePattern', () => {
+      fixture.componentRef.setInput('recurrenceData', { RecurrencePattern: 'Daily', IntervalTime: 1, EndAfterOccurences: 5 });
+      fixture.detectChanges();
+      component.recurrenceTab.set('weekly');
+      expect(callHasChanged(component)).toBeTrue();
+    });
+
+    it('returns true for unknown RecurrencePattern', () => {
+      fixture.componentRef.setInput('recurrenceData', { RecurrencePattern: 'Unknown', EndAfterOccurences: 5 });
+      fixture.detectChanges();
+      expect(callHasChanged(component)).toBeTrue();
+    });
+
+    // ── Daily ──────────────────────────────────────────────────────────────
+
+    it('Daily — returns false when type and every match', () => {
+      fixture.componentRef.setInput('recurrenceData', { RecurrencePattern: 'Daily', IntervalTime: 3, EndAfterOccurences: 5 });
+      fixture.detectChanges();
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'every', every: 3 });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 5 });
+      expect(callHasChanged(component)).toBeFalse();
+    });
+
+    it('Daily — returns true when DailyWeekDay sets type weekday and form has every', () => {
+      fixture.componentRef.setInput('recurrenceData', { RecurrencePattern: 'Daily', DailyWeekDay: true, IntervalTime: 1, EndAfterOccurences: 1 });
+      fixture.detectChanges();
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'every', every: 1 });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 1 });
+      expect(callHasChanged(component)).toBeTrue();
+    });
+
+    it('Daily — returns true when every differs', () => {
+      fixture.componentRef.setInput('recurrenceData', { RecurrencePattern: 'Daily', IntervalTime: 2, EndAfterOccurences: 5 });
+      fixture.detectChanges();
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'every', every: 3 });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 5 });
+      expect(callHasChanged(component)).toBeTrue();
+    });
+
+    // ── Weekly ─────────────────────────────────────────────────────────────
+
+    it('Weekly — returns false when every and days match', () => {
+      // Monday = bit 1 (2^1 = 2), Wednesday = bit 3 (2^3 = 8) → mask = 10
+      fixture.componentRef.setInput('recurrenceData', { RecurrencePattern: 'Weekly', IntervalTime: 2, SelectedWeekDays: 10, EndAfterOccurences: 5 });
+      fixture.detectChanges();
+      component.recurrenceTab.set('weekly');
+      component.weekly.set({ every: 2, days: ['Wednesday', 'Monday'] }); // order-independent
+      component.recurrenceEnd.set({ type: 'after', afterCount: 5 });
+      expect(callHasChanged(component)).toBeFalse();
+    });
+
+    it('Weekly — returns false with empty mask defaulting to Monday', () => {
+      fixture.componentRef.setInput('recurrenceData', { RecurrencePattern: 'Weekly', IntervalTime: 1, SelectedWeekDays: 0, EndAfterOccurences: 1 });
+      fixture.detectChanges();
+      component.recurrenceTab.set('weekly');
+      component.weekly.set({ every: 1, days: ['Monday'] });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 1 });
+      expect(callHasChanged(component)).toBeFalse();
+    });
+
+    it('Weekly — returns true when days differ', () => {
+      fixture.componentRef.setInput('recurrenceData', { RecurrencePattern: 'Weekly', IntervalTime: 1, SelectedWeekDays: 2, EndAfterOccurences: 1 }); // Monday
+      fixture.detectChanges();
+      component.recurrenceTab.set('weekly');
+      component.weekly.set({ every: 1, days: ['Tuesday'] });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 1 });
+      expect(callHasChanged(component)).toBeTrue();
+    });
+
+    it('Weekly — returns true when every differs', () => {
+      fixture.componentRef.setInput('recurrenceData', { RecurrencePattern: 'Weekly', IntervalTime: 1, SelectedWeekDays: 2, EndAfterOccurences: 1 });
+      fixture.detectChanges();
+      component.recurrenceTab.set('weekly');
+      component.weekly.set({ every: 2, days: ['Monday'] });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 1 });
+      expect(callHasChanged(component)).toBeTrue();
+    });
+
+    // ── Monthly ────────────────────────────────────────────────────────────
+
+    it('Monthly — returns false when day and every match', () => {
+      fixture.componentRef.setInput('recurrenceData', { RecurrencePattern: 'Monthly', DayOfMonth: 15, IntervalTime: 2, EndAfterOccurences: 5 });
+      fixture.detectChanges();
+      component.recurrenceTab.set('monthly');
+      component.monthly.set({ type: 'day', day: 15, every: 2, week: 'First', weekDay: 'Monday', weekEvery: 1 });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 5 });
+      expect(callHasChanged(component)).toBeFalse();
+    });
+
+    it('Monthly — returns true when type is weekday instead of day', () => {
+      fixture.componentRef.setInput('recurrenceData', { RecurrencePattern: 'Monthly', DayOfMonth: 15, IntervalTime: 1, EndAfterOccurences: 1 });
+      fixture.detectChanges();
+      component.recurrenceTab.set('monthly');
+      component.monthly.set({ type: 'weekday', day: 15, every: 1, week: 'First', weekDay: 'Monday', weekEvery: 1 });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 1 });
+      expect(callHasChanged(component)).toBeTrue();
+    });
+
+    it('MontNth — returns false when weekday fields match', () => {
+      // DayOfWeek=4 → 2^2=4 → index 2 → 'Tuesday'
+      fixture.componentRef.setInput('recurrenceData', { RecurrencePattern: 'MontNth', DayOfWeek: 4, Occurence: 2, IntervalTime: 1, EndAfterOccurences: 1 });
+      fixture.detectChanges();
+      component.recurrenceTab.set('monthly');
+      component.monthly.set({ type: 'weekday', day: 1, every: 1, week: 'Second', weekDay: 'Tuesday', weekEvery: 1 });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 1 });
+      expect(callHasChanged(component)).toBeFalse();
+    });
+
+    it('MontNth — returns true when week differs', () => {
+      fixture.componentRef.setInput('recurrenceData', { RecurrencePattern: 'MontNth', DayOfWeek: 4, Occurence: 1, IntervalTime: 1, EndAfterOccurences: 1 });
+      fixture.detectChanges();
+      component.recurrenceTab.set('monthly');
+      component.monthly.set({ type: 'weekday', day: 1, every: 1, week: 'Third', weekDay: 'Tuesday', weekEvery: 1 });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 1 });
+      expect(callHasChanged(component)).toBeTrue();
+    });
+
+    // ── Yearly ─────────────────────────────────────────────────────────────
+
+    it('Yearly — returns false when month and day match', () => {
+      // MonthOfYear=6 → index 5 → 'June'
+      fixture.componentRef.setInput('recurrenceData', { RecurrencePattern: 'Yearly', MonthOfYear: 6, DayOfMonth: 10, EndAfterOccurences: 1 });
+      fixture.detectChanges();
+      component.recurrenceTab.set('yearly');
+      component.yearly.set({ type: 'month', month: 'June', day: 10, week: 'First', weekDay: 'Monday', weekMonth: 'January' });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 1 });
+      expect(callHasChanged(component)).toBeFalse();
+    });
+
+    it('Yearly — returns true when month differs', () => {
+      fixture.componentRef.setInput('recurrenceData', { RecurrencePattern: 'Yearly', MonthOfYear: 6, DayOfMonth: 10, EndAfterOccurences: 1 });
+      fixture.detectChanges();
+      component.recurrenceTab.set('yearly');
+      component.yearly.set({ type: 'month', month: 'July', day: 10, week: 'First', weekDay: 'Monday', weekMonth: 'January' });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 1 });
+      expect(callHasChanged(component)).toBeTrue();
+    });
+
+    it('YearNth — returns false when weekday fields match', () => {
+      // DayOfWeek=2 → log2(2)=1 → 'Monday'; MonthOfYear=3 → index 2 → 'March'; Occurence=1 → 'First'
+      fixture.componentRef.setInput('recurrenceData', { RecurrencePattern: 'YearNth', DayOfWeek: 2, MonthOfYear: 3, Occurence: 1, EndAfterOccurences: 1 });
+      fixture.detectChanges();
+      component.recurrenceTab.set('yearly');
+      component.yearly.set({ type: 'weekday', month: 'March', day: 1, week: 'First', weekDay: 'Monday', weekMonth: 'March' });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 1 });
+      expect(callHasChanged(component)).toBeFalse();
+    });
+
+    it('YearNth — returns true when weekMonth differs', () => {
+      fixture.componentRef.setInput('recurrenceData', { RecurrencePattern: 'YearNth', DayOfWeek: 2, MonthOfYear: 3, Occurence: 1, EndAfterOccurences: 1 });
+      fixture.detectChanges();
+      component.recurrenceTab.set('yearly');
+      component.yearly.set({ type: 'weekday', month: 'March', day: 1, week: 'First', weekDay: 'Monday', weekMonth: 'April' });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 1 });
+      expect(callHasChanged(component)).toBeTrue();
+    });
+
+    // ── End condition ──────────────────────────────────────────────────────
+
+    it('End by date — returns false when end type and date match', () => {
+      fixture.componentRef.setInput('recurrenceData', { RecurrencePattern: 'Daily', IntervalTime: 1, EndDate: '12/31/2026', RecurrenceEndMode: 'E', EndAfterOccurences: 1 });
+      fixture.detectChanges();
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'every', every: 1 });
+      component.recurrenceEnd.set({ type: 'by', afterCount: 1 });
+      component.endByDateCtrl.setValue('12/31/2026', { emitEvent: false });
+      expect(callHasChanged(component)).toBeFalse();
+    });
+
+    it('End by date — returns true when end type is after instead of by', () => {
+      fixture.componentRef.setInput('recurrenceData', { RecurrencePattern: 'Daily', IntervalTime: 1, EndDate: '12/31/2026', RecurrenceEndMode: 'E', EndAfterOccurences: 1 });
+      fixture.detectChanges();
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'every', every: 1 });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 1 });
+      expect(callHasChanged(component)).toBeTrue();
+    });
+
+    it('End by date — returns true when end date differs', () => {
+      fixture.componentRef.setInput('recurrenceData', { RecurrencePattern: 'Daily', IntervalTime: 1, EndDate: '12/31/2026', RecurrenceEndMode: 'E', EndAfterOccurences: 1 });
+      fixture.detectChanges();
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'every', every: 1 });
+      component.recurrenceEnd.set({ type: 'by', afterCount: 1 });
+      component.endByDateCtrl.setValue('01/01/2027', { emitEvent: false });
+      expect(callHasChanged(component)).toBeTrue();
+    });
+
+    it('End after count — returns false when count matches', () => {
+      fixture.componentRef.setInput('recurrenceData', { RecurrencePattern: 'Daily', IntervalTime: 1, EndAfterOccurences: 10 });
+      fixture.detectChanges();
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'every', every: 1 });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 10 });
+      expect(callHasChanged(component)).toBeFalse();
+    });
+
+    it('End after count — returns true when count differs', () => {
+      fixture.componentRef.setInput('recurrenceData', { RecurrencePattern: 'Daily', IntervalTime: 1, EndAfterOccurences: 10 });
+      fixture.detectChanges();
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'every', every: 1 });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 5 });
+      expect(callHasChanged(component)).toBeTrue();
+    });
+  });
+
+  // ─── MOption / ListOfDates / RecurrenceSet early-exit ────────────────────
+
+  describe('onMaintenanceSave — MOption and flow routing', () => {
+    const makeEditData2 = (overrides: Partial<SidebarReportDetail> = {}): SidebarReportDetail => ({
+      oid: 'sr-100',
+      reportName: 'MAINT_REPORT',
+      userReportName: 'Maint Report',
+      recurrencePatternOID: '6001',
+      scheduledStart: new Date('2026-08-20T06:50:00'),
+      processingStarted: null,
+      compiledServerDate: null,
+      compiledLocalDate: null,
+      recipientName: '',
+      recipientOID: '',
+      reportType: 'IndProfile',
+      reportStyle: 0,
+      compress: false,
+      lockID: 0,
+      reportGroupComplete: false,
+      reportGroupIdentifier: 'IndProfile',
+      isSchedReportInFuture: false,
+      resultDataFile: '',
+      items: [],
+      ...overrides,
+    } as SidebarReportDetail);
+
+    const setupFlow = (editMode: 'this-occurrence' | 'all-future', setupRecurrence = false) => {
+      fixture.componentRef.setInput('scheduleType', 'maintenance');
+      fixture.componentRef.setInput('editMode', editMode);
+      fixture.componentRef.setInput('editData', makeEditData2());
+      fixture.componentRef.setInput('editRecipientList', [
+        { Recipient: { OID: 100, Name: 'User A' }, MailAlert: true, SchedReportID: 'sr-100' },
+      ]);
+      fixture.componentRef.setInput('editSelectedOids', ['sr-100']);
+      fixture.componentRef.setInput('recurrenceData', {
+        RecurrencePattern: 'Daily', IntervalTime: 1, EndAfterOccurences: 5,
+      });
+      fixture.detectChanges();
+      component.startDateCtrl.setValue('08/20/2026');
+      component.startTimeCtrl.setValue('06:50 AM');
+      component.setupRecurrence.set(setupRecurrence);
+      // Seed matching recurrence values so hasRecurrenceChanged() returns false by default
+      component.recurrenceTab.set('daily');
+      component.daily.set({ type: 'every', every: 1 });
+      component.recurrenceEnd.set({ type: 'after', afterCount: 5 });
+      component.recipients.set([{ id: 100, name: 'User A', sendEmail: true, hasEmail: false }]);
+    };
+
+    it('MOption:1 when editMode is this-occurrence', () => {
+      setupFlow('this-occurrence');
+      component.onMaintenanceSave();
+      const payload = mockScheduleReportingService.schedReportMaint.calls.first().args[0] as any;
+      expect(payload.MOption).toBe(1);
+    });
+
+    it('MOption:6 when editMode is all-future (toggle off)', () => {
+      setupFlow('all-future');
+      component.onMaintenanceSave();
+      const payload = mockScheduleReportingService.schedReportMaint.calls.first().args[0] as any;
+      expect(payload.MOption).toBe(6);
+    });
+
+    it('ListOfDates absent when MOption:1', () => {
+      setupFlow('this-occurrence');
+      component.onMaintenanceSave();
+      const payload = mockScheduleReportingService.schedReportMaint.calls.first().args[0] as any;
+      expect(payload.ListOfDates).toBeUndefined();
+    });
+
+    it('ListOfDates present with empty Strings when MOption:6', () => {
+      setupFlow('all-future');
+      component.onMaintenanceSave();
+      const payload = mockScheduleReportingService.schedReportMaint.calls.first().args[0] as any;
+      expect(payload.ListOfDates).toEqual({ Strings: [] });
+    });
+
+    it('toggle ON + no recurrence change → SchedReportMaint MOption:6 (not ReportRecurrenceSet)', () => {
+      setupFlow('all-future', true); // toggle ON, but recurrence unchanged
+      component.onMaintenanceSave();
+      expect(mockScheduleReportingService.schedReportMaint).toHaveBeenCalled();
+      expect(mockScheduledReportService.scheduleReport).not.toHaveBeenCalled();
+      const payload = mockScheduleReportingService.schedReportMaint.calls.first().args[0] as any;
+      expect(payload.MOption).toBe(6);
+    });
+
+    it('toggle ON + recurrence changed → ReportRecurrenceSet (not SchedReportMaint)', () => {
+      setupFlow('all-future', true); // toggle ON
+      // Change the tab to trigger hasRecurrenceChanged() = true
+      component.recurrenceTab.set('weekly');
+      component.onMaintenanceSave();
+      expect(mockScheduledReportService.scheduleReport).toHaveBeenCalled();
+      expect(mockScheduleReportingService.schedReportMaint).not.toHaveBeenCalled();
+    });
+
+    it('toggle OFF + all-future → SchedReportMaint MOption:6 regardless of recurrence values', () => {
+      setupFlow('all-future', false); // toggle OFF
+      // Even if recurrence values differ, toggle OFF means SchedReportMaint
+      component.recurrenceTab.set('weekly');
+      component.onMaintenanceSave();
+      expect(mockScheduleReportingService.schedReportMaint).toHaveBeenCalled();
+      const payload = mockScheduleReportingService.schedReportMaint.calls.first().args[0] as any;
+      expect(payload.MOption).toBe(6);
+    });
+  });
 });
