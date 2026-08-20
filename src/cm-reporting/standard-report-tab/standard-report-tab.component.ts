@@ -24,6 +24,7 @@ import {
   UntypedFormControl,
 } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { ISymplDropdownOption } from '@symplr-ux/alloy-components';
 import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
@@ -128,6 +129,7 @@ export class StandardReportTabComponent implements OnInit {
    *  fields (StdReports.vb:2332). Both null for every other report. */
   private focusInput: FocusOptionsInput | null = null;
   private focusSet: FocusFieldSet | null = null;
+  private focusWatch: Subscription | null = null;
 
   standardReportList = signal<ISymplDropdownOption[]>([]);
   selectedReport = signal<string | null>(null);
@@ -293,6 +295,8 @@ export class StandardReportTabComponent implements OnInit {
     this.criteriaForm = this.fb.group({ output: [null] });
     this.focusInput = null;
     this.focusSet = null;
+    this.focusWatch?.unsubscribe();
+    this.focusWatch = null;
     this.emitStateChanged();
     this.loadSubStandardReports(key);
   }
@@ -315,6 +319,8 @@ export class StandardReportTabComponent implements OnInit {
     this.criteriaForm = this.fb.group({ output: [null] });
     this.focusInput = null;
     this.focusSet = null;
+    this.focusWatch?.unsubscribe();
+    this.focusWatch = null;
     this.emitStateChanged();
     const reportOid = this.selectedReport();
     if (reportOid) {
@@ -347,6 +353,8 @@ export class StandardReportTabComponent implements OnInit {
     this.criteriaForm = this.fb.group({ output: [null] });
     this.focusInput = null;
     this.focusSet = null;
+    this.focusWatch?.unsubscribe();
+    this.focusWatch = null;
     this.emitStateChanged();
   }
 
@@ -1929,11 +1937,13 @@ export class StandardReportTabComponent implements OnInit {
   }
 
   private watchFocusPanel(): void {
+    // Every rebuild makes a new form; drop the previous watcher instead of stacking one per rebuild.
+    this.focusWatch?.unsubscribe();
     const form = this.criteriaForm;
     let lastFocusOid = this.focusInput?.focus?.OID ?? 0;
     let lastDeact = !!this.focusInput?.includeDeact;
     let lastRptType = this.focusInput?.reportType;
-    form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+    this.focusWatch = form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       // A rebuild replaces criteriaForm; the old form keeps emitting while it is torn down.
       if (this.criteriaForm !== form || !this.focusInput) return;
       // formly registers the controls one by one — snapshotting before they all exist reads the
