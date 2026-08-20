@@ -10,6 +10,8 @@ export interface MicrobiologyStorageEntity extends PillEntity {
   commentSidebarState?: boolean;
   documentSidebarState?: boolean;
   isInvalidDocSidebar?: boolean;
+  loadedUserFields?: boolean;
+  userfieldsClicked?: boolean;
 }
 
 /** Error shown on the General tab when the entered Result ID already belongs to another microbiology result. */
@@ -21,4 +23,11 @@ export enum MicrobiologyTabs {
   Comments,
   Interface,
   UserFields,
+}
+
+
+export enum MicrobiologyTabHeaders {
+  General = 'General',
+  Organisms = 'Organisms / Antibiotics',
+  UserFields = 'User Fields',
 }
