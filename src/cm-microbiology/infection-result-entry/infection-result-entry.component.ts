@@ -545,9 +545,7 @@ export class InfectionResultEntryComponent
       return;
     }
 
-    const tabButtons: HTMLElement[] = Array.from(
-      this.cmAlloyTabs?.nativeElement?.querySelectorAll('li button') ?? []
-    );
+    const tabButtons: HTMLElement[] = Array.from(this.cmAlloyTabs?.nativeElement?.querySelectorAll('li button') ?? []);
     const userFieldsTab = tabButtons.find((button) => button.innerText === MicrobiologyTabHeaders.UserFields);
     userFieldsTab?.click();
   }
@@ -1590,10 +1588,10 @@ export class InfectionResultEntryComponent
       this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
       this.renderedUF = true;
     } else if (e && this.storedRenderedUf) {
-        this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
-        this.storedRenderedUf = false;
-      }
-
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
+      this.storedRenderedUf = false;
+    }
+  }
   toggleCommentSidebar(): void {
     const docCtrl = this.microResultForm?.get('documentList');
     const commentsCtrl = this.microResultForm?.get('CommentsTab.Comments');
