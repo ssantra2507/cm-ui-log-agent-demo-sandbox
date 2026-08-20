@@ -1572,7 +1572,8 @@ export class CareManagementFunctions {
       ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
-        EventLabel: 'Result',
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
       },
     },
     {
@@ -1582,7 +1583,8 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
         FormLevel: 'Encounter',
-        EventLabel: 'Result',
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
       },
     },
   ];

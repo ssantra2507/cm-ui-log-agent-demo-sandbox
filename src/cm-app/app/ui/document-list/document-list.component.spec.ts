@@ -99,6 +99,9 @@ describe('DocumentListComponent', () => {
       getDocumentSidebarStatus: jasmine
         .createSpy('getDocumentSidebarStatus')
         .and.returnValue(sidebarStatusSubject.asObservable()),
+      getDocumentDetails: jasmine
+        .createSpy('getDocumentDetails')
+        .and.returnValue(new Subject<any>().asObservable()),
       doclistComments: new Subject<boolean>(),
     };
 

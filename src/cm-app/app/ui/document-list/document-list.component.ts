@@ -76,6 +76,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   @Input() functionCode;
   @Input() isInquiryMode: boolean;
   @Input() nonPatientName: string = null;
+  @Input() extID: string;
   // using these dummyvariables to show the behavior of grid data on search and clear action button
   // will be removed once we integrate actual api based on document, group document , function, patient and encounter
   @Input() docListUtilityPayload: ReporTrackDocumentListQuery;
@@ -267,7 +268,7 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
   ngOnInit(): void {
     this.storageKey = this.styleGrid
       ? `docList_CMDL`
-      : `docList_${this.patientOID}_${this.encounterOID}_${this.formOID || this.episodeOID}`;
+      : `docList_${this.patientOID}_${this.encounterOID}_${this.formOID || this.episodeOID || this.extID || 0}`;
     this.tableParam.documentLength = this.documentLength;
     this.onResize();
     this.savedData = JSON.parse(sessionStorage.getItem(this.storageKey) || '{}');
@@ -315,6 +316,11 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
     this.subSink.sink = this.sidebarCommentService.getDocumentSidebarStatus().subscribe((state: boolean) => {
       if (!state) {
         this.storeCurrentPageData();
+      }
+    });
+    this.subSink.sink = this.sidebarCommentService.getDocumentDetails().subscribe((details) => {
+      if (details && typeof details === 'object' && 'discardCleanup' in details) {
+        this.discardCleanupFromUtility = (details as { discardCleanup?: boolean }).discardCleanup ?? false;
       }
     });
 

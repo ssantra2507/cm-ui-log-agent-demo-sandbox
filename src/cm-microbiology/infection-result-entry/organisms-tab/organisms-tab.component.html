@@ -5,7 +5,8 @@
       <span class="heading-xsmall-grid pr-3">Organism</span>
     </div>
     <cm-app-grid
-      [isInquiry]="isInquiry()"
+      #organismsGridRef
+      [isInquiry]="isInquiry() || isInterfaced()"
       [theForm]="organismsArray()"
       [expandedRowTemplateRef]="organismExpand"
       [tableInfo]="tableData"
@@ -69,7 +70,7 @@
     @if (selectedOrganismName() !== '') {
       <ng-container
         [ngTemplateOutlet]="susceptibilityGrid"
-        [ngTemplateOutletContext]="{ isInquiry: isInquiry(), enableAddBtn: true }"
+        [ngTemplateOutletContext]="{ isInquiry: isInquiry() || isInterfaced(), enableAddBtn: true }"
       ></ng-container>
     } @else {
       <ng-container

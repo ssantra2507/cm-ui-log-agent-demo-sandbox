@@ -25,6 +25,9 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import {
+  AccessLogAction,
+  DictFilter,
+  Dictionary,
   EpisodeLUResults,
   EpisodeLUResultsEpisode,
   MidasFunctions,
@@ -1116,6 +1119,17 @@ export class InfectionResultEntryComponent
     this.sharedDocumentListSave();
     const formData = this.buildSavePayload();
 
+    // Access Log: create a Create entry for the first save of a new result; subsequent saves are
+    // logged as Modify. Mirrors the Certification/Infection Control save flow — theData already
+    // carries PatientOID/EncounterOID (set in initNewResult/onResultLoaded), so the log entry picks
+    // those up automatically via accessLogAdd().
+    if ((this.theData?.OID === 0 || this.theData?.OID === undefined) && this.formState === undefined) {
+      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+      this.formState = 'Modify';
+    } else {
+      this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+    }
+
     this.subSink.sink = this.microbiologyService.setMicroResult(formData).subscribe({
       next: (success) => {
         if (success) {
@@ -1243,6 +1257,17 @@ export class InfectionResultEntryComponent
     this.sharedProcessSessionStorageData();
     this.sharedDocumentListSave();
     const formData = this.buildSavePayload();
+
+    // Access Log: create a Create entry for the first save of a new result; subsequent saves are
+    // logged as Modify. Mirrors the Certification/Infection Control save flow — theData already
+    // carries PatientOID/EncounterOID (set in initNewResult/onResultLoaded), so the log entry picks
+    // those up automatically via accessLogAdd().
+    if ((this.theData?.OID === 0 || this.theData?.OID === undefined) && this.formState === undefined) {
+      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+      this.formState = 'Modify';
+    } else {
+      this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+    }
 
     this.subSink.sink = this.microbiologyService.setMicroResult(formData).subscribe({
       next: (success) => {
