@@ -27,7 +27,7 @@
               }
               @if (tabAccess.workAssignment) {
                 <sympl-tab name="Work Assignment" [selected]="activeTab === 'Work Assignment'">
-                  <cm-staff-work-assignment></cm-staff-work-assignment>
+                  <cm-staff-work-assignment (saveComplete)="onTabSaveComplete($event)"></cm-staff-work-assignment>
                 </sympl-tab>
               }
               @if (tabAccess.reassignmentProcessing) {
@@ -37,7 +37,7 @@
               }
               @if (tabAccess.assignmentDefinition) {
                 <sympl-tab name="Assignment Definition" [selected]="activeTab === 'Assignment Definition'">
-                  <cm-staff-work-assignment-definition (saveComplete)="onDefinitionSaveComplete($event)"></cm-staff-work-assignment-definition>
+                  <cm-staff-work-assignment-definition (saveComplete)="onTabSaveComplete($event)"></cm-staff-work-assignment-definition>
                 </sympl-tab>
               }
             </sympl-tabs>

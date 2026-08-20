@@ -1220,3 +1220,352 @@
     color: #344054;
   }
 }
+// ── Work Assignment drawer ────────────────────────────────────────────────────
+// Mirrors .assignment-rules-template-section: the panel fills the sidebar and the drill-down list
+// scrolls internally rather than the whole panel.
+.work-assignment-template-section {
+  height: 100%;
+  overflow: hidden;
+
+  .side-bar-wrapper {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .wa-card-list {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+}
+
+.wa-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0.5rem 0.25rem 0;
+  padding: 0.25rem 0.25rem;
+  border: none;
+  background: transparent;
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-link);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.wa-subheading {
+  margin: 0.25rem 0.25rem 0.5rem;
+  padding: 0 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--alloy-alias-color-text-default);
+}
+
+.wa-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0 0.25rem 0.75rem;
+}
+
+.wa-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.75rem;
+  text-align: left;
+  border-radius: 0.5rem;
+  border: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+  background: #ffffff;
+  cursor: pointer;
+  transition: box-shadow 0.15s, border-color 0.15s;
+
+  &:hover {
+    box-shadow: 0 0.0625rem 0.25rem rgba(0, 0, 0, 0.08);
+  }
+
+  &--disabled {
+    cursor: default;
+
+    &:hover {
+      box-shadow: none;
+    }
+
+    .wa-card__title {
+      color: var(--alloy-alias-color-text-subtle);
+    }
+  }
+
+  // Unassign mode: the whole card is the remove action, so it is coloured as one.
+  &--unassign {
+    border-color: var(--alloy-alias-color-status-danger-default);
+    color: var(--alloy-alias-color-status-danger-default);
+
+    &:hover {
+      background: var(--alloy-alias-color-feedback-danger-subtle);
+    }
+  }
+
+  &__body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--alloy-alias-color-text-default);
+  }
+
+  &__meta {
+    font-size: 0.75rem;
+    color: var(--alloy-alias-color-text-subtle);
+  }
+
+  &__edit {
+    flex-shrink: 0;
+    font-size: 0.8125rem;
+    color: var(--alloy-alias-color-text-link);
+  }
+}
+
+// ── Facility list heading: title on the left, unassign toggle and Assign facility on the right ──
+.wa-section-head {
+  // Positioning context for the Assign facility callout: anchoring it to the heading rather than to
+  // the button keeps it inside the drawer, which clips anything that overflows.
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0.25rem 0.75rem;
+  padding: 0 0.25rem;
+
+  &__title {
+    flex: 1 1 8rem;
+    min-width: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--alloy-alias-color-text-strong);
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+}
+
+// ── "Assign facility" callout, hung under the heading row ──
+// Sits under the callout and over everything else, so the next click anywhere dismisses it.
+.wa-callout-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1049;
+}
+
+.wa-callout {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 1050;
+  display: flex;
+  flex-direction: column;
+  width: 17.5rem;
+  // Bounded by the heading row, so a narrow drawer shrinks the callout instead of clipping it.
+  max-width: 100%;
+  margin-top: 0.25rem;
+  overflow: hidden;
+  border-radius: 0.375rem;
+  border: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+  background: #ffffff;
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+  white-space: normal;
+
+  &__head {
+    padding: 0.75rem 1rem;
+    border-bottom: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--alloy-alias-color-text-strong);
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    max-height: 13.75rem;
+    overflow-y: auto;
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--alloy-alias-color-background-subtle);
+    }
+
+    input {
+      flex: 0 0 auto;
+      margin: 0;
+    }
+  }
+
+  &__name {
+    min-width: 0;
+    font-size: 0.8125rem;
+    color: var(--alloy-alias-color-text-default);
+  }
+
+  &__empty {
+    padding: 0.75rem 1rem;
+    font-size: 0.8125rem;
+    color: var(--alloy-alias-color-text-subtle);
+  }
+
+  &__foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    border-top: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+  }
+}
+
+.wa-badge {
+  padding: 0.0625rem 0.375rem;
+  border-radius: 0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03125rem;
+  background: var(--alloy-alias-color-background-subtle);
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+.wa-tag {
+  align-self: flex-start;
+  padding: 0.0625rem 0.375rem;
+  border-radius: 0.25rem;
+  font-size: 0.6875rem;
+  border: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+  color: var(--alloy-alias-color-text-subtle);
+
+  &--configured {
+    border-color: var(--alloy-alias-color-feedback-success-default);
+    color: var(--alloy-alias-color-feedback-success-default);
+  }
+}
+
+// ── Rule editor heading: rule name on the left, top-level Add on the right ──
+// The drawer is narrow, so the Add button drops below the rule name rather than squeezing it.
+.wa-rule-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0.25rem 0.25rem 0.75rem;
+  padding: 0 0.25rem;
+
+  &__title {
+    flex: 1 1 10rem;
+    min-width: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--alloy-alias-color-text-strong);
+  }
+
+  sympl-secondary-button {
+    flex: 0 0 auto;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+}
+
+// One card per top-level value; its descendants are rows inside the same card.
+.wa-tree-card {
+  border: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+  border-radius: 0.375rem;
+  overflow: hidden;
+}
+
+.wa-node {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: #ffffff;
+  border-bottom: 0.0625rem solid var(--alloy-comp-color-table-border-light);
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  // The top-level value doubles as the card's header.
+  &--root {
+    background: var(--alloy-comp-color-table-background-subtle);
+
+    .wa-node__name {
+      font-weight: 700;
+      color: var(--alloy-alias-color-text-strong);
+    }
+  }
+
+  &__name {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.8125rem;
+    color: var(--alloy-alias-color-text-default);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__add {
+    flex: 0 0 auto;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+    color: var(--alloy-alias-color-text-link);
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  &__remove {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--alloy-alias-color-text-subtle);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--alloy-alias-color-status-danger-default);
+    }
+  }
+}

@@ -16,7 +16,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { DictTerm, DictLookupResults, FunctionListItem, HomePageUpdate, HCMService, ReminderNoteUserNotes } from 'projects/cm-midas-api';
+import { DictTerm, Dictionary, DictLookupResults, FunctionListItem, HomePageUpdate, HCMService, ReminderNoteUserNotes } from 'projects/cm-midas-api';
 import { ReporTrackService } from 'projects/cm-midas-api';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
 import { BehaviorSubject, EMPTY, Observable, Subscription, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs';
@@ -46,6 +46,12 @@ import {
   SysRuleFunctionRow,
   SysRuleFunctionsSidebarDetails,
   RescheduleReviewSidebarDetails,
+  WorkAssignmentAssignableFacility,
+  WorkAssignmentFacilityRow,
+  WorkAssignmentField,
+  WorkAssignmentNode,
+  WorkAssignmentRuleRow,
+  WorkAssignmentSidebarDetails,
 } from 'src/cm-services/app/sidebar-comments.service';
 import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -59,6 +65,37 @@ import { ToastrService } from 'ngx-toastr';
 import { FavoritelookupComponent } from './favoritelookup/favoritelookup.component';
 
 type UICMFunction = FunctionListItem & CMFunction;
+
+/**
+ * One line of the Work Assignment rule editor's value tree, flattened so the template can render an
+ * arbitrarily nested structure without recursion. The API caps nesting at four levels.
+ */
+export interface WorkAssignmentTreeRow {
+  /** Dot-separated child indices from the root, e.g. "0.2" — addresses the node for add and remove. */
+  path: string;
+  /** 1-based assignment-variable level, used to indent the row. */
+  level: number;
+  name: string;
+  /** Prompt of the level below, when the rule has one. Drives the row's "Add" button. */
+  childPrompt: string | null;
+  /**
+   * A sole child cannot be removed on its own — dropping it would leave its parent matching every
+   * value at this level, which is a different rule. Remove the parent instead. Roots are always
+   * removable.
+   */
+  removable: boolean;
+}
+
+/**
+ * One top-level value with its whole subtree flattened underneath it. Each group renders as a single
+ * card, so the hierarchy reads top-down without template recursion.
+ */
+export interface WorkAssignmentTreeGroup {
+  /** Index of the root node, used as the @for track key. */
+  path: string;
+  /** The root row first, then its descendants depth-first. */
+  rows: WorkAssignmentTreeRow[];
+}
 
 
 /** Component declarator for the Sidebar Component */
@@ -115,6 +152,18 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public rescheduleReviewDetails: import('src/cm-services/app/sidebar-comments.service').RescheduleReviewSidebarDetails | null = null;
   public rescheduleReviewForm: FormGroup;
   public rulesForm: FormGroup;
+
+  public showWorkAssignment: boolean = false;
+  public workAssignmentDetails: WorkAssignmentSidebarDetails | null = null;
+
+  /** The "Assign facility" callout is open. Drawer-local — the tab is not involved until Assign. */
+  public showWorkAssignmentAssignCallout: boolean = false;
+
+  /** Facilities ticked in the callout, held until Assign is pressed. */
+  private readonly workAssignmentAssignSelection = new Set<number>();
+
+  /** Step 1 shows a remove button per facility while this is on. */
+  public workAssignmentUnassignMode: boolean = false;
 
   public showRescheduleDetails: boolean = false;
   public rescheduleDetails: import('src/cm-services/app/sidebar-comments.service').RescheduleDetailsSidebarDetails | null = null;
@@ -218,6 +267,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.registerSidebarDocument();
     this.registerSidebarDashboards();
     this.registerSidebarAssignmentRules();
+    this.registerSidebarWorkAssignment();
     this.registerSidebarCommentTemplate();
     this.registerSidebarRescheduleDetails();
     this.registerSidebarSysRuleFunctions();
@@ -1159,6 +1209,358 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       this.sidebarState = false;
     }
     this.sidebarCommentStatus.setAssignmentRulesSidebarStatus(false);
+  }
+
+  // ── Work Assignment drawer ──────────────────────────────────────────────────
+  //
+  // Presentation only. The Work Assignment tab owns the employee, the facility/rule tree and every
+  // API call; this drawer renders the pushed `workAssignmentDetails` and asks for changes through
+  // requestWorkAssignmentNavigate / requestWorkAssignmentNodesChange.
+
+  public registerSidebarWorkAssignment(): void {
+    this.subSink.sink = this.sidebarCommentStatus
+      .getWorkAssignmentSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          // The drawer force-opens the sidebar container, so collapse it again on every close path —
+          // otherwise the Favorites section shows through underneath. Guarded on the drawer having
+          // been open, so the initial `false` does not close a sidebar the user opened themselves.
+          if (!status && this.showWorkAssignment) {
+            this.authenticationService?.setSideBarState(false, false);
+          }
+          this.showWorkAssignment = status;
+          this.toggleSidebarVisibility(status);
+        }),
+        switchMap((status: boolean) =>
+          status
+            ? this.sidebarCommentStatus.getWorkAssignmentDetails()
+            : (EMPTY as Observable<WorkAssignmentSidebarDetails | null>)
+        ),
+        tap((details) => {
+          // The callout and the unassign toggle belong to the facility list, so leaving it drops both.
+          if (details?.view !== 'facilities') {
+            this.closeWorkAssignmentAssignCallout();
+            this.workAssignmentUnassignMode = false;
+          }
+          this.workAssignmentDetails = details;
+        })
+      )
+      .subscribe();
+  }
+
+  /** Facility the drill-down is currently inside, for the 'rules' and 'rule' steps. */
+  get workAssignmentFacility(): WorkAssignmentFacilityRow | null {
+    const details = this.workAssignmentDetails;
+    if (!details?.facilityOID) {
+      return null;
+    }
+    return details.facilities?.find((facility) => facility.facilityOID === details.facilityOID) ?? null;
+  }
+
+  /** Rule open in the editor step. */
+  get workAssignmentRule(): WorkAssignmentRuleRow | null {
+    const index = this.workAssignmentDetails?.ruleIndex;
+    if (index === null || index === undefined) {
+      return null;
+    }
+    return this.workAssignmentFacility?.rules?.[index] ?? null;
+  }
+
+  /** Prompt of the open rule's first assignment variable — the label on the top-level Add button. */
+  get workAssignmentRootPrompt(): string | null {
+    return this.workAssignmentDetails?.fields?.[0]?.prompt ?? null;
+  }
+
+  /**
+   * The open rule's chosen values, one card per top-level value with that value's descendants
+   * flattened depth-first behind it. The walk is depth-first, so a level-1 node is always visited
+   * before its own children — which is what lets the last group collect them.
+   */
+  get workAssignmentTreeGroups(): WorkAssignmentTreeGroup[] {
+    const fields = this.workAssignmentDetails?.fields ?? [];
+    const groups: WorkAssignmentTreeGroup[] = [];
+
+    const walk = (nodes: WorkAssignmentNode[], prefix: string, level: number): void => {
+      nodes.forEach((node, index) => {
+        const path = prefix ? `${prefix}.${index}` : String(index);
+        const row: WorkAssignmentTreeRow = {
+          path,
+          level,
+          name: node.term?.Name ?? node.term?.Code ?? '',
+          // fields is level-ordered, so the child level of a 1-based level L sits at index L.
+          childPrompt: fields[level]?.prompt ?? null,
+          removable: level === 1 || nodes.length > 1,
+        };
+        if (level === 1) {
+          groups.push({ path, rows: [row] });
+        } else {
+          groups[groups.length - 1].rows.push(row);
+        }
+        walk(node.children ?? [], path, level + 1);
+      });
+    };
+
+    walk(this.workAssignmentDetails?.nodes ?? [], '', 1);
+    return groups;
+  }
+
+  openWorkAssignmentFacility(facilityOID: number): void {
+    this.sidebarCommentStatus.requestWorkAssignmentNavigate({ view: 'rules', facilityOID });
+  }
+
+  /** Facilities the callout offers — every defined one the employee does not hold yet. */
+  get workAssignmentAssignableRows(): WorkAssignmentAssignableFacility[] {
+    return this.workAssignmentDetails?.assignableFacilities ?? [];
+  }
+
+  /**
+   * The button is hidden once there is nothing left to assign, and kept while the definition is
+   * still loading so it does not flash in after the list arrives.
+   */
+  get canAssignWorkAssignmentFacility(): boolean {
+    return this.workAssignmentAssignableRows.length > 0 || !!this.workAssignmentDetails?.loadingAssignable;
+  }
+
+  /** Ticked count, so the Assign button can stay disabled while nothing is picked. */
+  get workAssignmentAssignCount(): number {
+    return this.workAssignmentAssignSelection.size;
+  }
+
+  /** Each opening starts from a clean set, as reopening after an assign should not re-tick anything. */
+  toggleWorkAssignmentAssignCallout(): void {
+    this.workAssignmentAssignSelection.clear();
+    this.showWorkAssignmentAssignCallout = !this.showWorkAssignmentAssignCallout;
+  }
+
+  closeWorkAssignmentAssignCallout(): void {
+    this.showWorkAssignmentAssignCallout = false;
+    this.workAssignmentAssignSelection.clear();
+  }
+
+  isWorkAssignmentFacilitySelected(facilityOID: number): boolean {
+    return this.workAssignmentAssignSelection.has(facilityOID);
+  }
+
+  toggleWorkAssignmentAssignSelection(facilityOID: number): void {
+    if (this.workAssignmentAssignSelection.has(facilityOID)) {
+      this.workAssignmentAssignSelection.delete(facilityOID);
+    } else {
+      this.workAssignmentAssignSelection.add(facilityOID);
+    }
+  }
+
+  /** Hands the ticked facilities to the tab, which adds them with their defined rules. */
+  confirmWorkAssignmentAssign(): void {
+    if (!this.workAssignmentAssignSelection.size) {
+      return;
+    }
+    this.sidebarCommentStatus.requestWorkAssignmentFacilityChange({
+      action: 'assign',
+      facilityOIDs: [...this.workAssignmentAssignSelection],
+    });
+    this.closeWorkAssignmentAssignCallout();
+  }
+
+  toggleWorkAssignmentUnassignMode(): void {
+    this.closeWorkAssignmentAssignCallout();
+    this.workAssignmentUnassignMode = !this.workAssignmentUnassignMode;
+  }
+
+  unassignWorkAssignmentFacility(facilityOID: number): void {
+    this.sidebarCommentStatus.requestWorkAssignmentFacilityChange({
+      action: 'unassign',
+      facilityOIDs: [facilityOID],
+    });
+  }
+
+  /** Inactive rules cannot be assigned work, so their cards are not clickable. */
+  openWorkAssignmentRule(rule: WorkAssignmentRuleRow): void {
+    if (!rule?.active) {
+      return;
+    }
+    this.sidebarCommentStatus.requestWorkAssignmentNavigate({
+      view: 'rule',
+      facilityOID: this.workAssignmentDetails?.facilityOID,
+      ruleIndex: rule.index,
+    });
+  }
+
+  backToWorkAssignmentFacilities(): void {
+    this.sidebarCommentStatus.requestWorkAssignmentNavigate({ view: 'facilities' });
+  }
+
+  backToWorkAssignmentRules(): void {
+    this.sidebarCommentStatus.requestWorkAssignmentNavigate({
+      view: 'rules',
+      facilityOID: this.workAssignmentDetails?.facilityOID,
+    });
+  }
+
+  /**
+   * Opens the dictionary behind one assignment level and grafts the picked terms onto the tree.
+   * `parentPath` is null when adding at level 1, otherwise it is the row the values nest under.
+   */
+  addWorkAssignmentValues(parentPath: string | null): void {
+    const level = parentPath === null ? 1 : parentPath.split('.').length + 1;
+    const field = this.workAssignmentDetails?.fields?.[level - 1];
+    if (!field) {
+      return;
+    }
+
+    const dictionary = this.resolveFieldDictionary(field);
+    if (dictionary === null) {
+      this.toastService.error(
+        field.isDict
+          ? `No dictionary number was supplied for ${field.prompt}.`
+          : `${field.prompt} is not picked from a dictionary, so its values cannot be looked up.`,
+        'Unable to add values'
+      );
+      return;
+    }
+
+    // Edit a copy: the pushed details belong to the tab, and it decides whether to accept the change.
+    const nodes = this.cloneWorkAssignmentNodes(this.workAssignmentDetails?.nodes ?? []);
+    let branch: WorkAssignmentNode[];
+    if (parentPath === null) {
+      branch = nodes;
+    } else {
+      const target = this.findWorkAssignmentNode(nodes, parentPath);
+      if (!target) {
+        return;
+      }
+      branch = target.siblings[target.index].children;
+    }
+
+    const ignoreList = branch.map((child) => child.term?.OID).filter((oid): oid is number => oid != null);
+
+    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
+      {
+        dictionary,
+        lookuptitle: null,
+        fieldLabelText: field.prompt,
+        selectionMode: 'multiple',
+        searchSelectors: ['Code', 'Description'],
+        ignoreList,
+      },
+      'dictionary-lookup-modal',
+      false
+    );
+    this.bsModalRef = this.modalService.show(DictLookupComponent, modalOptions);
+
+    const sub = this.modalService.onHide.subscribe(() => {
+      sub.unsubscribe();
+      const selected: DictTerm[] =
+        (this.bsModalRef as BsModalRef<DictLookupComponent>).content?.selectedData ?? [];
+      if (!selected.length) {
+        return;
+      }
+      const existing = new Set(ignoreList);
+      selected
+        .filter((term) => !existing.has(term.OID))
+        .forEach((term) =>
+          branch.push({ term: { OID: term.OID, Name: term.Name, Code: term.Code }, children: [] })
+        );
+      this.sidebarCommentStatus.requestWorkAssignmentNodesChange(nodes);
+    });
+  }
+
+  /** Removes a value and everything chosen beneath it. */
+  removeWorkAssignmentNode(path: string): void {
+    const nodes = this.cloneWorkAssignmentNodes(this.workAssignmentDetails?.nodes ?? []);
+    const target = this.findWorkAssignmentNode(nodes, path);
+    if (!target) {
+      return;
+    }
+    target.siblings.splice(target.index, 1);
+    this.sidebarCommentStatus.requestWorkAssignmentNodesChange(nodes);
+  }
+
+  closeWorkAssignment(): void {
+    const popOutElem = this.document.body?.querySelector('.side-bar-popout');
+    if (popOutElem) {
+      this.renderer?.removeClass(popOutElem, 'side-bar-popout');
+      this.sidebarState = false;
+    }
+    this.sidebarCommentStatus.setWorkAssignmentSidebarStatus(false);
+  }
+
+  /** Deep copy, so an abandoned edit never mutates the tree the tab pushed in. */
+  private cloneWorkAssignmentNodes(nodes: WorkAssignmentNode[]): WorkAssignmentNode[] {
+    return nodes.map((node) => ({
+      term: { ...node.term },
+      children: this.cloneWorkAssignmentNodes(node.children ?? []),
+    }));
+  }
+
+  /** Resolves a dot-separated row path to the list holding the node and its position in it. */
+  private findWorkAssignmentNode(
+    nodes: WorkAssignmentNode[],
+    path: string
+  ): { siblings: WorkAssignmentNode[]; index: number } | null {
+    const parts = path.split('.').map(Number);
+    let siblings = nodes;
+    for (let i = 0; i < parts.length - 1; i++) {
+      const next = siblings[parts[i]];
+      if (!next) {
+        return null;
+      }
+      siblings = next.children;
+    }
+    const index = parts[parts.length - 1];
+    return siblings[index] ? { siblings, index } : null;
+  }
+
+  /**
+   * The rule properties endpoint reports every assignment level as a raw MIDAS dictionary number,
+   * while the lookup modal takes a `Dictionary` value. Any level of any rule can name any dictionary,
+   * so the number is what this resolves on — never the prompt.
+   */
+  private resolveFieldDictionary(field: WorkAssignmentField): Dictionary | null {
+    const dictNumber = Number(field?.dictNumber) || 0;
+    if (dictNumber > 0) {
+      // The generated Dictionary union only lists the numbers MIDAS' swagger declares — dictionary
+      // 101 (Admitting Physician), for one, is missing. DictNum is posted as-is and the API resolves
+      // it on the number behind the name, so an unlisted dictionary is sent as the bare number.
+      return this.namedDictionary(dictNumber, field.prompt) ?? (dictNumber as unknown as Dictionary);
+    }
+
+    // A level with no dictionary number at all can still be matched on its prompt. Comparing on
+    // letters and digits only lets 'Referral Source' reach 'ReferralSource_169', and the trailing-s
+    // check covers dictionaries the API names in the singular ('Location' vs 'Locations_5').
+    return this.dictionaryByPrompt(Object.values(Dictionary) as string[], field?.prompt);
+  }
+
+  /**
+   * Canonical `Dictionary` value for a MIDAS dictionary number, or null when the generated union does
+   * not list that number. A number can carry two names ('RiskManagement_11', 'SurgicalClass_11'), so
+   * the prompt breaks the tie — both resolve to the same dictionary server-side, but the matching name
+   * is the one worth putting on the wire.
+   */
+  private namedDictionary(dictNumber: number, prompt: string): Dictionary | null {
+    const suffix = `_${dictNumber}`;
+    const matches = (Object.values(Dictionary) as string[]).filter((value) => value.endsWith(suffix));
+    if (!matches.length) {
+      return null;
+    }
+    return this.dictionaryByPrompt(matches, prompt) ?? (matches[0] as Dictionary);
+  }
+
+  /** Picks the value out of `values` whose name is the prompt, ignoring case, spacing and plurals. */
+  private dictionaryByPrompt(values: string[], prompt: string): Dictionary | null {
+    const wanted = this.dictionaryNameKey(prompt);
+    if (!wanted) {
+      return null;
+    }
+    const match = values.find((value) => {
+      const name = this.dictionaryNameKey(value.replace(/_\d+$/, ''));
+      return name === wanted || name === `${wanted}s`;
+    });
+    return (match as Dictionary) ?? null;
+  }
+
+  /** Letters and digits only, lower-cased, so 'Admitting Physician' can meet 'AdmittingPhysician_101'. */
+  private dictionaryNameKey(value: string): string {
+    return value?.replace(/[^a-z0-9]/gi, '').toLowerCase() ?? '';
   }
 
   // ── Comments Template Definition drawer ─────────────────────────────────────

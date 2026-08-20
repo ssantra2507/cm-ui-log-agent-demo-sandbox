@@ -26,6 +26,108 @@ export interface AssignmentRulesSidebarDetails {
   rules: HCMAssignMethByRulesRule[];
 }
 
+/**
+ * One assignment variable of a work-assignment rule, read from HCMAssignWorkByRulesGetProp.
+ * A rule has between zero and four of them, and they nest: a level-2 value is always chosen
+ * beneath a level-1 value.
+ */
+export interface WorkAssignmentField {
+  /** 1-based position in the rule's Assign1..Assign4 chain. */
+  level: number;
+  prompt: string;
+  /** MIDAS dictionary the level's values are picked from. 0 when the level is not dictionary-backed. */
+  dictNumber: number;
+  isDict: boolean;
+}
+
+/** A chosen value in a rule's assignment tree. Mirrors one Assign1..Assign4 entry in the payload. */
+export interface WorkAssignmentNode {
+  term: DictTerm;
+  /** Values chosen at the next level down. Empty means "every value", as the API treats it. */
+  children: WorkAssignmentNode[];
+}
+
+/** A rule the open employee can be assigned work by, at one facility. */
+export interface WorkAssignmentRuleRow {
+  /** Position in the facility's rule list. Identifies the rule in navigate and edit requests. */
+  index: number;
+  ruleOID: number;
+  ruleName: string;
+  active: boolean;
+  priority: string;
+  /**
+   * OID of the facility/rule pairing in the Assignment Definition — not of the employee's data.
+   * GetAssData and SetAssData identify a record by employee + facility + this OID, so it has to be
+   * carried through even for a rule the employee has no values for yet.
+   */
+  assignOID: number;
+  /** The employee has assignment values for this rule — saved already, or edited this session. */
+  configured: boolean;
+  /** `configured` as the server reported it, so a local edit cannot pass for saved data. */
+  savedAssignment: boolean;
+}
+
+/** A facility from the Assignment Definition that the open employee holds rules at. */
+export interface WorkAssignmentFacilityRow {
+  facilityOID: number;
+  name: string;
+  rules: WorkAssignmentRuleRow[];
+}
+
+/**
+ * A facility the open employee is not assigned to yet, offered by the "Assign facility" callout.
+ * Sourced from the Assignment Definition, so only facilities that actually have rules can be assigned.
+ */
+export interface WorkAssignmentAssignableFacility {
+  facilityOID: number;
+  name: string;
+  ruleCount: number;
+}
+
+/** Which step of the Work Assignment drill-down the drawer renders. */
+export type WorkAssignmentView = 'facilities' | 'rules' | 'rule';
+
+/**
+ * State of the Work Assignment drawer. The Work Assignment tab owns every field here — the drawer
+ * renders what it is given and asks for changes through requestWorkAssignment* — so the drill-down
+ * step lives in `view` rather than in the drawer's own state.
+ */
+export interface WorkAssignmentSidebarDetails {
+  employeeName: string;
+  employeeNo: string;
+  jobTitle: string;
+  department: string;
+  view: WorkAssignmentView;
+  facilities: WorkAssignmentFacilityRow[];
+  /** Offered by the "Assign facility" callout — every defined facility the employee does not hold yet. */
+  assignableFacilities?: WorkAssignmentAssignableFacility[];
+  /** The Assignment Definition behind `assignableFacilities` is still being read. */
+  loadingAssignable?: boolean;
+  /** Facility drilled into. Set for the 'rules' and 'rule' views. */
+  facilityOID?: number;
+  /** Rule being edited, as its index in the facility's rule list. Set for the 'rule' view. */
+  ruleIndex?: number;
+  /** Assignment variables of the open rule, in level order. Empty when the rule has none. */
+  fields?: WorkAssignmentField[];
+  /** Level-1 values chosen for the open rule, each carrying its own descendants. */
+  nodes?: WorkAssignmentNode[];
+  /** The open rule's variables and values are still being read. */
+  loadingRule?: boolean;
+}
+
+/** Drill-down step the drawer wants to move to. */
+export interface WorkAssignmentNavigateRequest {
+  view: WorkAssignmentView;
+  facilityOID?: number;
+  ruleIndex?: number;
+}
+
+/** Facilities the drawer wants added to, or removed from, the open employee's list. */
+export interface WorkAssignmentFacilityChangeRequest {
+  action: 'assign' | 'unassign';
+  facilityOIDs: number[];
+}
+
 /** One content row of a comment template — the text and the blank lines that follow it. */
 export interface CommentTemplatePromptRow {
   Comments: string;
@@ -141,6 +243,19 @@ export class SidebarCommentsService {
   showAssignmentRulesSidebar = new BehaviorSubject<boolean>(false);
 
   assignmentRulesDetails = new BehaviorSubject<AssignmentRulesSidebarDetails | null>(null);
+
+  showWorkAssignmentSidebar = new BehaviorSubject<boolean>(false);
+
+  workAssignmentDetails = new BehaviorSubject<WorkAssignmentSidebarDetails | null>(null);
+
+  readonly #workAssignmentNavigate = new Subject<WorkAssignmentNavigateRequest>();
+  readonly workAssignmentNavigate$ = this.#workAssignmentNavigate.asObservable();
+
+  readonly #workAssignmentNodesChange = new Subject<WorkAssignmentNode[]>();
+  readonly workAssignmentNodesChange$ = this.#workAssignmentNodesChange.asObservable();
+
+  readonly #workAssignmentFacilityChange = new Subject<WorkAssignmentFacilityChangeRequest>();
+  readonly workAssignmentFacilityChange$ = this.#workAssignmentFacilityChange.asObservable();
 
   showRescheduleDetailsSidebar = new BehaviorSubject<boolean>(false);
 
@@ -288,6 +403,37 @@ export class SidebarCommentsService {
 
   setAssignmentRulesDetails(details: AssignmentRulesSidebarDetails | null): void {
     this.assignmentRulesDetails.next(details);
+  }
+
+  getWorkAssignmentSidebarStatus(): Observable<boolean> {
+    return this.showWorkAssignmentSidebar.asObservable();
+  }
+
+  setWorkAssignmentSidebarStatus(state: boolean): void {
+    this.showWorkAssignmentSidebar.next(state);
+  }
+
+  getWorkAssignmentDetails(): Observable<WorkAssignmentSidebarDetails | null> {
+    return this.workAssignmentDetails.asObservable();
+  }
+
+  setWorkAssignmentDetails(details: WorkAssignmentSidebarDetails | null): void {
+    this.workAssignmentDetails.next(details);
+  }
+
+  /** Drawer asks the Work Assignment tab to move the drill-down to another step. */
+  requestWorkAssignmentNavigate(request: WorkAssignmentNavigateRequest): void {
+    this.#workAssignmentNavigate.next(request);
+  }
+
+  /** Drawer pushes the open rule's edited assignment tree back to the Work Assignment tab. */
+  requestWorkAssignmentNodesChange(nodes: WorkAssignmentNode[]): void {
+    this.#workAssignmentNodesChange.next(nodes);
+  }
+
+  /** Drawer asks the Work Assignment tab to assign or unassign facilities for the open employee. */
+  requestWorkAssignmentFacilityChange(request: WorkAssignmentFacilityChangeRequest): void {
+    this.#workAssignmentFacilityChange.next(request);
   }
 
   getRescheduleDetailsSidebarStatus(): Observable<boolean> {
