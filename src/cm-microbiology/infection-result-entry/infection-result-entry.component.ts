@@ -48,7 +48,12 @@ import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions'
 import { Navigation } from 'src/cm-core/classes/navigation';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
-import { DUPLICATE_RESULT_ID_MESSAGE, MicrobiologyStorageEntity, MicrobiologyTabs } from 'src/cm-model/microbiology';
+import {
+  DUPLICATE_RESULT_ID_MESSAGE,
+  MicrobiologyStorageEntity,
+  MicrobiologyTabHeaders,
+  MicrobiologyTabs,
+} from 'src/cm-model/microbiology';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
@@ -160,9 +165,11 @@ export class InfectionResultEntryComponent
   public saveOnly: number | null;
   /** Flag to indicate infection episode should be created after successful save */
   private createInfectionAfterSave: boolean = false;
-  /** Guards the saveOrTabDeferGeneric trigger below — mirrors renderedUF in Risk Event/Drug Therapy so
+  /** Guards the saveOrTabDeferGeneric trigger below — mirrors renderedUF in Infection Control so
    * the deferred cm-tab-user-fields build fires exactly once, on first selection of the tab. */
   private renderedUF: boolean = false;
+  /** Restored from pill storage — whether the User Fields tab had already been visited before navigating away. */
+  private storedRenderedUf: boolean;
   /** True when the entered Result ID is already assigned to another microbiology result. */
   duplicateResultID = signal(false);
   /** Last Result ID sent to the uniqueness check — keeps the loaded value from triggering a lookup. */
@@ -236,16 +243,6 @@ export class InfectionResultEntryComponent
   }
 
   async ngOnInit(): Promise<void> {
-    // Opt this form out of the global Keyoti "sweep every textarea" pass, the same way Drug Therapy,
-    // Encounter, Registration and Risk Event do. cm-comment and formly-comments both call
-    // Utilities.refreshKeyotiControls() only while GenericUF is falsy (comment.component.ts:371,
-    // formly-comments.component.ts:69), and refreshKeyotiControls() → ayt_setupTextBoxes(true) reaches
-    // every textarea on the page, not just this form's. This form is the only one that fires
-    // setRetrigger('microUserFields') from the post-save reload, so without this the User Fields rebuild
-    // re-swept the shared sidebar's still-mounted New Comment textarea: Keyoti reset it to visible and
-    // only re-inserted its iframe overlay (which is what re-hides it) after the dictionary lookup
-    // resolved, leaving a bare textarea stacked under the old comments in between.
-    this.uiControlComponentService.GenericUF.next(true);
     this.isInquiryMode = this.route.snapshot.paramMap.get('FunctionCode') === MidasFunctions.MICI;
     this.canCreateInfection.set(
       this.authenticationService.hasFunctionOrWorklistFunctionSecurity('IE', true, false, true, false)
@@ -358,6 +355,8 @@ export class InfectionResultEntryComponent
       isInvalidDocSidebar: this.isInvalidDocSidebar,
       isDirty: this.microResultForm?.dirty,
       selectedTab: this.selectedTab,
+      loadedUserFields: this.loadedUserFields(),
+      userfieldsClicked: this.renderedUF,
     } as MicrobiologyStorageEntity;
   }
 
@@ -427,9 +426,12 @@ export class InfectionResultEntryComponent
     // Restore the document-list open state strictly from the saved sidebar state.
     // isInvalidDocSidebar only represents the invalid/validation state and must
     // not cause the document sidebar to open.
+    this.storedRenderedUf = storedData.userfieldsClicked;
     if (storedData.extScreenData) {
       this.extScreenDataSig.set(storedData.extScreenData);
       this.extScreenData = storedData.extScreenData;
+      this.loadedUserFields.set(true);
+    } else if (storedData.loadedUserFields) {
       this.loadedUserFields.set(true);
     }
 
@@ -515,6 +517,39 @@ export class InfectionResultEntryComponent
         StatusTime: MicrobiologyTabs.General,
       },
     };
+  }
+
+  /**
+   * The base processInvalidSave() (ModuleComponent) resolves the tab to jump to from the static
+   * numeric MicrobiologyTabs index (UserFields = 4) and clicks the button at that DOM position.
+   * "Interface transaction"/"Responses" are conditional tabs (@if showInterfaceTab()/
+   * showResponsesTab()), so the User Fields tab's actual DOM position shifts and rarely matches
+   * that fixed index — the base method's selectTab() call then silently no-ops, leaving the user
+   * stuck on their current tab with no visible navigation to the invalid User Fields tab. Infection
+   * Control never hits this because all of its tabs are unconditional, so its enum index always
+   * matches the DOM position. Re-resolve and click the tab here by its rendered name instead —
+   * scoped to this form only, since it's the only one with this tab-shape mismatch.
+   */
+  public override processInvalidSave(
+    tabsEnum: { [key: number]: string },
+    displayMessage: boolean = true,
+    customForm = null,
+    checkForFormArrays = false
+  ): void {
+    super.processInvalidSave(tabsEnum, displayMessage, customForm, checkForFormArrays);
+
+    // Only step in when User Fields is invalid AND the base method left firstInvalidTab pointing
+    // at it (i.e. the General tab — the only tab mapped in getTabReferences().ByField — is valid).
+    // Otherwise the base navigation already landed on the correct, unconditionally-positioned tab.
+    if (!this.invalidTabAndFields?.has('UserFields') || this.microResultForm.get('GeneralTab')?.invalid) {
+      return;
+    }
+
+    const tabButtons: HTMLElement[] = Array.from(
+      this.cmAlloyTabs?.nativeElement?.querySelectorAll('li button') ?? []
+    );
+    const userFieldsTab = tabButtons.find((button) => button.innerText === MicrobiologyTabHeaders.UserFields);
+    userFieldsTab?.click();
   }
 
   private createForm(): UntypedFormGroup {
@@ -1546,18 +1581,16 @@ export class InfectionResultEntryComponent
     if (this.activeTabName === 'Organisms / Antibiotics') {
       this.hasSelectedOrganismsTab.set(true);
     }
-    if (this.activeTabName === 'User Fields') {
-      if (!this.loadedUserFields() && this.extScreenDataSig()) {
-        this.loadedUserFields.set(true);
-        this.cd.detectChanges();
-      }
-      // GenericUF.next(true) (set in ngOnInit) puts cm-tab-user-fields into tab-deferred mode —
-      // without this explicit trigger (mirrors loadUFOnSelect in Risk Event/Drug Therapy) it never
-      // builds its fields.
-      if (!this.renderedUF) {
-        this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
-        this.renderedUF = true;
-      }
+    this.loadUFOnSelect(this.activeTabName === 'User Fields');
+  }
+
+  /** loadUFOnSelect defers rendering cm-tab-user-fields until the tab is actually clicked. */
+  private loadUFOnSelect(e?: boolean): void {
+    if (e && !this.renderedUF) {
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+      this.renderedUF = true;
+    } else if (e && this.storedRenderedUf) {
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
     }
   }
 
