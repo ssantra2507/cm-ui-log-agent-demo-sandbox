@@ -203,7 +203,7 @@
         <div class="col-md-3 form-icon-wrapper staticdropdown">
           <label class="pb-1">Justified</label>
           <cm-staticdropdown
-            [Isdisabled]="isInquiry ? true : null"
+            [readonly]="isInquiry"
             [optionList]="justifiedOptions"
             [showClear]="true"
             [value]="theForm?.get('Justified')?.value"
