@@ -871,7 +871,7 @@ export class DrugTherapyComponent
    * inside a subscribe with no change-detection nudge, so under OnPush the tools-bar button keeps
    * reading "Document list (0)". Same compensation Blood Bank makes (blood-bank.component.ts:459-465). */
   public override countOfList(): void {
-    this.subSink.sink = this.documentService?.documentCount(this.valueData).subscribe((res: number) => {
+    this.subSink.sink = this.documentService?.documentCount(this.valueData)?.subscribe((res: number) => {
       this.documentLength = res;
       this.coreService.countOfDocument?.set(false);
       this.cdRef.markForCheck();
