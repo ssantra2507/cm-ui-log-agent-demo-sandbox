@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { delay, map, Observable, of, catchError } from 'rxjs';
 import {
+  DictTerm,
   ReporTrackReport,
   ReportList,
   ReportListItem,
@@ -32,6 +33,8 @@ export interface SubReportField {
   filter?: string;
   filterParameter?: string;
   defaultValue?: string;
+  /** Pre-selected term for a *FromLookup field (cm-dictionary takes the DictTerm itself). */
+  defaultTerm?: DictTerm;
   dictLookupId?: string;
   lookupFunctionCode?: string;
   dictSearchIndices?: string;
