@@ -4026,7 +4026,7 @@ describe('RiskEventComponent', () => {
     });
   });
 
-  describe('Scrollbar Visibility - Tab CSS Class Binding (AB#1479730 Fix)', () => {
+  describe('Scrollbar Visibility - Tab CSS Class Binding', () => {
     it('should set isCopyToComplianceEnabled to true when site parameter is Y', fakeAsync(() => {
       coreService.getSiteParameter.and.returnValue(of('Y' as any));
       spyOn(component, 'getDefaultRiskEventForm').and.returnValue(component.riskEventForm);
@@ -4043,7 +4043,7 @@ describe('RiskEventComponent', () => {
       expect(component.isCopyToComplianceEnabled).toEqual(true);
     }));
 
-    it('should set isCopyToComplianceEnabled to false when site parameter is N (Bug Fix)', fakeAsync(() => {
+    it('should set isCopyToComplianceEnabled to false when site parameter is N', fakeAsync(() => {
       coreService.getSiteParameter.and.returnValue(of('N' as any));
       spyOn(component, 'getDefaultRiskEventForm').and.returnValue(component.riskEventForm);
       spyOn(component, 'initializePageTracking').and.callFake(() => null);
