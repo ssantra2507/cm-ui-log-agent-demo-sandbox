@@ -5,8 +5,10 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   OnDestroy,
   OnInit,
+  effect,
   inject,
   input,
+  viewChild,
 } from '@angular/core';
 import { AbstractControl, ReactiveFormsModule, UntypedFormArray } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
@@ -34,6 +36,7 @@ export class InfectionPriorConditionsComponent
   implements OnInit, OnDestroy
 {
   private readonly cdRef = inject(ChangeDetectorRef);
+  private readonly preopGridRef = viewChild<GridComponent>('preopGridRef');
 
   /** expanded-row state for the Preop Antimicrobial grid */
   public readonly preopExpandedRow = input<{ ID; Status }>({ ID: -1, Status: false });
@@ -47,9 +50,9 @@ export class InfectionPriorConditionsComponent
   public preopTable: Array<customTable> = [];
   public preopParam: pTableParameters;
 
-  /** Construct current instance. */
   constructor() {
     super(inject(BsModalService));
+    this.setupGridMenuUpdates();
     this.preopTable = [
       {
         tableHeader: { headerName: 'Antimicrobial', headerCssClass: 'col-3', isMandatory: true },
@@ -103,5 +106,20 @@ export class InfectionPriorConditionsComponent
   /** detect forces a change-detection pass after a multi-select edit. */
   public detect(): void {
     this.cdRef.detectChanges();
+  }
+
+  /** Sets up effect to refresh grid context menu on value changes */
+  private setupGridMenuUpdates(): void {
+    effect(
+      (onCleanup) => {
+        const arr = this.preopForm;
+        if (!arr) return;
+        const sub = arr.valueChanges.subscribe(() => {
+          this.preopGridRef()?.setDefaultMenuItems();
+        });
+        onCleanup(() => sub.unsubscribe());
+      },
+      { allowSignalWrites: true }
+    );
   }
 }
