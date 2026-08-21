@@ -16,7 +16,8 @@
           [tableInfo]="componentsTableData"
           [pTableParam]="componentsTableParam"
           [enableAddBtn]="true"
-          (getExpandedRowIndexFromStore)="onComponentRowSelected($event?.ID)"
+          [expandedRowIndex]="componentsExpandedRow"
+          (getExpandedRowIndexFromStore)="onComponentExpandedRowChanged($event)"
           (selectedRowIndex)="onComponentRowSelected($event)"
           (collapseAttempted)="onComponentsCollapseAttempted()"
         >
@@ -66,11 +67,17 @@
           <div class="row pt-2">
             <div class="col-md-4 form-icon-wrapper">
               <label class="pb-1">Units</label>
-              <cm-text formControlName="UnitsOrdered" [readonly]="isInquiry" [maxlength]="6"></cm-text>
+              <cm-text formControlName="UnitsOrdered" [readonly]="isInquiry" [maxlength]="6" [cmclass]="hasError(currentComponent?.get('UnitsOrdered')) ? 'form-icon-field-invalid' : ''"></cm-text>
+              @if (hasError(currentComponent?.get('UnitsOrdered'))) {
+              <span class="d-block text-invalid">{{ validationError(currentComponent?.get('UnitsOrdered')) }}</span>
+              }
             </div>
             <div class="col-md-4 form-icon-wrapper">
               <label class="pb-1">Wasted</label>
-              <cm-text formControlName="UnitsWasted" [readonly]="isInquiry" [maxlength]="6"></cm-text>
+              <cm-text formControlName="UnitsWasted" [readonly]="isInquiry" [maxlength]="6" [cmclass]="hasError(currentComponent?.get('UnitsWasted')) ? 'form-icon-field-invalid' : ''"></cm-text>
+              @if (hasError(currentComponent?.get('UnitsWasted'))) {
+              <span class="d-block text-invalid">{{ validationError(currentComponent?.get('UnitsWasted')) }}</span>
+              }
             </div>
             <div class="col-md-4 d-flex align-items-end checkbox-cell">
               <sympl-check-box label="Autologous" formControlName="Autologous" [disabled]="isInquiry"></sympl-check-box>
@@ -152,7 +159,8 @@
               [tableInfo]="reactionsTableData"
               [pTableParam]="reactionsTableParam"
               [enableAddBtn]="true"
-              (getExpandedRowIndexFromStore)="onReactionRowSelected($event?.ID)"
+              [expandedRowIndex]="reactionsExpandedRow"
+              (getExpandedRowIndexFromStore)="onReactionExpandedRowChanged($event)"
               (selectedRowIndex)="onReactionRowSelected($event)"
               (collapseAttempted)="onChildCollapseAttempted(reactions?.at(selectedReactionIndex))"
             >
@@ -208,7 +216,8 @@
               [tableInfo]="testsTableData"
               [pTableParam]="testsTableParam"
               [enableAddBtn]="true"
-              (getExpandedRowIndexFromStore)="onTestRowSelected($event?.ID)"
+              [expandedRowIndex]="testsExpandedRow"
+              (getExpandedRowIndexFromStore)="onTestExpandedRowChanged($event)"
               (selectedRowIndex)="onTestRowSelected($event)"
               (collapseAttempted)="onChildCollapseAttempted(tests?.at(selectedTestIndex))"
             >
@@ -247,7 +256,8 @@
               [tableInfo]="reviewsTableData"
               [pTableParam]="reviewsTableParam"
               [enableAddBtn]="true"
-              (getExpandedRowIndexFromStore)="onReviewRowSelected($event?.ID)"
+              [expandedRowIndex]="reviewsExpandedRow"
+              (getExpandedRowIndexFromStore)="onReviewExpandedRowChanged($event)"
               (selectedRowIndex)="onReviewRowSelected($event)"
               (collapseAttempted)="onChildCollapseAttempted(reviews?.at(selectedReviewIndex))"
             >
@@ -267,7 +277,7 @@
                 [id]="'BloodReviewComments'"
                 [viewonly]="isInquiry"
                 [showNewCommentLabel]="true"
-                [templateText]="'Details Comments for ' + (selectedReviewDate || '—')"
+                [templateText]="selectedReviewDate ? 'Details Comments for ' + selectedReviewDate : 'Details Comments'"
               ></cm-comment>
             </div>
           </div>
@@ -352,7 +362,10 @@
         </div>
         <div class="form-group col-md-4 form-icon-wrapper">
           <label>No. Transfusion</label>
-          <cm-text formControlName="UnitsTransfused" [readonly]="isInquiry" [maxlength]="6"></cm-text>
+          <cm-text formControlName="UnitsTransfused" [readonly]="isInquiry" [maxlength]="6" [cmclass]="hasError(grid?.get('UnitsTransfused')) ? 'form-icon-field-invalid' : ''"></cm-text>
+          @if (hasError(grid?.get('UnitsTransfused'))) {
+          <span class="d-block text-invalid">{{ validationError(grid?.get('UnitsTransfused')) }}</span>
+          }
         </div>
       </div>
       <div class="row pt-2">
@@ -420,7 +433,10 @@
         </div>
         <div class="form-group col-md-4 form-icon-wrapper">
           <label>Unit ID Number</label>
-          <cm-text formControlName="IDNumber" [readonly]="isInquiry" [maxlength]="34"></cm-text>
+          <cm-text formControlName="IDNumber" [readonly]="isInquiry" [maxlength]="34" [cmclass]="hasError(grid?.get('IDNumber')) ? 'form-icon-field-invalid' : ''"></cm-text>
+          @if (hasError(grid?.get('IDNumber'))) {
+          <span class="d-block text-invalid">{{ validationError(grid?.get('IDNumber')) }}</span>
+          }
         </div>
         <div class="col-md-4 d-flex align-items-end checkbox-cell">
           <sympl-check-box label="Confirmed" formControlName="Confirmed" [disabled]="isInquiry"></sympl-check-box>
@@ -465,7 +481,10 @@
         </div>
         <div class="form-group col-md-4 form-icon-wrapper">
           <label>Result</label>
-          <cm-text formControlName="Result" [readonly]="isInquiry" [maxlength]="30"></cm-text>
+          <cm-text formControlName="Result" [readonly]="isInquiry" [maxlength]="30" [cmclass]="hasError(grid?.get('Result')) ? 'form-icon-field-invalid' : ''"></cm-text>
+          @if (hasError(grid?.get('Result'))) {
+          <span class="d-block text-invalid">{{ validationError(grid?.get('Result')) }}</span>
+          }
         </div>
       </div>
     </div>

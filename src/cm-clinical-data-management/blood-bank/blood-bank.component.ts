@@ -52,6 +52,7 @@ import {
   buildReactionRow,
   buildReviewRow,
   buildTestRow,
+  normalizeJustified,
 } from './blood-bank-row-builders';
 import { GeneralTabComponent } from './general-tab/general-tab.component';
 import { AbstractActionsTabComponent } from './abstract-actions-tab/abstract-actions-tab.component';
@@ -102,6 +103,16 @@ export class BloodBankComponent
   public updatedEpisodeOID: number = null;
   /** Index of the currently selected / expanded Components row (persisted to the pill). */
   public selectedComponentIndex = 0;
+  /** Which Components row cm-app-grid should render expanded, persisted to the pill alongside the
+   * selected index. Owned here (not in the General tab) because the tab is destroyed and recreated
+   * on every pill switch, which is exactly the transition this has to survive. Defaults to
+   * collapsed so a freshly opened record renders as it always has. */
+  public componentsExpandedRow: { ID: number; Status: boolean } = { ID: -1, Status: false };
+  /** Same, for the three child grids inside the selected Components row (Transfusion Reaction
+   * Details, Blood bank test results, Review & Disposition). */
+  public reactionsExpandedRow: { ID: number; Status: boolean } = { ID: -1, Status: false };
+  public testsExpandedRow: { ID: number; Status: boolean } = { ID: -1, Status: false };
+  public reviewsExpandedRow: { ID: number; Status: boolean } = { ID: -1, Status: false };
 
   /** User Fields validation state (mirrors quality-management.component.ts:200-201). */
   public isInvalidUF = false;
@@ -325,7 +336,7 @@ export class BloodBankComponent
           if (status) {
             const commentsData = this.theForm?.get('EpisodeComments')?.value as string;
             this.sidebarCommentService.setCommentDetails({
-              showTemplateSelection: true,
+              showTemplateSelection: false, // AB#1722885: Match legacy Blood.vb:462 (TemplateType = None)
               isSecure: this.secureComments,
               templateOrigin: Dictionary?.HCMCommentsTemplates531,
               filterTemplates: DictFilter?.BloodBank,
@@ -401,9 +412,32 @@ export class BloodBankComponent
   /** loadTheData — invoked by beforeOnInit when there is no stored pill data.
    * BloodGet keys off the encounter alone (Blood's OID is 0 until the first save — CF-024). */
   public loadTheData(): void {
+    // isInquiryMode has to be known BEFORE getBlood: it is the flag that tells BloodGet not to take a
+    // MIDBB lock. ModuleComponent only ever assigns isInquiryMode inside setInquiryMode(), which can't
+    // run until the response is back — so seed it from the function code here, the same way
+    // obstetrics.component.ts:231 does. Without this a BI (inquiry) launch read the record in entry
+    // mode and took a lock, so a read-only viewer silently locked every other user out of the record,
+    // and the whole `[isInquiry]` / `[hidden]="isInquiryMode"` template wiring stayed inert.
+    // beforeOnInit() resolves functionCode (modulecomponent.ts:1802) before calling us, so it is set.
+    this.isInquiryMode = this.functionCode === CMFunctionsTree.BloodBank.IDView;
     this.subSink.sink = this.qmService.getBlood(this.encounterOID, this.isInquiryMode).subscribe({
       next: (res: BloodBankExtendedScreenTuple) => {
         this.theData = res?.Data as BloodBankEvent;
+        // Inquiry mode on an encounter with no saved Blood Bank record: BloodGet hands back the same
+        // empty OID-0 shell it returns for a brand-new entry-mode record, so without this gate BI
+        // renders an empty read-only form with nothing to view and no way to add anything. Announce
+        // it and close the pill instead (mirrors the Neonatal eligibility gate,
+        // neonatal.component.ts:386-392). Entry mode is untouched — OID 0 there is a new record.
+        if (this.isInquiryMode && !(this.theData?.OID > 0)) {
+          this.spinner?.hide();
+          this.subSink.sink = this.openMessage(
+            'Blood Bank',
+            'There is no Blood Bank record on file for this encounter.',
+            MessageIcon.warning,
+            [{ text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+          ).subscribe(() => this.cancelForm(this.theForm, this.theData, this.accessLog, true));
+          return;
+        }
         if (this.patientOID && !this.theData.PatientOID) this.theData.PatientOID = this.patientOID;
         if (this.encounterOID && !this.theData.EncounterOID) this.theData.EncounterOID = this.encounterOID;
         if (res?.ExtScreenData?.RootField) {
@@ -412,7 +446,11 @@ export class BloodBankComponent
           this.loadedUserFields = true; // BEFORE assignFields() — see user-fields-pattern.md
         }
         this.hasOldComments = !!this.theData?.EpisodeComments;
+        this.normalizeJustifiedOnLoad(this.theData?.Components); // CF-025 — see comment below
         this.growComponentArrays(this.theData?.Components); // grow all four arrays BEFORE patchValue (CF-016)
+        // Read-only enforcement, BEFORE assignFields() so the patched values land on already-disabled
+        // controls (same ordering neonatal.component.ts:437-444 relies on).
+        this.applyInquiryMode();
         this.assignFields(false);
         // OnPush: the four FormArrays were rebuilt outside any template-bound event, so without an
         // explicit nudge the grids stay empty until the next unrelated CD pass.
@@ -427,12 +465,49 @@ export class BloodBankComponent
           EncounterOID: this.encounterOID,
           Components: [],
         } as BloodBankEvent;
+        // AB#1729094: Initialize User Fields even on load failure.
+        // If ExtScreenData exists (cached/default), make it reachable.
+        if (this.extScreenData?.RootField) {
+          this.theData.ExtScreen = this.extScreenData;
+          this.loadedUserFields = true;
+        }
         this.growComponentArrays([]);
         this.assignFields(false);
         this.cd.markForCheck();
         this.spinner?.hide();
       },
     });
+  }
+
+  /**
+   * Read-only enforcement for a BI (inquiry) launch: disables every control, releases any lock the
+   * server handed back despite the inquiry flag, and renames the footer pill.
+   *
+   * Deliberately NOT ModuleComponent.setInquiryMode(): its `forceInquiry` arm flips the form to
+   * read-only whenever `formdata.LockID === 0` (modulecomponent.ts:648-650), and for Blood Bank
+   * LockID 0 is the *normal* shape of a brand-new record — Blood's OID is 0 until the first save
+   * (CF-024), so there is no MIDBB node to lock yet. Routing Blood Bank through that arm would make
+   * every new BE record read-only and unsaveable. Lock contention is gated pre-navigation instead
+   * (navigation.ts's MIDBB branch, via bloodBankLockCheck), which is why this component opens no
+   * lock modal of its own.
+   *
+   * theForm.disable() is the operative step, not the `[isInquiry]` template inputs: a disabled
+   * FormControl is the only thing Alloy's ValueAccessor honours ([disabled] on a formControlName
+   * element is inert) — see neonatal.component.ts:429-436.
+   */
+  private applyInquiryMode(): void {
+    if (!this.isInquiryMode) return;
+    this.theForm.disable({ emitEvent: false });
+    // The inquiry flag is passed to BloodGet, but release the lock if one came back anyway — the same
+    // guard setInquiryMode() applies (modulecomponent.ts:660-663) so a viewer never holds a lock.
+    if (this.theData?.LockID) {
+      this.lockingService.removeLock(this.theData.LockID);
+      this.theData.LockID = 0;
+    }
+    // Name only — no componentKey rewrite. setInquiryMode() rewrites the key because its forceInquiry
+    // arm can flip a BE pill mid-load; here the launch code really is BI, so beforeOnInit already built
+    // the pill key from it (modulecomponent.ts:1810) and there is nothing to remap.
+    this.updateMyFooter({ name: 'Blood Bank - Read-Only' });
   }
 
   /** countOfList override — the base implementation (modulecomponent.ts:430-435) sets documentLength
@@ -444,6 +519,18 @@ export class BloodBankComponent
       this.coreService.countOfDocument?.set(false);
       this.cd.markForCheck();
     });
+  }
+
+  /**
+   * CF-025 — mutates theData.Components in place so every row's Justified is "Y"/"N" (the dropdown's
+   * key), not BloodGet's raw "Yes"/"No" display text. Without this, growComponentArrays() below sets
+   * each control to the correctly-normalized key, but the base class's onAssignedField() then calls
+   * `theForm.patchValue(this.theData)` unconditionally (modulecomponent.ts:242) — patching straight
+   * from the still-raw theData, which overwrites the normalized "Y"/"N" back to "Yes"/"No", a value
+   * no justifiedOptions entry matches. Normalizing theData itself keeps both writes in agreement.
+   */
+  private normalizeJustifiedOnLoad(rows?: BloodBankComponents[]): void {
+    (rows ?? []).forEach((row) => (row.Justified = normalizeJustified(row?.Justified)));
   }
 
   /** Grow the Components FormArray and, per component, its Reactions / Reviews / Tests arrays to the
@@ -619,6 +706,8 @@ export class BloodBankComponent
 
   private handleSaveResponse(response: number): void {
     if (response > 0) {
+      // Nothing should stay open once the data is persisted — collapse all four grids.
+      this.collapseAllGridRows();
       // First-save OID re-key (mirror quality-management.component.ts:1180-1194) — highest-risk item.
       this.updatedEpisodeOID = response;
       this.moduleInfo = { ...this.moduleInfo, EpisodeOID: this.updatedEpisodeOID.toString() };
@@ -703,19 +792,40 @@ export class BloodBankComponent
     this.selectedComponentIndex = index ?? 0;
   }
 
-  /** Collapse block — reused in shape from avoidable-denied.component.ts:1283-1298 (CF-021's helper
-   * does not exist on this branch). Keyed to the currently selected Components row. */
+  private collapseAllGridRows(): void {
+    this.componentsExpandedRow = { ID: this.componentsExpandedRow?.ID ?? -1, Status: false };
+    this.reactionsExpandedRow = { ID: this.reactionsExpandedRow?.ID ?? -1, Status: false };
+    this.testsExpandedRow = { ID: this.testsExpandedRow?.ID ?? -1, Status: false };
+    this.reviewsExpandedRow = { ID: this.reviewsExpandedRow?.ID ?? -1, Status: false };
+  }
+
+  /** The General tab reports the Components grid's expand/collapse so it can be persisted. */
+  public onComponentExpandedRowChanged(status: { ID: number; Status: boolean }): void {
+    this.componentsExpandedRow = status ?? { ID: -1, Status: false };
+  }
+
+  /** Same, for each of the three child grids. */
+  public onReactionExpandedRowChanged(status: { ID: number; Status: boolean }): void {
+    this.reactionsExpandedRow = status ?? { ID: -1, Status: false };
+  }
+
+  public onTestExpandedRowChanged(status: { ID: number; Status: boolean }): void {
+    this.testsExpandedRow = status ?? { ID: -1, Status: false };
+  }
+
+  public onReviewExpandedRowChanged(status: { ID: number; Status: boolean }): void {
+    this.reviewsExpandedRow = status ?? { ID: -1, Status: false };
+  }
+
+  /** Collapse block — keyed to the currently selected Components row. AB#1728762: no blocking modal
+   * (that copied Avoidable/Denied Days' UX; the decided norm for Blood Bank is inline-only, matching
+   * Certification/Document List) — force-surface the row's own inline errors instead, via the same
+   * processInvalidSave() the Save path uses (sets submittedInvalid, which flows to the child tab through
+   * the existing [submittedInvalid] binding — blood-bank.component.html:71). */
   public onCollapseAttempted(): void {
     if (this.getCurrentComponentForm?.invalid) {
-      this.openMessage(
-        'Unresolved errors',
-        'This entry has invalid data in one or more fields. Please resolve these before duplicating or closing it.',
-        MessageIcon.warning,
-        [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
-      ).subscribe(() => {
-        if (this.invalidTabAndFields?.clear) this.invalidTabAndFields.clear();
-        this.processInvalidSave(BloodBankTabs, false, this.getCurrentComponentForm, true);
-      });
+      if (this.invalidTabAndFields?.clear) this.invalidTabAndFields.clear();
+      this.processInvalidSave(BloodBankTabs, false, this.getCurrentComponentForm, true);
     }
   }
 
@@ -724,9 +834,16 @@ export class BloodBankComponent
     this.leavePage(this.theData, this.accessLog);
   }
 
-  /** Comments button — mutually exclusive with the document sidebar, and a toggle (not a one-way open). */
+  /** Comments button — mutually exclusive with the document sidebar, and a toggle (not a one-way open).
+   * AB#1731252: `documentList` is disabled (not merely valid) in read-only/inquiry mode, and a disabled
+   * control's `.valid` is false (status is DISABLED, not VALID) even though nothing is actually wrong —
+   * so the old `!docCtrl.valid` guard silently blocked the sidebar from ever opening in that mode.
+   * `.invalid` is false for a disabled control, so gating on `enabled && invalid` (mirrors
+   * support-services-entry.component.ts:993-997) still blocks a genuinely invalid document comment in
+   * edit mode without misfiring under disable(). */
   public toggleCommentSidebar(): void {
-    if (this.theForm?.get('documentList') && !this.theForm.get('documentList').valid) return;
+    const docCtrl = this.theForm?.get('documentList');
+    if (docCtrl?.enabled && docCtrl?.invalid) return;
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     this.sidebarCommentService.setCommentSidebarStatus(!this.commentSidebarEnabled);
   }
@@ -749,6 +866,10 @@ export class BloodBankComponent
       extScreenData: this.extScreenData,
       updatedEpisodeOID: this.updatedEpisodeOID,
       expandedRowIndex: this.selectedComponentIndex,
+      componentsExpandedRow: this.componentsExpandedRow,
+      reactionsExpandedRow: this.reactionsExpandedRow,
+      testsExpandedRow: this.testsExpandedRow,
+      reviewsExpandedRow: this.reviewsExpandedRow,
       functionCode: this.functionCode,
       isInquiryMode: this.isInquiryMode,
       encounterOID: this.encounterOID,
@@ -774,12 +895,21 @@ export class BloodBankComponent
       this.patient = storedData.patient;
       this.updatedEpisodeOID = storedData.updatedEpisodeOID;
       this.selectedComponentIndex = storedData.expandedRowIndex ?? 0;
+      this.componentsExpandedRow = storedData.componentsExpandedRow ?? { ID: -1, Status: false };
+      this.reactionsExpandedRow = storedData.reactionsExpandedRow ?? { ID: -1, Status: false };
+      this.testsExpandedRow = storedData.testsExpandedRow ?? { ID: -1, Status: false };
+      this.reviewsExpandedRow = storedData.reviewsExpandedRow ?? { ID: -1, Status: false };
       this.secureOverride = storedData.secureOverride;
       this.secureAbstract = storedData.secureAbstract;
       this.secureAction = storedData.secureAction;
       this.secureComments = storedData.secureComments;
       this.secureComponentComments = storedData.secureComponentComments;
       this.secureReviewComments = storedData.secureReviewComments;
+      // Read-only has to survive a pill revisit. loadTheData() — and therefore the isInquiryMode seed
+      // and applyInquiryMode() — does NOT re-run on this path (beforeOnInit only loads when theData is
+      // absent, modulecomponent.ts:1866), so without restoring the persisted flag a BI pill would come
+      // back fully editable. getDataToStore already writes it (see isInquiryMode below).
+      this.isInquiryMode = storedData.isInquiryMode ?? false;
       if (this.extScreenData?.RootField) this.loadedUserFields = true;
     }
     // Document sidebar restore (parity with avoidable-denied:729-730 / focus-entry:482-484): seed the
@@ -795,7 +925,12 @@ export class BloodBankComponent
     }
     this.hasOldComments = !!this.theData?.EpisodeComments;
     this.growComponentArrays(this.theData?.Components);
-    this.assignFields(true);
+    // AFTER growComponentArrays, never before: pushing an enabled FormGroup into a disabled FormArray
+    // re-enables the array (a group is DISABLED only while *all* its children are), so disabling first
+    // would be undone row by row. Same reason applyInquiryMode() runs post-grow on the fresh-load path.
+    if (this.isInquiryMode) {
+      this.theForm.disable({ emitEvent: false });
+    }
     this.spinner?.hide();
   }
 }

@@ -15,6 +15,7 @@ import { GeneralTabComponent } from './general-tab.component';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { QMService } from 'src/cm-services/public-api';
+import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { ComponentCriteriaComponent } from '../component-criteria/component-criteria.component';
 import { buildComponentRow, buildReactionRow, buildReviewRow, buildTestRow } from '../blood-bank-row-builders';
 
@@ -24,6 +25,7 @@ describe('GeneralTabComponent', () => {
   let mockModalService: jasmine.SpyObj<BsModalService>;
   let mockCaseService: jasmine.SpyObj<CmCaseManagementService>;
   let mockQMService: jasmine.SpyObj<QMService>;
+  let mockUIControlService: jasmine.SpyObj<UIControlComponentService>;
   let newRow$: Subject<{ length: number; pTableId: string }>;
   let fb: UntypedFormBuilder;
   let cv: CMValidators;
@@ -44,6 +46,7 @@ describe('GeneralTabComponent', () => {
     mockCaseService.getNewRow.and.returnValue(newRow$.asObservable());
     mockQMService = jasmine.createSpyObj('QMService', ['getBloodComponentCriteria']);
     mockQMService.getBloodComponentCriteria.and.returnValue(of('criteria text'));
+    mockUIControlService = jasmine.createSpyObj('UIControlComponentService', ['setTemplateParams']);
 
     await TestBed.configureTestingModule({
       imports: [GeneralTabComponent],
@@ -53,6 +56,7 @@ describe('GeneralTabComponent', () => {
         { provide: BsModalService, useValue: mockModalService },
         { provide: CmCaseManagementService, useValue: mockCaseService },
         { provide: QMService, useValue: mockQMService },
+        { provide: UIControlComponentService, useValue: mockUIControlService },
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     })
@@ -159,13 +163,16 @@ describe('GeneralTabComponent', () => {
       expect(component.tests.length).toBe(1);
     });
 
+    // AB#1727392: the General Tab template derives the Details Comments caption from this getter —
+    // [templateText]="selectedReviewDate ? 'Details Comments for ' + selectedReviewDate : 'Details Comments'"
+    // (general-tab.component.html:276) — via a ternary that no longer renders "for —" when empty.
     it('should track the selected review date for the dependent Comments caption', () => {
       component.reviews.push(buildReviewRow(fb, cv, { DateOfReview: '01/03/2026' } as any));
       component.selectedReviewIndex = 0;
       expect(component.selectedReviewDate).toBe('01/03/2026');
     });
 
-    it('should return an empty caption when no review row is selected', () => {
+    it('should return an empty caption (no "for —" fallback) when no review row is selected', () => {
       expect(component.selectedReviewDate).toBe('');
     });
   });
@@ -186,6 +193,14 @@ describe('GeneralTabComponent', () => {
       expect(component.selectedRowIndex).toBe(0);
     });
 
+    // cm-app-grid re-emits selectedRowIndex from its lifecycle restore path with the bound
+    // expandedRowIndex.ID, which is -1 until something is expanded. components.at(-1) is undefined,
+    // which would blank the whole More Data Entry section, so a negative index must clamp to 0.
+    it('should clamp a negative index from the grid restore path to 0', () => {
+      component.onComponentRowSelected(-1);
+      expect(component.selectedRowIndex).toBe(0);
+    });
+
     it('should track the child grid selections (default null to 0)', () => {
       component.onReviewRowSelected(1);
       component.onReactionRowSelected(3);
@@ -201,6 +216,109 @@ describe('GeneralTabComponent', () => {
       expect(component.selectedReactionIndex).toBe(0);
       expect(component.selectedTestIndex).toBe(0);
     });
+
+    // The expand/collapse state is written ONLY from getExpandedRowIndexFromStore (genuine user
+    // actions). Writing it from selectedRowIndex would feed the grid's [expandedRowIndex] a new
+    // object on every lifecycle restore, re-triggering ngOnChanges -> rowExpand -> emit forever.
+    describe('onComponentExpandedRowChanged', () => {
+      it('should record the expanded row, emit it for the pill, and select that row', () => {
+        const spy = spyOn(component.expandedRowChanged, 'emit');
+        component.onComponentExpandedRowChanged({ ID: 2, Status: true });
+        expect(component.componentsExpandedRow).toEqual({ ID: 2, Status: true });
+        expect(spy).toHaveBeenCalledWith({ ID: 2, Status: true });
+        expect(component.selectedRowIndex).toBe(2);
+      });
+
+      it('should keep the row selected when it is collapsed, so More Data Entry stays rendered', () => {
+        component.onComponentExpandedRowChanged({ ID: 3, Status: false });
+        expect(component.componentsExpandedRow).toEqual({ ID: 3, Status: false });
+        expect(component.selectedRowIndex).toBe(3);
+      });
+
+      it('should not write the expanded row from the selectedRowIndex handler (no feedback loop)', () => {
+        component.componentsExpandedRow = { ID: 4, Status: true };
+        component.onComponentRowSelected(1);
+        expect(component.componentsExpandedRow).toEqual({ ID: 4, Status: true });
+      });
+    });
+
+    describe('child grid expanded rows', () => {
+      it('should record each child grid expanded row, emit it for the pill, and select that row', () => {
+        const reactionSpy = spyOn(component.reactionExpandedRowChanged, 'emit');
+        const testSpy = spyOn(component.testExpandedRowChanged, 'emit');
+        const reviewSpy = spyOn(component.reviewExpandedRowChanged, 'emit');
+
+        component.onReactionExpandedRowChanged({ ID: 3, Status: true });
+        component.onTestExpandedRowChanged({ ID: 2, Status: true });
+        component.onReviewExpandedRowChanged({ ID: 1, Status: true });
+
+        expect(component.reactionsExpandedRow).toEqual({ ID: 3, Status: true });
+        expect(component.testsExpandedRow).toEqual({ ID: 2, Status: true });
+        expect(component.reviewsExpandedRow).toEqual({ ID: 1, Status: true });
+        expect(reactionSpy).toHaveBeenCalledWith({ ID: 3, Status: true });
+        expect(testSpy).toHaveBeenCalledWith({ ID: 2, Status: true });
+        expect(reviewSpy).toHaveBeenCalledWith({ ID: 1, Status: true });
+        expect(component.selectedReactionIndex).toBe(3);
+        expect(component.selectedTestIndex).toBe(2);
+        expect(component.selectedReviewIndex).toBe(1);
+      });
+
+      it('should not write the expanded rows from the selectedRowIndex handlers (no feedback loop)', () => {
+        component.reactionsExpandedRow = { ID: 4, Status: true };
+        component.testsExpandedRow = { ID: 5, Status: true };
+        component.reviewsExpandedRow = { ID: 6, Status: true };
+        component.onReactionRowSelected(1);
+        component.onTestRowSelected(1);
+        component.onReviewRowSelected(1);
+        expect(component.reactionsExpandedRow).toEqual({ ID: 4, Status: true });
+        expect(component.testsExpandedRow).toEqual({ ID: 5, Status: true });
+        expect(component.reviewsExpandedRow).toEqual({ ID: 6, Status: true });
+      });
+
+      // Each child array belongs to the selected Components row, so a child row expanded against the
+      // previous component would restore against the wrong row.
+      it('should reset all three when the Components row genuinely changes', () => {
+        component.selectedRowIndex = 0;
+        component.onReactionExpandedRowChanged({ ID: 3, Status: true });
+        component.onTestExpandedRowChanged({ ID: 2, Status: true });
+        component.onReviewExpandedRowChanged({ ID: 1, Status: true });
+        component.onComponentRowSelected(1);
+        expect(component.reactionsExpandedRow).toEqual({ ID: -1, Status: false });
+        expect(component.testsExpandedRow).toEqual({ ID: -1, Status: false });
+        expect(component.reviewsExpandedRow).toEqual({ ID: -1, Status: false });
+      });
+
+      // ...but NOT on the grid's lifecycle restore, which re-emits the index already selected —
+      // resetting there would throw away the state just restored from the pill.
+      it('should survive the grid re-emitting the already-selected Components row', () => {
+        component.selectedRowIndex = 1;
+        component.onReactionExpandedRowChanged({ ID: 3, Status: true });
+        component.onTestExpandedRowChanged({ ID: 2, Status: true });
+        component.onReviewExpandedRowChanged({ ID: 1, Status: true });
+        component.onComponentRowSelected(1);
+        expect(component.reactionsExpandedRow).toEqual({ ID: 3, Status: true });
+        expect(component.testsExpandedRow).toEqual({ ID: 2, Status: true });
+        expect(component.reviewsExpandedRow).toEqual({ ID: 1, Status: true });
+      });
+
+      // The grid restore path emits the bound expandedRowIndex.ID, which is -1 before anything is
+      // expanded; reviews.at(-1) / tests.at(-1) are undefined, so negatives must clamp to 0.
+      it('should clamp negative child indices from the grid restore path to 0', () => {
+        component.onReactionRowSelected(-1);
+        component.onTestRowSelected(-1);
+        component.onReviewRowSelected(-1);
+        expect(component.selectedReactionIndex).toBe(0);
+        expect(component.selectedTestIndex).toBe(0);
+        expect(component.selectedReviewIndex).toBe(0);
+      });
+    });
+
+    it('should default every expanded row to collapsed so a fresh record renders unexpanded', () => {
+      expect(component.componentsExpandedRow).toEqual({ ID: -1, Status: false });
+      expect(component.reactionsExpandedRow).toEqual({ ID: -1, Status: false });
+      expect(component.testsExpandedRow).toEqual({ ID: -1, Status: false });
+      expect(component.reviewsExpandedRow).toEqual({ ID: -1, Status: false });
+    });
   });
 
   // === Justified dropdown ===
@@ -215,6 +333,26 @@ describe('GeneralTabComponent', () => {
     it('should fall back to an empty string when the event carries no detail', () => {
       component.onJustifiedChanged({ detail: undefined } as any);
       expect(component.currentComponent.get('Justified').value).toBe('');
+    });
+
+    // sympl-dropdown's `symplvalue` fires from a Stencil @Watch on `value`, including the very first
+    // Angular [value] binding — not just user clicks. Without this guard, a row loaded with an
+    // existing Justified ("Y"/"N") got marked dirty on load, showing the pill's unsaved-changes icon
+    // before the user touched anything.
+    it('should not write or mark dirty when the emitted value equals the current control value', () => {
+      const ctrl = component.currentComponent.get('Justified');
+      ctrl.patchValue('Y'); // simulate the initial [value] binding — patchValue never marks dirty
+      component.onJustifiedChanged({ detail: 'Y' } as CustomEvent<string>);
+      expect(ctrl.value).toBe('Y');
+      expect(ctrl.dirty).toBeFalse();
+    });
+
+    it('should still write and mark dirty when a real user selection changes the value', () => {
+      const ctrl = component.currentComponent.get('Justified');
+      ctrl.patchValue('Y');
+      component.onJustifiedChanged({ detail: 'N' } as CustomEvent<string>);
+      expect(ctrl.value).toBe('N');
+      expect(ctrl.dirty).toBeTrue();
     });
   });
 
@@ -335,6 +473,8 @@ describe('GeneralTabComponent', () => {
   });
 
   // === Collapse-block modals ===
+  // AB#1728762: no blocking modal — an invalid child row bubbles collapseAttempted to the parent,
+  // which runs the same processInvalidSave() the Components grid uses.
   describe('collapse-block', () => {
     it('should re-emit the Components collapse attempt to the parent', () => {
       const spy = spyOn(component.collapseAttempted, 'emit');
@@ -342,19 +482,22 @@ describe('GeneralTabComponent', () => {
       expect(spy).toHaveBeenCalled();
     });
 
-    it('should open the unresolved-errors modal for an invalid child row', () => {
-      const spy = spyOn(component as any, 'openMessage');
+    it('should bubble to the parent collapseAttempted for an invalid child row instead of opening a modal', () => {
+      const openMessageSpy = spyOn(component as any, 'openMessage');
+      const emitSpy = spyOn(component.collapseAttempted, 'emit');
       const invalidRow = buildReviewRow(fb, cv); // DateOfReview required → invalid
       component.onChildCollapseAttempted(invalidRow);
-      expect(spy).toHaveBeenCalled();
-      expect((spy.calls.mostRecent().args[0] as string)).toBe('Unresolved errors');
+      expect(openMessageSpy).not.toHaveBeenCalled();
+      expect(emitSpy).toHaveBeenCalled();
     });
 
-    it('should NOT open the modal for a valid child row', () => {
-      const spy = spyOn(component as any, 'openMessage');
+    it('should NOT emit collapseAttempted for a valid child row', () => {
+      const openMessageSpy = spyOn(component as any, 'openMessage');
+      const emitSpy = spyOn(component.collapseAttempted, 'emit');
       const validRow = buildReviewRow(fb, cv, { DateOfReview: '01/03/2026' } as any);
       component.onChildCollapseAttempted(validRow);
-      expect(spy).not.toHaveBeenCalled();
+      expect(openMessageSpy).not.toHaveBeenCalled();
+      expect(emitSpy).not.toHaveBeenCalled();
     });
   });
 
@@ -468,9 +611,39 @@ describe('GeneralTabComponent', () => {
     });
 
     it('onChildCollapseAttempted should be a no-op when the row is null', () => {
-      const spy = spyOn(component as any, 'openMessage');
+      const openMessageSpy = spyOn(component as any, 'openMessage');
+      const emitSpy = spyOn(component.collapseAttempted, 'emit');
       component.onChildCollapseAttempted(null as any);
-      expect(spy).not.toHaveBeenCalled();
+      expect(openMessageSpy).not.toHaveBeenCalled();
+      expect(emitSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  // === Review Comments Template Configuration (AB#1724534) ===
+  describe('setReviewCommentsTemplate', () => {
+    it('should be called on ngOnInit to configure template params for ReviewComments', () => {
+      component.ngOnInit();
+      expect(mockUIControlService.setTemplateParams).toHaveBeenCalled();
+      const params = mockUIControlService.setTemplateParams.calls.mostRecent().args[0];
+      expect(params.showTemplateSelection).toBeTrue();
+      expect(params.id).toBe('BloodReviewComments');
+      expect(params.templateFunction).toBe('BloodBank');
+    });
+
+    it('should be called when onReviewRowSelected changes the selected review row', () => {
+      spyOn(component as any, 'detectChanges'); // Prevent template rendering which needs full component setup
+      mockUIControlService.setTemplateParams.calls.reset();
+      component.onReviewRowSelected(2);
+      expect(mockUIControlService.setTemplateParams).toHaveBeenCalled();
+      const params = mockUIControlService.setTemplateParams.calls.mostRecent().args[0];
+      expect(params.showTemplateSelection).toBeTrue();
+    });
+
+    it('should enable template selection matching legacy BloodMore.vb:703 (TemplateType = BloodBank)', () => {
+      component.ngOnInit();
+      const params = mockUIControlService.setTemplateParams.calls.mostRecent().args[0];
+      expect(params.showTemplateSelection).toBeTrue();
+      expect(params.templateFunction).toBe('BloodBank');
     });
   });
 

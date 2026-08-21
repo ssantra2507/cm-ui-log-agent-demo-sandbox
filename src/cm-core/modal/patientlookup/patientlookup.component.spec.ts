@@ -8141,15 +8141,11 @@ describe('PatientlookupComponent', () => {
     });
   });
 
-  describe('openEpisodeSelection - Microbiology lock check', () => {
+  describe('openEpisodeSelection - Microbiology (MICE)', () => {
     let modalService: BsModalService;
-    let microbiologyService: any;
-    let router: Router;
 
     beforeEach(() => {
       modalService = TestBed.inject(BsModalService);
-      router = TestBed.inject(Router);
-      microbiologyService = component['microbiologyService'];
       component.cmFunction = { FunctionCode: 'MICE', LookupOptions: {} } as any;
       component.hasEntryAccess = true;
       component.selectedEncounter = { OID: 1 } as any;
@@ -8160,7 +8156,7 @@ describe('PatientlookupComponent', () => {
       component.inquiryFunctionCode = 'MICI' as any;
     });
 
-    it('should check lock and navigate when lock is acquired', () => {
+    it('should call openModuleForm directly without microbiology lock check', () => {
       const episodeModalRef = {
         content: {
           episoderesult: { EncounterOID: 5, PatientOID: 6, FunctionCode: 'MICE' },
@@ -8169,36 +8165,13 @@ describe('PatientlookupComponent', () => {
         },
       };
       spyOn(modalService, 'show').and.returnValue(episodeModalRef as any);
-      spyOn(microbiologyService, 'getMicroResult').and.returnValue(of({ Data: { LockID: 123, OID: 99 } }));
-      const navigateSpy = spyOn(router, 'navigate');
+      const openModuleFormSpy = spyOn<any>(component, 'openModuleForm');
 
       component.openEpisodeSelection({ Episodes: [{ OID: 1 }] } as any);
       episodeModalRef.content.formResult = { OID: 99 };
       modalService.onHidden.emit();
 
-      expect(microbiologyService.getMicroResult).toHaveBeenCalledWith(5, 99, false);
-      expect(navigateSpy).toHaveBeenCalledWith(['/microbiology/microresult/MICE/5/6/99'], { state: { preAcquiredLockID: 123 } });
-    });
-
-    it('should show lock message when record is locked', () => {
-      const episodeModalRef = {
-        content: {
-          episoderesult: { EncounterOID: 5, PatientOID: 6, FunctionCode: 'MICE' },
-          nonpatient: null,
-          formResult: null,
-        },
-      };
-      spyOn(modalService, 'show').and.returnValue(episodeModalRef as any);
-      spyOn(microbiologyService, 'getMicroResult').and.returnValue(
-        of({ Data: { LockID: 0, LockMessage: 'Record currently being processed by John Smith.' } })
-      );
-
-      component.openEpisodeSelection({ Episodes: [{ OID: 1 }] } as any);
-      episodeModalRef.content.formResult = { OID: 99 };
-      modalService.onHidden.emit();
-
-      expect(microbiologyService.getMicroResult).toHaveBeenCalledWith(5, 99, false);
-      expect(modalService.show).toHaveBeenCalledTimes(2);
+      expect(openModuleFormSpy).toHaveBeenCalledWith(5, 6, jasmine.any(Number), jasmine.any(String), 'MICE');
     });
   });
 

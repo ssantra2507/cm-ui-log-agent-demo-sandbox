@@ -11,6 +11,7 @@ import {
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
@@ -56,14 +57,25 @@ export class OrganismsTabComponent {
   private readonly ngZone = inject(NgZone);
   private readonly emptyDictEntry = { OID: 0, Code: '', Name: '' };
 
+  /**
+   * `GridComponent.setDefaultMenuItems()` (which computes the collapsed row's "..." context
+   * menu, including whether Duplicate is disabled) only runs on init, after a duplicate, or after
+   * a delete-modal close — never after an add or a field edit. That leaves the Duplicate item
+   * stuck on a stale validity snapshot (see the delete-of-an-invalid-row case: the snapshot taken
+   * mid-delete bakes in `disabled: true` and nothing ever refreshes it afterward). Since the
+   * method is public, re-invoke it here on every Organisms value change instead of touching the
+   * shared grid component.
+   */
+  private readonly organismsGridRef = viewChild<GridComponent>('organismsGridRef');
+
   /** Table config for the Organism grid (master) */
   readonly tableData: Array<customTable> = [
     {
-      tableHeader: { headerName: 'Organism', headerCssClass: 'typeWidth', isMandatory: true },
+      tableHeader: { headerName: 'Organism', headerCssClass: 'col-6', isMandatory: true },
       formControl: 'Organism',
     },
     {
-      tableHeader: { headerName: 'Method', headerCssClass: 'typeWidth' },
+      tableHeader: { headerName: 'Method', headerCssClass: 'col-6' },
       formControl: 'Method',
     },
   ];
@@ -163,7 +175,10 @@ export class OrganismsTabComponent {
       (onCleanup) => {
         const arr = this.organismsArray();
         if (!arr) return;
-        const sub = arr.valueChanges.subscribe(() => this.organismsValueVersion.update((v) => v + 1));
+        const sub = arr.valueChanges.subscribe(() => {
+          this.organismsValueVersion.update((v) => v + 1);
+          this.organismsGridRef()?.setDefaultMenuItems();
+        });
         onCleanup(() => sub.unsubscribe());
       },
       { allowSignalWrites: true }
@@ -226,10 +241,23 @@ export class OrganismsTabComponent {
     return this.organismsArray()?.at(index) as UntypedFormGroup;
   }
 
+  /**
+   * PrimeNG's `dataKey="value.FieldID"` grids track expanded rows in an internal map keyed by
+   * FieldID that never gets pruned when a row is deleted. If a freshly-added row reuses a FieldID
+   * (e.g. `Math.max(...) + 1` resets to 0 once the array is empty), the grid sees a stale
+   * "already expanded" entry for that key and collapses the new row instead of expanding it. This
+   * high-water mark — kept per FormArray instance, surviving deletes — guarantees FieldIDs are
+   * never reused within the array's lifetime.
+   */
+  private readonly fieldIdHighWaterMarks = new Map<UntypedFormArray, number>();
+
   private getFieldID(formArray: UntypedFormArray): number {
     const values: number[] = (formArray?.value || []).map((v: { FieldID?: number }) => v?.FieldID ?? -1);
-    const max = values.length ? Math.max(...values) : -1;
-    return max + 1;
+    const currentMax = values.length ? Math.max(...values) : -1;
+    const priorHighWaterMark = this.fieldIdHighWaterMarks.get(formArray) ?? -1;
+    const nextId = Math.max(currentMax, priorHighWaterMark) + 1;
+    this.fieldIdHighWaterMarks.set(formArray, nextId);
+    return nextId;
   }
 
   private addNewOrganism(): void {

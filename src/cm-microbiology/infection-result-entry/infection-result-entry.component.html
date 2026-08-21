@@ -79,7 +79,7 @@
           @if (showDetailView()) {
               <sympl-tabs
                 has-separator="true"
-                active-index="0"
+                [attr.active-index]="initialActiveTabIndex()"
                 has-extended-separator="false"
                 #cmAlloyTabs
                 class="microbiology-tabs"
@@ -147,25 +147,23 @@
                   </sympl-tab>
                 }
 
-                @if (moduleInitialized()) {
-                  <sympl-tab
-                    name="User Fields"
-                    disabled="false"
-                    [icon]="isTabValid('UserFields') ? '' : 'si-alert-triangle'"
-                    selected="false">
-                    <div class="container-fluid p-0 tab-content-area over-flow-x-auto">
-                      @if (loadedUserFields()) {
-                        <cm-tab-user-fields
-                          [formRawData]="extScreenDataSig()"
-                          [isInquiry]="isInquiryMode"
-                          [deferRenderUntilSelected]="true"
-                          [tabIsSelected]="activeTabName === 'User Fields'"
-                          [userFieldsID]="'microUserFields'">
-                        </cm-tab-user-fields>
-                      }
-                    </div>
-                  </sympl-tab>
-                }
+                <sympl-tab
+                  name="User Fields"
+                  disabled="false"
+                  [icon]="isTabValid('UserFields') ? '' : 'si-alert-triangle'"
+                  selected="false">
+                  <div class="tab-pane-flush p-0 over-flow-x-hidden">
+                    @if (extScreenDataSig()?.RootField) {
+                      <cm-tab-user-fields
+                        [formRawData]="extScreenDataSig()"
+                        [isInquiry]="isInquiryMode"
+                        [deferRenderUntilSelected]="true"
+                        [tabIsSelected]="activeTabName === 'User Fields'"
+                        #UserFieldsTab>
+                      </cm-tab-user-fields>
+                    }
+                  </div>
+                </sympl-tab>
               </sympl-tabs>
             }
         </div>

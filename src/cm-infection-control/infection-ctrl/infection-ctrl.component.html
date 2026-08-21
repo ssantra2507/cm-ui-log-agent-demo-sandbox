@@ -1,236 +1,265 @@
 <ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
-<div class="position-relative">
-  <div class="d-flex flex-column fill-available">
-    <div class="flex-grow-1 d-flex flex-column form-background">
-      <!-- top button bar -->
-      <div class="container-fluid form-top-bar mb-3">
-        <div class="row">
-          <div class="col-12 d-flex justify-content-between align-items-center">
-            <div class="page-title">Infection Control</div>
-            <div class="button-section ipad-button-section d-flex">
-              <sympl-tertiary-button
-                icon="si-eye"
-                text="Infection Details"
-                class="mirror-sympl-tools-menu"
-                [disabled]="!infectionSelected"
-                (click)="openInfectionComments()"
-              >
-              </sympl-tertiary-button>
-              <sympl-tertiary-button
-                icon="si-paperclip"
-                [text]="'Attachments (' + CountFiles() + ')'"
-                class="mirror-sympl-tools-menu"
-                aria-label="Open Attachments Modal"
-                (click)="AttachFiles()"
-              >
-              </sympl-tertiary-button>
-              <sympl-tertiary-button
-                icon="si-message-square"
-                text="Comments"
-                class="mirror-sympl-tools-menu -mx-1"
-                aria-label="Open Comments Panel"
-                (click)="toggleCommentSidebar()"
-              >
-              </sympl-tertiary-button>
-              <sympl-tertiary-button
-                icon="si-help-circle"
-                text="Help"
-                class="mirror-sympl-tools-menu"
-                (click)="loadHelpDocument()"
-              >
-              </sympl-tertiary-button>
-            </div>
+<div
+  class="d-flex flex-column pt-4 pb-1 scrollbar"
+  [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
+>
+  <div class="flex-grow-1 d-flex flex-column pb-4 padding-content">
+    <!-- title + top button bar -->
+    <div class="container-fluid no-padding height-auto">
+      <div class="row">
+        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 main-title-container flex-wrap d-flex">
+          <div class="title title-container flex-shrink-0">
+            <h1 class="page-title mt-0 text-nowrap">Infection Control</h1>
+          </div>
+
+          <div class="button-section float-end ipad-button-section d-flex flex-wrap">
+            <sympl-tertiary-button
+              icon="si-eye"
+              text="Infection Details"
+              class="mirror-sympl-tools-menu"
+              [disabled]="!infectionSelected"
+              (click)="openInfectionComments()"
+            >
+            </sympl-tertiary-button>
+
+            <cm-app-generate-documents
+              [Inquiry]="isInquiryMode"
+              [moduleInfo]="moduleInfo"
+              [disabledGenerateDocument]="isLoading"
+              (isFormValid)="validateForm($event)"
+            >
+            </cm-app-generate-documents>
+
+            <sympl-tertiary-button
+              icon="si-folder-open"
+              [text]="'Document list (' + documentLength + ')'"
+              class="mirror-sympl-tools-menu"
+              aria-label="Open Document List Panel"
+              (click)="documentListToast()"
+            >
+            </sympl-tertiary-button>
+
+            <sympl-tertiary-button
+              icon="si-paperclip"
+              [text]="'Attachments (' + CountFiles() + ')'"
+              class="mirror-sympl-tools-menu"
+              aria-label="Open Attachments Modal"
+              (click)="AttachFiles()"
+            >
+            </sympl-tertiary-button>
+
+            <sympl-tertiary-button
+              icon="si-message-square"
+              text="Comments"
+              class="mirror-sympl-tools-menu -mx-1"
+              aria-label="Open Comments Panel"
+              (click)="toggleCommentSidebar()"
+            >
+            </sympl-tertiary-button>
+
+            <sympl-tertiary-button
+              icon="si-help-circle"
+              text="Help"
+              class="mirror-sympl-tools-menu"
+              (click)="loadHelpDocument()"
+            >
+            </sympl-tertiary-button>
           </div>
         </div>
       </div>
+    </div>
 
-      <!-- main form pane -->
-      <div #mainform class="container-fluid no-padding fill-available alloybody ipad-container-padding">
-        <div class="row">
-          <div class="col-12 form-area">
-            <!-- header band: Onset Date + Infection sit above the tabset and apply to every tab -->
-            <form
-              [formGroup]="theForm"
-              autocomplete="off"
-              autocorrect="off"
-              autocapitalize="off"
-              spellcheck="false"
-              class="min-w-100-percent"
-            >
-              <div class="border-alloy-subtle border-rounded bg-alloy-white mt-2 ms-1 me-1 pe-3 ps-3 pt-3 pb-3">
-                <div class="row gap-3">
-                  <div class="form-group col-md-4 form-icon-wrapper pr-3">
-                    <label class="pb-1 required" for="cm_DateOfOnset">Onset Date</label>
-                    <cm-date
-                      formControlName="DateOfOnset"
-                      id="cm_DateOfOnset"
-                      [readonly]="isInquiryMode"
-                      [cmclass]="hasError(theForm?.get('DateOfOnset')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-                      (onfocus)="cacheOnsetDate()"
-                      (changed)="validateOnsetDate()"
-                    ></cm-date>
-                    @if (hasError(theForm?.get('DateOfOnset'))) {
-                    <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
-                      validationError(theForm?.get('DateOfOnset'))
-                    }}</span>
-                    }
-                  </div>
-                  <div class="form-group col-md-6 form-icon-wrapper pr-3">
-                    <label class="pb-1" for="cm_Infection">Infection</label>
-                    <cm-dictionary
-                      formControlName="Infection"
-                      dictionary="InfInfections"
-                      fieldLabelText="Infection"
-                      id="cm_Infection"
-                      [readonly]="isInquiryMode"
-                    ></cm-dictionary>
-                  </div>
+    <!-- main form pane -->
+    <!-- `flex-grow-1`, not `fill-available` (height: -webkit-fill-available): that resolved the card
+           to the height of the visible area, so once the page became one scroll region a tall tab's
+           content ran past the bottom of the card — past its white background and past the wrapper's
+           bottom padding. As a flex child of the column above it, `flex-grow-1` fills the area when a
+           tab is short and, because a flex item won't shrink below its content, grows with a tall one. -->
+    <div #mainform class="container-fluid no-padding flex-grow-1 alloybody">
+      <div class="row">
+        <!-- One card outline around the whole content area — the header band AND the tabs — matching
+               the reference module's single pane (`bg-white form-area card-border`,
+               infection-result-entry.component.html). The band no longer carries its own border. -->
+        <div class="col-12 form-area bg-white card-border">
+          <!-- header band: Onset Date + Infection sit above the tabs and apply to every tab -->
+          <form
+            [formGroup]="theForm"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            class="min-w-100-percent"
+          >
+            <!-- No border of its own: the band sits inside the card drawn by `.form-area.card-border`
+                   above. Its padding stays — that is what insets the fields from the card's top and
+                   side edges, and `pb-3` is the gap between the band and the tab strip below it.
+                   `mt-2` is gone: the band is no longer a separate card needing a gap above it. -->
+            <div class="pe-3 ps-3 pt-3 pb-3">
+              <!-- 16px between Onset Date and Infection via the row's own gutter (`gx-3` =
+                     `--bs-gutter-x: 1rem`), not `gap-3`: a flex `gap` is ADDED to the gutter the
+                     `.row` already puts on its children (2 x 0.75rem), so `gap-3` rendered 24 + 16 =
+                     40px. The gutter route also keeps the band's outer alignment untouched — the
+                     row's negative margin is always half the gutter, so it cancels the columns'
+                     padding at either edge. `gy-3` keeps the 16px vertical gap `gap-3` gave the two
+                     fields when they stack below `md`. -->
+              <div class="row gx-3 gy-3">
+                <div class="form-group col-md-4 form-icon-wrapper pr-3">
+                  <label class="pb-1 required" for="cm_DateOfOnset">Onset Date</label>
+                  <cm-date
+                    formControlName="DateOfOnset"
+                    id="cm_DateOfOnset"
+                    [readonly]="isInquiryMode"
+                    [cmclass]="hasError(theForm?.get('DateOfOnset')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                    (onfocus)="cacheOnsetDate()"
+                    (changed)="validateOnsetDate()"
+                  ></cm-date>
+                  @if (hasError(theForm?.get('DateOfOnset'))) {
+                  <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
+                    validationError(theForm?.get('DateOfOnset'))
+                  }}</span>
+                  }
+                </div>
+                <div class="form-group col-md-6 form-icon-wrapper pr-3">
+                  <label class="pb-1" for="cm_Infection">Infection</label>
+                  <cm-dictionary
+                    formControlName="Infection"
+                    dictionary="InfInfections"
+                    fieldLabelText="Infection"
+                    id="cm_Infection"
+                    [readonly]="isInquiryMode"
+                  ></cm-dictionary>
                 </div>
               </div>
-            </form>
+            </div>
+          </form>
 
-            <tabset type="pills" justified="true" #formTabs>
-              <tab
-                id="General"
-                heading="General"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="isTabValid('General') ? 'midastab' : 'midastab-invalid'"
+          <sympl-tabs
+            class="infection-ctrl-tabs"
+            has-separator="true"
+            has-extended-separator="false"
+            [attr.active-index]="initialActiveTabIndex()"
+            #cmAlloyTabs
+            (selectedTabWithInfo)="selectedTabWithInfo($event)"
+          >
+            <sympl-tab
+              name="General"
+              disabled="false"
+              selected="false"
+              [icon]="isTabValid('General') ? '' : 'si-alert-triangle'"
+            >
+              @if (!resettingForm) {
+              <cm-infection-general
+                [theForm]="theForm.get('General')"
+                [theModel]="theData"
+                [isInquiry]="isInquiryMode"
+                [submittedInvalid]="submittedInvalid"
+                [functionCode]="functionCode"
+                (treatmentDatesChanged)="recalcTreatmentDays($event)"
+              ></cm-infection-general>
+              }
+            </sympl-tab>
+            <sympl-tab
+              name="Physician/Surgery"
+              disabled="false"
+              selected="false"
+              [icon]="isTabValid('Physician') ? '' : 'si-alert-triangle'"
+            >
+              @if (!resettingForm) {
+              <cm-infection-physician
+                [theForm]="theForm.get('Physician')"
+                [theModel]="theData"
+                [isInquiry]="isInquiryMode"
+                [submittedInvalid]="submittedInvalid"
+                [functionCode]="functionCode"
+                [surgeryReadOnly]="surgeryFieldsReadOnly"
+                [proceduresReadOnly]="procedureGridReadOnly('Procedures')"
+                [encounterProceduresReadOnly]="procedureGridReadOnly('EncounterProcedures')"
+                [canLink]="canLinkSurgery"
+                [canUnlink]="canUnlinkSurgery"
+                (linkSurgery)="selectSurgeryEpisode()"
+                (unlinkSurgery)="unlinkSurgery()"
+                (nnisInputChanged)="calcNNIS()"
+                (surgeryTimeChanged)="recalcSurgTime()"
+                (surgeryDateFocused)="cacheSurgeryDate()"
+                (surgeryDateChanged)="validateSurgeryDate()"
+                (attributionToggled)="enforceSingleAttribution($event.grid, $event.control, $event.index)"
+                (procedureChanged)="enforceNoDuplicateProcedure($event.grid, $event.index)"
+              ></cm-infection-physician>
+              }
+            </sympl-tab>
+            <sympl-tab
+              name="Organisms / Antimicrobial"
+              disabled="false"
+              selected="false"
+              [icon]="isTabValid('Organisms') ? '' : 'si-alert-triangle'"
+            >
+              @if (!resettingForm) {
+              <cm-infection-organisms
+                [theForm]="theForm"
+                [theModel]="theData"
+                [isInquiry]="isInquiryMode"
+                (organismAssociationCleared)="removeRowAssociation($event)"
+              ></cm-infection-organisms>
+              }
+            </sympl-tab>
+            <sympl-tab
+              name="Prior Conditions"
+              disabled="false"
+              selected="false"
+              [icon]="isTabValid('PriorConditions') ? '' : 'si-alert-triangle'"
+            >
+              @if (!resettingForm) {
+              <cm-infection-prior-conditions
+                [theForm]="theForm.get('PriorConditions')"
+                [theModel]="theData"
+                [isInquiry]="isInquiryMode"
+                [submittedInvalid]="submittedInvalid"
+                [functionCode]="functionCode"
+                [multiSelect]="multiSelectData"
+              ></cm-infection-prior-conditions>
+              }
+            </sympl-tab>
+            <sympl-tab
+              name="Microbiology Results"
+              disabled="false"
+              selected="false"
+              [icon]="isTabValid('Microbiology') ? '' : 'si-alert-triangle'"
+            >
+              <div
+                [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
-                <div
-                  class="over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
-                  @if (!resettingForm) {
-                  <cm-infection-general
-                    [theForm]="theForm.get('General')"
-                    [theModel]="theData"
-                    [isInquiry]="isInquiryMode"
-                    [submittedInvalid]="submittedInvalid"
-                    [functionCode]="functionCode"
-                    (treatmentDatesChanged)="recalcTreatmentDays($event)"
-                  ></cm-infection-general>
-                  }
-                </div>
-              </tab>
-              <tab
-                id="Physician"
-                heading="Physician/Surgery"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="isTabValid('Physician') ? 'midastab' : 'midastab-invalid'"
-              >
-                <div
-                  class="over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
-                  @if (!resettingForm) {
-                  <cm-infection-physician
-                    [theForm]="theForm.get('Physician')"
-                    [theModel]="theData"
-                    [isInquiry]="isInquiryMode"
-                    [submittedInvalid]="submittedInvalid"
-                    [functionCode]="functionCode"
-                    [surgeryReadOnly]="surgeryFieldsReadOnly"
-                    [proceduresReadOnly]="procedureGridReadOnly('Procedures')"
-                    [encounterProceduresReadOnly]="procedureGridReadOnly('EncounterProcedures')"
-                    [canLink]="canLinkSurgery"
-                    [canUnlink]="canUnlinkSurgery"
-                    (linkSurgery)="selectSurgeryEpisode()"
-                    (unlinkSurgery)="unlinkSurgery()"
-                    (nnisInputChanged)="calcNNIS()"
-                    (surgeryTimeChanged)="recalcSurgTime()"
-                    (surgeryDateFocused)="cacheSurgeryDate()"
-                    (surgeryDateChanged)="validateSurgeryDate()"
-                    (attributionToggled)="enforceSingleAttribution($event.grid, $event.control, $event.index)"
-                    (procedureChanged)="enforceNoDuplicateProcedure($event.grid, $event.index)"
-                  ></cm-infection-physician>
-                  }
-                </div>
-              </tab>
-              <tab
-                id="Organisms"
-                heading="Organisms"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="isTabValid('Organisms') ? 'midastab' : 'midastab-invalid'"
-              >
-                <div
-                  class="over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
-                  @if (!resettingForm) {
-                  <cm-infection-organisms
-                    [theForm]="theForm.get('Organisms')"
-                    [theModel]="theData"
-                    [isInquiry]="isInquiryMode"
-                    [submittedInvalid]="submittedInvalid"
-                    [functionCode]="functionCode"
-                    (organismAssociationCleared)="removeRowAssociation($event)"
-                  ></cm-infection-organisms>
-                  }
-                </div>
-              </tab>
-              <tab
-                id="PriorConditions"
-                heading="Prior Conditions"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="isTabValid('PriorConditions') ? 'midastab' : 'midastab-invalid'"
-              >
-                <div
-                  class="over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
-                  @if (!resettingForm) {
-                  <cm-infection-prior-conditions
-                    [theForm]="theForm.get('PriorConditions')"
-                    [theModel]="theData"
-                    [isInquiry]="isInquiryMode"
-                    [submittedInvalid]="submittedInvalid"
-                    [functionCode]="functionCode"
-                    [multiSelect]="multiSelectData"
-                  ></cm-infection-prior-conditions>
-                  }
-                </div>
-              </tab>
-              <tab
-                id="Microbiology"
-                heading="Microbiology Results"
-                (selectTab)="onTabSelect($event)"
-                [customClass]="isTabValid('Microbiology') ? 'midastab' : 'midastab-invalid'"
-              >
-                <div
-                  class="over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
-                  <!-- Microbiology Results is a separate form (frmMicrobiologyResults) and is out of
-                       scope for this task; the tab exists so the tab order matches the design. -->
-                  <div class="row mt-3 m-2">
-                    <div class="col-md-12 text-center empty-grid-message">
-                      Microbiology results are not available in this release.
-                    </div>
-                  </div>
-                </div>
-              </tab>
-              <tab
-                id="UserFields"
-                heading="User Fields"
-                (selectTab)="onTabSelect($event); loadUFOnSelect($event)"
-                [customClass]="(!isTabValid('UserFields') || isInvalidUF) ? 'midastab-invalid' : 'midastab'"
-              >
-                <div
-                  class="over-flow-x-auto"
-                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
-                >
-                  @if (loadedUserFields) {
-                  <cm-tab-user-fields
-                    [formRawData]="extScreenData"
-                    [isInquiry]="isInquiryMode"
-                    [deferRenderUntilSelected]="true"
-                    [tabIsSelected]="activeTabHeading === 'User Fields'"
-                  ></cm-tab-user-fields>
-                  }
-                </div>
-              </tab>
-            </tabset>
-          </div>
+                @if (!resettingForm) {
+                <cm-infection-microbiology-results
+                  [theForm]="theForm"
+                  [theModel]="theData"
+                  [isInquiry]="isInquiryMode"
+                  [submittedInvalid]="submittedInvalid"
+                  [functionCode]="functionCode"
+                  [encounterOID]="encounterOID"
+                  [patientOID]="patientOID"
+                  (importResult)="importMicrobiologyResult($event)"
+                  (unattachResult)="unattachMicrobiologyResult($event)"
+                ></cm-infection-microbiology-results>
+                }
+              </div>
+            </sympl-tab>
+            <sympl-tab
+              name="User Fields"
+              disabled="false"
+              [icon]="isTabValid('UserFields') ? '' : 'si-alert-triangle'"
+              selected="false"
+            >
+              @if (extScreenData?.RootField) {
+              <cm-tab-user-fields
+                [formRawData]="extScreenData"
+                [isInquiry]="isInquiryMode"
+                [deferRenderUntilSelected]="true"
+                [tabIsSelected]="activeTabHeading === 'User Fields'"
+                #UserFieldsTab
+              ></cm-tab-user-fields>
+              }
+            </sympl-tab>
+          </sympl-tabs>
         </div>
       </div>
     </div>
@@ -238,40 +267,45 @@
 </div>
 <!-- bottom bar (save) -->
 <div class="container-fluid bottom-buttons lower-button-bar global-actions">
-  <div class="row mx-0 pb-1">
-    <div class="col-12 lower-btn-row form-lower-button-row bottom-buttons padding-right">
-      <div class="button-section lower-btn-section d-flex float-end">
-        <sympl-tertiary-button
-          type="button"
-          text="Cancel"
-          class="text-nowrap button-pad"
-          [hidden]="isInquiryMode"
-          (click)="cancelForm(theForm, theData, accessLog)"
-        ></sympl-tertiary-button>
-        <sympl-secondary-button
-          type="button"
-          text="Save"
-          class="text-nowrap button-pad"
-          [hidden]="isInquiryMode"
-          (click)="saveForm(false)"
-          [disabled]="isLoading"
-        ></sympl-secondary-button>
-        <sympl-primary-button
-          type="button"
-          text="Save & close"
-          class="text-nowrap button-pad"
-          [hidden]="isInquiryMode"
-          (click)="saveForm(true)"
-          [disabled]="isLoading"
-        ></sympl-primary-button>
-        <sympl-secondary-button
-          type="button"
-          text="Close"
-          class="text-nowrap button-pad"
-          [hidden]="!isInquiryMode"
-          (click)="cancelForm(theForm, theData, accessLog)"
-        ></sympl-secondary-button>
-      </div>
+  <div class="col-md-12 lower-btn-row row form-lower-button-row">
+    <div class="button-section float-end lower-btn-section padding-right">
+      <sympl-primary-button
+        type="button"
+        text="Save & close"
+        class="text-nowrap button-pad float-end"
+        (click)="saveForm(true)"
+        [hidden]="isInquiryMode"
+        [disabled]="isLoading"
+      >
+      </sympl-primary-button>
+
+      <sympl-secondary-button
+        type="button"
+        text="Save"
+        class="text-nowrap button-pad float-end"
+        (click)="saveForm(false)"
+        [hidden]="isInquiryMode"
+        [disabled]="isLoading"
+      >
+      </sympl-secondary-button>
+
+      <sympl-tertiary-button
+        type="button"
+        text="Cancel"
+        class="text-nowrap button-pad float-end"
+        (click)="cancelForm(theForm, theData, accessLog)"
+        [hidden]="isInquiryMode"
+      >
+      </sympl-tertiary-button>
+
+      <sympl-secondary-button
+        type="button"
+        text="Close"
+        class="text-nowrap button-pad float-end"
+        (click)="cancelForm(theForm, theData, accessLog)"
+        [hidden]="!isInquiryMode"
+      >
+      </sympl-secondary-button>
     </div>
   </div>
 </div>

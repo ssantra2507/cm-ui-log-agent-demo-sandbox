@@ -23,6 +23,7 @@ import {
   HomeService as ApiHomeService,
   HelpService as ApiHelpService,
   QMService as ApiQMService,
+  NeonatalService as ApiNeonatalService,
 } from 'projects/cm-midas-api';
 
 describe('FavoriteLookupComponent', () => {
@@ -65,9 +66,11 @@ describe('FavoriteLookupComponent', () => {
         ApiCoreService,
         ApiAuthService,
         ApiHelpService,
-        // LockingService now depends on the generated QMService (OB lock-status);
-        // it is @Injectable() (not providedIn:'root'), so it must be provided here.
+        // LockingService now depends on the generated QMService (OB lock-status) and
+        // NeonatalService (MIDNEO lock-status); both are @Injectable() (not
+        // providedIn:'root'), so they must be provided here.
         ApiQMService,
+        ApiNeonatalService,
       ],
     }).compileComponents();
   });

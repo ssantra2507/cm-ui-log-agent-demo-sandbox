@@ -1,4 +1,4 @@
-import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { AbstractControl, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import {
   BloodBankComponents,
   BloodBankComponentsReactions,
@@ -10,6 +10,28 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 /** Empty dictionary sentinel — legacy's "no selection" is OID 0, which is why the mandatory
  * dictionary columns use dictionaryRequiredValidator() rather than Validators.required. */
 const emptyDictTerm = () => ({ OID: 0, Code: '', Name: '' });
+
+/** noBacktickValidator — blocks backtick, the one Cache-invalid character noInvalidCacheCharacters() doesn't
+ * check (D-11 follow-up, scoped to IDNumber only — see noInvalidCacheCharacters() comment in validators.ts). */
+const noBacktickValidator = (control: AbstractControl): { customPattern: string } | null =>
+  typeof control.value === 'string' && control.value.includes('`') ? { customPattern: 'Cannot contain `' } : null;
+
+/**
+ * BloodGet round-trips Justified as the display text ("Yes"/"No") instead of the dropdown's
+ * key ("Y"/"N") that BloodSet accepts — confirmed via Network tab: POST body carries "Y", the
+ * following GET response carries "Yes". cm-staticdropdown's optionList is keyed by "Y"/"N", so
+ * an unmapped "Yes" matches no option and renders blank, even though the data itself is present.
+ *
+ * Exported so the caller can normalize `theData.Components[].Justified` itself (see
+ * blood-bank.component.ts loadTheData) — the base class's onAssignedField() unconditionally
+ * re-patches every control from the raw theData after this builder runs, so if theData still
+ * carries "Yes"/"No" that patch overwrites the "Y"/"N" this builder sets, right back to a value
+ * no dropdown option matches (CF-025).
+ */
+export const normalizeJustified = (value?: string): string => {
+  const map: Record<string, string> = { Yes: 'Y', No: 'N' };
+  return map[value] ?? value ?? '';
+};
 
 /**
  * Row builders for the four Blood Bank form arrays (CF-019 — every parent-row key field present).
@@ -34,17 +56,18 @@ export const buildComponentRow = (
     // Mandatory: Blood.resx col 0 mandatory=True + the whole-grid save gate in Blood.vb FormDataSave.
     Component: [row?.Component ?? emptyDictTerm(), [cv.dictionaryRequiredValidator()]],
     OrderType: [row?.OrderType ?? emptyDictTerm()],
-    UnitsTransfused: [row?.UnitsTransfused ?? '', [Validators.maxLength(6), cv.noInvalidCacheCharacters()]], // D-11
+    UnitsTransfused: [row?.UnitsTransfused ?? '', [Validators.maxLength(6), cv.noInvalidCacheCharacters(), cv.nonNegativeInteger(0, 999999)]], // D-11
     DateOfTransfusion: [row?.DateOfTransfusion ?? '', [cv.dateSyntaxValidator('Date'), cv.noFutureDateValidator()]], // D-12
     // validateTime() is required by every Time control (validators.ts:854) — without it the field
     // silently accepted characters and saved them.
     TimeOfTransfusion: [row?.TimeOfTransfusion ?? '', [cv.validateTime()]],
     // Interface field: no control on either legacy form (BloodMore.vb:1012) — round-trip untouched.
     ComponentID: [row?.ComponentID ?? ''],
-    // Justified persists a 1-char string ("Yes"/"No"), NOT a boolean (cboJustified MaxLength = 1).
-    Justified: [row?.Justified ?? ''],
-    UnitsOrdered: [row?.UnitsOrdered ?? '', [Validators.maxLength(6), cv.noInvalidCacheCharacters()]],
-    UnitsWasted: [row?.UnitsWasted ?? '', [Validators.maxLength(6), cv.noInvalidCacheCharacters()]],
+    // Justified is a 1-char key string ("Y"/"N"), NOT a boolean (cboJustified MaxLength = 1).
+    // normalizeJustified() covers BloodGet's "Yes"/"No" text round-trip (see comment above).
+    Justified: [normalizeJustified(row?.Justified)],
+    UnitsOrdered: [row?.UnitsOrdered ?? '', [Validators.maxLength(6), cv.noInvalidCacheCharacters(), cv.nonNegativeInteger(0, 999999)]],
+    UnitsWasted: [row?.UnitsWasted ?? '', [Validators.maxLength(6), cv.noInvalidCacheCharacters(), cv.nonNegativeInteger(0, 999999)]],
     Autologous: [row?.Autologous ?? false],
     CellSaver: [row?.CellSaver ?? false],
     StatOrder: [row?.StatOrder ?? false],
@@ -72,7 +95,7 @@ export const buildReactionRow = (
     Reaction: [row?.Reaction ?? emptyDictTerm(), [cv.dictionaryRequiredValidator()]],
     // Legacy tri-state CheckBox collapses to a boolean here (D-8 presentation; field set unchanged).
     Confirmed: [row?.Confirmed ?? false],
-    IDNumber: [row?.IDNumber ?? '', [Validators.maxLength(34), cv.noInvalidCacheCharacters()]], // D-11
+    IDNumber: [row?.IDNumber ?? '', [Validators.maxLength(34), cv.noInvalidCacheCharacters(), noBacktickValidator]], // D-11
     isNew: [row ? false : true],
   });
 };

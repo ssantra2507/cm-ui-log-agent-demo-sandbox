@@ -12,8 +12,8 @@
     </ng-template>
     <ng-template pTemplate="body" let-row>
       <tr>
-        <td>{{ row.Prompt }}</td>
-        <td>{{ row.Response }}</td>
+        <td>{{ row.Prompt || '—' }}</td>
+        <td>{{ row.Response || '—' }}</td>
       </tr>
     </ng-template>
     <ng-template pTemplate="emptymessage">

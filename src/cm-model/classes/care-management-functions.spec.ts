@@ -1258,12 +1258,12 @@ describe('CareManagementFunctions', () => {
       expect(mice.LookupOptions.FormLevel).toBe('Encounter');
     });
 
-    it('should keep Clinical Management (OBE) as its own category, unmerged', () => {
-      const clinicalMgmt = menu.find((m) => m.FunctionCode === MidasFunctions.OBE);
-      expect(clinicalMgmt.DisplayName).toBe('Clinical Management');
-      const codes = clinicalMgmt.SubMenus.map((s) => s.FunctionCode);
-      expect(codes).not.toContain(MidasFunctions.IE);
-      expect(codes).not.toContain(MidasFunctions.MICE);
+    it('should keep OBE as a sub-item of Clinical Data Management, not its own category', () => {
+      // OBE was consolidated into the Clinical Data Management category
+      expect(menu.find((m) => m.FunctionCode === MidasFunctions.OBE)).toBeUndefined();
+      const codes = cdm.SubMenus.map((s) => s.FunctionCode);
+      expect(codes).toContain(MidasFunctions.OBE);
+      expect(codes).toContain(MidasFunctions.OBI);
     });
 
     it('should not leak Clinical Data Management codes into Quality Management', () => {
@@ -1441,6 +1441,22 @@ describe('CareManagementFunctions', () => {
     it('RdeDefinitionEmployee has GlobalReference with MIDPFC, MIDEMPE, MIDEMP', () => {
       expect(CMFunctionsTree.RdeDefinitionEmployee.GlobalReference).toEqual(['MIDPFC', 'MIDEMPE', 'MIDEMP']);
     });
+
+    it('InfectionControl has MidFMNumber 14', () => {
+      expect(CMFunctionsTree.InfectionControl.MidFMNumber).toBe(14);
+    });
+
+    it('InfectionControl has GlobalReference [MIDINF, MIDINFE]', () => {
+      expect(CMFunctionsTree.InfectionControl.GlobalReference).toEqual(['MIDINF', 'MIDINFE']);
+    });
+
+    it('MicroResult has MidFMNumber 25', () => {
+      expect(CMFunctionsTree.MicroResult.MidFMNumber).toBe(25);
+    });
+
+    it('MicroResult has GlobalReference [MIDMICR, MIDMICRE]', () => {
+      expect(CMFunctionsTree.MicroResult.GlobalReference).toEqual(['MIDMICR', 'MIDMICRE']);
+    });
   });
 
   // ─── CMFunctionsTree – DefaultRoute validation ──────────────────────────────
@@ -1492,6 +1508,14 @@ describe('CareManagementFunctions', () => {
 
     it('FocusSearch DefaultRoute is /focusstudy/', () => {
       expect(CMFunctionsTree.FocusSearch.DefaultRoute).toBe('/focusstudy/');
+    });
+
+    it('InfectionControl DefaultRoute is /infection-control/infection/', () => {
+      expect(CMFunctionsTree.InfectionControl.DefaultRoute).toBe('/infection-control/infection/');
+    });
+
+    it('MicroResult DefaultRoute is /microbiology/microresult/', () => {
+      expect(CMFunctionsTree.MicroResult.DefaultRoute).toBe('/microbiology/microresult/');
     });
   });
 
@@ -2024,6 +2048,26 @@ describe('CareManagementFunctions', () => {
       const patInfo = menu.find((m) => m.FunctionCode === MidasFunctions.REG);
       const regiItem = patInfo.SubMenus.find((s) => s.FunctionCode === MidasFunctions.REGI);
       expect(regiItem.LookupOptions.ReadOnly).toBeTrue();
+    });
+
+    // AB#1728745: Blood Bank Patient Lookup configuration should have HideEventNumberField and ShowFacilitySearch
+    it('should configure Blood Bank Entry (BE) with HideEventNumberField and ShowFacilitySearch', () => {
+      const cdmMenu = menu.find((m) => m.FunctionCode === MidasFunctions.MICE);
+      const beItem = cdmMenu.SubMenus.find((s) => s.FunctionCode === MidasFunctions.BE);
+      expect(beItem.LookupOptions.HideEventNumberField).toBeTrue();
+      expect(beItem.LookupOptions.ShowFacilitySearch).toBeTrue();
+      expect(beItem.LookupOptions.FormLevel).toBe('Encounter');
+      expect(beItem.LookupOptions.EventLabel).toBeUndefined(); // Should NOT have EventLabel
+    });
+
+    it('should configure Blood Bank Inquiry (BI) with HideEventNumberField, ShowFacilitySearch, and ReadOnly', () => {
+      const cdmMenu = menu.find((m) => m.FunctionCode === MidasFunctions.MICE);
+      const biItem = cdmMenu.SubMenus.find((s) => s.FunctionCode === MidasFunctions.BI);
+      expect(biItem.LookupOptions.HideEventNumberField).toBeTrue();
+      expect(biItem.LookupOptions.ShowFacilitySearch).toBeTrue();
+      expect(biItem.LookupOptions.ReadOnly).toBeTrue();
+      expect(biItem.LookupOptions.FormLevel).toBe('Encounter');
+      expect(biItem.LookupOptions.EventLabel).toBeUndefined(); // Should NOT have EventLabel
     });
 
     it('should copy all template properties via Object.assign', () => {

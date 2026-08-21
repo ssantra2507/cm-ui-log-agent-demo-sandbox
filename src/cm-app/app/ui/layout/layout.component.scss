@@ -150,7 +150,7 @@ body.no-fixed-header-padding {
 }
 
 .sidebar-section-visible {
-  .left-container:has(cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management, cm-app-infection-result-entry) + .side-bar {
+  .left-container:has(cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management, cm-app-infection-result-entry,cm-infection-ctrl) + .side-bar {
     height: calc(100dvh - 6.4rem) !important;
   }
 }
@@ -162,7 +162,7 @@ body.no-fixed-header-padding {
       cm-app-discharge-planning,
       cm-app-support-services-entry,
       cm-app-obstetrics,
-      cm-drug-therapy
+      cm-drug-therapy,cm-app-infection-result-entry,cm-infection-ctrl
     )
     + .side-bar {
     height: calc(100dvh - 6.1rem) !important;
@@ -383,7 +383,7 @@ body.no-fixed-header-padding {
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .sidebar-is-open {
     .sidebar-section-visible {
-      .left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management)
+      .left-container:has(cm-encounter-encounter, cm-risk-mgmt-patient-relations, app-risk-event, cm-quality-management, cm-app-blood-bank)
         + .side-bar {
         height: calc(50dvh - 1.75rem) !important;
       }

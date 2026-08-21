@@ -233,6 +233,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   valueData: any;
   forDocUtilityDiscard: boolean = false;
+  forDiscard: boolean = false;
+  extID: string;
 
   /** resetFormArrays is used to reset the FormArrays for a form when a user arrives on the page. This is important when the page is navigated to from itself. */
   protected resetFormArrays(): void {}
@@ -472,6 +474,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
               patientOID: this.patientOID,
               encounterOID: this.encounterOID,
               formOID: value?.formOID,
+              extID: value?.extID,
+              discardCleanup: value?.discardCleanup,
               documentLength: this.documentLength,
               functionCode: this.functionCode,
               isInquiryMode: this.isInquiryMode,
@@ -949,6 +953,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
             } else {
               this.rulesService.setclickedcancelformStatus(true);
               this.forDocUtilityDiscard = true;
+
+              this.forDiscard = true;
               // User selected "Discard Changes" in modal
               this.leavePage(theData, accessLog);
             }

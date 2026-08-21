@@ -28,6 +28,8 @@ export interface InfectionControlStorageEntity extends PillEntity {
   /** Lock held on the linked surgery record (must be released on every exit path) */
   surgeryLockID?: number;
   patientStatusOID?: number;
+  /** Comment side-panel open state is `PillEntity.commentSidebarState`. The document list panel is
+   *  tracked separately (`documentSidebarState`) because the two panels share one slot in the shell. */
   documentSidebarState?: boolean;
   documentLength?: number;
   secureComments?: boolean;
@@ -56,7 +58,7 @@ export enum InfectionControlTabs {
 export enum InfectionControlTabHeaders {
   General = 'General',
   Physician = 'Physician/Surgery',
-  Organisms = 'Organisms',
+  Organisms = 'Organisms / Antimicrobial',
   PriorConditions = 'Prior Conditions',
   Microbiology = 'Microbiology Results',
   UserFields = 'User Fields',

@@ -8,24 +8,23 @@
     [selection]="selectedRow()"
     (onRowSelect)="onRowSelect($event.data)"
     (onRowDblClick)="onRowDblClick($event.data)"
-    [scrollable]="true"
-    scrollHeight="250px"
     styleClass="p-datatable-sm"
+    [tableStyle]="{ 'table-layout': 'fixed', width: '100%' }"
   >
     <ng-template pTemplate="header">
       <tr>
-        <th>Date</th>
-        <th>Infection</th>
-        <th>Infection type</th>
-        <th>Attach/Import</th>
+        <th style="width: 22%">Date</th>
+        <th style="width: 28%">Infection</th>
+        <th style="width: 28%">Infection type</th>
+        <th class="text-center" style="width: 22%">Attach/Import</th>
       </tr>
     </ng-template>
     <ng-template pTemplate="body" let-row>
       <tr [pSelectableRow]="row">
-        <td>{{ row.Date }}</td>
-        <td>{{ row.Infection }}</td>
-        <td>{{ row.InfectionType }}</td>
-        <td>{{ row.Flag }}</td>
+        <td class="text-ellipsis" [tooltip]="row.Date" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row.Date }}</td>
+        <td class="text-ellipsis" [tooltip]="row.Infection" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row.Infection }}</td>
+        <td class="text-ellipsis" [tooltip]="row.InfectionType" container="body" [adaptivePosition]="false" triggers="mouseenter:mouseleave">{{ row.InfectionType }}</td>
+        <td class="text-center">{{ row.Flag }}</td>
       </tr>
     </ng-template>
     <ng-template pTemplate="emptymessage">
