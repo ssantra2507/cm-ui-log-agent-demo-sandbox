@@ -765,7 +765,10 @@ export class MemberRelationsComponent
       }
     });
 
-    if (!fromStorage && this.memberRelationsEvent?.OID !== 0) {
+    // Log Access on load for both an existing event and a brand-new/empty one - unlike most other modules, Member
+    // Relations' General tab needs the open of a blank New Event form itself in the audit trail, not just once
+    // the event has an OID.
+    if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.memberRelationsEvent);
     }
   }
