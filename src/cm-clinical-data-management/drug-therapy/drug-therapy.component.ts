@@ -114,6 +114,9 @@ export class DrugTherapyComponent
   public moduleInfo: ModuleInfo;
   /** Selected document-generation template, set by the Generate documents component */
   public documentGenerateSelected: string = null;
+  /** Function code used for document-list count/query — inquiry codes map back to their edit code
+   * (matches Blood Bank's initDocumentList, blood-bank.component.ts:257-265). */
+  public functionCodeDocumentList: MidasFunctions;
   /** CPT copyright notice shown in the lower button bar */
   public cptCopyright$ = this.commonPropertiesService?.getModuleCPTCopyrightNotice();
 
@@ -213,12 +216,20 @@ export class DrugTherapyComponent
       PatientOID: this.route.snapshot.paramMap.get('PatientOID'),
     };
     if (this.patientOID !== undefined) {
+      // Document-list count/query — inquiry codes map back to their edit code (matches Blood Bank's
+      // initDocumentList, blood-bank.component.ts:257-265).
+      this.functionCodeDocumentList = this.functionCode;
+      if (this.functionCode?.endsWith('I')) {
+        this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
+          this.functionCode
+        ) as MidasFunctions;
+      }
       this.valueData = {
         ProviderOID: 0,
         OrgOID: 0,
         CommitteeOID: 0,
         PatientOID: this.patientOID,
-        FunctionCode: this.functionCode,
+        FunctionCode: this.functionCodeDocumentList,
         EncounterOID: this.encounterOID,
         FocusOID: null,
       };
@@ -467,6 +478,34 @@ export class DrugTherapyComponent
       this.sidebarCommentService.setDocumentSidebarStatus(false);
     }
     this.sidebarCommentService.setCommentSidebarStatus(!this.commentSidebarEnabled);
+  }
+
+  /** registerForSidebarDocument override — the base version (modulecomponent.ts:465-488) passes the raw
+   * function code. An `…I` inquiry code must be mapped back to its edit code for the list query
+   * (matches Blood Bank's override, blood-bank.component.ts:296-318). */
+  public override registerForSidebarDocument(value?): void {
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        map((status: boolean) => {
+          this.sidebarEnabled = status;
+          if (this.sidebarEnabled) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.theForm?.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              formOID: value?.formOID,
+              extID: value?.extID,
+              discardCleanup: value?.discardCleanup,
+              documentLength: this.documentLength,
+              functionCode: this.functionCodeDocumentList,
+              isInquiryMode: this.isInquiryMode,
+              id: 'sidebarDocument',
+            });
+          }
+        })
+      )
+      .subscribe();
   }
 
   /** documentListToast opens the Document List panel, closing Comments first — only one sidebar
@@ -826,6 +865,17 @@ export class DrugTherapyComponent
     if (!this.AccessLogSaved) {
       this.accessLogAdd(AccessLogAction.Cancel, this.accessLog, this.functionCode, this.drugTherapy);
     }
+  }
+
+  /** countOfList override — the base implementation (modulecomponent.ts:432-436) sets documentLength
+   * inside a subscribe with no change-detection nudge, so under OnPush the tools-bar button keeps
+   * reading "Document list (0)". Same compensation Blood Bank makes (blood-bank.component.ts:459-465). */
+  public override countOfList(): void {
+    this.subSink.sink = this.documentService?.documentCount(this.valueData)?.subscribe((res: number) => {
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+      this.cdRef.markForCheck();
+    });
   }
 
   /** hasDeletePermission — there is no delete endpoint for Drug Therapy; delete is not available. */
