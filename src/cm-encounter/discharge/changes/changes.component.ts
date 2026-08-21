@@ -17,6 +17,7 @@ import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Subscription } from 'rxjs';
 import { EncounterModel } from '../../classes/encounter-model';
+import { ChangesTestIds } from './changes.testids';
 
 /** component declaration for discharge changes */
 @Component({
@@ -30,6 +31,9 @@ export class DischargeChangesComponent
   extends MidasTabComponent<EncounterModel>
   implements OnInit, AfterViewInit, OnChanges, OnDestroy
 {
+  readonly testIds: Readonly<Record<string, string>> = ChangesTestIds;
+
+
   /** costCenters data object to be used in the dictionary controls */
   @Input() costCenters: DictLookupAndLookupResults;
   /** Charges Template is the template to be used for a new Referral */

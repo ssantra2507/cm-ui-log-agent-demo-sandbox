@@ -136,6 +136,12 @@ export class Navigation {
           } else {
             lockCheckID = this.patientOID;
           }
+          break;
+        }
+        case FeatureLevel.Employee: {
+          // EmployeeOID rides the patientOID slot; Workers Comp's case OID (episodeOID slot) takes
+          // priority when present so distinct WC cases for the same employee lock independently.
+          lockCheckID = this.episodeOID || this.patientOID;
         }
       }
     }
@@ -265,7 +271,11 @@ export class Navigation {
         }
       }
     } else {
-      this.lockingService.lockCheck(globref, lockCheckID, null, FMDictNo).subscribe((lockStatus) => {
+      // Employee Health's routing/menu global is 'MIDEH', but the server takes/reports its lock under
+      // 'MIDEMP' (mmEmplHealth.MAC Lock^mmLock("MIDEMP", ...)) — checking 'MIDEH' always misses the real
+      // lock. Remap only the global sent to the lock check; routing/menu wiring is unaffected.
+      const lockGlobref = globref === 'MIDEH' ? 'MIDEMP' : globref;
+      this.lockingService.lockCheck(lockGlobref, lockCheckID, null, FMDictNo).subscribe((lockStatus) => {
         if (lockStatus.Result === 'Not Locked') {
           this.router.navigate(routeparams, { state: { navParams: this.navParams } });
           this.close();

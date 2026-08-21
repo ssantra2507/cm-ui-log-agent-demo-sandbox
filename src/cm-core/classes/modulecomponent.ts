@@ -675,10 +675,62 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       }
 
       this.updateMyFooter({ name: footerName, componentKey: updatedComponentKeyValue });
+
+      // Surface the server's lock-contention message. The pre-navigation lockCheck in
+      // Navigation.routeToPage() cannot catch every case (User Fields definition locks are never
+      // recorded in ^MIDLCK, and a lock can be taken between that check and this load), so a form
+      // can reach read-only here with the user never having been told. Legacy shows this
+      // unconditionally - FormFunctions/ModuleBaseForm.vb HandleLockInfo.
+      if (forceInquiry) {
+        this.showRecordLockedOnLoadMessage(formdata);
+      }
     } else {
       this.isInquiryMode = false;
       theForm.enable();
     }
+  }
+
+  /** showRecordLockedOnLoadMessage - prompts the user after a load that came back locked, offering
+   * Cancel (leave the form) or Open as Read-Only (stay on the already-disabled form).
+   *
+   * Gated on LockMessage, not LockID: mmLock.MAC returns LockID 0 for several non-contention cases
+   * (inquiry loads, and when no UserOID resolves from the session, where it deliberately places no
+   * lock), and only sets LockMessage on an actual failure to lock. A new record that cannot be
+   * entered gets Cancel only, matching legacy's refusal to open a read-only blank form.
+   * @param formdata the loaded form data carrying LockID/LockMessage
+   */
+  protected showRecordLockedOnLoadMessage(formdata: T): void {
+    const lockMessage = formdata?.LockMessage;
+    if (!lockMessage) {
+      // Read-only for a reason other than lock contention - nothing to report.
+      return;
+    }
+
+    // A new record has nothing to view, so read-only is not offered.
+    const isNewEntry = !formdata?.OID;
+    const buttons: ModalResponseButton[] = [
+      { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+    ];
+    if (!isNewEntry) {
+      buttons.push({
+        text: 'Open as Read-Only',
+        value: 'oaro',
+        buttonType: MessageButtonType.primary,
+        action: MessageAction.save,
+      });
+    }
+
+    const message = isNewEntry ? lockMessage + ' Data cannot be entered at this time.' : lockMessage;
+
+    const lockedSubscription = this.openMessage('Record is Locked', message, MessageIcon.warning, buttons)?.subscribe(
+      () => {
+        lockedSubscription?.unsubscribe();
+        // 'oaro' keeps the user on the form, which setInquiryMode has already disabled.
+        if (this.messageRef?.content?.value !== 'oaro') {
+          this.leavePage(this.theData, this.accessLog);
+        }
+      }
+    );
   }
 
   /**
@@ -984,7 +1036,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     this.onClosePillRemoveDocDetails(this.storageKey);
   }
 
-  public updateTheFlagOnPage(){
+  public updateTheFlagOnPage() {
     //abstract overriden at documentlist-utility
   }
   /** setFormStatus - Used to set form clean or dirty programmatically */
@@ -1153,6 +1205,30 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
 
     /* Function Specific AccessLog Configuration */
     switch (functionCode) {
+      case MidasFunctions.CME:
+      case MidasFunctions.CMI:
+        // AB#1731141: Claims Management uses ClaimNo, not EventNo
+        accessLog.GenericID = theData?.ClaimNo;
+        accessLog.NonPatientName = null;
+        accessLog.IncorrectPatientOID = 0;
+        break;
+      case MidasFunctions.EMHE:
+      case MidasFunctions.EMHI:
+        // AB#1731141: Employee Health is employee-keyed, not encounter/patient-keyed
+        accessLog.EmployeeOID = theData?.Employee?.OID;
+        accessLog.GenericID = theData?.Employee?.Code; // Employee number
+        accessLog.EncounterOID = 0; // EH has no encounter
+        accessLog.PatientOID = 0; // EH has no patient
+        accessLog.IncorrectPatientOID = 0;
+        break;
+      case MidasFunctions.WKCPE:
+      case MidasFunctions.WKCPI:
+        // AB#1731141: Workers Comp is employee-keyed, not encounter/patient-keyed
+        accessLog.EmployeeOID = theData?.Employee?.OID;
+        accessLog.GenericID = theData?.FileNo; // Case/File number
+        accessLog.EncounterOID = 0; // WC has no encounter
+        accessLog.PatientOID = 0; // WC has no patient
+        break;
       case MidasFunctions.DC:
         if (theData?.OID > 0 && !theData.EndDate && action !== AccessLogAction.Modify) {
           accessLog.Action = AccessLogAction.Create;
