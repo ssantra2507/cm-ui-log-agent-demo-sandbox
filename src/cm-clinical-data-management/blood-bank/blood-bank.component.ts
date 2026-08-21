@@ -706,6 +706,8 @@ export class BloodBankComponent
 
   private handleSaveResponse(response: number): void {
     if (response > 0) {
+      // Nothing should stay open once the data is persisted — collapse all four grids.
+      this.collapseAllGridRows();
       // First-save OID re-key (mirror quality-management.component.ts:1180-1194) — highest-risk item.
       this.updatedEpisodeOID = response;
       this.moduleInfo = { ...this.moduleInfo, EpisodeOID: this.updatedEpisodeOID.toString() };
@@ -788,6 +790,13 @@ export class BloodBankComponent
 
   public onComponentSelected(index: number): void {
     this.selectedComponentIndex = index ?? 0;
+  }
+
+  private collapseAllGridRows(): void {
+    this.componentsExpandedRow = { ID: this.componentsExpandedRow?.ID ?? -1, Status: false };
+    this.reactionsExpandedRow = { ID: this.reactionsExpandedRow?.ID ?? -1, Status: false };
+    this.testsExpandedRow = { ID: this.testsExpandedRow?.ID ?? -1, Status: false };
+    this.reviewsExpandedRow = { ID: this.reviewsExpandedRow?.ID ?? -1, Status: false };
   }
 
   /** The General tab reports the Components grid's expand/collapse so it can be persisted. */
@@ -922,7 +931,6 @@ export class BloodBankComponent
     if (this.isInquiryMode) {
       this.theForm.disable({ emitEvent: false });
     }
-    this.assignFields(true);
     this.spinner?.hide();
   }
 }
