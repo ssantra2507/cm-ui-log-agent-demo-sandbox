@@ -318,7 +318,10 @@ export class ScheduleReportComponent {
         // report type instead, otherwise the redirect never fires and the view stays stuck
         // on the initial 'general' (Date settings) screen.
         const dataReady =
-          !!this.reportDefinition() || !!this.stdReportDefinition() || this.reportType() === 'ReporTrack Group';
+          !!this.reportDefinition() ||
+          !!this.stdReportDefinition() ||
+          this.crystalQuestions().length > 0 ||
+          this.reportType() === 'ReporTrack Group';
         if (!this.entryRedirectDone && dataReady) {
           this.entryRedirectDone = true;
           if (this.hasSelectionCriteria()) this.currentView.set('criteria');
