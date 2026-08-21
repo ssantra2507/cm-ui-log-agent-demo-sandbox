@@ -267,43 +267,54 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
   /* -------- Add-row (shared grid → service → here) -------- */
   private onAddRow(pTableId: string, length: number): void {
     switch (pTableId) {
-      case 'BloodComponents':
+      case 'BloodComponents': {
         this.components?.push(buildComponentRow(this.fb, this.cv, undefined, length));
-        // A brand-new row is INVALID (mandatory Component), so the grid expands it through its
-        // isExpandInError branch, which does NOT raise getExpandedRowIndexFromStore — record the
-        // expanded row here or a pill switch would lose the row the user is mid-way through adding.
-        // selectedRowIndex is deliberately NOT pre-assigned: letting the handler see the index change
-        // is what collapses the child grids, whose arrays are empty on a freshly added component.
-        this.onComponentExpandedRowChanged({ ID: this.components.length - 1, Status: true });
+        const newIndex = this.components.length - 1;
+        this.onComponentRowSelected(newIndex);
+        this.recordExpandedRowForPill(this.componentsExpandedRow, newIndex, this.expandedRowChanged);
         this.expandAccordion('TransfusionDetails');
         this.detectChanges();
         this.revealNewRow(`#cm_Component${this.selectedRowIndex}`);
         break;
-      case 'BloodReactions':
+      }
+      case 'BloodReactions': {
         this.reactions?.push(buildReactionRow(this.fb, this.cv, undefined, length));
-        // Mandatory Reaction makes a new row invalid, so the grid expands it via its
-        // isExpandInError branch, which does not raise getExpandedRowIndexFromStore — record it here.
-        this.onReactionExpandedRowChanged({ ID: this.reactions.length - 1, Status: true });
+        const newIndex = this.reactions.length - 1;
+        this.onReactionRowSelected(newIndex);
+        this.recordExpandedRowForPill(this.reactionsExpandedRow, newIndex, this.reactionExpandedRowChanged);
         this.expandAccordion('TransfusionDetails');
         this.revealNewRow(`#cm_Reaction${this.selectedReactionIndex}`);
         break;
-      case 'BloodReviews':
+      }
+      case 'BloodReviews': {
         this.reviews?.push(buildReviewRow(this.fb, this.cv, undefined, length));
-        // Mandatory Review Date makes a new row invalid, so the grid expands it via its
-        // isExpandInError branch, which does not raise getExpandedRowIndexFromStore — record it here.
-        this.onReviewExpandedRowChanged({ ID: this.reviews.length - 1, Status: true });
+        const newIndex = this.reviews.length - 1;
+        this.onReviewRowSelected(newIndex);
+        this.recordExpandedRowForPill(this.reviewsExpandedRow, newIndex, this.reviewExpandedRowChanged);
         this.expandAccordion('ReviewDisposition');
         this.revealNewRow(`#cm_DateOfReview${this.selectedReviewIndex}`);
         break;
-      case 'BloodTests':
+      }
+      case 'BloodTests': {
         this.tests?.push(buildTestRow(this.fb, this.cv, undefined, length));
-        // Mandatory Test makes a new row invalid, so the grid expands it via its isExpandInError
-        // branch, which does not raise getExpandedRowIndexFromStore — record it here.
-        this.onTestExpandedRowChanged({ ID: this.tests.length - 1, Status: true });
+        const newIndex = this.tests.length - 1;
+        this.onTestRowSelected(newIndex);
+        this.recordExpandedRowForPill(this.testsExpandedRow, newIndex, this.testExpandedRowChanged);
         this.expandAccordion('TestResults');
         this.revealNewRow(`#cm_DateOfTest${this.selectedTestIndex}`);
         break;
+      }
     }
+  }
+
+  private recordExpandedRowForPill(
+    row: { ID: number; Status: boolean },
+    index: number,
+    changed: EventEmitter<{ ID: number; Status: boolean }>
+  ): void {
+    row.ID = index;
+    row.Status = true;
+    changed.emit(row);
   }
 
   /** Expand the target accordion on add, mirroring avoidable-denied.component.ts:1242-1244 —
