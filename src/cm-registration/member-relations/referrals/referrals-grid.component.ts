@@ -120,22 +120,22 @@ export class MemberRelationsReferralsGridComponent implements OnInit {
     const f = this.referralTab.fieldNames;
     this.tableData = [
       {
-        tableHeader: { headerName: this.referralTab.keyColumnHeader, headerCssClass: 'key-col', isSortEnabled: true },
+        tableHeader: { headerName: this.referralTab.keyColumnHeader, headerCssClass: 'key-col', isSortEnabled: false },
         formControl: this.referralTab.keyFieldName,
         isSearchable: true,
       },
       {
-        tableHeader: { headerName: 'Person for', headerCssClass: 'person-col', isSortEnabled: true },
+        tableHeader: { headerName: 'Person for', headerCssClass: 'person-col', isSortEnabled: false },
         formControl: f.person,
         isSearchable: true,
       },
       {
-        tableHeader: { headerName: 'Date', headerCssClass: 'date-col', isSortEnabled: true },
+        tableHeader: { headerName: 'Date', headerCssClass: 'date-col', isSortEnabled: false },
         formControl: f.dateReferred,
         isSearchable: true,
       },
       {
-        tableHeader: { headerName: 'Response Expected', headerCssClass: 'date-col', isSortEnabled: true },
+        tableHeader: { headerName: 'Response Expected', headerCssClass: 'date-col', isSortEnabled: false },
         formControl: f.dateResponseExpected,
         isSearchable: true,
       },
@@ -160,12 +160,7 @@ export class MemberRelationsReferralsGridComponent implements OnInit {
       tableHeight: '224px',
       heightPro: '224px',
       SelectionRequired: true,
-      headerConfigSort: [
-        { field: this.referralTab.keyFieldName, dataType: 'string', isDictionary: true },
-        { field: f.person, dataType: 'string' },
-        { field: f.dateReferred, dataType: 'date' },
-        { field: f.dateResponseExpected, dataType: 'date' },
-      ],
+      headerConfigSort: [],
       // A row left in error must stay reachable, so the grid may re-expand an invalid row.
       isExpandInError: true,
     };
