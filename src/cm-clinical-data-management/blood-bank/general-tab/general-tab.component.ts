@@ -306,7 +306,7 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
       }
     }
   }
-  
+
   private recordExpandedRowForPill(
     row: { ID: number; Status: boolean },
     index: number,
