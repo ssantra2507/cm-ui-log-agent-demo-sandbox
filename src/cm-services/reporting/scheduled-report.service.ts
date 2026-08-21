@@ -541,6 +541,35 @@ export class ScheduledReportService {
     });
   }
 
+  /**
+   * Resolves whether a scheduled report has future/recurring occurrences, using the same
+   * ReportRecurrenceGet lookup and one-time test that gates the edit scope modal in
+   * initiateEditFlow. Emits true when the report is a recurring series (future occurrences
+   * exist), false when it is a one-time report or the pattern cannot be resolved.
+   *
+   * Used to decide whether the recipient-selection modal should surface the
+   * "Unselected recipients will be overridden" note — it is only meaningful when
+   * editing a recurring series.
+   */
+  hasFutureOccurrences(recurrencePatternOID: string | number | null | undefined): Observable<boolean> {
+    const patternOID = Number(recurrencePatternOID) || 0;
+    if (!patternOID) {
+      return of(false);
+    }
+    return (this.scheduleReportingService.reportRecurrenceGet(patternOID) as Observable<RecurrencePatternDefn>).pipe(
+      map((recurrencePattern: RecurrencePatternDefn) => {
+        const occurrences = recurrencePattern?.EndAfterOccurences ?? 0;
+        const hasEndDate = !!recurrencePattern?.EndDate;
+        const isOneTime = occurrences === 1 || (occurrences === 0 && !hasEndDate);
+        return !isOneTime;
+      }),
+      catchError((err: unknown) => {
+        console.error('Failed to fetch recurrence pattern:', err);
+        return of(false);
+      })
+    );
+  }
+
   /* Fetch the future occurrences for a scheduled report (legacy SchedReportsInFuture).
    * Used prior to deleting a report that is in maintenance mode: the caller shows a
    * modal offering to delete only this occurrence or all future occurrences, then feeds

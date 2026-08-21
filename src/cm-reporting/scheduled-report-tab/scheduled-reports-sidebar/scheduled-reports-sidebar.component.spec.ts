@@ -167,12 +167,14 @@ describe('ScheduledReportsSidebarComponent', () => {
       'getSchedIndicatorGraph',
       'getSchedIndicatorProfile',
       'initiateEditFlow',
+      'hasFutureOccurrences',
       'startMaintenanceDelete',
       'buildDeleteSuccessMessage',
       'buildDeleteFailedMessage',
     ]);
     (mockScheduledReportWrapperService.getSchedReportGroupInfo as jasmine.Spy).and.returnValue(of([]));
     (mockScheduledReportWrapperService.initiateEditFlow as jasmine.Spy).and.returnValue(of(null));
+    (mockScheduledReportWrapperService.hasFutureOccurrences as jasmine.Spy).and.returnValue(of(false));
     (mockScheduledReportWrapperService.startMaintenanceDelete as jasmine.Spy).and.returnValue(of([]));
     // Delete-toast wording/count is centralized in ScheduledReportService; the component delegates.
     (mockScheduledReportWrapperService.buildDeleteSuccessMessage as jasmine.Spy).and.returnValue(
@@ -812,6 +814,71 @@ describe('ScheduledReportsSidebarComponent', () => {
       const modalOptions = bsModalService.show.calls.mostRecent().args[1] as any;
       expect(modalOptions.initialState.modalData.submitLabel).toBe('Edit');
       expect(modalOptions.initialState.modalData.title).toContain('My Report');
+    });
+
+    it('should consult hasFutureOccurrences before opening the modal', () => {
+      const mockModalRef = { content: { submitClicked: of([]) }, onHidden: of(null) };
+      const bsModalService = TestBed.inject(BsModalService) as jasmine.SpyObj<BsModalService>;
+      bsModalService.show.and.returnValue(mockModalRef as any);
+      const report = makeDetail({
+        oid: '1001',
+        recurrencePatternOID: '77',
+        items: [{ oid: '1001', recipientName: 'Alice' }, { oid: '1002', recipientName: 'Bob' }],
+      });
+      component.editReport(report);
+      expect(mockScheduledReportWrapperService.hasFutureOccurrences).toHaveBeenCalledWith('77');
+    });
+
+    it('should cancel the previous recurrence lookup when editReport is invoked again before it resolves', () => {
+      const pending = new Subject<boolean>();
+      mockScheduledReportWrapperService.hasFutureOccurrences.and.returnValue(pending.asObservable());
+      const mockModalRef = { content: { submitClicked: of([]) }, onHidden: of(null) };
+      const bsModalService = TestBed.inject(BsModalService) as jasmine.SpyObj<BsModalService>;
+      bsModalService.show.and.returnValue(mockModalRef as any);
+      const report = makeDetail({
+        oid: '1001',
+        items: [{ oid: '1001', recipientName: 'Alice' }, { oid: '1002', recipientName: 'Bob' }],
+      });
+
+      // First invocation — lookup still pending (modal not opened yet).
+      component.editReport(report);
+      expect(bsModalService.show).not.toHaveBeenCalled();
+
+      // Second invocation must cancel the first; late emissions from the first are ignored.
+      component.editReport(report);
+      pending.next(true);
+      pending.complete();
+
+      // Only the second (live) lookup opens a modal — never two.
+      expect(bsModalService.show).toHaveBeenCalledTimes(1);
+    });
+
+    it('should include descriptionNote when the report has future occurrences', () => {
+      mockScheduledReportWrapperService.hasFutureOccurrences.and.returnValue(of(true));
+      const mockModalRef = { content: { submitClicked: of([]) }, onHidden: of(null) };
+      const bsModalService = TestBed.inject(BsModalService) as jasmine.SpyObj<BsModalService>;
+      bsModalService.show.and.returnValue(mockModalRef as any);
+      const report = makeDetail({
+        oid: '1001',
+        items: [{ oid: '1001', recipientName: 'Alice' }, { oid: '1002', recipientName: 'Bob' }],
+      });
+      component.editReport(report);
+      const modalOptions = bsModalService.show.calls.mostRecent().args[1] as any;
+      expect(modalOptions.initialState.modalData.descriptionNote).toContain('Unselected recipients will be overridden');
+    });
+
+    it('should omit descriptionNote when the report has no future occurrences', () => {
+      mockScheduledReportWrapperService.hasFutureOccurrences.and.returnValue(of(false));
+      const mockModalRef = { content: { submitClicked: of([]) }, onHidden: of(null) };
+      const bsModalService = TestBed.inject(BsModalService) as jasmine.SpyObj<BsModalService>;
+      bsModalService.show.and.returnValue(mockModalRef as any);
+      const report = makeDetail({
+        oid: '1001',
+        items: [{ oid: '1001', recipientName: 'Alice' }, { oid: '1002', recipientName: 'Bob' }],
+      });
+      component.editReport(report);
+      const modalOptions = bsModalService.show.calls.mostRecent().args[1] as any;
+      expect(modalOptions.initialState.modalData.descriptionNote).toBeUndefined();
     });
 
     it('should call initiateEditFlow with first selectedOid after modal selection', (done) => {
