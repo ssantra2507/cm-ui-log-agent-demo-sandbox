@@ -739,9 +739,26 @@ export class InfectionResultEntryComponent
     }
 
     return this.microbiologyService.getMicroResultByID(resultID).pipe(
-      map((saved) => saved?.OID || currentOID),
+      map((saved) => (this.isThisEncounter(saved) ? saved?.OID || currentOID : currentOID)),
       catchError(() => of(currentOID))
     );
+  }
+
+  /**
+   * isThisEncounter keeps the post-save lookup from adopting a result that belongs to another encounter.
+   *
+   * getMicroResultByID searches by Result ID across the whole system, so if another user claimed the
+   * same Result ID between the uniqueness check and the save, the lookup would answer with THEIR
+   * record — and applySavedResultOID would re-point this pill, its document list and the episode
+   * context at another patient's result. Legacy guards the same way (InfectionResult.vb
+   * txtID_Validated compares objRes.EncounterOID with the form's encounter).
+   *
+   * A record that reports no encounter is accepted: the result DTO does not always carry the OIDs
+   * (see onResultLoaded), and rejecting it would fall back to a stale OID for no reason.
+   */
+  private isThisEncounter(result: MicrobiologyResults): boolean {
+    const resultEncounterOID = result?.EncounterOID ?? 0;
+    return !resultEncounterOID || !this.encounterOID || resultEncounterOID === this.encounterOID;
   }
 
   /**

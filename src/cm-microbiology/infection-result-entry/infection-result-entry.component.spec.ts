@@ -3090,6 +3090,22 @@ describe('InfectionResultEntryComponent', () => {
       expect(spy).toHaveBeenCalledOnceWith(44, false);
     });
 
+    // Verifies the Result ID lookup is global, so a record another encounter claimed must not re-point
+    // this pill (and its document/episode context) at another patient's result
+    it('should ignore a looked-up result that belongs to another encounter', () => {
+      const spy: jasmine.Spy = spyOn(component as never, 'fetchResultWithExtScreen');
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(
+        of(buildResult({ OID: 77, ResultID: 'MR077', EncounterOID: 999 }))
+      );
+      component.selectedResult.set(buildResult({ OID: 44, ResultID: 'MR077' }));
+
+      component['refreshCurrentResult']();
+
+      expect(spy).toHaveBeenCalledOnceWith(44, false);
+      expect(component.selectedResult().OID).toBe(44);
+      expect(component.episodeOID).toBe(44);
+    });
+
     // Verifies a first save (no OID yet) locates the record by its Result ID
     it('should look the result up by Result ID when there is no OID yet', () => {
       const spy: jasmine.Spy = spyOn(component as never, 'fetchResultWithExtScreen');
