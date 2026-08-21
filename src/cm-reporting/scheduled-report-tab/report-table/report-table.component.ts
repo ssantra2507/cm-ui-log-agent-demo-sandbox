@@ -13,6 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { Table, TableModule } from 'primeng/table';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -72,6 +73,13 @@ export class ReportTableComponent implements OnDestroy {
   private toastService = inject(ToastNotificationService);
   private destroyRef = inject(DestroyRef);
 
+  /**
+   * The in-flight recurrence lookup that gates the recipient-selection modal. Held so a rapid
+   * second editReport() cancels the previous lookup before starting its own — otherwise both
+   * would resolve and each open a modal.
+   */
+  private editRecurrenceSub?: Subscription;
+
   /** Reference to the PrimeNG table so its internal sort state can be reset on page change. */
   private readonly primeTable = viewChild(Table);
 
@@ -109,6 +117,7 @@ export class ReportTableComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.editRecurrenceSub?.unsubscribe();
     if (this.activePortal) {
       this.activePortal.host.appendChild(this.activePortal.menu);
       this.activePortal = null;
@@ -327,8 +336,10 @@ export class ReportTableComponent implements OnDestroy {
     recipients: Array<{ oid: string; recipientName: string }>
   ): void {
     // The "Unselected recipients will be overridden" note is only relevant when the report
-    // has future/recurring occurrences — resolve that first, then open the modal.
-    this.scheduledReportService
+    // has future/recurring occurrences — resolve that first, then open the modal. Cancel any
+    // in-flight lookup so a rapid re-invocation can't open two modals.
+    this.editRecurrenceSub?.unsubscribe();
+    this.editRecurrenceSub = this.scheduledReportService
       .hasFutureOccurrences(report.recurrencePatternOID)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((hasFutureOccurrences) => {

@@ -829,6 +829,30 @@ describe('ScheduledReportsSidebarComponent', () => {
       expect(mockScheduledReportWrapperService.hasFutureOccurrences).toHaveBeenCalledWith('77');
     });
 
+    it('should cancel the previous recurrence lookup when editReport is invoked again before it resolves', () => {
+      const pending = new Subject<boolean>();
+      mockScheduledReportWrapperService.hasFutureOccurrences.and.returnValue(pending.asObservable());
+      const mockModalRef = { content: { submitClicked: of([]) }, onHidden: of(null) };
+      const bsModalService = TestBed.inject(BsModalService) as jasmine.SpyObj<BsModalService>;
+      bsModalService.show.and.returnValue(mockModalRef as any);
+      const report = makeDetail({
+        oid: '1001',
+        items: [{ oid: '1001', recipientName: 'Alice' }, { oid: '1002', recipientName: 'Bob' }],
+      });
+
+      // First invocation — lookup still pending (modal not opened yet).
+      component.editReport(report);
+      expect(bsModalService.show).not.toHaveBeenCalled();
+
+      // Second invocation must cancel the first; late emissions from the first are ignored.
+      component.editReport(report);
+      pending.next(true);
+      pending.complete();
+
+      // Only the second (live) lookup opens a modal — never two.
+      expect(bsModalService.show).toHaveBeenCalledTimes(1);
+    });
+
     it('should include descriptionNote when the report has future occurrences', () => {
       mockScheduledReportWrapperService.hasFutureOccurrences.and.returnValue(of(true));
       const mockModalRef = { content: { submitClicked: of([]) }, onHidden: of(null) };

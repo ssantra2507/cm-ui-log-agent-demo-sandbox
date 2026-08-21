@@ -801,6 +801,28 @@ describe('ReportTableComponent', () => {
         expect(scheduledReportServiceSpy.hasFutureOccurrences).toHaveBeenCalledWith('rp-9');
       });
 
+      it('should cancel the previous recurrence lookup when editReport is invoked again before it resolves', () => {
+        const pending = new Subject<boolean>();
+        scheduledReportServiceSpy.hasFutureOccurrences.and.returnValue(pending.asObservable());
+        const mockModalRef = { content: { submitClicked: of([]) }, onHidden: of(null) };
+        modalServiceSpy.show.and.returnValue(mockModalRef as any);
+        const report = mockReport({
+          recipientList: [makeRecipient('Alice', 'sr-1'), makeRecipient('Bob', 'sr-2')],
+        });
+
+        // First invocation — lookup is still pending (modal not opened yet).
+        component.editReport(report);
+        expect(modalServiceSpy.show).not.toHaveBeenCalled();
+
+        // Second invocation must cancel the first; late emissions from the first are ignored.
+        component.editReport(report);
+        pending.next(true);
+        pending.complete();
+
+        // Only the second (live) lookup opens a modal — never two.
+        expect(modalServiceSpy.show).toHaveBeenCalledTimes(1);
+      });
+
       it('should include descriptionNote when the report has future occurrences', () => {
         scheduledReportServiceSpy.hasFutureOccurrences.and.returnValue(of(true));
         const mockModalRef = { content: { submitClicked: of([]) }, onHidden: of(null) };
