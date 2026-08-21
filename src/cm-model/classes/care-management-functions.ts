@@ -21,6 +21,7 @@ export class CMFunction {
   FunctionCode: MidasFunctions;
   ClickAction?:
     | 'openPatientLookup'
+    | 'openEmployeeLookup'
     | 'openFocusStudy'
     | 'openFormDefinitionLookup'
     | 'openUserFieldDefinitionLookup'
@@ -48,6 +49,7 @@ export enum FeatureLevel {
   Encounter = 'ENC',
   Patient = 'PAT',
   System = 'SM',
+  Employee = 'EMP',
 }
 
 export class CMModuleFunction {
@@ -204,6 +206,83 @@ export class CMFunctionsTree {
       nonpatientName: string
     ) => {
       return [baseRoute, functionCode, encounterOID, patientOID, episodeOID, nonpatientName];
+    },
+  };
+  public static ClaimsManagement: CMModuleFunction = {
+    IDEdit: MidasFunctions.CME,
+    IDView: MidasFunctions.CMI,
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/risk-mgmt/claims',
+    MidFMNumber: 19,
+    GlobalReference: ['MIDCLM', 'MIDCLME'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      _formOID: number,
+      nonpatientName: string
+    ) => {
+      return [baseRoute, functionCode, encounterOID, patientOID, episodeOID, nonpatientName];
+    },
+  };
+
+  public static EmployeeHealth: CMModuleFunction = {
+    IDEdit: MidasFunctions.EMHE,
+    IDView: MidasFunctions.EMHI,
+    FeatureLevel: FeatureLevel.Employee,
+    DefaultRoute: '/risk-mgmt/employee-health',
+    MidFMNumber: 88,
+    GlobalReference: ['MIDEH', 'MIDEHE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number) => {
+      // Employee Health is keyed by EmployeeOID (passed as patientOID slot from the launch flow).
+      return functionCode + '|' + patientOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      _encounterOID: number,
+      _episodeOID: number,
+      _formOID: number,
+      nonpatientName: string
+    ) => {
+      // Route is /risk-mgmt/employee-health/:FunctionCode/:EmployeeOID/:NonPatientName (EmployeeOID in
+      // the patientOID slot). The name rides along so the form can seed the header strip before load.
+      return [baseRoute, functionCode, patientOID, nonpatientName];
+    },
+  };
+
+  public static WorkersComp: CMModuleFunction = {
+    IDEdit: MidasFunctions.WKCPE,
+    IDView: MidasFunctions.WKCPI,
+    FeatureLevel: FeatureLevel.Employee,
+    DefaultRoute: '/risk-mgmt/workers-compensation',
+    MidFMNumber: 26,
+    GlobalReference: ['MIDWCM', 'MIDWCME'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      // Workers Comp is keyed by EmployeeOID (patientOID slot) + the specific case/episode OID
+      // (episodeOID slot). Two cases for the same employee are distinct pills.
+      return functionCode + '|' + patientOID + '|' + (episodeOID ?? 0);
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      _formOID: number,
+      nonpatientName: string
+    ) => {
+      // Route is /risk-mgmt/workers-compensation/:FunctionCode/:EmployeeOID/:WorkersCompOID/:NonPatientName.
+      // EmployeeOID rides the patientOID slot; the selected case/episode OID rides the episodeOID
+      // slot (WorkersCompOID 0 = new case, so it is still appended to disambiguate the pill/route).
+      // The name rides along so the form can seed the header strip even for a new/empty case.
+      return [baseRoute, functionCode, patientOID, episodeOID ?? 0, nonpatientName];
     },
   };
 
@@ -1043,6 +1122,58 @@ export class CareManagementFunctions {
       },
     },
     {
+      DisplayName: 'Claims Management Entry',
+      FunctionCode: MidasFunctions.CME,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        EventLabel: 'Claim number',
+        NonPatientDictionary: DictionaryEnum.NonPatientClaimsMgmt,
+      },
+    },
+    {
+      DisplayName: 'Claims Management Inquiry',
+      FunctionCode: MidasFunctions.CMI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ReadOnly: true,
+        EventLabel: 'Claim number',
+        NonPatientDictionary: DictionaryEnum.NonPatientClaimsMgmt,
+      },
+    },
+    {
+      // Employee Health opens the shared Employee Lookup modal (r2). The user searches for an
+      // employee; because EH is one-record-per-employee there is no Select-Case step, so Confirm
+      // navigates straight to the form with the resolved EmployeeOID.
+      DisplayName: 'Employee Health Entry',
+      FunctionCode: MidasFunctions.EMHE,
+      ClickAction: 'openEmployeeLookup',
+    },
+    {
+      DisplayName: 'Employee Health Inquiry',
+      FunctionCode: MidasFunctions.EMHI,
+      ClickAction: 'openEmployeeLookup',
+      LookupOptions: {
+        ReadOnly: true,
+      },
+    },
+    {
+      // Workers Compensation opens the dedicated Employee Lookup modal (r2). The user searches for
+      // an employee, optionally picks/adds a case, then the modal navigates to the WC form.
+      DisplayName: 'Workers Compensation Entry',
+      FunctionCode: MidasFunctions.WKCPE,
+      ClickAction: 'openEmployeeLookup',
+    },
+    {
+      DisplayName: 'Workers Compensation Inquiry',
+      FunctionCode: MidasFunctions.WKCPI,
+      ClickAction: 'openEmployeeLookup',
+      LookupOptions: {
+        ReadOnly: true,
+      },
+    },
+    {
       DisplayName: 'Quality Management Entry',
       FunctionCode: MidasFunctions.QAE,
       ClickAction: 'openPatientLookup',
@@ -1644,6 +1775,24 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.PRI,
+          },
+          {
+            FunctionCode: MidasFunctions.CME,
+          },
+          {
+            FunctionCode: MidasFunctions.CMI,
+          },
+          {
+            FunctionCode: MidasFunctions.EMHE,
+          },
+          {
+            FunctionCode: MidasFunctions.EMHI,
+          },
+          {
+            FunctionCode: MidasFunctions.WKCPE,
+          },
+          {
+            FunctionCode: MidasFunctions.WKCPI,
           },
         ],
         columnSection: 3,

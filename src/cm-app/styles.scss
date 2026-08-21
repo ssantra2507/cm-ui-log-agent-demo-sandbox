@@ -1814,6 +1814,9 @@ tbody.p-element.p-datatable-tbody > tr {
 .modal-title {
   @include typography-content(headingsm, --alloy-alias-color-text-strong);
 }
+.heading-small {
+  @include typography-content(headingsm, --alloy-alias-color-text-strong);
+}
 .heading-xsmall {
   @include typography-content(headingxs, --alloy-alias-color-text-strong);
 }
@@ -1965,6 +1968,36 @@ div#form-def-tabpanel .tabstyle .sympl-tabs-header {
   }
 }
 
+.content-wrapper-sidebar-open > cm-risk-mgmt-workers-compensation > .container-fluid > .row > .lower-btn-row {
+  padding-right: 0.9rem !important;
+}
+
+@media only screen and (min-device-width: 768px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .content-wrapper-sidebar-open > cm-risk-mgmt-workers-compensation > .container-fluid > .row > .lower-btn-row {
+    padding-right: 0.6rem !important;
+  }
+}
+
+.content-wrapper-sidebar-open > cm-risk-mgmt-employee-health > .container-fluid > .row > .lower-btn-row {
+  padding-right: 0.9rem !important;
+}
+
+@media only screen and (min-device-width: 768px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .content-wrapper-sidebar-open > cm-risk-mgmt-employee-health > .container-fluid > .row > .lower-btn-row {
+    padding-right: 0.6rem !important;
+  }
+}
+
+.content-wrapper-sidebar-open > cm-claims-mgmt > .container-fluid > .row > .lower-btn-row {
+  padding-right: 0.9rem !important;
+}
+
+@media only screen and (min-device-width: 768px) and (-webkit-min-device-pixel-ratio: 2) and (orientation: landscape) {
+  .content-wrapper-sidebar-open > cm-claims-mgmt > .container-fluid > .row > .lower-btn-row {
+    padding-right: 0.6rem !important;
+  }
+}
+
 .content-wrapper-sidebar-open > lib-focus-entry > form > .container-fluid > .row > .lower-btn-row {
   padding-right: 2.4rem !important;
 }
@@ -2010,4 +2043,12 @@ body.timeline-sidebar-open .left-container {
 .message-dialog .sidebar-delete-label {
   color: var(--Alias-Text-subtle, #627388);
   font-weight: 600;
+}
+
+// Editable-grid invalid-row marker. Any inline-edit row whose FormGroup is invalid gets a red bar on
+// its first cell (leading edge only), so a disabled "Add ..." button or a failed Save points at the
+// offending row rather than only raising a generic message. AB#1705532: scoped to :first-child so only
+// one bar appears per row instead of one per cell. Global — shared invalid-row containment contract.
+.invalid-row > td:first-child {
+  box-shadow: inset 0.1875rem 0 0 0 var(--alloy-alias-color-status-critical-strong);
 }

@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnChanges, OnInit } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { hasValue } from 'src/cm-core/classes/utilities';
@@ -17,7 +17,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 })
 
 /** class definition for the General Component which contains all functionality for the General tab on the Risk Event Form */
-export class GeneralComponent extends MidasTabComponent<RiskEvent> implements OnInit {
+export class GeneralComponent extends MidasTabComponent<RiskEvent> implements OnInit, OnChanges {
   /** Used to disable form by user permissions. */
   @Input() disableGeneralForm: boolean;
   /** Used to disable facility field based on non patient status */
@@ -68,6 +68,26 @@ export class GeneralComponent extends MidasTabComponent<RiskEvent> implements On
     });
 
     this.disableFacilityFieldFn();
+    this.disableCheckboxesForInquiry();
+  }
+
+  /** The Physician Notified / Potential Liability checkboxes are plain
+   *  `<input type="checkbox" formControlName>`, so their read-only state must come from the CONTROL — a
+   *  reactive-forms control ignores `[attr.disabled]` entirely (Angular drives the DOM `disabled`
+   *  property from the control's own state), which is why the old binding was inert (AB#1707171). Only
+   *  ever disables: a parent-level `riskEventForm.disable()` must never be undone from here, and
+   *  `buildRiskEvent` owns the enable/read/disable dance for these two controls in entry mode. */
+  private disableCheckboxesForInquiry(): void {
+    if (!this.isInquiry) {
+      return;
+    }
+    this.theForm.get('physiciannotified')?.disable({ emitEvent: false });
+    this.theForm.get('potentialliability')?.disable({ emitEvent: false });
+  }
+
+  /** isInquiry arrives as `isInquiryMode || disableGeneralForm` and can flip after init, so re-apply. */
+  ngOnChanges(): void {
+    this.disableCheckboxesForInquiry();
   }
 
   /** disableFacilityFieldFn - disable facility field   */
