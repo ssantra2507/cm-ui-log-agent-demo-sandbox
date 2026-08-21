@@ -720,6 +720,65 @@ export class InfectionResultEntryComponent
   }
 
   /**
+   * resolveSavedResultOID reports which stored result the save that just succeeded actually wrote.
+   *
+   * The OID carried in selectedResult() cannot be trusted once a save has come back:
+   *  - a brand-new result was posted with OID 0 and Cache assigned the real one;
+   *  - an existing result whose Result ID was changed is re-keyed under the NEW Result ID, so the
+   *    pre-save OID can still be pointing at the record as it was before the rename.
+   * Either way the Result ID is the identity the server agrees on, so it is what the lookup uses —
+   * the same thing legacy does after every save (InfectionResult.vb FormDataSave →
+   * InfectionResultsGetByID(txtID.Text)). Falls back to the OID already held when the Result ID is
+   * blank or the lookup fails, so a failed lookup can never make the record look unsaved.
+   */
+  private resolveSavedResultOID(): Observable<number> {
+    const currentOID = this.selectedResult()?.OID ?? 0;
+    const resultID = (this.selectedResult()?.ResultID ?? '').trim();
+    if (!resultID) {
+      return of(currentOID);
+    }
+
+    return this.microbiologyService.getMicroResultByID(resultID).pipe(
+      map((saved) => saved?.OID || currentOID),
+      catchError(() => of(currentOID))
+    );
+  }
+
+  /**
+   * applySavedResultOID re-points everything keyed on the record's identity at the row the save
+   * actually wrote: the in-memory result, the pill's episode OID, the document-list storage key and
+   * the document-generation context.
+   *
+   * Without this a result saved from "Generate single document" keeps OID 0 (that branch of
+   * persistResult() returns before the reload that would otherwise pick the OID up), so the next
+   * save's uniqueness check finds the record it has just written, sees an OID that does not match
+   * its own, and reports the Result ID as already assigned. It also left the generated document
+   * registered against episode 0 instead of the new result.
+   */
+  private applySavedResultOID(oid: number): void {
+    if (!oid) {
+      return;
+    }
+
+    const current = this.selectedResult();
+    if (current && current.OID !== oid) {
+      this.selectedResult.set({ ...current, OID: oid });
+      this.theData = this.selectedResult();
+    }
+
+    this.episodeOID = oid;
+    this.setDocumentStorageKey();
+    if (this.moduleInfo) {
+      this.moduleInfo.EpisodeOID = oid.toString();
+    }
+
+    // Whatever record holds this Result ID now is this record — keep the next uniqueness check
+    // (field-level or on Save) from flagging the value that was just saved.
+    this.resultIDChecked = (this.selectedResult()?.ResultID ?? '').trim();
+    this.setDuplicateResultID(false);
+  }
+
+  /**
    * saveIfResultIDUnique re-checks the Result ID before handing over to the save.
    * The field-level check is debounced, so a quick Save click can outrun it.
    */
@@ -1263,24 +1322,28 @@ export class InfectionResultEntryComponent
 
           // Handle document generation (similar to registration module pattern)
           if (this.documentGenerateSelected !== null) {
-            // Update moduleInfo with the latest episode OID if we have it
-            const resultOID = this.selectedResult()?.OID;
-            if (resultOID && this.moduleInfo) {
-              this.moduleInfo.EpisodeOID = resultOID.toString();
-            }
+            const documentType = this.documentGenerateSelected;
+            this.documentGenerateSelected = null; // Reset before triggering
 
-            // Trigger the appropriate document generation
-            if (this.documentGenerateSelected === 'singleDocument') {
-              this.generateDocumentsComponent()?.loadSingleDocument();
-            } else if (this.documentGenerateSelected === 'groupDocument') {
-              this.generateDocumentsComponent()?.loadGroupDocument();
-            }
+            // Resolve the OID Cache stored the result under BEFORE generating: this branch returns
+            // without the reload that normally refreshes it, so it is the only chance to pick it up.
+            // The document is registered against moduleInfo.EpisodeOID, and the next save's
+            // uniqueness check compares against selectedResult().OID — both need the real OID.
+            this.subSink.sink = this.resolveSavedResultOID().subscribe((oid) => {
+              this.applySavedResultOID(oid);
 
-            this.documentGenerateSelected = null; // Reset after triggering
-            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
-            this.microResultForm.markAsPristine();
-            this.child?.theForm?.markAsPristine();
-            this.isLoading = false;
+              // Trigger the appropriate document generation
+              if (documentType === 'singleDocument') {
+                this.generateDocumentsComponent()?.loadSingleDocument();
+              } else if (documentType === 'groupDocument') {
+                this.generateDocumentsComponent()?.loadGroupDocument();
+              }
+
+              this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+              this.microResultForm.markAsPristine();
+              this.child?.theForm?.markAsPristine();
+              this.isLoading = false;
+            });
             return; // Don't reload the grid when generating documents
           }
 
@@ -1291,9 +1354,14 @@ export class InfectionResultEntryComponent
             this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
             this.microResultForm.markAsPristine();
             this.child?.theForm?.markAsPristine();
-            this.isLoading = false;
-            // Proceed to infection episode creation
-            this.proceedToCreateInfection();
+            // Same reason as the document branch: this path skips the reload, so the new/renamed
+            // result's OID has to be picked up here or the episode is created against a stale one.
+            this.subSink.sink = this.resolveSavedResultOID().subscribe((oid) => {
+              this.applySavedResultOID(oid);
+              this.isLoading = false;
+              // Proceed to infection episode creation
+              this.proceedToCreateInfection();
+            });
             return;
           }
 
@@ -1310,7 +1378,11 @@ export class InfectionResultEntryComponent
           this.refreshCurrentResult();
           return;
         }
-        this.isLoading = false;
+        // success === false: the server refused the save. Nothing on screen changes on this path, so
+        // without a message the click looks like it worked and the unchanged values read as "my edit
+        // was not saved" with no explanation — legacy warns instead ("There was a problem with the
+        // save. Data was not saved.", InfectionResult.vb FormDataSave).
+        this.reportFailedSave();
       },
       error: () => {
         this.documentGenerateSelected = null; // Reset on error
@@ -1324,33 +1396,21 @@ export class InfectionResultEntryComponent
    * Re-fetches the saved result in place after Save, without re-showing the
    * episode-selection popup (which loadSelectionGrid triggers whenever the
    * encounter has more than one result) or closing the pill.
+   *
+   * The record to re-fetch is resolved from the SAVED Result ID rather than from the OID the form
+   * was loaded with (resolveSavedResultOID) — reloading the pre-save OID after the Result ID had
+   * been changed re-read the record as it was before the rename, so the General tab silently
+   * reverted to the old Result ID and the user was left looking at the old record.
    */
   private refreshCurrentResult(): void {
-    const oid = this.selectedResult()?.OID;
-    const resultId = this.selectedResult()?.ResultID;
-
-    if (oid) {
+    this.subSink.sink = this.resolveSavedResultOID().subscribe((oid) => {
+      if (!oid) {
+        this.isLoading = false;
+        return;
+      }
+      this.applySavedResultOID(oid);
       this.fetchResultWithExtScreen(oid, this.isInquiryMode);
-      return;
-    }
-
-    if (resultId) {
-      this.subSink.sink = this.microbiologyService.getMicroResultByID(resultId).subscribe({
-        next: (result) => {
-          if (result?.OID) {
-            this.fetchResultWithExtScreen(result.OID, this.isInquiryMode);
-          } else {
-            this.isLoading = false;
-          }
-        },
-        error: () => {
-          this.isLoading = false;
-        },
-      });
-      return;
-    }
-
-    this.isLoading = false;
+    });
   }
 
   saveAndClose(): void {
@@ -1416,13 +1476,24 @@ export class InfectionResultEntryComponent
           this.child?.theForm?.markAsPristine();
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
           this.cancelForm(this.theForm, this.theData);
+          this.isLoading = false;
+          return;
         }
-        this.isLoading = false;
+        // The pill stays open on a refused save — say so rather than leaving the unchanged form up.
+        this.reportFailedSave();
       },
       error: () => {
         this.isLoading = false;
       },
     });
+  }
+
+  /** reportFailedSave surfaces a save the server accepted the request for but declined to store. */
+  private reportFailedSave(): void {
+    this.documentGenerateSelected = null;
+    this.createInfectionAfterSave = false;
+    this.isLoading = false;
+    this.toastService.ErrorToast('Unable to save the form', 'There was a problem with the save. Data was not saved.');
   }
 
   validateForm(event: string): void {
