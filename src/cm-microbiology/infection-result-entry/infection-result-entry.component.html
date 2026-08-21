@@ -156,7 +156,7 @@
                     @if (extScreenDataSig()?.RootField) {
                       <cm-tab-user-fields
                         [formRawData]="extScreenDataSig()"
-                        [isInquiry]="isInquiryMode || isInterfaced()"
+                        [isInquiry]="isInquiryMode"
                         [deferRenderUntilSelected]="true"
                         [tabIsSelected]="activeTabName === 'User Fields'"
                         #UserFieldsTab>
