@@ -26,6 +26,7 @@ import {
 } from 'src/cm-core/classes/grid-messages';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { defaultExpandableRowMenuItems, duplicateFormGroupRow, withRowId } from 'src/cm-core/classes/expandable-row';
+import { EhExpandableGridTestIds } from './eh-expandable-grid.testids';
 
 /** Reusable expandable-row grid chrome for Employee Health (Immunizations, StdDxTests, Injuries,
  *  CommunicableExposures, Interviews). Owns the PrimeNG single-expand table shell, the title +
@@ -45,6 +46,8 @@ import { defaultExpandableRowMenuItems, duplicateFormGroupRow, withRowId } from 
   styleUrls: ['./eh-expandable-grid.component.scss'],
 })
 export class EhExpandableGridComponent extends MidasTabPushComponent<unknown> implements AfterViewInit, OnChanges {
+  readonly testIds: Readonly<Record<string, string>> = EhExpandableGridTestIds;
+
   /** Form-array name (e.g. 'Immunizations') under theForm. */
   @Input() arrayName: string;
   /** True while the host tab is the active pill. Pass through `activeTabHeading === '<Heading>'` from

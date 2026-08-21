@@ -9,6 +9,7 @@ import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { confirmDeleteRow } from 'src/cm-core/classes/grid-messages';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { ExpenseGridTestIds } from './expense-grid.testids';
 
 /** Master-detail grid for Claims Management expenses. The parent table lists expense
  * categories (Item, Source, computed Subtotal); selecting a row reveals the
@@ -24,6 +25,8 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ClaimsExpenseGridComponent implements OnInit, OnDestroy {
+  readonly testIds: Readonly<Record<string, string>> = ExpenseGridTestIds;
+
   /** The Expenses form array (each row holds Item, Source and an AmtExpended detail array). */
   @Input() rows: UntypedFormArray;
   /** Whether the grid is read-only. */

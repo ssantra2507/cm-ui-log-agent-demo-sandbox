@@ -77,6 +77,7 @@ import {
   buildOffWorkRow,
   buildRestrictionRow,
 } from './workers-compensation-row-builders';
+import { WorkersCompensationTestIds } from './workers-compensation.testids';
 
 /** Workers Compensation component — 5-tab standalone workers' compensation form.
  *  Follows the modern standalone + ModuleComponent pattern (mirrors Employee Health). The read-only
@@ -111,6 +112,8 @@ export class WorkersCompensationComponent
   extends ModuleComponent<WorkersCompensationEvent, WorkersCompensationStorageEntity>
   implements OnInit, AfterViewInit, OnDestroy
 {
+  readonly testIds: Readonly<Record<string, string>> = WorkersCompensationTestIds;
+
   /** Workers Compensation data model loaded from the API */
   workersCompEvent: WorkersCompensationEvent;
   /** Workers Compensation reactive form */

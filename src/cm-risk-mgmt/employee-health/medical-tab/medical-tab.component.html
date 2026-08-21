@@ -3,7 +3,7 @@
   <div class="d-flex justify-content-between align-items-center pt-2 pb-1">
     <header class="heading-xsmall">Medications</header>
     @if (!isInquiry) {
-    <sympl-secondary-button size="sm" type="button" text="Add Medication" icon="si-plus" (click)="addRow('Medications')"></sympl-secondary-button>
+    <sympl-secondary-button size="sm" type="button" text="Add Medication" icon="si-plus" (click)="addRow('Medications')" [attr.data-testid]="testIds.addMedicationBtn"></sympl-secondary-button>
     }
   </div>
   <p-table [value]="getArray('Medications').controls" formArrayName="Medications" responsiveLayout="scroll">
@@ -13,7 +13,7 @@
     <ng-template pTemplate="body" let-row let-i="rowIndex">
       <tr [formGroupName]="i">
         <td class="p-2 form-icon-wrapper">
-          <cm-dictionary dictionary="Formulary" formControlName="Medication" fieldLabelText="Medication" [readonly]="isInquiry" (changed)="medicationChanged(row, 'Medication')"></cm-dictionary>
+          <cm-dictionary dictionary="Formulary" formControlName="Medication" fieldLabelText="Medication" [readonly]="isInquiry" (changed)="medicationChanged(row, 'Medication')" [attr.data-testid]="testIds.medication + '-' + i"></cm-dictionary>
         </td>
         @if (!isInquiry) {
         <td class="quick-menu-align p-2 text-center">
@@ -21,6 +21,7 @@
             [id]="'contextMenuSelector_Medications' + i"
             [items]="rowMenuItems"
             (selected)="onRowMenuSelected($event.detail, 'Medications', i)"
+            [attr.data-testid]="testIds.symplQuickMenu + '-' + ('contextMenuSelector_Medications' + i)"
           ></sympl-quick-menu>
         </td>
         }
@@ -37,7 +38,7 @@
   <div class="d-flex justify-content-between align-items-center pt-2 pb-1">
     <header class="heading-xsmall">Allergies</header>
     @if (!isInquiry) {
-    <sympl-secondary-button size="sm" type="button" text="Add Allergy" icon="si-plus" (click)="addRow('Allergies')"></sympl-secondary-button>
+    <sympl-secondary-button size="sm" type="button" text="Add Allergy" icon="si-plus" (click)="addRow('Allergies')" [attr.data-testid]="testIds.addAllergyBtn"></sympl-secondary-button>
     }
   </div>
   <p-table [value]="getArray('Allergies').controls" formArrayName="Allergies" responsiveLayout="scroll">
@@ -47,7 +48,7 @@
     <ng-template pTemplate="body" let-row let-i="rowIndex">
       <tr [formGroupName]="i">
         <td class="p-2 form-icon-wrapper">
-          <cm-dictionary dictionary="EmpHlthAllergies" formControlName="Allergy" fieldLabelText="Allergy" [readonly]="isInquiry"></cm-dictionary>
+          <cm-dictionary dictionary="EmpHlthAllergies" formControlName="Allergy" fieldLabelText="Allergy" [readonly]="isInquiry" [attr.data-testid]="testIds.allergy + '-' + i"></cm-dictionary>
         </td>
         @if (!isInquiry) {
         <td class="quick-menu-align p-2 text-center">
@@ -55,6 +56,7 @@
             [id]="'contextMenuSelector_Allergies' + i"
             [items]="rowMenuItems"
             (selected)="onRowMenuSelected($event.detail, 'Allergies', i)"
+            [attr.data-testid]="testIds.symplQuickMenu2 + '-' + ('contextMenuSelector_Allergies' + i)"
           ></sympl-quick-menu>
         </td>
         }
@@ -84,6 +86,7 @@
   [summaryTemplate]="immSummary"
   [detailTemplate]="immDetail"
   (blockedRowErrorsChange)="blockedRowErrors = $event"
+  [attr.data-testid]="testIds.immunizations"
 ></cm-eh-expandable-grid>
 
 <ng-template #immHeader>
@@ -111,7 +114,7 @@
            single 4-up row (user request, 2026-08-02) — these are the grid's own columns (EmplHealth.vb:1158),
            so keeping them together on one row reads as one unit before the detail-panel fields below. -->
       <div class="row">
-        <div class="form-group col-md-3"><label>Immunization</label><cm-dictionary dictionary="EmpHlthImmunization" formControlName="Immunization" [readonly]="isInquiry"></cm-dictionary></div>
+        <div class="form-group col-md-3"><label>Immunization</label><cm-dictionary dictionary="EmpHlthImmunization" formControlName="Immunization" [readonly]="isInquiry" [attr.data-testid]="testIds.immunization"></cm-dictionary></div>
         <div class="form-group col-md-3 form-icon-wrapper">
           <label>Date of Immunization</label>
           <cm-date
@@ -119,12 +122,13 @@
             [readonly]="isInquiry"
             [currentDateError]="validationError(row?.get('DateOfImmunization'), 'Date of Immunization')"
             [cmclass]="hasError(row?.get('DateOfImmunization')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.dateOfImmunization"
           ></cm-date>
           @if (hasError(row?.get('DateOfImmunization'))) {
           <span class="text-invalid">{{ validationError(row?.get('DateOfImmunization'), 'Date of Immunization') }}</span>
           }
         </div>
-        <div class="form-group col-md-3"><label>Follow-up Action</label><cm-dictionary dictionary="EmpHlthActions" formControlName="FollowUpAction" fieldLabelText="Follow-up Action" [readonly]="isInquiry"></cm-dictionary></div>
+        <div class="form-group col-md-3"><label>Follow-up Action</label><cm-dictionary dictionary="EmpHlthActions" formControlName="FollowUpAction" fieldLabelText="Follow-up Action" [readonly]="isInquiry" [attr.data-testid]="testIds.followUpAction"></cm-dictionary></div>
         <div class="form-group col-md-3 form-icon-wrapper">
           <label>Follow-up Date</label>
           <cm-date
@@ -132,6 +136,7 @@
             [readonly]="isInquiry"
             [currentDateError]="validationError(row?.get('FollowUpDate'), 'Follow-up Date')"
             [cmclass]="hasError(row?.get('FollowUpDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.followUpDate"
           ></cm-date>
           @if (hasError(row?.get('FollowUpDate'))) {
           <span class="text-invalid">{{ validationError(row?.get('FollowUpDate'), 'Follow-up Date') }}</span>
@@ -139,12 +144,12 @@
         </div>
       </div>
       <div class="row">
-        <div class="form-group col-md-6"><label>Administered By</label><cm-dictionary dictionary="Employees" formControlName="AdministeredBy" fieldLabelText="Administered By" [functionCode]="functionCode" [readonly]="isInquiry"></cm-dictionary></div>
-        <div class="form-group col-md-6"><label>Route</label><cm-dictionary dictionary="MedicationRoute" formControlName="Route" fieldLabelText="Route" [readonly]="isInquiry"></cm-dictionary></div>
+        <div class="form-group col-md-6"><label>Administered By</label><cm-dictionary dictionary="Employees" formControlName="AdministeredBy" fieldLabelText="Administered By" [functionCode]="functionCode" [readonly]="isInquiry" [attr.data-testid]="testIds.administeredBy"></cm-dictionary></div>
+        <div class="form-group col-md-6"><label>Route</label><cm-dictionary dictionary="MedicationRoute" formControlName="Route" fieldLabelText="Route" [readonly]="isInquiry" [attr.data-testid]="testIds.route"></cm-dictionary></div>
       </div>
       <div class="row">
-        <div class="form-group col-md-6"><label>Site</label><cm-dictionary dictionary="Site" formControlName="Site" fieldLabelText="Site" [readonly]="isInquiry"></cm-dictionary></div>
-        <div class="form-group col-md-6"><label>Manufacturer</label><cm-dictionary dictionary="DrugManufacturers" formControlName="Manufacturer" fieldLabelText="Manufacturer" [readonly]="isInquiry"></cm-dictionary></div>
+        <div class="form-group col-md-6"><label>Site</label><cm-dictionary dictionary="Site" formControlName="Site" fieldLabelText="Site" [readonly]="isInquiry" [attr.data-testid]="testIds.site"></cm-dictionary></div>
+        <div class="form-group col-md-6"><label>Manufacturer</label><cm-dictionary dictionary="DrugManufacturers" formControlName="Manufacturer" fieldLabelText="Manufacturer" [readonly]="isInquiry" [attr.data-testid]="testIds.manufacturer"></cm-dictionary></div>
       </div>
       <div class="row">
         <div class="form-group col-md-6">
@@ -153,6 +158,7 @@
             formControlName="LotNo"
             [readonly]="isInquiry"
             [cmclass]="hasError(row?.get('LotNo')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.lotNo"
           ></cm-text>
           @if (hasError(row?.get('LotNo'))) {
           <span class="text-invalid">{{ validationError(row?.get('LotNo'), 'Lot No.') }}</span>
@@ -165,6 +171,7 @@
             [readonly]="isInquiry"
             [currentDateError]="validationError(row?.get('ExpirationDate'), 'Expiration Date')"
             [cmclass]="hasError(row?.get('ExpirationDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.expirationDate"
           ></cm-date>
           @if (hasError(row?.get('ExpirationDate'))) {
           <span class="text-invalid">{{ validationError(row?.get('ExpirationDate'), 'Expiration Date') }}</span>
@@ -172,7 +179,7 @@
         </div>
       </div>
       <div class="row pt-2">
-        <cm-comment fullheight="true" formControlName="Comments" [secure]="secureComments" [override]="secureOverride" [viewonly]="isInquiry" [inquire]="isInquiry"></cm-comment>
+        <cm-comment fullheight="true" formControlName="Comments" [secure]="secureComments" [override]="secureOverride" [viewonly]="isInquiry" [inquire]="isInquiry" [attr.data-testid]="testIds.comments"></cm-comment>
       </div>
     </div>
   </form>

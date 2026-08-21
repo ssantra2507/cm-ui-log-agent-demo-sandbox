@@ -64,6 +64,7 @@ import { ClaimsFinancialStatusComponent } from './financial-status/financial-sta
 import { ClaimsCoDefendantsMergedGridComponent } from './grids/codefendants-merged-grid.component';
 import { ClaimsExpenseGridComponent } from './grids/expense-grid.component';
 import { ClaimsAccordionGridComponent } from './grids/accordion-grid.component';
+import { ClaimsMgmtTestIds } from './claims-mgmt.testids';
 
 /** Claims Management component — multi-tab professional-liability claims form.
  * Mirrors the structure of the Patient Relations / Risk Event components and reuses ModuleComponent
@@ -96,6 +97,8 @@ export class ClaimsMgmtComponent
   extends ModuleComponent<ClaimsManagementEvent, ClaimsMgmtStorageEntity>
   implements OnInit, AfterViewInit, OnDestroy
 {
+  readonly testIds: Readonly<Record<string, string>> = ClaimsMgmtTestIds;
+
   @ViewChild(RiskMgmtHeaderComponent) generateDocumentsComponent!: RiskMgmtHeaderComponent;
   @ViewChild(DocumentListComponent) documentListComponent!: DocumentListComponent;
 

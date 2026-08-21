@@ -12,6 +12,7 @@ import {
   employeeHealthRowMenuItems,
 } from '../employee-health-row-builders';
 import { EhExpandableGridComponent } from '../expandable-grid/eh-expandable-grid.component';
+import { ExposuresTabTestIds } from './exposures-tab.testids';
 
 /** Exposures tab: Communicable Exposures (expandable grid) and Environmental Exposures (plain grid). */
 @Component({
@@ -23,6 +24,8 @@ import { EhExpandableGridComponent } from '../expandable-grid/eh-expandable-grid
   styleUrls: ['./exposures-tab.component.scss'],
 })
 export class ExposuresTabComponent extends MidasTabPushComponent<EmployeeHealthEvent> {
+  readonly testIds: Readonly<Record<string, string>> = ExposuresTabTestIds;
+
   @Input() override theForm: UntypedFormGroup;
   @Input() override isInquiry: boolean;
   @Input() secureComments: boolean;

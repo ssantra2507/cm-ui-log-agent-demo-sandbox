@@ -9,6 +9,7 @@ import { EmployeeHealthEvent } from 'src/cm-model/employee-health';
 import { EmployeeHealthService } from 'src/cm-services/risk-mgmt/employee-health.service';
 import { buildEmployeeHealthRow } from '../employee-health-row-builders';
 import { EhExpandableGridComponent } from '../expandable-grid/eh-expandable-grid.component';
+import { InjuriesTabTestIds } from './injuries-tab.testids';
 
 /** Injuries tab: single expandable grid. */
 @Component({
@@ -20,6 +21,8 @@ import { EhExpandableGridComponent } from '../expandable-grid/eh-expandable-grid
   styleUrls: ['./injuries-tab.component.scss'],
 })
 export class InjuriesTabComponent extends MidasTabPushComponent<EmployeeHealthEvent> {
+  readonly testIds: Readonly<Record<string, string>> = InjuriesTabTestIds;
+
   @Input() override theForm: UntypedFormGroup;
   @Input() override isInquiry: boolean;
   @Input() secureComments: boolean;

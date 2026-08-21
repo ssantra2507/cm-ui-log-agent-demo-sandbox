@@ -18,15 +18,15 @@
         @for (col of columns; track col.prop) {
         <td>
           @if (col.type === 'dictionary') {
-          <cm-dictionary [formControlName]="col.prop" [dictionary]="col.dictionary" [fieldLabelText]="col.name" [readonly]="isInquiry"></cm-dictionary>
+          <cm-dictionary [formControlName]="col.prop" [dictionary]="col.dictionary" [fieldLabelText]="col.name" [readonly]="isInquiry" [attr.data-testid]="testIds.cmDictionary + '-' + (col.prop) + '-' + rowIndex + '-' + $index"></cm-dictionary>
           } @else {
-          <cm-text [formControlName]="col.prop" [readonly]="isInquiry"></cm-text>
+          <cm-text [formControlName]="col.prop" [readonly]="isInquiry" [attr.data-testid]="testIds.cmText + '-' + (col.prop) + '-' + rowIndex + '-' + $index"></cm-text>
           }
         </td>
         }
         <td class="grid-actions-col">
           @if (!isInquiry) {
-          <sympl-tertiary-button icon="si-trash-2" (click)="$event.stopPropagation(); onRemoveRow(rowIndex)" aria-label="Remove row"></sympl-tertiary-button>
+          <sympl-tertiary-button icon="si-trash-2" (click)="$event.stopPropagation(); onRemoveRow(rowIndex)" aria-label="Remove row" [attr.data-testid]="testIds.removeRowBtn + '-' + rowIndex"></sympl-tertiary-button>
           }
         </td>
       </tr>
@@ -38,7 +38,7 @@
     </ng-template>
   </p-table>
   @if (!isInquiry) {
-  <sympl-secondary-button icon="si-plus" text="Add" (click)="addRow.emit()"></sympl-secondary-button>
+  <sympl-secondary-button icon="si-plus" text="Add" (click)="addRow.emit()" [attr.data-testid]="testIds.addBtn"></sympl-secondary-button>
   }
 </div>
 
@@ -54,6 +54,7 @@
         [viewonly]="isInquiry"
         [inquire]="isInquiry"
         fullheight="true"
+        [attr.data-testid]="testIds.cmComment + '-' + (notesProp)"
       ></cm-comment>
     </div>
   </div>

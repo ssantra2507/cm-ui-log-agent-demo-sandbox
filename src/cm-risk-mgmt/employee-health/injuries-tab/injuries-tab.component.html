@@ -16,6 +16,7 @@
   [summaryTemplate]="injSummary"
   [detailTemplate]="injDetail"
   (blockedRowErrorsChange)="blockedRowErrors = $event"
+  [attr.data-testid]="testIds.injuries"
 ></cm-eh-expandable-grid>
 
 <ng-template #injHeader>
@@ -32,7 +33,7 @@
     <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
       <!-- Former collapsed-row columns — now editable here so they are not orphaned (r2 D3). -->
       <div class="row">
-        <div class="form-group col-md-4"><label>Event</label><cm-dictionary dictionary="EmplEventOccurrence" formControlName="Event" fieldLabelText="Event" [readonly]="isInquiry"></cm-dictionary></div>
+        <div class="form-group col-md-4"><label>Event</label><cm-dictionary dictionary="EmplEventOccurrence" formControlName="Event" fieldLabelText="Event" [readonly]="isInquiry" [attr.data-testid]="testIds.event"></cm-dictionary></div>
         <div class="form-group col-md-4 form-icon-wrapper">
           <label>Event Date</label>
           <cm-date
@@ -41,6 +42,7 @@
             [currentDateError]="validationError(row?.get('EventDate'), 'Event Date')"
             [cmclass]="hasError(row?.get('EventDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
             (changed)="onInjuryEventDateChanged(row)"
+            [attr.data-testid]="testIds.eventDate"
           ></cm-date>
           @if (hasError(row?.get('EventDate'))) {
           <span class="text-invalid">{{ validationError(row?.get('EventDate'), 'Event Date') }}</span>
@@ -48,9 +50,9 @@
         </div>
       </div>
       <div class="row">
-        <div class="form-group col-md-4"><label>Anatomic Site</label><cm-dictionary dictionary="WorkAnatomicSite" formControlName="AnatomicSite" fieldLabelText="Anatomic Site" [readonly]="isInquiry"></cm-dictionary></div>
-        <div class="form-group col-md-4"><label>Event Location</label><cm-dictionary dictionary="Locations" formControlName="EventLocation" fieldLabelText="Event Location" [readonly]="isInquiry"></cm-dictionary></div>
-        <div class="form-group col-md-4"><label>Event #</label><cm-text formControlName="EventNo" [readonly]="true"></cm-text></div>
+        <div class="form-group col-md-4"><label>Anatomic Site</label><cm-dictionary dictionary="WorkAnatomicSite" formControlName="AnatomicSite" fieldLabelText="Anatomic Site" [readonly]="isInquiry" [attr.data-testid]="testIds.anatomicSite"></cm-dictionary></div>
+        <div class="form-group col-md-4"><label>Event Location</label><cm-dictionary dictionary="Locations" formControlName="EventLocation" fieldLabelText="Event Location" [readonly]="isInquiry" [attr.data-testid]="testIds.eventLocation"></cm-dictionary></div>
+        <div class="form-group col-md-4"><label>Event #</label><cm-text formControlName="EventNo" [readonly]="true" [attr.data-testid]="testIds.eventNo"></cm-text></div>
       </div>
       <!-- Tri-state YES/NO/UNKNOWN fields use cm-staticdropdown, not a raw <select>: a reactive-forms
            control ignores [attr.disabled] entirely, so the old markup stayed editable in read-only
@@ -63,6 +65,7 @@
             [value]="row?.get('WitnesstoEvent')?.value"
             [Isdisabled]="isInquiry"
             (dropdownValueChanged)="setTriState($event, row, 'WitnesstoEvent')"
+            [attr.data-testid]="testIds.cmStaticdropdown"
           ></cm-staticdropdown>
         </div>
         <div class="form-group col-md-3"><label>Manager Notified</label>
@@ -71,15 +74,17 @@
             [value]="row?.get('ManagerNotified')?.value"
             [Isdisabled]="isInquiry"
             (dropdownValueChanged)="setTriState($event, row, 'ManagerNotified')"
+            [attr.data-testid]="testIds.cmStaticdropdown2"
           ></cm-staticdropdown>
         </div>
-        <div class="form-group col-md-3"><label>Manager name</label><cm-dictionary dictionary="Employees" formControlName="ManagerName" fieldLabelText="Manager name" [readonly]="isInquiry"></cm-dictionary></div>
+        <div class="form-group col-md-3"><label>Manager name</label><cm-dictionary dictionary="Employees" formControlName="ManagerName" fieldLabelText="Manager name" [readonly]="isInquiry" [attr.data-testid]="testIds.managerName"></cm-dictionary></div>
         <div class="form-group col-md-3"><label>Needed to leave work</label>
           <cm-staticdropdown
             [optionList]="triStateOptionList"
             [value]="row?.get('NeededToLeaveWork')?.value"
             [Isdisabled]="isInquiry"
             (dropdownValueChanged)="setTriState($event, row, 'NeededToLeaveWork')"
+            [attr.data-testid]="testIds.cmStaticdropdown3"
           ></cm-staticdropdown>
         </div>
       </div>
@@ -90,13 +95,14 @@
             [value]="row?.get('MedicalTreatmentNecessary')?.value"
             [Isdisabled]="isInquiry"
             (dropdownValueChanged)="setTriState($event, row, 'MedicalTreatmentNecessary')"
+            [attr.data-testid]="testIds.cmStaticdropdown4"
           ></cm-staticdropdown>
         </div>
-        <div class="form-group col-md-4"><label>Treatment Location</label><cm-dictionary dictionary="Locations" formControlName="Location" fieldLabelText="Treatment Location" [readonly]="isInquiry"></cm-dictionary></div>
+        <div class="form-group col-md-4"><label>Treatment Location</label><cm-dictionary dictionary="Locations" formControlName="Location" fieldLabelText="Treatment Location" [readonly]="isInquiry" [attr.data-testid]="testIds.location"></cm-dictionary></div>
       </div>
       <div class="row pt-2">
         <label>Event Description/Comments</label>
-        <cm-comment fullheight="true" formControlName="Comments" [secure]="secureComments" [override]="secureOverride" [viewonly]="isInquiry" [inquire]="isInquiry"></cm-comment>
+        <cm-comment fullheight="true" formControlName="Comments" [secure]="secureComments" [override]="secureOverride" [viewonly]="isInquiry" [inquire]="isInquiry" [attr.data-testid]="testIds.comments"></cm-comment>
       </div>
     </div>
   </form>

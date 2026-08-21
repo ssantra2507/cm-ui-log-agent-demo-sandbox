@@ -12,6 +12,7 @@ import {
 } from 'src/cm-core/classes/grid-messages';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { AccordionGridTestIds } from './accordion-grid.testids';
 
 /** Column definition for the generic Claims Management accordion grid.
  * `type` drives both the collapsed read-only rendering and the expanded editor control.
@@ -54,6 +55,8 @@ export interface ClaimsAccordionColumn {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ClaimsAccordionGridComponent implements OnDestroy, OnChanges {
+  readonly testIds: Readonly<Record<string, string>> = AccordionGridTestIds;
+
   /** Title displayed above the grid. Named `gridTitle`, not `title` — a bare `title="..."` attribute
    * binding also sets the native HTML `title` attribute on the host element, which the browser then
    * renders as a hover tooltip over the whole grid (AB#1711218 follow-up, 2026-08-05). */
