@@ -367,16 +367,18 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   }
 
   private performStandardFlow(tsfResult: unknown): Observable<unknown> {
-    return this.getFileFromDisk(tsfResult).pipe(
-      switchMap(({ fileResult, tsfResult: innerTsfResult }) =>
-        this.downloadExcelFile(fileResult, innerTsfResult)
-      ),
-      tap(({ blob, dataFileName }) =>
-        this.processDownloadedFile(blob, dataFileName)
-      )
+    return this.getFileFromDiskAsBlob(tsfResult as { Filename?: string, Name?: string }).pipe(
+      switchMap(({ blob, filename, name }) => this.downloadReport(blob, filename, name))
     );
   }
 
+  private downloadReport(response: Blob, dataFileName: string, name: string): Observable<unknown> {
+    saveAs(response, name +'.xls');
+    this.progress.set(100);
+    this.isCompiling.set(false);
+    this.toastService.genericToast('Success', 'Report downloaded successfully', 'success');
+    return of(null);
+  }
 
   private saveExcelDownload(blob: Blob, dataFileName: string, useDirectFilename = false): void {
     const reader = new FileReader();
@@ -458,7 +460,7 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     this.progress.set(40);
   }
 
-  private checkReportStatus(tsfResult: { ReportID?: number; Filename?: string }): Observable<{ ReportID?: number; Filename?: string }> {
+  private checkReportStatus(tsfResult: { ReportID?: number; Filename?: string, FilenameNoPath?: string }): Observable<{ ReportID?: number; Filename?: string, FilenameNoPath?: string }> {
     if (!tsfResult.ReportID) {
       return of(tsfResult);
     }
@@ -477,13 +479,15 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     );
   }
 
-  private getFileFromDisk(tsfResult: { Filename?: string }): Observable<{ fileResult: FileGetFromDiskResponse; tsfResult: { Filename?: string } }> {
+  private getFileFromDiskAsBlob(tsfResult: { Filename?: string, FilenameNoPath?: string }): Observable<{ blob: Blob; filename: string, name: string }> {
     if (!tsfResult.Filename) {
       throw new Error('No filename available');
     }
-    return this.service.fileGetFromDisk(tsfResult.Filename).pipe(
+    const filename = tsfResult.Filename;
+    const name = tsfResult.FilenameNoPath ;
+    return this.service.fileGetFromDiskAsBlob(filename).pipe(
       tap(() => this.progress.set(60)),
-      map((fileResult) => ({ fileResult, tsfResult }))
+      map((blob) => ({ blob, filename, name }))
     );
   }
   private applyMacro(tsfResult: { Filename?: string }): Observable<{ fileResult: FileGetFromDiskResponse; tsfResult: { Filename?: string } }> {

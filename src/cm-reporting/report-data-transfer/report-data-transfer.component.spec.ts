@@ -76,13 +76,14 @@ const rdtServiceMock = {
   preCheckReport:    jasmine.createSpy('preCheckReport').and.returnValue(of({})),
   reportDataTsfr:    jasmine.createSpy('reportDataTsfr').and.returnValue(of({ Filename: 'TRANS1234.FIL' })),
   reportCheckStatus: jasmine.createSpy('reportCheckStatus').and.returnValue(of({})),
-  fileGetFromDisk:   jasmine.createSpy('fileGetFromDisk').and.returnValue(of({ Name: 'TRANS1234.FIL', FileStream: '' })),
-  getExcelFieldInfo: jasmine.createSpy('getExcelFieldInfo').and.returnValue(of(null)),
-  downloadFile:      jasmine.createSpy('downloadFile').and.returnValue(of(new Blob())),
-  fileInfoGet:       jasmine.createSpy('fileInfoGet').and.returnValue(of({})),
-  fileGet:           jasmine.createSpy('fileGet').and.returnValue(of({ FileStream: btoa('test') })),
-  compileReport:     jasmine.createSpy('compileReport').and.returnValue(of('')),
-  applyMacro:        jasmine.createSpy('applyMacro').and.returnValue(of({ FileStream: '' })),
+  fileGetFromDisk:        jasmine.createSpy('fileGetFromDisk').and.returnValue(of({ Name: 'TRANS1234.FIL', FileStream: '' })),
+  fileGetFromDiskAsBlob:  jasmine.createSpy('fileGetFromDiskAsBlob').and.returnValue(of(new Blob(['test-data']))),
+  getExcelFieldInfo:      jasmine.createSpy('getExcelFieldInfo').and.returnValue(of(null)),
+  downloadFile:           jasmine.createSpy('downloadFile').and.returnValue(of(new Blob())),
+  fileInfoGet:            jasmine.createSpy('fileInfoGet').and.returnValue(of({})),
+  fileGet:                jasmine.createSpy('fileGet').and.returnValue(of({ FileStream: btoa('test') })),
+  compileReport:          jasmine.createSpy('compileReport').and.returnValue(of('')),
+  applyMacro:             jasmine.createSpy('applyMacro').and.returnValue(of({ FileStream: '' })),
 };
 
 const toastMock = {
@@ -167,6 +168,7 @@ function resetSpies(): void {
   rdtServiceMock.reportDataTsfr.calls.reset();
   rdtServiceMock.reportCheckStatus.calls.reset();
   rdtServiceMock.fileGetFromDisk.calls.reset();
+  rdtServiceMock.fileGetFromDiskAsBlob.calls.reset();
   rdtServiceMock.getExcelFieldInfo.calls.reset();
   rdtServiceMock.downloadFile.calls.reset();
   rdtServiceMock.fileInfoGet.calls.reset();
@@ -175,6 +177,7 @@ function resetSpies(): void {
   rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'TRANS1234.FIL' }));
   rdtServiceMock.reportCheckStatus.and.returnValue(of({}));
   rdtServiceMock.fileGetFromDisk.and.returnValue(of({ Name: 'TRANS1234.FIL', FileStream: '' }));
+  rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test-data'])));
   rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
   rdtServiceMock.downloadFile.and.returnValue(of(new Blob()));
   rdtServiceMock.fileGet.and.returnValue(of({ FileStream: btoa('test') }));
@@ -532,9 +535,7 @@ describe('ReportDataTransferComponent', () => {
       fillValidForm();
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
       rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: '' }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
-      rdtServiceMock.downloadFile.and.returnValue(of(new Blob(['data'])));
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
       component.onCompile();
       expect(rdtServiceMock.preCheckReport).toHaveBeenCalled();
     });
@@ -543,9 +544,7 @@ describe('ReportDataTransferComponent', () => {
       fillValidForm();
       rdtServiceMock.preCheckReport.and.returnValue(of({ MessageAsk: 'Are you sure?' }));
       rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: '' }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
-      rdtServiceMock.downloadFile.and.returnValue(of(new Blob()));
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
       component.onCompile();
       tick();
       expect(toastMock.genericToast).toHaveBeenCalledWith('Confirm', 'Are you sure?', 'warning');
@@ -590,9 +589,7 @@ describe('ReportDataTransferComponent', () => {
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
       rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL', ReportID: 123 }));
       rdtServiceMock.reportCheckStatus.and.returnValue(of({}));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: '' }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
-      rdtServiceMock.downloadFile.and.returnValue(of(new Blob()));
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
       component.onCompile();
       tick();
       expect(rdtServiceMock.reportCheckStatus).toHaveBeenCalledWith(123);
@@ -603,12 +600,10 @@ describe('ReportDataTransferComponent', () => {
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
       rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL', ReportID: 1 }));
       rdtServiceMock.reportCheckStatus.and.returnValue(throwError(() => new Error('status error')));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: '' }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
-      rdtServiceMock.downloadFile.and.returnValue(of(new Blob()));
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
       component.onCompile();
       tick();
-      expect(rdtServiceMock.fileGetFromDisk).toHaveBeenCalled();
+      expect(rdtServiceMock.fileGetFromDiskAsBlob).toHaveBeenCalled();
     }));
 
     it('sets isCompiling to false and progress to 0 on error', fakeAsync(() => {
@@ -620,89 +615,73 @@ describe('ReportDataTransferComponent', () => {
       expect(component.progress()).toBe(0);
     }));
 
-    it('calls downloadFile when FileStream is empty and OriginalFilename available', fakeAsync(() => {
+    it('calls fileGetFromDiskAsBlob and then saveAs on successful compile', fakeAsync(() => {
       fillValidForm();
+      const saveAsSpy = spyOn(fileSaver, 'saveAs');
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({
-        OriginalFilename: '/path/to/T.FIL', FileStream: '', Name: 'T.FIL'
-      }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
-      rdtServiceMock.downloadFile.and.returnValue(of(new Blob(['raw'])));
+      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL', FilenameNoPath: 'MyReport' }));
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
       component.onCompile();
       tick();
-      expect(rdtServiceMock.downloadFile).toHaveBeenCalled();
+      expect(rdtServiceMock.fileGetFromDiskAsBlob).toHaveBeenCalledWith('T.FIL');
+      expect(saveAsSpy).toHaveBeenCalledWith(jasmine.any(Blob), 'MyReport.xls');
     }));
   });
 
-  // ─── Macro mode download ──────────────────────────────────────────────────
+  // ─── downloadMacroFile (private, direct call) ────────────────────────────
 
-  describe('macro mode download (downloadMacroFile)', () => {
-    function fillAndCompile(): void {
-      component.isMacroMode.set(true);
-      component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
-      component.facilitiesArray.clearValidators();
-      component.facilitiesArray.updateValueAndValidity();
-      component.reportForm.patchValue({
-        indicator:  { OID: 1, Name: 'X' },
-        startMonth: '01/2024',
-        endMonth:   '12/2024',
-      });
-    }
-
+  describe('downloadMacroFile (private)', () => {
     beforeEach(() => { fixture.detectChanges(); });
 
-    it('calls fileInfoGet and fileGet for macro download', fakeAsync(() => {
-      fillAndCompile();
-      rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: btoa('data') }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
+    it('calls fileInfoGet and fileGet with correct args', fakeAsync(() => {
       rdtServiceMock.fileInfoGet.and.returnValue(of({}));
       rdtServiceMock.fileGet.and.returnValue(of({ FileStream: btoa('mac') }));
-      component.onCompile();
+      (component as any).downloadMacroFile();
       tick();
       expect(rdtServiceMock.fileInfoGet).toHaveBeenCalledWith('DVTOOLS2.xls', 'DataVision');
       expect(rdtServiceMock.fileGet).toHaveBeenCalledWith('DVTOOLS2.xls', 'DataVision');
     }));
 
+    it('shows success toast after successful macro download', fakeAsync(() => {
+      rdtServiceMock.fileInfoGet.and.returnValue(of({}));
+      rdtServiceMock.fileGet.and.returnValue(of({ FileStream: btoa('mac') }));
+      (component as any).downloadMacroFile();
+      tick();
+      expect(toastMock.genericToast).toHaveBeenCalledWith('Success', jasmine.any(String), 'success');
+    }));
+
     it('shows warning toast when fileGet returns MessageError', fakeAsync(() => {
-      fillAndCompile();
-      rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: btoa('d') }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
       rdtServiceMock.fileInfoGet.and.returnValue(of({}));
       rdtServiceMock.fileGet.and.returnValue(of({ MessageError: 'No file' }));
-      component.onCompile();
+      (component as any).downloadMacroFile();
       tick();
       expect(toastMock.genericToast).toHaveBeenCalledWith('Warning', jasmine.any(String), 'warning');
     }));
 
     it('shows warning toast when fileGet returns no FileStream', fakeAsync(() => {
-      fillAndCompile();
-      rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: btoa('d') }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
       rdtServiceMock.fileInfoGet.and.returnValue(of({}));
       rdtServiceMock.fileGet.and.returnValue(of({}));
-      component.onCompile();
+      (component as any).downloadMacroFile();
       tick();
       expect(toastMock.genericToast).toHaveBeenCalledWith('Warning', jasmine.any(String), 'warning');
     }));
 
     it('shows warning toast when fileGet throws', fakeAsync(() => {
-      fillAndCompile();
-      rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: btoa('d') }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
       rdtServiceMock.fileInfoGet.and.returnValue(of({}));
       rdtServiceMock.fileGet.and.returnValue(throwError(() => new Error('download err')));
-      component.onCompile();
+      (component as any).downloadMacroFile();
       tick();
       expect(toastMock.genericToast).toHaveBeenCalledWith('Warning', jasmine.any(String), 'warning');
+    }));
+
+    it('sets isCompiling=false and progress=100 on success', fakeAsync(() => {
+      component.isCompiling.set(true);
+      rdtServiceMock.fileInfoGet.and.returnValue(of({}));
+      rdtServiceMock.fileGet.and.returnValue(of({ FileStream: btoa('mac') }));
+      (component as any).downloadMacroFile();
+      tick();
+      expect(component.isCompiling()).toBeFalse();
+      expect(component.progress()).toBe(100);
     }));
   });
 
@@ -1234,31 +1213,60 @@ describe('ReportDataTransferComponent', () => {
     }));
   });
 
-  // ─── getFileFromDisk (private) ────────────────────────────────────────────
+  // ─── getFileFromDiskAsBlob (private) ─────────────────────────────────────
 
-  describe('getFileFromDisk (private)', () => {
+  describe('getFileFromDiskAsBlob (private)', () => {
     beforeEach(() => { fixture.detectChanges(); });
 
     it('throws when tsfResult has no Filename', () => {
-      expect(() => (component as any).getFileFromDisk({}).subscribe()).toThrow();
+      expect(() => (component as any).getFileFromDiskAsBlob({}).subscribe()).toThrow();
     });
 
-    it('calls fileGetFromDisk with the filename', (done) => {
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ Name: 'T.FIL' }));
-      (component as any).getFileFromDisk({ Filename: 'T.FIL' }).subscribe((r: any) => {
-        expect(rdtServiceMock.fileGetFromDisk).toHaveBeenCalledWith('T.FIL');
-        expect(r.fileResult).toBeDefined();
-        expect(r.tsfResult.Filename).toBe('T.FIL');
+    it('calls fileGetFromDiskAsBlob with the filename', (done) => {
+      const testBlob = new Blob(['test-content']);
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(testBlob));
+      (component as any).getFileFromDiskAsBlob({ Filename: 'T.FIL', FilenameNoPath: 'T' }).subscribe((r: any) => {
+        expect(rdtServiceMock.fileGetFromDiskAsBlob).toHaveBeenCalledWith('T.FIL');
+        expect(r.blob).toBe(testBlob);
+        expect(r.filename).toBe('T.FIL');
+        expect(r.name).toBe('T');
         done();
       });
     });
 
-    it('sets progress to 60 after fileGetFromDisk resolves', (done) => {
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ Name: 'T.FIL' }));
-      (component as any).getFileFromDisk({ Filename: 'T.FIL' }).subscribe(() => {
+    it('sets progress to 60 after fileGetFromDiskAsBlob resolves', (done) => {
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
+      (component as any).getFileFromDiskAsBlob({ Filename: 'T.FIL' }).subscribe(() => {
         expect(component.progress()).toBe(60);
         done();
       });
+    });
+  });
+
+  // ─── downloadReport (private) ─────────────────────────────────────────────
+
+  describe('downloadReport (private)', () => {
+    beforeEach(() => { fixture.detectChanges(); });
+
+    it('calls saveAs with name + .xls extension', () => {
+      const saveAsSpy = spyOn(fileSaver, 'saveAs');
+      const blob = new Blob(['data']);
+      (component as any).downloadReport(blob, 'TRANS1234.FIL', 'MyReport');
+      expect(saveAsSpy).toHaveBeenCalledWith(blob, 'MyReport.xls');
+    });
+
+    it('sets progress to 100 and isCompiling to false', () => {
+      spyOn(fileSaver, 'saveAs');
+      component.isCompiling.set(true);
+      (component as any).downloadReport(new Blob(['d']), 'T.FIL', 'R');
+      expect(component.progress()).toBe(100);
+      expect(component.isCompiling()).toBeFalse();
+    });
+
+    it('shows success toast', () => {
+      spyOn(fileSaver, 'saveAs');
+      (component as any).downloadReport(new Blob(['d']), 'T.FIL', 'R');
+      expect(toastMock.genericToast).toHaveBeenCalledWith('Success', 'Report downloaded successfully', 'success');
     });
   });
 
@@ -1730,9 +1738,7 @@ describe('ReportDataTransferComponent', () => {
       fillValidForm();
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
       rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: '' }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
-      rdtServiceMock.downloadFile.and.returnValue(of(new Blob()));
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
       accessLogServiceMock.addAuditLog.calls.reset();
       component.onCompile();
       tick();
@@ -1743,9 +1749,7 @@ describe('ReportDataTransferComponent', () => {
       fillValidForm();
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
       rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: '' }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
-      rdtServiceMock.downloadFile.and.returnValue(of(new Blob()));
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
       let capturedLog: any;
       accessLogServiceMock.setAccessLogAction.and.callFake((_a: any, _b: any, log: any) => ({
         ...log, GenericID: '', EncounterOID: 0, PatientOID: 0, FunctionCode: '', ReportName: '',
@@ -1764,9 +1768,7 @@ describe('ReportDataTransferComponent', () => {
       component.reportForm.patchValue({ indicator: { OID: 0, Name: '' }, startMonth: '01/2024', endMonth: '12/2024' });
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
       rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: '' }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
-      rdtServiceMock.downloadFile.and.returnValue(of(new Blob()));
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
       let capturedLog: any;
       accessLogServiceMock.setAccessLogAction.and.callFake((_a: any, _b: any, log: any) => ({
         ...log, GenericID: '', EncounterOID: 0, PatientOID: 0, FunctionCode: '', ReportName: '',
@@ -1782,9 +1784,7 @@ describe('ReportDataTransferComponent', () => {
       patientMock.getPatient.and.returnValue({ Info: { EncounterOID: 55, PatientOID: 77 } });
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
       rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: '' }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
-      rdtServiceMock.downloadFile.and.returnValue(of(new Blob()));
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
       let capturedLog: any;
       accessLogServiceMock.setAccessLogAction.and.callFake((_a: any, _b: any, log: any) => ({
         ...log, GenericID: '', EncounterOID: 0, PatientOID: 0, FunctionCode: '', ReportName: '',
@@ -1801,9 +1801,7 @@ describe('ReportDataTransferComponent', () => {
       patientMock.getPatient.and.returnValue(null);
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
       rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: '' }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
-      rdtServiceMock.downloadFile.and.returnValue(of(new Blob()));
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
       let capturedLog: any;
       accessLogServiceMock.setAccessLogAction.and.callFake((_a: any, _b: any, log: any) => ({
         ...log, GenericID: '', EncounterOID: 0, PatientOID: 0, FunctionCode: '', ReportName: '',
@@ -1961,7 +1959,7 @@ describe('ReportDataTransferComponent', () => {
       expect(toastMock.genericToast).toHaveBeenCalledWith('Error', jasmine.stringContaining('No file data'), 'error');
     }));
 
-    it('does NOT call fileGetFromDisk in DVN flow', fakeAsync(() => {
+    it('does NOT call fileGetFromDiskAsBlob in DVN flow', fakeAsync(() => {
       component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
       component.facilitiesArray.clearValidators();
       component.facilitiesArray.updateValueAndValidity();
@@ -1971,7 +1969,7 @@ describe('ReportDataTransferComponent', () => {
       rdtServiceMock.applyMacro.and.returnValue(of({ FileStream: '' }));
       (component as any).performCompileFlow().subscribe();
       tick();
-      expect(rdtServiceMock.fileGetFromDisk).not.toHaveBeenCalled();
+      expect(rdtServiceMock.fileGetFromDiskAsBlob).not.toHaveBeenCalled();
     }));
   });
 
