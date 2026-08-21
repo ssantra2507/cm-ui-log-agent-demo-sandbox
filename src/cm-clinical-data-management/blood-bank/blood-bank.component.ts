@@ -660,12 +660,24 @@ export class BloodBankComponent
     this.sharedDocumentListSave();
     const payload = this.buildSavePayload();
 
-    // AB#1732500: post the audit row BEFORE the save, not from handleSaveResponse. accessLogAdd registers
-    // its POST on subSink (modulecomponent.ts:1195), which ngOnDestroy tears down (:857) — so on Save &
-    // Close the navigation cancels the in-flight AddAccessLog (seen in DevTools). Same ordering as
-    // neonatal.component.ts:940-943. MUST stay after buildSavePayload(), which restores theData.OID from
-    // updatedEpisodeOID (:663) — read it earlier and a second save logs Create again. Trade-off: a save
-    // that then fails has already logged Create/Modify with DataSaved true.
+    // AB#1732500 defect D: post the audit row BEFORE the save, not from handleSaveResponse. accessLogAdd
+    // registers its POST on subSink (modulecomponent.ts:1195), which ngOnDestroy tears down (:857) — so on
+    // Save & Close the navigation cancels the in-flight AddAccessLog (reporter's DevTools capture).
+    // MUST stay after buildSavePayload(), which restores theData.OID from updatedEpisodeOID (:663) — read
+    // it earlier and a second save logs Create again.
+    //
+    // Sibling precedent is split, so neither is copied wholesale: neonatal pre-fires only Create
+    // (neonatal.component.ts:940-943) and leaves Modify in the response handler (:978); drug-therapy posts
+    // both from the handler (drug-therapy.component.ts:710-714) and therefore still has defect D. Blood
+    // Bank pre-fires BOTH because matrix rows 10-11 (existing record + Save & Close) require the Modify
+    // row, and that is exactly the row navigation cancels.
+    //
+    // Accepted trade-off: setAccessLogAction stamps DataSaved true on Modify unconditionally
+    // (accesslog.service.ts:89-95) and on Create once an AccessLogID exists to close against (:104-111),
+    // so a save that subsequently FAILS leaves a row claiming DataSaved true. Not correctable from the
+    // client without reintroducing defect D — a compensating post from the error handler is registered on
+    // the same subSink and dies the same way. Tracked in the RCA's Open questions; the durable fix is
+    // server-side, where BloodSet already knows the outcome.
     this.accessLogAdd(
       this.theData?.OID ? AccessLogAction.Modify : AccessLogAction.Create,
       this.accessLog,
