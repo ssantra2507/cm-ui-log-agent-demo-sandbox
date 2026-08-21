@@ -409,29 +409,20 @@ export class BloodBankComponent
     if (this.theData) delete (this.theData as Record<string, unknown>).documentList;
   }
 
-  /** onAssignedField override — same three steps as the base version (modulecomponent.ts:241-251), but
-   * the load-time Access log is gated on an actually-saved record, mirroring drug-therapy.component.ts:540
-   * and obstetrics.component.ts:539.
+  /** onAssignedField override — the base version's three steps, with the load-time Access log gated on
+   * theData having ARRIVED (neonatal.component.ts:541-547).
    *
-   * AB#1732500: the base version logs Access unconditionally on every non-restore load, which broke two
-   * rows of the audit matrix (user-input/audit-log-checks.md; 7.4-QM-Blood.md audit-logging section):
-   *   - New record, no action / Cancel → must write NO log. Legacy logs a new entry as Create, never
-   *     Access (General.vb:116-121), and accessLogAdd only rewrites the action to Create for
-   *     REG/EE/URC/URE/URAD — not BE, so an unsaved Blood Bank record was logging Access.
-   *   - Any record → an extra log row with no patient/encounter details. beforeOnInit calls
-   *     assignFields(false) immediately after the *asynchronous* loadTheData(), behind a guard that is a
-   *     tautology (modulecomponent.ts:1868 — `OID !== 0 || OID !== undefined`), so this hook first runs
-   *     with theData still undefined. Nothing throws on the way (patchValue(undefined) returns early,
-   *     setInquiryMode is optional-chained), and accessLogAdd then reads PatientOID/EncounterOID off
-   *     undefined while FunctionCode is still 'BE' — producing an audit row identifying no patient.
-   * `OID > 0` closes both: undefined data and a not-yet-saved record are equally unlogged. The Create
-   * (first save) / Modify (subsequent) rows stay where they belong, in handleSaveResponse. */
+   * AB#1732500: beforeOnInit calls assignFields(false) right after the *async* loadTheData(), behind a
+   * tautological guard (modulecomponent.ts:1874), so this hook first runs with theData undefined — and
+   * accessLogAdd then posts an audit row identifying no patient. `if (this.theData)` drops only that call.
+   * Do NOT gate on `OID > 0` (drug-therapy.component.ts:580): the matrix wants Access on every fresh open,
+   * new record included, and `undefined !== 0` is no guard anyway. */
   protected override onAssignedField(fromStorage?: boolean): void {
     this.theForm.patchValue(this.theData);
     this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
 
     if (!fromStorage) {
-      if (this.theData?.OID > 0) {
+      if (this.theData) {
         this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
       }
       this.theForm.markAsUntouched();
@@ -668,6 +659,20 @@ export class BloodBankComponent
     this.sharedProcessSessionStorageData();
     this.sharedDocumentListSave();
     const payload = this.buildSavePayload();
+
+    // AB#1732500: post the audit row BEFORE the save, not from handleSaveResponse. accessLogAdd registers
+    // its POST on subSink (modulecomponent.ts:1195), which ngOnDestroy tears down (:857) — so on Save &
+    // Close the navigation cancels the in-flight AddAccessLog (seen in DevTools). Same ordering as
+    // neonatal.component.ts:940-943. MUST stay after buildSavePayload(), which restores theData.OID from
+    // updatedEpisodeOID (:663) — read it earlier and a second save logs Create again. Trade-off: a save
+    // that then fails has already logged Create/Modify with DataSaved true.
+    this.accessLogAdd(
+      this.theData?.OID ? AccessLogAction.Modify : AccessLogAction.Create,
+      this.accessLog,
+      this.functionCode,
+      this.theData
+    );
+
     const save$ = saveAndClose ? this.qmService.setBloodAndClose(payload) : this.qmService.setBlood(payload);
     this.subSink.sink = save$.subscribe({
       next: (response) => this.handleSaveResponse(response),
@@ -689,13 +694,14 @@ export class BloodBankComponent
       this.updatedEpisodeOID = response;
       this.moduleInfo = { ...this.moduleInfo, EpisodeOID: this.updatedEpisodeOID.toString() };
       this.cd.detectChanges(); // new form: EpisodeOID must update from 0
+      // AB#1732500: the audit row is posted in saveData(), before the request — not here, where Save &
+      // Close's navigation would cancel it. It also no longer uses the old hand-rolled `accessLogApi`,
+      // which posted the bare `this.accessLog` (PatientOID 0, EncounterOID 0, FunctionCode null,
+      // DataSaved false) instead of going through accessLogAdd/setAccessLogAction.
       if (this.theData.OID === 0) {
         this.episodeOID = response;
         this.theData.OID = response; // else the next plain Save duplicates the record
         this.rewriteURL();
-        this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
-      } else {
-        this.accessLogApi(AccessLogAction.Modify);
       }
       this.AccessLogSaved = true;
       this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
@@ -783,12 +789,6 @@ export class BloodBankComponent
       openItem.componentKey = componentKey;
     }
     this.location.go(newUrl);
-  }
-
-  private accessLogApi(action: AccessLogAction, oid: number = null): void {
-    this.accessLog.Action = action;
-    this.accessLog.OID = oid;
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe();
   }
 
   /** Clears the row-level isNew flag across all four FormArrays after a plain Save. */

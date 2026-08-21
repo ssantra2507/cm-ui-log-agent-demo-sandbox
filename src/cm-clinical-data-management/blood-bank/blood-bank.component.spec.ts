@@ -18,7 +18,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { BloodBankComponent } from './blood-bank.component';
 import { BloodBankTabs } from 'src/cm-model/quality-management';
-import { DocumentViewerService } from 'projects/cm-midas-api';
+import { AccessLogAction, DocumentViewerService } from 'projects/cm-midas-api';
 import {
   AuthenticationService,
   DictionaryService,
@@ -594,6 +594,8 @@ describe('BloodBankComponent', () => {
   describe('saveData endpoint selection', () => {
     beforeEach(() => {
       component.theData = { ...mockBlood };
+      component.accessLog = {} as any;
+      component.functionCode = 'BE' as any;
     });
 
     it('should call setBlood for a plain Save', () => {
@@ -616,6 +618,33 @@ describe('BloodBankComponent', () => {
         'Data was not saved.'
       );
     });
+
+    // AB#1732500: audit call moved from handleSaveResponse to saveData(), positioned BEFORE the save request
+    it('should call accessLogAdd with Create action before the save request for a new record', () => {
+      component.theData.OID = 0;
+      const accessLogSpy = component['accessLogAdd'] as jasmine.Spy;
+      accessLogSpy.calls.reset();
+      (component as any).saveData(false);
+      expect(accessLogSpy).toHaveBeenCalledWith(
+        AccessLogAction.Create,
+        component.accessLog,
+        component.functionCode,
+        component.theData
+      );
+    });
+
+    it('should call accessLogAdd with Modify action before the save request for an existing record', () => {
+      component.theData.OID = 500;
+      const accessLogSpy = component['accessLogAdd'] as jasmine.Spy;
+      accessLogSpy.calls.reset();
+      (component as any).saveData(false);
+      expect(accessLogSpy).toHaveBeenCalledWith(
+        AccessLogAction.Modify,
+        component.accessLog,
+        component.functionCode,
+        component.theData
+      );
+    });
   });
 
   describe('handleSaveResponse', () => {
@@ -628,14 +657,15 @@ describe('BloodBankComponent', () => {
       (component as any).handleSaveResponse(777);
       expect(component.theData.OID).toBe(777);
       expect(component.updatedEpisodeOID).toBe(777);
-      expect((component as any).accessLogAdd).toHaveBeenCalled();
     });
 
-    it('should log a Modify (not a Create) when the record already had an OID', () => {
+    // AB#1732500: handleSaveResponse no longer makes audit calls - they're in saveData() before the request
+    it('should not call accessLogAdd from handleSaveResponse (audit is in saveData)', () => {
+      const accessLogSpy = component['accessLogAdd'] as jasmine.Spy;
+      accessLogSpy.calls.reset();
       component.theData.OID = 500;
       (component as any).handleSaveResponse(500);
-      expect((component as any).accessLogAdd).not.toHaveBeenCalled();
-      expect(mockAccessLogService.addAuditLog).toHaveBeenCalled();
+      expect(accessLogSpy).not.toHaveBeenCalled();
     });
 
     it('should block redirection on a plain Save and allow it on Save & close', () => {
@@ -1159,17 +1189,16 @@ describe('BloodBankComponent', () => {
     });
   });
 
-  // handleSaveResponse — the Modify branch: existing OID > 0 goes through accessLogApi (server-side
-  // audit) rather than the client-side accessLogAdd used for Create.
-  describe('handleSaveResponse Modify branch', () => {
-    it('should set accessLog.Action to Modify and hit addAuditLog when re-saving an existing record', () => {
+  // AB#1732500: handleSaveResponse no longer posts audit rows - that's in saveData() before the request.
+  // This prevents Save & Close from canceling the in-flight audit call during navigation/teardown.
+  describe('handleSaveResponse audit behavior', () => {
+    it('should set AccessLogSaved flag after successful save', () => {
       component.theData = { ...mockBlood, OID: 500 } as any;
       component.accessLog = {} as any;
+      component.AccessLogSaved = false;
       spyOn((component as any).cd, 'detectChanges').and.stub();
-      mockAccessLogService.addAuditLog.calls.reset();
       (component as any).handleSaveResponse(500);
-      expect(mockAccessLogService.addAuditLog).toHaveBeenCalled();
-      expect((component.accessLog as any).Action).toBeDefined();
+      expect(component.AccessLogSaved).toBeTrue();
     });
   });
 
@@ -1635,7 +1664,7 @@ describe('BloodBankComponent', () => {
   // placeholder, so it must be refreshed once the real OID resolves; otherwise navigation.ts:163's
   // exact-key pill lookup misses the pill on the way back from Patient Explorer and falls through to
   // bloodBankLockCheck — a false "record locked" against the same user's own open record.
-  fdescribe('rewriteURL — pill re-key when the real EpisodeOID resolves', () => {
+  describe('rewriteURL — pill re-key when the real EpisodeOID resolves', () => {
     const OPEN_ROUTE = '/clinicaldatamanagement/bloodbank/BE/200/100/0';
 
     /** Seeds the open-item the pill re-key writes back into, and points router.url at the placeholder URL. */
