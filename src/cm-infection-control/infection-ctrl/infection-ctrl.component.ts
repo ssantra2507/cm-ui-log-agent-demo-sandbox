@@ -1235,8 +1235,12 @@ export class InfectionCtrlComponent
   public finishSave(saveAndClose: boolean): void {
     // Convert null to 0 for the API (server expects a number)
     const saveOnlyValue = this.saveOnly ?? 0;
+    // Results is read-only-in and must never be posted back (see buildData()) — stripped here, from a
+    // shallow copy, so theData itself keeps it for the Microbiology Results grid / pill storage.
+    const saveData: InfectionControl = { ...this.theData };
+    delete (saveData as Record<string, unknown>).Results;
     this.infectionService
-      .saveInfectionControl(this.theData, this.extScreenData, saveOnlyValue)
+      .saveInfectionControl(saveData, this.extScreenData, saveOnlyValue)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe(
         (response: number) => {
           if (response < 0 || response === null || response === undefined) {
@@ -1394,8 +1398,12 @@ export class InfectionCtrlComponent
         Results: { OID: r.OID, Code: '', Name: '' },
       }));
 
-    // Results is read-only server data (microbiology import rows) — never post it back.
-    delete (this.theData as Record<string, unknown>).Results;
+    // `Results` is read-only server data (microbiology import rows) that must never be posted back —
+    // but it is intentionally NOT deleted from `theData` here: `theData` is the same object the
+    // Microbiology Results grid is bound to ([theModel]="theData") and the one getDataToStore()
+    // snapshots into pill session storage. Deleting it in place used to blank the grid the moment the
+    // user navigated away and back (buildData() runs on every getDataToStore() call). finishSave()
+    // strips it from the actual save payload instead, leaving this in-memory copy intact.
 
     this.cleanUpForm();
   }
