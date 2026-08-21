@@ -1290,7 +1290,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         const row: WorkAssignmentTreeRow = {
           path,
           level,
-          name: node.term?.Name ?? node.term?.Code ?? '',
+          // `||`, not `??`: a term can arrive with an empty name and only a code, and nullish
+          // coalescing would keep the empty name and leave the row blank.
+          name: node.term?.Name?.trim() || node.term?.Code?.trim() || '',
           // fields is level-ordered, so the child level of a 1-based level L sits at index L.
           childPrompt: fields[level]?.prompt ?? null,
           removable: level === 1 || nodes.length > 1,
@@ -1570,31 +1572,31 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public registerSidebarCommentTemplate(): void {
     this.commentTemplateForm = this.buildCommentTemplateForm();
 
+    this.subSink.sink = this.sidebarCommentStatus.getCommentTemplateSidebarStatus().subscribe((status: boolean) => {
+      // The drawer force-opens the sidebar container, so collapse it again on every close path —
+      // otherwise the Favorites section shows through underneath. Guarded on the drawer having
+      // been open, so the initial `false` does not close a sidebar the user opened themselves.
+      if (!status && this.showCommentTemplate) {
+        this.authenticationService?.setSideBarState(false, false);
+      }
+      this.showCommentTemplate = status;
+      this.toggleSidebarVisibility(status);
+    });
+
+    // Deliberately not switchMapped off the status above. The details are published through a
+    // replaying subject, so gating them on the status made every reopen re-read that subject and
+    // rebuild the form from the template the drawer was last opened for. A null is the screen
+    // clearing up behind itself on close and must not blank out a form that is still on screen.
     this.subSink.sink = this.sidebarCommentStatus
-      .getCommentTemplateSidebarStatus()
-      .pipe(
-        tap((status: boolean) => {
-          // The drawer force-opens the sidebar container, so collapse it again on every close path —
-          // otherwise the Favorites section shows through underneath. Guarded on the drawer having
-          // been open, so the initial `false` does not close a sidebar the user opened themselves.
-          if (!status && this.showCommentTemplate) {
-            this.authenticationService?.setSideBarState(false, false);
-          }
-          this.showCommentTemplate = status;
-          this.toggleSidebarVisibility(status);
-        }),
-        switchMap((status: boolean) =>
-          status
-            ? this.sidebarCommentStatus.getCommentTemplateDetails()
-            : (EMPTY as Observable<CommentTemplateSidebarDetails | null>)
-        ),
-        tap((details) => {
-          this.commentTemplateDetails = details;
-          this.commentTemplateFunctions = [...(details?.functions ?? [])];
-          this.commentTemplateForm = this.buildCommentTemplateForm(details);
-        })
-      )
-      .subscribe();
+      .getCommentTemplateDetails()
+      .subscribe((details: CommentTemplateSidebarDetails | null) => {
+        if (!details) {
+          return;
+        }
+        this.commentTemplateDetails = details;
+        this.commentTemplateFunctions = [...details.functions];
+        this.commentTemplateForm = this.buildCommentTemplateForm(details);
+      });
   }
 
   private buildCommentTemplateForm(details?: CommentTemplateSidebarDetails | null): FormGroup {
@@ -1670,6 +1672,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   saveCommentTemplate(): void {
     if (this.commentTemplateForm.invalid) {
       this.commentTemplateForm.markAllAsTouched();
+      // The footer is pinned while the fields scroll, so the offending control is usually off screen.
+      // Without saying something here the Save button just looks dead.
+      this.toastService.error('Enter a template name before saving.');
+      this.sysRuleCdRef.detectChanges();
       return;
     }
     this.sidebarCommentStatus.requestCommentTemplateSave({

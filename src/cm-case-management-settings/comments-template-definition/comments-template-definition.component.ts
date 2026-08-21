@@ -55,11 +55,22 @@ interface TemplateRow {
   Functions: DictTerm[];
   Prompts: { Comments: string; Lines: string }[];
   LockID?: number;
+  /**
+   * The record HCMCmtTemplDefnGet last returned, kept whole so a save can resend the fields this
+   * screen never edits (Type, App, the service list) instead of blanking them out.
+   */
+  Detail?: CommentTemplate;
   /** True once HCMCmtTemplDefnGet has filled Functions/Prompts for this row. */
   detailLoaded: boolean;
 }
 
 type PanelMode = 'new' | 'edit';
+
+/** A code ready to save, and whether auto-assign reserved it in the dictionary to produce it. */
+interface ResolvedCode {
+  code: string;
+  reserved: boolean;
+}
 
 /** Dictionary lookup is unpaged — high enough to cover every template in a tenant. */
 const TEMPLATE_MAX_TO_RETURN = 10000;
@@ -138,6 +149,13 @@ export class CommentsTemplateDefinitionComponent
   /** Areas and content the drawer last handed over, read back while that save is in flight. */
   private pendingFunctions: DictTerm[] = [];
   private pendingPrompts: CommentTemplatePromptRow[] = [];
+
+  /**
+   * What the open drawer is editing, written only when the panel is opened. `editingOID` cannot be
+   * used for this: the sidebar status subscription closes the panel — clearing that signal — on any
+   * `false` the status stream carries, which would turn an in-flight edit into an insert.
+   */
+  private panelTarget: { oid: number | null; isNew: boolean } | null = null;
 
   constructor(
     openItemsService: OpenitemsService,
@@ -270,6 +288,7 @@ export class CommentsTemplateDefinitionComponent
     this.panelMode.set('new');
     this.editingOID.set(null);
     this.panelOpen.set(true);
+    this.panelTarget = { oid: null, isNew: true };
     this.pushToSidebar({ mode: 'new', name: '', code: '', functions: [], prompts: [{ Comments: '', Lines: '' }] });
   }
 
@@ -282,6 +301,7 @@ export class CommentsTemplateDefinitionComponent
       this.panelMode.set('edit');
       this.editingOID.set(detailed.OID);
       this.panelOpen.set(true);
+      this.panelTarget = { oid: detailed.OID, isNew: false };
       this.pushToSidebar({
         mode: 'edit',
         name: detailed.Name,
@@ -298,60 +318,100 @@ export class CommentsTemplateDefinitionComponent
     if (!this.authenticationService.getSideBarState()) {
       this.authenticationService.setSideBarState(true, false);
     }
+    // Details before status. The drawer holds them in a replaying subject, so a status flip re-reads
+    // whatever is in there — publishing the template first means that read can only ever see this
+    // template rather than the one the drawer was last opened for.
+    this.sidebarCommentsService.setCommentTemplateDetails(details);
     if (!this.sidebarEnabled) {
       this.sidebarCommentsService.setCommentTemplateSidebarStatus(true);
     }
-    this.sidebarCommentsService.setCommentTemplateDetails(details);
   }
 
   closePanel(): void {
     this.panelOpen.set(false);
     this.editingOID.set(null);
-    if (this.sidebarEnabled) {
-      this.sidebarCommentsService.setCommentTemplateSidebarStatus(false);
-    }
+    this.panelTarget = null;
+    // Drop the published template as well as the status, so nothing is left for the next open to
+    // replay. Unguarded: the drawer can be showing a template even when this screen thinks it is not.
+    this.sidebarCommentsService.setCommentTemplateDetails(null);
+    this.sidebarCommentsService.setCommentTemplateSidebarStatus(false);
   }
 
   /** Validates, resolves the code, checks it for duplicates and persists what the drawer sent. */
   private savePanel(edited: CommentTemplateSaveRequest): void {
-    const oid = this.editingOID();
+    // Fall back to the panel signals if the target was cleared while the drawer stayed open, so a
+    // save can never be dropped on the floor without the user being told why.
+    const target = this.panelTarget ?? { oid: this.editingOID(), isNew: this.panelMode() === 'new' };
     const name = edited.name?.trim();
     if (!name) {
+      this.toastService.ErrorToast('Unable to save the template', 'Enter a template name before saving.');
       return;
     }
-    const isNew = this.panelMode() === 'new';
+    const { oid, isNew } = target;
     this.pendingFunctions = edited.functions;
     this.pendingPrompts = edited.prompts.filter((prompt) => !!prompt.Comments?.trim());
 
+    // Holds an auto-assigned code while its save is in flight. Generating one reserves it in the
+    // dictionary, so a save that never lands has to hand it back or the number is burnt.
+    let reservedCode = '';
+
+    const fail = (message?: string): Observable<boolean> => {
+      this.releaseCode(reservedCode);
+      reservedCode = '';
+      this.toastService.ErrorToast('Unable to save the template', message ?? 'Please try again.');
+      return of(false);
+    };
+
     this.subSink.sink = this.resolveCode(edited.code)
       .pipe(
-        switchMap((code) =>
-          this.hcmApiService.codeCheckDuplicate(Dictionary.HCMCommentsTemplates531, code, oid ?? undefined).pipe(
-            switchMap((duplicateMessage: string) => {
-              if (duplicateMessage) {
-                this.toastService.ErrorToast('Unable to save the template', duplicateMessage);
-                return of(false);
-              }
-              return this.persist(oid, this.applyDeactivation(name, oid), code).pipe(
-                tap(() => {
-                  this.toastService.genericToast(
-                    isNew ? 'Template created' : 'Template saved',
-                    `"${name}" has been ${isNew ? 'created' : 'updated'}.`,
-                    'success'
-                  );
-                  this.closePanel();
-                }),
-                map(() => true)
-              );
-            })
-          )
-        ),
-        catchError((error: { message?: string }) => {
-          this.toastService.ErrorToast('Unable to save the template', error?.message ?? 'Please try again.');
-          return of(false);
-        })
+        switchMap((resolved) => {
+          reservedCode = resolved.reserved ? resolved.code : '';
+          return this.checkDuplicateCode(resolved, oid).pipe(
+            switchMap((duplicateMessage: string) =>
+              duplicateMessage
+                ? fail(duplicateMessage)
+                : this.persist(oid, this.applyDeactivation(name, oid), resolved.code).pipe(
+                    tap(() => {
+                      reservedCode = '';
+                      this.toastService.genericToast(
+                        isNew ? 'Template created' : 'Template saved',
+                        `"${name}" has been ${isNew ? 'created' : 'updated'}.`,
+                        'success'
+                      );
+                      this.closePanel();
+                    }),
+                    map(() => true)
+                  )
+            )
+          );
+        }),
+        catchError((error: { message?: string }) => fail(error?.message))
       )
       .subscribe(() => this.cdr.markForCheck());
+  }
+
+  /**
+   * Asks the API whether a code is already taken. Only a code the user typed is worth checking:
+   * auto-assign reserves its code in the dictionary as it generates it, so checking that code would
+   * always report a duplicate of itself and abort the save. An unchanged code is skipped for the same
+   * reason — the only record it can collide with is the one being saved.
+   */
+  private checkDuplicateCode(resolved: ResolvedCode, oid: number | null): Observable<string> {
+    const unchanged = oid != null && this.templates().find((row) => row.OID === oid)?.Code === resolved.code;
+    if (resolved.reserved || unchanged) {
+      return of('');
+    }
+    return this.hcmApiService.codeCheckDuplicate(Dictionary.HCMCommentsTemplates531, resolved.code, oid ?? undefined);
+  }
+
+  /** Hands an unused auto-assigned code back to the dictionary so the number is not burnt. */
+  private releaseCode(code: string): void {
+    if (!code) {
+      return;
+    }
+    this.subSink.sink = this.dictionaryService
+      .cancelAutoAssignCode(Dictionary.HCMCommentsTemplates531, code)
+      .subscribe();
   }
 
   // ── Activation ──────────────────────────────────────────────────────────────
@@ -435,15 +495,19 @@ export class CommentsTemplateDefinitionComponent
    * `source` supplies the areas and content when saving outside the drawer (activation changes).
    */
   private persist(oid: number | null, name: string, code: string, source?: TemplateRow): Observable<number> {
+    const row = source ?? (oid != null ? this.templates().find((candidate) => candidate.OID === oid) : undefined);
     const functions = source ? source.Functions : this.pendingFunctions;
     const prompts = source ? source.Prompts : this.pendingPrompts;
 
+    // Spread the record the server last handed back so the fields this screen never edits — Type, App
+    // and the service list — survive the round trip instead of being dropped from the save.
     const request: CommentTemplate = {
+      AllServices: false,
+      ...(row?.Detail ?? {}),
       OID: oid ?? undefined,
-      LockID: source?.LockID ?? this.templates().find((row) => row.OID === oid)?.LockID,
+      LockID: row?.LockID ?? row?.Detail?.LockID,
       Name: name,
       Code: code,
-      AllServices: false,
       Functions: functions.map((fn) => ({ CTFunction: fn })),
       Prompts: prompts,
     };
@@ -455,13 +519,18 @@ export class CommentsTemplateDefinitionComponent
       .pipe(tap((savedOID: number) => this.loadTemplates(savedOID ?? oid ?? undefined)));
   }
 
-  /** Uses the typed code, or asks the dictionary for the next one when the field was left blank. */
-  private resolveCode(typedCode: string): Observable<string> {
+  /**
+   * Uses the typed code, or has the dictionary reserve the next one when the field was left blank.
+   * `reserved` marks the second case, where the code already exists in the dictionary.
+   */
+  private resolveCode(typedCode: string): Observable<ResolvedCode> {
     const typed = typedCode?.trim();
     if (typed) {
-      return of(typed);
+      return of({ code: typed, reserved: false });
     }
-    return this.dictionaryService.getAutoAssignCode(Dictionary.HCMCommentsTemplates531);
+    return this.dictionaryService
+      .getAutoAssignCode(Dictionary.HCMCommentsTemplates531)
+      .pipe(map((code: string) => ({ code, reserved: true })));
   }
 
   /** Keeps an already-deactivated template deactivated when it is edited and resaved. */
@@ -521,6 +590,7 @@ export class CommentsTemplateDefinitionComponent
       Functions: previous?.Functions ?? [],
       Prompts: previous?.Prompts ?? [],
       LockID: previous?.LockID,
+      Detail: previous?.Detail,
       detailLoaded: previous?.detailLoaded ?? false,
     };
   }
@@ -589,6 +659,7 @@ export class CommentsTemplateDefinitionComponent
             Comments: prompt?.Comments ?? '',
             Lines: prompt?.Lines ?? '',
           })),
+          Detail: detail,
           detailLoaded: true,
         };
       })

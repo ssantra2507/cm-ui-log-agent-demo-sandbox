@@ -834,7 +834,14 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
   /** Reads one Assign level of the payload into the tree the drawer edits. */
   private readAssignLevel(items: AssignLevelItem[] | undefined, level: number): WorkAssignmentNode[] {
     return (items ?? []).map((item) => ({
-      term: item.Dict ?? { OID: 0, Name: item.Name ?? '', Code: '' },
+      // Each entry names its value twice — as a dictionary term and as a plain string — and either can
+      // come back present but blank. Taking `Dict` whole let an empty `Dict.Name` hide a populated
+      // sibling `Name`, which drew one nameless card per saved value once a rule was read back.
+      term: {
+        OID: Number(item.Dict?.OID) || 0,
+        Name: item.Dict?.Name?.trim() || item.Name?.trim() || '',
+        Code: item.Dict?.Code?.trim() ?? '',
+      },
       children:
         level < MAX_ASSIGN_LEVELS ? this.readAssignLevel(item.Assign2 ?? item.Assign3 ?? item.Assign4, level + 1) : [],
     }));
@@ -898,8 +905,11 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       requests.map((request) => this.hcmApiService.hCMAssignWorkByRulesSetAssData(request))
     ).subscribe({
       next: () => {
+        // What was just written is now the server's state, so it becomes the loaded baseline rather
+        // than being thrown away. Clearing both maps emptied the only source openOrUpdateSidebar reads
+        // values from, so the reload straight after this blanked the rule the drawer was still showing.
+        this.editedNodes.forEach((nodes, key) => this.loadedNodes.set(key, nodes));
         this.editedNodes.clear();
-        this.loadedNodes.clear();
         this.toastService.successToast();
         if (!saveAndClose) {
           this.reloadOpenEmployee();
