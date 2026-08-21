@@ -168,6 +168,14 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
   }
 
   ngOnChanges() {
+    // Rebuild the row-actions menu on every input change, not just once in ngOnInit. `isInquiry` is
+    // frequently resolved AFTER this grid is first created — a host whose ngOnInit is `async` (e.g.
+    // blood-bank.component.ts:202-206 awaits beforeOnInit()) yields before the flag is assigned, so
+    // Angular renders this grid, runs our ngOnInit, and snapshots `disabled: false` into
+    // contextMenuList. Nothing recomputed it afterwards, leaving Duplicate row / Delete live in
+    // inquiry mode even though the equivalent expanded-row buttons (bound to [disabled]="isInquiry")
+    // were correctly disabled.
+    this.setDefaultMenuItems();
     if (!this.initialLoadComplete && this.pTableParam?.pagination && !this.pTableParam?.isLoading && this.pTableParam?.documentTotalCount > 0) {
       this.initialLoadComplete = true;
     }
