@@ -141,6 +141,6 @@ export class MemberRelationsGeneralComponent extends MidasTabComponent<MemberRel
     if (dateOfEvent?.hasError('dateAfterEvent')) {
       return `Event Date may not be after ${dateOfEvent.errors?.dateAfterEvent}.`;
     }
-    return this.validationError(dateOfEvent, 'Event Date');
+    return this.validationError(dateOfEvent, '');
   }
 }

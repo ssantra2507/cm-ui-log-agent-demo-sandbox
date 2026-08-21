@@ -25,14 +25,14 @@
         <cm-date
           formControlName="DateReceived"
           [readonly]="isInquiry"
-          [currentDateError]="validationError(theForm.get('DateReceived'), 'Date Received')"
+          [currentDateError]="validationError(theForm.get('DateReceived'), '')"
           [cmclass]="hasError(theForm.get('DateReceived')) ? 'form-icon-field-invalid' : 'form-icon-field'"
           (changed)="onDateChange(theForm.get('DateOfEvent'))"
           (cleared)="onDateChange(theForm.get('DateOfEvent'))"
         ></cm-date>
         @if (hasError(theForm.get('DateReceived'))) {
         <span class="d-block text-invalid mb-2">
-          {{ validationError(theForm.get('DateReceived'), 'Date Received') }}
+          {{ validationError(theForm.get('DateReceived'), '') }}
         </span>
         }
       </div>
@@ -93,14 +93,14 @@
         ></cm-text>
         @if (hasError(theForm.get('EventNo'))) {
         <span class="d-block text-invalid mb-2">
-          {{ validationError(theForm.get('EventNo'), 'Event number') }}
+          {{ validationError(theForm.get('EventNo'), '') }}
         </span>
         }
       </div>
-      <div class="col-lg-8 col-md-12 d-flex align-items-center gap-4 checkbox-row">
-        <sympl-check-box label="Potential Liability" formControlName="Liability" [disabled]="isInquiry">
+      <div class="col-lg-8 col-md-12 d-flex align-items-center checkbox-row">
+        <sympl-check-box class="syplr-checkbox" label="Potential Liability" formControlName="Liability" [disabled]="isInquiry">
         </sympl-check-box>
-        <sympl-check-box label="PCP Notified" formControlName="PCPNotified" [disabled]="isInquiry">
+        <sympl-check-box class="syplr-checkbox" label="PCP Notified" formControlName="PCPNotified" [disabled]="isInquiry">
         </sympl-check-box>
       </div>
     </div>
@@ -140,20 +140,22 @@
           [cmclass]="hasError(theForm.get('PrimaryCareProvider')) ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-dictionary>
       </div>
-      <div class="col-lg-6 col-md-12 event-type-col multiline-frame py-2">
-        <label for="inpEventTypes" class="p-0 ps-2">Event Type</label>
-        <div class="ps-2">
-          <cm-dictionarymultr
-            dictionary="MemRelEventType"
-            [disabled]="isInquiry"
-            fgName="EventTypes"
-            [templateItem]="eventTypesTemplate"
-            [parentArray]="theModel?.EventTypes ?? []"
-            (changed)="onUIControlValueChange('EventTypes', $event)"
-          ></cm-dictionarymultr>
+      <div class="col-lg-6 col-md-12 event-type-col">
+        <div class="multiline-frame py-2 border border-1 border-solid border-medium-grey border-rounded">
+          <label for="inpEventTypes" class="p-0 ps-2">Event Type</label>
+          <div class="ps-2">
+            <cm-dictionarymultr
+              dictionary="MemRelEventType"
+              [disabled]="isInquiry"
+              fgName="EventTypes"
+              [templateItem]="eventTypesTemplate"
+              [parentArray]="theModel?.EventTypes ?? []"
+              (changed)="onUIControlValueChange('EventTypes', $event)"
+            ></cm-dictionarymultr>
+          </div>
         </div>
         @if (theForm.get('EventTypes').hasError('duplicates')) {
-        <span class="d-block text-invalid mb-2">Duplicate entries found.</span>
+          <span class="d-block text-invalid mb-2">Duplicate entries found.</span>
         }
       </div>
     </div>

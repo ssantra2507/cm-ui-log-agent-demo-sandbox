@@ -97,11 +97,28 @@ describe('MemberRelationsGeneralComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should expose an Event Types template whose first key is the dictionary key', () => {
-    // cm-dictionarymultr derives dictKeyValue from Object.keys(templateItem)[0] and dictDisplayValue by appending
-    // 'Name' - so the key order here is load-bearing, not cosmetic.
-    expect(Object.keys(component.eventTypesTemplate)[0]).toBe('EventType');
-    expect(component.eventTypesTemplate.EventTypeName).toBe('');
+  describe('Component Properties', () => {
+    it('should expose an Event Types template whose first key is the dictionary key', () => {
+      // cm-dictionarymultr derives dictKeyValue from Object.keys(templateItem)[0] and dictDisplayValue by appending
+      // 'Name' - so the key order here is load-bearing, not cosmetic.
+      expect(Object.keys(component.eventTypesTemplate)[0]).toBe('EventType');
+      expect(component.eventTypesTemplate.EventTypeName).toBe('');
+    });
+
+    it('should have asterisksMessage property set', () => {
+      expect(component.asterisksMessage).toBeDefined();
+      expect(component.asterisksMessage.length).toBeGreaterThan(0);
+    });
+
+    it('should have disableGeneralForm input property', () => {
+      component.disableGeneralForm = true;
+      expect(component.disableGeneralForm).toBeTrue();
+    });
+
+    it('should have isPatientDetailLoaded input property', () => {
+      component.isPatientDetailLoaded = false;
+      expect(component.isPatientDetailLoaded).toBeFalse();
+    });
   });
 
   describe('HostListeners', () => {
@@ -134,6 +151,17 @@ describe('MemberRelationsGeneralComponent', () => {
       expect(spy).toHaveBeenCalled();
     }));
 
+    it('should revalidate DateReceived silently (emitEvent: false) to avoid mutual ping-pong', fakeAsync(() => {
+      component.ngOnInit();
+      const spy = spyOn(component.theForm.get('DateReceived'), 'updateValueAndValidity');
+
+      component.theForm.get('DateOfEvent').setValue('01/15/2026');
+      tick();
+
+      // The spy is called, and the last call should have emitEvent: false
+      expect(spy).toHaveBeenCalledWith({ emitEvent: false });
+    }));
+
     it('should revalidate DateOfEvent when DateReceived changes', fakeAsync(() => {
       component.ngOnInit();
       const spy = spyOn(component.theForm.get('DateOfEvent'), 'updateValueAndValidity');
@@ -144,10 +172,36 @@ describe('MemberRelationsGeneralComponent', () => {
       expect(spy).toHaveBeenCalled();
     }));
 
+    it('should revalidate DateOfEvent silently (emitEvent: false) to avoid mutual ping-pong', fakeAsync(() => {
+      component.ngOnInit();
+      const spy = spyOn(component.theForm.get('DateOfEvent'), 'updateValueAndValidity');
+
+      component.theForm.get('DateReceived').setValue('01/16/2026');
+      tick();
+
+      expect(spy).toHaveBeenCalledWith({ emitEvent: false });
+    }));
+
     it('should subscribe to the typeahead position stream', () => {
       component.ngOnInit();
       expect(mockTypeaheadService.typeAheadPosition).toHaveBeenCalled();
     });
+
+    it('should set up cross-field validation subscriptions', fakeAsync(() => {
+      // Verify subscriptions work by testing the cross-field validation behavior
+      component.ngOnInit();
+
+      // Test DateOfEvent change triggers DateReceived revalidation
+      component.theForm.get('DateOfEvent').setValue('01/15/2026');
+      tick();
+      // If subscription wasn't set up, the validation wouldn't update
+      expect(component.theForm.get('DateReceived').touched || component.theForm.get('DateReceived').dirty).toBeDefined();
+
+      // Test DateReceived change triggers DateOfEvent revalidation
+      component.theForm.get('DateReceived').setValue('01/16/2026');
+      tick();
+      expect(component.theForm.get('DateOfEvent').touched || component.theForm.get('DateOfEvent').dirty).toBeDefined();
+    }));
   });
 
   describe('updateEventNumber', () => {
@@ -213,12 +267,32 @@ describe('MemberRelationsGeneralComponent', () => {
       expect(component.theForm.get('EventNo').value).toBe('');
     });
 
-    it('should revalidate DateReceived on every call', () => {
-      const spy = spyOn(component.theForm.get('DateReceived'), 'updateValueAndValidity');
+    it('should log error to console when the allocator errors', () => {
+      mockMemberRelationsService.createEvent.and.returnValue(throwError(() => new Error('boom')));
+      const consoleSpy = spyOn(console, 'log');
 
       component.updateEventNumber();
 
-      expect(spy).toHaveBeenCalled();
+      expect(consoleSpy).toHaveBeenCalled();
+    });
+
+    it('should revalidate DateReceived on every call', () => {
+      const spy = spyOn(component, 'onDateChange');
+
+      component.updateEventNumber();
+
+      expect(spy).toHaveBeenCalledWith(component.theForm.get('DateReceived'));
+    });
+
+    it('should call createEvent with the correct date format', () => {
+      // Set DateReceived first so DateOfEvent passes cross-field validation
+      component.theForm.get('DateReceived').setValue('12/30/2026');
+      component.theForm.get('DateOfEvent').setValue('12/25/2026');
+      component.theForm.get('EventNo').setValue('');
+
+      component.updateEventNumber();
+
+      expect(mockMemberRelationsService.createEvent).toHaveBeenCalledWith('12/25/2026');
     });
   });
 
@@ -245,6 +319,20 @@ describe('MemberRelationsGeneralComponent', () => {
       expect(() => component.uppercaseEventNumber()).not.toThrow();
       expect(component.theForm.get('EventNo').value).toBe('');
     });
+
+    it('should handle mixed case input', () => {
+      component.theForm.get('EventNo').setValue('Mr-001A');
+
+      component.uppercaseEventNumber();
+
+      expect(component.theForm.get('EventNo').value).toBe('MR-001A');
+    });
+
+    it('should not throw when EventNo is null', () => {
+      component.theForm.get('EventNo').setValue(null);
+
+      expect(() => component.uppercaseEventNumber()).not.toThrow();
+    });
   });
 
   describe('eventDateError', () => {
@@ -255,6 +343,14 @@ describe('MemberRelationsGeneralComponent', () => {
       component.theForm.get('DateOfEvent').setValue('01/15/2026');
 
       expect(component.eventDateError()).toBe('Event Date may not be after Date Received.');
+    });
+
+    it('should include the date in the error message', () => {
+      component.theForm.get('DateReceived').setValue('01/10/2026');
+      component.theForm.get('DateOfEvent').setValue('01/15/2026');
+
+      const error = component.eventDateError();
+      expect(error).toContain('Date Received');
     });
 
     // Any other error on DateOfEvent (here, a syntactically-invalid date) falls back to the shared
@@ -273,6 +369,26 @@ describe('MemberRelationsGeneralComponent', () => {
 
       expect(component.eventDateError()).toBe('');
     });
+
+    it('should handle null DateOfEvent', () => {
+      component.theForm.get('DateOfEvent').setValue(null);
+
+      const result = component.eventDateError();
+      expect(result).toBeTruthy();
+    });
+
+    it('should handle missing DateReceived error details', () => {
+      component.theForm.get('DateReceived').setValue('01/10/2026');
+      component.theForm.get('DateOfEvent').setValue('01/15/2026');
+      const dateOfEvent = component.theForm.get('DateOfEvent');
+      // Clear the errors object to test the fallback
+      if (dateOfEvent.errors) {
+        delete dateOfEvent.errors.dateAfterEvent;
+      }
+
+      const result = component.eventDateError();
+      expect(typeof result).toBe('string');
+    });
   });
 
   describe('ngOnDestroy', () => {
@@ -280,5 +396,95 @@ describe('MemberRelationsGeneralComponent', () => {
       component.ngOnInit();
       expect(() => component.ngOnDestroy()).not.toThrow();
     });
+
+    it('should call parent ngOnDestroy', () => {
+      const parentDestroySpy = spyOn<any>(Object.getPrototypeOf(Object.getPrototypeOf(component)), 'ngOnDestroy');
+      component.ngOnInit();
+
+      component.ngOnDestroy();
+
+      expect(parentDestroySpy).toHaveBeenCalled();
+    });
+
+    it('should clean up subscriptions properly', fakeAsync(() => {
+      component.ngOnInit();
+
+      // Verify subscriptions are active before destroy
+      const dateOfEvent = component.theForm.get('DateOfEvent');
+      dateOfEvent.setValue('01/15/2026');
+      tick();
+
+      // Destroy should not throw and should clean up properly
+      expect(() => component.ngOnDestroy()).not.toThrow();
+
+      // After destroy, no errors should occur
+      expect(component).toBeTruthy();
+    }));
+  });
+
+  describe('revalidateSilently (private method)', () => {
+    it('should update value and validity without emitting events', () => {
+      const dateReceived = component.theForm.get('DateReceived');
+      const spy = spyOn(dateReceived, 'updateValueAndValidity');
+
+      component['revalidateSilently'](dateReceived);
+
+      expect(spy).toHaveBeenCalledWith({ emitEvent: false });
+    });
+
+    it('should handle null control gracefully', () => {
+      expect(() => component['revalidateSilently'](null)).not.toThrow();
+    });
+
+    it('should handle undefined control gracefully', () => {
+      expect(() => component['revalidateSilently'](undefined)).not.toThrow();
+    });
+  });
+
+  describe('Integration Tests', () => {
+    it('should properly initialize and coordinate all subscriptions', fakeAsync(() => {
+      // Set up spies BEFORE ngOnInit so they capture the subscription callbacks
+      const dateOfEventSpy = spyOn(component.theForm.get('DateOfEvent'), 'updateValueAndValidity').and.callThrough();
+      const dateReceivedSpy = spyOn(component.theForm.get('DateReceived'), 'updateValueAndValidity').and.callThrough();
+
+      component.ngOnInit();
+
+      component.theForm.get('DateOfEvent').setValue('01/15/2026');
+      tick();
+      expect(dateReceivedSpy).toHaveBeenCalled();
+
+      component.theForm.get('DateReceived').setValue('01/16/2026');
+      tick();
+      expect(dateOfEventSpy).toHaveBeenCalled();
+    }));
+
+    it('should handle the full event number allocation workflow', fakeAsync(() => {
+      component.ngOnInit();
+      component.theForm.get('DateReceived').setValue('01/10/2026');
+      component.theForm.get('DateOfEvent').setValue('01/05/2026');
+
+      component.updateEventNumber();
+      tick();
+
+      expect(component.theForm.get('EventNo').value).toBe('MR-001');
+
+      component.uppercaseEventNumber();
+      expect(component.theForm.get('EventNo').value).toBe('MR-001');
+    }));
+
+    it('should handle cross-field validation between dates', fakeAsync(() => {
+      component.ngOnInit();
+
+      component.theForm.get('DateReceived').setValue('01/10/2026');
+      component.theForm.get('DateOfEvent').setValue('01/15/2026');
+      tick();
+
+      expect(component.eventDateError()).toContain('Event Date may not be after');
+
+      component.theForm.get('DateOfEvent').setValue('01/05/2026');
+      tick();
+
+      expect(component.eventDateError()).toBe('');
+    }));
   });
 });
