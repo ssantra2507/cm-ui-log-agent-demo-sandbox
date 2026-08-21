@@ -1,0 +1,37 @@
+<p-table
+  [value]="terms"
+  [scrollable]="true"
+  scrollHeight="360px"
+  styleClass="cpms-term-table"
+  [tableStyle]="{ 'min-width': '100%' }">
+  <ng-template pTemplate="header">
+    <tr>
+      <th class="col-code">Code</th>
+      <th>Description</th>
+      <th class="col-state"></th>
+    </tr>
+  </ng-template>
+  <ng-template pTemplate="body" let-row>
+    <tr
+      class="term-list-row"
+      [class.linked]="isLinked(row)"
+      [class.inquiry]="isInquiry"
+      (click)="onRowClick(row)">
+      <td class="col-code cell-truncate">{{ row.Code }}</td>
+      <td class="cell-truncate" [tooltip]="displayName(row)" container="body">{{ displayName(row) }}</td>
+      <td class="col-state">
+        @if (isLinked(row)) {
+          <span class="linked-pill">
+            <sympl-icon name="si-link" class="link-icon"></sympl-icon>
+            Linked
+          </span>
+        }
+      </td>
+    </tr>
+  </ng-template>
+  <ng-template pTemplate="emptymessage">
+    <tr>
+      <td colspan="3" class="text-center">No terms found.</td>
+    </tr>
+  </ng-template>
+</p-table>

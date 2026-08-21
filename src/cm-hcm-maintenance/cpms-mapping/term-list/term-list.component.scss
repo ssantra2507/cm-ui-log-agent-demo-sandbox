@@ -1,0 +1,49 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+.col-code {
+  width: 6rem;
+}
+
+.col-state {
+  width: 6.5rem;
+  text-align: right;
+}
+
+.cell-truncate {
+  max-width: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.term-list-row {
+  cursor: pointer;
+
+  &:hover {
+    background-color: var(--alloy-alias-color-background-light, #f2f6fa);
+  }
+
+  &.inquiry {
+    cursor: default;
+  }
+
+  &.linked {
+    background-color: var(--alloy-comp-color-table-background-light, #e8f0fe);
+  }
+}
+
+.linked-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--alloy-alias-color-text-brand, #0b5cad);
+  white-space: nowrap;
+}
+
+.link-icon {
+  font-size: 0.875rem;
+}

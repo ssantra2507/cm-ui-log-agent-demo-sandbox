@@ -672,6 +672,24 @@ export class CMFunctionsTree {
     },
   };
 
+  public static ComparativeDatabaseDictionary: CMModuleFunction = {
+    IDEdit: MidasFunctions.CDBM,
+    // IDView (CDBMR) is a deliberate departure from the other System siblings (none declare one):
+    // it is what populates viewFromEdit so getViewFromEdit('CDBM') resolves and the locked-record
+    // "Open as Read-Only" path works. CDBMR is wired as CDBM's inquiry/contention counterpart.
+    IDView: MidasFunctions.CDBMR,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/hcm-maintenance/cpms-mapping',
+    // Cache specific nodes (hardcoded) — System-level lock uses lockCheckID = 1.
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.CDBM],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
   public static CRStaffWorkAssignment: CMModuleFunction = {
     IDEdit: MidasFunctions.URS,
     FeatureLevel: FeatureLevel.System,
@@ -1382,6 +1400,18 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
+      FunctionCode: MidasFunctions.CDBM,
+      DisplayName: 'Comparative Database Dictionary',
+      ClickAction: 'openDefaultRouteFunction',
+      inDevelopmentStatus: EnvironmentType.Development,
+    },
+    {
+      FunctionCode: MidasFunctions.CDBMR,
+      DisplayName: 'Comparative Database Dictionary (Inquiry)',
+      ClickAction: 'openDefaultRouteFunction',
+      inDevelopmentStatus: EnvironmentType.Development,
+    },
+    {
       FunctionCode: MidasFunctions.GRPT,
       DisplayName: 'Reports',
       ClickAction: 'openDefaultRouteFunction',
@@ -1944,6 +1974,19 @@ export class CareManagementFunctions {
           },
         ],
       },
+      {
+        FunctionCode: MidasFunctions.CDBM,
+        DisplayName: 'Dictionaries',
+        icon: 'si-book',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.CDBM,
+          },
+          {
+            FunctionCode: MidasFunctions.CDBMR,
+          },
+        ],
+      },
     ];
 
     for (let cmFunction of result) {
@@ -2003,8 +2046,6 @@ C271WT: 0
 CALR: 0
 CBWT: 0
 CCAL: 0
-CDBM: 0
-CDBMR: 0
 CDEL: 0
 CDIE: 0
 CDIH: 0

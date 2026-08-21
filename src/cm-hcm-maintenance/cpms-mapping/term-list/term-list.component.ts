@@ -1,0 +1,59 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  EventEmitter,
+  Input,
+  Output,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { DictTerm } from 'projects/cm-midas-api';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+
+/**
+ * Presentational right-pane list of the selected group's whole facility dictionary, with a per-row
+ * link state. Clicking a row toggles the mapping; the parent owns the mutation on the loaded graph.
+ *
+ * Uses `p-table` (reached via CmCoreModule, the feature-module convention) and the ngx-bootstrap
+ * tooltip for truncated Description cells (CF-022). The Description is bracket-stripped to its
+ * synonym when the dictionary composes `Code Description {Synonym}` (CF-028).
+ */
+@Component({
+  selector: 'cpms-term-list',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule, CmCoreModule, TooltipModule],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './term-list.component.html',
+  styleUrl: './term-list.component.scss',
+})
+export class TermListComponent {
+  @Input() terms: DictTerm[] = [];
+  /** OIDs of the terms currently mapped to the selected standard term. */
+  @Input() linkedOIDs: Set<number> = new Set<number>();
+  @Input() isInquiry = false;
+
+  /** Emits the row (facility DictTerm) whose link state should toggle. */
+  @Output() rowToggled = new EventEmitter<DictTerm>();
+
+  isLinked(row: DictTerm): boolean {
+    return this.linkedOIDs.has(row.OID);
+  }
+
+  /** CF-028: strip a composed `... {Synonym}` name down to the synonym for display. */
+  displayName(row: DictTerm): string {
+    const name = row?.Name ?? '';
+    const match = /\{([^}]+)\}/.exec(name);
+    return match ? match[1] : name;
+  }
+
+  onRowClick(row: DictTerm): void {
+    // CF-014 (third mechanism): the row click is a template handler, not a form control, so
+    // theForm.disable() does not reach it — gate on inquiry mode explicitly.
+    if (this.isInquiry) {
+      return;
+    }
+    this.rowToggled.emit(row);
+  }
+}
