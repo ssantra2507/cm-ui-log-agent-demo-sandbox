@@ -25,7 +25,7 @@
         <cm-date
           formControlName="DateReceived"
           [readonly]="isInquiry"
-          [currentDateError]="validationError(theForm.get('DateReceived'), '')"
+          [currentDateError]="validationError(theForm.get('DateReceived'))"
           [cmclass]="hasError(theForm.get('DateReceived')) ? 'form-icon-field-invalid' : 'form-icon-field'"
           (changed)="onDateChange(theForm.get('DateOfEvent'))"
           (cleared)="onDateChange(theForm.get('DateOfEvent'))"

@@ -27,7 +27,7 @@
   padding-top: 2rem;
   .syplr-checkbox {
     position: relative;
-    left: -24px;
+    left: calc(-1 * var(--checkbox-indent, 1.5rem));
   }
 }
 
