@@ -447,6 +447,12 @@ export class BloodBankComponent
         this.theData = res?.Data as BloodBankEvent;
         if (this.patientOID && !this.theData.PatientOID) this.theData.PatientOID = this.patientOID;
         if (this.encounterOID && !this.theData.EncounterOID) this.theData.EncounterOID = this.encounterOID;
+        // The route always arrives with episodeOID 0 (encounter-level launch), so an EXISTING record's real
+        // OID is only known now — re-key the pill before the user can leave and come back (AB#1725123).
+        if (this.theData?.OID > 0 && this.episodeOID !== this.theData.OID) {
+          this.episodeOID = this.theData.OID;
+          this.rewriteURL();
+        }
         if (res?.ExtScreenData?.RootField) {
           this.extScreenData = { ...res.ExtScreenData };
           this.theData.ExtScreen = this.extScreenData;
@@ -686,6 +692,7 @@ export class BloodBankComponent
       if (this.theData.OID === 0) {
         this.episodeOID = response;
         this.theData.OID = response; // else the next plain Save duplicates the record
+        this.rewriteURL();
         this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
       } else {
         this.accessLogApi(AccessLogAction.Modify);
@@ -731,6 +738,51 @@ export class BloodBankComponent
       this.showSaveFailure();
       this.documentGenerateSelected = null;
     }
+  }
+
+  /** rewriteURL re-keys the route + pill componentKey once the record's real EpisodeOID is known.
+   * Mirrors drug-therapy.component.ts:918-935 (and the same re-key in quality-management.component.ts:1257,
+   * avoidable-denied.component.ts:1200, risk-event.component.ts:1069).
+   *
+   * AB#1725123 / AB#1726100: Blood Bank is FeatureLevel.Episode, so its pill key is
+   * `functionCode|patientOID|encounterOID|episodeOID` (care-management-functions.ts:276-278), built once in
+   * beforeOnInit (modulecomponent.ts:1816) from the route's episodeOID. Blood Bank is launched from the
+   * patient lookup at `FormLevel: 'Encounter'` (care-management-functions.ts:1573-1577), so that route value
+   * is `0` for BOTH a new record and an existing one — BloodGet keys off the encounter alone (CF-024) and the
+   * real OID only arrives with the payload. Blood Bank never re-keyed the pill afterwards, so it stayed
+   * `BE|<pt>|<enc>|0` while the record had a real episode. Coming back from Patient Explorer, navigation.ts:163
+   * looks the pill up by exact key using the record's *real* episodeOID, missed it, and fell through to
+   * bloodBankLockCheck — a false "record locked" against the same user's own open record.
+   *
+   * Called from BOTH paths where the real OID first becomes known: loadTheData (existing record — the common
+   * case, since the route always arrives with 0) and handleSaveResponse (first save of a new record).
+   *
+   * Fixed here at the source rather than by loosening the pill lookup to ignore episodeOID: that match is
+   * shared by every Episode-level module, and modules like Microbiology legitimately hold several records
+   * per patient/encounter, each its own pill — ignoring episodeOID made a second record switch to the first
+   * record's pill instead of opening its own (AB#1726100). */
+  private rewriteURL(): void {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+    if (!segments?.length) {
+      return;
+    }
+    // episodeOID is the last route segment — GetRouteParams orders it
+    // [baseRoute, functionCode, patientOID, encounterOID, episodeOID] (care-management-functions.ts:279-287).
+    segments[segments.length - 1].path = this.episodeOID?.toString();
+    const componentKey = `${this.functionCode}|${this.patientOID}|${this.encounterOID}|${this.episodeOID}`;
+    // Keep the document sidebar's cache key aligned with the episodeOID the pill now carries — it was
+    // computed with the route's placeholder 0 in ngOnInit (see storageKey above) and document-list keys
+    // off the same tuple, so leaving it stale would split the cache across a pill restore.
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
+    this.updateMyFooter({ componentKey });
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    const openItem = this.openItemsService.cmItemList?.OpenItems[this.footerItemIndex];
+    if (openItem) {
+      openItem.route = newUrl;
+      openItem.componentKey = componentKey;
+    }
+    this.location.go(newUrl);
   }
 
   private accessLogApi(action: AccessLogAction, oid: number = null): void {

@@ -1693,6 +1693,43 @@ describe('PtExplorerComponent', () => {
       expect(routerSpy).not.toHaveBeenCalled();
     });
 
+    // AB#1726100 regression guard. An earlier AB#1725123 fix short-circuited goToEpisode to an
+    // already-open pill matched on `functionCode|patientOID|encounterOID|` with the episodeOID segment
+    // deliberately ignored. goToEpisode is generic across all FeatureLevel.Episode modules, and modules
+    // like Microbiology legitimately hold several records per patient/encounter — each its own pill — so
+    // that loose match made a second record switch to the FIRST record's pill instead of opening its own.
+    // The stale-pill-key problem it was working around is now fixed at source (blood-bank re-keys its
+    // pill when the real EpisodeOID resolves), so episodeOID must stay part of the match.
+    fit('should not reuse an open pill whose componentKey carries a different episodeOID', () => {
+      component.patientOID = 200;
+      component.encounterOID = 100;
+      component.midasUser.AuthFunctionsObj = { MICE: 1 };
+      component.selectedEncounter = { Global: 'MICRO(1)', label: 'Microbiology' };
+      spyOn(sessionStorage, 'getItem').and.returnValue(JSON.stringify({ AuthFunctions: [{ FuncCode: 'MICE' }] }));
+      // A different Microbiology result for the same patient/encounter is already open.
+      spyOn(component['openItemsService'], 'getItemList').and.returnValue([
+        {
+          componentKey: 'MICE|200|100|55',
+          route: '/microbiology/microresult/MICE/100/200/55',
+          isHidden: false,
+        },
+      ] as any);
+      const routerSpy = spyOn(component['router'], 'navigate').and.returnValue(Promise.resolve(true));
+
+      component.goToEpisode({
+        data: {
+          encounterOID: 100,
+          episodeOID: 77, // a DIFFERENT record from the open pill's 55
+          functionCodeEntry: 'MICE',
+          functionCodeInquiry: 'MICI',
+          isSecured: false,
+        },
+      });
+
+      expect(component.episodeOID.toString()).toBe('77');
+      expect(routerSpy).not.toHaveBeenCalledWith(['/microbiology/microresult/MICE/100/200/55']);
+    });
+
     it('should set episodeOID in navParam when functioncode has FeatureLevel.Encounter', () => {
       component.midasUser.AuthFunctionsObj = { [CMFunctionsTree.Encounter.IDEdit]: 1 };
       component.selectedEncounter = { Global: 'MENC(1)', label: 'Enc' };
