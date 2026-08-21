@@ -162,12 +162,19 @@ export class Navigation {
 
     let openPill = this.openitemsService.getItemByProp('componentKey', pillkey)?.route;
 
-    // Microbiology Entry (MICE) and Inquiry (MICI) are the same underlying record — GetPillKey bakes the
-    // functioncode in, so navigating to the record in the other mode never matches the pill already open
-    // for it (mirrors the HCM isSameEncounter fallback lookup: try the exact key first, then the sibling).
-    if (!openPill && (this.functioncode === MidasFunctions.MICE || this.functioncode === MidasFunctions.MICI)) {
+    // Microbiology Entry (MICE) and Inquiry (MICI), and Infection Control Entry (IE) and Inquiry (II),
+    // are the same underlying record — GetPillKey bakes the functioncode in, so navigating to the record
+    // in the other mode never matches the pill already open for it (mirrors the HCM isSameEncounter
+    // fallback lookup: try the exact key first, then the sibling).
+    if (
+      !openPill &&
+      (this.functioncode === MidasFunctions.MICE ||
+        this.functioncode === MidasFunctions.MICI ||
+        this.functioncode === MidasFunctions.IE ||
+        this.functioncode === MidasFunctions.II)
+    ) {
       const alternateCode =
-        this.functioncode === MidasFunctions.MICE
+        this.functioncode === MidasFunctions.MICE || this.functioncode === MidasFunctions.IE
           ? this.cmFunctions.getViewFromEdit(this.functioncode)
           : (this.cmFunctions.getEditFromView(this.functioncode) as MidasFunctions);
       if (alternateCode) {
