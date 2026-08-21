@@ -219,8 +219,8 @@ describe('PdfViewerComponent', () => {
         expect(component.loading).toBeFalse();
         expect(mockSpinner.hide).toHaveBeenCalled();
         expect(component.openMessage).toHaveBeenCalledWith(
-          'Unable to fetch the report for preview from the database',
           '',
+          'Unable to fetch the report for preview from the database',
           MessageIcon.error,
           jasmine.any(Array),
           false
@@ -282,8 +282,8 @@ describe('PdfViewerComponent', () => {
         expect(component.loading).toBeFalse();
         expect(mockSpinner.hide).toHaveBeenCalled();
         expect(component.openMessage).toHaveBeenCalledWith(
-          'Unable to fetch the report for preview from the database',
           '',
+          'Unable to fetch the report for preview from the database',
           MessageIcon.error,
           [
             {
