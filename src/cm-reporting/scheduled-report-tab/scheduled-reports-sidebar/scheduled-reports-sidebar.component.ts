@@ -286,6 +286,17 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   }
 
   private openRecipientSelectionForEdit(report: SidebarReportDetail): void {
+    // The "Unselected recipients will be overridden" note is only relevant when the report
+    // has future/recurring occurrences — resolve that first, then open the modal.
+    this.scheduledReportService
+      .hasFutureOccurrences(report.recurrencePatternOID)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((hasFutureOccurrences) => {
+        this.showRecipientSelectionModal(report, hasFutureOccurrences);
+      });
+  }
+
+  private showRecipientSelectionModal(report: SidebarReportDetail, hasFutureOccurrences: boolean): void {
     const reportName = report.userReportName || report.reportName;
     const recipients = report.items.map((item) => ({
       oid: item.oid,
@@ -301,8 +312,9 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
         modalData: {
           title: `Edit scheduled report for ${reportName}`,
           description: 'Select the recipient(s) whose report you want to edit.',
-          descriptionNote:
-            'Warning: Changes apply only to the recipients you select. Unselected recipients will be overridden.',
+          descriptionNote: hasFutureOccurrences
+            ? 'Warning: Changes apply only to the recipients you select. Unselected recipients will be overridden.'
+            : undefined,
           submitLabel: 'Edit',
           reportName,
           reportDate: report.compiledLocalDate ?? report.scheduledStart,
