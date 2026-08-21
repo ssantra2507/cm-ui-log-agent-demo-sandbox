@@ -75,14 +75,14 @@ export class PdfViewerComponent implements OnInit {
       if (blob$) {
         this.subSink.sink = blob$
           .pipe(
-            catchError((error) => {
-              console.error('Error loading PDF:', error);
+            catchError((err) => {
+              console.error('Error loading PDF:', err);
               this.loading = false;
               this.spinner.hide();
-              const message = 'API error:Failed to load pdf';
+              const message = 'Unable to fetch the report for preview from the database';
               this.openMessage(
-                message,
                 '',
+                message,
                 MessageIcon.error,
                 [
                   {
@@ -92,7 +92,7 @@ export class PdfViewerComponent implements OnInit {
                     action: MessageAction.close,
                   },
                 ],
-                false
+                true
               );
               return of(null);
             })

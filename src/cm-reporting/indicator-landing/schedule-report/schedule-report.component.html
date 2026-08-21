@@ -108,10 +108,11 @@
   <div class="sidebar-content">
     <div class="sidebar-body">
       <p class="report-name-title">{{ reportName() }}<sympl-tooltip [text]="reportName()"></sympl-tooltip></p>
-      @if ( reportParameters().length || (reportType() === 'ReporTrack Document' && functionList().length > 0) ||
-      (reportType() === 'ReporTrack Group' && groupItemDefinitions().length > 0) ) {
+      @if ( reportParameters().length || crystalQuestions().length || (reportType() === 'ReporTrack Document' &&
+      functionList().length > 0) || (reportType() === 'ReporTrack Group' && groupItemDefinitions().length > 0) ) {
       <cm-report-selection-criteria
         [parameters]="reportParameters()"
+        [questions]="crystalQuestions()"
         [reportType]="reportType()"
         [functionList]="functionList()"
         [hasDocumentSelectionCriteria]="hasDocumentSelectionCriteria()"

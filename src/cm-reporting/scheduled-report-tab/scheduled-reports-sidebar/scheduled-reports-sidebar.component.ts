@@ -100,6 +100,12 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   private activePortal: { host: HTMLElement; menu: HTMLElement } | null = null;
   private messageRef: BsModalRef<MessageComponent> | null = null;
   private closeRequestSub: Subscription;
+  /**
+   * The in-flight recurrence lookup that gates the recipient-selection modal. Held so a rapid
+   * second editReport() cancels the previous lookup before starting its own — otherwise both
+   * would resolve and each open a modal.
+   */
+  private editRecurrenceSub?: Subscription;
   private destroyRef = inject(DestroyRef);
   private router = inject(Router);
   private openItemsService = inject(OpenitemsService);
@@ -122,6 +128,7 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.closeRequestSub.unsubscribe();
+    this.editRecurrenceSub?.unsubscribe();
     document.body.classList.remove('timeline-sidebar-open');
     if (this.activePortal) {
       this.activePortal.host.appendChild(this.activePortal.menu);
@@ -286,6 +293,19 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
   }
 
   private openRecipientSelectionForEdit(report: SidebarReportDetail): void {
+    // The "Unselected recipients will be overridden" note is only relevant when the report
+    // has future/recurring occurrences — resolve that first, then open the modal. Cancel any
+    // in-flight lookup so a rapid re-invocation can't open two modals.
+    this.editRecurrenceSub?.unsubscribe();
+    this.editRecurrenceSub = this.scheduledReportService
+      .hasFutureOccurrences(report.recurrencePatternOID)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((hasFutureOccurrences) => {
+        this.showRecipientSelectionModal(report, hasFutureOccurrences);
+      });
+  }
+
+  private showRecipientSelectionModal(report: SidebarReportDetail, hasFutureOccurrences: boolean): void {
     const reportName = report.userReportName || report.reportName;
     const recipients = report.items.map((item) => ({
       oid: item.oid,
@@ -301,8 +321,9 @@ export class ScheduledReportsSidebarComponent implements OnDestroy {
         modalData: {
           title: `Edit scheduled report for ${reportName}`,
           description: 'Select the recipient(s) whose report you want to edit.',
-          descriptionNote:
-            'Warning: Changes apply only to the recipients you select. Unselected recipients will be overridden.',
+          descriptionNote: hasFutureOccurrences
+            ? 'Warning: Changes apply only to the recipients you select. Unselected recipients will be overridden.'
+            : undefined,
           submitLabel: 'Edit',
           reportName,
           reportDate: report.compiledLocalDate ?? report.scheduledStart,

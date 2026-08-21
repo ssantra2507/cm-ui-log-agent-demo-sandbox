@@ -13,6 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { Table, TableModule } from 'primeng/table';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -72,6 +73,13 @@ export class ReportTableComponent implements OnDestroy {
   private toastService = inject(ToastNotificationService);
   private destroyRef = inject(DestroyRef);
 
+  /**
+   * The in-flight recurrence lookup that gates the recipient-selection modal. Held so a rapid
+   * second editReport() cancels the previous lookup before starting its own — otherwise both
+   * would resolve and each open a modal.
+   */
+  private editRecurrenceSub?: Subscription;
+
   /** Reference to the PrimeNG table so its internal sort state can be reset on page change. */
   private readonly primeTable = viewChild(Table);
 
@@ -109,6 +117,7 @@ export class ReportTableComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.editRecurrenceSub?.unsubscribe();
     if (this.activePortal) {
       this.activePortal.host.appendChild(this.activePortal.menu);
       this.activePortal = null;
@@ -326,6 +335,23 @@ export class ReportTableComponent implements OnDestroy {
     report: ReportItem,
     recipients: Array<{ oid: string; recipientName: string }>
   ): void {
+    // The "Unselected recipients will be overridden" note is only relevant when the report
+    // has future/recurring occurrences — resolve that first, then open the modal. Cancel any
+    // in-flight lookup so a rapid re-invocation can't open two modals.
+    this.editRecurrenceSub?.unsubscribe();
+    this.editRecurrenceSub = this.scheduledReportService
+      .hasFutureOccurrences(report.recurrencePatternOID)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((hasFutureOccurrences) => {
+        this.showRecipientSelectionModal(report, recipients, hasFutureOccurrences);
+      });
+  }
+
+  private showRecipientSelectionModal(
+    report: ReportItem,
+    recipients: Array<{ oid: string; recipientName: string }>,
+    hasFutureOccurrences: boolean
+  ): void {
     const reportName = report?.userReportName || report?.reportName;
     const modalRecipients = recipients.map((r) => ({
       oid: r.oid,
@@ -341,8 +367,9 @@ export class ReportTableComponent implements OnDestroy {
         modalData: {
           title: `Edit scheduled report for ${reportName}`,
           description: 'Select the recipient(s) whose report you want to edit.',
-          descriptionNote:
-            'Warning: Changes apply only to the recipients you select. Unselected recipients will be overridden.',
+          descriptionNote: hasFutureOccurrences
+            ? 'Warning: Changes apply only to the recipients you select. Unselected recipients will be overridden.'
+            : undefined,
           submitLabel: 'Edit',
           reportName,
           reportDate: report.compiledLocalDate ?? report.scheduledStart,

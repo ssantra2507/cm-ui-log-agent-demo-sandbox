@@ -74,6 +74,7 @@ describe('ReportTableComponent', () => {
       'getSchedIndicatorProfile',
       'startMaintenanceDelete',
       'initiateEditFlow',
+      'hasFutureOccurrences',
       'buildDeleteSuccessMessage',
       'buildDeleteFailedMessage',
     ]);
@@ -81,6 +82,7 @@ describe('ReportTableComponent', () => {
     scheduledReportServiceSpy.getSchedIndicatorGraph.and.returnValue(of({ ErrMessage: null }));
     scheduledReportServiceSpy.getSchedIndicatorProfile.and.returnValue(of({ ErrMessage: null }));
     scheduledReportServiceSpy.initiateEditFlow.and.returnValue(of(null));
+    scheduledReportServiceSpy.hasFutureOccurrences.and.returnValue(of(false));
     // Message wording/count is centralized in ScheduledReportService; the component delegates to it.
     scheduledReportServiceSpy.buildDeleteSuccessMessage.and.returnValue('delete-success-message');
     scheduledReportServiceSpy.buildDeleteFailedMessage.and.returnValue('delete-failed-message');
@@ -786,6 +788,63 @@ describe('ReportTableComponent', () => {
         component.editReport(report);
         const modalOptions = modalServiceSpy.show.calls.mostRecent().args[1] as any;
         expect(modalOptions.initialState.modalData.submitLabel).toBe('Edit');
+      });
+
+      it('should consult hasFutureOccurrences before opening the modal', () => {
+        const mockModalRef = { content: { submitClicked: of([]) }, onHidden: of(null) };
+        modalServiceSpy.show.and.returnValue(mockModalRef as any);
+        const report = mockReport({
+          recurrencePatternOID: 'rp-9',
+          recipientList: [makeRecipient('Alice', 'sr-1'), makeRecipient('Bob', 'sr-2')],
+        });
+        component.editReport(report);
+        expect(scheduledReportServiceSpy.hasFutureOccurrences).toHaveBeenCalledWith('rp-9');
+      });
+
+      it('should cancel the previous recurrence lookup when editReport is invoked again before it resolves', () => {
+        const pending = new Subject<boolean>();
+        scheduledReportServiceSpy.hasFutureOccurrences.and.returnValue(pending.asObservable());
+        const mockModalRef = { content: { submitClicked: of([]) }, onHidden: of(null) };
+        modalServiceSpy.show.and.returnValue(mockModalRef as any);
+        const report = mockReport({
+          recipientList: [makeRecipient('Alice', 'sr-1'), makeRecipient('Bob', 'sr-2')],
+        });
+
+        // First invocation — lookup is still pending (modal not opened yet).
+        component.editReport(report);
+        expect(modalServiceSpy.show).not.toHaveBeenCalled();
+
+        // Second invocation must cancel the first; late emissions from the first are ignored.
+        component.editReport(report);
+        pending.next(true);
+        pending.complete();
+
+        // Only the second (live) lookup opens a modal — never two.
+        expect(modalServiceSpy.show).toHaveBeenCalledTimes(1);
+      });
+
+      it('should include descriptionNote when the report has future occurrences', () => {
+        scheduledReportServiceSpy.hasFutureOccurrences.and.returnValue(of(true));
+        const mockModalRef = { content: { submitClicked: of([]) }, onHidden: of(null) };
+        modalServiceSpy.show.and.returnValue(mockModalRef as any);
+        const report = mockReport({
+          recipientList: [makeRecipient('Alice', 'sr-1'), makeRecipient('Bob', 'sr-2')],
+        });
+        component.editReport(report);
+        const modalOptions = modalServiceSpy.show.calls.mostRecent().args[1] as any;
+        expect(modalOptions.initialState.modalData.descriptionNote).toContain('Unselected recipients will be overridden');
+      });
+
+      it('should omit descriptionNote when the report has no future occurrences', () => {
+        scheduledReportServiceSpy.hasFutureOccurrences.and.returnValue(of(false));
+        const mockModalRef = { content: { submitClicked: of([]) }, onHidden: of(null) };
+        modalServiceSpy.show.and.returnValue(mockModalRef as any);
+        const report = mockReport({
+          recipientList: [makeRecipient('Alice', 'sr-1'), makeRecipient('Bob', 'sr-2')],
+        });
+        component.editReport(report);
+        const modalOptions = modalServiceSpy.show.calls.mostRecent().args[1] as any;
+        expect(modalOptions.initialState.modalData.descriptionNote).toBeUndefined();
       });
 
       it('should call initiateEditFlow with first selected OID from modal', () => {

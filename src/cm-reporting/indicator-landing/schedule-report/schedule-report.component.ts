@@ -33,6 +33,7 @@ import { BaseField } from 'projects/cm-midas-api/model/baseField';
 import { ReporTrackDocument } from 'projects/cm-midas-api/model/reporTrackDocument';
 import { SchedReportParams } from 'projects/cm-midas-api/model/schedReportParams';
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
+import { UserReportDefnUserQuestions } from 'projects/cm-midas-api/model/userReportDefnUserQuestions';
 import { RecipientDetail } from 'projects/cm-midas-api/model/recipientDetail';
 import { SchedReport } from 'projects/cm-midas-api/model/schedReport';
 import { SchedReportMaintRequest } from 'projects/cm-midas-api/model/schedReportMaintRequest';
@@ -138,6 +139,8 @@ export class ScheduleReportComponent {
   public hasDocumentSelectionCriteria = input<boolean>(false);
   public groupItemDefinitions = input<GroupItemDefinition[]>([]);
   public selectionSnapshot = input<SelectionCriteriaSnapshot | null>(null);
+  public crystalParams = input<SchedReportParams | null>(null);
+  public crystalQuestions = input<UserReportDefnUserQuestions[]>([]);
   public editData = input<SidebarReportDetail | null>(null);
   public editMode = input<RecurrenceScopeMode>('this-occurrence');
   public recurrenceData = input<RecurrencePatternDefn | null>(null);
@@ -145,6 +148,7 @@ export class ScheduleReportComponent {
   public editSelectedOids = input<string[]>([]);
   public closeSidebarEvent = output<void>();
   public scheduled = output<number>();
+  public criteriaCaptured = output<SelectionCriteriaSnapshot>();
 
   public selectionCriteriaRef = viewChild(ReportSelectionCriteriaComponent);
 
@@ -153,10 +157,13 @@ export class ScheduleReportComponent {
     () => this.scheduleType() === 'user-report' || this.scheduleType() === 'standard-report'
   );
   public isMaintenanceEdit = computed(() => this.scheduleType() === 'maintenance');
+  /** Crystal from either host — a standard report's ReportType arrives space-padded from M. */
+  public isCrystalReport = computed(() => this.reportType().trim() === 'Crystal');
   public editModeLabel = computed(() =>
     this.editMode() === 'this-occurrence' ? 'Editing this occurrence only' : 'Editing all future occurrences'
   );
   public hasSelectionCriteria = computed(() => {
+    if (this.crystalQuestions().length) return true;
     const promptParams = this.reportParameters().some((p) => p.PromptForValues);
     if (promptParams) return true;
     const type = this.reportType();
@@ -1469,6 +1476,9 @@ export class ScheduleReportComponent {
     this.criteriaSubmitted.set(true);
     if (!this.selectionCriteriaRef()?.isValid()) return;
     this.captureEnteredDateRange();
+    // Crystal: the host rebuilds crystalParams from these answers before we save.
+    const snapshot = this.cachedCriteriaSnapshot();
+    if (this.isCrystalReport() && snapshot) this.criteriaCaptured.emit(snapshot);
     this.currentView.set('settings');
   }
 
@@ -1952,6 +1962,14 @@ export class ScheduleReportComponent {
       }
       return;
     }
+    if (this.isCrystalReport() && !this.crystalParams()) {
+      this.toastService.genericToast(
+        'Schedule failed',
+        'Report parameters are unavailable. Reopen the report and try again.',
+        'error'
+      );
+      return;
+    }
 
     const recipients = this.validRecipients();
 
@@ -2000,7 +2018,7 @@ export class ScheduleReportComponent {
         switchMap((recurrenceOID) => {
           // Step 2 for user-reports: Call reporTrackReportStart and WAIT for completion
           // before closing sidebar. This prevents cancellation due to component destruction.
-          if (this.isUserReport()) {
+          if (this.isUserReport() && !this.isCrystalReport()) {
             return this.reporTrackReportStartAndWait(recurrenceOID).pipe(
               map(() => recurrenceOID) // Return recurrenceOID after completion
             );
@@ -2077,6 +2095,12 @@ export class ScheduleReportComponent {
       if (this.scheduleType() === 'standard-report') {
         base.reportName = this.stdReportDefinition()?.Name || this.initialReportName() || reportName;
         base.userReportName = this.initialReportName() || base.reportName;
+        const stdCrystalParams = this.crystalParams();
+        if (this.isCrystalReport() && stdCrystalParams) {
+          base.reportType = 'Crystal';
+          base.params = [stdCrystalParams];
+          return base;
+        }
         base.reportType = 'M';
         return base;
       }
@@ -2090,7 +2114,11 @@ export class ScheduleReportComponent {
         : this.reportDefinition()?.Name || this.initialReportName() || reportName;
       base.reportName = underlyingName;
       base.userReportName = this.initialReportName() || underlyingName;
-      base.reportType = 'ReporTrack';
+      base.reportType = this.isCrystalReport() ? 'Crystal' : 'ReporTrack';
+      const crystalParams = this.crystalParams();
+      if (this.isCrystalReport() && crystalParams) {
+        base.params = [crystalParams];
+      }
       if (isGroup) {
         base.reportGroup = true;
         base.groupReportNames = this.groupItemDefinitions().map((g) => g.reportName);
