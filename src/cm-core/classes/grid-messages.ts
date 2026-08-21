@@ -1,12 +1,9 @@
 import { AbstractControl, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import {
-  MessageAction,
-  MessageButtonType,
-  MessageComponent,
-  MessageIcon,
-} from 'src/cm-core/modal/message/message.component';
-import { Utilities, updateFormValidity } from './utilities';
+import { Observable } from 'rxjs';
+import { map, take } from 'rxjs/operators';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from '../modal/message/message.component';
+import { updateFormValidity, Utilities } from './utilities';
 
 /** Title of the modal shown when a grid affordance is blocked because the row in hand still has errors.
  * Shared so every grid family surfaces the identical wording (CF-021).
@@ -63,3 +60,44 @@ export const showUnresolvedErrorsModal = (modalService: BsModalService, message:
  */
 export const hasInvalidRow = (rows: AbstractControl[]): boolean =>
   (rows || []).some((row: UntypedFormGroup) => row?.invalid);
+
+/** Hint text shown under a disabled "Add …" button when a row arrived invalid from the server with no
+ * editor open (see each grid's `hasHiddenInvalidRow`). Shared across every Risk Mgmt accordion-style grid
+ * so the wording can't drift between them.
+ * @param entityLabel singular noun for the row being added (e.g. 'entry', 'co-defendant', 'expense')
+ */
+export const hiddenInvalidRowMessage = (entityLabel: string): string =>
+  `Resolve the highlighted ${entityLabel} before adding another.`;
+
+/** Raises the shared "Delete <entity>?" confirm modal (AB#1710186), mirroring Certification's
+ * `removeCertification()`/`modelWindow()` (certifications-tab.component.ts:460-524): title
+ * "Delete <entityLabel>?", message "Are you sure you want to delete this <entityLabel>?", Cancel/Delete
+ * buttons. Resolves true only when the user confirms with Delete.
+ * @param modalService the host component's BsModalService
+ * @param entityLabel singular noun for the row being deleted (e.g. 'off-work-days entry')
+ */
+export const confirmDeleteRow = (modalService: BsModalService, entityLabel: string): Observable<boolean> => {
+  const modalRef = modalService?.show(
+    MessageComponent,
+    Utilities.getModalOptions<MessageComponent>(
+      {
+        title: `Delete ${entityLabel}?`,
+        message: `Are you sure you want to delete this ${entityLabel}?`,
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Delete', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    )
+  );
+  return modalService?.onHide?.pipe(
+    take(1),
+    map(() => {
+      const confirmed = modalRef?.content?.value === 'OK';
+      modalRef?.hide();
+      return confirmed;
+    })
+  );
+};

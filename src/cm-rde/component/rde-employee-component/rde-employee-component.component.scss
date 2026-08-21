@@ -1,0 +1,40 @@
+.ipad-lbl-ml {
+  margin-left: 15px !important;
+}
+
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
+  .ipad-ml-4 {
+    margin-left: 25px !important;
+  }
+
+  .ipad-col-8 {
+    width: 91.6%;
+  }
+}
+@media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: landscape) {
+  .ipad-hr-border {
+    width: 900px !important;
+    margin-left: 30px;
+    margin-top: -3px !important;
+    margin-bottom: 0px;
+    display: block !important;
+  }
+
+  .ipad-ml-4 {
+    margin-left: 21px !important;
+  }
+}
+
+.employee-table-data__employee-name {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tr-custom-border-bottom {
+  border-bottom: steelblue !important;
+}
+
+.cm-feild-position {
+  background-color: var(--alloy-alias-color-background-default) !important;
+}

@@ -5,6 +5,7 @@ import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { DictLookupResults } from 'projects/cm-midas-api';
 import { EncounterService } from 'src/cm-services/public-api';
 import { EncounterModel } from '../../classes/encounter-model';
+import { SeverityTestIds } from './severity.testids';
 
 /** component declaration for discharge severity */
 @Component({
@@ -16,6 +17,9 @@ import { EncounterModel } from '../../classes/encounter-model';
 
 /** class definition for the Severity Component which contains all functionality for the Severity tab on the Discharge Event Form */
 export class DischargeSeverityComponent extends MidasTabComponent<EncounterModel> implements OnInit, OnDestroy {
+  readonly testIds: Readonly<Record<string, string>> = SeverityTestIds;
+
+
   /** tracks the current DRG OID value */
   @Input() currentDRGOID;
   /** APRMDC data object to be used in the dictionary controls */

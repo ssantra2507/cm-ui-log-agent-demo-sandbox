@@ -1,6 +1,7 @@
 import { Component, OnInit, AfterViewInit, ChangeDetectorRef, OnDestroy } from '@angular/core';
 import { Patient } from 'src/cm-model/public-api';
 import { AuthenticationService, PatientService } from 'src/cm-services/public-api';
+import { EmployeeHeaderDetail } from 'src/cm-services/core/patient.service';
 import { Router, ActivatedRoute } from '@angular/router';
 import { fieldMarkupText, Utilities } from 'src/cm-core/classes/utilities';
 import { Subscription } from 'rxjs';
@@ -189,5 +190,17 @@ export class PatHeaderComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Return if it is a Focus Process */
   isFocusProcess() {
     return this.patientService.focusProcess;
+  }
+
+  /** hasEmployee returns true when the header is showing an employee-keyed context (Workers Comp /
+   *  Employee Health). Tightly guards the employee rendering branch so normal patient/encounter and
+   *  plain non-patient headers are unaffected. */
+  hasEmployee(): boolean {
+    return !!this.patientService.getEmployeeDetail();
+  }
+
+  /** employee returns the current employee detail for the collapsible Employee bar (or null). */
+  get employee(): EmployeeHeaderDetail | null {
+    return this.patientService.getEmployeeDetail();
   }
 }

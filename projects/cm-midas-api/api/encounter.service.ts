@@ -18,10 +18,12 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 import { Observable }                                        from 'rxjs';
 
 import { DictItem } from '../model/dictItem';
+import { EmergencyRoomExtendedScreenTuple } from '../model/emergencyRoomExtendedScreenTuple';
 import { Encounter } from '../model/encounter';
 import { EncounterExtendedScreenTuple } from '../model/encounterExtendedScreenTuple';
 import { IDNoCheckDuplicateEncounter } from '../model/iDNoCheckDuplicateEncounter';
 import { Int32BooleanTuple } from '../model/int32BooleanTuple';
+import { ObservationExtendedScreenTuple } from '../model/observationExtendedScreenTuple';
 
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
 import { Configuration }                                     from '../configuration';
@@ -582,9 +584,119 @@ export class EncounterService {
     }
 
     /**
-     * 
-     * 
-     * @param body 
+     *
+     *
+     * @param encounterId
+     * @param inquiryMode
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getEmergencyRoom(encounterId: number, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<EmergencyRoomExtendedScreenTuple>;
+    public getEmergencyRoom(encounterId: number, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<EmergencyRoomExtendedScreenTuple>>;
+    public getEmergencyRoom(encounterId: number, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<EmergencyRoomExtendedScreenTuple>>;
+    public getEmergencyRoom(encounterId: number, inquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (encounterId === null || encounterId === undefined) {
+            throw new Error('Required parameter encounterId was null or undefined when calling getEmergencyRoom.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (inquiryMode !== undefined && inquiryMode !== null) {
+            queryParameters = queryParameters.set('inquiryMode', <any>inquiryMode);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<EmergencyRoomExtendedScreenTuple>('get',`${this.basePath}/api/Encounter/patient/emergencyroom/get/${encodeURIComponent(String(encounterId))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public setEmergencyRoom(body?: EmergencyRoomExtendedScreenTuple, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public setEmergencyRoom(body?: EmergencyRoomExtendedScreenTuple, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public setEmergencyRoom(body?: EmergencyRoomExtendedScreenTuple, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public setEmergencyRoom(body?: EmergencyRoomExtendedScreenTuple, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<number>('post',`${this.basePath}/api/Encounter/patient/emergencyroom/set`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param body
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
@@ -625,6 +737,116 @@ export class EncounterService {
         }
 
         return this.httpClient.request<string>('post',`${this.basePath}/api/Encounter/patient/encounter/accountnumbervalidation`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param encounterId
+     * @param inquiryMode
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getObservation(encounterId: number, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<ObservationExtendedScreenTuple>;
+    public getObservation(encounterId: number, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<ObservationExtendedScreenTuple>>;
+    public getObservation(encounterId: number, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<ObservationExtendedScreenTuple>>;
+    public getObservation(encounterId: number, inquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (encounterId === null || encounterId === undefined) {
+            throw new Error('Required parameter encounterId was null or undefined when calling getObservation.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (inquiryMode !== undefined && inquiryMode !== null) {
+            queryParameters = queryParameters.set('inquiryMode', <any>inquiryMode);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<ObservationExtendedScreenTuple>('get',`${this.basePath}/api/Encounter/patient/observation/get/${encodeURIComponent(String(encounterId))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public setObservation(body?: ObservationExtendedScreenTuple, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public setObservation(body?: ObservationExtendedScreenTuple, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public setObservation(body?: ObservationExtendedScreenTuple, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public setObservation(body?: ObservationExtendedScreenTuple, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<number>('post',`${this.basePath}/api/Encounter/patient/observation/set`,
             {
                 body: body,
                 withCredentials: this.configuration.withCredentials,

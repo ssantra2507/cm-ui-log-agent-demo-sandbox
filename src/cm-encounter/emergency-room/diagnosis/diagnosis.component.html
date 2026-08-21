@@ -1,0 +1,29 @@
+<form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" class="tabform">
+  <div class="container-fluid form-section">
+    <div class="row">
+      <div class="col-lg-8 col-md-12">
+        <div class="diagnosis-card">
+          <label class="field-label">Diagnosis</label>
+          <cm-dictionarymultr
+            dictionary="ICD9Diagnoses"
+            fgName="DischargeDiagnosis"
+            [parentArray]="multiSelect"
+            [templateItem]="dischargeDiagnosisTemplate"
+            [displayFields]="['Code', 'Name']"
+            [displayBoth]="true"
+            [disabled]="isInquiry"
+            fieldLabelText="Diagnosis"
+            lookuptitle="ICD Diagnoses"
+            [attr.data-testid]="testIds.icd9Diagnoses"
+          >
+          </cm-dictionarymultr>
+        </div>
+        @if (theForm?.get('DischargeDiagnosis')?.invalid) {
+        <span class="text-invalid pt-0 ps-0 prompt-required-error position-relative pb-0">{{
+          validationError(theForm?.get('DischargeDiagnosis'))
+        }}</span>
+        }
+      </div>
+    </div>
+  </div>
+</form>
