@@ -164,12 +164,15 @@ export class OrganismsTabComponent {
   });
 
   constructor() {
-    effect(() => {
-      this.theModel();
-      this.theForm();
-      this.populateOrganisms();
-      this.applyFormEnabledState();
-    });
+    effect(
+      () => {
+        this.theModel();
+        this.theForm();
+        this.populateOrganisms();
+        this.applyFormEnabledState();
+      },
+      { allowSignalWrites: true }
+    );
 
     effect(
       (onCleanup) => {
@@ -210,6 +213,14 @@ export class OrganismsTabComponent {
     data.forEach((organism, index) => {
       organisms.push(this.buildOrganismGroup(organism, index));
     });
+
+    // `isExpandInError` (tableParam above) forbids collapsing a row while it is invalid, but that
+    // guard only fires on a user's collapse click — it does nothing to RE-expand an invalid row when
+    // this component is torn down and rebuilt from scratch (e.g. navigating home and back), unlike
+    // switching tabs, which never destroys this instance and so never loses `expandedRowIndex`.
+    // Re-derive it here so a freshly (re)populated grid opens back on its still-invalid row.
+    const firstInvalidIndex = organisms.controls.findIndex((control) => control.invalid);
+    this.expandedRowIndex.set(firstInvalidIndex >= 0 ? { ID: firstInvalidIndex, Status: true } : NO_ROW_EXPANDED);
   }
 
   private buildOrganismGroup(data?: Partial<MicrobiologyResultsOrganisms> & { isNew?: boolean }, index?: number): FormGroup {

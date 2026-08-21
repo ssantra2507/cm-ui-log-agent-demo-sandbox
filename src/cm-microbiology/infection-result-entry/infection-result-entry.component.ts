@@ -555,6 +555,10 @@ export class InfectionResultEntryComponent
         ResultStatus: MicrobiologyTabs.General,
         StatusDate: MicrobiologyTabs.General,
         StatusTime: MicrobiologyTabs.General,
+        // The Organisms FormArray's own invalidity already bubbles up from an invalid row —
+        // mapping its control name here is enough for getFirstInvalidField() to flag the tab,
+        // the same way a bad GeneralTab leaf field flags General above.
+        Organisms: MicrobiologyTabs.Organisms,
       },
     };
   }
