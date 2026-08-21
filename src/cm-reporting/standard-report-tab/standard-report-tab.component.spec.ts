@@ -5421,4 +5421,122 @@ describe('StandardReportTabComponent', () => {
       expect(restored.size).toBe(0);
     });
   });
+  // The legacy SchedReportsService rebuilds a StdReport from these Answers by FieldID and indexes
+  // mReport.Fields by FieldOID, so the layout below is a contract, not a preference.
+  describe('buildCrystalSchedParams', () => {
+    const STD: any = {
+      Name: 'ACCESS LOG - CM',
+      Code: 'ALCM',
+      OID: 508,
+      SubOID: 2,
+      ReportType: 'Crystal',
+      ReportSQLType: 'IRIS',
+      ProductAccess: 'CareMgmt',
+      CrystalReportNames: [{ CrystalReportName: 'ACCLOG.RPT' }, { CrystalReportName: 'ACCLOG2.RPT' }],
+      SubTypes: [{ OID: 2, Name: 'Patient Access Log' }],
+      Fields: [
+        {
+          FieldID: 1,
+          FieldType: 'DateField',
+          Label: 'From:',
+          NewLine: false,
+          SQLTableOrView: 'v.AccessLog',
+          SQLColumn: 'LogDate',
+          Values: [{ OID: 0, Name: '01/01/2026', Code: '' }],
+        },
+        { FieldID: 2, FieldType: 'Literal', Label: 'Users:', NewLine: true },
+        {
+          FieldID: 3,
+          FieldType: 'SelectMultipleFromLookup',
+          Label: 'User',
+          NewLine: true,
+          Values: [{ OID: 77, Name: 'SMITH, J', Code: 'SJ' }],
+        },
+      ],
+    };
+
+    it('emits the legacy FieldID layout with File forced as the output device', () => {
+      const p = (component as any).buildCrystalSchedParams(STD);
+      const byId = (id: number) => p.Answers.filter((a: any) => a.FieldID === id);
+
+      expect(p.ReportType).toBe('Crystal');
+      expect(p.ReportName).toBe('ACCESS LOG - CM');
+      expect(p.FuncCode).toBe('SR');
+      expect(p.SubOID).toBe(2);
+      expect(p.SessionID).toBe(11289);
+      expect(p.UserOID).toBe(1829);
+
+      // 3 fields + 2 .rpt names + 1 output device. No FieldID 5/6 rows: reading them back
+      // null-derefs in RunningSchedReport.vb:329.
+      expect(p.Answers.length).toBe(6);
+      expect(byId(5).length).toBe(0);
+      expect(byId(6).length).toBe(0);
+
+      expect(byId(4).map((a: any) => a.Values[0].Name)).toEqual(['ACCLOG.RPT', 'ACCLOG2.RPT']);
+      expect(byId(4).every((a: any) => a.Label === 'CrystalReportName')).toBeTrue();
+      expect(byId(7)[0].Values[0].Name).toBe('File');
+    });
+
+    it('keeps every field as a FieldID 1 row indexed by FieldOID, with the numeric FieldType', () => {
+      const p = (component as any).buildCrystalSchedParams(STD);
+      const fields = p.Answers.filter((a: any) => a.FieldID === 1);
+
+      expect(fields.map((a: any) => a.FieldOID)).toEqual([0, 1, 2]);
+      // Ordinals from the VB BaseFieldTypes enum: DateField = 5, Literal = 17.
+      expect(fields[0].FieldType).toBe(5);
+      expect(fields[1].FieldType).toBe(17);
+      expect(fields[0].Values[0].Name).toBe('01/01/2026');
+      // The unanswered Literal keeps its slot with no Values, so FieldOID stays aligned.
+      expect(fields[1].Values).toEqual([]);
+      expect(fields[2].Values[0].OID).toBe(77);
+      expect(fields[0].SQLTableOrView).toBe('v.AccessLog');
+      expect(fields[0].SQLColumn).toBe('LogDate');
+    });
+
+    it('emits FocusStdRpt properties as FieldID 2 rows for FOCUS SUMMARY', () => {
+      const FRR: any = {
+        Name: 'FocusEncSum.rpt',
+        Code: 'FRR',
+        OID: 601,
+        ReportType: 'Crystal',
+        FocusStdRpt: {
+          CrystalReportName: 'FocusEncSum.rpt',
+          FocusType: 'Encounter',
+          ReportType: 'Summary',
+          Focus: { OID: 4021, Name: 'FALLS' },
+          Facilities: [{ OID: 1, Name: 'MAIN' }],
+          FocusStartDate: '01/01/2026',
+          FocusEndDate: '01/31/2026',
+          EncounterTypes: 'I,O',
+          CompletedOnly: true,
+          IncludeDeacTerms: false,
+          PrimarySummaryBy: 'Facility',
+          PrimaryLocToStore: 'FAC',
+          SecondarySummaryBy: '',
+          UserOID: 1829,
+          UserFields: [{ Label: 'Unit', Values: [] }],
+        },
+      };
+      const p = (component as any).buildCrystalSchedParams(FRR);
+      const row = (label: string) => p.Answers.find((a: any) => a.FieldID === 2 && a.Label === label);
+
+      // No FieldID 3 rows — the reader indexes UserFields with the ReDim commented out
+      // (RunningSchedReport.vb:513), which would abort the whole params read.
+      expect(p.Answers.filter((a: any) => a.FieldID === 3).length).toBe(0);
+      expect(p.Answers.every((a: any) => a.FieldID !== 2 || a.SQLTableOrView === 'FocusStdRpt')).toBeTrue();
+      // Enum ordinals from the VB enums: FocusDefnType.Encounter = 0, FocusStdRptType.Summary = 2.
+      expect(row('FocusType').Values[0].OID).toBe(0);
+      expect(row('ReportType').Values[0].OID).toBe(2);
+      expect(row('Focus').Values[0].OID).toBe(4021);
+      expect(row('Facilities').Values.length).toBe(1);
+      // Doubles as M's file counter -> ReportGroupIdentifier "FRR~1" (mmSchedReport.MAC:226).
+      expect(row('CrystalReportName').Values[0].Name).toBe('FocusEncSum.rpt');
+      expect(row('FocusStartDate').FieldType).toBe(5);
+      expect(row('CompletedOnly').Values[0].OID).toBe(1);
+      // Written only when true, as legacy does; the reader defaults the property to False.
+      expect(row('IncludeDeacTerms')).toBeUndefined();
+      expect(row('SecondarySummaryBy')).toBeUndefined();
+      expect(row('UserOID').Values[0].OID).toBe(1829);
+    });
+  });
 });

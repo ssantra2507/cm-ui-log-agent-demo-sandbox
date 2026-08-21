@@ -838,8 +838,9 @@
                   [disabled]="false"
                   (click)="compileReport()"
                 ></sympl-primary-button>
-                @if(isScheduleButtonHidden === true && currentReportTypeInfo?.ReportType.startsWith('ReporTrack') ===
-                true) {
+                @if(isScheduleButtonHidden === true &&
+                (currentReportTypeInfo?.ReportType.startsWith('ReporTrack') === true ||
+                currentReportTypeInfo?.ReportType === 'Crystal')) {
 
                 <sympl-secondary-button
                   type="button"
@@ -865,7 +866,10 @@
                   class="text-nowrap button-pad float-end"
                   (click)="standardReportTab?.onCompile()"
                 ></sympl-primary-button>
-                @if (standardReportTab?.reportType() === 'Mumps' && standardReportTab?.canScheduleReport()) {
+                @if (
+                  (standardReportTab?.reportType() === 'Mumps' || standardReportTab?.reportType() === 'Crystal') &&
+                  standardReportTab?.canScheduleReport()
+                ) {
                 <sympl-secondary-button
                   type="button"
                   text="Schedule"
@@ -903,7 +907,10 @@
       [hasDocumentSelectionCriteria]="hasDocumentSelectionCriteria()"
       [groupItemDefinitions]="scheduleGroupDefinitions()"
       [selectionSnapshot]="scheduleSnapshot()"
+      [crystalParams]="crystalSchedParams()"
+      [crystalQuestions]="crystalSchedQuestions()"
       [restoredState]="scheduleRestoredState"
+      (criteriaCaptured)="onScheduleCriteriaCaptured($event)"
       (closeSidebarEvent)="closeScheduleSidebar()"
       (scheduled)="closeScheduleSidebar()"
     ></schedule-report>

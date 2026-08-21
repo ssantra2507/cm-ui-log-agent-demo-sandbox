@@ -306,11 +306,21 @@ export class ScheduledReportService {
       MailAlert: mailAlert,
       GroupReportNames: { Strings: request.groupReportNames ?? [] },
       SessionId: this.commonPropertiesService.getMidasUser()?.SessionID ?? 0,
-      Params: request.params ?? [],
+      Params: (request.params ?? []).map((p) => this.stripDictTermCode(p)),
       ...(request.returnType !== undefined ? { ReturnType: request.returnType } : {}),
     };
 
     return this.scheduleReportingService.reportRecurrenceSet(body) as Observable<number>;
+  }
+
+  private stripDictTermCode(param: SchedReportParams): SchedReportParams {
+    return {
+      ...param,
+      Answers: (param.Answers ?? []).map((a) => ({
+        ...a,
+        Values: (a.Values ?? []).map(({ OID, Name }) => ({ OID, Name })),
+      })),
+    };
   }
 
   /**
