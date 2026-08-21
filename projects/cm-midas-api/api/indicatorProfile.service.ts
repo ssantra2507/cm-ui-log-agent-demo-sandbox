@@ -1842,5 +1842,40 @@ export class IndicatorProfileService {
             }
         );
     }
+    /**
+     * @param body
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public fileGetFromDiskAsBlob(body?: object, observe?: 'body', reportProgress?: boolean): Observable<Blob>;
+    public fileGetFromDiskAsBlob(body?: object, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<Blob>>;
+    public fileGetFromDiskAsBlob(body?: object, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<Blob>>;
+    public fileGetFromDiskAsBlob(body?: object, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        let headers = this.defaultHeaders;
+
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        headers = headers.set('Accept', 'application/octet-stream');
+
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(['application/json']);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request('post', `${this.basePath}/api/IndicatorProfile/FileGetFromDiskAsBlob`,
+            {
+                body: body,
+                responseType: 'blob',
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+    
 
 }
