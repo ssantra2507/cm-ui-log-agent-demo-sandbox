@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, OnInit, inject } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { GridCommentComponent } from 'src/cm-core/modal/gridcomment/gridcomment.component';
@@ -30,6 +30,9 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
   commentCss: string = '';
   nospellCheck: boolean;
 
+  /** host element, used to scope DOM lookups to this field's own subtree */
+  private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+
   /** constructor method for the Comments Component
    * @param authenticationService is the authentication service
    * @param modalService is the modal service
@@ -50,17 +53,15 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
   ngOnInit(): void {
     this.gridName = this.fieldData?.inGrid ? this.fieldData?.parentFieldID : '';
 
-    if (this.field?.data?.field?.FieldHeight) {
+    if (this.field?.data?.field?.FieldHeight && !this.fieldData?.inGrid) {
       this.subSink.sink = timer(10).subscribe(() => {
-        const textarea = document?.querySelector('textarea');
-        textarea?.setAttribute(
-          'style',
-          'height: ' +
-            this.field?.data?.field?.FieldHeight +
-            'px; overflow-y: hidden;width: ' +
-            this.field?.data?.field?.FieldWidth +
-            'px !important;'
-        );
+        /** Scope the lookup to this field's own subtree. A document-wide query resolves to
+         * whichever textarea the host form rendered first, so this sized an unrelated
+         * comment field (and left this one at its default). Width stays with the wrapper's
+         * getFieldWidthValue() in the template — it must not be set here. */
+        const textarea = this.elementRef?.nativeElement?.querySelector('textarea');
+        textarea?.style?.setProperty('height', `${this.field?.data?.field?.FieldHeight}px`);
+        textarea?.style?.setProperty('overflow-y', 'hidden');
       });
     }
     if (this.field) {
