@@ -1,11 +1,10 @@
 import { Component, EventEmitter, Input, Output, ViewChild, ViewEncapsulation } from '@angular/core';
-import { AbstractControl, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
+import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Surgery } from 'projects/cm-midas-api';
 import { customTable, expandRowDetail, pTableParameters } from 'src/cm-case-management/cm-case-management';
-import { Utilities } from 'src/cm-core/classes/utilities';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 
 /**
@@ -16,7 +15,9 @@ import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid
  *   - SurgTeam:    Name → `Physician` (Providers_1), Position → `PhysPosition` (Positions_108)
  *   - HospSupport: Name → `Employee`  (Employees_7), Position → `EmplPosition` (Positions_108)
  *
- * `Name` is not mandatory — no validator is attached in the row builder, so new rows open freely.
+ * `Name` is CONDITIONALLY mandatory: required only when the sibling Position holds a value
+ * (`conditionallyRequired` on the Name control in surgery-row-builders.ts). A fully-empty row stays
+ * valid, so new rows open freely; the error surfaces only after a save attempt (`submittedInvalid`).
  */
 @Component({
   standalone: false,
@@ -91,10 +92,6 @@ export class StaffGridComponent extends MidasTabComponent<Surgery> {
   /** the form array for this grid instance. */
   public get gridArray(): UntypedFormArray {
     return this.theForm?.get(this.arrayName) as UntypedFormArray;
-  }
-
-  public validationError(field: AbstractControl): string | boolean {
-    return Utilities.validationError(field);
   }
 
   public rowGroup(index: number): UntypedFormGroup {

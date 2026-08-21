@@ -21,8 +21,10 @@ import { CMValidators } from 'src/cm-core/classes/validators';
  *      Legacy Surgery's `CellOIDValue(2, e.Row) = MidasObj.CurrentUser.OID` stamp is discarded by
  *      the CheckBox-column marshaller (`MGrid.vb:4053` reads `BooleanValue`), so it persists
  *      nothing. The field belongs to Infection Control.
- *   3. `Name` is NOT enforced as mandatory on the staff grids — `dictionaryRequiredValidator()` has
- *      been intentionally omitted so new rows open and stay open for editing.
+ *   3. `Name` is CONDITIONALLY mandatory on the staff grids — it is required only when the sibling
+ *      Position column holds a value (`conditionallyRequired([<Position>], 'Name')`). A row with
+ *      neither field set stays valid so new rows open freely; a row with a Position but no Name
+ *      blocks the save (gated on `submittedInvalid`, per common-validator-pattern.md).
  */
 export const EMPTY_DICT_ENTRY = { OID: 0, Code: '', Name: '' };
 
@@ -64,7 +66,8 @@ export class SurgeryRowBuilders {
     return this.fb.group({
       FieldID: [index ?? ''],
       isNew: [data?.isNew ?? ''],
-      Physician: [data?.Physician || EMPTY_DICT_ENTRY],
+      // Name required only when the sibling Position is populated (conditionally mandatory).
+      Physician: [data?.Physician || EMPTY_DICT_ENTRY, this.cv.conditionallyRequired(['PhysPosition'], 'Name')],
       PhysPosition: [data?.PhysPosition || EMPTY_DICT_ENTRY],
     });
   }
@@ -77,7 +80,8 @@ export class SurgeryRowBuilders {
     return this.fb.group({
       FieldID: [index ?? ''],
       isNew: [data?.isNew ?? ''],
-      Employee: [data?.Employee || EMPTY_DICT_ENTRY],
+      // Name required only when the sibling Position is populated (conditionally mandatory).
+      Employee: [data?.Employee || EMPTY_DICT_ENTRY, this.cv.conditionallyRequired(['EmplPosition'], 'Name')],
       EmplPosition: [data?.EmplPosition || EMPTY_DICT_ENTRY],
     });
   }
