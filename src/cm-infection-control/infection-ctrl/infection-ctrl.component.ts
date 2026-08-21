@@ -1151,6 +1151,11 @@ export class InfectionCtrlComponent
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
 
+    // Recompute from scratch on every Save click — otherwise a tab whose issue was already fixed
+    // keeps its stale entry (and alert-triangle icon) until every other tab becomes valid too,
+    // since processInvalidSave() below only ADDS to this map, it never removes a now-valid tab.
+    this.invalidTabAndFields.clear();
+
     /*
      * Match the working HCM implementation (Certification/DischargePlanning/
      * ConcurrentReviewEntry): a single validation pass, no early-return-and-
@@ -1235,8 +1240,12 @@ export class InfectionCtrlComponent
   public finishSave(saveAndClose: boolean): void {
     // Convert null to 0 for the API (server expects a number)
     const saveOnlyValue = this.saveOnly ?? 0;
+    // Results is read-only-in and must never be posted back (see buildData()) — stripped here, from a
+    // shallow copy, so theData itself keeps it for the Microbiology Results grid / pill storage.
+    const saveData: InfectionControl = { ...this.theData };
+    delete (saveData as Record<string, unknown>).Results;
     this.infectionService
-      .saveInfectionControl(this.theData, this.extScreenData, saveOnlyValue)
+      .saveInfectionControl(saveData, this.extScreenData, saveOnlyValue)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe(
         (response: number) => {
           if (response < 0 || response === null || response === undefined) {
@@ -1255,7 +1264,23 @@ export class InfectionCtrlComponent
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
           this.theForm?.markAsPristine();
           this.child?.theForm?.markAsPristine();
-          this.openGenerateDocumentLookup();
+
+          // Handle document generation (similar to microbiology pattern)
+          if (this.documentGenerateSelected !== null) {
+            // Update moduleInfo with the latest episode OID
+            this.buildModuleInfo();
+
+            // Trigger the appropriate document generation
+            if (this.documentGenerateSelected === 'singleDocument') {
+              this.generateDocumentsComponent()?.loadSingleDocument();
+            } else if (this.documentGenerateSelected === 'groupDocument') {
+              this.generateDocumentsComponent()?.loadGroupDocument();
+            }
+
+            this.documentGenerateSelected = null; // Reset after triggering
+            return; // Don't show toast or navigate when generating documents
+          }
+
           if (saveAndClose) {
             // BOTH locks are released on this exit path.
             this.infectionService.removeLock(this.surgeryLockID);
@@ -1266,6 +1291,7 @@ export class InfectionCtrlComponent
             // Save-only: Refresh the form data after save (similar to microbiology pattern)
             this.refreshCurrentResult();
           }
+          // Normal save flow (no document generation)
           this.toastService.successToast();
         },
         () => this.toastService.ErrorToast()
@@ -1394,8 +1420,12 @@ export class InfectionCtrlComponent
         Results: { OID: r.OID, Code: '', Name: '' },
       }));
 
-    // Results is read-only server data (microbiology import rows) — never post it back.
-    delete (this.theData as Record<string, unknown>).Results;
+    // `Results` is read-only server data (microbiology import rows) that must never be posted back —
+    // but it is intentionally NOT deleted from `theData` here: `theData` is the same object the
+    // Microbiology Results grid is bound to ([theModel]="theData") and the one getDataToStore()
+    // snapshots into pill session storage. Deleting it in place used to blank the grid the moment the
+    // user navigated away and back (buildData() runs on every getDataToStore() call). finishSave()
+    // strips it from the actual save payload instead, leaving this in-memory copy intact.
 
     this.cleanUpForm();
   }
@@ -1513,24 +1543,6 @@ export class InfectionCtrlComponent
     void this.saveForm();
   }
 
-  /** openGenerateDocumentLookup opens the single/group document lookup for a save that the Generate
-   *  documents menu requested, and is a no-op for every other save. */
-  private openGenerateDocumentLookup(): void {
-    if (!this.documentGenerateSelected) {
-      return;
-    }
-    // A brand-new episode was saved under OID 0; finishSave has just stamped the real OID, and the
-    // lookup filters the document list by episode, so re-stamp the context before opening it.
-    this.buildModuleInfo();
-    this.cd.detectChanges();
-
-    if (this.documentGenerateSelected === 'singleDocument') {
-      this.generateDocumentsComponent()?.loadSingleDocument();
-    } else if (this.documentGenerateSelected === 'groupDocument') {
-      this.generateDocumentsComponent()?.loadGroupDocument();
-    }
-    this.documentGenerateSelected = null;
-  }
 
   /** infectionSelected reports whether the header Infection dictionary has a value
    *  (the Infection Details tool is enabled only then). */
