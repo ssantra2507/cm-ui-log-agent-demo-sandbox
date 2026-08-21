@@ -176,12 +176,17 @@ describe('OrganismsTabComponent', () => {
       expect(component.tableData[1].tableHeader.isMandatory).toBeFalsy();
     });
 
-    // Verifies the detail grid exposes Lab Antimicrobial, Result and Sensitivity
+    // Verifies the detail grid exposes Lab Antimicrobial, Result and Sensitivity, with Lab
+    // Antimicrobial mandatory (col 0) — matches legacy's grdDrugs, whose Drug column is the only
+    // mandatory field (InfectionResult.resx grdDrugs.ColumnProperties); Result/Sensitivity are not.
     it('should configure the susceptibilities grid columns', () => {
       expect(component.susceptibilityTableData.length).toBe(3);
       expect(component.susceptibilityTableData[0].formControl).toBe('LabAntimicrobial');
+      expect(component.susceptibilityTableData[0].tableHeader.isMandatory).toBeTrue();
       expect(component.susceptibilityTableData[1].formControl).toBe('ResultValue');
+      expect(component.susceptibilityTableData[1].tableHeader.isMandatory).toBeFalsy();
       expect(component.susceptibilityTableData[2].formControl).toBe('Resistance');
+      expect(component.susceptibilityTableData[2].tableHeader.isMandatory).toBeFalsy();
     });
 
     // Verifies the two grids carry distinct ids — the add-row channel routes on these
@@ -288,6 +293,61 @@ describe('OrganismsTabComponent', () => {
       fixture.componentRef.setInput('theForm', fb.group({ Other: [''] }));
 
       expect(() => component['addNewOrganism']()).not.toThrow();
+    });
+
+    // Verifies an organism row that arrives invalid from the model (e.g. this component was just
+    // destroyed and recreated — navigating home and back — while the row was mid-edit) re-expands
+    // itself on population instead of staying collapsed, the same way it would if the tab had merely
+    // been switched (which never destroys this instance and so never loses `expandedRowIndex`).
+    it('should re-expand an organism row that arrives invalid from the model', () => {
+      fixture.componentRef.setInput(
+        'theModel',
+        buildModel([buildOrganism('E coli'), { Organism: { OID: 0, Code: '', Name: '' }, Susceptibilities: [] }]),
+      );
+      fixture.detectChanges();
+
+      expect(component.expandedRowIndex()).toEqual({ ID: 1, Status: true });
+    });
+
+  });
+
+  // getSelectedRowIndex() — this is the ONLY place that ever sets susceptibilityExpandedRowIndex on
+  // organism selection. The shared GridComponent (avoidable-denied/grid/grid.component.ts:282)
+  // unconditionally emits `selectedRowIndex` at the end of every rowExpand() call — including the
+  // automatic ngAfterViewInit/ngOnChanges re-expand of an invalid organism row on a freshly
+  // (re)constructed component (see populateOrganisms()'s expandedRowIndex derivation) — so this method
+  // runs right after that auto re-expand, not just on a user click, and MUST derive the susceptibility
+  // grid's expand state from validity rather than unconditionally collapsing it, or it would immediately
+  // re-collapse the very antimicrobial row a home-navigation destroy/recreate needs to keep open.
+  describe('getSelectedRowIndex() — susceptibility expansion', () => {
+    // Verifies selecting an organism with a bad Lab Antimicrobial re-expands that row — whether the
+    // selection came from a user click or (as on a restore) from the grid's own auto re-expand emit.
+    it('should re-expand an antimicrobial row left invalid on the selected organism', () => {
+      fixture.componentRef.setInput(
+        'theModel',
+        buildModel([
+          {
+            Organism: { OID: 5, Code: 'KLE', Name: 'Klebsiella' },
+            Susceptibilities: [{ LabAntimicrobial: { OID: 0, Code: '', Name: '' }, ResultValue: '<=0.5' }],
+          },
+        ]),
+      );
+      fixture.detectChanges();
+
+      component.getSelectedRowIndex(0);
+
+      expect(component.susceptibilityExpandedRowIndex()).toEqual({ ID: 0, Status: true });
+    });
+
+    // Verifies selecting a clean organism still collapses the susceptibility panel — the derivation
+    // must not leave a stale expanded row showing once the user moves to a different, valid organism.
+    it('should collapse the susceptibility panel when the selected organism has no invalid row', () => {
+      fixture.componentRef.setInput('theModel', buildModel([buildOrganism('E coli', ['Ampicillin'])]));
+      fixture.detectChanges();
+
+      component.getSelectedRowIndex(0);
+
+      expect(component.susceptibilityExpandedRowIndex()).toEqual({ ID: -1, Status: false });
     });
   });
 
@@ -536,6 +596,33 @@ describe('OrganismsTabComponent', () => {
       const nested = organismsArray().at(0).get('Susceptibilities') as UntypedFormArray;
       expect(nested.length).toBe(1);
       expect(nested.at(0).get('isNew')?.value).toBeTrue();
+    });
+
+    // Verifies a new susceptibility row is invalid until a lab antimicrobial is picked, mirroring
+    // the Organism grid's mandatory-column behavior — regression test for the legacy Drug-column
+    // mandatory check (MGrid.vb CheckMandatoryColumns) that Angular had dropped.
+    it('should make a new susceptibility row invalid until a lab antimicrobial is picked', () => {
+      fixture.componentRef.setInput('theModel', buildModel([buildOrganism('E coli')]));
+      fixture.detectChanges();
+      component.getSelectedRowIndex(0);
+
+      newRowSubject.next({ pTableId: 'Susceptibilities' });
+
+      const nested = organismsArray().at(0).get('Susceptibilities') as UntypedFormArray;
+      expect(nested.at(0).get('LabAntimicrobial')?.invalid).toBeTrue();
+    });
+
+    // Verifies Result and Sensitivity remain optional on a fresh susceptibility row
+    it('should leave a new susceptibility row valid on Result and Sensitivity', () => {
+      fixture.componentRef.setInput('theModel', buildModel([buildOrganism('E coli')]));
+      fixture.detectChanges();
+      component.getSelectedRowIndex(0);
+
+      newRowSubject.next({ pTableId: 'Susceptibilities' });
+
+      const nested = organismsArray().at(0).get('Susceptibilities') as UntypedFormArray;
+      expect(nested.at(0).get('ResultValue')?.valid).toBeTrue();
+      expect(nested.at(0).get('Resistance')?.valid).toBeTrue();
     });
 
     // Verifies a susceptibility add with no organism selected does not touch the real rows

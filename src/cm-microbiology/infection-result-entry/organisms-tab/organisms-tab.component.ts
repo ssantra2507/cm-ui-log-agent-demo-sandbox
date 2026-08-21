@@ -101,7 +101,7 @@ export class OrganismsTabComponent {
   /** Table config for the Susceptibilities grid (detail, per selected organism) */
   readonly susceptibilityTableData: Array<customTable> = [
     {
-      tableHeader: { headerName: 'Lab antimicrobial', headerCssClass: 'typeWidth' },
+      tableHeader: { headerName: 'Lab antimicrobial', headerCssClass: 'typeWidth', isMandatory: true },
       formControl: 'LabAntimicrobial',
     },
     {
@@ -242,7 +242,14 @@ export class OrganismsTabComponent {
     return this.fb.group({
       FieldID: [index ?? ''],
       isNew: [data?.isNew ?? false],
-      LabAntimicrobial: [data?.LabAntimicrobial || this.emptyDictEntry],
+      // Matches legacy: `grdDrugs`'s Lab Antimicrobial (`Drug`) column is the only mandatory field in
+      // this grid (InfectionResult.resx `grdDrugs.ColumnProperties`, piece 19 — MGrid.vb's
+      // CheckMandatoryColumns()); Result/Sensitivity are optional. This was dropped when the grid was
+      // rebuilt in Angular (no corresponding Figma spec called it out) — restoring it here.
+      LabAntimicrobial: [
+        data?.LabAntimicrobial || this.emptyDictEntry,
+        this.customValidators.dictionaryRequiredValidator(),
+      ],
       ResultValue: [data?.ResultValue || '', this.customValidators.noInvalidCacheCharacters()],
       Resistance: [data?.Resistance || this.emptyDictEntry],
     });
@@ -292,10 +299,24 @@ export class OrganismsTabComponent {
     this.cdRef.markForCheck();
   }
 
+  /**
+   * `GridComponent.rowExpand()` (avoidable-denied/grid/grid.component.ts) unconditionally emits
+   * `selectedRowIndex` at the end of every call — including the automatic `ngAfterViewInit`/
+   * `ngOnChanges` re-expand of an invalid organism row on a freshly (re)constructed component (see
+   * `populateOrganisms()`'s `expandedRowIndex` derivation above). So this runs not just on a user's
+   * click but also right after that auto re-expand — meaning it MUST derive the susceptibility
+   * expand state from validity here rather than unconditionally collapsing it, or it would immediately
+   * re-collapse the very row `populateOrganisms()` needs to keep open (e.g. a blank Lab Antimicrobial
+   * surviving a home-navigation destroy/recreate).
+   */
   getSelectedRowIndex(index: number): void {
     this.susceptibilitiesLoading.set(true);
     this.selectedOrganismIndex.set(index);
-    this.susceptibilityExpandedRowIndex.set(NO_ROW_EXPANDED);
+    const susceptibilities = this.getOrganismGroupByIndex(index)?.get('Susceptibilities') as UntypedFormArray;
+    const invalidSubIndex = susceptibilities?.controls.findIndex((control) => control.invalid) ?? -1;
+    this.susceptibilityExpandedRowIndex.set(
+      invalidSubIndex >= 0 ? { ID: invalidSubIndex, Status: true } : NO_ROW_EXPANDED
+    );
     this.ngZone.onStable.pipe(take(1)).subscribe(() => this.susceptibilitiesLoading.set(false));
   }
 
