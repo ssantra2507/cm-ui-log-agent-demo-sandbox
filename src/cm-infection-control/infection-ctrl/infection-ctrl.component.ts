@@ -36,7 +36,7 @@ import {
   ReporTrackDocumentListQuery,
   Surgery,
 } from 'projects/cm-midas-api';
-import { filter, map } from 'rxjs';
+import { catchError, filter, firstValueFrom, map, of } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -82,7 +82,8 @@ import { InfectionOrganismsComponent } from './organisms/organisms.component';
 import { InfectionPriorConditionsComponent } from './prior-conditions/prior-conditions.component';
 import { InfectionMicrobiologyResultsComponent } from './microbiology-results/microbiology-results.component';
 
-/** Infection Control (IE / II) parent form component. */
+const INFECTION_CTRL_COMMENTS_SECURE_FIELD = 'INFECTIONCONTROL.COMMENTS';
+
 @Component({
   standalone: true,
   selector: 'cm-infection-ctrl',
@@ -247,6 +248,7 @@ export class InfectionCtrlComponent
     this.theForm = this.getDefaultForm();
     this.addNewEntry();
     this.addDeletedEntry();
+    this.setSecureCommentsSettings();
     this.initializePageTracking({
       FunctionCode: this.route.snapshot.paramMap.get('FunctionCode'),
       PatientOID: this.route.snapshot.paramMap.get('PatientOID'),
@@ -379,7 +381,7 @@ export class InfectionCtrlComponent
       // header band + comments (comments live in the side panel, not a tab)
       DateOfOnset: ['', [Validators.required, this.customValidators.dateSyntaxValidator('Onset Date')]],
       Infection: [EMPTY_DICT_ENTRY],
-      Comments: ['', [Validators.maxLength(32500)]],
+      Comments: ['', [Validators.maxLength(32500), this.customValidators?.noInvalidCacheCharacters()]],
       Files: this.fb.array([]),
       General: this.fb.group({
         InfectionType: [EMPTY_DICT_ENTRY, [this.customValidators.dictionaryRequiredValidator()]],
@@ -539,16 +541,6 @@ export class InfectionCtrlComponent
         this.siteParameter = param;
       }
     });
-    this.coreService.getSecureComment('INFECTIONCONTROL.COMMENTS').pipe(takeUntilDestroyed(this.destroyRef)).subscribe((response) => {
-      this.secureComments = response?.Secured;
-    });
-    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
-      'ESCM',
-      true,
-      false,
-      true,
-      false
-    );
     this.infectionService
       .getInfectionControl(this.encounterOID, this.episodeOID, this.functionCode)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe(
@@ -635,6 +627,23 @@ export class InfectionCtrlComponent
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
     }
     this.spinner.hide();
+  }
+  protected override async setSecureCommentsSettings(): Promise<void> {
+    // ESCM = Edit Secure Care Management — lets this user edit previously entered secure comments.
+    this.secureOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
+
+    // Swallow a failed lookup: ngOnInit() awaits this, so a rejection here would abort the whole
+    // module load. An unavailable setting means "not secured", the same as before this call existed.
+    const response = await firstValueFrom(
+      this.coreService.getSecureComment(INFECTION_CTRL_COMMENTS_SECURE_FIELD).pipe(catchError(() => of(null)))
+    );
+    this.secureComments = !!response?.Secured;
   }
 
   /** buildArray pushes one row group per loaded record so patchValue has somewhere to land.
@@ -1244,6 +1253,12 @@ export class InfectionCtrlComponent
     // shallow copy, so theData itself keeps it for the Microbiology Results grid / pill storage.
     const saveData: InfectionControl = { ...this.theData };
     delete (saveData as Record<string, unknown>).Results;
+
+    // Cleanup secure comment markers from user fields before save
+    if (this.secureComments && this.extScreenData) {
+      this.coreService.cleanupSecureCommentsFrom(this.extScreenData);
+    }
+
     this.infectionService
       .saveInfectionControl(saveData, this.extScreenData, saveOnlyValue)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe(
@@ -1625,27 +1640,37 @@ export class InfectionCtrlComponent
       });
   }
 
-  /** toggleCommentSidebar opens/closes the comments panel, refusing to close over an invalid comment. */
   public toggleCommentSidebar(): void {
     // onAssignedField normally registers the panel; do it here too (no-op when already registered) so the
     // button still works on the paths where the record never loaded — a failed fetch, or a restored pill
     // whose stored entity carried no data.
     this.registerForSidebarComments();
-    const ctrl = this.theForm?.get('Comments');
-    if (this.sidebarEnabled && ctrl?.enabled && ctrl?.invalid) {
+    const commentsCtrl = this.theForm?.get('Comments');
+    const docCtrl = this.theForm?.get('documentList');
+
+    // Prevent toggling if EITHER sidebar has validation errors (comprehensive guard)
+    if (
+      (this.sidebarEnabled && commentsCtrl?.enabled && commentsCtrl?.invalid) ||
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid)
+    ) {
+      // Track invalid document sidebar state for persistence across pill switches
+      if (this.documentSidebarEnabled && docCtrl?.invalid) {
+        this.isInvalidDocSidebar = true;
+      }
       return;
     }
-    const docCtrl = this.theForm?.get('documentList');
-    // Both panels share one slot in the shell: opening comments closes the document list, unless a
-    // document row is invalid — swapping the panels would strand that error off screen.
-    if (!this.sidebarEnabled && this.documentSidebarEnabled) {
-      if (docCtrl?.enabled && docCtrl?.invalid) {
-        this.isInvalidDocSidebar = true;
-        return;
-      }
+
+    // Clear invalid flag when sidebar can be toggled successfully
+    this.isInvalidDocSidebar = false;
+
+    // Close document sidebar (mutual exclusion - only one panel visible at a time)
+    if (this.documentSidebarEnabled) {
       this.sidebarCommentService.setDocumentSidebarStatus(false);
     }
-    this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+
+    // Toggle comment sidebar state
+    this.sidebarEnabled = !this.sidebarEnabled;
+    this.sidebarCommentService.setCommentSidebarStatus(this.sidebarEnabled);
   }
 
   /** registerForSidebarDocument publishes this episode's identity and document array into the shared
@@ -1676,26 +1701,29 @@ export class InfectionCtrlComponent
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
   }
 
-  /** documentListToast (base) shows a warning when the list is empty and otherwise calls this. The two
-   *  panels share one slot in the shell, so opening this one closes comments; a document row left
-   *  invalid blocks the close, exactly as an over-length comment does for the comments panel. */
   public toggleDocumentSidebar(): void {
-    const docCtrl = this.theForm?.get('documentList');
     const commentsCtrl = this.theForm?.get('Comments');
-    if (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) {
-      this.isInvalidDocSidebar = true;
-      return;
-    }
-    // Opening the document panel would swap the comments panel out from under an invalid comment,
-    // stranding the error where the user cannot see it.
-    if (!this.documentSidebarEnabled && this.sidebarEnabled && commentsCtrl?.enabled && commentsCtrl?.invalid) {
+    const docCtrl = this.theForm?.get('documentList');
+
+    // Prevent toggling if EITHER sidebar has validation errors (comprehensive guard)
+    if (
+      (this.sidebarEnabled && commentsCtrl?.enabled && commentsCtrl?.invalid) ||
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid)
+    ) {
+      // Track invalid document sidebar state for persistence across pill switches
+      if (this.documentSidebarEnabled && docCtrl?.invalid) {
+        this.isInvalidDocSidebar = true;
+      }
       return;
     }
     this.isInvalidDocSidebar = false;
     if (this.sidebarEnabled) {
       this.sidebarCommentService.setCommentSidebarStatus(false);
     }
-    this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
+
+    // Toggle document sidebar state
+    this.documentSidebarEnabled = !this.documentSidebarEnabled;
+    this.sidebarCommentService.setDocumentSidebarStatus(this.documentSidebarEnabled);
   }
 
   /** Opens the same Online Help page as the Help icon in the application header */

@@ -71,11 +71,11 @@ export class OrganismsTabComponent {
   /** Table config for the Organism grid (master) */
   readonly tableData: Array<customTable> = [
     {
-      tableHeader: { headerName: 'Organism', headerCssClass: 'typeWidth', isMandatory: true },
+      tableHeader: { headerName: 'Organism', headerCssClass: 'col-6', isMandatory: true },
       formControl: 'Organism',
     },
     {
-      tableHeader: { headerName: 'Method', headerCssClass: 'typeWidth' },
+      tableHeader: { headerName: 'Method', headerCssClass: 'col-6' },
       formControl: 'Method',
     },
   ];
