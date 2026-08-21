@@ -18,6 +18,31 @@ import { AuthenticationService } from './authentication.service';
 import { LocalStorageService } from './local-storage.service';
 import { CommonPropertiesService } from './common-properties.service';
 
+/** Read-only employee detail rendered in the shared patient header's collapsible Employee bar
+ *  (Workers Comp / Employee Health). Populated from the loaded WC/EH record. */
+export interface EmployeeHeaderDetail {
+  /** Employee display name (Last, First). */
+  Name: string;
+  /** Sex / DOB / Age summary line. */
+  SexDobAge?: string;
+  /** Job title. */
+  JobTitle?: string;
+  /** Employee number (hidden when the site param disables it). */
+  EmployeeNo?: string;
+  /** Whether to show the employee number (site param EMPLOYEE NUMBER DISPLAY?). */
+  ShowEmployeeNo?: boolean;
+  /** Department. */
+  Department?: string;
+  /** Active-employment flag/value. */
+  ActiveEmployment?: string;
+  /** Cost center. */
+  CostCenter?: string;
+  /** Termination date. */
+  TerminationDate?: string;
+  /** Employment status. */
+  Status?: string;
+}
+
 /** injectable definition, provided in root */
 @Injectable({
   providedIn: 'root',
@@ -44,6 +69,11 @@ export class PatientService {
 
   /** selected non-patient name */
   private nonPatientName = '';
+
+  /** Employee detail for the employee-keyed Risk forms (Workers Comp, Employee Health). When set,
+   *  the shared patient header renders a collapsible read-only Employee bar instead of the plain
+   *  one-line non-patient row. Guarded independently of the patient/encounter branches. */
+  private employeeDetail: EmployeeHeaderDetail | null = null;
 
   /** Notify Logout Subscription */
   public notifyLogoutSubscription: Subscription;
@@ -93,7 +123,10 @@ new BehaviorSubject<PatientLookupDetails | null>(null);
    * expanded property getter
    */
   public get expanded(): boolean {
-    let expandedValue: boolean = this.nonPatientName === '' ? this._expanded : false;
+    // Employee-keyed forms (Workers Comp / Employee Health) render a collapsible Employee bar, so
+    // they participate in expansion. Other non-patient contexts stay collapsed (unchanged).
+    let expandedValue: boolean =
+      this.nonPatientName === '' || this.employeeDetail ? this._expanded : false;
     this.headerSectionValue.next(expandedValue);
     return expandedValue;
   }
@@ -102,7 +135,7 @@ new BehaviorSubject<PatientLookupDetails | null>(null);
    * expanded property setter
    */
   public set expanded(value: boolean) {
-    if (this.nonPatientName === '') {
+    if (this.nonPatientName === '' || this.employeeDetail) {
       this._expanded = value;
       this.commonProperties.setExpandHeader(value);
     }
@@ -156,6 +189,7 @@ new BehaviorSubject<PatientLookupDetails | null>(null);
   public clearPatient(): void {
     this.patient = null;
     this.nonPatientName = '';
+    this.employeeDetail = null;
     this.patientSelected = false;
   }
 
@@ -310,9 +344,42 @@ new BehaviorSubject<PatientLookupDetails | null>(null);
     this.patientSelected = true;
   }
 
+  /** Sets the employee context for the collapsible Employee bar in the shared patient header
+   *  (Workers Comp / Employee Health). The header renders the employee's read-only detail; the bar
+   *  defaults to collapsed but can be expanded (unlike a plain non-patient row).
+   *  @param detail the read-only employee detail to display, or null to clear.
+   */
+  public setEmployee(detail: EmployeeHeaderDetail | null): void {
+    this.clearLastPatient();
+    this.patient = null;
+    this.employeeDetail = detail;
+    this.nonPatientName = detail?.Name ?? '';
+    this.focusProcess = false;
+    this.patientSelected = !!detail?.Name;
+    if (detail?.Name) {
+      // Employee bar defaults to collapsed on (re)selection.
+      this._expanded = false;
+      this.commonProperties.setExpandHeader(false);
+    }
+  }
+
+  /** Value accessor for the current employee detail (null when not an employee-keyed context). */
+  public getEmployeeDetail(): EmployeeHeaderDetail | null {
+    return this.employeeDetail;
+  }
+
+  /** Clears the employee context (Workers Comp / Employee Health). */
+  public clearEmployee(): void {
+    this.employeeDetail = null;
+    this.nonPatientName = '';
+    this.patientSelected = false;
+    this.initializeExpansion();
+  }
+
   /** clear last patient method will clear the last patient. */
   public clearNonPatient(): void {
     this.nonPatientName = '';
+    this.employeeDetail = null;
     this.initializeExpansion();
     this.patientSelected = false;
   }

@@ -331,10 +331,13 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
     const filterParameter = this.filterParameter ? this.filterParameter : null;
     const functionCode = this.functionCode ? this.functionCode : null;
 
-    // get the field label text dynamically if not passed as Input
-    if (!this.fieldLabelText) {
+    // get the field label text dynamically if not passed as Input.
+    // resolve into a local — never cache the scrape onto the Input, or a recycled
+    // grid row keeps showing the label captured on its first open
+    let fieldLabelText = this.fieldLabelText;
+    if (!fieldLabelText) {
       const elementSelector$: Element = $(this.elementRef?.nativeElement)?.get(0);
-      this.fieldLabelText = Utilities.getFieldLabelText(elementSelector$);
+      fieldLabelText = Utilities.getFieldLabelText(elementSelector$);
     }
 
     const CODE_FIRST_INDICES = new Set(['Code', 'CodeName']);
@@ -344,7 +347,7 @@ export class DictionaryComponent extends CommonDictionaryComponent implements Co
       {
         dictionary: this.dictionaryList[this.dictionary],
         lookuptitle: this.lookuptitle,
-        fieldLabelText: this.fieldLabelText,
+        fieldLabelText,
         seedValue: mySeed,
         selectionMode,
         searchSelectors: searchSelectorsList,

@@ -1222,6 +1222,7 @@ export class UserFieldsComponent implements ContextInterface, OnChanges, OnDestr
           {
             key: field.FieldID,
             id: field.FieldID,
+            defaultValue: !inGrid ? selectedValue : undefined,
             className: !inGrid ? 'col' : '',
             data: {
               fieldType: field.Type,
