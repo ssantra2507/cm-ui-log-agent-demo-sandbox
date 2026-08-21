@@ -1,12 +1,94 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, NgZone, OnDestroy, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { ReactiveFormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
-import { DictTerm, HCMAssignWorkByRules, HCMAssignWorkByRulesFacility, HCMAssignWorkByRulesRule, HCMService } from 'projects/cm-midas-api';
-import { hasValue } from 'src/cm-core/classes/utilities';
+import {
+  Dictionary,
+  DictTerm,
+  HCMAssignMethByRules,
+  HCMAssignMethByRulesFacility,
+  HCMAssignMethByRulesRule,
+  HCMAssignWorkByRules,
+  HCMAssignWorkByRulesAssData,
+  HCMAssignWorkByRulesFacility,
+  HCMAssignWorkByRulesFormData,
+  HCMAssignWorkByRulesRule,
+  HCMService,
+} from 'projects/cm-midas-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { DictionaryService } from 'src/cm-services/core/dictionary.service';
+import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { LockingService } from 'src/cm-services/core/locking.service';
+import {
+  SidebarCommentsService,
+  WorkAssignmentAssignableFacility,
+  WorkAssignmentFacilityChangeRequest,
+  WorkAssignmentFacilityRow,
+  WorkAssignmentField,
+  WorkAssignmentNavigateRequest,
+  WorkAssignmentNode,
+  WorkAssignmentRuleRow,
+  WorkAssignmentView,
+} from 'src/cm-services/app/sidebar-comments.service';
+import {
+  Observable,
+  Subject,
+  catchError,
+  concatMap,
+  debounceTime,
+  forkJoin,
+  from,
+  map,
+  of,
+  switchMap,
+  toArray,
+} from 'rxjs';
+
+/** Column the employee grid is sorted by. */
+type EmployeeSortColumn = 'code' | 'name';
+
+/** A row of the employee grid. */
+interface EmployeeGridRow {
+  oid: number;
+  code: string;
+  name: string;
+}
+
+/** Shape of an employee term returned by the Employees dictionary lookup. */
+interface EmployeeDictItem {
+  OID?: number;
+  Name?: string;
+  DisplayValue?: string;
+  Code?: string;
+}
+
+/**
+ * Shared shape of the Assign1..Assign4 payload entries. They differ only in the key holding their
+ * children, and a given entry can only carry the one that belongs to its own level — so reading
+ * `Assign2 ?? Assign3 ?? Assign4` is unambiguous.
+ */
+interface AssignLevelItem {
+  Dict?: DictTerm;
+  Name?: string;
+  Assign2?: AssignLevelItem[];
+  Assign3?: AssignLevelItem[];
+  Assign4?: AssignLevelItem[];
+}
+
+/** Employee dictionary is read unpaged — high enough to cover every employee in a tenant. */
+const EMPLOYEE_MAX_TO_RETURN = 10000;
+
+/** Rows shown per page of the employee grid. */
+const PAGE_SIZE = 10;
+
+/** The API nests assignment values at most four deep (Assign1..Assign4). */
+const MAX_ASSIGN_LEVELS = 4;
+
+/** Quiet period before the "selections will be saved" reminder fires, so a burst of edits toasts once. */
+const SELECTION_TOAST_DEBOUNCE_MS = 1500;
 
 @Component({
   selector: 'cm-staff-work-assignment',
@@ -16,334 +98,888 @@ import { ToastNotificationService } from 'src/cm-services/core/toast-notificatio
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
 })
-export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWorkByRules> implements OnInit {
-  theForm: FormGroup;
+export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWorkByRules> implements OnInit, OnDestroy {
+  @Output() saveComplete = new EventEmitter<boolean>();
 
-  /** allow imported function to run from HTML Template */
-  hasValue = hasValue;
+  readonly pageSize = PAGE_SIZE;
 
-  selectedFacilityIndex: number | null = null;
-  expandedFacilities: Set<number> = new Set();
+  filterText = '';
 
-  facilityTemplate = { Facility: [null] };
-  ruleTemplate = { Rule: [null], Active: [false], Priority: [''], Assignment: [''], AssignOID: [0], AssignmentExists: [false] };
+  sortColumn: EmployeeSortColumn = 'name';
 
-  /** displayFields for the Rule dictionary, matches the legacy payload's <DisplayFields>HCMAssignWorkByRulesRuleDef</DisplayFields> */
-  ruleDisplayFields = ['HCMAssignWorkByRulesRuleDef'];
+  sortAscending = true;
 
-  /** true while the initial API load is populating the grid */
-  private loadingData = false;
+  currentPage = 1;
+
+  /** Employee whose facilities and rules the drawer is showing. */
+  selectedEmployee: DictTerm | null = null;
+
+  /** Every employee in the tenant, read once and reused. */
+  private employees: EmployeeGridRow[] = [];
+
+  /** Facilities and rules the open employee holds, as returned by GetRules. */
+  private facilities: WorkAssignmentFacilityRow[] = [];
+
+  private employeeCode = '';
+
+  private jobTitle = '';
+
+  private department = '';
+
+  /** Drill-down step the drawer is on. */
+  private view: WorkAssignmentView = 'facilities';
+
+  private openFacilityOID: number | null = null;
+
+  private openRuleIndex: number | null = null;
+
+  private loadingRule = false;
+
+  /** Assignment variables of every rule opened this session, keyed by rule OID. */
+  private ruleFields = new Map<number, WorkAssignmentField[]>();
+
+  /** Assignment values as they now stand, keyed `${facilityOID}:${ruleIndex}`. Only edited rules. */
+  private editedNodes = new Map<string, WorkAssignmentNode[]>();
+
+  /** Values read from the server, keyed the same way, so an unedited rule can be reopened offline. */
+  private loadedNodes = new Map<string, WorkAssignmentNode[]>();
+
+  /**
+   * `RuleActive` as GetAssData returned it, keyed the same way. The API types it as a free string and
+   * its encoding is not documented, so a saved record round-trips its own value untouched.
+   */
+  private ruleActive = new Map<string, string>();
+
+  /**
+   * Every facility in the Assignment Definition with its defined rules, read once from
+   * AssignMethByRules and reused. Null until the "Assign facility" step asks for it.
+   */
+  private definitionFacilities: WorkAssignmentFacilityRow[] | null = null;
+
+  private loadingAssignable = false;
+
+  private workAssignmentSidebarEnabled = false;
+
+  /**
+   * Lock GetRules took on the open employee's record. It is held for as long as that employee is open
+   * and released when another employee is read or the tab goes away, so closing the pill does not leave
+   * the record locked against the next user.
+   */
+  private lockID = 0;
+
+  private readonly selectionChanged = new Subject<void>();
 
   constructor(
-    private fb: FormBuilder,
-    modalService: BsModalService,
     private hcmApiService: HCMService,
-    private toastService: ToastNotificationService
+    private dictionaryService: DictionaryService,
+    private toastService: ToastNotificationService,
+    private sidebarCommentsService: SidebarCommentsService,
+    private authenticationService: AuthenticationService,
+    private lockingService: LockingService,
+    private ngZone: NgZone,
+    private cdr: ChangeDetectorRef,
+    modalService: BsModalService
   ) {
     super(modalService);
   }
 
   ngOnInit(): void {
-    this.theForm = this.fb.group({
-      EmployeeName: [null],
-      EmployeeNo: [null],
-      JobTitle: [null],
-      Department: [null],
-      Facilities: this.fb.array([this.buildFacilityGroup()]),
+    this.loadEmployees();
+    this.registerForWorkAssignmentSidebar();
+
+    this.subSink.sink = this.selectionChanged.pipe(debounceTime(SELECTION_TOAST_DEBOUNCE_MS)).subscribe(() => {
+      this.toastService.genericToast(
+        'Selection updated',
+        'Your selections will be saved when you save the page.',
+        'success'
+      );
+    });
+  }
+
+  override ngOnDestroy(): void {
+    // Closing the pill destroys this tab, so this is the last chance to give the employee's record back.
+    this.releaseLock();
+    this.sidebarCommentsService.setWorkAssignmentSidebarStatus(false);
+    super.ngOnDestroy();
+  }
+
+  // ── Employee grid ───────────────────────────────────────────────────────────
+
+  /** Grid rows after the filter and the active column sort. */
+  get filteredEmployeeRows(): EmployeeGridRow[] {
+    const term = this.filterText.trim().toLowerCase();
+    const rows = term
+      ? this.employees.filter((row) => row.name.toLowerCase().includes(term) || row.code.toLowerCase().includes(term))
+      : this.employees;
+    const direction = this.sortAscending ? 1 : -1;
+    return [...rows].sort((a, b) => {
+      const comparison =
+        this.sortColumn === 'code' ? a.code.localeCompare(b.code) || a.name.localeCompare(b.name) : a.name.localeCompare(b.name);
+      return comparison * direction;
+    });
+  }
+
+  get totalCount(): number {
+    return this.filteredEmployeeRows.length;
+  }
+
+  get employeeCount(): number {
+    return this.employees.length;
+  }
+
+  get pagedEmployeeRows(): EmployeeGridRow[] {
+    const start = (this.currentPage - 1) * this.pageSize;
+    return this.filteredEmployeeRows.slice(start, start + this.pageSize);
+  }
+
+  get selectedEmployeeOID(): number {
+    return Number(this.selectedEmployee?.OID) || 0;
+  }
+
+  /** Sort affordance for a column header: direction when active, the both-ways arrow when not. */
+  sortIcon(column: EmployeeSortColumn): string {
+    if (this.sortColumn !== column) {
+      return 'si-arrow-up-down';
+    }
+    return this.sortAscending ? 'si-arrow-up' : 'si-arrow-down';
+  }
+
+  /** Sort state for the header's `aria-sort`. */
+  sortDirection(column: EmployeeSortColumn): string {
+    if (this.sortColumn !== column) {
+      return 'none';
+    }
+    return this.sortAscending ? 'ascending' : 'descending';
+  }
+
+  toggleSort(column: EmployeeSortColumn): void {
+    if (this.sortColumn === column) {
+      this.sortAscending = !this.sortAscending;
+    } else {
+      this.sortColumn = column;
+      this.sortAscending = true;
+    }
+    this.currentPage = 1;
+  }
+
+  onFilterChange(value: string): void {
+    this.ngZone.run(() => {
+      this.filterText = value ?? '';
+      this.currentPage = 1;
+      this.clampPage();
+      this.cdr.markForCheck();
+    });
+  }
+
+  clearFilter(): void {
+    this.onFilterChange('');
+  }
+
+  onPageChange(event: CustomEvent<{ page?: number; current?: number }>): void {
+    const detail = event?.detail ?? {};
+    this.ngZone.run(() => {
+      this.currentPage = detail.page ?? detail.current ?? 1;
+      this.cdr.markForCheck();
+    });
+  }
+
+  /** Reads the employee dictionary once and keeps the rows for the life of the tab. */
+  private loadEmployees(): void {
+    this.subSink.sink = this.dictionaryService
+      .getDictionary(DictionaryEnum.Employees, { MaxToReturn: EMPLOYEE_MAX_TO_RETURN }, false)
+      .pipe(
+        map((results) =>
+          ((results?.Results as { Dict?: EmployeeDictItem[] })?.Dict ?? []).filter((item) => Number(item?.OID) > 0)
+        ),
+        catchError(() => {
+          this.toastService.ErrorToast('Failed to load employees', 'Please try again.');
+          return of([] as EmployeeDictItem[]);
+        })
+      )
+      .subscribe((terms) => {
+        this.employees = terms.map((term) => ({
+          oid: Number(term.OID),
+          code: term.Code ?? '',
+          name: term.Name ?? term.DisplayValue ?? '',
+        }));
+        this.clampPage();
+        this.cdr.markForCheck();
+      });
+  }
+
+  /** Keeps the paginator on a page that still has rows after a filter or reload. */
+  private clampPage(): void {
+    const maxPage = Math.max(1, Math.ceil(this.totalCount / this.pageSize));
+    if (this.currentPage > maxPage) {
+      this.currentPage = maxPage;
+    }
+  }
+
+  // ── Opening an employee ─────────────────────────────────────────────────────
+
+  /** Reads the employee's facilities and rules, then opens the drawer at the facility list. */
+  selectEmployee(row: EmployeeGridRow): void {
+    if (!row?.oid) {
+      return;
+    }
+    // Reopening the same employee keeps their in-progress edits; switching employee discards nothing,
+    // because unsaved edits are keyed per facility/rule and only ever belong to one employee.
+    if (row.oid !== this.selectedEmployeeOID) {
+      this.editedNodes.clear();
+      this.loadedNodes.clear();
+      this.ruleActive.clear();
+    }
+
+    this.selectedEmployee = { OID: row.oid, Name: row.name, Code: row.code };
+    this.view = 'facilities';
+    this.openFacilityOID = null;
+    this.openRuleIndex = null;
+
+    // The definition drives the "Assign facility" callout, which opens straight from the facility
+    // list — so it is read alongside the employee rather than on demand.
+    this.loadDefinitionFacilities();
+
+    // GetRules locks the record it reads, so the lock held for the employee being left is given back
+    // before another one is taken.
+    this.releaseLock();
+
+    this.subSink.sink = this.hcmApiService.hCMAssignWorkByRulesGetRules(row.oid).subscribe({
+      next: (response: HCMAssignWorkByRules) => {
+        this.applyRules(response, row);
+        this.openOrUpdateSidebar();
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.toastService.ErrorToast('Failed to load staff work rules', 'Please try again.');
+        this.facilities = [];
+        this.openOrUpdateSidebar();
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  private applyRules(response: HCMAssignWorkByRules, row: EmployeeGridRow): void {
+    this.lockID = Number(response?.LockID) || 0;
+    // No lock and a message means someone else holds the record. The read still returns their data, so
+    // the drawer opens read-through and the conflict is stated rather than silently swallowed.
+    const lockMessage = response?.LockMessage?.trim();
+    if (lockMessage) {
+      this.toastService.ErrorToast('Record is locked', lockMessage);
+    }
+
+    this.employeeCode = response?.EmployeeCode || row.code || '';
+    this.jobTitle = response?.JobTitle?.Name ?? '';
+    this.department = response?.Department?.Name ?? '';
+    if (response?.Employee?.OID) {
+      this.selectedEmployee = { ...response.Employee };
+    }
+
+    this.facilities = (response?.Facilities ?? [])
+      .filter((facility: HCMAssignWorkByRulesFacility) => Number(facility?.Facility?.OID) > 0)
+      .map((facility: HCMAssignWorkByRulesFacility) => ({
+        facilityOID: Number(facility.Facility.OID),
+        name: facility.Facility.Name ?? '',
+        rules: (facility.Rules ?? [])
+          .filter((rule: HCMAssignWorkByRulesRule) => Number(rule?.Rule?.OID) > 0)
+          .map((rule: HCMAssignWorkByRulesRule, index: number) => ({
+            index,
+            ruleOID: Number(rule.Rule.OID),
+            ruleName: rule.Rule.Name ?? '',
+            active: rule.Active ?? false,
+            priority: rule.Priority ?? '',
+            // The assignment-definition row OID. AssignmentExists — not this — says whether the
+            // employee has data for the rule, so it is kept even when they do not.
+            assignOID: Number(rule.AssignOID) || 0,
+            configured: rule.AssignmentExists ?? false,
+            savedAssignment: rule.AssignmentExists ?? false,
+          })),
+      }));
+  }
+
+  // ── Drawer ──────────────────────────────────────────────────────────────────
+
+  private registerForWorkAssignmentSidebar(): void {
+    this.subSink.sink = this.sidebarCommentsService.getWorkAssignmentSidebarStatus().subscribe((status: boolean) => {
+      // Closing the drawer leaves the employee selected and their unsaved edits intact — the page
+      // footer still owns the save, and clicking the row reopens the drawer where it left off.
+      this.workAssignmentSidebarEnabled = status;
+      this.cdr.markForCheck();
     });
 
-    this.facilitiesFormArray.disable({ emitEvent: false });
+    this.subSink.sink = this.sidebarCommentsService.workAssignmentNavigate$.subscribe((request) =>
+      this.navigate(request)
+    );
 
-    // Auto-select first facility if there's data
-    if (this.facilitiesFormArray.length > 0 && this.hasValue(this.facilitiesFormArray.at(0))) {
-      this.selectFacility(0);
+    this.subSink.sink = this.sidebarCommentsService.workAssignmentNodesChange$.subscribe((nodes) =>
+      this.applyNodeChange(nodes)
+    );
+
+    this.subSink.sink = this.sidebarCommentsService.workAssignmentFacilityChange$.subscribe((request) =>
+      this.applyFacilityChange(request)
+    );
+  }
+
+  private navigate(request: WorkAssignmentNavigateRequest): void {
+    if (!request) {
+      return;
     }
-  }
+    this.view = request.view;
+    this.openFacilityOID = request.view === 'facilities' ? null : request.facilityOID ?? this.openFacilityOID;
+    this.openRuleIndex = request.view === 'rule' ? request.ruleIndex ?? null : null;
 
-  get facilitiesFormArray(): FormArray {
-    return this.theForm.get('Facilities') as FormArray;
-  }
-
-  getFacilitiesControls(): AbstractControl[] {
-    return this.facilitiesFormArray.controls;
-  }
-
-  /** rulesFormArray returns the Rules FormArray for the currently selected facility row */
-  get rulesFormArray(): FormArray | null {
-    if (this.selectedFacilityIndex == null) {
-      return null;
-    }
-    const facility = this.facilitiesFormArray.at(this.selectedFacilityIndex);
-    return facility ? (facility.get('Rules') as FormArray) : null;
-  }
-
-  getRulesControls(): AbstractControl[] {
-    return this.rulesFormArray ? this.rulesFormArray.controls : [];
-  }
-
-  get selectedFacility(): DictTerm | null {
-    if (this.selectedFacilityIndex == null) {
-      return null;
-    }
-    const item = this.facilitiesFormArray.controls[this.selectedFacilityIndex];
-    return item ? (item.get('Facility').value as DictTerm) : null;
-  }
-
-  get employeeSelected(): boolean {
-    return !!this.theForm.get('EmployeeName')?.value?.OID;
-  }
-
-  get facilitySelected(): boolean {
-    return !!this.selectedFacility?.OID;
-  }
-
-  get rulesGridDisabled(): boolean {
-    return !this.selectedFacility;
-  }
-
-  /** selectFacility makes the given row's facility the active one and toggles expansion */
-  selectFacility(index: number): void {
-    const item = this.facilitiesFormArray.controls[index];
-    if (!this.hasValue(item)) {
+    if (this.view === 'rule') {
+      this.loadOpenRule();
       return;
     }
 
-    // Toggle expansion
-    if (this.expandedFacilities.has(index)) {
-      this.expandedFacilities.delete(index);
-    } else {
-      this.expandedFacilities.add(index);
+    this.openOrUpdateSidebar();
+
+    if (this.view === 'rules') {
+      this.loadFacilityRuleDefs();
+    }
+  }
+
+  /**
+   * Re-reads each of the open facility's rules from the assignment definition. GetRules answers with
+   * the whole employee in one go, and a rule's definition — its priority, whether it is still active,
+   * and whether the employee has data against it — can have moved on since, so opening a facility asks
+   * for the current state of the rules it is about to list.
+   */
+  private loadFacilityRuleDefs(): void {
+    const facility = this.openFacility;
+    const employeeOID = this.selectedEmployeeOID;
+    if (!facility?.rules?.length || !employeeOID) {
+      return;
     }
 
-    this.selectedFacilityIndex = index;
-  }
+    // One read per rule, each keyed by the definition row it belongs to. A failure leaves that rule
+    // showing what GetRules said rather than emptying the list.
+    const reads = facility.rules.map((rule) =>
+      this.hcmApiService
+        .hCMAssignWorkByRulesGetDef(employeeOID, facility.facilityOID, rule.assignOID ?? 0)
+        .pipe(catchError(() => of(null as HCMAssignWorkByRulesRule | null)))
+    );
 
-  isExpanded(index: number): boolean {
-    return this.expandedFacilities.has(index);
-  }
-
-  /** onEmployeeChanged handles employee selection and calls API to load rules */
-  onEmployeeChanged(employee: DictTerm): void {
-    if (employee?.OID) {
-      this.theForm.patchValue({
-        EmployeeNo: employee.Code || '',
-        JobTitle: employee.Name || '',
-        Department: ''
-      });
-
-      this.hcmApiService.hCMAssignWorkByRulesGetRules(employee.OID).subscribe({
-            next: (response: HCMAssignWorkByRules) => {
-              this.loadEmployeeRules(response, employee);
-              this.facilitiesFormArray.enable({ emitEvent: false });
-            },
-        error: () => {
-          this.toastService.ErrorToast('Failed to load staff work rules', 'Please try again.');
-          this.facilitiesFormArray.clear();
-          this.facilitiesFormArray.push(this.buildFacilityGroup());
-          this.facilitiesFormArray.enable({ emitEvent: false });
-          this.selectedFacilityIndex = null;
-          this.expandedFacilities.clear();
+    this.subSink.sink = forkJoin(reads).subscribe((definitions) => {
+      definitions.forEach((definition, index) => {
+        const rule = facility.rules[index];
+        if (!definition || !rule) {
+          return;
         }
+        if (Number(definition.Rule?.OID) > 0) {
+          rule.ruleOID = Number(definition.Rule.OID);
+          rule.ruleName = definition.Rule.Name ?? rule.ruleName;
+        }
+        if (Number(definition.AssignOID) > 0) {
+          rule.assignOID = Number(definition.AssignOID);
+        }
+        rule.active = definition.Active ?? rule.active;
+        rule.priority = definition.Priority ?? rule.priority;
+        rule.savedAssignment = definition.AssignmentExists ?? rule.savedAssignment;
+        // An unsaved edit still counts as configured, so the server's answer only ever adds to it.
+        rule.configured = rule.configured || rule.savedAssignment;
       });
-    } else {
-      this.theForm.patchValue({
-        EmployeeNo: null,
-        JobTitle: null,
-        Department: null
-      });
-
-      this.facilitiesFormArray.clear();
-      this.facilitiesFormArray.push(this.buildFacilityGroup());
-      this.facilitiesFormArray.disable({ emitEvent: false });
-      this.selectedFacilityIndex = null;
-      this.expandedFacilities.clear();
-    }
+      this.refreshSidebar();
+      this.cdr.markForCheck();
+    });
   }
 
-  private loadEmployeeRules(response: HCMAssignWorkByRules, employee: DictTerm): void {
-    this.loadingData = true;
-    this.facilitiesFormArray.clear();
+  // ── Assigning facilities ────────────────────────────────────────────────────
 
-    // Update employee details from API response if available
-    this.theForm.patchValue({
-      EmployeeNo: response?.EmployeeCode || employee.Code || '',
-      JobTitle: response?.JobTitle?.Name || employee.Name || '',
-      Department: response?.Department?.Name || ''
-    });
+  /**
+   * Facilities the employee can still be given. Only facilities defined in the Assignment Definition
+   * can be assigned, since the rules they are worked by come from there.
+   */
+  private get assignableFacilities(): WorkAssignmentAssignableFacility[] {
+    const held = new Set(this.facilities.map((facility) => facility.facilityOID));
+    return (this.definitionFacilities ?? [])
+      .filter((facility) => !held.has(facility.facilityOID))
+      .map((facility) => ({
+        facilityOID: facility.facilityOID,
+        name: facility.name,
+        ruleCount: facility.rules?.length ?? 0,
+      }));
+  }
 
-    if (response?.Facilities && response.Facilities.length > 0) {
-      response.Facilities.forEach((facility: HCMAssignWorkByRulesFacility) => {
-        const facilityGroup = this.fb.group({
-          Facility: [facility.Facility ? { ...facility.Facility } : null],
-          Rules: this.fb.array(
-            (facility.Rules && facility.Rules.length > 0)
-              ? facility.Rules.map((rule: HCMAssignWorkByRulesRule) => this.fb.group({
-                  Rule: [rule.Rule ? { ...rule.Rule } : null],
-                  Active: [rule.Active ?? false],
-                  Priority: [rule.Priority ?? ''],
-                  Assignment: [''],
-                  AssignOID: [rule.AssignOID ?? 0],
-                  AssignmentExists: [rule.AssignmentExists ?? false],
-                }))
-              : [this.buildRuleGroup()]
-          ),
+  /** Reads the Assignment Definition once; every later employee reuses the cached list. */
+  private loadDefinitionFacilities(): void {
+    if (this.definitionFacilities || this.loadingAssignable) {
+      return;
+    }
+
+    this.loadingAssignable = true;
+
+    this.subSink.sink = this.hcmApiService
+      .hCMAssignMethByRulesGet()
+      .pipe(
+        catchError(() => {
+          this.toastService.ErrorToast('Failed to load facilities', 'Please try again.');
+          return of({} as HCMAssignMethByRules);
+        })
+      )
+      .subscribe((response: HCMAssignMethByRules) => {
+        this.definitionFacilities = (response?.Facilities ?? [])
+          .filter((facility: HCMAssignMethByRulesFacility) => Number(facility?.Facility?.OID) > 0)
+          .map((facility: HCMAssignMethByRulesFacility) => ({
+            facilityOID: Number(facility.Facility.OID),
+            name: facility.Facility.Name ?? '',
+            rules: (facility.Rules ?? [])
+              .filter((rule: HCMAssignMethByRulesRule) => Number(rule?.Rule?.OID) > 0)
+              .map((rule: HCMAssignMethByRulesRule, index: number) => ({
+                index,
+                ruleOID: Number(rule.Rule.OID),
+                ruleName: rule.Rule.Name ?? '',
+                active: rule.Active ?? false,
+                priority: rule.Priority ?? '',
+                // Same assignment-definition row OID the work-by-rules read returns, and the key
+                // GetAssData/SetAssData need — the employee simply has no values against it yet.
+                assignOID: Number(rule.AssignOID) || 0,
+                configured: false,
+                savedAssignment: false,
+              })),
+          }))
+          .sort((left, right) => left.name.localeCompare(right.name));
+        this.loadingAssignable = false;
+        this.refreshSidebar();
+        this.cdr.markForCheck();
+      });
+  }
+
+  /** Adds or drops facilities on the open employee's list at the drawer's request. */
+  private applyFacilityChange(request: WorkAssignmentFacilityChangeRequest): void {
+    if (!request?.facilityOIDs?.length || !this.selectedEmployee) {
+      return;
+    }
+    if (request.action === 'assign') {
+      this.assignFacilities(request.facilityOIDs);
+      return;
+    }
+    this.unassignFacilities(request.facilityOIDs);
+  }
+
+  private assignFacilities(facilityOIDs: number[]): void {
+    const held = new Set(this.facilities.map((facility) => facility.facilityOID));
+    const added = facilityOIDs
+      .filter((oid) => !held.has(oid))
+      .map((oid) => (this.definitionFacilities ?? []).find((facility) => facility.facilityOID === oid))
+      .filter((facility): facility is WorkAssignmentFacilityRow => !!facility)
+      // Copied, so editing this employee's rule rows never touches the cached definition.
+      .map((facility) => ({
+        facilityOID: facility.facilityOID,
+        name: facility.name,
+        rules: facility.rules.map((rule) => ({ ...rule })),
+      }));
+
+    if (!added.length) {
+      return;
+    }
+
+    this.facilities = [...this.facilities, ...added].sort((left, right) => left.name.localeCompare(right.name));
+    this.openOrUpdateSidebar();
+    this.toastService.genericToast(
+      added.length === 1 ? 'Facility assigned' : `${added.length} facilities assigned`,
+      'Configure at least one rule, then save the page to keep the assignment.',
+      'success'
+    );
+    this.cdr.markForCheck();
+  }
+
+  /**
+   * A facility is only dropped locally. There is no endpoint that deletes an employee's assignment,
+   * so a facility with saved assignment data has to stay until the API offers one — removing it here
+   * would leave the server record in place and quietly disagree with the screen.
+   */
+  private unassignFacilities(facilityOIDs: number[]): void {
+    const blocked: string[] = [];
+    const removed: string[] = [];
+
+    facilityOIDs.forEach((oid) => {
+      const facility = this.facilities.find((item) => item.facilityOID === oid);
+      if (!facility) {
+        return;
+      }
+      if (facility.rules?.some((rule) => rule.savedAssignment)) {
+        blocked.push(facility.name);
+        return;
+      }
+      removed.push(facility.name);
+      this.facilities = this.facilities.filter((item) => item.facilityOID !== oid);
+      // Drop any in-progress edits for the facility, so a save cannot resurrect it.
+      [...this.editedNodes.keys()]
+        .filter((key) => key.startsWith(`${oid}:`))
+        .forEach((key) => {
+          this.editedNodes.delete(key);
+          this.loadedNodes.delete(key);
+          this.ruleActive.delete(key);
         });
-
-        // Ensure the group and all its controls are enabled (in case a prior state left them disabled)
-        facilityGroup.enable({ emitEvent: false });
-
-        this.fillLastRule(facilityGroup.get('Rules') as FormArray);
-        this.facilitiesFormArray.push(facilityGroup);
-      });
-    }
-
-    // Always add an empty row at the end for adding new facilities
-    this.fillLastFacility();
-
-    // Auto-select first facility if there's any data
-    if (this.facilitiesFormArray.length > 0 && this.hasValue(this.facilitiesFormArray.at(0))) {
-      this.selectFacility(0);
-    }
-
-    setTimeout(() => {
-      this.loadingData = false;
     });
-    this.theForm.markAsPristine();
+
+    if (removed.length) {
+      this.openOrUpdateSidebar();
+      this.toastService.genericToast(
+        removed.length === 1 ? 'Facility unassigned' : `${removed.length} facilities unassigned`,
+        removed.join(', '),
+        'success'
+      );
+    }
+    if (blocked.length) {
+      this.toastService.ErrorToast(
+        'Unable to unassign',
+        `${blocked.join(', ')} already has saved assignment data, which cannot be removed from here.`
+      );
+    }
+    this.cdr.markForCheck();
   }
 
-  /** onFacilityRowChanged reacts to a facility being picked/cleared directly in the grid row */
-  onFacilityRowChanged(index: number): void {
-    if (this.loadingData) {
+  /** Reads the open rule's assignment variables and current values, then renders the editor. */
+  private loadOpenRule(): void {
+    const rule = this.openRule;
+    if (!rule) {
       return;
     }
-    this.selectFacility(index);
-    this.fillLastFacility();
-    this.theForm.markAsDirty();
-  }
 
-  /** onRuleRowChanged reacts to a rule being changed */
-  onRuleRowChanged(): void {
-    if (this.loadingData) {
-      return;
-    }
-    this.fillLastRule(this.rulesFormArray);
-    this.theForm.markAsDirty();
-  }
+    const key = this.ruleKey(this.openFacilityOID, rule.index);
+    this.loadingRule = true;
+    this.openOrUpdateSidebar();
 
-  private buildFacilityGroup(facilityData?: HCMAssignWorkByRulesFacility): FormGroup {
-    return this.fb.group({
-      Facility: [facilityData?.Facility ?? null],
-      Rules: this.fb.array(
-        facilityData?.Rules && facilityData.Rules.length > 0
-          ? facilityData.Rules.map((rule: HCMAssignWorkByRulesRule) => this.buildRuleGroup(rule))
-          : [this.buildRuleGroup()]
-      ),
-    });
-  }
+    // Opening a rule runs the same three reads, in this order, every time — nothing is served from a
+    // previous open. The properties name the levels and their fileman numbers, the assignment data
+    // gives the employee's values, and each number is then translated into the dictionary its values
+    // come from. The last two cannot start any earlier: they are keyed by what the properties return.
+    const fields$: Observable<WorkAssignmentField[]> = this.hcmApiService
+      .hCMAssignWorkByRulesGetProp(rule.ruleOID)
+      .pipe(
+        map((formData: HCMAssignWorkByRulesFormData) => this.toFields(formData)),
+        catchError(() => {
+          this.toastService.ErrorToast('Failed to load rule fields', 'Please try again.');
+          return of([] as WorkAssignmentField[]);
+        })
+      );
 
-  private buildRuleGroup(ruleData?: HCMAssignWorkByRulesRule): FormGroup {
-    return this.fb.group({
-      Rule: [ruleData?.Rule ? { ...ruleData.Rule } : null],
-      Active: [ruleData?.Active ?? false],
-      Priority: [ruleData?.Priority ?? ''],
-      Assignment: [''],
-    });
-  }
-
-  private fillLastFacility(): void {
-    if (
-      this.facilitiesFormArray.length < 1 ||
-      this.hasValue(this.facilitiesFormArray.at(this.facilitiesFormArray.length - 1))
-    ) {
-      this.facilitiesFormArray.push(this.buildFacilityGroup());
-    }
-  }
-
-  private fillLastRule(fa: FormArray): void {
-    if (!fa) {
-      return;
-    }
-    if (fa.length < 1 || this.hasValue(fa.at(fa.length - 1))) {
-      fa.push(this.buildRuleGroup());
-    }
-  }
-
-  /** Facility grid methods using parent TabComponent functionality */
-  insertFacilityItem(index: number, item: AbstractControl): void {
-    const fa = item.parent as FormArray;
-    fa.insert(index + 1, this.buildFacilityGroup());
-    this.theForm.markAsDirty();
-  }
-
-  cutFacilityItem(index: number, item: AbstractControl): void {
-    this.cutItem(index, item, 'facility', this.facilityTemplate, 'facility');
-    this.updateFacilitySelection(index);
-    this.theForm.markAsDirty();
-  }
-
-  copyFacilityItem(index: number, item: AbstractControl): void {
-    this.copyItem(index, item, 'facility');
-  }
-
-  pasteFacilityItem(index: number, item: AbstractControl): void {
-    this.pasteItem(index, item, 'facility', this.facilityTemplate, 'facility');
-    this.theForm.markAsDirty();
-  }
-
-  removeFacilityItem(index: number, item: AbstractControl): void {
-    const removed = this.removeItem(index, item, this.facilityTemplate, 'facility');
-    if (removed !== false) {
-      this.updateFacilitySelection(index);
-    }
-    this.theForm.markAsDirty();
-  }
-
-  private updateFacilitySelection(index: number): void {
-    if (this.selectedFacilityIndex === index) {
-      this.selectedFacilityIndex = null;
-      this.expandedFacilities.delete(index);
-    } else if (this.selectedFacilityIndex != null && index < this.selectedFacilityIndex) {
-      this.selectedFacilityIndex -= 1;
-      // Update expanded facilities indices
-      const newExpanded = new Set<number>();
-      this.expandedFacilities.forEach((exp) => {
-        if (exp > index) {
-          newExpanded.add(exp - 1);
-        } else if (exp !== index) {
-          newExpanded.add(exp);
+    this.subSink.sink = fields$
+      .pipe(
+        switchMap((fields: WorkAssignmentField[]) =>
+          this.readAssignmentValues(rule).pipe(map((values: HCMAssignWorkByRulesAssData) => ({ fields, values })))
+        ),
+        switchMap(({ fields, values }) =>
+          this.withDictionaries(fields).pipe(map((named: WorkAssignmentField[]) => ({ fields: named, values })))
+        )
+      )
+      .subscribe(({ fields, values }) => {
+        this.ruleFields.set(rule.ruleOID, fields);
+        if (values?.RuleActive) {
+          this.ruleActive.set(key, values.RuleActive);
         }
+        // The read is the server's current answer, so it replaces what an earlier open recorded. An
+        // unsaved edit is held separately and still wins on screen, so nothing typed is lost here.
+        this.loadedNodes.set(key, this.readAssignLevel(values?.Assign1 as AssignLevelItem[], 1));
+        this.loadingRule = false;
+        this.openOrUpdateSidebar();
+        this.cdr.markForCheck();
       });
-      this.expandedFacilities = newExpanded;
+  }
+
+  /**
+   * The employee's held values for one rule. Employee + facility + the definition's AssignOID is what
+   * identifies the record. It is read even for a rule with no values yet — the API answers with an
+   * empty record — and a failure is tolerated so the editor stays usable.
+   */
+  private readAssignmentValues(rule: WorkAssignmentRuleRow): Observable<HCMAssignWorkByRulesAssData> {
+    return this.hcmApiService
+      .hCMAssignWorkByRulesGetAssData(this.selectedEmployeeOID, this.openFacilityOID ?? 0, rule.assignOID ?? 0)
+      .pipe(catchError(() => of({} as HCMAssignWorkByRulesAssData)));
+  }
+
+  /**
+   * Names the dictionary behind each of the rule's fileman numbers, one read at a time. Every number
+   * the properties reported is translated on every open; a number appearing at two levels is only
+   * asked about once. The translation cannot be worked out on this side: 342 is `ProviderGroups_242`
+   * and 605 is `EncounterType_505`, so the name a number carries does not follow from the number.
+   */
+  private withDictionaries(fields: WorkAssignmentField[]): Observable<WorkAssignmentField[]> {
+    const numbers = [...new Set(fields.filter((field) => field.dictNumber > 0).map((field) => field.dictNumber))];
+
+    if (!numbers.length) {
+      return of(this.applyDictionaries(fields, new Map<number, Dictionary>()));
+    }
+
+    return from(numbers).pipe(
+      concatMap((dictNumber) =>
+        this.resolveDictionaryNumber(dictNumber).pipe(map((dictionary) => ({ dictNumber, dictionary })))
+      ),
+      toArray(),
+      map((resolved) => {
+        const named = new Map<number, Dictionary>();
+        resolved
+          .filter((entry) => !!entry.dictionary)
+          .forEach((entry) => named.set(entry.dictNumber, entry.dictionary));
+        return this.applyDictionaries(fields, named);
+      })
+    );
+  }
+
+  /**
+   * `Dictionary` the fileman number stands for, as the server names it, or null when it names none.
+   * A read that fails is answered with null too, so one unnameable level never costs the rest of the
+   * editor.
+   */
+  private resolveDictionaryNumber(filemanNumber: number): Observable<Dictionary | null> {
+    return this.dictionaryService
+      .getFilemanDictionaryEnum(filemanNumber)
+      .pipe(catchError(() => of(null as Dictionary | null)));
+  }
+
+  /** Hands each level the dictionary named for its number, so the editor never sees the number alone. */
+  private applyDictionaries(
+    fields: WorkAssignmentField[],
+    named: Map<number, Dictionary>
+  ): WorkAssignmentField[] {
+    return fields.map((field) => ({
+      ...field,
+      dictionary: named.get(field.dictNumber) ?? null,
+    }));
+  }
+
+  /** Accepts an edited value tree from the drawer and marks the rule as needing a save. */
+  private applyNodeChange(nodes: WorkAssignmentNode[]): void {
+    const rule = this.openRule;
+    if (!rule || this.openFacilityOID == null) {
+      return;
+    }
+    const key = this.ruleKey(this.openFacilityOID, rule.index);
+    this.editedNodes.set(key, nodes ?? []);
+    rule.configured = (nodes ?? []).length > 0 || rule.savedAssignment;
+    this.openOrUpdateSidebar();
+    this.selectionChanged.next();
+    this.cdr.markForCheck();
+  }
+
+  private get openFacility(): WorkAssignmentFacilityRow | null {
+    if (this.openFacilityOID == null) {
+      return null;
+    }
+    return this.facilities.find((facility) => facility.facilityOID === this.openFacilityOID) ?? null;
+  }
+
+  private get openRule() {
+    if (this.openRuleIndex == null) {
+      return null;
+    }
+    return this.openFacility?.rules?.[this.openRuleIndex] ?? null;
+  }
+
+  private openOrUpdateSidebar(): void {
+    if (!this.selectedEmployee) {
+      return;
+    }
+    if (!this.authenticationService.getSideBarState()) {
+      this.authenticationService.setSideBarState(true, false);
+    }
+    if (!this.workAssignmentSidebarEnabled) {
+      this.sidebarCommentsService.setWorkAssignmentSidebarStatus(true);
+    }
+
+    const rule = this.openRule;
+    const key = rule ? this.ruleKey(this.openFacilityOID, rule.index) : '';
+
+    this.sidebarCommentsService.setWorkAssignmentDetails({
+      employeeName: this.selectedEmployee.Name ?? '',
+      employeeNo: this.employeeCode,
+      jobTitle: this.jobTitle,
+      department: this.department,
+      view: this.view,
+      facilities: this.facilities,
+      assignableFacilities: this.assignableFacilities,
+      loadingAssignable: this.loadingAssignable,
+      facilityOID: this.openFacilityOID ?? undefined,
+      ruleIndex: this.openRuleIndex ?? undefined,
+      fields: rule ? this.ruleFields.get(rule.ruleOID) ?? [] : [],
+      nodes: rule ? this.editedNodes.get(key) ?? this.loadedNodes.get(key) ?? [] : [],
+      loadingRule: this.loadingRule,
+    });
+  }
+
+  /** Pushes the current state only when the drawer is already showing, never forcing it open. */
+  private refreshSidebar(): void {
+    if (this.workAssignmentSidebarEnabled) {
+      this.openOrUpdateSidebar();
     }
   }
 
-  /** Rule grid methods using parent TabComponent functionality */
-  insertRuleItem(index: number, item: AbstractControl): void {
-    const fa = item.parent as FormArray;
-    fa.insert(index + 1, this.buildRuleGroup());
-    this.theForm.markAsDirty();
+  private ruleKey(facilityOID: number | null, ruleIndex: number): string {
+    return `${facilityOID ?? 0}:${ruleIndex}`;
   }
 
-  cutRuleItem(index: number, item: AbstractControl): void {
-    this.cutItem(index, item, 'rule', this.ruleTemplate, 'rule');
-    this.theForm.markAsDirty();
+  // ── Payload mapping ─────────────────────────────────────────────────────────
+
+  private toFields(formData: HCMAssignWorkByRulesFormData): WorkAssignmentField[] {
+    const count = Math.min(Number(formData?.NumberOfAssignVars) || 0, MAX_ASSIGN_LEVELS);
+    const prompts = [formData?.Assign1Prompt, formData?.Assign2Prompt, formData?.Assign3Prompt, formData?.Assign4Prompt];
+    const dictNumbers = [
+      formData?.Assign1DictNumber,
+      formData?.Assign2DictNumber,
+      formData?.Assign3DictNumber,
+      formData?.Assign4DictNumber,
+    ];
+    const isDicts = [formData?.Assign1IsDict, formData?.Assign2IsDict, formData?.Assign3IsDict, formData?.Assign4IsDict];
+
+    return Array.from({ length: count }, (_unused, position) => ({
+      level: position + 1,
+      prompt: prompts[position] ?? `Value ${position + 1}`,
+      dictNumber: Number(dictNumbers[position]) || 0,
+      isDict: isDicts[position] ?? false,
+    }));
   }
 
-  copyRuleItem(index: number, item: AbstractControl): void {
-    this.copyItem(index, item, 'rule');
+  /** Reads one Assign level of the payload into the tree the drawer edits. */
+  private readAssignLevel(items: AssignLevelItem[] | undefined, level: number): WorkAssignmentNode[] {
+    return (items ?? []).map((item) => ({
+      // Each entry names its value twice — as a dictionary term and as a plain string — and either can
+      // come back present but blank. Taking `Dict` whole let an empty `Dict.Name` hide a populated
+      // sibling `Name`, which drew one nameless card per saved value once a rule was read back.
+      term: {
+        OID: Number(item.Dict?.OID) || 0,
+        Name: item.Dict?.Name?.trim() || item.Name?.trim() || '',
+        Code: item.Dict?.Code?.trim() ?? '',
+      },
+      children:
+        level < MAX_ASSIGN_LEVELS ? this.readAssignLevel(item.Assign2 ?? item.Assign3 ?? item.Assign4, level + 1) : [],
+    }));
   }
 
-  pasteRuleItem(index: number, item: AbstractControl): void {
-    this.pasteItem(index, item, 'rule', this.ruleTemplate, 'rule');
-    this.theForm.markAsDirty();
+  /** Writes the tree back into the level-specific Assign1..Assign4 keys the payload expects. */
+  private buildAssignLevel(nodes: WorkAssignmentNode[], level: number): AssignLevelItem[] {
+    return (nodes ?? []).map((node) => {
+      const item: AssignLevelItem = {
+        Dict: { OID: Number(node.term?.OID) || 0, Name: node.term?.Name ?? '', Code: node.term?.Code ?? '' },
+        Name: node.term?.Name ?? '',
+      };
+      if (level < MAX_ASSIGN_LEVELS && node.children?.length) {
+        const children = this.buildAssignLevel(node.children, level + 1);
+        if (level === 1) {
+          item.Assign2 = children;
+        } else if (level === 2) {
+          item.Assign3 = children;
+        } else {
+          item.Assign4 = children;
+        }
+      }
+      return item;
+    });
   }
 
-  removeRuleItem(index: number, item: AbstractControl): void {
-    this.removeItem(index, item, this.ruleTemplate, 'rule');
-    this.theForm.markAsDirty();
-  }
+  // ── Save ────────────────────────────────────────────────────────────────────
 
   get saveDisabled(): boolean {
-    return this.theForm.invalid || this.theForm.pristine;
+    return this.editedNodes.size === 0;
+  }
+
+  public triggerSave(saveAndClose: boolean = false): void {
+    this.save(saveAndClose);
+  }
+
+  /**
+   * Persists every rule edited this session. SetAssData takes one rule at a time, so a save is one
+   * call per edited rule, followed by a reload so the AssignmentExists flags come back in step with
+   * what the server now holds.
+   */
+  save(saveAndClose: boolean = false): void {
+    if (this.saveDisabled) {
+      return;
+    }
+    const employeeOID = this.selectedEmployeeOID;
+    if (!employeeOID) {
+      return;
+    }
+
+    const requests = [...this.editedNodes.entries()]
+      .map(([key, nodes]) => this.buildAssDataRequest(key, nodes))
+      .filter((request): request is HCMAssignWorkByRulesAssData => request !== null);
+
+    if (!requests.length) {
+      this.editedNodes.clear();
+      return;
+    }
+
+    this.subSink.sink = forkJoin(
+      requests.map((request) => this.hcmApiService.hCMAssignWorkByRulesSetAssData(request))
+    ).subscribe({
+      next: () => {
+        // What was just written is now the server's state, so it becomes the loaded baseline rather
+        // than being thrown away. Clearing both maps emptied the only source openOrUpdateSidebar reads
+        // values from, so the reload straight after this blanked the rule the drawer was still showing.
+        this.editedNodes.forEach((nodes, key) => this.loadedNodes.set(key, nodes));
+        this.editedNodes.clear();
+        this.toastService.successToast();
+        if (!saveAndClose) {
+          this.reloadOpenEmployee();
+        }
+        this.saveComplete.emit(saveAndClose);
+      },
+      error: (err: { message?: string }) =>
+        this.toastService.ErrorToast('Unable to save', err?.message ?? 'An error occurred'),
+    });
+  }
+
+  private buildAssDataRequest(key: string, nodes: WorkAssignmentNode[]): HCMAssignWorkByRulesAssData | null {
+    const [facilityPart, rulePart] = key.split(':');
+    const facilityOID = Number(facilityPart);
+    const ruleIndex = Number(rulePart);
+    const facility = this.facilities.find((item) => item.facilityOID === facilityOID);
+    const rule = facility?.rules?.[ruleIndex];
+    if (!facility || !rule) {
+      return null;
+    }
+
+    return {
+      Facility: { OID: facility.facilityOID, Name: facility.name },
+      EmployeeCode: this.employeeCode,
+      Employee: {
+        OID: this.selectedEmployeeOID,
+        Name: this.selectedEmployee?.Name ?? '',
+        Code: this.selectedEmployee?.Code ?? '',
+      },
+      // The assignment-definition row this data belongs to, exactly as the read returned it.
+      AssignOID: rule.assignOID ?? 0,
+      Rule: { OID: rule.ruleOID, Name: rule.ruleName },
+      // A record that already exists round-trips the RuleActive the server sent; a brand-new one
+      // derives it from the rule's Active flag. The API types this as a free string and does not
+      // document its values, so this may need revisiting once the encoding is confirmed.
+      RuleActive: this.ruleActive.get(key) ?? (rule.active ? 'Y' : 'N'),
+      NumberOfAssignVars: this.ruleFields.get(rule.ruleOID)?.length ?? 0,
+      Assign1: this.buildAssignLevel(nodes, 1) as unknown as HCMAssignWorkByRulesAssData['Assign1'],
+    };
+  }
+
+  /** Re-reads the open employee so the grid and drawer reflect what the server now holds. */
+  private reloadOpenEmployee(): void {
+    const oid = this.selectedEmployeeOID;
+    if (!oid) {
+      return;
+    }
+    const row: EmployeeGridRow = {
+      oid,
+      code: this.selectedEmployee?.Code ?? '',
+      name: this.selectedEmployee?.Name ?? '',
+    };
+    // The re-read takes its own lock, so the one from the read being replaced is released first.
+    this.releaseLock();
+
+    this.subSink.sink = this.hcmApiService.hCMAssignWorkByRulesGetRules(oid).subscribe({
+      next: (response: HCMAssignWorkByRules) => {
+        this.applyRules(response, row);
+        this.openOrUpdateSidebar();
+        this.cdr.markForCheck();
+      },
+      error: () => this.toastService.ErrorToast('Failed to load staff work rules', 'Please try again.'),
+    });
+  }
+
+  /** Gives back the lock the last GetRules took, if one is still held. */
+  private releaseLock(): void {
+    if (this.lockID) {
+      this.lockingService.removeLock(this.lockID);
+      this.lockID = 0;
+    }
   }
 }

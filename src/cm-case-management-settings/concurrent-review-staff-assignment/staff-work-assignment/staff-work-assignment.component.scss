@@ -1,24 +1,129 @@
-.multi-height {
-    min-height: 10.4rem;
-    max-height: 10.4rem;
-    height: max-content;
+// Mirrors the Assignment Definition tab's facility grid, so both tabs of this screen read the same.
+
+// ── Employee table container ──
+.employee-table-container {
+  border: 1px solid var(--alloy-comp-color-table-border-default);
+  border-radius: 4px;
+  max-height: calc(10 * 45px + 45px); // 10 rows (~45px each) + header height
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: block;
+}
+
+.employee-table-container table {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+}
+
+.employee-table-container thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--alloy-comp-color-table-background-subtle);
+}
+
+.employee-table-container tbody {
+  display: table-row-group;
+}
+
+// ── Table headers ──
+.employee-table-header {
+  background: var(--alloy-comp-color-table-background-subtle);
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 12px;
+  font-weight: bold;
+  color: var(--alloy-comp-color-table-strong);
+  border-right: 1px solid var(--alloy-comp-color-table-border-light);
+
+  &:last-child {
+    border-right: none;
   }
-  
-  .grid-row-selected {
-    background-color: var(--sympl-color-surface-selected, #e8f0fe);
+}
+
+.employee-code-col {
+  width: 160px;
+}
+
+.employee-actions-col {
+  width: 120px;
+}
+
+// ── Sortable column header ──
+.employee-sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--alloy-alias-color-text-primary-default);
   }
-  
-  .custom-w-21-px {
-    width: 21px;
+}
+
+// ── Table rows ──
+.employee-table-row {
+  border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
+  cursor: pointer;
+  background-color: white;
+  transition: background-color 0.15s;
+
+  &:hover:not(.employee-row-selected) {
+    background-color: var(--alloy-comp-color-table-background-light);
   }
-  
-  sympl-icon[name="si-chevron-right"],
-  sympl-icon[name="si-chevron-down"] {
-    cursor: pointer;
-    transition: transform 0.2s ease;
+
+  &.employee-row-selected {
+    background-color: var(--alloy-comp-color-table-background-light) !important;
+
+    td {
+      background-color: var(--alloy-comp-color-table-background-light) !important;
+    }
   }
-  
-  .section-disabled {
-    pointer-events: none;
-    opacity: 0.5;
+
+  &:last-child {
+    border-bottom: none;
   }
+}
+
+// ── Table cells ──
+.employee-table-cell {
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--alloy-alias-color-text-default);
+  vertical-align: middle;
+  background-color: transparent;
+  transition: background-color 0.15s;
+}
+
+.employee-actions-cell {
+  padding: 6px 12px;
+}
+
+// ── Empty state ──
+.employee-empty-state {
+  font-size: 13px;
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+// ── Edit action ──
+.btn-edit-assignments {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  font-size: 13px;
+  color: var(--alloy-alias-color-text-primary-default);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}

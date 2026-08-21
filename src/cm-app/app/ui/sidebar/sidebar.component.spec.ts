@@ -104,6 +104,7 @@ describe('SidebarComponent', () => {
   const sysRuleFunctionsSidebarStatusSubject = new BehaviorSubject<boolean>(false);
   const rescheduleDetailsSidebarStatusSubject = new BehaviorSubject<boolean>(false);
   const rescheduleReviewSidebarStatusSubject = new BehaviorSubject<boolean>(false);
+  const workAssignmentSidebarStatusSubject = new BehaviorSubject<boolean>(false);
   const commentTemplateSidebarStatusSubject = new BehaviorSubject<boolean>(false);
   const commentTemplateDetailsSubject = new Subject<any>();
   const commentTemplateSaveSubject = new Subject<any>();
@@ -140,6 +141,13 @@ describe('SidebarComponent', () => {
     requestReassignmentProcessingReassign: jasmine.createSpy('requestReassignmentProcessingReassign'),
     requestAssignmentRuleAddFromLookup: jasmine.createSpy('requestAssignmentRuleAddFromLookup'),
     requestAssignmentRuleDeleteSilent: jasmine.createSpy('requestAssignmentRuleDeleteSilent'),
+    getWorkAssignmentSidebarStatus: jasmine.createSpy('getWorkAssignmentSidebarStatus').and.returnValue(workAssignmentSidebarStatusSubject.asObservable()),
+    setWorkAssignmentSidebarStatus: jasmine.createSpy('setWorkAssignmentSidebarStatus'),
+    getWorkAssignmentDetails: jasmine.createSpy('getWorkAssignmentDetails').and.returnValue(EMPTY),
+    requestWorkAssignmentNavigate: jasmine.createSpy('requestWorkAssignmentNavigate'),
+    requestWorkAssignmentNodesChange: jasmine.createSpy('requestWorkAssignmentNodesChange'),
+    requestWorkAssignmentFacilityChange: jasmine.createSpy('requestWorkAssignmentFacilityChange'),
+    requestRescheduleReviewSave: jasmine.createSpy('requestRescheduleReviewSave'),
     getCommentTemplateSidebarStatus: jasmine.createSpy('getCommentTemplateSidebarStatus').and.returnValue(commentTemplateSidebarStatusSubject.asObservable()),
     setCommentTemplateSidebarStatus: jasmine.createSpy('setCommentTemplateSidebarStatus'),
     getCommentTemplateDetails: jasmine.createSpy('getCommentTemplateDetails').and.returnValue(commentTemplateDetailsSubject.asObservable()),
@@ -1444,6 +1452,60 @@ describe('SidebarComponent', () => {
     it('should return false when sidebarRSSFeedOn is false', () => {
       homeServiceMock.sidebarRSSFeedOn = false;
       expect(component.checkRSSFeedEnabled()).toBeFalse();
+    });
+  });
+
+  // ════════════════════════════════════════════
+  // Comments Template Definition drawer
+  // ════════════════════════════════════════════
+  describe('COMMENTS TEMPLATE DRAWER', () => {
+    /** Opens the drawer the way the Comments Template Definition screen does: status first, details after. */
+    const openDrawer = (details: any) => {
+      fixture.detectChanges();
+      commentTemplateSidebarStatusSubject.next(true);
+      commentTemplateDetailsSubject.next(details);
+    };
+
+    afterEach(() => {
+      commentTemplateSidebarStatusSubject.next(false);
+      sidebarCommentsServiceMock.requestCommentTemplateSave.calls.reset();
+    });
+
+    it('hands an edited template back to the screen', () => {
+      openDrawer({
+        mode: 'edit',
+        oid: 12,
+        name: 'Advance Directives',
+        code: '5',
+        functions: [{ OID: 7, Name: 'Discharge Planning', Code: 'DP' }],
+        prompts: [{ Comments: 'Existing text', Lines: '1' }],
+      });
+
+      expect(component.commentTemplateForm.get('Name').value).toBe('Advance Directives');
+      expect(component.commentTemplateForm.valid).withContext('form is valid so Save can proceed').toBeTrue();
+
+      component.saveCommentTemplate();
+
+      expect(sidebarCommentsServiceMock.requestCommentTemplateSave).toHaveBeenCalledTimes(1);
+      const sent = sidebarCommentsServiceMock.requestCommentTemplateSave.calls.mostRecent().args[0];
+      expect(sent.name).toBe('Advance Directives');
+      expect(sent.code).toBe('5');
+      expect(sent.functions.length).toBe(1);
+      expect(sent.prompts).toEqual([{ Comments: 'Existing text', Lines: '1' }]);
+    });
+
+    it('hands a new template back to the screen once a name is typed', () => {
+      openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
+
+      component.commentTemplateForm.get('Name').setValue('Brand new');
+      component.addCommentTemplatePrompt();
+      component.commentTemplatePromptsArray.at(0).get('Comments').setValue('First line');
+      component.saveCommentTemplate();
+
+      expect(sidebarCommentsServiceMock.requestCommentTemplateSave).toHaveBeenCalledTimes(1);
+      const sent = sidebarCommentsServiceMock.requestCommentTemplateSave.calls.mostRecent().args[0];
+      expect(sent.name).toBe('Brand new');
+      expect(sent.prompts).toEqual([{ Comments: 'First line', Lines: '' }]);
     });
   });
 });

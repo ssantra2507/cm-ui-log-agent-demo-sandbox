@@ -557,3 +557,13 @@ cm-core-grid-comment {
   height: auto;
   resize: both;
 }
+
+// Cascading value picker for a Concurrent Review work assignment rule. Sized to the list it holds and
+// left to grow with its own content, so a two-level and a four-level rule both fit without scrolling
+// the dialog itself.
+.work-assignment-add-modal .modal-content {
+  width: min(800px, 95vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  border-radius: 10px;
+}

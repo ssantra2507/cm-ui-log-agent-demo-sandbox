@@ -140,12 +140,17 @@ export class ConcurrentReviewStaffAssignmentComponent
     if (this.activeTab === 'Reschedule Reviews') {
       return this.rescheduleReviews?.saveDisabled() ?? true;
     }
+    if (this.activeTab === 'Work Assignment') {
+      return this.workAssignment?.saveDisabled ?? true;
+    }
     return false;
   }
 
   saveForm(): void {
     if (this.activeTab === 'Assignment Definition') {
       this.definitionComponent?.triggerSave(false);
+    } else if (this.activeTab === 'Work Assignment') {
+      this.workAssignment?.triggerSave(false);
     } else if (this.activeTab === 'Pending Reviews') {
       this.subSink.sink = this.pendingReviews?.save().subscribe({
         next: () => {
@@ -166,6 +171,10 @@ export class ConcurrentReviewStaffAssignmentComponent
       this.definitionComponent?.triggerSave(true);
       return;
     }
+    if (this.activeTab === 'Work Assignment') {
+      this.workAssignment?.triggerSave(true);
+      return;
+    }
     if (this.activeTab === 'Pending Reviews') {
       this.subSink.sink = this.pendingReviews?.save().subscribe({
         next: () => this.cancelForm(),
@@ -181,7 +190,7 @@ export class ConcurrentReviewStaffAssignmentComponent
     this.cancelForm();
   }
 
-  onDefinitionSaveComplete(closeAfterSave: boolean): void {
+  onTabSaveComplete(closeAfterSave: boolean): void {
     if (closeAfterSave) {
       this.cancelForm();
     }
@@ -189,6 +198,7 @@ export class ConcurrentReviewStaffAssignmentComponent
 
   cancelForm(): void {
     this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
+    this.sidebarCommentsService.setWorkAssignmentSidebarStatus(false);
     this.sidebarCommentsService.setRescheduleReviewSidebarStatus(false);
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
@@ -208,12 +218,18 @@ export class ConcurrentReviewStaffAssignmentComponent
   @ViewChild(StaffWorkAssignmentDefinitionComponent)
   definitionComponent: StaffWorkAssignmentDefinitionComponent;
 
+  @ViewChild(StaffWorkAssignmentComponent)
+  workAssignment: StaffWorkAssignmentComponent;
+
   activeTab = 'Pending Reviews';
 
   onTabSelect(tabName: string): void {
     if (tabName) {
       if (tabName !== 'Assignment Definition') {
         this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
+      }
+      if (tabName !== 'Work Assignment') {
+        this.sidebarCommentsService.setWorkAssignmentSidebarStatus(false);
       }
       if (tabName !== 'Reschedule Reviews') {
         this.sidebarCommentsService.setRescheduleReviewSidebarStatus(false);

@@ -14,6 +14,7 @@
       showDashboards ||
       showDocument ||
       showAssignmentRules ||
+      showWorkAssignment ||
       showCommentTemplate ||
       showRescheduleDetails ||
       showSysRuleFunctions ||
@@ -50,6 +51,7 @@
       showDashboards ||
       showDocument ||
       showAssignmentRules ||
+      showWorkAssignment ||
       showCommentTemplate ||
       showRescheduleDetails ||
       showSysRuleFunctions ||
@@ -99,6 +101,7 @@
       showDashboards ||
       showDocument ||
       showAssignmentRules ||
+      showWorkAssignment ||
       showCommentTemplate ||
       showRescheduleDetails ||
       showSysRuleFunctions ||
@@ -180,6 +183,7 @@
       showDashboards ||
       showDocument ||
       showAssignmentRules ||
+      showWorkAssignment ||
       showCommentTemplate ||
       showRescheduleDetails ||
       showSysRuleFunctions ||
@@ -230,7 +234,7 @@
   </div>
 
   <!-- Notifications section-->
-  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument && !showReassignedReviews && !showAssignmentRules && !showCommentTemplate && !showRescheduleDetails && !showRescheduleReview) {
+  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument && !showReassignedReviews && !showAssignmentRules && !showWorkAssignment && !showCommentTemplate && !showRescheduleDetails && !showRescheduleReview) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -265,7 +269,7 @@
   }
 
   <!-- RSS Feed section-->
-  @if (checkRSSFeedEnabled() && !showDashboards && !showAssignmentRules && !showCommentTemplate && !showRescheduleReview) {
+  @if (checkRSSFeedEnabled() && !showDashboards && !showAssignmentRules && !showWorkAssignment && !showCommentTemplate && !showRescheduleReview) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -653,6 +657,236 @@
           }
         </div>
       </div>
+    </div>
+  </div>
+  }
+
+  <!-- Work Assignment section-->
+  @if (showWorkAssignment) {
+  <div class="comments-template-section work-assignment-template-section">
+    <div class="popout-overlay modal-backdrop" (click)="closeWorkAssignment()"></div>
+    <div id="side-bar-section" class="side-bar-wrapper container pe-0" [ngClass]="!sidebarState ? 'pt-2' : ''">
+      @if (sidebarState) {
+      <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
+        <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closeWorkAssignment()"></sympl-icon>
+      </div>
+      }
+      <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
+        <div class="col px-0 pb-1">
+          <div class="body-lg--bold mb-0 review-comments">
+            {{ workAssignmentDetails?.employeeName || 'Work Assignment' }}
+          </div>
+          <div class="assignment-subtitle">
+            {{ workAssignmentDetails?.employeeNo }}
+            @if (workAssignmentDetails?.jobTitle) { &middot; {{ workAssignmentDetails.jobTitle }} }
+            @if (workAssignmentDetails?.department) { &middot; {{ workAssignmentDetails.department }} }
+          </div>
+        </div>
+        <div class="col-auto pe-0 pb-1 popout-section">
+          <sympl-tertiary-button
+            type="button"
+            icon="si-arrow-up-right"
+            aria-label="Popout"
+            text="Pop out"
+            (click)="popOutCommentSection()"
+          ></sympl-tertiary-button>
+          <sympl-tertiary-button
+            type="button"
+            icon="si-x"
+            aria-label="close"
+            (click)="closeWorkAssignment()"
+          ></sympl-tertiary-button>
+        </div>
+      </div>
+
+      <!-- Step 1: facilities the employee holds rules at -->
+      @if (workAssignmentDetails?.view === 'facilities') {
+        <div class="wa-section-head">
+          <div class="wa-section-head__title">Assigned Facilities</div>
+          <div class="wa-section-head__actions">
+            @if (workAssignmentDetails?.facilities?.length) {
+              <sympl-tertiary-button
+                type="button"
+                [text]="workAssignmentUnassignMode ? 'Done' : 'Unassign facilities'"
+                (click)="toggleWorkAssignmentUnassignMode()"
+              ></sympl-tertiary-button>
+            }
+            @if (!workAssignmentUnassignMode && canAssignWorkAssignmentFacility) {
+              <div class="wa-callout-anchor">
+                <sympl-secondary-button
+                  type="button"
+                  text="Assign facility"
+                  (click)="toggleWorkAssignmentAssignCallout()"
+                ></sympl-secondary-button>
+                @if (showWorkAssignmentAssignCallout) {
+                  <!-- Catches the click that dismisses the callout without closing the drawer. -->
+                  <div class="wa-callout-backdrop" (click)="closeWorkAssignmentAssignCallout()"></div>
+                  <div class="wa-callout">
+                    <div class="wa-callout__head">Select facilities to assign</div>
+                    <div class="wa-callout__list">
+                      @if (workAssignmentDetails?.loadingAssignable) {
+                        <div class="wa-callout__empty">Loading facilities&hellip;</div>
+                      } @else if (!workAssignmentAssignableRows.length) {
+                        <div class="wa-callout__empty">All facilities with assignment rules are already assigned.</div>
+                      }
+                      @for (facility of workAssignmentAssignableRows; track facility.facilityOID) {
+                        <label class="wa-callout__item">
+                          <input
+                            type="checkbox"
+                            class="form-check-input"
+                            [checked]="isWorkAssignmentFacilitySelected(facility.facilityOID)"
+                            (change)="toggleWorkAssignmentAssignSelection(facility.facilityOID)"
+                          />
+                          <span class="wa-callout__name">{{ facility.name }}</span>
+                        </label>
+                      }
+                    </div>
+                    <div class="wa-callout__foot">
+                      <sympl-tertiary-button
+                        type="button"
+                        text="Cancel"
+                        (click)="closeWorkAssignmentAssignCallout()"
+                      ></sympl-tertiary-button>
+                      <sympl-secondary-button
+                        type="button"
+                        text="Assign"
+                        [disabled]="!workAssignmentAssignCount"
+                        (click)="confirmWorkAssignmentAssign()"
+                      ></sympl-secondary-button>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+        <div class="wa-card-list">
+          @if (!workAssignmentDetails?.facilities?.length) {
+            <div class="rule-card-empty">
+              No facilities assigned. Use "Assign facility" to get started.
+            </div>
+          }
+          @for (facility of workAssignmentDetails?.facilities; track facility.facilityOID) {
+            @if (workAssignmentUnassignMode) {
+              <button
+                type="button"
+                class="wa-card wa-card--unassign"
+                aria-label="Unassign facility"
+                tooltip="Unassign this facility"
+                container="body"
+                (click)="unassignWorkAssignmentFacility(facility.facilityOID)"
+              >
+                <span class="wa-card__body">
+                  <span class="wa-card__title">{{ facility.name }}</span>
+                  <span class="wa-card__meta">{{ facility.rules?.length ?? 0 }} rule(s)</span>
+                </span>
+                <sympl-icon name="si-x" size="sm"></sympl-icon>
+              </button>
+            } @else {
+              <button type="button" class="wa-card" (click)="openWorkAssignmentFacility(facility.facilityOID)">
+                <span class="wa-card__body">
+                  <span class="wa-card__title">{{ facility.name }}</span>
+                  <span class="wa-card__meta">{{ facility.rules?.length ?? 0 }} rule(s)</span>
+                </span>
+                <sympl-icon name="si-chevron-right" size="sm"></sympl-icon>
+              </button>
+            }
+          }
+        </div>
+      }
+
+      <!-- Step 2: rules at the selected facility -->
+      @if (workAssignmentDetails?.view === 'rules') {
+        <button type="button" class="wa-back" (click)="backToWorkAssignmentFacilities()">
+          <sympl-icon name="si-chevron-left" size="sm"></sympl-icon> All facilities
+        </button>
+        <div class="wa-subheading">{{ workAssignmentFacility?.name }}</div>
+        <div class="wa-card-list">
+          @if (!workAssignmentFacility?.rules?.length) {
+            <div class="rule-card-empty">No rules are defined for this facility.</div>
+          }
+          @for (rule of workAssignmentFacility?.rules; track rule.index) {
+            <button
+              type="button"
+              class="wa-card"
+              [class.wa-card--disabled]="!rule.active"
+              [disabled]="!rule.active"
+              (click)="openWorkAssignmentRule(rule)"
+            >
+              <span class="wa-card__body">
+                <span class="wa-card__title">
+                  {{ rule.ruleName }}
+                  @if (!rule.active) { <span class="wa-badge">Inactive</span> }
+                </span>
+                <span class="wa-tag" [class.wa-tag--configured]="rule.configured">
+                  {{ rule.configured ? 'Configured' : 'Not configured' }}
+                </span>
+              </span>
+              @if (rule.active) {
+                <span class="wa-card__edit">Edit</span>
+              }
+            </button>
+          }
+        </div>
+      }
+
+      <!-- Step 3: assignment values for the selected rule -->
+      @if (workAssignmentDetails?.view === 'rule') {
+        <button type="button" class="wa-back" (click)="backToWorkAssignmentRules()">
+          <sympl-icon name="si-chevron-left" size="sm"></sympl-icon> {{ workAssignmentFacility?.name }}
+        </button>
+        <div class="wa-rule-heading">
+          <div class="wa-rule-heading__title">{{ workAssignmentRule?.ruleName }}</div>
+          @if (workAssignmentRootPrompt && !workAssignmentDetails?.loadingRule) {
+            <sympl-secondary-button
+              type="button"
+              [text]="'+ Add ' + workAssignmentRootPrompt"
+              (click)="addWorkAssignmentValues(null)"
+            ></sympl-secondary-button>
+          }
+        </div>
+        @if (workAssignmentDetails?.loadingRule) {
+          <div class="rule-card-empty">Loading rule fields&hellip;</div>
+        } @else if (!workAssignmentDetails?.fields?.length) {
+          <div class="rule-card-empty">No fields to configure for this rule.</div>
+        } @else {
+          <div class="wa-card-list">
+            @if (!workAssignmentTreeGroups.length) {
+              <div class="rule-card-empty">No values selected — this rule assigns all work that matches it.</div>
+            }
+            @for (group of workAssignmentTreeGroups; track group.path) {
+              <div class="wa-tree-card">
+                @for (row of group.rows; track row.path) {
+                  <div
+                    class="wa-node"
+                    [class.wa-node--root]="row.level === 1"
+                    [style.padding-left.px]="12 + (row.level - 1) * 20"
+                  >
+                    <span class="wa-node__name">{{ row.name }}</span>
+                    @if (row.childPrompt) {
+                      <button type="button" class="wa-node__add" (click)="addWorkAssignmentValues(row.path)">
+                        + Add {{ row.childPrompt }}
+                      </button>
+                    }
+                    @if (row.removable) {
+                      <button
+                        type="button"
+                        class="wa-node__remove"
+                        aria-label="Remove value"
+                        tooltip="Remove this value"
+                        container="body"
+                        (click)="removeWorkAssignmentNode(row.path)"
+                      >
+                        <sympl-icon name="si-x" size="sm"></sympl-icon>
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      }
     </div>
   </div>
   }

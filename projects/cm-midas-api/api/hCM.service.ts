@@ -30,6 +30,7 @@ import { HCMAssignMethByRules } from '../model/hCMAssignMethByRules';
 import { HCMAssignWorkByRules } from '../model/hCMAssignWorkByRules';
 import { HCMAssignWorkByRulesAssData } from '../model/hCMAssignWorkByRulesAssData';
 import { HCMAssignWorkByRulesFormData } from '../model/hCMAssignWorkByRulesFormData';
+import { HCMAssignWorkByRulesRule } from '../model/hCMAssignWorkByRulesRule';
 import { HCMAvoidDeniedDaysExtendedScreenTuple } from '../model/hCMAvoidDeniedDaysExtendedScreenTuple';
 import { HCMAvoidDeniedDaysPayerInfo } from '../model/hCMAvoidDeniedDaysPayerInfo';
 import { HCMConcurrentReviewHCMExtendedScreen } from '../model/hCMConcurrentReviewHCMExtendedScreen';
@@ -383,9 +384,9 @@ export class HCMService {
     }
 
     /**
-     * 
-     * 
-     * @param body 
+     *
+     *
+     * @param body
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
@@ -1457,9 +1458,70 @@ export class HCMService {
     }
 
     /**
-     * 
-     * 
-     * @param RuleOID 
+     *
+     *
+     * @param EmployeeOID
+     * @param FacilityOID
+     * @param AssignOID
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public hCMAssignWorkByRulesGetDef(EmployeeOID?: number, FacilityOID?: number, AssignOID?: number, observe?: 'body', reportProgress?: boolean): Observable<HCMAssignWorkByRulesRule>;
+    public hCMAssignWorkByRulesGetDef(EmployeeOID?: number, FacilityOID?: number, AssignOID?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<HCMAssignWorkByRulesRule>>;
+    public hCMAssignWorkByRulesGetDef(EmployeeOID?: number, FacilityOID?: number, AssignOID?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<HCMAssignWorkByRulesRule>>;
+    public hCMAssignWorkByRulesGetDef(EmployeeOID?: number, FacilityOID?: number, AssignOID?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (EmployeeOID !== undefined && EmployeeOID !== null) {
+            queryParameters = queryParameters.set('EmployeeOID', <any>EmployeeOID);
+        }
+        if (FacilityOID !== undefined && FacilityOID !== null) {
+            queryParameters = queryParameters.set('FacilityOID', <any>FacilityOID);
+        }
+        if (AssignOID !== undefined && AssignOID !== null) {
+            queryParameters = queryParameters.set('AssignOID', <any>AssignOID);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<HCMAssignWorkByRulesRule>('get',`${this.basePath}/api/HCM/HCMAssignWorkByRulesGetDef`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param RuleOID
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      */
