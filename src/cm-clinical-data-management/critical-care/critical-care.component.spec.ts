@@ -1418,6 +1418,24 @@ describe('CriticalCareComponent', () => {
       expect((component as any).accessLogAdd).not.toHaveBeenCalled();
     });
 
+    // Regression: the pill must be re-keyed to the allocated episode OID on first save, or a
+    // later re-entry for this same episode misses the dedup match and opens a duplicate tab.
+    it('should refresh the footer pill componentKey/route to the allocated episode OID for a NEW episode', () => {
+      (component as any).theData.OID = 0;
+      (component as any).handleSaveResponse(777);
+      expect((component as any).updateMyFooter).toHaveBeenCalledWith({
+        componentKey: 'CE|200|100|777',
+        route: '/clinicaldatamanagement/criticalcare//CE/200/100/777',
+      });
+    });
+
+    it('should NOT refresh the footer pill for an EXISTING record', () => {
+      (component as any).theData.OID = 500;
+      spyOn(component as any, 'accessLogApi');
+      (component as any).handleSaveResponse(500);
+      expect((component as any).updateMyFooter).not.toHaveBeenCalled();
+    });
+
     it('should carry the adopted OID into moduleInfo for the document/generate wiring', () => {
       component.moduleInfo = { functionCode: 'CE' } as any;
       (component as any).handleSaveResponse(777);

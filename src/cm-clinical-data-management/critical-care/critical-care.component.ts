@@ -953,6 +953,27 @@ export class CriticalCareComponent
         this.episodeOID = response;
         this.theData.OID = response;
         this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+
+        // Keep the open footer pill's key/route in sync with the now-allocated episode OID.
+        // Without this the pill stays registered under its pre-save "...|0" key, so re-entering
+        // this same episode later misses the dedup match in getOrInitializePill/renavigate and
+        // opens a duplicate tab instead of focusing this one.
+        const componentKey = this.moduleFunction.GetPillKey(
+          this.functionCode,
+          this.patientOID,
+          this.encounterOID,
+          this.episodeOID
+        );
+        const route = this.moduleFunction
+          .GetRouteParams(
+            this.moduleFunction.DefaultRoute,
+            this.functionCode,
+            this.patientOID,
+            this.encounterOID,
+            this.episodeOID
+          )
+          .join('/');
+        this.updateMyFooter({ componentKey, route });
       } else {
         this.accessLogApi(AccessLogAction.Modify);
       }
