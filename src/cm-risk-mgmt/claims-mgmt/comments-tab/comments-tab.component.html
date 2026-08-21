@@ -1,0 +1,54 @@
+<form
+  [formGroup]="theForm"
+  class="container-fluid form-section pt-1"
+  autocomplete="off"
+  autocorrect="off"
+  autocapitalize="off"
+  spellcheck="false"
+>
+  <div class="row pt-1">
+    <div class="col-md-12"><label>Abstract</label></div>
+    <div class="col-md-12">
+      <cm-comment
+        formControlName="_Abstract"
+        [secure]="secureAbstract"
+        [override]="secureOverride"
+        [viewonly]="isInquiry"
+        [inquire]="isInquiry"
+        fullheight="true"
+        id="claimsAbstract"
+        [attr.data-testid]="testIds.abstract"
+      ></cm-comment>
+    </div>
+  </div>
+  <div class="row pt-2">
+    <div class="col-md-12"><label>Legal Status</label></div>
+    <div class="col-md-12">
+      <cm-comment
+        formControlName="LegalStatus"
+        [secure]="secureLegalStatus"
+        [override]="secureOverride"
+        [viewonly]="isInquiry"
+        [inquire]="isInquiry"
+        fullheight="true"
+        id="claimsLegalStatus"
+        [attr.data-testid]="testIds.legalStatus"
+      ></cm-comment>
+    </div>
+  </div>
+  <div class="row pt-2">
+    <div class="col-md-12"><label>Comments</label></div>
+    <div class="col-md-12">
+      <cm-comment
+        formControlName="Comments"
+        [secure]="secureClaimComments"
+        [override]="secureOverride"
+        [viewonly]="isInquiry"
+        [inquire]="isInquiry"
+        fullheight="true"
+        id="claimsComments"
+        [attr.data-testid]="testIds.comments"
+      ></cm-comment>
+    </div>
+  </div>
+</form>

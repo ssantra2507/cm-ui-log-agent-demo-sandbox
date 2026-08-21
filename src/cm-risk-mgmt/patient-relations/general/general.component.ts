@@ -124,6 +124,21 @@ export class PatientRelationsGeneralComponent
     this.disableFacilityFieldFn();
     this.subSink.sink = this.typeAh.typeAheadPosition().subscribe();
     this.setGridCurrentRow(0);
+    this.disableCheckboxesForInquiry();
+  }
+
+  /** The Risk Mgmt. / Phys. Notified checkboxes are plain `<input type="checkbox" formControlName>`, so
+   *  their read-only state must come from the CONTROL — a reactive-forms control ignores
+   *  `[attr.disabled]` entirely (Angular drives the DOM `disabled` property from the control's own
+   *  state), which is why the old binding was inert (AB#1707171). Only ever disables: a parent-level
+   *  `theForm.disable()` must never be undone from here, and `buildPatientRelations` owns the
+   *  enable/read/disable dance for these two controls in entry mode. */
+  private disableCheckboxesForInquiry(): void {
+    if (!this.isInquiry) {
+      return;
+    }
+    this.theForm.get('riskmanagement')?.disable({ emitEvent: false });
+    this.theForm.get('physiciannotified')?.disable({ emitEvent: false });
   }
 
   /** disableFacilityFieldFn - disable facility field   */
@@ -143,6 +158,8 @@ export class PatientRelationsGeneralComponent
   /** trigger errorCheck on value changes. */
   ngOnChanges() {
     this.errorCheck();
+    // isInquiry arrives as `isInquiryMode || disableGeneralForm` and can flip after init, so re-apply.
+    this.disableCheckboxesForInquiry();
   }
 
   /** isInalid takes a string field and if it isn't valid, returns true.

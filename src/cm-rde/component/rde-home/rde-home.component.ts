@@ -25,16 +25,18 @@ import {
   MultipleDictLookupResults,
   PatLUParams,
   PatLUResults,
+  RDEEmpLUResults,
   UserFormForms,
 } from 'projects/cm-midas-api';
 import { EMRLinkService } from 'src/cm-services/core/emrlink.service';
 import { RdeFormStateParameters, RdeService } from 'src/cm-services/core/rde.service';
 import { AuthenticationService, CoreService, DictionaryService, PatientService } from 'src/cm-services/public-api';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
-import { iif } from 'rxjs';
+import { defer, iif } from 'rxjs';
 import { take, tap } from 'rxjs/operators';
 import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
 import { RdeEncounterComponentComponent } from '../rde-encounter-component/rde-encounter-component.component';
+import { RdeEmployeeComponentComponent } from '../rde-employee-component/rde-employee-component.component';
 
 /** RDE Home Component */
 @Component({
@@ -55,6 +57,8 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
   rdeForm: UntypedFormGroup;
   /** reference to our encounter component */
   @ViewChild(RdeEncounterComponentComponent) private encounterTable: RdeEncounterComponentComponent;
+  /** reference to our employee component */
+  @ViewChild(RdeEmployeeComponentComponent) private employeeTable: RdeEmployeeComponentComponent;
   /** show facility lookup form section */
   showFacilityLookup = false;
   /** show patient lookup form section */
@@ -67,8 +71,12 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
   riskForms: SelectItem[] = [];
   /** The list of forms displayed on listbox */
   prForms: SelectItem[] = [];
+  /** The list of Employee Health forms displayed on listbox */
+  employeeHealthForms: SelectItem[] = [];
   /** Search Results: the JSON object returned from the Patient Search call  */
   patientResults: PatLUResults = {};
+  /** Employee Search Results: the JSON object returned from the Employee Search call  */
+  employeeResults: RDEEmpLUResults;
   /** dynamic minlength variable from rde settings */
   lastNameMinLength = 0;
   /** dynamic minlength variable from rde settings */
@@ -81,7 +89,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
   facilityDropdown: { key: number; text: string; secondaryText: string }[];
 
   /** FormType Name */
-  formTypeName: 'risk' | 'pt-relation';
+  formTypeName: 'risk' | 'pt-relation' | 'employee-health';
   /** this determines what facility UI component we should be using */
   facilityIsDictionary = true;
   /** removes radio button selection when only one form type is available */
@@ -108,12 +116,69 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
   public isIOSDevice = isIOSDevice;
   /** stores facility selected value */
   public facilityName = '';
+  /** stores hospital selected value */
+  public hospitalName = '';
 
   /**For handling description data  */
   public RDERiskDescription: string = '';
   public RDEPatrelDescription: string = '';
+  public RDEEmployeeHealthDescription: string = '';
   isRiskCardSelected: boolean = false;
   isPatientRelationsCardSelected: boolean = false;
+  isEmployeeHealthCardSelected: boolean = false;
+
+  /** Returns true if all three card types are visible */
+  get allThreeCardsVisible(): boolean {
+    return (
+      this.rdeService?.siteParameters?.RDERiskScreenActive &&
+      this.rdeService?.siteParameters?.RDEPatRelScreenActive &&
+      this.rdeService?.siteParameters?.RDEEmployeeScreenActive
+    );
+  }
+
+  /** Returns true if the current form type is Employee Health */
+  get isEmployeeHealthForm(): boolean {
+    return this.rdeForm.controls.formType.value === 'employee-health';
+  }
+
+  /** Returns true if the current form type is Risk or Patient Relations */
+  get isRiskOrPatientRelations(): boolean {
+    const formType = this.rdeForm.controls.formType.value;
+    return formType === 'risk' || formType === 'pt-relation';
+  }
+
+  /** Returns true if the search button should be enabled */
+  get isSearchEnabled(): boolean {
+    const searchType = this.rdeForm.controls.searchType.value;
+
+    if (!searchType) {
+      return false;
+    }
+
+    // For Employee Health
+    if (this.isEmployeeHealthForm) {
+      if (searchType === 'nameSearch') {
+        // Name search: Last Name and First Name must be valid
+        return !this.rdeForm.controls.LastName.errors && !this.rdeForm.controls.FirstName.errors;
+      } else if (searchType === 'numberSearch') {
+        // Number search (Code): Only IDNumber must be filled
+        return !this.rdeForm.controls.IDNumber.errors;
+      }
+    }
+
+    // For Risk/Patient Relations
+    if (this.isRiskOrPatientRelations) {
+      if (searchType === 'nameSearch') {
+        // Name search: Last Name and First Name must be valid
+        return !this.rdeForm.controls.LastName.errors && !this.rdeForm.controls.FirstName.errors;
+      } else if (searchType === 'numberSearch') {
+        // Number search: Both IDNumber and IDType must be filled
+        return !this.rdeForm.controls.IDNumber.errors && !this.rdeForm.controls.IDType.errors;
+      }
+    }
+
+    return false;
+  }
 
   /**
    * Creates an instance of rde home component.
@@ -203,7 +268,9 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
         ],
       ],
       Facility: ['', [Validators.required, this.customValidators.dictionaryRequiredValidator()]],
+      Hospital: [null], // Optional hospital field for Employee Health (no validators)
       FacilityName: null,
+      HospitalName: null,
       selectedForm: null,
       LastName: ['', [Validators.required, Validators.minLength(this.lastNameMinLength)]],
       FirstName: ['', [Validators.required, Validators.minLength(this.firstNameMinLength)]],
@@ -245,6 +312,18 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
       }
     });
 
+    // Hospital field changes (for Employee Health)
+    this.subSink.sink = this.rdeForm.controls.Hospital.valueChanges.subscribe((hospital) => {
+      if (hospital?.Name) {
+        this.hospitalName = hospital.Name;
+        this.rdeForm.controls.HospitalName.setValue(hospital.Name);
+      } else {
+        // Clear hospital name when hospital is cleared
+        this.hospitalName = '';
+        this.rdeForm.controls.HospitalName.setValue('');
+      }
+    });
+
     // When search type on screen 2 changes
     this.subSink.sink = this.rdeForm.controls.searchType.valueChanges.subscribe((searchType) => {
       if (searchType) {
@@ -255,15 +334,21 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
           this.rdeForm.controls.LastName.setErrors(null);
           this.rdeForm.controls.FirstName.setErrors(null);
           // Setup ID Validators
-          // conditional requirement for standard RDE access (non-EMR Link access)
-          if (this.rdeService.originalSource === 'RDE') {
+          // ID number is mandatory for all cases
+          this.rdeForm.controls.IDNumber.setValidators([Validators.required]);
+          // For Employee Health, IDType is NOT required (only Code/IDNumber)
+          // For Risk/Patient Relations, IDType IS required (conditional for standard RDE access)
+          if (this.isEmployeeHealthForm) {
+            // Employee Health: No IDType needed
+            this.rdeForm.controls.IDType.setValidators(null);
+            this.rdeForm.controls.IDType.setErrors(null);
+          } else if (this.rdeService.originalSource === 'RDE') {
+            // Risk/Patient Relations: IDType required for standard RDE
             this.rdeForm.controls.IDType.setValidators([
               Validators.required,
               this.customValidators.dictionaryRequiredValidator(),
             ]);
           }
-          //ID number is mandatory for all case
-          this.rdeForm.controls.IDNumber.setValidators([Validators.required]);
         } else {
           // Remove ID Number Validators
           this.rdeForm.controls.IDNumber.setValidators(null);
@@ -347,6 +432,30 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
       (err) => console.log(err)
     );
 
+    // Adds Employee Health forms to local array
+    this.subSink.sink = this.rdeService.getFormList('RDEEHE').subscribe(
+      (formsData: UserFormForms) => {
+        if (formsData?.Forms) {
+          this.employeeHealthForms = [];
+
+          for (const form of formsData.Forms) {
+            const formItem: SelectItem = {
+              label: form.Name,
+              value: form,
+            };
+            if (form.OID.toString() === this.emrLinkingService.urlParameters.InternalID) {
+              this.forms.push(formItem);
+              this.rdeForm.controls.selectedForm.setValue(form);
+              this.rdeForm.controls.formType.setValue('employee-health');
+              this.formSelected(true);
+            }
+            this.employeeHealthForms.push(formItem);
+          }
+        }
+      },
+      (err) => console.log(err)
+    );
+
     // Sets local variables for setting up UX
     //  Delays by 1000ms to ensure all subscriptions complete first (this will change)
     setTimeout(() => {
@@ -392,6 +501,9 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
         ? this.rdeService?.siteParameters?.RDEPatrelDescription
         : // eslint-disable-next-line quotes
           "Use Patient Relations forms to log events of a patient's experience such as provider compliments, complaints, dietary concerns, or delays.";
+      this.RDEEmployeeHealthDescription = this.rdeService?.siteParameters?.RDEEmployeeHealthDescription
+        ? this.rdeService?.siteParameters?.RDEEmployeeHealthDescription
+        : null;
 
       this.isRiskCardSelected =
         this.rdeService?.siteParameters?.RDERiskScreenActive && !this.rdeService?.siteParameters?.RDEPatRelScreenActive
@@ -399,6 +511,12 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
           : false;
       this.isPatientRelationsCardSelected =
         !this.rdeService?.siteParameters?.RDERiskScreenActive && this.rdeService?.siteParameters?.RDEPatRelScreenActive
+          ? true
+          : false;
+      this.isEmployeeHealthCardSelected =
+        !this.rdeService?.siteParameters?.RDERiskScreenActive &&
+        !this.rdeService?.siteParameters?.RDEPatRelScreenActive &&
+        this.rdeService?.siteParameters?.RDEEmployeeScreenActive
           ? true
           : false;
     }, 1000);
@@ -414,7 +532,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     const siteParams = this.rdeService.siteParameters;
     const formType = this.rdeForm.get('formType')?.value;
     let rawText = '';
-    if (formType === 'risk' || formType === 'pt-relation') {
+    if (formType === 'risk' || formType === 'pt-relation' || formType === 'employee-health') {
       rawText = this.getPlainTextFromHTML(siteParams.RDEGeneralInstructions || '');
     }
     // Trim leading/trailing spaces and collapse multiple blank lines
@@ -561,6 +679,14 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
    * @param EMRLink identifies if method called during automation
    */
   protected submitFormNavigation(EMRLink: boolean = false): void {
+    // Employee Health: navigate to employee lookup
+    if (this.isEmployeeHealthForm) {
+      this.showPatientLookup = true;
+      this.updateFormHeaders();
+      // TODO: Will implement employee lookup in next step
+      return;
+    }
+
     // user is entering data on non-patient, direct to form entry component
     if (this.rdeForm.controls.entryType.value === 'nonpatient' && this.rdeForm.controls.selectedForm.value) {
       this.rdeService.rdeFormName = this.rdeForm.controls.selectedForm.value?.Name;
@@ -593,7 +719,12 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
   /** updates form headers given location within form navigation */
   public updateFormHeaders(): void {
     if (this.showPatientLookup && this.rdeForm.controls.selectedForm.value) {
-      this.formTitle = 'Select a Patient and Encounter';
+      // Set title based on form type
+      if (this.isEmployeeHealthForm) {
+        this.formTitle = 'Select an Employee';
+      } else {
+        this.formTitle = 'Select a Patient and Encounter';
+      }
       this.rdeService.rdeFormName = this.rdeForm.controls.selectedForm.value?.Name;
       this.rdeService.showFormHeader(true);
     } else {
@@ -633,7 +764,13 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
       this.rdeForm.controls.eventDate.markAsUntouched();
     }
     // set form array given current form type selection
-    this.forms = formType === 'pt-relation' ? this.prForms : this.riskForms;
+    if (formType === 'pt-relation') {
+      this.forms = this.prForms;
+    } else if (formType === 'employee-health') {
+      this.forms = this.employeeHealthForms;
+    } else {
+      this.forms = this.riskForms;
+    }
   }
 
   /** Associate appropriate RDE Employee name to Midas User (session object) */
@@ -647,6 +784,12 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
 
   /** displays encounter list based on search parameters */
   protected showPatientEncounterLookup(): void {
+    // Employee Health uses employee lookup instead
+    if (this.isEmployeeHealthForm) {
+      this.showEmployeeLookup();
+      return;
+    }
+
     this.patientEncounterLookup();
     // EMR Linking Check (Step #3: Auto Select Encounter)
     if (this.emrLinkingService.bypassOptions.encounterSelect) {
@@ -659,6 +802,34 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
         }
       }, 1000);
     }
+  }
+
+  /** displays employee list based on search parameters */
+  protected showEmployeeLookup(): void {
+    this.employeeLookup();
+  }
+
+  /** function to do the lookup/search on employees */
+  protected employeeLookup(): void {
+    this.showEncounterTable = true;
+    const lastName = this.rdeForm.controls.LastName.value ? this.rdeForm.controls.LastName.value : '';
+    const firstName = this.rdeForm.controls.FirstName.value ? this.rdeForm.controls.FirstName.value : '';
+    const employeeNumber = this.rdeForm.controls.IDNumber.value ? this.rdeForm.controls.IDNumber.value : '';
+    // Use Hospital OID if selected, otherwise 0 (do not fall back to Facility OID)
+    const hospitalOID = this.rdeForm.controls.Hospital.value?.OID || 0;
+
+    const empLookupType = this.rdeForm.controls.searchType.value;
+    this.subSink.sink = iif(
+      () => empLookupType === 'numberSearch',
+      // Wrap in defer to delay observable creation until condition is evaluated
+      defer(() => this.rdeService.rdeEmployeeLookupByNumber(hospitalOID, employeeNumber)),
+      defer(() => this.rdeService.rdeEmployeeLookupByName(hospitalOID, lastName, firstName))
+    )
+      .pipe(take(1))
+      .subscribe((response) => {
+        this.employeeResults = response;
+        this.employeeTable.filterEmployeeResults(this.employeeResults);
+      });
   }
 
   /** function to do the lookup/search on patient specific encounters */
@@ -687,8 +858,9 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     const ptLookupType = this.rdeForm.controls.searchType.value;
     this.subSink.sink = iif(
       () => ptLookupType === 'numberSearch',
-      this.patientService.rdeLookUpByID(params, eventDate),
-      this.patientService.rdeLookUpByName(params, eventDate)
+      // Wrap in defer to delay observable creation until condition is evaluated
+      defer(() => this.patientService.rdeLookUpByID(params, eventDate)),
+      defer(() => this.patientService.rdeLookUpByName(params, eventDate))
     )
       .pipe(take(1))
       .subscribe((response) => {
@@ -700,9 +872,24 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
   /** this function handles the user form launch for both patients and non-patients */
   protected launchForm(): void {
     const formOID = this.rdeForm.controls.selectedForm.value.OID;
-    const facilityOID = this.rdeForm.controls.Facility.value.OID;
+    const facilityOID = this.isEmployeeHealthForm
+      ? this.rdeForm.controls.Hospital.value?.OID || 0
+      : this.rdeForm.controls.Facility.value?.OID || 0;
     const eventDate = this.rdeForm.controls.eventDate.value;
 
+    // Handle Employee Health form launch
+    if (this.isEmployeeHealthForm && this.employeeTable) {
+      const selectedEmployee = this.employeeTable.selectedEmployee;
+      const employeeOID = selectedEmployee.OID ? selectedEmployee.OID : 0;
+
+      // Don't set employee here - it will be cleared by ngOnDestroy when navigating away
+      // Employee details are stored in form state parameters and restored in form-entry component
+
+      this.navigateToFormEntry(formOID, facilityOID, eventDate, null, null, employeeOID);
+      return;
+    }
+
+    // Handle Risk/Patient Relations form launch
     if (this.rdeForm.controls.entryType.value !== 'nonpatient' && this.encounterTable) {
       const selectedEncounter = this.encounterTable.selectedEncounter;
       const multiplePatEnc = this.encounterTable.encounterList.filter(
@@ -754,13 +941,15 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
    * @param eventDate is the date of event
    * @param patientOID is the patient oid
    * @param encounterOID is the encounter oid
+   * @param employeeOID is the employee oid
    */
   private navigateToFormEntry(
     formOID: number,
     facilityOID: number,
     eventDate: string,
     patientOID: number = null,
-    encounterOID: number = null
+    encounterOID: number = null,
+    employeeOID: number = null
   ): void {
     const initParams = {
       PatientOID: patientOID,
@@ -797,7 +986,8 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
           eventDate,
           facilityOID,
           initResponse?.LockID,
-          initResponse?.WorkID
+          initResponse?.WorkID,
+          employeeOID
         );
         this.rdeService.setFormStateParams(rdeParams, true);
         this.router.navigate(['/rde/forms', this.rdeForm.controls.selectedForm.value.OID], { replaceUrl: true });
@@ -811,6 +1001,9 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
    * @param encounterOID
    * @param eventDate
    * @param facilityOID
+   * @param lockId
+   * @param workID
+   * @param employeeOID
    * @returns
    */
   private getRdeFormParameters(
@@ -819,9 +1012,10 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     eventDate: string,
     facilityOID: number,
     lockId = 0,
-    workID: number
+    workID: number,
+    employeeOID: number = null
   ): RdeFormStateParameters {
-    return {
+    const params: RdeFormStateParameters = {
       PatientOID: patientOID,
       EncOID: encounterOID,
       EventDate: eventDate,
@@ -837,7 +1031,17 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
       PRForms: this.prForms,
       RiskForms: this.riskForms,
       LockID: lockId,
+      EmployeeOID: employeeOID,
     };
+
+    // Add employee details if Employee Health form
+    if (employeeOID && this.employeeTable?.selectedEmployee) {
+      params.EmployeeName = this.employeeTable.selectedEmployee.Name;
+      params.EmployeeCode = this.employeeTable.selectedEmployee.Code;
+      params.EmployeeJobTitle = this.employeeTable.selectedEmployee.JobTitle;
+    }
+
+    return params;
   }
 
   /** Loads Help Documentation */
@@ -865,6 +1069,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
   public setFormType(type: string) {
     this.isRiskCardSelected = type === 'risk' ? true : false;
     this.isPatientRelationsCardSelected = type === 'pt-relation' ? true : false;
+    this.isEmployeeHealthCardSelected = type === 'employee-health' ? true : false;
     this.rdeForm.controls.formType.setValue(type);
     this.resetForm();
   }

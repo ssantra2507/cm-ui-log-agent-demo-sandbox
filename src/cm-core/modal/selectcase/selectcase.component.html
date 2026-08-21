@@ -1,0 +1,80 @@
+<section id="selectCaseScreen">
+  <header class="selectcaseHeader">
+    <div class="headerContent">
+      <p class="mainTitle">Select Case</p>
+    </div>
+    <div class="header-modalActionbtns">
+      <sympl-icon
+        name="si-help-circle"
+        size="md"
+        class="mr-1"
+        aria-label="Help"
+        (click)="loadHelp()"
+      ></sympl-icon>
+      <sympl-icon name="si-x" size="md" aria-label="Close" (click)="cancel()"></sympl-icon>
+    </div>
+  </header>
+
+  <main class="selectcaseMainContent">
+    <div class="select-case-header d-flex align-items-center justify-content-between pb-3">
+      <div>
+        <div class="select-case-subheader">Open an existing Case or add a new Case</div>
+        <div class="select-case-employee">{{ employeeName }}</div>
+      </div>
+      <sympl-tertiary-button text="Add" icon="si-plus" (click)="addCase()"></sympl-tertiary-button>
+    </div>
+
+    <p-table
+      [value]="cases"
+      selectionMode="single"
+      [(selection)]="selectedCaseModel"
+      dataKey="OID"
+      styleClass="select-case-table"
+    >
+      <ng-template pTemplate="header">
+        <tr>
+          <th>Date</th>
+          <th>File No.</th>
+          <th>Injury / Illness</th>
+        </tr>
+      </ng-template>
+      <!-- A case secured by sub-level security is listed but NOT selectable, and says why on hover
+           (legacy EpisodeLookup.vb:345-350; mirrors episodeselect.component.html:78-99). -->
+      <ng-template pTemplate="body" let-row>
+        <tr
+          [pSelectableRow]="row"
+          [pSelectableRowDisabled]="isBlocked(row)"
+          [ngClass]="rowStyle(row)"
+          [tooltip]="rowTooltip(row)"
+          container="body"
+          (click)="selectCase(row)"
+        >
+          <td>{{ row.Date }}</td>
+          <td>{{ row.FileNo }}</td>
+          <td>{{ row.InjuryIllness }}</td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="3" class="empty-message">No cases found for this employee.</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </main>
+
+  <footer class="selectcaseFooter">
+    <div class="symplr-separator">
+      <sympl-separator type="horizontal"></sympl-separator>
+    </div>
+    <div class="footerdiv">
+      <sympl-secondary-button size="sm" type="button" text="Cancel" (click)="cancel()"></sympl-secondary-button>
+      <sympl-primary-button
+        size="sm"
+        type="button"
+        text="Confirm"
+        [disabled]="confirmDisabled"
+        (click)="confirm()"
+      ></sympl-primary-button>
+    </div>
+  </footer>
+</section>

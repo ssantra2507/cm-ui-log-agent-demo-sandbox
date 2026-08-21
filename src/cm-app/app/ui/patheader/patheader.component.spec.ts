@@ -43,6 +43,8 @@ describe('PatHeaderComponent', () => {
     getNonPatientName: jasmine.createSpy('getNonPatientName').and.returnValue(''),
     toggleExpansion: jasmine.createSpy('toggleExpansion'),
     getPatientType: jasmine.createSpy('getPatientType').and.returnValue(''),
+    // The template's employee bar (Workers Comp / Employee Health) calls hasEmployee() -> getEmployeeDetail().
+    getEmployeeDetail: jasmine.createSpy('getEmployeeDetail').and.returnValue(null),
     expanded: false,
     inExplorer: false,
     focusProcess: false,
@@ -72,6 +74,8 @@ describe('PatHeaderComponent', () => {
     mockPatientService.getNonPatientName.calls.reset();
     mockPatientService.getNonPatientName.and.returnValue('');
     mockPatientService.toggleExpansion.calls.reset();
+    mockPatientService.getEmployeeDetail.calls.reset();
+    mockPatientService.getEmployeeDetail.and.returnValue(null);
     mockPatientService.expanded = false;
     mockPatientService.inExplorer = false;
     mockPatientService.focusProcess = false;

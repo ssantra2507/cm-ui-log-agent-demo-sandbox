@@ -1,0 +1,104 @@
+// Stretch the component host to fill the fixed-height `.modal-content` (a Bootstrap flex column) so the
+// inner flex layout below has a real height to divide between the scrolling list and the pinned footer.
+:host {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+#selectCaseScreen {
+  padding: 16px;
+  width: 100%;
+  // Fill the (fixed-height) modal and lay out as a column so the case list scrolls internally and the
+  // footer stays pinned. `position: fixed` cannot be used for the footer: `.large-modal-content` applies
+  // a `transform`, which re-bases fixed positioning to the modal box, dropping the footer into the
+  // middle of the scrolled list (the flex column below is transform-safe).
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+
+  .selectcaseHeader {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+
+    .headerContent {
+      .mainTitle {
+        color: var(--alloy-alias-color-text-strong, #2d4460);
+        font-size: 20px;
+        font-weight: 600;
+        margin: 0;
+      }
+    }
+
+    .header-modalActionbtns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+  }
+
+  .selectcaseMainContent {
+    padding-top: 16px;
+    // The content region takes the remaining height and scrolls internally so the footer never moves.
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+
+    .empty-message {
+      text-align: center;
+      color: var(--alloy-alias-color-text-subtle, #627388);
+      padding: 16px 0;
+    }
+
+    .select-case-subheader {
+      color: var(--alloy-alias-color-text-strong, #2d4460);
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .select-case-employee {
+      color: var(--alloy-alias-color-text-midtone, #464749);
+      font-size: 14px;
+    }
+
+    ::ng-deep .select-case-table {
+      .p-datatable-thead > tr > th {
+        color: var(--alloy-alias-color-text-strong, #2d4460);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 1px;
+      }
+
+      .p-highlight {
+        background: var(--alloy-alias-color-background-info-subtle, #e6f7fb) !important;
+      }
+
+      tr {
+        cursor: pointer;
+      }
+
+      // A case blocked by sub-level security is shown but not openable (AB#1707222).
+      tr.secured-case {
+        color: var(--alloy-alias-color-text-disabled, #909aa7);
+        cursor: not-allowed;
+      }
+    }
+  }
+
+  .selectcaseFooter {
+    flex: 0 0 auto;
+    padding-bottom: 4px;
+    background: var(--alloy-alias-color-background-default, #ffffff);
+
+    .footerdiv {
+      display: flex;
+      align-items: center;
+      justify-content: end;
+      gap: 16px;
+      padding-top: 8px;
+    }
+  }
+}
