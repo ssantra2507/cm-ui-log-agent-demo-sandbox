@@ -720,7 +720,7 @@ export class BloodBankComponent
     // AB#1732500 defect D: post the audit row BEFORE the save, not from handleSaveResponse. accessLogAdd
     // registers its POST on subSink (modulecomponent.ts:1195), which ngOnDestroy tears down (:857) — so on
     // Save & Close the navigation cancels the in-flight AddAccessLog (reporter's DevTools capture).
-    // MUST stay after buildSavePayload(), which restores theData.OID from updatedEpisodeOID (:663) — read
+    // MUST stay after buildSavePayload(), which restores theData.OID from updatedEpisodeOID (:704) — read
     // it earlier and a second save logs Create again.
     //
     // Sibling precedent is split, so neither is copied wholesale: neonatal pre-fires only Create
