@@ -2872,6 +2872,74 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.moduleInfo.EpisodeOID).toBe('31');
     });
 
+    // Verifies a first save made from Generate single document adopts the OID Cache assigned. This
+    // branch returns before the reload, so without the lookup the new result kept OID 0 — the
+    // document was registered against episode 0 and the next save saw its own record as another one.
+    it('should adopt the stored OID when a new result is saved from a document request', () => {
+      (component as unknown as { generateDocumentsComponent: () => unknown }).generateDocumentsComponent = () => ({
+        loadSingleDocument: () => undefined,
+        loadGroupDocument: () => undefined,
+      });
+      component.selectedResult.set(buildResult({ OID: 0, ResultID: 'MR100' }));
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR100');
+      // First lookup is the pre-save uniqueness check (ID still free); the second runs after the save
+      // has stored the record, so it reports the OID Cache assigned to it.
+      let lookups = 0;
+      microbiologyServiceMock.getMicroResultByID.and.callFake(() =>
+        of(lookups++ === 0 ? ({} as MicrobiologyResults) : buildResult({ OID: 501, ResultID: 'MR100' }))
+      );
+      component.documentGenerateSelected = 'singleDocument';
+
+      component.saveResult();
+
+      expect(component.selectedResult().OID).toBe(501);
+      expect(component.episodeOID).toBe(501);
+      expect(component.moduleInfo.EpisodeOID).toBe('501');
+    });
+
+    // Verifies the reported defect: generating a group document straight after a single document on a
+    // brand-new entry must not report the Result ID the first save just stored as already assigned.
+    it('should not report a duplicate Result ID for a second document request on a new result', () => {
+      const generate = {
+        loadSingleDocument: jasmine.createSpy('loadSingleDocument'),
+        loadGroupDocument: jasmine.createSpy('loadGroupDocument'),
+      };
+      (component as unknown as { generateDocumentsComponent: () => unknown }).generateDocumentsComponent = () =>
+        generate;
+      component.selectedResult.set(buildResult({ OID: 0, ResultID: 'MR100' }));
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR100');
+      // Cache holds the record under OID 501 from the moment the first save returns.
+      let stored = false;
+      microbiologyServiceMock.setMicroResult.and.callFake(() => {
+        stored = true;
+        return of(true);
+      });
+      microbiologyServiceMock.getMicroResultByID.and.callFake(() =>
+        of(stored ? buildResult({ OID: 501, ResultID: 'MR100' }) : ({} as MicrobiologyResults))
+      );
+
+      component.validateForm('singleDocument');
+      component.validateForm('groupDocument');
+
+      expect(component.duplicateResultID()).toBeFalse();
+      expect(processInvalidSaveSpy).not.toHaveBeenCalled();
+      expect(microbiologyServiceMock.setMicroResult).toHaveBeenCalledTimes(2);
+      expect(generate.loadSingleDocument).toHaveBeenCalledTimes(1);
+      expect(generate.loadGroupDocument).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies a save the server declines is reported instead of silently leaving the old values up
+    it('should report a save the server refused', () => {
+      const toastSpy = spyOn(toastService, 'ErrorToast');
+      microbiologyServiceMock.setMicroResult.and.returnValue(of(false));
+
+      component.saveResult();
+
+      expect(toastSpy).toHaveBeenCalledTimes(1);
+      expect(refreshSpy).not.toHaveBeenCalled();
+      expect(component.isLoading).toBeFalse();
+    });
+
     // Verifies the optional-chained viewChild cannot throw before the child renders
     it('should not throw when the document generator is not rendered', () => {
       (component as unknown as { generateDocumentsComponent: () => unknown }).generateDocumentsComponent = () =>
@@ -2995,15 +3063,47 @@ describe('InfectionResultEntryComponent', () => {
   });
 
   describe('refreshCurrentResult()', () => {
-    // Verifies a saved result is re-read by OID
-    it('should re-fetch by OID when the result has one', () => {
+    // Verifies the reload follows the SAVED Result ID rather than the OID the form was loaded with —
+    // re-reading the pre-save OID after a Result ID change showed the record as it was before the
+    // rename, so the General tab silently reverted to the old Result ID.
+    it('should re-fetch the record the saved Result ID now points at', () => {
       const spy: jasmine.Spy = spyOn(component as never, 'fetchResultWithExtScreen');
-      component.selectedResult.set(buildResult({ OID: 44 }));
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of(buildResult({ OID: 77, ResultID: 'MR077' })));
+      component.selectedResult.set(buildResult({ OID: 44, ResultID: 'MR077' }));
+
+      component['refreshCurrentResult']();
+
+      expect(microbiologyServiceMock.getMicroResultByID).toHaveBeenCalledOnceWith('MR077');
+      expect(spy).toHaveBeenCalledOnceWith(77, false);
+      expect(component.selectedResult().OID).toBe(77);
+      expect(component.episodeOID).toBe(77);
+    });
+
+    // Verifies an unresolvable lookup still reloads the record that is open
+    it('should fall back to the loaded OID when the lookup finds nothing', () => {
+      const spy: jasmine.Spy = spyOn(component as never, 'fetchResultWithExtScreen');
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of({} as MicrobiologyResults));
+      component.selectedResult.set(buildResult({ OID: 44, ResultID: 'MR044' }));
 
       component['refreshCurrentResult']();
 
       expect(spy).toHaveBeenCalledOnceWith(44, false);
-      expect(microbiologyServiceMock.getMicroResultByID).not.toHaveBeenCalled();
+    });
+
+    // Verifies the Result ID lookup is global, so a record another encounter claimed must not re-point
+    // this pill (and its document/episode context) at another patient's result
+    it('should ignore a looked-up result that belongs to another encounter', () => {
+      const spy: jasmine.Spy = spyOn(component as never, 'fetchResultWithExtScreen');
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(
+        of(buildResult({ OID: 77, ResultID: 'MR077', EncounterOID: 999 }))
+      );
+      component.selectedResult.set(buildResult({ OID: 44, ResultID: 'MR077' }));
+
+      component['refreshCurrentResult']();
+
+      expect(spy).toHaveBeenCalledOnceWith(44, false);
+      expect(component.selectedResult().OID).toBe(44);
+      expect(component.episodeOID).toBe(44);
     });
 
     // Verifies a first save (no OID yet) locates the record by its Result ID
