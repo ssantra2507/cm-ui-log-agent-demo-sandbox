@@ -814,6 +814,12 @@ export class PtExplorerComponent
         (functioncode === CMFunctionsTree.MicroResult.IDEdit || functioncode === CMFunctionsTree.MicroResult.IDView)
       ) {
         return true;
+      } else if (
+        label === 'Infection Control' &&
+        (functioncode === CMFunctionsTree.InfectionControl.IDEdit ||
+          functioncode === CMFunctionsTree.InfectionControl.IDView)
+      ) {
+        return true;
       }
     } else {
       return false;

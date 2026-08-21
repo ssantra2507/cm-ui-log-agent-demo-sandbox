@@ -21,6 +21,7 @@ import {
   WorklistService,
   HCMService,
   QMService as ApiQMService,
+  NeonatalService as ApiNeonatalService,
   RDEService,
   MidasFunctions,
   MicrobiologyResults,
@@ -36,6 +37,7 @@ import { EpisodeselectComponent } from 'src/cm-core/modal/episodeselect/episodes
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { DUPLICATE_RESULT_ID_MESSAGE, MicrobiologyTabs } from 'src/cm-model/microbiology';
+import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
@@ -171,6 +173,13 @@ describe('InfectionResultEntryComponent', () => {
         CMValidators,
         { provide: MicrobiologyService, useValue: microbiologyServiceMock },
         { provide: ApiQMService, useValue: jasmine.createSpyObj('QMService', ['getObstetricsLockStatus']) },
+        // LockingService also injects the generated NeonatalService for neonatalLockCheck — same
+        // NG0201 chain as ApiQMService above (the generated services come from ApiModule, which
+        // this TestBed does not import).
+        {
+          provide: ApiNeonatalService,
+          useValue: jasmine.createSpyObj('NeonatalService', ['getNeonatalLockStatus']),
+        },
         // RDEService and RdeService are needed by cm-tab-user-fields
         { provide: RDEService, useValue: jasmine.createSpyObj('RDEService', ['getUserFormLibrary', 'getUserForm']) },
         { provide: RdeService, useValue: jasmine.createSpyObj('RdeService', ['getRdeFormStateParams']) },
@@ -418,8 +427,10 @@ describe('InfectionResultEntryComponent', () => {
       expect(spy).toHaveBeenCalledTimes(1);
     });
 
-    // Verifies a previously open comment sidebar is reopened and re-registered on pill restore
-    it('should reopen the comment sidebar when it was previously open', () => {
+    // Verifies a previously open comment sidebar is registered FIRST and only then re-raised (through
+    // the reseed), so the shell rebuilds its shared cm-comment against this record instead of showing
+    // the comment of the pill the user came from
+    it('should re-register and then re-raise the comment sidebar when it was previously open', fakeAsync(() => {
       const commentStatusSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
       const registerSpy = jasmine.createSpy('registerForSidebarComments');
       (component as unknown as { registerForSidebarComments: () => void }).registerForSidebarComments = registerSpy;
@@ -429,7 +440,26 @@ describe('InfectionResultEntryComponent', () => {
 
       component.ngAfterViewInit();
 
-      expect(commentStatusSpy).toHaveBeenCalledWith(true);
+      expect(registerSpy).toHaveBeenCalledTimes(1);
+      expect(commentStatusSpy.calls.allArgs()).toEqual([[false]]);
+      expect(component.sidebarEnabled).toBeTrue();
+
+      tick(100);
+
+      expect(commentStatusSpy.calls.allArgs()).toEqual([[false], [true]]);
+    }));
+
+    // Verifies the comment sidebar is registered even when it was closed, so the module tracks the
+    // shared status from the start instead of only once the panel is opened
+    it('should register for the comment sidebar even when it was closed', () => {
+      const registerSpy = jasmine.createSpy('registerForSidebarComments');
+      (component as unknown as { registerForSidebarComments: () => void }).registerForSidebarComments = registerSpy;
+      (component as unknown as { registerForSidebarDocument: () => void }).registerForSidebarDocument = () => {};
+      spyOn(component['cd'], 'detectChanges');
+      component.sidebarEnabled = false;
+
+      component.ngAfterViewInit();
+
       expect(registerSpy).toHaveBeenCalledTimes(1);
     });
 
@@ -447,6 +477,19 @@ describe('InfectionResultEntryComponent', () => {
   });
 
   describe('ngOnDestroy()', () => {
+    // Verifies a reseed that has not fired yet cannot re-raise the shared panel over the next pill
+    it('should drop a pending comment sidebar reseed', fakeAsync(() => {
+      component.sidebarEnabled = true;
+      component['reseedCommentSidebar']();
+      const spy = spyOn(sidebarService, 'setCommentSidebarStatus');
+
+      component.ngOnDestroy();
+      tick(100);
+
+      // Only the teardown close — the deferred re-open was cancelled
+      expect(spy.calls.allArgs()).toEqual([[false]]);
+    }));
+
     // Verifies an open comment sidebar is closed when the pill is closed
     it('should close the comment sidebar when it is open', () => {
       const spy = spyOn(sidebarService, 'setCommentSidebarStatus');
@@ -1547,6 +1590,31 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.selectedResult()?.ExtScreenID).toBe('MICRO1');
     });
 
+    // Verifies a just-saved comment survives the post-save refresh even when the list projection does
+    // not carry Comments — losing it there is what made saved comments look like they never persisted
+    it('should keep the comment from the single-result response when the list row has none', () => {
+      const full = buildResult({ OID: 10, Comments: undefined });
+      const extScreen = {
+        Data: { OID: 10, Comments: '--- header ---\nSaved note', LockID: 99 },
+      } as MicrobiologyResultsExtendedScreenTuple;
+
+      component['onResultLoaded'](extScreen, { Results: [full] } as MicroResultsList, 10);
+
+      expect(component.selectedResult()?.Comments).toBe('--- header ---\nSaved note');
+    });
+
+    // Verifies the list row still wins when it does carry a comment
+    it('should keep the comment from the list row when it has one', () => {
+      const full = buildResult({ OID: 10, Comments: 'From list' });
+      const extScreen = {
+        Data: { OID: 10, Comments: 'Stale', LockID: 99 },
+      } as MicrobiologyResultsExtendedScreenTuple;
+
+      component['onResultLoaded'](extScreen, { Results: [full] } as MicroResultsList, 10);
+
+      expect(component.selectedResult()?.Comments).toBe('From list');
+    });
+
     // Verifies a results list without the requested OID falls back to the ext-screen payload
     it('should fall back to the extended screen data when the OID is not in the list', () => {
       const extScreen = { Data: buildResult({ OID: 10, CollectRoom: 'EXT' }) };
@@ -2098,6 +2166,45 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(control.errors.invalidCacheCharacters).toBe('^ or ~');
     });
+
+    // The comment is typed in the shared side panel, which rejects the same characters. The module-side
+    // control has to carry the validator too, because that is what the toolbar guards read (Document
+    // list / Comments) — mirrors Quality Management's `_Abstract`.
+    ['^', '~', '\\'].forEach((char) => {
+      it(`should reject '${char}' in the sidebar comment`, () => {
+        const control = component.microResultForm.get('CommentsTab.Comments');
+        control.setValue(`note${char}text`);
+
+        expect(control.hasError('invalidCacheCharacters')).toBeTrue();
+        expect(control.errors.invalidCacheCharacters).toBe(char);
+        expect(component.microResultForm.invalid).toBeTrue();
+      });
+    });
+
+    // Verifies a stored secure comment (header lines and all) is accepted
+    it('should accept a plain comment', () => {
+      const control = component.microResultForm.get('CommentsTab.Comments');
+      control.setValue('--- 01/15/2026 09:30 by ABC ---\nCulture reviewed with the lab.');
+
+      expect(control.valid).toBeTrue();
+    });
+
+    // Verifies the $C(4) marker cm-comment prefixes to an unsaved secure comment is not flagged —
+    // buildSavePayload() strips it, so it must not make the form unsaveable in the meantime
+    it('should accept the marker a secure comment carries while it is being edited', () => {
+      const control = component.microResultForm.get('CommentsTab.Comments');
+      control.setValue(`${String.fromCharCode(4)}--- 01/15/2026 09:30 by ABC ---\nNew note`);
+
+      expect(control.valid).toBeTrue();
+    });
+
+    // Verifies an empty comment is not flagged — comments are never mandatory
+    it('should accept an empty comment', () => {
+      const control = component.microResultForm.get('CommentsTab.Comments');
+      control.setValue('');
+
+      expect(control.valid).toBeTrue();
+    });
   });
 
   // A new Result ID must not collide with a result that already exists on the selection popup.
@@ -2614,6 +2721,39 @@ describe('InfectionResultEntryComponent', () => {
       expect(microbiologyServiceMock.setMicroResult).not.toHaveBeenCalled();
     });
 
+    // Verifies a comment Cache cannot store never reaches the API
+    it('should block the save when the sidebar comment contains an invalid character', () => {
+      spyOn(toastService, 'genericToast');
+      component.microResultForm.get('CommentsTab.Comments').setValue('Culture reviewed ^ lab');
+
+      component.saveResult();
+
+      expect(microbiologyServiceMock.setMicroResult).not.toHaveBeenCalled();
+    });
+
+    // Verifies the user is told why. The comment is not on a tab, so processInvalidSave() adds nothing to
+    // invalidTabAndFields and its own toast stays silent — Save would otherwise look like a dead click.
+    it('should report a problem when only the comment is invalid', () => {
+      const toastSpy = spyOn(toastService, 'genericToast');
+      component.microResultForm.get('CommentsTab.Comments').setValue('Culture reviewed ^ lab');
+
+      component.saveResult();
+
+      expect(toastSpy).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
+    });
+
+    // Verifies the extra toast is suppressed when processInvalidSave() already reported a tab
+    it('should not report a second problem when another field is invalid too', () => {
+      const toastSpy = spyOn(toastService, 'genericToast');
+      processInvalidSaveSpy.and.callFake(() => component.invalidTabAndFields.set('General', new Set(['ResultID'])));
+      component.microResultForm.get('GeneralTab.CollectRoom').setValue('Room ^ 2');
+      component.microResultForm.get('CommentsTab.Comments').setValue('Culture reviewed ^ lab');
+
+      component.saveResult();
+
+      expect(toastSpy).not.toHaveBeenCalled();
+    });
+
     // Verifies an invalid user-fields form blocks the save
     it('should block the save when the user fields form is invalid', () => {
       component.child = { canSave: true, theForm: { invalid: true } } as never;
@@ -2730,6 +2870,74 @@ describe('InfectionResultEntryComponent', () => {
       component.saveResult();
 
       expect(component.moduleInfo.EpisodeOID).toBe('31');
+    });
+
+    // Verifies a first save made from Generate single document adopts the OID Cache assigned. This
+    // branch returns before the reload, so without the lookup the new result kept OID 0 — the
+    // document was registered against episode 0 and the next save saw its own record as another one.
+    it('should adopt the stored OID when a new result is saved from a document request', () => {
+      (component as unknown as { generateDocumentsComponent: () => unknown }).generateDocumentsComponent = () => ({
+        loadSingleDocument: () => undefined,
+        loadGroupDocument: () => undefined,
+      });
+      component.selectedResult.set(buildResult({ OID: 0, ResultID: 'MR100' }));
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR100');
+      // First lookup is the pre-save uniqueness check (ID still free); the second runs after the save
+      // has stored the record, so it reports the OID Cache assigned to it.
+      let lookups = 0;
+      microbiologyServiceMock.getMicroResultByID.and.callFake(() =>
+        of(lookups++ === 0 ? ({} as MicrobiologyResults) : buildResult({ OID: 501, ResultID: 'MR100' }))
+      );
+      component.documentGenerateSelected = 'singleDocument';
+
+      component.saveResult();
+
+      expect(component.selectedResult().OID).toBe(501);
+      expect(component.episodeOID).toBe(501);
+      expect(component.moduleInfo.EpisodeOID).toBe('501');
+    });
+
+    // Verifies the reported defect: generating a group document straight after a single document on a
+    // brand-new entry must not report the Result ID the first save just stored as already assigned.
+    it('should not report a duplicate Result ID for a second document request on a new result', () => {
+      const generate = {
+        loadSingleDocument: jasmine.createSpy('loadSingleDocument'),
+        loadGroupDocument: jasmine.createSpy('loadGroupDocument'),
+      };
+      (component as unknown as { generateDocumentsComponent: () => unknown }).generateDocumentsComponent = () =>
+        generate;
+      component.selectedResult.set(buildResult({ OID: 0, ResultID: 'MR100' }));
+      component.microResultForm.get('GeneralTab.ResultID').setValue('MR100');
+      // Cache holds the record under OID 501 from the moment the first save returns.
+      let stored = false;
+      microbiologyServiceMock.setMicroResult.and.callFake(() => {
+        stored = true;
+        return of(true);
+      });
+      microbiologyServiceMock.getMicroResultByID.and.callFake(() =>
+        of(stored ? buildResult({ OID: 501, ResultID: 'MR100' }) : ({} as MicrobiologyResults))
+      );
+
+      component.validateForm('singleDocument');
+      component.validateForm('groupDocument');
+
+      expect(component.duplicateResultID()).toBeFalse();
+      expect(processInvalidSaveSpy).not.toHaveBeenCalled();
+      expect(microbiologyServiceMock.setMicroResult).toHaveBeenCalledTimes(2);
+      expect(generate.loadSingleDocument).toHaveBeenCalledTimes(1);
+      expect(generate.loadGroupDocument).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies a save the server declines is reported instead of silently leaving the old values up
+    it('should report a save the server refused', () => {
+      const toastSpy = spyOn(toastService, 'ErrorToast');
+      microbiologyServiceMock.setMicroResult.and.returnValue(of(false));
+
+      component.saveResult();
+
+      expect(toastSpy).toHaveBeenCalledTimes(1);
+      expect(refreshSpy).not.toHaveBeenCalled();
+      expect(component.isLoading).toBeFalse();
     });
 
     // Verifies the optional-chained viewChild cannot throw before the child renders
@@ -2855,15 +3063,47 @@ describe('InfectionResultEntryComponent', () => {
   });
 
   describe('refreshCurrentResult()', () => {
-    // Verifies a saved result is re-read by OID
-    it('should re-fetch by OID when the result has one', () => {
+    // Verifies the reload follows the SAVED Result ID rather than the OID the form was loaded with —
+    // re-reading the pre-save OID after a Result ID change showed the record as it was before the
+    // rename, so the General tab silently reverted to the old Result ID.
+    it('should re-fetch the record the saved Result ID now points at', () => {
       const spy: jasmine.Spy = spyOn(component as never, 'fetchResultWithExtScreen');
-      component.selectedResult.set(buildResult({ OID: 44 }));
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of(buildResult({ OID: 77, ResultID: 'MR077' })));
+      component.selectedResult.set(buildResult({ OID: 44, ResultID: 'MR077' }));
+
+      component['refreshCurrentResult']();
+
+      expect(microbiologyServiceMock.getMicroResultByID).toHaveBeenCalledOnceWith('MR077');
+      expect(spy).toHaveBeenCalledOnceWith(77, false);
+      expect(component.selectedResult().OID).toBe(77);
+      expect(component.episodeOID).toBe(77);
+    });
+
+    // Verifies an unresolvable lookup still reloads the record that is open
+    it('should fall back to the loaded OID when the lookup finds nothing', () => {
+      const spy: jasmine.Spy = spyOn(component as never, 'fetchResultWithExtScreen');
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of({} as MicrobiologyResults));
+      component.selectedResult.set(buildResult({ OID: 44, ResultID: 'MR044' }));
 
       component['refreshCurrentResult']();
 
       expect(spy).toHaveBeenCalledOnceWith(44, false);
-      expect(microbiologyServiceMock.getMicroResultByID).not.toHaveBeenCalled();
+    });
+
+    // Verifies the Result ID lookup is global, so a record another encounter claimed must not re-point
+    // this pill (and its document/episode context) at another patient's result
+    it('should ignore a looked-up result that belongs to another encounter', () => {
+      const spy: jasmine.Spy = spyOn(component as never, 'fetchResultWithExtScreen');
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(
+        of(buildResult({ OID: 77, ResultID: 'MR077', EncounterOID: 999 }))
+      );
+      component.selectedResult.set(buildResult({ OID: 44, ResultID: 'MR077' }));
+
+      component['refreshCurrentResult']();
+
+      expect(spy).toHaveBeenCalledOnceWith(44, false);
+      expect(component.selectedResult().OID).toBe(44);
+      expect(component.episodeOID).toBe(44);
     });
 
     // Verifies a first save (no OID yet) locates the record by its Result ID
@@ -2953,6 +3193,18 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(processInvalidSaveSpy).toHaveBeenCalledOnceWith(MicrobiologyTabs);
       expect(cancelFormSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies an invalid comment blocks Save & close, keeps the pill open and says why
+    it('should block Save & close and report the problem when the comment is invalid', () => {
+      const toastSpy = spyOn(toastService, 'genericToast');
+      component.microResultForm.get('CommentsTab.Comments').setValue('Culture reviewed ^ lab');
+
+      component.saveAndClose();
+
+      expect(microbiologyServiceMock.setMicroResult).not.toHaveBeenCalled();
+      expect(cancelFormSpy).not.toHaveBeenCalled();
+      expect(toastSpy).toHaveBeenCalledOnceWith('Cannot Save Form', 'One or more problems found', 'error');
     });
 
     // Verifies an invalid user-fields form blocks Save & close
@@ -3104,6 +3356,38 @@ describe('InfectionResultEntryComponent', () => {
       component.child = { userFieldsData: () => extScreen } as never;
 
       expect(component['buildSavePayload']().ExtScreenData).toBe(extScreen as never);
+    });
+
+    // Verifies the in-progress secure comment marker ($C(4)) is removed before posting — Cache rejects it
+    it('should strip the secure comment marker from the comment before saving', () => {
+      component.secureComments = true;
+      component.microResultForm
+        .get('CommentsTab.Comments')
+        .setValue(`${String.fromCharCode(4)}--- Nurse 01/01/2026 ---\nCulture reviewed`);
+
+      const payload = component['buildSavePayload']();
+
+      expect(payload.Data.Comments).toBe('--- Nurse 01/01/2026 ---\nCulture reviewed');
+    });
+
+    // Verifies a non-secure comment is posted untouched
+    it('should leave a non-secure comment untouched', () => {
+      component.secureComments = false;
+      component.microResultForm.get('CommentsTab.Comments').setValue('Culture reviewed');
+
+      expect(component['buildSavePayload']().Data.Comments).toBe('Culture reviewed');
+    });
+
+    // Verifies secured user-field comments are cleaned up too
+    it('should clean up the secure comment marker in the user fields payload', () => {
+      const coreSvc = TestBed.inject(CoreService);
+      const spy = spyOn(coreSvc, 'cleanupSecureCommentsFrom');
+      const extScreen = { FormOID: 12 };
+      component.child = { userFieldsData: () => extScreen } as never;
+
+      component['buildSavePayload']();
+
+      expect(spy).toHaveBeenCalledWith(extScreen as never);
     });
 
     // Verifies the SaveOnly flag is included in the payload
@@ -3598,37 +3882,17 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.hasSelectedOrganismsTab()).toBeTrue();
     });
 
-    // Verifies User Fields render on first selection once their data has arrived
-    it('should render the user fields when their tab is first selected', () => {
-      const cdSpy = spyOn(component['cd'], 'detectChanges');
+    // loadedUserFields is now driven only by the data-load paths (initializeDetailView,
+    // loadExtScreenDataForNewResult, assignDataFromStorage) — selecting the tab must not touch it.
+    // Rendering of <cm-tab-user-fields> is gated in the template on extScreenDataSig()?.RootField,
+    // matching Infection Control.
+    it('should not toggle loadedUserFields when selecting the User Fields tab', () => {
       component.extScreenDataSig.set({ FormOID: 1 } as never);
-      component.loadedUserFields.set(false);
-
-      component.selectedTabWithInfo({ detail: { name: 'User Fields' } });
-
-      expect(component.loadedUserFields()).toBeTrue();
-      expect(cdSpy).toHaveBeenCalled();
-    });
-
-    // Verifies the tab does not render before its extended-screen data exists
-    it('should not render the user fields before their data has arrived', () => {
-      component.extScreenDataSig.set(null);
       component.loadedUserFields.set(false);
 
       component.selectedTabWithInfo({ detail: { name: 'User Fields' } });
 
       expect(component.loadedUserFields()).toBeFalse();
-    });
-
-    // Verifies re-selecting the tab does not re-run the render
-    it('should not re-render already loaded user fields', () => {
-      component.extScreenDataSig.set({ FormOID: 1 } as never);
-      component.loadedUserFields.set(true);
-      const cdSpy = spyOn(component['cd'], 'detectChanges');
-
-      component.selectedTabWithInfo({ detail: { name: 'User Fields' } });
-
-      expect(cdSpy).not.toHaveBeenCalled();
     });
 
     // Verifies an unrelated tab leaves both lazy gates alone
@@ -3642,7 +3906,7 @@ describe('InfectionResultEntryComponent', () => {
     });
 
     // Verifies the deferred cm-tab-user-fields build is explicitly triggered on first selection —
-    // GenericUF.next(true) in ngOnInit puts it into tab-deferred mode, so without this it never builds
+    // mirrors loadUFOnSelect in Infection Control.
     it('should trigger the deferred user fields build on first selection', () => {
       const deferSpy = spyOn(uiControlService.saveOrTabDeferGeneric, 'next');
       component.extScreenDataSig.set({ FormOID: 1 } as never);
@@ -3675,37 +3939,46 @@ describe('InfectionResultEntryComponent', () => {
     });
   });
 
-  describe('getSecureComments()', () => {
+  describe('setSecureCommentsSettings()', () => {
+    // Verifies the secured flag is looked up under the name registered in ^MIDIC(2077,"B")
+    it('should look the setting up by the microbiology comment field name', async () => {
+      const coreSvc = TestBed.inject(CoreService);
+      const spy = spyOn(coreSvc, 'getSecureComment').and.returnValue(of({ Secured: true } as never));
+
+      await component['setSecureCommentsSettings']();
+
+      expect(spy).toHaveBeenCalledWith('MICROBIOLOGYRESULTS.COMMENTS');
+    });
+
     // Verifies the secured flag from the API response is stored
-    it('should store the secured flag from the API response', () => {
+    it('should store the secured flag from the API response', async () => {
       const coreSvc = TestBed.inject(CoreService);
       spyOn(coreSvc, 'getSecureComment').and.returnValue(of({ Secured: true } as never));
 
-      component.getSecureComments();
+      await component['setSecureCommentsSettings']();
 
       expect(component['secureComments']).toBeTrue();
     });
 
-    // Verifies a falsy response leaves secureComments falsy rather than throwing
-    it('should default secureComments to undefined when the response has no Secured field', () => {
+    // Verifies a response without the flag leaves the field unsecured rather than throwing
+    it('should leave secureComments false when the response has no Secured field', async () => {
       const coreSvc = TestBed.inject(CoreService);
       spyOn(coreSvc, 'getSecureComment').and.returnValue(of({} as never));
 
-      component.getSecureComments();
+      await component['setSecureCommentsSettings']();
 
-      expect(component['secureComments']).toBeUndefined();
+      expect(component['secureComments']).toBeFalse();
     });
 
-    // Verifies an API error is logged rather than crashing the component
-    it('should log the error rather than throwing when the API call fails', () => {
+    // Verifies a failed lookup resolves as unsecured rather than rejecting - beforeOnInit() awaits this,
+    // so a rejection would abort the whole module load
+    it('should resolve as unsecured rather than rejecting when the API call fails', async () => {
       const coreSvc = TestBed.inject(CoreService);
-      const failure = new Error('secure comment lookup failed');
-      spyOn(coreSvc, 'getSecureComment').and.returnValue(throwError(() => failure));
-      const consoleSpy = spyOn(console, 'log');
+      spyOn(coreSvc, 'getSecureComment').and.returnValue(throwError(() => new Error('lookup failed')));
 
-      expect(() => component.getSecureComments()).not.toThrow();
+      await expectAsync(component['setSecureCommentsSettings']()).toBeResolved();
 
-      expect(consoleSpy).toHaveBeenCalledWith(failure);
+      expect(component['secureComments']).toBeFalse();
     });
   });
 
@@ -3887,6 +4160,99 @@ describe('InfectionResultEntryComponent', () => {
     });
   });
 
+  /**
+   * The "Document list" toolbar button goes through the inherited documentListToast(), which only
+   * handles the empty-list toast before delegating to toggleDocumentSidebar(). An invalid comment must
+   * stop the document panel from replacing the comment panel that is showing the error — the same guard
+   * Quality Management applies (quality-management.component.ts:419 → :433).
+   */
+  describe('documentListToast() — invalid comment guard', () => {
+    beforeEach(() => {
+      // Restore the real subscription so setDocumentSidebarStatus() calls latch documentSidebarEnabled
+      (component as unknown as { registerForSidebarDocument: () => void }).registerForSidebarDocument =
+        originalRegisterForSidebarDoc;
+      component.registerForSidebarDocument();
+      // Documents exist, so the empty-list toast is out of the way
+      component.documentLength = 3;
+    });
+
+    // Verifies a comment holding a character Cache cannot store keeps the document list closed
+    it('should not open the document list while the comment is invalid', () => {
+      const spy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      component.sidebarEnabled = true;
+      component.microResultForm.get('CommentsTab.Comments').setValue('Culture reviewed ^ lab');
+
+      component.documentListToast();
+
+      expect(spy).not.toHaveBeenCalled();
+      expect(component.documentSidebarEnabled).toBeFalse();
+    });
+
+    // Verifies the comment panel stays open — it is what shows the error the user has to correct
+    it('should leave the comment sidebar open while the comment is invalid', () => {
+      const commentSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      spyOn(sidebarService, 'setDocumentSidebarStatus');
+      component.sidebarEnabled = true;
+      component.microResultForm.get('CommentsTab.Comments').setValue('Culture reviewed ~ lab');
+
+      component.documentListToast();
+
+      expect(commentSpy).not.toHaveBeenCalled();
+      expect(component.sidebarEnabled).toBeTrue();
+    });
+
+    // Verifies the guard releases as soon as the offending character is removed
+    it('should open the document list once the comment is corrected', () => {
+      const spy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      const comments = component.microResultForm.get('CommentsTab.Comments');
+      component.sidebarEnabled = true;
+      comments.setValue('Culture reviewed ^ lab');
+      comments.setValue('Culture reviewed with lab');
+
+      component.documentListToast();
+
+      expect(spy).toHaveBeenCalledOnceWith(true);
+    });
+
+    // Verifies a read-only form is never blocked — inquiry mode disables the whole form
+    it('should open the document list when the comments control is disabled', () => {
+      const spy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      const comments = component.microResultForm.get('CommentsTab.Comments');
+      component.sidebarEnabled = true;
+      comments.setValue('Culture reviewed ^ lab');
+      comments.disable();
+
+      component.documentListToast();
+
+      expect(spy).toHaveBeenCalledOnceWith(true);
+    });
+
+    // Verifies the guard only applies while the comment panel is open (QM checks the same flag)
+    it('should open the document list when the comment panel is closed', () => {
+      const spy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      component.sidebarEnabled = false;
+      component.microResultForm.get('CommentsTab.Comments').setValue('Culture reviewed \\ lab');
+
+      component.documentListToast();
+
+      expect(spy).toHaveBeenCalledOnceWith(true);
+    });
+
+    // Verifies the empty-list toast still wins — no document panel to guard in the first place
+    it('should still warn instead of opening anything when there are no documents', () => {
+      const toastSpy = spyOn(toastService, 'genericToast');
+      const spy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      component.documentLength = 0;
+      component.sidebarEnabled = true;
+      component.microResultForm.get('CommentsTab.Comments').setValue('Culture reviewed ^ lab');
+
+      component.documentListToast();
+
+      expect(toastSpy).toHaveBeenCalledTimes(1);
+      expect(spy).not.toHaveBeenCalled();
+    });
+  });
+
   describe('registerForSidebarComments()', () => {
     beforeEach(() => {
       (component as unknown as { registerForSidebarComments: () => void }).registerForSidebarComments =
@@ -3896,7 +4262,9 @@ describe('InfectionResultEntryComponent', () => {
     // Verifies opening the sidebar pushes the current comment text into it
     it('should publish the comment details when the sidebar opens', () => {
       const spy = spyOn(sidebarService, 'setCommentDetails');
+      component.selectedResult.set(buildResult({ OID: 10, Comments: 'Existing note' }));
       component.microResultForm.get('CommentsTab.Comments').setValue('Existing note');
+      component['syncCommentSidebar']();
 
       component.registerForSidebarComments();
       sidebarService.setCommentSidebarStatus(true);
@@ -3956,6 +4324,34 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.microResultForm.get('CommentsTab.Comments').value).toBe('Keep me');
     });
 
+    // Verifies the panel is published as secure once the site setting says so
+    it('should publish the comment as secure when the setting is enabled', () => {
+      const spy = spyOn(sidebarService, 'setCommentDetails');
+      component.secureComments = true;
+      component.secureOverride = true;
+
+      component.registerForSidebarComments();
+      sidebarService.setCommentSidebarStatus(true);
+
+      expect(spy.calls.mostRecent().args[0]).toEqual(
+        jasmine.objectContaining({ isSecure: true, overrideSecure: true })
+      );
+    });
+
+    // Verifies no comment-template dropdown is offered — templates do not apply to this module
+    it('should not offer the comment template selection', () => {
+      const spy = spyOn(sidebarService, 'setCommentDetails');
+
+      component.registerForSidebarComments();
+      sidebarService.setCommentSidebarStatus(true);
+
+      const details = spy.calls.mostRecent().args[0] as CommentsObj;
+      expect(details.showTemplateSelection).toBeUndefined();
+      expect(details.templateOrigin).toBeUndefined();
+      expect(details.filterTemplates).toBeUndefined();
+      expect(details.templateFunction).toBeUndefined();
+    });
+
     // Verifies a second call (e.g. from the post-save reload) does not create a duplicate
     // subscription that would re-publish/re-dirty the comment field behind markAsPristine()
     it('should not re-register when called again after the initial registration', () => {
@@ -3968,6 +4364,89 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(spy).toHaveBeenCalledTimes(1);
     });
+  });
+
+  describe('syncCommentSidebar()', () => {
+    beforeEach(() => {
+      (component as unknown as { registerForSidebarComments: () => void }).registerForSidebarComments =
+        originalRegisterForSidebarComments;
+    });
+
+    // Verifies the history flag follows the record that is loaded rather than being latched once at
+    // registration — after Save the record has stored comments even though it had none before
+    it('should recompute the old-comment flag from the loaded result', () => {
+      component.selectedResult.set(buildResult({ OID: 10, Comments: '' }));
+      component['syncCommentSidebar']();
+      expect(component['hasOldComments']).toBeFalse();
+
+      component.selectedResult.set(buildResult({ OID: 10, Comments: '--- header ---\nSaved note' }));
+      component['syncCommentSidebar']();
+
+      expect(component['hasOldComments']).toBeTrue();
+    });
+
+    // Verifies an open panel is closed and re-opened a macrotask later, which is what makes the shell
+    // destroy its shared cm-comment and rebuild it against the freshly loaded comment
+    it('should close and re-open an open comment sidebar so the shared control is rebuilt', fakeAsync(() => {
+      component.registerForSidebarComments();
+      component.sidebarEnabled = true;
+      component.selectedResult.set(buildResult({ OID: 10, Comments: '--- header ---\nSaved note' }));
+      component.microResultForm.get('CommentsTab.Comments').setValue('--- header ---\nSaved note');
+      const statusSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      const detailsSpy = spyOn(sidebarService, 'setCommentDetails');
+
+      component['syncCommentSidebar']();
+
+      expect(statusSpy.calls.allArgs()).toEqual([[false]]);
+      // The transient close must not be mistaken for the user closing the panel
+      expect(component.sidebarEnabled).toBeTrue();
+      expect(detailsSpy).not.toHaveBeenCalled();
+
+      tick(100);
+
+      expect(statusSpy.calls.allArgs()).toEqual([[false], [true]]);
+    }));
+
+    // Verifies the panel is republished with this record's comment once the reseed re-opens it
+    it('should republish the comment of the loaded record when the reseed re-opens the panel', fakeAsync(() => {
+      component.registerForSidebarComments();
+      component.sidebarEnabled = true;
+      component.selectedResult.set(buildResult({ OID: 10, Comments: 'Saved note' }));
+      component.microResultForm.get('CommentsTab.Comments').setValue('Saved note');
+      const detailsSpy = spyOn(sidebarService, 'setCommentDetails');
+
+      component['syncCommentSidebar']();
+      tick(100);
+
+      expect(detailsSpy).toHaveBeenCalledWith(
+        jasmine.objectContaining({ commentsData: 'Saved note', hasOldComments: true, id: 'sidebarComment' })
+      );
+    }));
+
+    // Verifies a closed panel is left closed — it gets a brand-new control when it is next opened
+    it('should leave a closed comment sidebar closed', fakeAsync(() => {
+      component.sidebarEnabled = false;
+      const statusSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
+
+      component['syncCommentSidebar']();
+      tick(100);
+
+      expect(statusSpy).not.toHaveBeenCalled();
+    }));
+
+    // Verifies a user-driven toggle wins over a reseed that has not fired yet
+    it('should not re-open the panel when the user closes it while a reseed is pending', fakeAsync(() => {
+      component.registerForSidebarComments();
+      component.sidebarEnabled = true;
+      component['syncCommentSidebar']();
+      const statusSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
+
+      component.toggleCommentSidebar();
+      tick(100);
+
+      expect(statusSpy.calls.allArgs()).toEqual([[false]]);
+      expect(component.sidebarEnabled).toBeFalse();
+    }));
   });
 
   describe('registerForSidebarDocument()', () => {

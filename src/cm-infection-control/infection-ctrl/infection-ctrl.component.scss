@@ -97,26 +97,6 @@ $tab-strip-inset: 0.75rem; // the strip's 12px, the same inset the header band g
   padding-right: $tab-strip-inset;
 }
 
-// Alloy pads the selected tab pane by 1rem (`.sympl-tab--selected`, sympl-tab.scss). Every tab body
-// already carries its own top/side padding, so the panes want none of it — that is where they sat
-// under the ngx-bootstrap tabset, whose `.tab-pane` had no padding — while the bottom stays, keeping
-// the last row of each tab off the card's edge the way the tab bodies' own `padding-bottom: 3rem` did
-// before they stopped being fixed-height scroll boxes.
-//
-// The padded element is the `<sympl-segment>` that sympl-tab builds at runtime, so it is not in this
-// template and a scoped selector cannot name it. Rather than reach out to it, cancel it from the
-// inside: this class goes on each tab's own content wrapper — those ARE in this template and do get
-// the scoping attribute — and its negative margins pull the content back out. The sides clear the
-// pane's padding AND the strip inset above, landing the content on the card's own column gutter where
-// each tab body's `px-3` then takes over (horizontal margins never collapse, and nothing in between
-// clips the overhang). The top clears the pane padding alone, collapsing through the plain wrapper div
-// sympl-segment renders and stopping at that padding, which margins cannot cross. The bottom is
-// additive for the same reason — 1rem of pane padding + this 0.5rem = the 24px (space-300) gap the
-// design shows, so it reads as the same gap as the one below the card.
-.tab-pane-flush {
-  margin: (-$alloy-pane-padding) (-($alloy-pane-padding + $tab-strip-inset)) 0.5rem;
-}
-
 // The User Fields tab renders the shared formly `.tab-body`, which caps its height with an inline
 // max-height ([ngStyle], formly-tabs.component.ts) plus `overflow-y: auto`
 // (formly-tabs.component.scss) — a nested scrollbar inside Infection Control's `.scrollbar` page

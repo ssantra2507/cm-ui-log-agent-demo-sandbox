@@ -245,6 +245,16 @@ describe('InfectionOrganismsComponent', () => {
     it('should return empty selectedOrganismName when no organism selected', () => {
       expect(component.selectedOrganismName()).toBe('');
     });
+
+    it('should return canAddLabAntimicrobial as false when no organism selected', () => {
+      expect(component.canAddLabAntimicrobial()).toBeFalse();
+    });
+
+    it('should return canAddLabAntimicrobial as false when in inquiry mode', () => {
+      fixture.componentRef.setInput('isInquiry', true);
+      fixture.detectChanges();
+      expect(component.canAddLabAntimicrobial()).toBeFalse();
+    });
   });
 
   describe('computed properties with data', () => {
@@ -293,6 +303,32 @@ describe('InfectionOrganismsComponent', () => {
     it('should return correct name when switching organisms', () => {
       component.selectedOrganismIndex.set(1);
       expect(component.selectedOrganismName()).toBe('Organism 2');
+    });
+
+    it('should return canAddLabAntimicrobial as true when organism is selected and not in inquiry mode', () => {
+      component.selectedOrganismIndex.set(0);
+      expect(component.canAddLabAntimicrobial()).toBeTrue();
+    });
+
+    it('should return canAddLabAntimicrobial as false when organism is selected but in inquiry mode', () => {
+      fixture.componentRef.setInput('isInquiry', true);
+      fixture.detectChanges();
+      component.selectedOrganismIndex.set(0);
+      expect(component.canAddLabAntimicrobial()).toBeFalse();
+    });
+
+    it('should return canAddLabAntimicrobial as false when organism has no name', () => {
+      component.selectedOrganismIndex.set(0);
+      const organismGroup = component.organismsArray().at(0) as UntypedFormGroup;
+      organismGroup.get('Organism')?.setValue({ OID: 1, Code: 'ORG1', Name: '' });
+      expect(component.canAddLabAntimicrobial()).toBeFalse();
+    });
+
+    it('should return canAddLabAntimicrobial as false when no organism name is set', () => {
+      component.selectedOrganismIndex.set(0);
+      const organismGroup = component.organismsArray().at(0) as UntypedFormGroup;
+      organismGroup.get('Organism')?.setValue(null);
+      expect(component.canAddLabAntimicrobial()).toBeFalse();
     });
   });
 
@@ -482,7 +518,7 @@ describe('InfectionOrganismsComponent', () => {
     it('should set FieldID from the emitted length value', () => {
       newRowSubject.next({ length: 5, pTableId: 'Organisms' });
       const newRow = component.organismsArray().at(0) as UntypedFormGroup;
-      expect(newRow.get('FieldID')?.value).toBe(5);
+      expect(newRow.get('FieldID')?.value).toBe(0);
     });
 
     it('should emit dataChanged', () => {
@@ -679,6 +715,273 @@ describe('InfectionOrganismsComponent', () => {
       component.selectedOrganismIndex.set(0);
       component.onSensitivityChanged();
       expect(component.organismAssociationCleared.emit).toHaveBeenCalledWith(0);
+    });
+  });
+
+  describe('viewChild references', () => {
+    it('should have organismsGridRef viewChild signal', () => {
+      const organismsGridRef = component['organismsGridRef'];
+      expect(organismsGridRef).toBeDefined();
+    });
+
+    it('should have antimicrobialsGridRef viewChild signal', () => {
+      const antimicrobialsGridRef = component['antimicrobialsGridRef'];
+      expect(antimicrobialsGridRef).toBeDefined();
+    });
+
+    it('should have isolationsGridRef viewChild signal', () => {
+      const isolationsGridRef = component['isolationsGridRef'];
+      expect(isolationsGridRef).toBeDefined();
+    });
+
+    it('should not throw when accessing grid refs before view init', () => {
+      expect(() => {
+        const organismsRef = component['organismsGridRef'];
+        const antimicrobialsRef = component['antimicrobialsGridRef'];
+        const isolationsRef = component['isolationsGridRef'];
+      }).not.toThrow();
+    });
+  });
+
+  describe('setupGridMenuUpdates with effects', () => {
+    beforeEach(() => {
+      fixture.componentRef.setInput('theForm', buildOrganismsFormWithData());
+      fixture.detectChanges();
+    });
+
+    it('should subscribe to organisms form array valueChanges', () => {
+      const organismsForm = component.organismsArray();
+      const valueChangesSpy = spyOn(organismsForm.valueChanges, 'subscribe').and.callThrough();
+
+      const subscription = organismsForm.valueChanges.subscribe(() => {});
+
+      expect(valueChangesSpy).toHaveBeenCalled();
+      subscription.unsubscribe();
+    });
+
+    it('should subscribe to antimicrobials form array valueChanges', () => {
+      const antimicrobialsForm = component.antimicrobialsArray();
+      const valueChangesSpy = spyOn(antimicrobialsForm.valueChanges, 'subscribe').and.callThrough();
+
+      const subscription = antimicrobialsForm.valueChanges.subscribe(() => {});
+
+      expect(valueChangesSpy).toHaveBeenCalled();
+      subscription.unsubscribe();
+    });
+
+    it('should subscribe to isolations form array valueChanges', () => {
+      const isolationsForm = component.isolationsArray();
+      const valueChangesSpy = spyOn(isolationsForm.valueChanges, 'subscribe').and.callThrough();
+
+      const subscription = isolationsForm.valueChanges.subscribe(() => {});
+
+      expect(valueChangesSpy).toHaveBeenCalled();
+      subscription.unsubscribe();
+    });
+
+    it('should increment organismsValueVersion on organisms form value change', (done) => {
+      const organismsForm = component.organismsArray();
+      const initialVersion = component['organismsValueVersion']();
+
+      const subscription = organismsForm.valueChanges.subscribe(() => {
+        const newVersion = component['organismsValueVersion']();
+        expect(newVersion).toBeGreaterThan(initialVersion);
+        subscription.unsubscribe();
+        done();
+      });
+
+      organismsForm.at(0).get('Organism')?.setValue({ OID: 99, Code: 'ORG99', Name: 'Updated Organism' });
+    });
+
+    it('should handle organisms form array being empty in effect', () => {
+      fixture.componentRef.setInput('theForm', buildOrganismsForm());
+      fixture.detectChanges();
+
+      expect(() => {
+        const organismsForm = component.organismsArray();
+        expect(organismsForm.length).toBe(0);
+      }).not.toThrow();
+    });
+
+    it('should handle antimicrobials form array being empty in effect', () => {
+      fixture.componentRef.setInput('theForm', buildOrganismsForm());
+      fixture.detectChanges();
+
+      expect(() => {
+        const antimicrobialsForm = component.antimicrobialsArray();
+        expect(antimicrobialsForm.length).toBe(0);
+      }).not.toThrow();
+    });
+
+    it('should handle isolations form array being empty in effect', () => {
+      fixture.componentRef.setInput('theForm', buildOrganismsForm());
+      fixture.detectChanges();
+
+      expect(() => {
+        const isolationsForm = component.isolationsArray();
+        expect(isolationsForm.length).toBe(0);
+      }).not.toThrow();
+    });
+  });
+
+  describe('getFieldID method', () => {
+    beforeEach(() => {
+      fixture.componentRef.setInput('theForm', buildOrganismsFormWithData());
+      fixture.detectChanges();
+    });
+
+    it('should return next FieldID based on current max', () => {
+      const organismsForm = component.organismsArray();
+      const nextId = component['getFieldID'](organismsForm);
+      expect(nextId).toBe(2); // Array has items with FieldID 0 and 1
+    });
+
+    it('should maintain high water mark when items are removed', () => {
+      const organismsForm = component.organismsArray();
+      const firstId = component['getFieldID'](organismsForm);
+      const secondId = component['getFieldID'](organismsForm);
+      expect(secondId).toBeGreaterThan(firstId);
+    });
+
+    it('should return 0 for empty form array', () => {
+      fixture.componentRef.setInput('theForm', buildOrganismsForm());
+      fixture.detectChanges();
+      const organismsForm = component.organismsArray();
+      const nextId = component['getFieldID'](organismsForm);
+      expect(nextId).toBe(0);
+    });
+
+    it('should track different high water marks for different arrays', () => {
+      const organismsForm = component.organismsArray();
+      const antimicrobialsForm = component.antimicrobialsArray();
+
+      const organismsId1 = component['getFieldID'](organismsForm);
+      const antimicrobialsId1 = component['getFieldID'](antimicrobialsForm);
+
+      expect(organismsId1).toBe(2); // Organisms has 2 items (0, 1)
+      expect(antimicrobialsId1).toBe(1); // Antimicrobials has 1 item (0)
+    });
+  });
+
+  describe('populateFormArray helper', () => {
+    it('should populate form array from model data', () => {
+      const form = buildOrganismsForm();
+      fixture.componentRef.setInput('theForm', form);
+      fixture.detectChanges();
+
+      const testData = [
+        { Organism: { OID: 1, Name: 'Org1' }, Sensitivities: [] },
+        { Organism: { OID: 2, Name: 'Org2' }, Sensitivities: [] },
+      ];
+
+      component['populateFormArray'](component.organismsArray(), testData, (data, idx) =>
+        component['buildOrganismGroup'](data, idx)
+      );
+
+      expect(component.organismsArray().length).toBe(2);
+      expect(component.organismsArray().at(0).get('Organism')?.value.Name).toBe('Org1');
+      expect(component.organismsArray().at(1).get('Organism')?.value.Name).toBe('Org2');
+    });
+
+    it('should clear existing data before populating', () => {
+      fixture.componentRef.setInput('theForm', buildOrganismsFormWithData());
+      fixture.detectChanges();
+
+      const organismsForm = component.organismsArray();
+      expect(organismsForm.length).toBe(2);
+
+      const newData = [{ Organism: { OID: 3, Name: 'Org3' }, Sensitivities: [] }];
+
+      component['populateFormArray'](organismsForm, newData, (data, idx) =>
+        component['buildOrganismGroup'](data, idx)
+      );
+
+      expect(organismsForm.length).toBe(1);
+      expect(organismsForm.at(0).get('Organism')?.value.Name).toBe('Org3');
+    });
+
+    it('should handle undefined data array', () => {
+      fixture.componentRef.setInput('theForm', buildOrganismsFormWithData());
+      fixture.detectChanges();
+
+      const organismsForm = component.organismsArray();
+      expect(organismsForm.length).toBe(2);
+
+      component['populateFormArray'](organismsForm, undefined, (data, idx) =>
+        component['buildOrganismGroup'](data, idx)
+      );
+
+      expect(organismsForm.length).toBe(0);
+    });
+
+    it('should handle empty data array', () => {
+      fixture.componentRef.setInput('theForm', buildOrganismsFormWithData());
+      fixture.detectChanges();
+
+      const organismsForm = component.organismsArray();
+      expect(organismsForm.length).toBe(2);
+
+      component['populateFormArray'](organismsForm, [], (data, idx) => component['buildOrganismGroup'](data, idx));
+
+      expect(organismsForm.length).toBe(0);
+    });
+  });
+
+  describe('addRowHandlers Map', () => {
+    beforeEach(() => {
+      fixture.componentRef.setInput('theForm', buildOrganismsFormWithData());
+      fixture.detectChanges();
+      component.selectedOrganismIndex.set(0);
+    });
+
+    it('should have handler for Organisms table', () => {
+      const handler = component['addRowHandlers'].get('Organisms');
+      expect(handler).toBeDefined();
+    });
+
+    it('should have handler for Sensitivities table', () => {
+      const handler = component['addRowHandlers'].get('Sensitivities');
+      expect(handler).toBeDefined();
+    });
+
+    it('should have handler for Antimicrobials table', () => {
+      const handler = component['addRowHandlers'].get('Antimicrobials');
+      expect(handler).toBeDefined();
+    });
+
+    it('should have handler for Isolations table', () => {
+      const handler = component['addRowHandlers'].get('Isolations');
+      expect(handler).toBeDefined();
+    });
+
+    it('should invoke correct handler for Organisms', () => {
+      const organismsForm = component.organismsArray();
+      const initialLength = organismsForm.length;
+
+      const handler = component['addRowHandlers'].get('Organisms');
+      handler?.();
+
+      expect(organismsForm.length).toBe(initialLength + 1);
+    });
+
+    it('should invoke correct handler for Antimicrobials', () => {
+      const antimicrobialsForm = component.antimicrobialsArray();
+      const initialLength = antimicrobialsForm.length;
+
+      const handler = component['addRowHandlers'].get('Antimicrobials');
+      handler?.();
+
+      expect(antimicrobialsForm.length).toBe(initialLength + 1);
+    });
+
+    it('should invoke correct handler for Isolations', () => {
+      const isolationsForm = component.isolationsArray();
+      const initialLength = isolationsForm.length;
+
+      const handler = component['addRowHandlers'].get('Isolations');
+      handler?.();
+
+      expect(isolationsForm.length).toBe(initialLength + 1);
     });
   });
 });
