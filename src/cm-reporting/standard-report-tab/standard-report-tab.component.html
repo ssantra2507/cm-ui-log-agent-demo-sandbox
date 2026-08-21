@@ -110,6 +110,7 @@
       [initialReportName]="selectedReportName()"
       [stdReportDefinition]="scheduleReportDefinition()"
       [reportType]="reportType() || ''"
+      [crystalParams]="crystalSchedParams()"
       [restoredState]="scheduleRestoredState"
       (closeSidebarEvent)="closeScheduleSidebar()"
       (scheduled)="closeScheduleSidebar()"

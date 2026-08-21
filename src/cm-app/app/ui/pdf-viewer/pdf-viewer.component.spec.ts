@@ -149,9 +149,7 @@ describe('PdfViewerComponent', () => {
         component.ngOnInit();
 
         expect(URL.createObjectURL).toHaveBeenCalledWith(fakeBlob);
-        expect(mockSanitizer.bypassSecurityTrustResourceUrl).toHaveBeenCalledWith(
-          'blob:http://dummy/blob123'
-        );
+        expect(mockSanitizer.bypassSecurityTrustResourceUrl).toHaveBeenCalledWith('blob:http://dummy/blob123');
         expect(component.pdfSrc).toBe('blob:http://dummy/blob123');
         expect(component.pdfBlob).toBe(fakeBlob);
         expect(component.loading).toBeFalse();
@@ -211,9 +209,7 @@ describe('PdfViewerComponent', () => {
       });
 
       it('should show error modal and not set pdfSrc when openSchedReport fails', () => {
-        mockScheduledReportService.openSchedReport.and.returnValue(
-          throwError(() => new Error('render error'))
-        );
+        mockScheduledReportService.openSchedReport.and.returnValue(throwError(() => new Error('render error')));
         spyOn(console, 'error');
         spyOn(component, 'openMessage');
 
@@ -223,7 +219,7 @@ describe('PdfViewerComponent', () => {
         expect(component.loading).toBeFalse();
         expect(mockSpinner.hide).toHaveBeenCalled();
         expect(component.openMessage).toHaveBeenCalledWith(
-          'API error:Failed to load pdf',
+          'Unable to fetch the report for preview from the database',
           '',
           MessageIcon.error,
           jasmine.any(Array),
@@ -276,22 +272,17 @@ describe('PdfViewerComponent', () => {
 
     describe('error handling', () => {
       it('should catch API error, hide spinner, set loading false, and show error message', () => {
-        mockDocumentService.getFileByOID.and.returnValue(
-          throwError(() => new Error('Network error'))
-        );
+        mockDocumentService.getFileByOID.and.returnValue(throwError(() => new Error('Network error')));
         spyOn(console, 'error');
         spyOn(component, 'openMessage');
 
         component.ngOnInit();
 
-        expect(console.error).toHaveBeenCalledWith(
-          'Error loading PDF:',
-          jasmine.any(Error)
-        );
+        expect(console.error).toHaveBeenCalledWith('Error loading PDF:', jasmine.any(Error));
         expect(component.loading).toBeFalse();
         expect(mockSpinner.hide).toHaveBeenCalled();
         expect(component.openMessage).toHaveBeenCalledWith(
-          'API error:Failed to load pdf',
+          'Unable to fetch the report for preview from the database',
           '',
           MessageIcon.error,
           [
@@ -307,9 +298,7 @@ describe('PdfViewerComponent', () => {
       });
 
       it('should not set pdfSrc after API error (blob is null from catchError)', () => {
-        mockDocumentService.getFileByOID.and.returnValue(
-          throwError(() => new Error('Network error'))
-        );
+        mockDocumentService.getFileByOID.and.returnValue(throwError(() => new Error('Network error')));
         spyOn(console, 'error');
         spyOn(component, 'openMessage');
 
@@ -388,13 +377,7 @@ describe('PdfViewerComponent', () => {
         class: 'message-dialog',
       } as any);
 
-      component.openMessage(
-        'Test Title',
-        'Test message',
-        MessageIcon.error,
-        responseButtons,
-        false
-      );
+      component.openMessage('Test Title', 'Test message', MessageIcon.error, responseButtons, false);
 
       expect(Utilities.getModalOptions).toHaveBeenCalledWith(
         {
@@ -405,10 +388,7 @@ describe('PdfViewerComponent', () => {
         },
         'message-dialog'
       );
-      expect(modalServiceSpy.show).toHaveBeenCalledWith(
-        MessageComponent,
-        jasmine.any(Object)
-      );
+      expect(modalServiceSpy.show).toHaveBeenCalledWith(MessageComponent, jasmine.any(Object));
       expect(component.messageRef).toBeDefined();
     });
 

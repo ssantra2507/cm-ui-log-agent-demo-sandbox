@@ -31,11 +31,15 @@ import { FormlyFieldConfig, FormlyModule } from '@ngx-formly/core';
 import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
 import {
   BaseField,
+  BaseFieldTypes,
+  BaseFormField,
   DictTerm,
   FocusDefnType,
   FocusStdRpt,
   FocusStdRptType,
+  MidasFunctions,
   ReportChosenPatient,
+  SchedReportParams,
   StdReport,
 } from 'projects/cm-midas-api';
 import {
@@ -172,6 +176,8 @@ export class StandardReportTabComponent implements OnInit {
   formKey = signal<number>(0);
   showScheduleSidebar = signal<boolean>(false);
   scheduleReportDefinition = signal<StdReport | null>(null);
+  /** Crystal only — the SchedReportParams row the schedule request must carry. */
+  crystalSchedParams = signal<SchedReportParams | null>(null);
   scheduleRestoredState: ScheduleReportState | null = null;
   selectedReportName = computed(() => {
     const key = this.selectedReport();
@@ -774,7 +780,132 @@ export class StandardReportTabComponent implements OnInit {
     return { OID: 0, Name: s, Code: '' };
   }
 
+  /** True when the selected standard report renders through Crystal. M pads ReportType, so trim. */
+  private isCrystal(): boolean {
+    return (this.reportType() ?? '').trim() === 'Crystal';
+  }
+
+  /**
+   *  Builds the SchedReportParams row the Crystal schedule endpoint expects, from the raw
+   */
+  private buildCrystalSchedParams(std: StdReport): SchedReportParams {
+    const answers: BaseFormField[] = [];
+    (std.Fields ?? []).forEach((field, i) => {
+      answers.push({
+        FieldID: 1,
+        FieldOID: i,
+        // The legacy FieldsGet payload always emits a FieldType ordinal, not the string name.
+        FieldType: this.fieldTypeOrdinal(field.FieldType),
+        Label: field.Label ?? '',
+        NewLine: field.NewLine ?? false,
+        SQLColumn: field.SQLColumn ?? '',
+        SQLTableOrView: field.SQLTableOrView ?? '',
+        // The legacy FieldsGet payload always emits a boolean, not null.
+        DatesRelative: field.DatesRelative ?? false,
+        Monthly: field.Monthly ?? false,
+        Values: field.Values ?? [],
+        SelectItems: field.SelectItems ?? [],
+      });
+    });
+
+    // FieldID 4 — one row per CrystalReportName (StdReports.vb:2089-2095). The reader dispatches on Label alone into mReport.CrystalReportNames, and the .rpt is read from
+    // FocusStdRpt.CrystalReportName (RunningSchedReport.vb:189-192). The schedule endpoint
+    // ignores any FieldID 4 rows when a FocusStdRpt is present, so FRR needs no FieldID 4 row.
+    (std.CrystalReportNames ?? []).forEach((rpt, i) => {
+      answers.push({
+        FieldID: 4,
+        FieldOID: i,
+        Label: 'CrystalReportName',
+        Values: [{ OID: 0, Name: rpt.CrystalReportName ?? '' }],
+      });
+    });
+
+    // FieldID 7 — legacy forces the device to File at schedule time (StdReports.vb:3392),
+    // whatever was picked for a live compile.
+    answers.push({
+      FieldID: 7,
+      FieldOID: answers.length,
+      Label: 'OutputDevice',
+      Values: [{ OID: 0, Name: 'File' }],
+    });
+
+    // FieldID 2 — the FocusStdRpt row, if present. The reader dispatches on Label alone into
+    const focus = std.FocusStdRpt;
+    if (focus) {
+      const row = (Label: string, Values: DictTerm[], extra: Partial<BaseFormField> = {}): void => {
+        answers.push({ FieldID: 2, FieldOID: answers.length, Label, SQLTableOrView: 'FocusStdRpt', Values, ...extra });
+      };
+      const text = (label: string, value: string | undefined): void => {
+        if (value) row(label, [{ OID: 0, Name: value }]);
+      };
+      // Booleans are written only when true, exactly as legacy does (`If Not x = Nothing`); the
+      // reader leaves the property False when the row is absent.
+      const flag = (label: string, value: boolean | undefined): void => {
+        if (value) row(label, [{ OID: 1, Name: '1' }]);
+      };
+      // Enums travel as the VB ordinal in Values(0).OID — the reader CTypes it back
+      // (RunningSchedReport.vb:477/481). Declaration order matches the generated const objects.
+      const ordinal = (e: object, v: unknown): number => Object.keys(e).indexOf(String(v));
+
+      text('CrystalReportName', focus.CrystalReportName);
+      row('FocusType', [{ OID: ordinal(FocusDefnType, focus.FocusType), Name: String(focus.FocusType ?? '') }]);
+      row('ReportType', [{ OID: ordinal(FocusStdRptType, focus.ReportType), Name: String(focus.ReportType ?? '') }]);
+      if (focus.Focus?.OID) row('Focus', [{ OID: focus.Focus.OID, Name: focus.Focus.Name ?? '' }]);
+      // Array rows only when non-empty: the reader ReDims to Values.Length - 1, so an empty row
+      // would ReDim(-1) and abort the whole read (RunningSchedReport.vb:362).
+      if (focus.Facilities?.length) row('Facilities', focus.Facilities);
+      const dateRow: Partial<BaseFormField> = {
+        FieldType: this.fieldTypeOrdinal(BaseFieldTypes.DateField),
+        // ponytail: absolute dates, same ceiling as the FieldID 1 rows above — M would roll these
+        // per occurrence if DatesRelative were set (mmSchedReport.MAC:241).
+        DatesRelative: false,
+        Monthly: false,
+      };
+      if (focus.FocusStartDate) row('FocusStartDate', [{ OID: 0, Name: focus.FocusStartDate }], dateRow);
+      if (focus.FocusEndDate) row('FocusEndDate', [{ OID: 0, Name: focus.FocusEndDate }], dateRow);
+      text('EncounterTypes', focus.EncounterTypes);
+      flag('CompletedOnly', focus.CompletedOnly);
+      flag('IncludeDeacTerms', focus.IncludeDeacTerms);
+      text('PrimarySummaryBy', focus.PrimarySummaryBy);
+      text('PrimaryLocToStore', focus.PrimaryLocToStore);
+      text('SecondarySummaryBy', focus.SecondarySummaryBy);
+      text('SecondaryLocToStore', focus.SecondaryLocToStore);
+      if (focus.UserOID) row('UserOID', [{ OID: focus.UserOID, Name: 'UserOID' }]);
+    }
+    return {
+      // M overwrites the recurrence's report name with this one (mmRecurrencePattern.MAC:105).
+      ReportName: std.Name ?? '',
+      Code: std.Code ?? '',
+      OID: std.OID ?? 0,
+      ProductAccess: std.ProductAccess?.toString() ?? '',
+      ReportType: 'Crystal',
+      ReportSQLType: std.ReportSQLType ?? '',
+      SubOID: std.SubOID ?? 0,
+      SessionID: this.authService.getSessionId(),
+      UserOID: this.authService.getUser()?.OID ?? 0,
+      PatientOID: 0,
+      EncounterOID: 0,
+      EpisodeOID: 0,
+      // Not 'GRPT' — that switch picks the user-report render path (RunningSchedReport.vb:149).
+      // 'SR' is what the interactive standard Crystal compile already sends.
+      FuncCode: 'SR' as MidasFunctions,
+      Answers: answers,
+    };
+  }
+
+  /** BaseFieldTypes name -> its VB enum ordinal (Categorical = 0, declaration order). */
+  private fieldTypeOrdinal(type: BaseFieldTypes | undefined): number {
+    // indexOf's -1 for an unknown type is deliberate: it must not silently become Categorical.
+    return Object.keys(BaseFieldTypes).indexOf(String(type));
+  }
+
   onSchedule(): void {
+    // FOCUS SUMMARY (FRR) answers the bespoke focus panel, not StdReport.Fields, so it needs its
+    // own validation and its own params shape (FieldID 2 rows).
+    if (this.focusSet) {
+      this.scheduleFocusReport();
+      return;
+    }
     this.compileAttempted.set(true);
     this.autoFillBlankEncounterTypesFields();
     this.criteriaForm.markAllAsTouched();
@@ -807,7 +938,54 @@ export class StandardReportTabComponent implements OnInit {
     const payload = this.buildCompilePayload(outputVal);
     if (!payload) return;
 
-    this.scheduleReportDefinition.set(payload.stdReport);
+    this.openScheduleSidebarFor(payload.stdReport);
+  }
+
+  /**
+   * Schedule path for FOCUS SUMMARY (FRR) — the panel validation of compileFocusReport, but the
+   * report definition carries the FocusStdRpt (and legacy's Name = the .rpt, StdReports.vb:2332)
+   * so buildCrystalSchedParams emits the FieldID 2 rows the service reads back.
+   */
+  private scheduleFocusReport(): void {
+    const focusInput = this.focusInput;
+    const set = this.focusSet;
+    const raw = this.rawStdReport;
+    if (!focusInput || !set || !raw) return;
+    this.compileAttempted.set(true);
+    this.criteriaForm.markAllAsTouched();
+    this.cdr.detectChanges();
+    if (this.focusOptionsService.firstMissingMandatory(this.criteriaForm, set)) {
+      this.toastService.ErrorToast('Please fill all required fields');
+      return;
+    }
+    if (!this.validateEncounterTypesFields()) {
+      this.toastService.ErrorToast('Please fix all invalid fields');
+      return;
+    }
+    const focusStdRpt = this.focusOptionsService.buildPayload(this.criteriaForm, set, focusInput);
+    if (!focusStdRpt.CrystalReportName) {
+      this.toastService.ErrorToast('This focus report type is not supported yet');
+      return;
+    }
+    if (!focusStdRpt.Focus?.OID) {
+      this.toastService.ErrorToast('Please fill all required fields');
+      return;
+    }
+    if (focusStdRpt.UserFields?.some((uf) => uf.Values?.length)) {
+      this.toastService.ErrorToast('Remove the user field criteria to schedule this report, or compile it now.');
+      return;
+    }
+    this.openScheduleSidebarFor({
+      ...raw,
+      Name: focusStdRpt.CrystalReportName,
+      OutputDevice: 'File',
+      FocusStdRpt: focusStdRpt,
+    });
+  }
+
+  private openScheduleSidebarFor(std: StdReport): void {
+    this.scheduleReportDefinition.set(std);
+    this.crystalSchedParams.set(this.isCrystal() ? this.buildCrystalSchedParams(std) : null);
     this.showScheduleSidebar.set(true);
     document.body.classList.add('timeline-sidebar-open');
     this.sidebarService.setScheduleSidebarStatus(true);
@@ -819,6 +997,7 @@ export class StandardReportTabComponent implements OnInit {
   closeScheduleSidebar(): void {
     this.showScheduleSidebar.set(false);
     this.scheduleReportDefinition.set(null);
+    this.crystalSchedParams.set(null);
     this.scheduleRestoredState = null;
     this.savedComponentState = null;
     document.body.classList.remove('timeline-sidebar-open');
@@ -887,6 +1066,9 @@ export class StandardReportTabComponent implements OnInit {
 
     if (state.scheduleSidebarOpen) {
       this.scheduleReportDefinition.set(state.scheduleReportDefinition);
+      // Rebuilt rather than persisted — it is derived purely from the stored definition.
+      const def = state.scheduleReportDefinition;
+      this.crystalSchedParams.set(def && this.isCrystal() ? this.buildCrystalSchedParams(def) : null);
       this.scheduleRestoredState = state.scheduleComponentState ?? null;
       this.showScheduleSidebar.set(true);
       document.body.classList.add('timeline-sidebar-open');
