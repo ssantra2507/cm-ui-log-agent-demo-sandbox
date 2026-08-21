@@ -231,6 +231,33 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       expect(mockRouter.navigate).not.toHaveBeenCalled();
     });
 
+    // AB#... — the pill's own X used to close unconditionally, bypassing the Sheet's unsaved-changes
+    // confirm that every other Sheet-discarding transition (openRow, openNewDefinition) already goes
+    // through via `requestDiscard`. `GroupSheetComponent` is removed from this component's imports for
+    // this spec (see `overrideComponent` above), so the viewChild signal is stubbed directly here rather
+    // than rendering a real Sheet.
+    it("should gate the pill's own close behind the open Sheet's requestDiscard when a Sheet is open", () => {
+      fixture.detectChanges();
+      component.footerItemIndex = 7;
+      const requestDiscard = jasmine.createSpy('requestDiscard'); // does not call proceed — dirty, modal shown
+      (component as any).groupSheet = () => ({ requestDiscard });
+      mockOpenitemsService.pillCloseEvent.next({ id: 7 });
+      expect(requestDiscard).toHaveBeenCalled();
+      expect(mockOpenitemsService.removeItem).not.toHaveBeenCalled();
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should close the pill once the open Sheet reports nothing to discard', () => {
+      fixture.detectChanges();
+      component.footerItemIndex = 7;
+      (component as any).groupSheet = () => ({
+        requestDiscard: (proceed: () => void) => proceed(),
+      });
+      mockOpenitemsService.pillCloseEvent.next({ id: 7 });
+      expect(mockOpenitemsService.removeItem).toHaveBeenCalledWith(7);
+      expect(mockRouter.navigate).toHaveBeenCalledWith(['/home']);
+    });
+
     // AB#1724181 — sort state restore
     it('should restore sortField and sortOrder from session storage', () => {
       withExistingPill({ functionCode: 'RTGD', searchTerm: '', pageNumber: 1, sortField: 'groupName', sortOrder: -1 });
@@ -666,7 +693,7 @@ describe('ReporTrackGroupDefinitionComponent', () => {
       expect(showSpy).toHaveBeenCalled();
       hidden.next(null);
       expect(mockReportingService.deleteDocumentGroup).toHaveBeenCalledWith('Alpha Group');
-      expect(mockToastService.genericToast).toHaveBeenCalledWith('Alpha Group deleted.', undefined, 'success');
+      expect(mockToastService.genericToast).toHaveBeenCalledWith('Deleted successfully', 'Alpha Group deleted.', 'success');
       expect(mockReportingService.getAllDocumentGroups).toHaveBeenCalled();
     });
 
