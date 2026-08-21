@@ -75,7 +75,8 @@ export class PdfViewerComponent implements OnInit {
       if (blob$) {
         this.subSink.sink = blob$
           .pipe(
-            catchError(() => {
+            catchError((err) => {
+              console.error('Error loading PDF:', err);
               this.loading = false;
               this.spinner.hide();
               const message = 'Unable to fetch the report for preview from the database';

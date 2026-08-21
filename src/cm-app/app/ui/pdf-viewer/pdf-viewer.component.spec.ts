@@ -223,7 +223,7 @@ describe('PdfViewerComponent', () => {
           'Unable to fetch the report for preview from the database',
           MessageIcon.error,
           jasmine.any(Array),
-          false
+          true
         );
       });
 
@@ -293,7 +293,7 @@ describe('PdfViewerComponent', () => {
               action: MessageAction.close,
             },
           ],
-          false
+          true
         );
       });
 
