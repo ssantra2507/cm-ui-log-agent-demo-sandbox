@@ -255,9 +255,19 @@ export class ReporTrackGroupDefinitionComponent
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((event: closePillEventData) => {
         if (event?.id === this.footerItemIndex) {
-          this.closePill();
+          this.requestClosePill();
         }
       });
+  }
+
+  /** Pill's own X — gated the same as every other Sheet-discarding transition (see `openRow`). */
+  private requestClosePill(): void {
+    const openSheet = this.groupSheet();
+    if (openSheet) {
+      openSheet.requestDiscard(() => this.closePill());
+    } else {
+      this.closePill();
+    }
   }
 
   private closePill(): void {

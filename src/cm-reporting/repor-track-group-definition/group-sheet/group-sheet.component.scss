@@ -132,3 +132,26 @@
     cursor: pointer;
   }
 }
+
+// cm-dictionarymultr's clear-X uses [hidden], which drops it as a flex sibling of the row's
+// `.input-group` and shrinks/grows the input's allotted width as the icon count changes — the row
+// visibly resized on focus/blur. Scoped to this screen only (not the shared control): pin `display`
+// so the button always keeps its flex slot, and swap the actual show/hide to `visibility` via the
+// `[hidden]` attribute selector instead of `display`. `::ng-deep` is required — `form-icon-mult-x`
+// lives inside `cm-dictionarymultr`'s own template, outside this component's view encapsulation.
+::ng-deep .form-icon-mult-x {
+  display: inline-block !important;
+}
+
+::ng-deep .form-icon-mult-x[hidden] {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+// Match the search icon's gap from the field border to the single cm-dictionary field
+// (dictionary.component.html's plain `.form-icon`, right: 0.625rem) — scoped here, not the
+// shared control, same reasoning as above.
+::ng-deep .form-icon-mult-select {
+  right: 1.75rem;
+}
+
