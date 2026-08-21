@@ -8,16 +8,15 @@
     [selection]="selectedRow()"
     (onRowSelect)="onRowSelect($event.data)"
     (onRowDblClick)="onRowDblClick($event.data)"
-    [scrollable]="true"
-    scrollHeight="250px"
     styleClass="p-datatable-sm"
+    [tableStyle]="{ 'table-layout': 'fixed', width: '100%' }"
   >
     <ng-template pTemplate="header">
       <tr>
-        <th pSortableColumn="Date">Date <p-sortIcon field="Date"></p-sortIcon></th>
-        <th pSortableColumn="Infection">Infection <p-sortIcon field="Infection"></p-sortIcon></th>
-        <th pSortableColumn="InfectionType">Infection type <p-sortIcon field="InfectionType"></p-sortIcon></th>
-        <th class="text-center" pSortableColumn="Flag">Attach/Import <p-sortIcon field="Flag"></p-sortIcon></th>
+        <th style="width: 22%">Date</th>
+        <th style="width: 28%">Infection</th>
+        <th style="width: 28%">Infection type</th>
+        <th class="text-center" style="width: 22%">Attach/Import</th>
       </tr>
     </ng-template>
     <ng-template pTemplate="body" let-row>
