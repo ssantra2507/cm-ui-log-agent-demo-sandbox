@@ -7,6 +7,7 @@ import {
   EffectRef,
   OnDestroy,
   OnInit,
+  computed,
   effect,
   signal,
   viewChild,
@@ -125,6 +126,13 @@ export class InfectionResultEntryComponent
   resultsList = signal<MicrobiologyResults[]>([]);
   selectedResult = signal<MicrobiologyResults | null>(null);
   isInterfaced = signal(false);
+  /** True when opened via Infection Control's Microbiology Results "More…" grid — legacy is read-only
+   *  except Result Review Status/Comments on EVERY such launch, regardless of `InterfaceTransaction`
+   *  (`InfectionResult.vb:582-590`). Carried as a `?host=` query param (F8 / D-14). */
+  hostLaunched = signal(false);
+  /** The combined "read-only except Result Review Status + Comments" decision (F8), independent of
+   *  full inquiry mode (which disables the whole form, Review Status included, elsewhere). */
+  readOnlyExceptReviewStatus = computed(() => this.hostLaunched() || this.isInterfaced());
   showInterfaceTab = signal(false);
   showResponsesTab = signal(false);
   canCreateInfection = signal(false);
@@ -256,6 +264,7 @@ export class InfectionResultEntryComponent
 
   async ngOnInit(): Promise<void> {
     this.isInquiryMode = this.route.snapshot.paramMap.get('FunctionCode') === MidasFunctions.MICI;
+    this.hostLaunched.set(!!this.route.snapshot.queryParamMap.get('host'));
     this.canCreateInfection.set(
       this.authenticationService.hasFunctionOrWorklistFunctionSecurity('IE', true, false, true, false)
     );
@@ -373,6 +382,7 @@ export class InfectionResultEntryComponent
       extScreenData: this.extScreenDataSig(),
       patient: this.patient,
       isInquiryMode: this.isInquiryMode,
+      hostLaunched: this.hostLaunched(),
       commentSidebarState: this.lastCommentStatus,
       documentSidebarState: this.lastDocumentStatus,
       isInvalidDocSidebar: this.isInvalidDocSidebar,
@@ -439,6 +449,12 @@ export class InfectionResultEntryComponent
     const isEntryFunction = this.route.snapshot.paramMap.get('FunctionCode') === MidasFunctions.MICE;
     if (storedData.isInquiryMode !== undefined && !isEntryFunction) {
       this.isInquiryMode = storedData.isInquiryMode;
+    }
+
+    // Restore the host-launch marker on a pill switch-back (no fresh `?host=` on the restore URL);
+    // a genuine fresh "More…" deep link already set it in ngOnInit and takes priority.
+    if (storedData.hostLaunched !== undefined && !this.route.snapshot.queryParamMap.get('host')) {
+      this.hostLaunched.set(storedData.hostLaunched);
     }
 
     // Restore sidebar states (similar to discharge planning pattern)
@@ -1062,7 +1078,7 @@ export class InfectionResultEntryComponent
 
     if (this.isInquiryMode) {
       this.microResultForm.disable();
-    } else if (this.isInterfaced()) {
+    } else if (this.readOnlyExceptReviewStatus()) {
       generalTab.disable();
       generalTab.get('ResultReviewStatus').enable();
       commentsTab.enable();
@@ -1071,7 +1087,7 @@ export class InfectionResultEntryComponent
       commentsTab.enable();
     }
 
-    if (!this.isInterfaced() && !this.isInquiryMode) {
+    if (!this.readOnlyExceptReviewStatus() && !this.isInquiryMode) {
       generalTab.get('ResultID').setValidators([Validators.required, this.duplicateResultIDValidator()]);
     } else {
       generalTab.get('ResultID').clearValidators();

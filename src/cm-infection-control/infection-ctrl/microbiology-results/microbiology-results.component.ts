@@ -253,7 +253,9 @@ export class InfectionMicrobiologyResultsComponent
       return;
     }
     const resultOID = row.result?.OID ?? row.result?.Result?.OID ?? 0;
-    this.router.navigate(['/microbiology/microresult', targetCode, this.encounterOID(), this.patientOID(), resultOID]);
+    this.router.navigate(['/microbiology/microresult', targetCode, this.encounterOID(), this.patientOID(), resultOID], {
+      queryParams: { host: this.functionCode },
+    });
   }
 
   /** onRowSelect tracks the grid's "current row" for the header-level Import button. */
