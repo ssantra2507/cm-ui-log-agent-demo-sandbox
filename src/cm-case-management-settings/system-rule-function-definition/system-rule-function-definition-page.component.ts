@@ -11,6 +11,7 @@ import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
 import { OpenitemsService } from 'src/cm-services/public-api';
 import { PatientService } from 'src/cm-services/core/patient.service';
+import { HelpService } from 'src/cm-help/service/help.service';
 import { SystemRuleFunctionDefinitionComponent } from './system-rule-function-definition.component';
 
 interface SystemRuleFunctionDefinitionStorageEntity extends PillEntity {
@@ -35,6 +36,7 @@ export class SystemRuleFunctionDefinitionPageComponent
   functionCode: MidasFunctions;
 
   private patientService = inject(PatientService);
+  private helpService = inject(HelpService);
 
   constructor(
     openItemsService: OpenitemsService,
@@ -77,19 +79,38 @@ export class SystemRuleFunctionDefinitionPageComponent
     void this.route;
   }
 
+  /**
+   * Records the lock the screen read on the pill. The footer unlocks a pill's record when it is closed,
+   * so registering it here covers the close of a pill that is not the page currently on screen.
+   */
+  onLockAcquired(lockID: number): void {
+    this.openItemsService.setItemLockId(this.footerItemIndex, lockID);
+  }
+
   cancelForm(): void {
     this.srfChild?.onCancel();
+    // Navigating away destroys the screen, which unlocks on its way out — so the pill's registration is
+    // cleared here to stop the footer attempting the same release a second time.
+    this.openItemsService.setItemLockId(this.footerItemIndex, 0);
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
 
   saveForm(): void {
-    this.srfChild?.onSave();
+    this.subSink.sink = this.srfChild?.onSave().subscribe();
   }
 
+  /** Closes only once the save is confirmed and persisted — a cancelled confirmation keeps the pill open. */
   saveAndCloseForm(): void {
-    this.srfChild?.onSave();
-    this.cancelForm();
+    this.subSink.sink = this.srfChild?.onSave().subscribe((saved) => {
+      if (saved) {
+        this.cancelForm();
+      }
+    });
+  }
+
+  loadHelpDocument(): void {
+    this.helpService?.loadHelpDocument('HCMSystemRuleDefinition_SRF');
   }
 
   protected getDataToStore(): SystemRuleFunctionDefinitionStorageEntity {
