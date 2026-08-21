@@ -1,8 +1,10 @@
-import { Component, ViewEncapsulation } from '@angular/core';
+import { Component, Input, ViewEncapsulation } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Surgery } from 'projects/cm-midas-api';
+import { surgeryGridStateManagement } from 'src/cm-model/quality-management';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 
 /**
  * Surgery Staff tab (legacy tpStaff) — hosts the shared staff grid TWICE:
@@ -18,7 +20,17 @@ import { Surgery } from 'projects/cm-midas-api';
   encapsulation: ViewEncapsulation.None,
 })
 export class StaffTabComponent extends MidasTabComponent<Surgery> {
-  constructor(protected override modalService: BsModalService) {
+  /** expanded-row state for both staff grids — passed down from surgery component. */
+  @Input() customTableSelection: surgeryGridStateManagement;
+
+  constructor(
+    protected override modalService: BsModalService,
+    private cmCaseManagementService: CmCaseManagementService
+  ) {
     super(modalService);
+  }
+
+  public onGridExpandedRowChanged(event: { ID; Status; gridname: string }): void {
+    this.cmCaseManagementService.updateGridSelection(event, event.gridname);
   }
 }

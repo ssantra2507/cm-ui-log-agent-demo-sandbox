@@ -32,7 +32,9 @@ import {
   SurgeryStorageEntity,
   SurgeryTabHeaders,
   SurgeryTabs,
+  surgeryGridStateManagement,
 } from 'src/cm-model/quality-management';
+import { expandRowDetail } from 'src/cm-case-management/cm-case-management';
 
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
@@ -92,6 +94,17 @@ export class SurgeryComponent
   /** `SurgBuildProcedureDictLU` result (legacy `bHasProcs`). false ⇒ Encounter Procedures grid read-only
    *  AND its + Add Procedure disabled. Deliberately SEPARATE from isInquiryMode (CF-014). */
   public hasProcs = false;
+
+  /** Expanded-row state for the four grids — persisted in the pill store (mirrors discharge-planning
+   *  `customTableSelection`). Reset to sentinel on construction; restored in initializePageTracking.
+   *  The grids re-expand from their own async ngOnChanges — which forces a local detectChanges() so the
+   *  p-table renders even under this OnPush parent (otherwise the restore branch bails on undefined value). */
+  public customTableSelection: surgeryGridStateManagement = {
+    Procedures: { ID: -1, Status: false },
+    EncounterProcedures: { ID: -1, Status: false },
+    SurgTeam: { ID: -1, Status: false },
+    HospSupport: { ID: -1, Status: false },
+  };
 
   /** User Fields coordination (user-fields-pattern.md). */
   public loadedUserFields = false;
@@ -228,6 +241,16 @@ export class SurgeryComponent
         }
       }
     );
+    this.subSink.sink = this.cmCaseManagementService.gridSelection$.subscribe((data) => {
+      if (data.gridname && data.event !== undefined) {
+        this.customTableSelection = {
+          ...this.customTableSelection,
+          [data.gridname as keyof surgeryGridStateManagement]: data.event as expandRowDetail,
+        };
+        this.cd.markForCheck();
+      }
+    });
+
     this.subSink.sink = this.openItemsService.lockIdEvent.subscribe((lockIdArray: number[]) => {
       for (const lockId of lockIdArray) {
         this.cleanupPage(lockId);
@@ -302,6 +325,10 @@ export class SurgeryComponent
           this.patientService.setPatient(this.patient);
         }
         const desc = this.patient?.Info?.Name ? this.patient.Info.Name.replace(',', ', ') : '';
+        if (storedData.expandedRows) {
+          this.customTableSelection = { ...storedData.expandedRows };
+          this.cd.markForCheck();
+        }
         this.updateMyFooter({ componentKey, description: desc });
         this.assignFields(true);
         this.spinner.hide();
@@ -371,10 +398,10 @@ export class SurgeryComponent
     // alone; announce LockMessage when a loaded (OID > 0) record came back locked.
     const forcedReadOnly = this.functionCode !== MidasFunctions.SI && this.surgeryOID !== 0 && this.theData?.LockID === 0;
 
-    this.buildArray('Procedures', this.surgery?.Procedures);
-    this.buildArray('EncounterProcedures', this.surgery?.EncounterProcedures);
-    this.buildArray('SurgTeam', this.surgery?.SurgTeam);
-    this.buildArray('HospSupport', this.surgery?.HospSupport);
+    this.buildArray('Procedures', this.surgery?.Procedures, fromStorage);
+    this.buildArray('EncounterProcedures', this.surgery?.EncounterProcedures, fromStorage);
+    this.buildArray('SurgTeam', this.surgery?.SurgTeam, fromStorage);
+    this.buildArray('HospSupport', this.surgery?.HospSupport, fromStorage);
 
     this.surgeryForm.patchValue(this.surgery ?? {});
     // A NEW case (SurgeryGet returns a zeroed Data) keeps [0] defaults, so seed the keys SurgerySet needs.
@@ -419,8 +446,8 @@ export class SurgeryComponent
 
   /** buildArray pushes one row group per loaded record so patchValue has somewhere to land (CF-016).
    *  Resets to zero rows first so a pill restore / reload does not stack duplicate rows.
-   *  Empty rows (key field OID === 0) saved by a prior session are dropped on load. */
-  private buildArray(name: string, data: unknown[]): void {
+   *  Empty rows (key field OID === 0) are dropped on a fresh API load but preserved on pill restore. */
+  private buildArray(name: string, data: unknown[], fromStorage?: boolean): void {
     const keyField: Record<string, string> = {
       Procedures: 'Procedure',
       EncounterProcedures: 'Procedure',
@@ -432,9 +459,11 @@ export class SurgeryComponent
       arr.removeAt(0);
     }
     const key = keyField[name];
-    const filtered = key ? (data ?? []).filter((row: unknown) => (row as Record<string, { OID: number }>)?.[key]?.OID !== 0) : (data ?? []);
-    for (let i = 0; i < filtered.length; i++) {
-      arr.push(this.rowBuilders[name](filtered[i], i));
+    const rows = fromStorage || !key
+      ? (data ?? [])
+      : (data ?? []).filter((row: unknown) => (row as Record<string, { OID: number }>)?.[key]?.OID !== 0);
+    for (let i = 0; i < rows.length; i++) {
+      arr.push(this.rowBuilders[name](rows[i], i));
     }
   }
 
@@ -969,7 +998,7 @@ export class SurgeryComponent
       theData: this.surgeryForm?.getRawValue() as Surgery,
       extScreenData: this.extScreenData,
       hasProcs: this.hasProcs,
-      expandedRows: null,
+      expandedRows: this.customTableSelection,
       isInquiryMode: this.isInquiryMode,
       isDirty: this.surgeryForm?.dirty,
       submittedInvalid: this.submittedInvalid,
@@ -995,6 +1024,10 @@ export class SurgeryComponent
     this.surgeryOID = this.surgery?.OID ?? 0;
     this.isInquiryMode = storedData.isInquiryMode;
     this.hasProcs = storedData.hasProcs ?? false;
+    if (storedData.expandedRows) {
+      this.customTableSelection = { ...storedData.expandedRows };
+      this.cd.markForCheck();
+    }
     this.extScreenData = storedData.extScreenData;
     this.storedRenderedUf = storedData.renderedUf ?? false;
     if (this.extScreenData?.RootField) {

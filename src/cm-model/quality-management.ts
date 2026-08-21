@@ -11,8 +11,17 @@ import {
   Surgery,
   UserFormForm,
 } from 'projects/cm-midas-api';
+import { expandRowDetail } from 'src/cm-case-management/cm-case-management';
 import { PillEntity } from './core';
 import { Patient } from './patient';
+
+/** Expanded-row state for the four Surgery grids — persisted in the pill store. */
+export interface surgeryGridStateManagement {
+  Procedures: expandRowDetail;
+  EncounterProcedures: expandRowDetail;
+  SurgTeam: expandRowDetail;
+  HospSupport: expandRowDetail;
+}
 
 /** Quality Management Event Interface */
 export interface QMEvent extends QualityManagement {
@@ -265,10 +274,8 @@ export interface SurgeryStorageEntity extends PillEntity {
   updatedEpisodeOID: number;
   /** `SurgBuildProcedureDictLU` result — false ⇒ Encounter Procedures read-only + Add disabled. */
   hasProcs: boolean;
-  /** expanded-row state per grid; Surgery's four grids are absent from
-   *  `CmCaseManagementService.customGridState`, so the state is held here instead. */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  expandedRows: any;
+  /** expanded-row state per grid, persisted for pill restore. */
+  expandedRows: surgeryGridStateManagement;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   invalidTabAndFields: any;
   isDirty: boolean;

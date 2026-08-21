@@ -3,6 +3,8 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Surgery } from 'projects/cm-midas-api';
+import { surgeryGridStateManagement } from 'src/cm-model/quality-management';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 
 /**
  * Surgery General tab (legacy tpGeneral) — case identity, the responsible clinicians and the two
@@ -23,6 +25,8 @@ export class GeneralTabComponent extends MidasTabComponent<Surgery> {
   /** the Encounter Procedures grid is read-only + Add disabled when bHasProcs is false (D-13); this is
    *  SEPARATE from inquiry mode (CF-014). */
   @Input() encounterProcsReadOnly = false;
+  /** expanded-row state for both procedure grids — passed down from surgery component. */
+  @Input() customTableSelection: surgeryGridStateManagement;
 
   /** surgeon changed — the parent prefills Specialty when empty and the site parameter is on. */
   @Output() surgeonChanged = new EventEmitter<void>();
@@ -44,8 +48,15 @@ export class GeneralTabComponent extends MidasTabComponent<Surgery> {
   // (built by SurgBuildProcedureDictLU), NOT a static term set.
   public readonly encounterProceduresDictionary = 'EncounterProcedures';
 
-  constructor(protected override modalService: BsModalService) {
+  constructor(
+    protected override modalService: BsModalService,
+    private cmCaseManagementService: CmCaseManagementService
+  ) {
     super(modalService);
+  }
+
+  public onGridExpandedRowChanged(event: { ID; Status }, gridName: string): void {
+    this.cmCaseManagementService.updateGridSelection(event, gridName);
   }
 
   public onSurgeonChanged(): void {

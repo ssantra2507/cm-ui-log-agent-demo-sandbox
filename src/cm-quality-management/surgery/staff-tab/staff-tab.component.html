@@ -13,6 +13,8 @@
       nameDictionaryKey="Providers"
       positionDictionaryKey="Positions"
       emptyText="No members have been added."
+      [expandedRowIndex]="customTableSelection?.SurgTeam"
+      (getExpandedRowIndexFromStore)="onGridExpandedRowChanged($event)"
     ></cm-surgery-staff-grid>
 
     <!-- Hospital Staff (legacy Hospital Support) — HospSupport, Employees -->
@@ -28,6 +30,8 @@
       nameDictionaryKey="Employees"
       positionDictionaryKey="Positions"
       emptyText="No members have been added."
+      [expandedRowIndex]="customTableSelection?.HospSupport"
+      (getExpandedRowIndexFromStore)="onGridExpandedRowChanged($event)"
     ></cm-surgery-staff-grid>
   </div>
 </div>

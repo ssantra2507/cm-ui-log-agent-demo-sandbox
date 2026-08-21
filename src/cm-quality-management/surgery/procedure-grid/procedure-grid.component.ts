@@ -4,7 +4,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Surgery } from 'projects/cm-midas-api';
-import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
+import { customTable, expandRowDetail, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 
@@ -52,6 +52,8 @@ export class ProcedureGridComponent extends MidasTabComponent<Surgery> {
 
   /** relayed to the parent: a procedure was picked (duplicate check + NNIS re-score live there). */
   @Output() procedureChanged = new EventEmitter<{ grid: string; index: number }>();
+  /** relayed to the parent: expanded-row state changed (for pill store persistence). */
+  @Output() expandedRowChanged = new EventEmitter<expandRowDetail>();
 
   @ViewChild(GridComponent) gridComponent: GridComponent;
 

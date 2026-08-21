@@ -17,6 +17,7 @@
     [isInquiry]="isInquiry"
     [enableAddBtn]="false"
     [expandedRowIndex]="expandedRow"
+    (getExpandedRowIndexFromStore)="expandedRowChanged.emit($event)"
   ></cm-app-grid>
 </div>
 
