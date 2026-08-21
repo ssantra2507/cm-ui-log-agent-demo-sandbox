@@ -29,6 +29,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ScheduleReportingService } from 'projects/cm-midas-api/api/scheduleReporting.service';
 import { ReporTrackReport } from 'projects/cm-midas-api/model/reporTrackReport';
 import { StdReport } from 'projects/cm-midas-api/model/stdReport';
+import { BaseField } from 'projects/cm-midas-api/model/baseField';
 import { ReporTrackDocument } from 'projects/cm-midas-api/model/reporTrackDocument';
 import { SchedReportParams } from 'projects/cm-midas-api/model/schedReportParams';
 import { RecurrencePatternDefn } from 'projects/cm-midas-api/model/recurrencePatternDefn';
@@ -170,10 +171,43 @@ export class ScheduleReportComponent {
     }
     return false;
   });
+  // StdReport has no Parameters/Operator model — date range is the first adjacent
+  // DateField/DateField pair in Fields, labeled from the preceding Literal if present.
+  private stdDateFieldPair = computed<{ fromField: BaseField; toField: BaseField; label: string } | null>(() => {
+    if (this.scheduleType() !== 'standard-report') return null;
+    const fields = this.stdReportDefinition()?.Fields ?? [];
+    for (let i = 0; i < fields.length - 1; i++) {
+      const a = fields[i];
+      const b = fields[i + 1];
+      if (a.FieldType === 'DateField' && b.FieldType === 'DateField') {
+        const literalBefore = i > 0 && fields[i - 1].FieldType === 'Literal' ? fields[i - 1].Label?.trim() : '';
+        return { fromField: a, toField: b, label: literalBefore || 'Date Range' };
+      }
+    }
+    return null;
+  });
   // All "Between"/"NotBetween" date-range parameters for this report. Single reports expose
   // them on the top-level definition; groups have a null definition, so the params live on
-  // each group item. Gather from both so date logic works for every report type.
+  // each group item. Standard reports synthesize one entry from stdDateFieldPair so the
+  // rest of the date-settings UI/logic (keyed by paramKey) works unchanged.
   public dateRangeParameters = computed<ReporTrackReportParameter[]>(() => {
+    const stdPair = this.stdDateFieldPair();
+    if (stdPair) {
+      return [
+        {
+          OID: stdPair.fromField.FieldID ?? 0,
+          DisplayName: stdPair.label,
+          DataType: 'Date',
+          Operator: 'Between',
+          DatesRelative: false,
+          Monthly: false,
+          PredicateValues: [
+            { OID: 0, Name: stdPair.fromField.Values?.[0]?.Name ?? '', Code: '' },
+            { OID: 0, Name: stdPair.toField.Values?.[0]?.Name ?? '', Code: '' },
+          ],
+        },
+      ];
+    }
     const excludedOperators = new Set(['IsEntered', 'IsNotEntered', 'IsLike', 'IsNotLike']);
     const isDateParam = (p: ReporTrackReportParameter) =>
       p.DataType === 'Date' && !!p.Operator && !excludedOperators.has(p.Operator);
@@ -1557,6 +1591,36 @@ export class ScheduleReportComponent {
     }
   }
 
+  /** Std-report counterpart of applyDateSettingsToParameters: writes Last-N-days/Fixed-dates
+   * onto stdDateFieldPair's From/To Values before StdReportStart. Fixed dates (default) leaves
+   * the fields as entered on the criteria form. */
+  private applyDateSettingsToStdFields(stdDef: StdReport | null): StdReport | null {
+    if (!stdDef) return null;
+    const pair = this.stdDateFieldPair();
+    if (!pair) return stdDef;
+
+    const key = this.paramKey({ OID: pair.fromField.FieldID });
+    if ((this.dateSettingsMap()[key] ?? 'keep') !== 'auto') return stdDef;
+
+    const days = this.getLastDaysValue(key);
+    if (days == null) return stdDef;
+
+    const today = new Date();
+    const start = new Date(today);
+    start.setDate(start.getDate() - days);
+
+    const fields = (stdDef.Fields ?? []).map((field) => {
+      if (field.FieldID === pair.fromField.FieldID) {
+        return { ...field, Values: [{ OID: 0, Name: this.formatShortDate(start), Code: '' }] };
+      }
+      if (field.FieldID === pair.toField.FieldID) {
+        return { ...field, Values: [{ OID: 0, Name: this.formatShortDate(today), Code: '' }] };
+      }
+      return field;
+    });
+    return { ...stdDef, Fields: fields };
+  }
+
   private cloneParameter(param: ReporTrackReportParameter): ReporTrackReportParameter {
     return {
       ...param,
@@ -2343,7 +2407,7 @@ export class ScheduleReportComponent {
     }
 
     // STANDARD REPORT (Mumps/Text): Use StdReportStart API with StdReport payload
-    const stdDef = this.stdReportDefinition();
+    const stdDef = this.applyDateSettingsToStdFields(this.stdReportDefinition());
     if (stdDef) {
       return this.scheduleReportingService
         .stdReportStart({ ...stdDef, Scheduled: '1', OutputDevice: undefined }, recurrenceOID)
