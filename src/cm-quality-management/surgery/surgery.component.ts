@@ -731,6 +731,8 @@ export class SurgeryComponent
     this.rulesService?.setValidationDisplayStatus(true);
     this.rulesService?.setclikedsaveformStatus(this.saveClicked);
 
+    this.normalizeTimeFields();
+
     // Hidden datetimes + elapsed current, then re-score NNIS for every row (legacy runs this in the
     // pre-save validate pass, BEFORE the payload is built — CF-018). AWAIT the scores so they are on the
     // controls before getRawValue() serializes the payload; a fire-and-forget score would persist ''.
@@ -779,8 +781,12 @@ export class SurgeryComponent
     this.submittedInvalid = false;
 
     // D-7: out-of-sequence times are a WARNING (Yes/No), not a hard validator — abort only on No.
-    if (this.timesOutOfSequence()) {
-      const proceed = await this.confirmSaveAsEntered();
+    // Only check when the user actually changed a time field this session.
+    const timeFieldsDirty = ['PatientTimeIn', 'PatientTimeOut', 'AnesStartTime', 'AnesEndTime', 'SurgStartTime', 'SurgEndTime']
+      .some(name => this.surgeryForm.get(name)?.dirty);
+    const timeViolations = timeFieldsDirty ? this.getTimeViolations() : [];
+    if (timeViolations.length) {
+      const proceed = await this.confirmSaveAsEntered(timeViolations);
       if (!proceed) {
         return;
       }
@@ -789,87 +795,234 @@ export class SurgeryComponent
     this.finishSave(saveAndClose);
   }
 
-  /** timesOutOfSequence — the SIX legacy FormDataValidate checks (Surgery.vb:1974-1989), which are
-   *  CROSS-triple, not within-triple: Patient In after Anesthesia/Surgery Start, Anesthesia Start after
-   *  Surgery Start, and the mirrored end-time orderings. They compare the cross-midnight-adjusted hidden
-   *  datetimes (legacy RecalcAllHiddenDateTime / StartTimesCrossMidnight), so a legitimate cross-midnight
-   *  case (23:40 → 00:20) is NOT flagged — the adjustment is what makes the compare meaningful. Computed
-   *  here as absolute minutes from the surgery-date midnight, replicating the rollover rules exactly:
-   *    - Patient In is assumed to be on the surgery date; Patient Out rolls +1 day when earlier than In.
-   *    - Anesthesia/Surgery Start roll to the next day when earlier than Patient In (StartTimesCrossMidnight);
-   *      their Stop rolls +1 only when earlier than their own Start AND the start did not already roll. */
-  private timesOutOfSequence(): boolean {
-    const mins = (t: string): number | null => {
-      if (!t) {
+  private normalizeTimeFields(): void {
+    const timeControls = ['PatientTimeIn', 'PatientTimeOut', 'AnesStartTime', 'AnesEndTime', 'SurgStartTime', 'SurgEndTime'];
+    for (const name of timeControls) {
+      const ctrl = this.surgeryForm.get(name);
+      if (!ctrl || !ctrl.value) {
+        continue;
+      }
+      const raw = (ctrl.value as string).replace(/ /g, '').toUpperCase();
+      if (!raw) {
+        continue;
+      }
+      // Already normalized (contains colon and AM/PM)
+      if (/^\d{1,2}:\d{2}\s*(AM|PM)$/i.test((ctrl.value as string).trim())) {
+        continue;
+      }
+
+      let hours: string;
+      let minutes: string;
+      let ampm = '';
+
+      let val = raw;
+      if (val.includes('P')) {
+        ampm = 'PM';
+        val = val.substring(0, val.indexOf('P'));
+      } else if (val.includes('A')) {
+        ampm = 'AM';
+        val = val.substring(0, val.indexOf('A'));
+      }
+
+      if (val.includes(':')) {
+        hours = val.split(':')[0];
+        minutes = val.split(':')[1] || '0';
+      } else if (val.length < 3) {
+        hours = val;
+        minutes = '0';
+      } else if (val.length === 3) {
+        hours = val.substring(0, 1);
+        minutes = val.substring(1, 3);
+      } else {
+        hours = val.substring(0, 2);
+        minutes = val.substring(2, 4);
+      }
+
+      const hournum = Number(hours);
+      const minnum = Number(minutes);
+      if (isNaN(hournum) || isNaN(minnum) || hournum < 0 || hournum > 23 || minnum < 0 || minnum > 59) {
+        continue;
+      }
+
+      if (!ampm) {
+        if (hournum > 12 && hournum < 24) {
+          ampm = 'PM';
+        } else if (hournum === 12) {
+          ampm = 'PM';
+        } else {
+          ampm = 'AM';
+        }
+      }
+
+      let displayHour = hournum;
+      if (hournum > 12) {
+        displayHour = hournum - 12;
+      } else if (hournum === 0) {
+        displayHour = 12;
+      }
+
+      const normalized = `${displayHour}:${minnum.toString().padStart(2, '0')} ${ampm}`;
+      ctrl.setValue(normalized, { emitEvent: false });
+    }
+  }
+
+  private getTimeViolations(): string[] {
+    const mins = (t: unknown): number | null => {
+      if (!t || typeof t !== 'string') {
         return null;
       }
-      const parsed = /^(\d{1,2}):(\d{2})\s*([ap]m)?$/i.exec(t.trim());
-      if (!parsed) {
+      let thevalue = t.replace(/ /g, '').toUpperCase();
+      if (!thevalue) {
         return null;
       }
-      let h = Number(parsed[1]);
-      const min = Number(parsed[2]);
-      const mer = parsed[3]?.toLowerCase();
-      if (mer === 'pm' && h < 12) {
+
+      let hours: string;
+      let minutes: string;
+      let ampm = '';
+
+      if (thevalue.includes('P')) {
+        ampm = 'PM';
+        thevalue = thevalue.substring(0, thevalue.indexOf('P'));
+      } else if (thevalue.includes('A')) {
+        ampm = 'AM';
+        thevalue = thevalue.substring(0, thevalue.indexOf('A'));
+      }
+
+      if (thevalue.includes(':')) {
+        hours = thevalue.split(':')[0];
+        minutes = thevalue.split(':')[1] || '0';
+      } else if (thevalue.length < 3) {
+        hours = thevalue;
+        minutes = '0';
+      } else if (thevalue.length === 3) {
+        hours = thevalue.substring(0, 1);
+        minutes = thevalue.substring(1, 3);
+      } else if (thevalue.length >= 4) {
+        hours = thevalue.substring(0, 2);
+        minutes = thevalue.substring(2, 4);
+      } else {
+        return null;
+      }
+
+      const hournum = Number(hours);
+      const minnum = Number(minutes);
+      if (isNaN(hournum) || isNaN(minnum) || minnum < 0 || minnum > 59) {
+        return null;
+      }
+
+      if (!ampm) {
+        if (hournum > 12 && hournum < 24) {
+          return (hournum - 12 + 12) * 60 + minnum; // PM hours in 24h
+        } else if (hournum === 12) {
+          return 12 * 60 + minnum; // 12 = noon (PM)
+        } else if (hournum >= 0 && hournum <= 12) {
+          return hournum * 60 + minnum; // AM
+        }
+        return null;
+      }
+
+      let h = hournum;
+      if (ampm === 'PM' && h < 12) {
         h += 12;
       }
-      if (mer === 'am' && h === 12) {
+      if (ampm === 'AM' && h === 12) {
         h = 0;
       }
-      return h * 60 + min;
+      return h * 60 + minnum;
     };
     const DAY = 1440;
-    const patIn = mins(this.surgeryForm.get('PatientTimeIn')?.value as string);
-    const patOut = mins(this.surgeryForm.get('PatientTimeOut')?.value as string);
-    const anesStart = mins(this.surgeryForm.get('AnesStartTime')?.value as string);
-    const anesStop = mins(this.surgeryForm.get('AnesEndTime')?.value as string);
-    const surgStart = mins(this.surgeryForm.get('SurgStartTime')?.value as string);
-    const surgStop = mins(this.surgeryForm.get('SurgEndTime')?.value as string);
+    const patIn = mins(this.surgeryForm.get('PatientTimeIn')?.value);
+    const patOutRaw = mins(this.surgeryForm.get('PatientTimeOut')?.value);
+    const anesStart = mins(this.surgeryForm.get('AnesStartTime')?.value);
+    const anesStopRaw = mins(this.surgeryForm.get('AnesEndTime')?.value);
+    const surgStart = mins(this.surgeryForm.get('SurgStartTime')?.value);
+    const surgStopRaw = mins(this.surgeryForm.get('SurgEndTime')?.value);
 
-    // A start rolls to the next day when it is earlier than Patient In (StartTimesCrossMidnight);
-    // Patient In itself never rolls. A stop rolls +1 only when earlier than its own start and its start
-    // did not already roll (no case spans more than a day).
-    const startAbs = (start: number | null): number | null => {
-      if (start === null) {
-        return null;
-      }
-      return patIn !== null && start < patIn ? start + DAY : start;
-    };
-    const stopAbs = (start: number | null, stop: number | null, startRolled: boolean): number | null => {
-      if (stop === null) {
-        return null;
-      }
-      return start !== null && stop < start && !startRolled ? stop + DAY : stop + (startRolled ? DAY : 0);
-    };
-
-    const patStartAbs = patIn;
-    const patEndAbs = patOut === null ? null : patIn !== null && patOut < patIn ? patOut + DAY : patOut;
-    const anesRolled = anesStart !== null && patIn !== null && anesStart < patIn;
-    const anesStartAbs = startAbs(anesStart);
-    const anesEndAbs = stopAbs(anesStart, anesStop, anesRolled);
-    const surgRolled = surgStart !== null && patIn !== null && surgStart < patIn;
-    const surgStartAbs = startAbs(surgStart);
-    const surgEndAbs = stopAbs(surgStart, surgStop, surgRolled);
+    // Within-pair cross-midnight adjustment: if stop < start, the stop crossed midnight (+1 day)
+    const patOut = patOutRaw !== null && patIn !== null && patOutRaw < patIn ? patOutRaw + DAY : patOutRaw;
+    const anesStop = anesStopRaw !== null && anesStart !== null && anesStopRaw < anesStart ? anesStopRaw + DAY : anesStopRaw;
+    const surgStop = surgStopRaw !== null && surgStart !== null && surgStopRaw < surgStart ? surgStopRaw + DAY : surgStopRaw;
 
     const after = (a: number | null, b: number | null) => a !== null && b !== null && a > b;
     const before = (a: number | null, b: number | null) => a !== null && b !== null && a < b;
 
-    return (
-      after(patStartAbs, anesStartAbs) || // Patient In after Anesthesia Start
-      after(patStartAbs, surgStartAbs) || // Patient In after Surgery Start
-      after(anesStartAbs, surgStartAbs) || // Anesthesia Start after Surgery Start
-      before(patEndAbs, anesEndAbs) || // Patient Out before Anesthesia Stop
-      before(patEndAbs, surgEndAbs) || // Patient Out before Surgery Stop
-      before(anesEndAbs, surgEndAbs) // Anesthesia Stop before Surgery Stop
-    );
+    const violations: string[] = [];
+
+    // Patient vs Anesthesia
+    if (after(patIn, anesStart)) {
+      violations.push('The Patient In Time is AFTER Anesthesia Start Time.');
+    }
+    if (before(patOut, anesStop)) {
+      violations.push('The Patient Out Time is BEFORE Anesthesia Stop Time.');
+    }
+    if (after(anesStart, patOut)) {
+      violations.push('The Anesthesia Start Time is AFTER Patient Out Time.');
+    }
+    if (before(anesStop, patIn)) {
+      violations.push('The Anesthesia Stop Time is BEFORE Patient In Time.');
+    }
+
+    // Patient vs Surgery
+    if (after(patIn, surgStart)) {
+      violations.push('The Patient In Time is AFTER Surgery Start Time.');
+    }
+    if (before(patOut, surgStop)) {
+      violations.push('The Patient Out Time is BEFORE Surgery Stop Time.');
+    }
+    if (after(surgStart, patOut)) {
+      violations.push('The Surgery Start Time is AFTER Patient Out Time.');
+    }
+    if (before(surgStop, patIn)) {
+      violations.push('The Surgery Stop Time is BEFORE Patient In Time.');
+    }
+
+    // Anesthesia vs Surgery
+    if (after(anesStart, surgStart)) {
+      violations.push('The Anesthesia Start Time is AFTER Surgery Start Time.');
+    }
+    if (before(anesStop, surgStop)) {
+      violations.push('The Anesthesia Stop Time is BEFORE Surgery Stop Time.');
+    }
+    if (after(surgStart, anesStop)) {
+      violations.push('The Surgery Start Time is AFTER Anesthesia Stop Time.');
+    }
+    if (before(surgStop, anesStart)) {
+      violations.push('The Surgery Stop Time is BEFORE Anesthesia Start Time.');
+    }
+
+    // Duration comparisons
+    const duration = (start: number | null, stop: number | null): number | null => {
+      if (start === null || stop === null) {
+        return null;
+      }
+      return stop - start;
+    };
+    const patDuration = duration(patIn, patOut);
+    const anesDuration = duration(anesStart, anesStop);
+    const surgDuration = duration(surgStart, surgStop);
+
+    if (surgDuration !== null && anesDuration !== null && surgDuration > anesDuration) {
+      violations.push('The Surgery Duration exceeds the Anesthesia Duration.');
+    }
+    if (surgDuration !== null && patDuration !== null && surgDuration > patDuration) {
+      violations.push('The Surgery Duration exceeds the Patient Room Duration.');
+    }
+    if (anesDuration !== null && patDuration !== null && anesDuration > patDuration) {
+      violations.push('The Anesthesia Duration exceeds the Patient Room Duration.');
+    }
+
+    return violations;
   }
 
-  /** confirmSaveAsEntered — Yes/No modal; resolves true when the user chooses to save as entered. */
-  private confirmSaveAsEntered(): Promise<boolean> {
+  private confirmSaveAsEntered(violations: string[]): Promise<boolean> {
+    const message = 'As entered, the case times are out of sequence:<br><br>' +
+      violations.join('<br>') +
+      '<br><br>Would you like to save these as entered?';
+
     return new Promise<boolean>((resolve) => {
       const sub = this.openMessage(
         'Surgery',
-        'As entered, the case times are out of sequence. Would you like to save these as entered?',
+        message,
         MessageIcon.warning,
         [
           { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
