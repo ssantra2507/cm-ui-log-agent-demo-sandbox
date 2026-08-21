@@ -5,6 +5,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { WorkersCompensationEvent } from 'src/cm-model/workers-compensation';
+import { InjuryIllnessTabTestIds } from './injury-illness-tab.testids';
 
 /** Injury/Illness tab: flat injury-detail form. The incident (file) number auto-generates from the
  *  injury date and is uniqueness-checked; both need the parent's WC service + OID state, so this tab
@@ -18,6 +19,8 @@ import { WorkersCompensationEvent } from 'src/cm-model/workers-compensation';
   templateUrl: './injury-illness-tab.component.html',
 })
 export class InjuryIllnessTabComponent extends MidasTabPushComponent<WorkersCompensationEvent> {
+  readonly testIds: Readonly<Record<string, string>> = InjuryIllnessTabTestIds;
+
   // This tab is intentionally logic-free: it is a pure presentational form over `theForm`. All the
   // WC field controls bind directly via formControlName, and the only two behaviours — auto-generating
   // the incident number from the injury date and uniqueness-checking it — depend on the WC service and

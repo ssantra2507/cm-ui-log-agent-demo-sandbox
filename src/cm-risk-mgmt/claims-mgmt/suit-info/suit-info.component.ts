@@ -4,6 +4,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { ClaimsManagementEvent } from 'src/cm-model/claims-mgmt';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { SuitInfoTestIds } from './suit-info.testids';
 
 /** Suit Info tab for the Claims Management form — suit filed/served dates plus the plaintiff/hospital
  * attorney, allegation, trial and deposition grids. Re-emits add/remove row events to the parent, which
@@ -16,6 +17,8 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
   styleUrls: ['./suit-info.component.scss'],
 })
 export class ClaimsSuitInfoComponent extends MidasTabComponent<ClaimsManagementEvent> {
+  readonly testIds: Readonly<Record<string, string>> = SuitInfoTestIds;
+
   /** Emits the array name when the user adds a grid row (parent builds the row). */
   @Output() addRow = new EventEmitter<string>();
   /** Emits the array name + index when the user removes a grid row (parent removes it). */

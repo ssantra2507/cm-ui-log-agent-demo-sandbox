@@ -23,6 +23,7 @@
       (documentListToastEmitter)="documentListToast()"
       (deleteEntryClick)="deleteEntry()"
       (claimButtonClick)="createEditClaim()"
+      [attr.data-testid]="testIds.workersCompensation"
     ></cm-risk-mgmt-header>
 
     <!-- main form pane -->
@@ -46,6 +47,7 @@
               has-extended-separator="false"
               #cmAlloyTabs
               (selectedTabWithInfo)="onTabSelect($event)"
+              [attr.data-testid]="testIds.cmAlloyTabs"
             >
               <!-- Injury/Illness -->
               <sympl-tab
@@ -53,6 +55,7 @@
                 disabled="false"
                 [selected]="selectedTabIndex === 1"
                 [icon]="isTabValid('InjuryIllness') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab + '-' + (TabHeaders.InjuryIllness)"
               >
                 <div
                   class="container-fluid"
@@ -70,6 +73,7 @@
                     [secureOverride]="secureOverride"
                     (dateChanged)="onInjuryDateChanged()"
                     (fileNoChanged)="onFileNoChanged()"
+                    [attr.data-testid]="testIds.cmWcInjuryIllnessTab"
                   ></cm-wc-injury-illness-tab>
                 </div>
               </sympl-tab>
@@ -80,6 +84,7 @@
                 disabled="false"
                 [selected]="selectedTabIndex === 2"
                 [icon]="isTabValid('Treatment') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab2 + '-' + (TabHeaders.Treatment)"
               >
                 <div
                   class="container-fluid"
@@ -96,6 +101,7 @@
                     [secureComments]="secureTreatment"
                     [secureOverride]="secureOverride"
                     [tabIsSelected]="selectedTabIndex === 2"
+                    [attr.data-testid]="testIds.cmWcTreatmentTab"
                   ></cm-wc-treatment-tab>
                 </div>
               </sympl-tab>
@@ -106,6 +112,7 @@
                 disabled="false"
                 [selected]="selectedTabIndex === 3"
                 [icon]="isTabValid('Expenses') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab3 + '-' + (TabHeaders.Expenses)"
               >
                 <div
                   class="container-fluid"
@@ -120,6 +127,7 @@
                     [submittedInvalid]="submittedInvalid"
                     [isInquiry]="isInquiryMode"
                     [tabIsSelected]="selectedTabIndex === 3"
+                    [attr.data-testid]="testIds.cmWcExpensesTab"
                   ></cm-wc-expenses-tab>
                 </div>
               </sympl-tab>
@@ -130,6 +138,7 @@
                 disabled="false"
                 [selected]="selectedTabIndex === 4"
                 [icon]="isTabValid('ClaimReserves') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab4 + '-' + (TabHeaders.ClaimReserves)"
               >
                 <div
                   class="container-fluid"
@@ -145,6 +154,7 @@
                     [isInquiry]="isInquiryMode"
                     [secureComments]="secureComments"
                     [secureOverride]="secureOverride"
+                    [attr.data-testid]="testIds.cmWcClaimReservesTab"
                   ></cm-wc-claim-reserves-tab>
                 </div>
               </sympl-tab>
@@ -155,6 +165,7 @@
                 disabled="false"
                 [selected]="selectedTabIndex === 5"
                 [icon]="!isTabValid('UserFields') || isInvalidUF ? 'si-alert-triangle' : ''"
+                [attr.data-testid]="testIds.symplTab5 + '-' + (TabHeaders.UserFields)"
               >
                 <div
                   class="container-fluid userfields-tab-overflow"
@@ -170,6 +181,7 @@
                     [isInquiry]="isInquiryMode"
                     [deferRenderUntilSelected]="true"
                     [tabIsSelected]="selectedTabIndex === 5"
+                    [attr.data-testid]="testIds.cmTabUserFields"
                   ></cm-tab-user-fields>
                   }
                 </div>
@@ -195,6 +207,7 @@
           class="text-nowrap button-pad"
           [hidden]="functionCode === 'WKCPI'"
           (click)="cancelForm(workersCompForm, workersCompEvent, accessLog)"
+          [attr.data-testid]="testIds.cancelBtn"
         ></sympl-tertiary-button>
         <sympl-secondary-button
           type="button"
@@ -202,6 +215,7 @@
           class="text-nowrap button-pad"
           [hidden]="functionCode === 'WKCPI'"
           (click)="saveForm(false)"
+          [attr.data-testid]="testIds.saveBtn"
         ></sympl-secondary-button>
         <sympl-primary-button
           type="button"
@@ -209,6 +223,7 @@
           class="text-nowrap"
           [hidden]="functionCode === 'WKCPI'"
           (click)="saveForm(true)"
+          [attr.data-testid]="testIds.saveCloseBtn"
         ></sympl-primary-button>
         <sympl-secondary-button
           type="button"
@@ -216,6 +231,7 @@
           class="text-nowrap"
           [hidden]="functionCode !== 'WKCPI' || !isInquiryMode"
           (click)="cancelForm(workersCompForm, workersCompEvent, accessLog)"
+          [attr.data-testid]="testIds.closeBtn"
         ></sympl-secondary-button>
       </div>
     </div>

@@ -3,6 +3,7 @@ import { ReactiveFormsModule, UntypedFormArray, UntypedFormGroup } from '@angula
 import { CommonModule } from '@angular/common';
 import { TableModule } from 'primeng/table';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { DictGridTestIds } from './dict-grid.testids';
 
 /** Column configuration for a dictionary-only Claims Management grid. */
 export interface ClaimsDictGridColumn {
@@ -26,6 +27,8 @@ export interface ClaimsDictGridColumn {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ClaimsDictGridComponent {
+  readonly testIds: Readonly<Record<string, string>> = DictGridTestIds;
+
   /** Grid title displayed above the table. */
   @Input() title: string;
   /** Name of the form array (used for labelling). */

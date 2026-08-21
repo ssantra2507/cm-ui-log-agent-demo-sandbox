@@ -3,6 +3,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { ClaimsManagementEvent } from 'src/cm-model/claims-mgmt';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
+import { CommentsTabTestIds } from './comments-tab.testids';
 
 /** Comments tab for the Claims Management form — Abstract (securable), Legal Status and Comments
  * free-text areas.
@@ -14,6 +15,8 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
   styleUrls: ['./comments-tab.component.scss'],
 })
 export class ClaimsCommentsTabComponent extends MidasTabComponent<ClaimsManagementEvent> {
+  readonly testIds: Readonly<Record<string, string>> = CommentsTabTestIds;
+
   /** Whether the Abstract comment is secure. */
   @Input() secureAbstract = false;
   /** Whether the Legal Status comment is secure (its own Secure Comment Maintenance entry). */

@@ -66,6 +66,7 @@ import { InjuriesTabComponent } from './injuries-tab/injuries-tab.component';
 import { ExposuresTabComponent } from './exposures-tab/exposures-tab.component';
 import { FollowupTabComponent } from './followup-tab/followup-tab.component';
 import { InterviewsTabComponent } from './interviews-tab/interviews-tab.component';
+import { EmployeeHealthTestIds } from './employee-health.testids';
 
 /** Employee Health component — 8-tab standalone employee-health form.
  * Follows the modern standalone + ModuleComponent pattern (mirrors HCM Certification). The read-only
@@ -99,6 +100,8 @@ export class EmployeeHealthComponent
   extends ModuleComponent<EmployeeHealthEvent, EmployeeHealthStorageEntity>
   implements OnInit, AfterViewInit, OnDestroy
 {
+  readonly testIds: Readonly<Record<string, string>> = EmployeeHealthTestIds;
+
   /** Employee Health data model loaded from the API */
   employeeHealthEvent: EmployeeHealthEvent;
   /** Employee Health reactive form */

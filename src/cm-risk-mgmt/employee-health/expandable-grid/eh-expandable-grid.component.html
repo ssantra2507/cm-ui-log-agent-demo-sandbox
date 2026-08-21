@@ -9,6 +9,7 @@
       icon="si-plus"
       (click)="addRow()"
       [disabled]="gridInvalid"
+      [attr.data-testid]="testIds.symplSecondaryButton"
     ></sympl-secondary-button>
     }
   </div>
@@ -41,7 +42,7 @@
     <ng-template pTemplate="body" let-row let-i="rowIndex" let-expanded="expanded">
       <tr [formGroupName]="i" [class.invalid-row]="row?.invalid" [ngClass]="expanded ? 'd-none' : ''">
         <td class="accordion-chevron-col p-2" (click)="rowExpand(i)">
-          <sympl-icon name="si-chevron-right" size="md" type="button" [attr.tabindex]="0" (keydown.enter)="$event.preventDefault(); rowExpand(i)"></sympl-icon>
+          <sympl-icon name="si-chevron-right" size="md" type="button" [attr.tabindex]="0" (keydown.enter)="$event.preventDefault(); rowExpand(i)" [attr.data-testid]="testIds.siChevronRight + '-' + i"></sympl-icon>
         </td>
         <ng-container
           [ngTemplateOutlet]="summaryTemplate"
@@ -56,6 +57,7 @@
             (click)="attachRowFiles(i)"
             [ngClass]="countRowFiles(i) > 0 ? 'attacment-icon' : ''"
             aria-label="Open Attachments Modal"
+            [attr.data-testid]="testIds.countRowFilesI0CountRowFilesIBtn + '-' + i"
           ></sympl-icon-button>
         </td>
         }
@@ -65,6 +67,7 @@
             [id]="'contextMenuSelector_' + arrayName + i"
             [items]="rowMenuItems"
             (selected)="onRowMenuSelected($event.detail, i)"
+            [attr.data-testid]="testIds.symplQuickMenu + '-' + ('contextMenuSelector_' + arrayName + i)"
           ></sympl-quick-menu>
         </td>
         }
@@ -85,13 +88,14 @@
                 (click)="closeRowExpansion(i)"
                 [attr.tabindex]="row?.invalid ? null : 0"
                 (keydown.enter)="$event.preventDefault(); closeRowExpansion(i)"
+                [attr.data-testid]="testIds.siChevronDown + '-' + i"
               ></sympl-icon>
               <header class="ps-2 heading-xsmall d-flex align-items-center">{{ isInquiry ? 'View ' + entityLabel : isNewRow(i) ? 'Add ' + entityLabel : 'Edit ' + entityLabel }}</header>
             </div>
             <div class="col-md-6 d-flex justify-content-end">
               <!-- No Delete affordance in read-only mode (AB#1707171). -->
               @if (!isInquiry) {
-              <sympl-tertiary-button icon="si-trash-2" text="Delete" (click)="removeRow(i)"></sympl-tertiary-button>
+              <sympl-tertiary-button icon="si-trash-2" text="Delete" (click)="removeRow(i)" [attr.data-testid]="testIds.deleteBtn + '-' + i"></sympl-tertiary-button>
               }
               <!-- Duplicate is opt-in via hasDuplicate (WC's Expenses grids) — the collapsed row's
                    sympl-quick-menu already offers it, but the expanded editor header had no equivalent. -->
@@ -101,6 +105,7 @@
                 text="Duplicate"
                 (click)="duplicateRow(i)"
                 [disabled]="row?.invalid"
+                [attr.data-testid]="testIds.duplicateBtn + '-' + i"
               ></sympl-tertiary-button>
               }
               <!-- AB#1705157: the expanded/edit header had no Files affordance at all — the collapsed
@@ -112,6 +117,7 @@
                 icon="si-paperclip"
                 [text]="'Files (' + countRowFiles(i) + ')'"
                 (click)="attachRowFiles(i)"
+                [attr.data-testid]="testIds.symplTertiaryButton + '-' + i"
               ></sympl-tertiary-button>
               }
               <sympl-secondary-button
@@ -121,6 +127,7 @@
                 text="Close"
                 (click)="closeRowExpansion(i)"
                 [disabled]="row?.invalid"
+                [attr.data-testid]="testIds.closeBtn + '-' + i"
               ></sympl-secondary-button>
             </div>
           </div>

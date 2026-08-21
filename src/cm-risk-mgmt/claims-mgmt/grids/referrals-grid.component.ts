@@ -1,5 +1,6 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
+import { ReferralsGridTestIds } from './referrals-grid.testids';
 
 /** Master-detail grid for the Claims Management Referrals tab.
  * Parent grid: Department Referred To, Referral Date, Action, Disposition.
@@ -14,6 +15,8 @@ import { UntypedFormArray, UntypedFormGroup } from '@angular/forms';
   styleUrls: ['./grids.scss'],
 })
 export class ClaimsReferralsGridComponent {
+  readonly testIds: Readonly<Record<string, string>> = ReferralsGridTestIds;
+
   @Input() rows: UntypedFormArray;
   @Input() isInquiry: boolean;
   /** Secure flags for this grid's two comment fields — each has its own Secure Comment Maintenance entry. */

@@ -13,6 +13,7 @@ import {
 } from 'src/cm-core/classes/grid-messages';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { CodefendantsMergedGridTestIds } from './codefendants-merged-grid.testids';
 
 /** Defendant type discriminator for the merged Co-Defendants grid. */
 export type DefendantType = 'Provider' | 'Other';
@@ -40,6 +41,8 @@ export interface MergedDefendantRow {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ClaimsCoDefendantsMergedGridComponent implements OnDestroy, OnChanges {
+  readonly testIds: Readonly<Record<string, string>> = CodefendantsMergedGridTestIds;
+
   @Input() providerRows: UntypedFormArray;
   @Input() otherRows: UntypedFormArray;
   @Input() isInquiry: boolean;

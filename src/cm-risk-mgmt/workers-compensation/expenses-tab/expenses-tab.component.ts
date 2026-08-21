@@ -8,6 +8,7 @@ import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { WorkersCompensationEvent } from 'src/cm-model/workers-compensation';
 import { buildExpenseAmountRow, buildExpenseRow } from '../workers-compensation-row-builders';
 import { EhExpandableGridComponent } from '../../employee-health/expandable-grid/eh-expandable-grid.component';
+import { ExpensesTabTestIds } from './expenses-tab.testids';
 
 /** Expenses tab: two `cm-eh-expandable-grid` instances (master Expenses → child Expense Details) —
  *  the same reusable chrome Employee Health's grids use, rather than a WC-specific fork. Per-line
@@ -24,6 +25,8 @@ import { EhExpandableGridComponent } from '../../employee-health/expandable-grid
   styleUrls: ['./expenses-tab.component.scss'],
 })
 export class ExpensesTabComponent extends MidasTabPushComponent<WorkersCompensationEvent> implements OnInit {
+  readonly testIds: Readonly<Record<string, string>> = ExpensesTabTestIds;
+
   @Input() override theForm: UntypedFormGroup;
   @Input() override isInquiry: boolean;
   /** True while this tab is the active pill. Passed straight through to both grids (Expenses, Expense

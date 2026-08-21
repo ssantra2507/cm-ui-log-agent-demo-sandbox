@@ -10,6 +10,7 @@
       [text]="'Add ' + entityLabel"
       (click)="onAdd()"
       [disabled]="isInquiry || gridInvalid"
+      [attr.data-testid]="testIds.symplSecondaryButton"
     ></sympl-secondary-button>
     }
   </div>
@@ -57,6 +58,7 @@
             (click)="attachFiles(rowIndex)"
             [ngClass]="fileCount(rowIndex) > 0 ? 'attacment-icon' : ''"
             aria-label="Open Attachments Modal"
+            [attr.data-testid]="testIds.fileCountRowIndex0FileCountRowIndexBtn + '-' + rowIndex"
           ></sympl-icon-button>
         </td>
         }
@@ -66,6 +68,7 @@
             [id]="'contextMenuSelector_' + rowIndex"
             [items]="rowMenuItems"
             (selected)="onRowMenuSelected($event.detail, rowIndex)"
+            [attr.data-testid]="testIds.symplQuickMenu + '-' + ('contextMenuSelector_' + rowIndex)"
           ></sympl-quick-menu>
           }
         </td>
@@ -84,6 +87,7 @@
                 (click)="toggleRow(rowIndex)"
                 [attr.tabindex]="asGroup(row).invalid ? null : 0"
                 (keydown.enter)="$event.preventDefault(); toggleRow(rowIndex)"
+                [attr.data-testid]="testIds.siChevronDownSiSmMe1 + '-' + rowIndex"
               ></sympl-icon>
               <header class="ps-2 heading-xsmall">Add {{ entityLabel }}</header>
             </div>
@@ -93,18 +97,21 @@
                 icon="si-trash-2"
                 text="Delete"
                 (click)="onRemove(rowIndex)"
+                [attr.data-testid]="testIds.deleteBtn + '-' + rowIndex"
               ></sympl-tertiary-button>
               <sympl-tertiary-button
                 icon="si-copy"
                 text="Duplicate"
                 (click)="onDuplicate(rowIndex)"
                 [disabled]="isInquiry || asGroup(row).invalid"
+                [attr.data-testid]="testIds.duplicateBtn + '-' + rowIndex"
               ></sympl-tertiary-button>
               } @if (hasAttachments) {
               <sympl-tertiary-button
                 icon="si-paperclip"
                 [text]="'Attachments (' + fileCount(rowIndex) + ')'"
                 (click)="attachFiles(rowIndex)"
+                [attr.data-testid]="testIds.symplTertiaryButton + '-' + rowIndex"
               ></sympl-tertiary-button>
               }
               <sympl-secondary-button
@@ -113,6 +120,7 @@
                 text="Close"
                 (click)="toggleRow(rowIndex)"
                 [disabled]="asGroup(row).invalid"
+                [attr.data-testid]="testIds.closeBtn + '-' + rowIndex"
               ></sympl-secondary-button>
             </div>
           </div>
@@ -131,12 +139,14 @@
                   [readonly]="isInquiry"
                   [currentDateError]="validationError(asGroup(row).get(col.prop), col.name)"
                   [cmclass]="hasError(asGroup(row).get(col.prop)) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  [attr.data-testid]="testIds.cmDate + '-' + (col.prop) + '-' + rowIndex + '-' + $index"
                 ></cm-date>
                 } @case ('time') {
                 <cm-time
                   [formControlName]="col.prop"
                   [readonly]="isInquiry"
                   [cmclass]="hasError(asGroup(row).get(col.prop)) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  [attr.data-testid]="testIds.cmTime + '-' + (col.prop) + '-' + rowIndex + '-' + $index"
                 ></cm-time>
                 } @case ('dictionary') {
                 <cm-dictionary
@@ -145,6 +155,7 @@
                   [fieldLabelText]="col.name"
                   [readonly]="isInquiry"
                   [cmclass]="hasError(asGroup(row).get(col.prop)) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  [attr.data-testid]="testIds.cmDictionary + '-' + (col.prop) + '-' + rowIndex + '-' + $index"
                 ></cm-dictionary>
                 } @case ('comment') {
                 <cm-comment
@@ -153,6 +164,7 @@
                   [override]="secureOverride"
                   [viewonly]="isInquiry"
                   [inquire]="isInquiry"
+                  [attr.data-testid]="testIds.cmComment + '-' + (col.prop) + '-' + rowIndex + '-' + $index"
                 ></cm-comment>
                 } @case ('currency') {
                 <cm-text
@@ -161,12 +173,14 @@
                   [maxlength]="15"
                   [readonly]="isInquiry"
                   [cmclass]="hasError(asGroup(row).get(col.prop)) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  [attr.data-testid]="testIds.cmText + '-' + (col.prop) + '-' + rowIndex + '-' + $index"
                 ></cm-text>
                 } @default {
                 <cm-text
                   [formControlName]="col.prop"
                   [readonly]="isInquiry"
                   [cmclass]="hasError(asGroup(row).get(col.prop)) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  [attr.data-testid]="testIds.cmText2 + '-' + (col.prop) + '-' + rowIndex + '-' + $index"
                 ></cm-text>
                 } }
                 <!-- cm-comment surfaces its own errors; every other cell type (cm-text/date/time/dictionary)

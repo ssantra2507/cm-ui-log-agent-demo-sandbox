@@ -6,6 +6,7 @@ import { startWith } from 'rxjs/operators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
 import { WorkersCompensationEvent } from 'src/cm-model/workers-compensation';
+import { ClaimReservesTabTestIds } from './claim-reserves-tab.testids';
 
 /** Claim/Reserves tab: claim status, OSHA report flag, insurance, comments, tracer, and the Reserves
  *  group (Medical + Compensation → computed read-only Total).
@@ -19,6 +20,8 @@ import { WorkersCompensationEvent } from 'src/cm-model/workers-compensation';
   styleUrls: ['./claim-reserves-tab.component.scss'],
 })
 export class ClaimReservesTabComponent extends MidasTabPushComponent<WorkersCompensationEvent> implements OnInit {
+  readonly testIds: Readonly<Record<string, string>> = ClaimReservesTabTestIds;
+
   @Input() override theForm: UntypedFormGroup;
   @Input() override isInquiry: boolean;
   @Input() secureComments: boolean;

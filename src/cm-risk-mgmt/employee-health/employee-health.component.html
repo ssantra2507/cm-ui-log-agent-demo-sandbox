@@ -19,6 +19,7 @@
       (validateFormEmitter)="validateForm($event)"
       (deleteEntryClick)="deleteEntry()"
       (commentsSidebarClick)="toggleCommentSidebar()"
+      [attr.data-testid]="testIds.employeeHealth"
     ></cm-risk-mgmt-header>
 
     <!-- main form pane -->
@@ -37,6 +38,7 @@
               has-extended-separator="false"
               #cmAlloyTabs
               (selectedTabWithInfo)="onTabSelect($event)"
+              [attr.data-testid]="testIds.cmAlloyTabs"
             >
               <!-- Medical -->
               <sympl-tab
@@ -44,6 +46,7 @@
                 disabled="false"
                 [selected]="selectedTabIndex === 1"
                 [icon]="isTabValid('Medical') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab + '-' + (TabHeaders.Medical)"
               >
                 @defer (when selectedTabIndex === 1) {
                 <div
@@ -58,6 +61,7 @@
                     [secureComments]="secureImmunizationComments"
                     [secureOverride]="secureOverride"
                     [tabIsSelected]="selectedTabIndex === 1"
+                    [attr.data-testid]="testIds.cmEhMedicalTab"
                   ></cm-eh-medical-tab>
                 </div>
                 }
@@ -69,6 +73,7 @@
                 disabled="false"
                 [selected]="selectedTabIndex === 2"
                 [icon]="isTabValid('History') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab2 + '-' + (TabHeaders.History)"
               >
                 <div
                   class="container-fluid"
@@ -78,6 +83,7 @@
                     [theForm]="employeeHealthForm"
                     [submittedInvalid]="submittedInvalid"
                     [isInquiry]="isInquiryMode"
+                    [attr.data-testid]="testIds.cmEhHistoryTab"
                   ></cm-eh-history-tab>
                 </div>
               </sympl-tab>
@@ -88,6 +94,7 @@
                 disabled="false"
                 [selected]="selectedTabIndex === 3"
                 [icon]="isTabValid('RisksTests') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab3 + '-' + (TabHeaders.RisksTests)"
               >
                 @defer (when selectedTabIndex === 3) {
                 <div
@@ -101,6 +108,7 @@
                     [secureComments]="secureStdDxTestComments"
                     [secureOverride]="secureOverride"
                     [tabIsSelected]="selectedTabIndex === 3"
+                    [attr.data-testid]="testIds.cmEhRisksTestsTab"
                   ></cm-eh-risks-tests-tab>
                 </div>
                 }
@@ -112,6 +120,7 @@
                 disabled="false"
                 [selected]="selectedTabIndex === 4"
                 [icon]="isTabValid('Injuries') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab4 + '-' + (TabHeaders.Injuries)"
               >
                 <div
                   class="container-fluid"
@@ -124,6 +133,7 @@
                     [secureComments]="secureInjuryComments"
                     [secureOverride]="secureOverride"
                     [tabIsSelected]="selectedTabIndex === 4"
+                    [attr.data-testid]="testIds.cmEhInjuriesTab"
                   ></cm-eh-injuries-tab>
                 </div>
               </sympl-tab>
@@ -134,6 +144,7 @@
                 disabled="false"
                 [selected]="selectedTabIndex === 5"
                 [icon]="isTabValid('Exposures') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab5 + '-' + (TabHeaders.Exposures)"
               >
                 @defer (when selectedTabIndex === 5) {
                 <div
@@ -147,6 +158,7 @@
                     [secureComments]="secureExposureComments"
                     [secureOverride]="secureOverride"
                     [tabIsSelected]="selectedTabIndex === 5"
+                    [attr.data-testid]="testIds.cmEhExposuresTab"
                   ></cm-eh-exposures-tab>
                 </div>
                 }
@@ -158,6 +170,7 @@
                 disabled="false"
                 [selected]="selectedTabIndex === 6"
                 [icon]="isTabValid('Followup') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab6 + '-' + (TabHeaders.Followup)"
               >
                 <div
                   class="container-fluid"
@@ -167,6 +180,7 @@
                     [theForm]="employeeHealthForm"
                     [submittedInvalid]="submittedInvalid"
                     [isInquiry]="isInquiryMode"
+                    [attr.data-testid]="testIds.cmEhFollowupTab"
                   ></cm-eh-followup-tab>
                 </div>
               </sympl-tab>
@@ -177,6 +191,7 @@
                 disabled="false"
                 [selected]="selectedTabIndex === 7"
                 [icon]="isTabValid('Interviews') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab7 + '-' + (TabHeaders.Interviews)"
               >
                 <div
                   class="container-fluid"
@@ -189,6 +204,7 @@
                     [secureComments]="secureInterviewNotes"
                     [secureOverride]="secureOverride"
                     [tabIsSelected]="selectedTabIndex === 7"
+                    [attr.data-testid]="testIds.cmEhInterviewsTab"
                   ></cm-eh-interviews-tab>
                 </div>
               </sympl-tab>
@@ -199,6 +215,7 @@
                 disabled="false"
                 [selected]="selectedTabIndex === 8"
                 [icon]="!isTabValid('UserFields') || isInvalidUF ? 'si-alert-triangle' : ''"
+                [attr.data-testid]="testIds.symplTab8 + '-' + (TabHeaders.UserFields)"
               >
                 <div
                   class="container-fluid userfields-tab-overflow"
@@ -210,6 +227,7 @@
                     [isInquiry]="isInquiryMode"
                     [deferRenderUntilSelected]="true"
                     [tabIsSelected]="selectedTabIndex === 8"
+                    [attr.data-testid]="testIds.cmTabUserFields"
                   ></cm-tab-user-fields>
                   }
                 </div>
@@ -237,6 +255,7 @@
           class="text-nowrap button-pad"
           [hidden]="functionCode === 'EMHI'"
           (click)="cancelForm(employeeHealthForm, employeeHealthEvent, accessLog)"
+          [attr.data-testid]="testIds.cancelBtn"
         ></sympl-tertiary-button>
         <sympl-secondary-button
           type="button"
@@ -244,6 +263,7 @@
           class="text-nowrap button-pad"
           [hidden]="functionCode === 'EMHI'"
           (click)="saveForm(false)"
+          [attr.data-testid]="testIds.saveBtn"
         ></sympl-secondary-button>
         <sympl-primary-button
           type="button"
@@ -251,6 +271,7 @@
           class="text-nowrap"
           [hidden]="functionCode === 'EMHI'"
           (click)="saveForm(true)"
+          [attr.data-testid]="testIds.saveCloseBtn"
         ></sympl-primary-button>
         <sympl-secondary-button
           type="button"
@@ -258,6 +279,7 @@
           class="text-nowrap"
           [hidden]="functionCode !== 'EMHI' || !isInquiryMode"
           (click)="cancelForm(employeeHealthForm, employeeHealthEvent, accessLog)"
+          [attr.data-testid]="testIds.closeBtn"
         ></sympl-secondary-button>
       </div>
     </div>

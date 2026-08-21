@@ -8,6 +8,7 @@
       icon="si-plus"
       text="Add Expense"
       (click)="addRow.emit()"
+      [attr.data-testid]="testIds.addExpenseBtn"
     ></sympl-secondary-button>
     }
   </div>
@@ -41,6 +42,7 @@
             fieldLabelText="Item"
             [readonly]="isInquiry"
             [cmclass]="hasError(asGroup(row).get('Item')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.item + '-' + $index"
           ></cm-dictionary>
           @if (hasError(asGroup(row).get('Item'))) {
           <span class="text-invalid">{{ validationError(asGroup(row).get('Item'), 'Item') }}</span>
@@ -54,6 +56,7 @@
             fieldLabelText="Source"
             [readonly]="isInquiry"
             [cmclass]="hasError(asGroup(row).get('Source')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.source + '-' + $index"
           ></cm-dictionary>
           @if (hasError(asGroup(row).get('Source'))) {
           <span class="text-invalid">{{ validationError(asGroup(row).get('Source'), 'Source') }}</span>
@@ -66,6 +69,7 @@
             [id]="'contextMenuSelector_Expenses' + $index"
             [items]="rowMenuItems"
             (selected)="onRowMenuSelected($event.detail, $index)"
+            [attr.data-testid]="testIds.symplQuickMenu + '-' + ('contextMenuSelector_Expenses' + $index)"
           ></sympl-quick-menu>
           }
         </td>
@@ -93,6 +97,7 @@
       icon="si-plus"
       text="Add New Details"
       (click)="addDetail.emit(selectedIndex)"
+      [attr.data-testid]="testIds.addNewDetailsBtn"
     ></sympl-secondary-button>
     }
   </div>
@@ -115,6 +120,7 @@
             [readonly]="isInquiry"
             [currentDateError]="validationError(asGroup(detail).get('DateOfItem'), 'Date')"
             [cmclass]="hasError(asGroup(detail).get('DateOfItem')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.dateOfItem + '-' + $index"
           ></cm-date>
           @if (hasError(asGroup(detail).get('DateOfItem'))) {
           <span class="text-invalid">{{ validationError(asGroup(detail).get('DateOfItem'), 'Date') }}</span>
@@ -129,6 +135,7 @@
             [cmclass]="
               hasError(asGroup(detail).get('AmtExpendedItem')) ? 'form-icon-field-invalid' : 'form-icon-field'
             "
+            [attr.data-testid]="testIds.amtExpendedItem + '-' + $index"
           ></cm-text>
           @if (hasError(asGroup(detail).get('AmtExpendedItem'))) {
           <span class="text-invalid">{{ validationError(asGroup(detail).get('AmtExpendedItem'), 'Amount') }}</span>
@@ -139,6 +146,7 @@
             formControlName="Comments"
             [readonly]="isInquiry"
             [cmclass]="hasError(asGroup(detail).get('Comments')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.comments + '-' + $index"
           ></cm-text>
           @if (hasError(asGroup(detail).get('Comments'))) {
           <span class="text-invalid">{{ validationError(asGroup(detail).get('Comments'), 'Comments') }}</span>
@@ -153,6 +161,7 @@
             icon="si-paperclip"
             [text]="'Files (' + detailFileCount($index) + ')'"
             (click)="attachDetailFiles($index)"
+            [attr.data-testid]="testIds.symplTertiaryButton + '-' + $index"
           ></sympl-tertiary-button>
           }
         </td>
@@ -162,6 +171,7 @@
             [id]="'contextMenuSelector_ExpenseDetails' + $index"
             [items]="detailRowMenuItems"
             (selected)="onDetailRowMenuSelected($event.detail, selectedIndex, $index)"
+            [attr.data-testid]="testIds.symplQuickMenu2 + '-' + ('contextMenuSelector_ExpenseDetails' + $index)"
           ></sympl-quick-menu>
           }
         </td>

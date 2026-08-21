@@ -1,12 +1,12 @@
 <form [formGroup]="theForm">
   <div class="row pt-2">
     <label>Treatment</label>
-    <cm-comment id="treatment-desc" formControlName="Treatment" [secure]="secureComments" [override]="secureOverride" [viewonly]="isInquiry" [inquire]="isInquiry"></cm-comment>
+    <cm-comment id="treatment-desc" formControlName="Treatment" [secure]="secureComments" [override]="secureOverride" [viewonly]="isInquiry" [inquire]="isInquiry" [attr.data-testid]="testIds.treatment"></cm-comment>
   </div>
   <div class="row pt-2">
     <div class="form-group col-md-6 form-icon-wrapper">
       <label>Level of Care</label>
-      <cm-dictionary dictionary="WorkLevelOfCare" formControlName="LevelOfCare" fieldLabelText="Level of Care" [readonly]="isInquiry"></cm-dictionary>
+      <cm-dictionary dictionary="WorkLevelOfCare" formControlName="LevelOfCare" fieldLabelText="Level of Care" [readonly]="isInquiry" [attr.data-testid]="testIds.levelOfCare"></cm-dictionary>
     </div>
     <div class="form-group col-md-6 form-icon-wrapper">
       <label>Date of Death</label>
@@ -15,6 +15,7 @@
         [readonly]="isInquiry"
         [currentDateError]="validationError(theForm.get('DateOfDeath'), 'Date of Death')"
         [cmclass]="hasError(theForm.get('DateOfDeath')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+        [attr.data-testid]="testIds.dateOfDeath"
       ></cm-date>
       @if (hasError(theForm.get('DateOfDeath'))) {
       <span class="text-invalid">{{ validationError(theForm.get('DateOfDeath'), 'Date of Death') }}</span>
@@ -41,6 +42,7 @@
   [summaryTemplate]="offWorkSummary"
   [detailTemplate]="offWorkDetail"
   (blockedRowErrorsChange)="blockedRowErrors = $event"
+  [attr.data-testid]="testIds.offWorkDays"
 ></cm-eh-expandable-grid>
 
 <ng-template #offWorkHeader>
@@ -65,6 +67,7 @@
             [readonly]="isInquiry"
             [currentDateError]="validationError(row?.get('DateFrom'), 'Start Date')"
             [cmclass]="hasError(row?.get('DateFrom')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.dateFrom + '-' + i"
           ></cm-date>
           @if (hasError(row?.get('DateFrom'))) {
           <span class="text-invalid">{{ validationError(row?.get('DateFrom'), 'Start Date') }}</span>
@@ -77,6 +80,7 @@
             [readonly]="isInquiry"
             [currentDateError]="validationError(row?.get('DateTo'), 'End Date')"
             [cmclass]="hasError(row?.get('DateTo')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.dateTo + '-' + i"
           ></cm-date>
           @if (row?.hasError('dateRangeInvalid')) {
           <span class="text-invalid">{{ row.errors['dateRangeInvalid'] }}</span>
@@ -95,6 +99,7 @@
             formControlName="Duration"
             [readonly]="isInquiry"
             [cmclass]="hasError(row?.get('Duration')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.duration + '-' + i"
           ></cm-text>
           @if (hasError(row?.get('Duration'))) {
           <span class="text-invalid">{{ validationError(row?.get('Duration'), 'Time Lost') }}</span>
@@ -123,6 +128,7 @@
   [summaryTemplate]="restrictionSummary"
   [detailTemplate]="restrictionDetail"
   (blockedRowErrorsChange)="blockedRowErrors = $event"
+  [attr.data-testid]="testIds.restrictedDays"
 ></cm-eh-expandable-grid>
 
 <ng-template #restrictionHeader>
@@ -147,6 +153,7 @@
             [readonly]="isInquiry"
             [currentDateError]="validationError(row?.get('RestrictionFromDate'), 'Start Date')"
             [cmclass]="hasError(row?.get('RestrictionFromDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.restrictionFromDate + '-' + i"
           ></cm-date>
           @if (hasError(row?.get('RestrictionFromDate'))) {
           <span class="text-invalid">{{ validationError(row?.get('RestrictionFromDate'), 'Start Date') }}</span>
@@ -159,6 +166,7 @@
             [readonly]="isInquiry"
             [currentDateError]="validationError(row?.get('RestrictionToDate'), 'End Date')"
             [cmclass]="hasError(row?.get('RestrictionToDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.restrictionToDate + '-' + i"
           ></cm-date>
           @if (row?.hasError('dateRangeInvalid')) {
           <span class="text-invalid">{{ row.errors['dateRangeInvalid'] }}</span>
@@ -177,6 +185,7 @@
             formControlName="RestrictionDuration"
             [readonly]="isInquiry"
             [cmclass]="hasError(row?.get('RestrictionDuration')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.restrictionDuration + '-' + i"
           ></cm-text>
           @if (hasError(row?.get('RestrictionDuration'))) {
           <span class="text-invalid">{{ validationError(row?.get('RestrictionDuration'), 'Time Lost') }}</span>
