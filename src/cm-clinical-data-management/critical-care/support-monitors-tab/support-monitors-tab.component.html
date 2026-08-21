@@ -28,12 +28,6 @@
           (collapseAttempted)="onSupportsCollapseAttempted()"
         >
           <span class="modal-title align-middle">Support Systems</span>
-          @if (invalidRowHint(supports)) {
-          <span class="px-1 align-middle">
-            <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
-            <span class="text-invalid ps-1 align-middle">{{ invalidRowHint(supports) }}</span>
-          </span>
-          }
         </cm-app-grid>
       </div>
     </div>
@@ -63,12 +57,6 @@
           (collapseAttempted)="onMonitorsCollapseAttempted()"
         >
           <span class="modal-title align-middle">Monitors</span>
-          @if (invalidRowHint(monitors)) {
-          <span class="px-1 align-middle">
-            <sympl-icon class="critical-red" name="si-alert-triangle" color="critical" size="sm"></sympl-icon>
-            <span class="text-invalid ps-1 align-middle">{{ invalidRowHint(monitors) }}</span>
-          </span>
-          }
         </cm-app-grid>
       </div>
     </div>
