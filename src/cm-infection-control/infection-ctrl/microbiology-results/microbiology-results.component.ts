@@ -99,9 +99,6 @@ export class InfectionMicrobiologyResultsComponent
   /** The grid's "current row" — legacy's `Import` button acts on `grdResults`'s current row, and this
    *  grid family has no built-in single-select notion, so it is tracked explicitly (F5 note). */
   public readonly selectedRow = signal<MicroResultRowVM | null>(null);
-  /** F10 / D-16 — gated on the TARGET code (MICE/MICI), never the host's IE/II. Resolved once per load,
-   *  not per row (the gate does not vary row-to-row). */
-  public readonly canOpenEditor = signal(false);
   public readonly canImportSelected = computed(() => {
     const row = this.selectedRow();
     return !this.isInquiry && !!row?.group.controls.Attached.value;
@@ -113,13 +110,6 @@ export class InfectionMicrobiologyResultsComponent
   }
 
   ngOnInit(): void {
-    this.canOpenEditor.set(
-      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
-        this.isInquiry ? MidasFunctions.MICI : MidasFunctions.MICE,
-        true,
-        false
-      )
-    );
     this.buildRows();
   }
 
@@ -241,13 +231,23 @@ export class InfectionMicrobiologyResultsComponent
     this.sortRows();
   }
 
-  /** onMoreClick — F2. Gate on the TARGET code (F10), then the CF-026 save-before-traverse guard, then
-   *  navigate carrying the REAL `MicrobiologyResults.OID` in the `EpisodeOID` slot (CF-024). */
+  /** onMoreClick — F2. A user with Infection Control (IE/II) access sees and can open this row even
+   *  without Microbiology (MICE/MICI) access — the target screen opens read-only in that case, matching
+   *  legacy, instead of hiding the icon (stakeholder decision 2026-08-21; mirrors the Risk Event -> QM
+   *  `REXQM` read-only pattern in `FeatureAccessGuard`). Gate here is only the CF-026 save-before-traverse
+   *  guard, then navigate carrying the REAL `MicrobiologyResults.OID` in the `EpisodeOID` slot (CF-024). */
   public onMoreClick(row: MicroResultRowVM): void {
-    if (!this.canOpenEditor()) {
-      return;
-    }
-    const targetCode = this.isInquiry ? MidasFunctions.MICI : MidasFunctions.MICE;
+    // Don't trust the host tab's own inquiry state alone: a user with Infection Control Entry (IE) but
+    // NEITHER Microbiology Entry (MICE) NOR Inquiry (MICI) access must still land read-only, not just a
+    // user viewing Infection Control read-only. Check the real MICE access directly rather than relying
+    // on the target screen's own LockID-based fallback (InfectionResultEntryComponent.initializeDetailView),
+    // which only forces read-only AFTER the initial (entry-mode) render.
+    const hasMicrobiologyEntryAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      MidasFunctions.MICE,
+      true,
+      false
+    );
+    const targetCode = this.isInquiry || !hasMicrobiologyEntryAccess ? MidasFunctions.MICI : MidasFunctions.MICE;
     if (!this.isInquiry && (this.theForm?.dirty || !this.theModel?.OID)) {
       this.toastService.genericToast('Save Required', 'Save the form before opening the microbiology result.', 'warning');
       return;

@@ -558,6 +558,13 @@ export class InfectionCtrlComponent
             return;
           }
           this.theData = response.Data ?? {};
+          // API returns OIDs as 0/unset on the episode DTO (legacy only ever stamps them from
+          // FormPatientInfo at save time — see FormDataSave() in InfectionCtrl.vb); without this,
+          // the Access log entry fired below in onAssignedField() posts with blank patient identity
+          // and lands under Reporting/Other Functions instead of the patient's log. Mirrors the
+          // Microbiology fix (AB#1730495).
+          if (this.patientOID && !this.theData.PatientOID) this.theData.PatientOID = this.patientOID;
+          if (this.encounterOID && !this.theData.EncounterOID) this.theData.EncounterOID = this.encounterOID;
           this.surgeryOID = this.theData.SurgeryOID ?? 0;
           this.surgeryLockID = this.theData.SurgeryLockID ?? 0;
           if (response.ExtScreenData?.RootField) {
