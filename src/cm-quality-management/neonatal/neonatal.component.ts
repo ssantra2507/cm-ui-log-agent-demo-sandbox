@@ -926,7 +926,7 @@ export class NeonatalComponent
     this.saveOnly = !saveAndClose || this.documentGenerateSelected ? 1 : 0;
     const payload = this.getPayload();
 
-    this.logUpdates();
+    const loggedAction = this.logUpdates();
 
     this.sharedProcessSessionStorageData();
     this.sharedDocumentListSave();
@@ -961,7 +961,11 @@ export class NeonatalComponent
           this.child?.theForm?.markAsPristine();
 
           if (this.documentGenerateSelected !== null) {
-            this.accessLogApi(AccessLogAction.Modify, response);
+            // Only a Create pre-save entry still needs a Modify here, to stamp the OID the server just
+            // assigned. A Modify pre-save entry already covers this save - posting again would duplicate it.
+            if (loggedAction === AccessLogAction.Create) {
+              this.accessLogApi(AccessLogAction.Modify, response);
+            }
             this.AccessLogSaved = true;
             if (this.documentGenerateSelected === 'singleDocument') {
               this.generateDocumentsComponent?.loadSingleDocument();
@@ -1130,14 +1134,18 @@ export class NeonatalComponent
    *
    * The base's Access entry (posted from onAssignedField on a fresh load) and its Cancel entry
    * (posted from leavePage) are unchanged - this only covers the save path.
+   *
+   * @returns the action actually posted, so the document-generation branch can tell whether the save
+   * still needs a Modify to stamp the new record OID (Create) or is already covered (Modify).
    */
-  public logUpdates(): void {
+  public logUpdates(): AccessLogAction {
     if ((this.theData?.OID === 0 || this.theData?.OID === undefined) && this.formState === undefined) {
       this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
       this.formState = 'Modify';
-    } else {
-      this.accessLogApi(AccessLogAction.Modify);
+      return AccessLogAction.Create;
     }
+    this.accessLogApi(AccessLogAction.Modify);
+    return AccessLogAction.Modify;
   }
 
   /** Posts an audit entry directly, keeping the returned id so a follow-up entry closes the same

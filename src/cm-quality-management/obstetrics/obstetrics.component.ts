@@ -869,7 +869,7 @@ export class ObstetricsComponent
     this.sharedProcessSessionStorageData();
     this.sharedDocumentListSave();
 
-    this.logUpdates();
+    const loggedAction = this.logUpdates();
 
     this.subSink.sink = this.qmService.setObstetrics(tuple).subscribe(
       (oid: number) => {
@@ -900,7 +900,11 @@ export class ObstetricsComponent
         }
         // CF-009: open the generate-documents flow (before returning, after the save succeeded).
         if (this.documentGenerateSelected !== null) {
-          this.accessLogApi(AccessLogAction.Modify, oid);
+          // Only a Create pre-save entry still needs a Modify here, to stamp the OID the server just
+          // assigned. A Modify pre-save entry already covers this save - posting again would duplicate it.
+          if (loggedAction === AccessLogAction.Create) {
+            this.accessLogApi(AccessLogAction.Modify, oid);
+          }
           if (this.documentGenerateSelected === 'singleDocument') {
             this.generateDocumentsComponent?.loadSingleDocument();
           } else if (this.documentGenerateSelected === 'groupDocument') {
@@ -926,14 +930,18 @@ export class ObstetricsComponent
    *
    * The Access entry (posted from applyLoad for an existing record) and the base's Cancel entry
    * (leavePage / closeAccessLog) are unchanged — this only covers the save path.
+   *
+   * @returns the action actually posted, so the document-generation branch can tell whether the save
+   * still needs a Modify to stamp the new record OID (Create) or is already covered (Modify).
    */
-  public logUpdates(): void {
+  public logUpdates(): AccessLogAction {
     if ((this.obstetricsOID ?? 0) === 0 && this.formState === undefined) {
       this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.obstetrics);
       this.formState = 'Modify';
-    } else {
-      this.accessLogApi(AccessLogAction.Modify);
+      return AccessLogAction.Create;
     }
+    this.accessLogApi(AccessLogAction.Modify);
+    return AccessLogAction.Modify;
   }
 
   /** Posts an audit entry directly, keeping the returned id so a follow-up entry closes the same loop

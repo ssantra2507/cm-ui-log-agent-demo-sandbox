@@ -133,6 +133,9 @@ export class SurgeryComponent
   /** save-click flag for the async validation pass. */
   private saveAndCloseRequested = false;
 
+  /** AccessLog id returned by the last addAuditLog() posted from this form. */
+  public surgeryaccesslogID: number;
+
   constructor(
     protected override authenticationService: AuthenticationService,
     public override patientService: PatientService,
@@ -1044,12 +1047,16 @@ export class SurgeryComponent
     const raw = this.surgeryForm.getRawValue() as Surgery & { documentList?: unknown };
     delete raw.documentList;
     this.surgery = raw;
+    this.theData = this.surgery;
     if (this.child) {
       this.extScreenData = this.child.userFieldsData();
       this.coreService.cleanupSecureCommentsFrom(this.extScreenData);
     }
 
-    const isNew = (this.surgeryOID ?? 0) === 0;
+    // Post the audit row BEFORE the request: accessLogAdd registers its POST on subSink
+    // (modulecomponent.ts:1195), which ngOnDestroy tears down (:857), and the Save & close branch below
+    // navigates away inside the response handler — so a row posted there is cancelled in flight.
+    const loggedAction = this.logUpdates();
 
     this.subSink.sink = this.surgeryService
       .saveSurgery(this.surgery, this.extScreenData as UserFormForm, this.saveOnly)
@@ -1068,12 +1075,9 @@ export class SurgeryComponent
           this.episodeOID = oid;
           this.theData = this.surgery;
           this.moduleInfo = { ...this.moduleInfo, EpisodeOID: String(this.episodeOID) };
-          this.accessLogAdd(
-            isNew ? AccessLogAction.Create : AccessLogAction.Modify,
-            this.accessLog,
-            this.functionCode,
-            this.surgery
-          );
+          // The Create/Modify row was posted from logUpdates() above; flag it so closeAccessLog
+          // (modulecomponent.ts:1213) does not stack a Cancel row on top of a successful save.
+          this.AccessLogSaved = true;
           if (this.documentGenerateSelected === null) {
             this.toastService.successToast();
           }
@@ -1084,7 +1088,11 @@ export class SurgeryComponent
             this.router.navigate([this.getReturnRoute()]);
           }
           if (this.documentGenerateSelected !== null) {
-            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.surgery);
+            // Only a Create pre-save entry still needs a Modify here, to stamp the OID the server just
+            // assigned. A Modify pre-save entry already covers this save - posting again would duplicate it.
+            if (loggedAction === AccessLogAction.Create) {
+              this.accessLogApi(AccessLogAction.Modify, oid);
+            }
             if (this.documentGenerateSelected === 'singleDocument') {
               this.generateDocumentsComponent?.loadSingleDocument();
             } else if (this.documentGenerateSelected === 'groupDocument') {
@@ -1098,6 +1106,36 @@ export class SurgeryComponent
           this.documentGenerateSelected = null;
         }
       );
+  }
+
+  /** Posts the audit entry for a save. A first save on a new record is a Create through the base
+   * accessLogAdd() (which does the function-specific AccessLog shaping from theData); every subsequent
+   * save is a Modify through accessLogApi(), closing the loop on the existing AccessLogID rather than
+   * opening a new entry. formState is the once-only guard.
+   *
+   * @returns the action actually posted, so the document-generation branch can tell whether the save
+   * still needs a Modify to stamp the new record OID (Create) or is already covered (Modify).
+   */
+  public logUpdates(): AccessLogAction {
+    if ((this.surgeryOID ?? 0) === 0 && this.formState === undefined) {
+      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.surgery);
+      this.formState = 'Modify';
+      return AccessLogAction.Create;
+    }
+    this.accessLogApi(AccessLogAction.Modify);
+    return AccessLogAction.Modify;
+  }
+
+  /** Posts an audit entry directly, keeping the returned id so a follow-up entry closes the same loop.
+   * @param action the AccessLogAction to record
+   * @param oid optional record OID to stamp onto the entry (used after a document-generating save)
+   */
+  private accessLogApi(action: AccessLogAction, oid: number = null): void {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
+      this.surgeryaccesslogID = response;
+    });
   }
 
   private updateMandatoryFlags(): void {
