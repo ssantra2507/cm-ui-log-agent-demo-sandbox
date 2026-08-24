@@ -40,8 +40,8 @@ export class InfectionCtrlRowBuilders {
       DateTreatmentStarts: [data?.DateTreatmentStarts || '', [this.cv?.dateSyntaxValidator('Start date')]],
       DateTreatmentStops: [
         data?.DateTreatmentStops || '',
-        // sentence case: 'Stop date' opens the message, 'start date' sits mid-sentence
-        [this.cv?.dateSyntaxValidator('Stop date'), this.cv?.notBeforeOtherDateValidator('DateTreatmentStarts', 'start date', 'Stop date')],
+        // sentence case: 'End date' opens the message, 'start date' sits mid-sentence
+        [this.cv?.dateSyntaxValidator('End date'), this.cv?.notBeforeOtherDateValidator('DateTreatmentStarts', 'start date', 'End date')],
       ],
       TreatmentTotalDays: [data?.TreatmentTotalDays ?? ''],
     });
