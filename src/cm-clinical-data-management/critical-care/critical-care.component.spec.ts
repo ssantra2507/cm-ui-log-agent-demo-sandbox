@@ -2240,10 +2240,28 @@ describe('CriticalCareComponent', () => {
     });
   });
 
-  describe('loadHelpDocument', () => {
-    it('should load the Critical Care help target', () => {
-      component.loadHelpDocument();
-      expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('CriticalCare_CC');
+  // Help is declarative on cm-form-header (helpDocumentKey="CriticalCare_CC") and the header calls
+  // HelpService itself, so there is no loadHelpDocument() on this component to test.
+
+  describe('onFooterCancel', () => {
+    // cm-form-footer emits ONE `cancelled` for both Cancel (edit) and Close (inquiry) — the two paths
+    // are not interchangeable, so the branch is asserted here.
+    it('should run the cancel/discard flow in edit mode', () => {
+      const cancelSpy = spyOn(component, 'cancelForm');
+      const closeSpy = spyOn(component, 'closeForm');
+      component.isInquiryMode = false;
+      component.onFooterCancel();
+      expect(cancelSpy).toHaveBeenCalledWith(component.theForm, (component as any).theData, (component as any).accessLog);
+      expect(closeSpy).not.toHaveBeenCalled();
+    });
+
+    it('should close straight out in inquiry mode', () => {
+      const cancelSpy = spyOn(component, 'cancelForm');
+      const closeSpy = spyOn(component, 'closeForm');
+      component.isInquiryMode = true;
+      component.onFooterCancel();
+      expect(closeSpy).toHaveBeenCalled();
+      expect(cancelSpy).not.toHaveBeenCalled();
     });
   });
 
