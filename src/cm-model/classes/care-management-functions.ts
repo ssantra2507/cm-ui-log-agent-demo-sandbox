@@ -679,7 +679,7 @@ export class CMFunctionsTree {
     // "Open as Read-Only" path works. CDBMR is wired as CDBM's inquiry/contention counterpart.
     IDView: MidasFunctions.CDBMR,
     FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/hcm-maintenance/cpms-mapping',
+    DefaultRoute: '/dictionaries/cpms-mapping',
     // Cache specific nodes (hardcoded) — System-level lock uses lockCheckID = 1.
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.CDBM],
@@ -1407,7 +1407,7 @@ export class CareManagementFunctions {
     },
     {
       FunctionCode: MidasFunctions.CDBMR,
-      DisplayName: 'Comparative Database Dictionary (Inquiry)',
+      DisplayName: 'Comparative DB Dictionary',
       ClickAction: 'openDefaultRouteFunction',
       inDevelopmentStatus: EnvironmentType.Development,
     },
@@ -1981,9 +1981,6 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.CDBM,
-          },
-          {
-            FunctionCode: MidasFunctions.CDBMR,
           },
         ],
       },

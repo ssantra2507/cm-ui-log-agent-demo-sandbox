@@ -1,6 +1,11 @@
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
   width: 100%;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
 }
 
 .col-code {
@@ -46,4 +51,29 @@
 
 .link-icon {
   font-size: 0.875rem;
+}
+
+// Ensure PrimeNG table fills available height
+::ng-deep {
+  p-table {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+
+    .p-datatable {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      height: 100%;
+    }
+
+    .p-datatable-wrapper {
+      flex: 1;
+      overflow-y: auto !important;
+      overflow-x: hidden;
+    }
+  }
 }

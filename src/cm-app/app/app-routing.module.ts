@@ -63,6 +63,13 @@ export const routes: Routes = [
     runGuardsAndResolvers: 'pathParamsChange',
   },
   {
+    path: 'dictionaries',
+    loadChildren: () =>
+      import('src/cm-dictionaries/cm-dictionaries-routing.module').then((m) => m.dictionariesRoutes),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
+  {
     path: 'preview',
     loadChildren: () => import('src/cm-form-preview/cm-form-preview.module').then((m) => m.CmFormPreviewModule),
   },
