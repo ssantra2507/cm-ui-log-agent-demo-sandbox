@@ -151,6 +151,10 @@ export class ObstetricsComponent
   /** CPT copyright notice shown in the footer (mirrors QualityManagementComponent). */
   public cptCopyright$ = this.commonPropertiesService.getModuleCPTCopyrightNotice();
 
+  /** AccessLog id returned by the last addAuditLog() posted from this form (mirrors
+   * NeonatalComponent.neonatalaccesslogID / AvoidableDeniedComponent.avoiddeniedaccesslogID). */
+  public obstetricsaccesslogID: number;
+
   constructor(
     protected override authenticationService: AuthenticationService,
     public override patientService: PatientService,
@@ -846,6 +850,9 @@ export class ObstetricsComponent
     const raw = this.obstetricsForm.getRawValue() as Obstetrics & { documentList?: unknown };
     delete raw.documentList;
     this.obstetrics = raw;
+    // theData feeds accessLogAdd's shaping (PatientOID / EncounterOID / GenericID), and logUpdates()
+    // below runs BEFORE the response handler that used to be the only place theData was refreshed.
+    this.theData = this.obstetrics;
     if (this.child) {
       this.extScreenData = this.child.userFieldsData();
     }
@@ -862,6 +869,8 @@ export class ObstetricsComponent
     this.sharedProcessSessionStorageData();
     this.sharedDocumentListSave();
 
+    this.logUpdates();
+
     this.subSink.sink = this.qmService.setObstetrics(tuple).subscribe(
       (oid: number) => {
         if (oid < 0) {
@@ -870,16 +879,11 @@ export class ObstetricsComponent
           this.documentGenerateSelected = null;
           return;
         }
-        const isNew = (this.obstetricsOID ?? 0) === 0;
         this.obstetricsOID = oid;
         this.obstetrics.OID = oid;
         this.theData = this.obstetrics;
-        this.accessLogAdd(
-          isNew ? AccessLogAction.Create : AccessLogAction.Modify,
-          this.accessLog,
-          this.functionCode,
-          this.obstetrics
-        );
+
+        this.AccessLogSaved = true;
         // CF-004/CF-009: suppress the plain-save toast when a document is being generated; the document
         // branch below opens the generate-documents modal AFTER the save instead.
         if (this.documentGenerateSelected === null) {
@@ -896,7 +900,7 @@ export class ObstetricsComponent
         }
         // CF-009: open the generate-documents flow (before returning, after the save succeeded).
         if (this.documentGenerateSelected !== null) {
-          this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.obstetrics);
+          this.accessLogApi(AccessLogAction.Modify, oid);
           if (this.documentGenerateSelected === 'singleDocument') {
             this.generateDocumentsComponent?.loadSingleDocument();
           } else if (this.documentGenerateSelected === 'groupDocument') {
@@ -910,6 +914,39 @@ export class ObstetricsComponent
         this.documentGenerateSelected = null;
       }
     );
+  }
+
+  /** Posts the audit entry for a save (mirrors NeonatalComponent/AvoidableDeniedComponent.logUpdates).
+   *
+   * A first save on a brand-new record (no OID yet, and no Create logged in this session) is a Create
+   * and goes through the base accessLogAdd(), which does the full function-specific AccessLog shaping
+   * from `theData`. Every subsequent save is a Modify posted through accessLogApi(), which closes the
+   * loop on the existing AccessLogID rather than opening a new entry. `formState` is the once-only
+   * guard, so Save-then-Save on the same pill logs Create once and Modify thereafter.
+   *
+   * The Access entry (posted from applyLoad for an existing record) and the base's Cancel entry
+   * (leavePage / closeAccessLog) are unchanged — this only covers the save path.
+   */
+  public logUpdates(): void {
+    if ((this.obstetricsOID ?? 0) === 0 && this.formState === undefined) {
+      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.obstetrics);
+      this.formState = 'Modify';
+    } else {
+      this.accessLogApi(AccessLogAction.Modify);
+    }
+  }
+
+  /** Posts an audit entry directly, keeping the returned id so a follow-up entry closes the same loop
+   * instead of opening a new one (NeonatalComponent/AvoidableDeniedComponent.accessLogApi).
+   * @param action the AccessLogAction to record
+   * @param oid optional record OID to stamp onto the entry (used after a document-generating save)
+   */
+  private accessLogApi(action: AccessLogAction, oid: number = null): void {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
+      this.obstetricsaccesslogID = response;
+    });
   }
 
   /** strips the $C(4) mask from the OB comment before POST (secure-comments-pattern.md). */
