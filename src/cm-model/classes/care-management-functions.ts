@@ -140,9 +140,7 @@ export class CMFunctionsTree {
     IDView: MidasFunctions.PMHI,
     FeatureLevel: FeatureLevel.Patient,
     DefaultRoute: '/registration/medical-history',
-    // TODO CF-CONFIRM: real MidFMNumber for Medical History is not present in the legacy source
-    // or the WebAPI - get it from Cache/FileMan before ship. Do not borrow 70 (patient registration).
-    MidFMNumber: null,
+    MidFMNumber: 71,
     GlobalReference: ['MMHX'],
     GetPillKey: (functionCode: MidasFunctions, patientOID: number) => {
       return functionCode + '|' + patientOID;
