@@ -631,7 +631,6 @@ export class BloodBankComponent
     ) {
       if (!this.theData?.PatientOID && this.patientOID) this.theData.PatientOID = this.patientOID;
       if (!this.theData?.EncounterOID && this.encounterOID) this.theData.EncounterOID = this.encounterOID;
-      this.saveCommentData();
       this.stripTransientKeys();
       this.saveData(saveAndClose);
     } else {
@@ -674,26 +673,30 @@ export class BloodBankComponent
    * Strips the $C(4) secure-comment marker IRIS prepends on load — it must not reach the POST or the
    * ObjectScript setter throws a hard 500.
    *
-   * MUST run only on the path that actually saves (parity with critical-care's
-   * cleanUpSecureCommentBeforeSave, which finishSave calls). It used to run before the
-   * `theForm.valid` gate, so a REJECTED save still stripped the marker off `theData`: the marker is
-   * the only thing distinguishing an unsaved new comment from persisted history, and without it the
-   * remainder ("--- <date> by <user> ---\n<text>") is a well-formed *old* comment. cm-comment's
-   * createArray then parsed the user's still-invalid, never-saved text back as a dated, attributed,
-   * read-only history entry on the next pill revisit — it looked saved, and each Save + pill switch
-   * appended another bogus entry (AB#1735260).
+   * Takes a COPY and MUST NOT mutate `this.theData` (AB#1735260). That marker is the only thing
+   * distinguishing an unsaved new comment from persisted history: strip it and what remains
+   * ("--- <date> by <user> ---\n<text>") is a well-formed *old* comment, which cm-comment's
+   * createArray then renders as a dated, attributed, read-only history entry. This used to run
+   * before the `theForm.valid` gate, so a REJECTED save laundered the user's still-invalid,
+   * never-persisted text into history shape — it looked saved, and every further Save + pill switch
+   * appended another bogus entry. Gating it on the save path alone is not enough: the same mutation
+   * outlives a save that fails at the *server*, and nothing on that path is guaranteed to put the
+   * marker back. Not mutating the live model removes the whole class.
    */
-  private saveCommentData(): void {
-    if (!this.theData) return;
-    this.theData._Abstract = this.prepCommentForSave(this.theData?._Abstract) || '';
-    this.theData.Action = this.prepCommentForSave(this.theData?.Action) || '';
-    this.theData.EpisodeComments = this.prepCommentForSave(this.theData?.EpisodeComments) || '';
-    this.theData?.Components?.forEach((component) => {
+  private commentStrippedCopyOf(data: BloodBankEvent): BloodBankEvent {
+    // JSON round-trip: `theData` is already JSON-persisted to session storage, and the payload is
+    // JSON-serialised for the POST regardless, so this clone is lossless for anything the save sends.
+    const copy = JSON.parse(JSON.stringify(data ?? {})) as BloodBankEvent;
+    copy._Abstract = this.prepCommentForSave(copy?._Abstract) || '';
+    copy.Action = this.prepCommentForSave(copy?.Action) || '';
+    copy.EpisodeComments = this.prepCommentForSave(copy?.EpisodeComments) || '';
+    copy?.Components?.forEach((component) => {
       component.ComponentComments = this.prepCommentForSave(component?.ComponentComments) || '';
       component?.Reviews?.forEach((review) => {
         review.ReviewComments = this.prepCommentForSave(review?.ReviewComments) || '';
       });
     });
+    return copy;
   }
 
   /** Strip the grid-only 'isNew' / 'FieldID' keys from all four arrays before the POST. */
@@ -716,7 +719,8 @@ export class BloodBankComponent
     // Prefer the re-keyed OID over 0 once we have saved once (else the next Save duplicates the record).
     if (this.updatedEpisodeOID) this.theData.OID = this.updatedEpisodeOID;
     return {
-      Data: this.theData as BloodBank,
+      // Secure-comment markers are stripped on a copy — see commentStrippedCopyOf.
+      Data: this.commentStrippedCopyOf(this.theData) as BloodBank,
       ExtScreenData: this.extScreenData,
       // No SaveOnly key — D-18. The stay-open vs close distinction is carried by which endpoint fires.
     };
@@ -788,6 +792,13 @@ export class BloodBankComponent
         this.rewriteURL();
       }
       this.AccessLogSaved = true;
+      // The ONLY point at which a comment becomes persisted history, and therefore the only honest
+      // place to raise this flag. Nothing else did: loadTheData sets it from the server response and
+      // assignDataFromStorage carries it across a pill switch, so a comment first entered and saved
+      // in THIS pill left it false — and the sidebar's "don't let an empty emit wipe existing
+      // comments" guard (sidebar.component.ts:615) keys off it. Deriving it from the live form value
+      // instead is what caused AB#1735260, so it must be re-derived here, post-save, not there.
+      this.hasOldComments = !!this.theData?.EpisodeComments;
       this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
 
       // Row 5: stay-open blocks redirection (lock retained); Save & close redirects + releases the lock.
