@@ -163,6 +163,13 @@ export class MemberRelationsReferralsGridComponent implements OnInit {
       headerConfigSort: [],
       // A row left in error must stay reachable, so the grid may re-expand an invalid row.
       isExpandInError: true,
+      // Kept inside the table, the cell tooltip is clipped by the grid's own scroll wrapper and by this tab's
+      // overflow box, so the tooltip ngx-bootstrap places above the first row is cut off behind the sympl-tabs
+      // header.  No z-index fixes that - clipping happens before stacking - so the tooltip has to be rendered on
+      // <body> instead.  Deliberately not tooltipEnable: that flag also gates the tooltip on the text being
+      // ellipsized, and these columns size to their content (offsetWidth always == scrollWidth), which would
+      // suppress the tooltip entirely.
+      tooltipOnBody: true,
     };
   }
 }

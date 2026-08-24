@@ -142,7 +142,7 @@
                 grid?.get(control?.formControl)?.value?.Name ||
                 grid?.get(control?.formControl)?.value
               "
-              [container]="pTableParam?.tooltipEnable ? 'body' : null"
+              [container]="pTableParam?.tooltipEnable || pTableParam?.tooltipOnBody ? 'body' : null"
               [adaptivePosition]="false"
               triggers="mouseenter:mouseleave"
               [isDisabled]="tooltipVar"

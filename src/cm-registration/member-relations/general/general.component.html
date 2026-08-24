@@ -65,7 +65,7 @@
         <span
           appLongPress
           triggers=""
-          [tooltip]="validationError(theForm.get('TimeOfEvent'), 'Event Time')"
+          [tooltip]="validationError(theForm.get('TimeOfEvent'), '')"
           #timeValidation="bs-tooltip"
           (longPress)="timeValidation.show()"
           (hideTooltip)="timeValidation.hide()"
@@ -73,7 +73,7 @@
           [isDisabled]="utils.isBsTooltipHidden"
           class="d-block text-invalid mb-2 validation-msg-truncate"
         >
-          {{ validationError(theForm.get('TimeOfEvent'), 'Event Time') }}
+          {{ validationError(theForm.get('TimeOfEvent'), '') }}
         </span>
         }
       </div>
