@@ -3637,7 +3637,7 @@ describe('InfectionResultEntryComponent', () => {
 
       component.cancelResult();
 
-      expect(spy).toHaveBeenCalledOnceWith(component.theForm, component.theData);
+      expect(spy).toHaveBeenCalledOnceWith(component.theForm, component.theData, component.accessLog);
     });
   });
 
