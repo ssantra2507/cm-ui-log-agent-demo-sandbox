@@ -347,7 +347,7 @@ export class BloodBankComponent
               inSidebar: true,
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
-              hasOldComments: this.hasOldComments || !!commentsData,
+              hasOldComments: this.hasOldComments,
               label: 'Comments',
               encounterOID: this.encounterOID,
               functionCode: this.functionCode,
@@ -613,7 +613,6 @@ export class BloodBankComponent
     this.beforeSave();
     await this.waitForAsyncValidation();
     this.updateModelFromForm();
-    this.saveCommentData();
     this.rulesService.setValidationDisplayStatus(true);
     if (this.child) this.updateFormValidity(this.child.theForm);
     this.rulesService.setclikedsaveformStatus(true);
@@ -632,6 +631,7 @@ export class BloodBankComponent
     ) {
       if (!this.theData?.PatientOID && this.patientOID) this.theData.PatientOID = this.patientOID;
       if (!this.theData?.EncounterOID && this.encounterOID) this.theData.EncounterOID = this.encounterOID;
+      this.saveCommentData();
       this.stripTransientKeys();
       this.saveData(saveAndClose);
     } else {
@@ -670,6 +670,19 @@ export class BloodBankComponent
     });
   }
 
+  /**
+   * Strips the $C(4) secure-comment marker IRIS prepends on load — it must not reach the POST or the
+   * ObjectScript setter throws a hard 500.
+   *
+   * MUST run only on the path that actually saves (parity with critical-care's
+   * cleanUpSecureCommentBeforeSave, which finishSave calls). It used to run before the
+   * `theForm.valid` gate, so a REJECTED save still stripped the marker off `theData`: the marker is
+   * the only thing distinguishing an unsaved new comment from persisted history, and without it the
+   * remainder ("--- <date> by <user> ---\n<text>") is a well-formed *old* comment. cm-comment's
+   * createArray then parsed the user's still-invalid, never-saved text back as a dated, attributed,
+   * read-only history entry on the next pill revisit — it looked saved, and each Save + pill switch
+   * appended another bogus entry (AB#1735260).
+   */
   private saveCommentData(): void {
     if (!this.theData) return;
     this.theData._Abstract = this.prepCommentForSave(this.theData?._Abstract) || '';
@@ -979,6 +992,7 @@ export class BloodBankComponent
       documentSidebarState: this.lastDocumentStatus,
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
+      hasOldComments: this.hasOldComments,
     } as BloodBankStorageEntity;
   }
 
@@ -1017,7 +1031,7 @@ export class BloodBankComponent
     if (this.isInvalidDocSidebar) {
       this.sidebarEnabled = true;
     }
-    this.hasOldComments = !!this.theData?.EpisodeComments;
+    this.hasOldComments = storedData?.hasOldComments ?? !!this.theData?.EpisodeComments;
     this.growComponentArrays(this.theData?.Components);
     // AFTER growComponentArrays, never before: pushing an enabled FormGroup into a disabled FormArray
     // re-enables the array (a group is DISABLED only while *all* its children are), so disabling first
