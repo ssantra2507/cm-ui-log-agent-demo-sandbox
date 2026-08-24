@@ -242,6 +242,7 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
               /** Update/Filter Favorites Lookup to combine modular Entry/Inquiry items */
               if (this.filter === 'ManageFavoritesFunction') {
                 this.rowData = this.dictionaryService.updateFavoriteList(this.rowData, 'Code', 'Name');
+                this.appendFavoriteAliasRows(additionalParameters);
               }
               if (this.dictionary === DictionaryEnum.CareManagementDocFunctions) {
                 this.rowData = this.rowData.map((row) => ({
@@ -275,6 +276,33 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
           }
 
           this.isLoaded = true;
+          this.updateGridHeight();
+        });
+    }
+  }
+
+  /** appendFavoriteAliasRows - Favorites functions the Web app displays under a name other than the legacy
+   * Cache function name are unfindable by that display name, because Cache prefix-matches the stored legacy
+   * name. Re-run the lookup for the legacy name of any alias the typed term matches by display name and
+   * append the missing row (updateFavoriteList renames it back to the display name). Does nothing for every
+   * ordinary term, so no extra lookup is issued unless a renamed function was actually searched for.
+   * @param additionalParameters - The parameters the lookup that just ran was issued with.
+   */
+  private appendFavoriteAliasRows(additionalParameters?: DictLookupParameters): void {
+    // The lookup sends the term as '[<term>'; the aliases are matched against the term itself.
+    const term = (additionalParameters?.Input ?? '').replace(/^\[+/, '');
+    const aliases = this.dictionaryService.getFavoriteSearchAliases(term);
+    for (const alias of aliases) {
+      this.subSink.sink = this.dictionaryService
+        .getDictionary(this.dictionary, { ...additionalParameters, Input: '[' + alias.legacyName })
+        .subscribe((response) => {
+          if (!response?.Results) {
+            return;
+          }
+          let aliasRows = this.parseDictionary(response).filter((row) => row.Code === (alias.code as string));
+          aliasRows = this.dictionaryService.updateFavoriteList(aliasRows, 'Code', 'Name') as DictTerm[];
+          const existing = new Set((this.rowData ?? []).map((row) => row.OID));
+          this.rowData = [...(this.rowData ?? []), ...aliasRows.filter((row) => !existing.has(row.OID))];
           this.updateGridHeight();
         });
     }

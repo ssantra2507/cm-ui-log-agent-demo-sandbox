@@ -49,7 +49,9 @@ describe('DictLookupComponent', () => {
       'getDictionary',
       'getBatch',
       'updateFavoriteList',
+      'getFavoriteSearchAliases',
     ]);
+    mockDictionaryService.getFavoriteSearchAliases.and.returnValue([]);
     mockDictLookupRef = jasmine.createSpyObj('BsModalRef', ['hide']);
     mockHelpService = jasmine.createSpyObj('HelpService', ['loadHelpDocument']);
     mockDeviceService = jasmine.createSpyObj('DeviceDetectorService', ['isTablet']);
@@ -240,6 +242,65 @@ describe('DictLookupComponent', () => {
       tick();
 
       expect(mockDictionaryService.updateFavoriteList).toHaveBeenCalled();
+    }));
+
+    it('should append the legacy-name row when a Favorites display alias matches the typed term', fakeAsync(() => {
+      const emptyResponse = {
+        Title: 'Favs',
+        ColumnHeaders: ['Description', 'Code'],
+        ColumnWidths: [200, 100],
+        Results: { Dict: [] },
+        PageCount: 1,
+        NumResults: 0,
+        WorkID: 1,
+        CurrentPage: 1,
+      };
+      const aliasResponse = {
+        ...emptyResponse,
+        Results: { Dict: [{ OID: 42, Description: 'ReporTrack Group Definition', Code: 'RTGD' }] },
+        NumResults: 1,
+      };
+      mockDictionaryService.getDictionary.and.callFake((_dict: any, params: any) =>
+        of(params?.Input === '[ReporTrack Group Definition' ? aliasResponse : emptyResponse)
+      );
+      mockDictionaryService.updateFavoriteList.and.callFake((data: any[]) => data);
+      mockDictionaryService.getFavoriteSearchAliases.and.returnValue([
+        { code: 'RTGD' as any, legacyName: 'ReporTrack Group Definition' },
+      ]);
+      component.localDataSearch = false;
+      component.filter = 'ManageFavoritesFunction' as any;
+
+      component.loadDictionaryData({ Input: '[Report Group' });
+      tick();
+
+      expect(mockDictionaryService.getFavoriteSearchAliases).toHaveBeenCalledWith('Report Group');
+      expect(mockDictionaryService.getDictionary).toHaveBeenCalledTimes(2);
+      expect(component.rowData.length).toBe(1);
+      expect(`${component.rowData[0].OID}`).toBe('42');
+    }));
+
+    it('should not issue an extra lookup when no Favorites display alias matches', fakeAsync(() => {
+      const response = {
+        Title: 'Favs',
+        ColumnHeaders: ['Description', 'Code'],
+        ColumnWidths: [200, 100],
+        Results: { Dict: [{ OID: 1, Description: 'Standard Reports', Code: 'SR' }] },
+        PageCount: 1,
+        NumResults: 1,
+        WorkID: 1,
+        CurrentPage: 1,
+      };
+      mockDictionaryService.getDictionary.and.returnValue(of(response));
+      mockDictionaryService.updateFavoriteList.and.callFake((data: any[]) => data);
+      mockDictionaryService.getFavoriteSearchAliases.and.returnValue([]);
+      component.localDataSearch = false;
+      component.filter = 'ManageFavoritesFunction' as any;
+
+      component.loadDictionaryData({ Input: '[Report' });
+      tick();
+
+      expect(mockDictionaryService.getDictionary).toHaveBeenCalledTimes(1);
+      expect(component.rowData.length).toBe(1);
     }));
 
     it('should load local data when localDataSearch is true', fakeAsync(() => {
