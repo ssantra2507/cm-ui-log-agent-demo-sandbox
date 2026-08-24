@@ -7,6 +7,7 @@ import {
   EffectRef,
   OnDestroy,
   OnInit,
+  computed,
   effect,
   signal,
   viewChild,
@@ -125,6 +126,13 @@ export class InfectionResultEntryComponent
   resultsList = signal<MicrobiologyResults[]>([]);
   selectedResult = signal<MicrobiologyResults | null>(null);
   isInterfaced = signal(false);
+  /** True when opened via Infection Control's Microbiology Results "More…" grid — legacy is read-only
+   *  except Result Review Status/Comments on EVERY such launch, regardless of `InterfaceTransaction`
+   *  (`InfectionResult.vb:582-590`). Carried as a `?host=` query param (F8 / D-14). */
+  hostLaunched = signal(false);
+  /** The combined "read-only except Result Review Status + Comments" decision (F8), independent of
+   *  full inquiry mode (which disables the whole form, Review Status included, elsewhere). */
+  readOnlyExceptReviewStatus = computed(() => this.hostLaunched() || this.isInterfaced());
   showInterfaceTab = signal(false);
   showResponsesTab = signal(false);
   canCreateInfection = signal(false);
@@ -256,6 +264,7 @@ export class InfectionResultEntryComponent
 
   async ngOnInit(): Promise<void> {
     this.isInquiryMode = this.route.snapshot.paramMap.get('FunctionCode') === MidasFunctions.MICI;
+    this.hostLaunched.set(!!this.route.snapshot.queryParamMap.get('host'));
     this.canCreateInfection.set(
       this.authenticationService.hasFunctionOrWorklistFunctionSecurity('IE', true, false, true, false)
     );
@@ -373,6 +382,7 @@ export class InfectionResultEntryComponent
       extScreenData: this.extScreenDataSig(),
       patient: this.patient,
       isInquiryMode: this.isInquiryMode,
+      hostLaunched: this.hostLaunched(),
       commentSidebarState: this.lastCommentStatus,
       documentSidebarState: this.lastDocumentStatus,
       isInvalidDocSidebar: this.isInvalidDocSidebar,
@@ -439,6 +449,12 @@ export class InfectionResultEntryComponent
     const isEntryFunction = this.route.snapshot.paramMap.get('FunctionCode') === MidasFunctions.MICE;
     if (storedData.isInquiryMode !== undefined && !isEntryFunction) {
       this.isInquiryMode = storedData.isInquiryMode;
+    }
+
+    // Restore the host-launch marker on a pill switch-back (no fresh `?host=` on the restore URL);
+    // a genuine fresh "More…" deep link already set it in ngOnInit and takes priority.
+    if (storedData.hostLaunched !== undefined && !this.route.snapshot.queryParamMap.get('host')) {
+      this.hostLaunched.set(storedData.hostLaunched);
     }
 
     // Restore sidebar states (similar to discharge planning pattern)
@@ -539,6 +555,10 @@ export class InfectionResultEntryComponent
         ResultStatus: MicrobiologyTabs.General,
         StatusDate: MicrobiologyTabs.General,
         StatusTime: MicrobiologyTabs.General,
+        // The Organisms FormArray's own invalidity already bubbles up from an invalid row —
+        // mapping its control name here is enough for getFirstInvalidField() to flag the tab,
+        // the same way a bad GeneralTab leaf field flags General above.
+        Organisms: MicrobiologyTabs.Organisms,
       },
     };
   }
@@ -1041,6 +1061,14 @@ export class InfectionResultEntryComponent
     this.selectedResult.set(result);
     this.theData = result;
 
+    // Unlike sibling forms (Infection Control, Discharge Planning), this component never routes
+    // through the base ModuleComponent.onAssignedField()/assignFields() flow that normally logs the
+    // "opened an existing record" Access entry, so it must be logged explicitly here, once theData
+    // carries the patient/encounter identity patched in above.
+    if (result) {
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, result);
+    }
+
     if (!result) {
       this.isLoading = false;
       return;
@@ -1064,7 +1092,14 @@ export class InfectionResultEntryComponent
     this.showDetailView.set(true);
     this.cd.detectChanges();
 
-    if (this.isInquiryMode) {
+    // A user reaching this screen via Infection Control's "More…" redirect on an already-attached
+    // result may have Infection Control (IE/II) access only, no Microbiology (MICE/MICI) access —
+    // FeatureAccessGuard's IE/II fallback lets them through in that case (stakeholder decision
+    // 2026-08-21). The server won't grant a lock without real Microbiology access, so LockID === 0
+    // on an existing result is the same read-only signal QualityManagementComponent and
+    // InfectionCtrlComponent already use for their own cross-module read-only fallbacks.
+    if (this.isInquiryMode || (result?.OID > 0 && !result?.LockID)) {
+      this.isInquiryMode = true;
       super.setInquiryMode(
         result,
         MidasFunctions.MICI,
@@ -1089,6 +1124,16 @@ export class InfectionResultEntryComponent
       this.extScreenDataSig.set({ ...response.ExtScreenData });
       this.extScreenData = response.ExtScreenData;
       this.loadedUserFields.set(true);
+
+      // beforeOnInit() already called assignFields(false) once, synchronously, right after
+      // loadTheData() — but loadTheData() here is async (getMicroResult/getMicroResults), so that
+      // first call ran before theData/ExtScreenID existed and setupAppVarsWithPromise() short-
+      // circuited (data?.ExtScreenID was undefined), leaving CollectDate/CollectTime never wired
+      // into subscribeAppVar(). Re-run it now that extScreenData carries the real ExtScreenID, the
+      // same way discharge-planning.component.ts:612 calls assignFields(false) from inside its
+      // loadTheData() subscribe callback once theData/extScreenData are populated — this is what
+      // makes dynamic field-visibility rules react live instead of only after Save & Close.
+      this.assignFields(false);
     }
   }
 
@@ -1138,7 +1183,7 @@ export class InfectionResultEntryComponent
 
     if (this.isInquiryMode) {
       this.microResultForm.disable();
-    } else if (this.isInterfaced()) {
+    } else if (this.readOnlyExceptReviewStatus()) {
       generalTab.disable();
       generalTab.get('ResultReviewStatus').enable();
       commentsTab.enable();
@@ -1147,7 +1192,7 @@ export class InfectionResultEntryComponent
       commentsTab.enable();
     }
 
-    if (!this.isInterfaced() && !this.isInquiryMode) {
+    if (!this.readOnlyExceptReviewStatus() && !this.isInquiryMode) {
       generalTab.get('ResultID').setValidators([Validators.required, this.duplicateResultIDValidator()]);
     } else {
       generalTab.get('ResultID').clearValidators();
@@ -1182,6 +1227,10 @@ export class InfectionResultEntryComponent
     };
     this.selectedResult.set(newResult);
     this.episodeOID = 0;
+
+    // Each new result must re-evaluate Create-vs-Modify for the access log independently —
+    // formState must not carry over from a previously saved result in the same session.
+    this.formState = undefined;
 
     this.theData = newResult;
     this.moduleInitialized.set(true);
@@ -1221,6 +1270,11 @@ export class InfectionResultEntryComponent
           this.extScreenDataSig.set({ ...response.ExtScreenData });
           this.extScreenData = response.ExtScreenData;
           this.loadedUserFields.set(true);
+
+          // Same re-run as initializeDetailView() above — a new result's ExtScreenID only arrives
+          // here, asynchronously, after beforeOnInit()'s premature assignFields(false) call already
+          // ran against undefined data.
+          this.assignFields(false);
         }
       },
     });
@@ -1637,7 +1691,9 @@ export class InfectionResultEntryComponent
     if (this.documentSidebarEnabled) {
       this.sidebarCommentService.setDocumentSidebarStatus(false);
     }
-    this.cancelForm(this.theForm, this.theData);
+    // Pass accessLog so leavePage() logs the Cancel access-log entry (mirrors every other
+    // module's Cancel button — see Certification/Focus/Discharge Planning cancelForm calls).
+    this.cancelForm(this.theForm, this.theData, this.accessLog);
   }
 
   createInfectionEpisode(): void {
