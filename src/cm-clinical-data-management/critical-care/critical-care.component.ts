@@ -353,7 +353,7 @@ export class CriticalCareComponent
               inSidebar: true,
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
-              hasOldComments: this.hasOldComments || !!commentsData,
+              hasOldComments: this.hasOldComments,
               label: 'Comments',
               // CF-001: the sheet is the ONLY place this field exists, so if it were ever made required
               // again the error would have to render THERE. Comments is NOT required on this form —
@@ -1143,6 +1143,7 @@ export class CriticalCareComponent
       secureOverride: this.secureOverride,
       secureComments: this.secureComments,
       lastCommentSidebarState: this.lastCommentSidebarState,
+      hasOldComments: this.hasOldComments,
       isInvalidDocSidebar: false,
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
@@ -1171,7 +1172,7 @@ export class CriticalCareComponent
       this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
       if (this.extScreenData?.RootField) this.loadedUserFields = true;
     }
-    this.hasOldComments = !!this.theData?.Comments;
+    this.hasOldComments = storedData?.hasOldComments ?? !!this.theData?.Comments;
     // D-14 again: rows are rebuilt from the STORED values; Total Days is never recomputed here.
     this.growGridArrays(this.theData?.Supports, this.theData?.Monitors);
     this.assignFields(true);
