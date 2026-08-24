@@ -37,12 +37,14 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
    * @param authenticationService is the authentication service
    * @param modalService is the modal service
    * @param rulesService Instance of Rules Service
+   * @param elRef ElementRef for scoping DOM queries to this component (AB#1706527)
    */
   constructor(
     private authenticationService: AuthenticationService,
     public modalService: BsModalService,
     public rulesService: RulesService,
-    private uiControlService: UIControlComponentService
+    private uiControlService: UIControlComponentService,
+    private elRef: ElementRef
   ) {
     super();
   }
@@ -55,13 +57,19 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
 
     if (this.field?.data?.field?.FieldHeight && !this.fieldData?.inGrid) {
       this.subSink.sink = timer(10).subscribe(() => {
-        /** Scope the lookup to this field's own subtree. A document-wide query resolves to
-         * whichever textarea the host form rendered first, so this sized an unrelated
-         * comment field (and left this one at its default). Width stays with the wrapper's
-         * getFieldWidthValue() in the template — it must not be set here. */
-        const textarea = this.elementRef?.nativeElement?.querySelector('textarea');
-        textarea?.style?.setProperty('height', `${this.field?.data?.field?.FieldHeight}px`);
-        textarea?.style?.setProperty('overflow-y', 'hidden');
+        // AB#1706527: Scope the textarea query to this component's host element instead of the entire document.
+        // The global document.querySelector('textarea') was hitting the first textarea in the DOM (e.g., the
+        // Injury/Illness Description field) instead of this User Fields comment control, causing a phantom
+        // duplicate textarea to appear when switching tabs.
+        const textarea = this.elRef.nativeElement.querySelector('textarea');
+        textarea?.setAttribute(
+          'style',
+          'height: ' +
+            this.field?.data?.field?.FieldHeight +
+            'px; overflow-y: hidden;width: ' +
+            this.field?.data?.field?.FieldWidth +
+            'px !important;'
+        );
       });
     }
     if (this.field) {
@@ -80,11 +88,9 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
               : this.formControl.value;
         }
 
-        this.subSink.sink = this.formControl.valueChanges.subscribe(value => {
+        this.subSink.sink = this.formControl.valueChanges.subscribe((value) => {
           if (value) {
-            this.secureCommentsDisplay = value.indexOf('---') !== -1
-              ? value.split('---')[2]
-              : value;
+            this.secureCommentsDisplay = value.indexOf('---') !== -1 ? value.split('---')[2] : value;
           } else {
             this.secureCommentsDisplay = '';
           }

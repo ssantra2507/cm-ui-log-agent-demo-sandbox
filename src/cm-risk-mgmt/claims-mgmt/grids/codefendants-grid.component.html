@@ -1,0 +1,62 @@
+<div class="grid-section claims-grid">
+  <div class="grid-title">{{ title }}</div>
+  <p-table [value]="rows.controls" styleClass="p-datatable-sm claims-grid-table">
+    <ng-template pTemplate="header">
+      <tr>
+        @for (col of columns; track col.prop) {
+        <th>{{ col.name }}</th>
+        }
+        <th class="grid-actions-col">Actions</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+      <tr
+        [formGroup]="asGroup(row)"
+        [class.expense-row-selected]="rowIndex === selectedIndex"
+        (click)="selectRow(rowIndex)"
+      >
+        @for (col of columns; track col.prop) {
+        <td>
+          @if (col.type === 'dictionary') {
+          <cm-dictionary [formControlName]="col.prop" [dictionary]="col.dictionary" [fieldLabelText]="col.name" [readonly]="isInquiry" [attr.data-testid]="testIds.cmDictionary + '-' + (col.prop) + '-' + rowIndex + '-' + $index"></cm-dictionary>
+          } @else {
+          <cm-text [formControlName]="col.prop" [readonly]="isInquiry" [attr.data-testid]="testIds.cmText + '-' + (col.prop) + '-' + rowIndex + '-' + $index"></cm-text>
+          }
+        </td>
+        }
+        <td class="grid-actions-col">
+          @if (!isInquiry) {
+          <sympl-tertiary-button icon="si-trash-2" (click)="$event.stopPropagation(); onRemoveRow(rowIndex)" aria-label="Remove row" [attr.data-testid]="testIds.removeRowBtn + '-' + rowIndex"></sympl-tertiary-button>
+          }
+        </td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td [attr.colspan]="columns.length + 1" class="grid-empty">No records.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+  @if (!isInquiry) {
+  <sympl-secondary-button icon="si-plus" text="Add" (click)="addRow.emit()" [attr.data-testid]="testIds.addBtn"></sympl-secondary-button>
+  }
+</div>
+
+@if (selectedIndex >= 0) {
+<div class="grid-section claims-grid expense-detail-section" [formGroup]="asGroup(rows.at(selectedIndex))">
+  <div class="grid-title">Details for {{ selectedDefendantName || 'selected row' }}</div>
+  <div class="row pt-1">
+    <div class="col-md-12">
+      <cm-comment
+        [formControlName]="notesProp"
+        [secure]="secureNotes"
+        [override]="secureOverride"
+        [viewonly]="isInquiry"
+        [inquire]="isInquiry"
+        fullheight="true"
+        [attr.data-testid]="testIds.cmComment + '-' + (notesProp)"
+      ></cm-comment>
+    </div>
+  </div>
+</div>
+}

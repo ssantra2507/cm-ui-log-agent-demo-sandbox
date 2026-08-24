@@ -9,6 +9,7 @@ import { AuthenticationService, DictionaryService, FavoritesService, OpenitemsSe
 import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { MenuService } from 'src/cm-services/core/menu.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -82,6 +83,12 @@ describe('SidebarComponent', () => {
   const menuServiceMock = {
     checkFooterTabsItem: jasmine.createSpy('checkFooterTabsItem').and.returnValue(true),
     openDefaultRouteFunction: jasmine.createSpy('openDefaultRouteFunction'),
+    openEmployeeLookup: jasmine.createSpy('openEmployeeLookup'),
+    openSmartReport: jasmine.createSpy('openSmartReport'),
+  };
+
+  const toastServiceMock = {
+    genericToast: jasmine.createSpy('genericToast'),
   };
 
   const helpServiceMock = {
@@ -171,6 +178,8 @@ describe('SidebarComponent', () => {
       if ((spy as any)?.calls) (spy as jasmine.Spy).calls.reset();
     });
     Object.values(routerMock).forEach(spy => (spy as jasmine.Spy).calls?.reset());
+    Object.values(menuServiceMock).forEach(spy => (spy as jasmine.Spy).calls?.reset());
+    Object.values(toastServiceMock).forEach(spy => (spy as jasmine.Spy).calls?.reset());
     // rendererSpies will be set up after fixture creation
 
     authServiceMock.getUser.and.returnValue(mockMidasUser);
@@ -199,6 +208,7 @@ describe('SidebarComponent', () => {
         { provide: DictionaryService, useValue: dictionaryServiceMock },
         { provide: HomeService, useValue: homeServiceMock },
         { provide: DashboardService, useValue: dashboardServiceMock },
+        { provide: ToastNotificationService, useValue: toastServiceMock },
       ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -958,6 +968,45 @@ describe('SidebarComponent', () => {
     it('should call menuService.openDefaultRouteFunction for openDefaultRouteFunction case', () => {
       component.clickEventHandler('openDefaultRouteFunction', event, mockArgs);
       expect(menuServiceMock.openDefaultRouteFunction).toHaveBeenCalledWith(mockArgs);
+    });
+
+    it('should call menuService.openEmployeeLookup for openEmployeeLookup case', () => {
+      mockArgs.FunctionCode = MidasFunctions.EMHE;
+      component.clickEventHandler('openEmployeeLookup', event, mockArgs);
+      expect(menuServiceMock.openEmployeeLookup).toHaveBeenCalledWith(mockArgs, event);
+    });
+
+    it('should call menuService.openEmployeeLookup for the Workers Comp entry favorite', () => {
+      mockArgs.FunctionCode = MidasFunctions.WKCPE;
+      component.clickEventHandler('openEmployeeLookup', event, mockArgs);
+      expect(menuServiceMock.openEmployeeLookup).toHaveBeenCalledWith(mockArgs, event);
+    });
+
+    it('should call menuService.openSmartReport for openSmartReport case', () => {
+      component.clickEventHandler('openSmartReport', event, mockArgs);
+      expect(menuServiceMock.openSmartReport).toHaveBeenCalled();
+    });
+
+    it('should delegate an unlisted ClickAction to the matching MenuService method', () => {
+      component.clickEventHandler('checkFooterTabsItem', event, mockArgs);
+      // once for the isNewTabItem guard, once via the default delegation arm
+      expect(menuServiceMock.checkFooterTabsItem).toHaveBeenCalledTimes(2);
+      expect(toastServiceMock.genericToast).not.toHaveBeenCalled();
+    });
+
+    it('should warn via toast when the ClickAction names no MenuService method', () => {
+      component.clickEventHandler('openNotARealThing', event, mockArgs);
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith(
+        'openNotARealThing is not a valid function.',
+        '',
+        'warning'
+      );
+    });
+
+    it('should refuse to dispatch Object.prototype members named by a ClickAction', () => {
+      toastServiceMock.genericToast.calls.reset();
+      component.clickEventHandler('toString', event, mockArgs);
+      expect(toastServiceMock.genericToast).toHaveBeenCalledWith('toString is not a valid function.', '', 'warning');
     });
   });
 

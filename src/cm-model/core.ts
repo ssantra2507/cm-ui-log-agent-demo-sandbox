@@ -1,5 +1,19 @@
 import { FunctionDefn } from 'projects/cm-midas-api';
 
+/** SubLevelSecurity mirrors the legacy sub-level security enum (Globals/UserInfo.vb:312-318) exactly.
+ *  These are the raw values `AuthenticationService.getSubLevelSecurityLevelForFunction()` returns —
+ *  `AuthFunctionsObj[code]` is populated from the same `SecurityLevel` field legacy casts to this enum
+ *  (authentication.service.ts:347-351 ← UserInfo.vb:151) — so use these names rather than bare
+ *  numbers when reproducing a legacy sub-level rule. */
+export enum SubLevelSecurity {
+  /** Unrestricted access to the function. */
+  Full = 0,
+  /** Entry plus view: the user may only work records they were the last to update. */
+  EntryView = 1,
+  /** Entry only: the user may enter data but not view other users' entries. */
+  EntryOnly = 2,
+}
+
 /** File Attachment Interface */
 export interface FileAttachment {
   /** Name */
@@ -61,6 +75,9 @@ export class OriginallyReportedData {
 export interface IDEntity {
   OID?: number;
   LockID?: number;
+  /** Populated by the server when a record lock could not be acquired during load.
+   * Empty on a successful lock and on inquiry loads (where no lock is attempted). */
+  LockMessage?: string;
 }
 
 export interface PillEntity {

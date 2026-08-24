@@ -26,6 +26,7 @@ import { MidasUser, ReminderNote } from 'src/cm-model/user';
 import { RemindernoteService } from 'src/cm-services/app/remindernote.service';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { MenuService } from 'src/cm-services/core/menu.service';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import {
   AuthenticationService,
   DictionaryService,
@@ -147,6 +148,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     private dictionaryService: DictionaryService,
     public homeService: HomeService,
     public dashboardService: DashboardService,
+    protected toastService: ToastNotificationService,
     @Inject(DOCUMENT) private document: Document
   ) {}
 
@@ -495,6 +497,33 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         }
         case 'openDefaultRouteFunction': {
           this.menuService.openDefaultRouteFunction(args);
+          break;
+        }
+        case 'openEmployeeLookup': {
+          // Employee-keyed Risk forms (Workers Comp / Employee Health) - opens the employee lookup
+          this.menuService.openEmployeeLookup(args, event);
+          break;
+        }
+        case 'openSmartReport': {
+          this.menuService.openSmartReport();
+          break;
+        }
+        default: {
+          // Mirrors the mega menu's dynamic dispatch (menu.service.ts buildMenuItem) so a favorite
+          // whose ClickAction has no explicit case above still launches - and fails loudly if the
+          // named MenuService method does not exist, rather than silently doing nothing.
+          // ClickAction is server-supplied data, so Object.prototype members
+          // (toString/valueOf/hasOwnProperty/constructor) are excluded: they are functions on every
+          // object and would otherwise be dispatched as silent no-ops instead of surfacing the
+          // warning toast. Real MenuService methods live on its prototype, so an own-property check
+          // cannot be used here.
+          const isObjectMember = method === 'constructor' || method in Object.prototype;
+          const handler = isObjectMember ? undefined : this.menuService[method];
+          if (typeof handler === 'function') {
+            handler.call(this.menuService, args, event);
+          } else {
+            this.toastService.genericToast(`${method} is not a valid function.`, '', 'warning');
+          }
           break;
         }
       }

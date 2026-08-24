@@ -501,6 +501,14 @@ export class PtExplorerComponent
                 if (!this.selectedRecord && this.records.length > 0) {
                   this.selectedRecord = this.records[0];
                 }
+                // Legacy parity: PatExplorer.vb LoadEpisodes() (:570-573) selects the first row
+                // unconditionally once the list is loaded, with no function-code test. The blocks above
+                // only refine that default for modules that can pinpoint a specific record, so fall back
+                // to row 0 whenever none of them matched — that keeps the panel from rendering with no
+                // selection at all for any function the chain doesn't enumerate.
+                if (!this.selectedRecord && this.records.length > 0) {
+                  this.selectedRecord = this.records[0];
+                }
                 if (this.selectedEncounter) {
                   if (
                     ['MIDRSK(', 'MIDCR(', 'DISCHARGE'].indexOf(this.selectedEncounter.Global) >= 0 ||
@@ -737,8 +745,7 @@ export class PtExplorerComponent
         return true;
       } else if (
         label === 'Blood Bank' &&
-        (functioncode === CMFunctionsTree.BloodBank.IDEdit ||
-          functioncode === CMFunctionsTree.BloodBank.IDView)
+        (functioncode === CMFunctionsTree.BloodBank.IDEdit || functioncode === CMFunctionsTree.BloodBank.IDView)
       ) {
         return true;
       } else if (
@@ -792,6 +799,16 @@ export class PtExplorerComponent
       ) {
         return true;
       } else if (
+        label === 'Emergency Room' &&
+        (functioncode === CMFunctionsTree.EmergencyRoom.IDEdit || functioncode === CMFunctionsTree.EmergencyRoom.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'Observation' &&
+        (functioncode === CMFunctionsTree.Observation.IDEdit || functioncode === CMFunctionsTree.Observation.IDView)
+      ) {
+        return true;
+      } else if (
         label.toLocaleLowerCase() === ('Focus ' + this.focusName).toLocaleLowerCase() &&
         (functioncode === CMFunctionsTree.FocusStudyEncounter.IDEdit ||
           functioncode === CMFunctionsTree.FocusStudyEncounter.IDView)
@@ -813,15 +830,16 @@ export class PtExplorerComponent
           functioncode === CMFunctionsTree.InfectionControl.IDView)
       ) {
         return true;
-      } else if ( label === 'Surgery' &&
+      } else if (
+        label === 'Surgery' &&
         (functioncode === CMFunctionsTree.Surgery.IDEdit || functioncode === CMFunctionsTree.Surgery.IDView)
       ) {
         return true;
       } else {
         return false;
+      }
     }
   }
-}
 
   /** topLevelPatientShow ensures top level patient info is displayed on table when clicked */
   topLevelPatientShow() {
