@@ -23,6 +23,12 @@ export interface CommentsObj {
   hasOldComments?: boolean;
   label?: string;
   extID? :string;
+  /** Opt-in (CF-001): the host form's comment control carries `Validators.required`, so the sheet renders
+   * the standard inline "<label> is required" message while it is empty and marks the heading `required`.
+   * Undefined for every existing consumer, which renders exactly as before. The sheet deliberately does
+   * NOT add a validator to its own control — that would block `closeSideBar()` and trap the panel open;
+   * the host form still owns the save gating. */
+  isMandatory?: boolean;
 }
 
 export interface DocumentObj {

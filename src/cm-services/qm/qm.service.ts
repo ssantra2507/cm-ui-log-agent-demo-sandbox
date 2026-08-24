@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import {
   BloodBankExtendedScreenTuple,
+  CriticalCareExtendedScreenTuple,
   Dictionary,
   DictItem,
   ObstetricsExtendedScreenTuple,
@@ -10,6 +11,7 @@ import {
   QualityManagementSiteParameter,
   QualityMgmtReview,
   RiskService,
+  UIUXLockStatus,
 } from 'projects/cm-midas-api';
 import { QMEvent } from 'src/cm-model/public-api';
 import { Observable } from 'rxjs';
@@ -176,5 +178,43 @@ export class QMService {
    */
   public isPatMaleOrBaby(patientOID: number, encounterOID: number): Observable<string> {
     return this.apiQMService.isPatMaleOrBaby(patientOID, encounterOID);
+  }
+
+  /** getCriticalCare retrieves the encounter/episode's critical-care record + extended screen.
+   * NOTE: unlike BloodGet/OBGet, CriticalCareGet is keyed on BOTH the encounter AND the episode
+   * (ServerFactory.vb:2071 CriticalCareGet(EncOID, EpOID, SessionID, InquiryMode)), so both OIDs are
+   * required — a new episode passes episodeOID 0.
+   * @param encounterOID is the database OID for the encounter
+   * @param episodeOID is the database OID for the critical-care episode (0 for a new episode)
+   * @param inquiryMode when true the server returns LockID 0 and does not lock the record
+   */
+  public getCriticalCare(
+    encounterOID: number,
+    episodeOID: number,
+    inquiryMode = false
+  ): Observable<CriticalCareExtendedScreenTuple> {
+    return this.apiQMService.getCriticalCare(encounterOID, episodeOID, inquiryMode);
+  }
+
+  /** setCriticalCare saves the critical-care record. Returns the OID of the saved episode
+   * (< 0 means the save failed). The caller MUST adopt the returned OID: legacy assigns it straight
+   * back (objCritCare.OID = iReturn, CriticalCare.vb:1320) and dropping it makes the next Save post a
+   * duplicate record and log Create again.
+   * @param tuple the CriticalCare entity + extended-screen (User Fields) data
+   */
+  public setCriticalCare(tuple: CriticalCareExtendedScreenTuple): Observable<number> {
+    return this.apiQMService.setCriticalCare(tuple);
+  }
+
+  /** getCriticalCareLockStatus resolves the MIDCC record lock for an encounter/episode server-side.
+   * The generic lockCheck cannot be used: the MIDCC lock is keyed on the critical-care record's own OID
+   * (legacy CriticalCare.vb:1252-1257), NOT the episodeOID || encounterOID that navigation passes for
+   * FeatureLevel.Episode forms — so the generic call would name a different record and answer
+   * 'Not Locked' every time (CF-024).
+   * @param encounterOID the encounter whose critical-care record lock is being checked
+   * @param episodeOID the critical-care episode (0 for a new episode — reports 'Not Locked')
+   */
+  public getCriticalCareLockStatus(encounterOID: number, episodeOID: number): Observable<UIUXLockStatus> {
+    return this.apiQMService.getCriticalCareLockStatus(encounterOID, episodeOID);
   }
 }
