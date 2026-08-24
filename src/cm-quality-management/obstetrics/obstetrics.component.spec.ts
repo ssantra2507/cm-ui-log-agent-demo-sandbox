@@ -103,6 +103,7 @@ describe('ObstetricsComponent', () => {
     OID: 55,
     EncounterOID: 100,
     PatientOID: 200,
+    ExtScreenID: 0,
     DateOfDelivery: '01/01/2024',
     DeliveryType: { OID: 1, Code: 'D1', Name: 'Vaginal' },
     MaternalRiskFactors: [],
@@ -879,7 +880,7 @@ describe('ObstetricsComponent', () => {
       expect(mockQMService.setObstetrics).not.toHaveBeenCalled();
     });
 
-    it('should gate when the child reports mandatory user fields (hasMandatoryUserFields branch)', () => {
+    it('should gate when the child reports mandatory user fields (hasMandatoryUserFields branch)', async () => {
       mockRulesService.hasMandatoryField.and.returnValue(false);
       component.renderedUF = false;
       component.disableUserFieldsForm = false;
@@ -893,7 +894,7 @@ describe('ObstetricsComponent', () => {
         component.hasMandatoryUserFields = true;
       });
       const navSpy = spyOn(component as any, 'navigateToUserFieldsTab');
-      component.saveForm(false);
+      await (component as any).performSaveValidation(false);
       expect(navSpy).toHaveBeenCalled();
       expect(mockQMService.setObstetrics).not.toHaveBeenCalled();
     });
@@ -1328,12 +1329,16 @@ describe('ObstetricsComponent', () => {
       component.obstetricsForm.get('DeliveryType').setValue({ OID: 1, Code: 'D1', Name: 'V' });
     });
 
-    it('should process invalid save when the child User Fields form is invalid', () => {
+    it('should process invalid save when the child User Fields form is invalid', async () => {
       component.obstetricsOID = 55;
-      (component as any).child = { theForm: { valid: false }, userFieldsData: () => ({}) };
+      (component as any).child = {
+        theForm: { valid: false, updateValueAndValidity: jasmine.createSpy('uva') },
+        userFieldsData: () => ({}),
+        processOnSaveRules: jasmine.createSpy('processOnSaveRules').and.returnValue(Promise.resolve(true)),
+      };
       component.disableUserFieldsForm = false;
       component.documentGenerateSelected = 'singleDocument';
-      component.saveForm(false);
+      await (component as any).performSaveValidation(false);
       expect((component as any).processInvalidSave).toHaveBeenCalled();
       expect(component.documentGenerateSelected).toBeNull();
       expect(mockQMService.setObstetrics).not.toHaveBeenCalled();
@@ -1368,12 +1373,16 @@ describe('ObstetricsComponent', () => {
       expect(mockOpenItemsService.setItemIsDirty).toHaveBeenCalledWith(4, false);
     });
 
-    it('should pull User Fields data from the child into the save payload', () => {
+    it('should pull User Fields data from the child into the save payload', async () => {
       component.obstetricsOID = 55;
       const ufData = { RootField: { Fields: [] } };
-      (component as any).child = { theForm: { valid: true }, userFieldsData: () => ufData };
+      (component as any).child = {
+        theForm: { valid: true, updateValueAndValidity: jasmine.createSpy('uva') },
+        userFieldsData: () => ufData,
+        processOnSaveRules: jasmine.createSpy('processOnSaveRules').and.returnValue(Promise.resolve(true)),
+      };
       component.disableUserFieldsForm = false;
-      component.saveForm(false);
+      await (component as any).performSaveValidation(false);
       expect(component.extScreenData).toBe(ufData as any);
       expect(mockCoreService.cleanupSecureCommentsFrom).toHaveBeenCalledWith(ufData as any);
     });
