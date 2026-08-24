@@ -1128,19 +1128,6 @@ export class PtExplorerComponent
         if (hasEntryAccess && !event.data.isSecured) {
           this.functioncode = event.data.functionCodeEntry;
         }
-
-        // If this record is already open in a pill, switch straight to it instead of re-navigating.
-        // A pill's componentKey is fixed with the episodeOID it was FIRST opened with and never
-        // updated afterwards, so if that episodeOID was a placeholder (e.g. 0, before the record's
-        // real episode was assigned/saved), an exact-episodeOID key match here would miss it even
-        // though it's the same record — falling through to a real lock check against the same user's
-        // own open record (AB#1725123). Match on functionCode|patientOID|encounterOID| only.
-        const openRoute = this.getAlreadyOpenPillRoute(event.data.functionCodeEntry, event.data.functionCodeInquiry);
-        if (openRoute) {
-          this.preNavigate();
-          this.router.navigate([openRoute]);
-          return;
-        }
       }
     }
 
@@ -1176,29 +1163,6 @@ export class PtExplorerComponent
         navParam
       );
     }
-  }
-
-  /** Checks whether the Entry or Inquiry variant of a record is already open in a pill for the current
-   * patient/encounter, and if so returns that pill's route so the caller can switch straight to it
-   * instead of re-navigating (see goToEpisode — AB#1725123).
-   * @param entryCode the Entry (edit) functioncode
-   * @param inquiryCode the Inquiry (view) functioncode
-   */
-  private getAlreadyOpenPillRoute(entryCode: MidasFunctions, inquiryCode: MidasFunctions): string | null {
-    const openItems = this.openItemsService.getItemList() ?? [];
-    for (const candidate of [entryCode, inquiryCode]) {
-      if (!candidate) {
-        continue;
-      }
-      const keyPrefix = `${candidate}|${this.patientOID}|${this.encounterOID}|`;
-      const match = openItems.find(
-        (item) => !item?.isHidden && typeof item?.componentKey === 'string' && item.componentKey.startsWith(keyPrefix)
-      );
-      if (match?.route) {
-        return match.route;
-      }
-    }
-    return null;
   }
 
   /** getUniqueId - generate groups of 4 random characters
