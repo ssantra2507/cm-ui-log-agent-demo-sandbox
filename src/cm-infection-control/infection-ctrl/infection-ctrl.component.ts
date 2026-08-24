@@ -842,7 +842,9 @@ export class InfectionCtrlComponent
     const onset = this.theForm.get('DateOfOnset');
     const surg = this.theForm.get('Physician').get('DateOfSurgery')?.value as string;
     if (onset?.value && surg && new Date(onset.value) < new Date(surg)) {
-      this.openMessage('Midas', 'Infection Onset Date may not be before Surgery Date of ' + surg, MessageIcon.warning);
+      this.openMessage('Midas', 'Infection Onset Date may not be before Surgery Date of ' + surg, MessageIcon.warning, [
+        { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+      ]);
       onset.setValue(this.cachedOnsetDate);
     }
   }
@@ -852,7 +854,9 @@ export class InfectionCtrlComponent
     const surg = this.theForm.get('Physician').get('DateOfSurgery');
     const onset = this.theForm.get('DateOfOnset')?.value as string;
     if (surg?.value && onset && new Date(surg.value) > new Date(onset)) {
-      this.openMessage('Midas', 'Surgery Date may not be after infection Onset Date of ' + onset, MessageIcon.warning);
+      this.openMessage('Midas', 'Surgery Date may not be after infection Onset Date of ' + onset, MessageIcon.warning, [
+        { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+      ]);
       surg.setValue(this.cachedSurgeryDate);
     }
   }
