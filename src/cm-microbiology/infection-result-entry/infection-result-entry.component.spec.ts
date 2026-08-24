@@ -1,7 +1,7 @@
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { EventEmitter } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { UntypedFormArray, UntypedFormBuilder } from '@angular/forms';
+import { UntypedFormArray, UntypedFormBuilder, Validators } from '@angular/forms';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
@@ -1076,6 +1076,7 @@ describe('InfectionResultEntryComponent', () => {
         ResultStatus: MicrobiologyTabs.General,
         StatusDate: MicrobiologyTabs.General,
         StatusTime: MicrobiologyTabs.General,
+        Organisms: MicrobiologyTabs.Organisms,
       });
     });
 
@@ -2711,6 +2712,20 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.invalidTabAndFields.has('General')).toBeFalse();
     });
 
+    // Verifies a bad row in the Organisms grid marks the Organisms tab invalid, the same way a bad
+    // GeneralTab field marks General — regression test for the tab never lighting up because
+    // getTabReferences() had no ByField entry for the Organisms FormArray.
+    it('should mark the Organisms tab invalid when an organism row is invalid', () => {
+      processInvalidSaveSpy.and.callThrough();
+      const organisms = component.microResultForm.get('OrganismsTab.Organisms') as UntypedFormArray;
+      organisms.push(fb.control('', Validators.required));
+
+      component.saveResult();
+
+      expect(component.isTabValid('Organisms')).toBeFalse();
+      expect(microbiologyServiceMock.setMicroResult).not.toHaveBeenCalled();
+    });
+
     // Verifies invalid user fields block the save even when the main form is valid
     it('should block the save when the user fields cannot be saved', () => {
       component.child = { canSave: false, theForm: { invalid: false } } as never;
@@ -3637,7 +3652,7 @@ describe('InfectionResultEntryComponent', () => {
 
       component.cancelResult();
 
-      expect(spy).toHaveBeenCalledOnceWith(component.theForm, component.theData);
+      expect(spy).toHaveBeenCalledOnceWith(component.theForm, component.theData, component.accessLog);
     });
   });
 

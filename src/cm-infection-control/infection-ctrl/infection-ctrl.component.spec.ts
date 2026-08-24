@@ -145,7 +145,7 @@ describe('InfectionCtrlComponent', () => {
     const countOfDocumentSignal = Object.assign(jasmine.createSpy('countOfDocument').and.returnValue(false), {
       set: jasmine.createSpy('set'),
     });
-    mockCoreService = jasmine.createSpyObj('CoreService', ['setCommonCodes', 'getSecureComment', 'getEpisodes'], {
+    mockCoreService = jasmine.createSpyObj('CoreService', ['setCommonCodes', 'getSecureComment', 'getEpisodes', 'cleanupSecureCommentsFrom'], {
       countOfDocument: countOfDocumentSignal,
       listOfDocument: { set: jasmine.createSpy('set') },
     });
@@ -318,6 +318,13 @@ describe('InfectionCtrlComponent', () => {
       expect(component.theForm.get('PriorConditions')).toBeDefined();
     });
 
+    it('should call setSecureCommentsSettings during initialization', () => {
+      const spy = spyOn<any>(component, 'setSecureCommentsSettings').and.resolveTo();
+      component.ngOnInit();
+
+      expect(spy).toHaveBeenCalled();
+    });
+
     it('should load infection data from database when theData is not set', () => {
       component.ngOnInit();
 
@@ -398,6 +405,25 @@ describe('InfectionCtrlComponent', () => {
       comments?.updateValueAndValidity();
 
       expect(comments?.hasError('maxlength')).toBeTrue();
+    });
+
+    it('should apply noInvalidCacheCharacters validator to Comments field', () => {
+      const form = component.getDefaultForm();
+      const comments = form.get('Comments');
+
+      // Test valid comment
+      comments?.setValue('Valid comment text');
+      expect(comments?.hasError('invalidCacheCharacters')).toBeFalse();
+
+      // Test invalid characters: ^, ~, \
+      comments?.setValue('Invalid ^ character');
+      expect(comments?.hasError('invalidCacheCharacters')).toBeTrue();
+
+      comments?.setValue('Invalid ~ character');
+      expect(comments?.hasError('invalidCacheCharacters')).toBeTrue();
+
+      comments?.setValue('Invalid \\ character');
+      expect(comments?.hasError('invalidCacheCharacters')).toBeTrue();
     });
   });
 
@@ -1432,23 +1458,79 @@ describe('InfectionCtrlComponent', () => {
     });
   });
 
-  describe('toggleCommentSidebar', () => {
+  describe('toggleCommentSidebar - comprehensive guard tests', () => {
     beforeEach(() => {
       component.theForm = component.getDefaultForm();
       component.sidebarEnabled = false;
+      component.documentSidebarEnabled = false;
+      component.isInvalidDocSidebar = false;
     });
 
-    it('should toggle sidebar status', () => {
+    it('should open comment sidebar when closed and no validation errors', () => {
+      const spy = spyOn(component['sidebarCommentService'], 'setCommentSidebarStatus');
+      component.sidebarEnabled = false;
+
       component.toggleCommentSidebar();
-      // Sidebar service methods would be called (tested via integration)
+
+      expect(spy).toHaveBeenCalledWith(true);
+      expect(component.sidebarEnabled).toBeTrue();
     });
 
-    it('should not close when comments are invalid', () => {
+    it('should close comment sidebar when open and comments are valid', () => {
+      const spy = spyOn(component['sidebarCommentService'], 'setCommentSidebarStatus');
+      component.sidebarEnabled = true;
+      component.theForm.get('Comments')?.setValue('Valid comment');
+
+      component.toggleCommentSidebar();
+
+      expect(spy).toHaveBeenCalledWith(false);
+      expect(component.sidebarEnabled).toBeFalse();
+    });
+
+    it('should NOT close comment sidebar when comments are invalid', () => {
+      const spy = spyOn(component['sidebarCommentService'], 'setCommentSidebarStatus');
       component.sidebarEnabled = true;
       component.theForm.get('Comments')?.setErrors({ maxlength: true });
+      component.theForm.get('Comments')?.markAsTouched();
 
       component.toggleCommentSidebar();
-      // Should not toggle when invalid
+
+      expect(spy).not.toHaveBeenCalled();
+      expect(component.sidebarEnabled).toBeTrue();
+    });
+
+    it('should NOT open comment sidebar when document sidebar is open with invalid document', () => {
+      const spy = spyOn(component['sidebarCommentService'], 'setCommentSidebarStatus');
+      component.sidebarEnabled = false;
+      component.documentSidebarEnabled = true;
+      component.theForm.get('documentList')?.setErrors({ required: true });
+
+      component.toggleCommentSidebar();
+
+      expect(spy).not.toHaveBeenCalled();
+      expect(component.isInvalidDocSidebar).toBeTrue();
+    });
+
+    it('should close document sidebar when opening comment sidebar (mutual exclusion)', () => {
+      const commentSpy = spyOn(component['sidebarCommentService'], 'setCommentSidebarStatus');
+      const docSpy = spyOn(component['sidebarCommentService'], 'setDocumentSidebarStatus');
+      component.sidebarEnabled = false;
+      component.documentSidebarEnabled = true;
+
+      component.toggleCommentSidebar();
+
+      expect(docSpy).toHaveBeenCalledWith(false);
+      expect(commentSpy).toHaveBeenCalledWith(true);
+      expect(component.sidebarEnabled).toBeTrue();
+    });
+
+    it('should clear isInvalidDocSidebar flag when toggling successfully', () => {
+      component.isInvalidDocSidebar = true;
+      component.sidebarEnabled = false;
+
+      component.toggleCommentSidebar();
+
+      expect(component.isInvalidDocSidebar).toBeFalse();
     });
   });
 
@@ -1823,39 +1905,88 @@ describe('InfectionCtrlComponent', () => {
       expect(component.toggleDocumentSidebar).not.toHaveBeenCalled();
     });
 
-    it('should close the comment panel when the document panel opens - both share one slot', () => {
-      const commentSpy = spyOn(component['sidebarCommentService'], 'setCommentSidebarStatus');
-      const documentSpy = spyOn(component['sidebarCommentService'], 'setDocumentSidebarStatus');
-      component.sidebarEnabled = true;
-      component.documentSidebarEnabled = false;
+    describe('toggleDocumentSidebar - comprehensive guard tests', () => {
+      beforeEach(() => {
+        component['initDocumentList']();
+        component.sidebarEnabled = false;
+        component.documentSidebarEnabled = false;
+        component.isInvalidDocSidebar = false;
+      });
 
-      component.toggleDocumentSidebar();
+      it('should open document sidebar when closed and no validation errors', () => {
+        const spy = spyOn(component['sidebarCommentService'], 'setDocumentSidebarStatus');
+        component.documentSidebarEnabled = false;
 
-      expect(commentSpy).toHaveBeenCalledWith(false);
-      expect(documentSpy).toHaveBeenCalledWith(true);
-    });
+        component.toggleDocumentSidebar();
 
-    it('should not swap the panels while a comment is invalid', () => {
-      const documentSpy = spyOn(component['sidebarCommentService'], 'setDocumentSidebarStatus');
-      component.sidebarEnabled = true;
-      component.documentSidebarEnabled = false;
-      component.theForm.get('Comments')?.setErrors({ maxlength: true });
+        expect(spy).toHaveBeenCalledWith(true);
+        expect(component.documentSidebarEnabled).toBeTrue();
+      });
 
-      component.toggleDocumentSidebar();
+      it('should close document sidebar when open and documents are valid', () => {
+        const spy = spyOn(component['sidebarCommentService'], 'setDocumentSidebarStatus');
+        component.documentSidebarEnabled = true;
 
-      expect(documentSpy).not.toHaveBeenCalled();
-    });
+        component.toggleDocumentSidebar();
 
-    it('should not close the document panel while a document row is invalid', () => {
-      const documentSpy = spyOn(component['sidebarCommentService'], 'setDocumentSidebarStatus');
-      component['initDocumentList']();
-      component.documentSidebarEnabled = true;
-      component.theForm.get('documentList')?.setErrors({ required: true });
+        expect(spy).toHaveBeenCalledWith(false);
+        expect(component.documentSidebarEnabled).toBeFalse();
+      });
 
-      component.toggleDocumentSidebar();
+      it('should NOT close document sidebar when document list is invalid', () => {
+        const documentSpy = spyOn(component['sidebarCommentService'], 'setDocumentSidebarStatus');
+        component.documentSidebarEnabled = true;
+        component.theForm.get('documentList')?.setErrors({ required: true });
 
-      expect(documentSpy).not.toHaveBeenCalled();
-      expect(component.isInvalidDocSidebar).toBeTrue();
+        component.toggleDocumentSidebar();
+
+        expect(documentSpy).not.toHaveBeenCalled();
+        expect(component.isInvalidDocSidebar).toBeTrue();
+      });
+
+      it('should NOT open document sidebar when comment sidebar is open with invalid comment', () => {
+        const documentSpy = spyOn(component['sidebarCommentService'], 'setDocumentSidebarStatus');
+        component.sidebarEnabled = true;
+        component.documentSidebarEnabled = false;
+        component.theForm.get('Comments')?.setErrors({ maxlength: true });
+
+        component.toggleDocumentSidebar();
+
+        expect(documentSpy).not.toHaveBeenCalled();
+        expect(component.documentSidebarEnabled).toBeFalse();
+      });
+
+      it('should close comment panel when opening document panel (mutual exclusion)', () => {
+        const commentSpy = spyOn(component['sidebarCommentService'], 'setCommentSidebarStatus');
+        const documentSpy = spyOn(component['sidebarCommentService'], 'setDocumentSidebarStatus');
+        component.sidebarEnabled = true;
+        component.documentSidebarEnabled = false;
+
+        component.toggleDocumentSidebar();
+
+        expect(commentSpy).toHaveBeenCalledWith(false);
+        expect(documentSpy).toHaveBeenCalledWith(true);
+        expect(component.documentSidebarEnabled).toBeTrue();
+      });
+
+      it('should clear isInvalidDocSidebar flag when toggling successfully', () => {
+        component.isInvalidDocSidebar = true;
+        component.documentSidebarEnabled = false;
+
+        component.toggleDocumentSidebar();
+
+        expect(component.isInvalidDocSidebar).toBeFalse();
+      });
+
+      it('should set isInvalidDocSidebar when document is invalid and sidebar is open', () => {
+        component.documentSidebarEnabled = true;
+        component.isInvalidDocSidebar = false;
+        component.theForm.get('documentList')?.setErrors({ required: true });
+
+        component.toggleDocumentSidebar();
+
+        expect(component.isInvalidDocSidebar).toBeTrue();
+      });
     });
 
     it('should publish the record identity when the panel reports itself open', () => {
@@ -1925,20 +2056,6 @@ describe('InfectionCtrlComponent', () => {
       expect(component.siteParameter.IsEntryAllowedByInfection).toBeTrue();
     }));
 
-    it('should load secure comment settings', fakeAsync(() => {
-      component['getInfectionFromDB']();
-      tick();
-
-      expect(mockCoreService.getSecureComment).toHaveBeenCalledWith('INFECTIONCONTROL.COMMENTS');
-      expect(component.secureComments).toBeTrue();
-    }));
-
-    it('should check secure override permissions', fakeAsync(() => {
-      component['getInfectionFromDB']();
-      tick();
-
-      expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalled();
-    }));
 
     it('should load infection control data', fakeAsync(() => {
       component['getInfectionFromDB']();
@@ -1967,6 +2084,64 @@ describe('InfectionCtrlComponent', () => {
       expect(mockSpinner.hide).toHaveBeenCalled();
       expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Unable to load the form');
     }));
+  });
+
+  describe('setSecureCommentsSettings', () => {
+    it('should set secureComments to true when API returns Secured: true', async () => {
+      mockCoreService.getSecureComment.and.returnValue(of({ Secured: true }));
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+
+      await component['setSecureCommentsSettings']();
+
+      expect(mockCoreService.getSecureComment).toHaveBeenCalledWith('INFECTIONCONTROL.COMMENTS');
+      expect(component.secureComments).toBeTrue();
+      expect(component.secureOverride).toBeTrue();
+    });
+
+    it('should set secureComments to false when API returns Secured: false', async () => {
+      mockCoreService.getSecureComment.and.returnValue(of({ Secured: false }));
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
+
+      await component['setSecureCommentsSettings']();
+
+      expect(mockCoreService.getSecureComment).toHaveBeenCalledWith('INFECTIONCONTROL.COMMENTS');
+      expect(component.secureComments).toBeFalse();
+      expect(component.secureOverride).toBeFalse();
+    });
+
+    it('should leave secureComments false when response has no Secured field', async () => {
+      mockCoreService.getSecureComment.and.returnValue(of({} as any));
+      component.secureComments = false;
+
+      await component['setSecureCommentsSettings']();
+
+      expect(component.secureComments).toBeFalse();
+    });
+
+    it('should handle API errors gracefully and not reject', async () => {
+      mockCoreService.getSecureComment.and.returnValue(throwError(() => new Error('API Error')));
+      component.secureComments = false;
+
+      await expectAsync(component['setSecureCommentsSettings']()).toBeResolved();
+
+      expect(component.secureComments).toBeFalse();
+    });
+
+    it('should check ESCM function security for secureOverride', async () => {
+      mockCoreService.getSecureComment.and.returnValue(of({ Secured: true }));
+      mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
+
+      await component['setSecureCommentsSettings']();
+
+      expect(mockAuthService.hasFunctionOrWorklistFunctionSecurity).toHaveBeenCalledWith(
+        'ESCM',
+        true,
+        false,
+        true,
+        false
+      );
+      expect(component.secureOverride).toBeTrue();
+    });
   });
 
   describe('saveForm - validation scenarios', () => {
@@ -2065,6 +2240,28 @@ describe('InfectionCtrlComponent', () => {
       expect(component.openMessage).toHaveBeenCalled();
       expect(mockToastService.ErrorToast).toHaveBeenCalled();
       expect(mockToastService.successToast).not.toHaveBeenCalled();
+    }));
+
+    it('should cleanup secure comments from extScreenData when secureComments is true', fakeAsync(() => {
+      component.secureComments = true;
+      component.extScreenData = { RootField: { Fields: [] } };
+      mockInfectionService.saveInfectionControl.and.returnValue(of(999));
+
+      component.finishSave(false);
+      tick();
+
+      expect(mockCoreService.cleanupSecureCommentsFrom).toHaveBeenCalledWith(component.extScreenData);
+    }));
+
+    it('should not cleanup secure comments when secureComments is false', fakeAsync(() => {
+      component.secureComments = false;
+      component.extScreenData = { RootField: { Fields: [] } };
+      mockInfectionService.saveInfectionControl.and.returnValue(of(999));
+
+      component.finishSave(false);
+      tick();
+
+      expect(mockCoreService.cleanupSecureCommentsFrom).not.toHaveBeenCalled();
     }));
 
     it('should show error when save returns null', fakeAsync(() => {
