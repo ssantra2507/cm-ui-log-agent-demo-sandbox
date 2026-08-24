@@ -532,6 +532,7 @@ export * from './stdReportProductAccess';
 export * from './stdReportType';
 export * from './surgery';
 export * from './surgeryEncounterProcedures';
+export * from './surgeryExtendedScreenTuple';
 export * from './surgeryHospSupport';
 export * from './surgeryProcedures';
 export * from './surgerySurgTeam';

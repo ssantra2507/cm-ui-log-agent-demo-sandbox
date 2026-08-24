@@ -87,6 +87,8 @@ export interface pTableParameters {
    * before. Set it on a grid that deliberately keeps `disableAddOnInvalid: false` — there the Add
    * button no longer explains itself, so the collapsed row has to. */
   highlightInvalidRows?: boolean;
+  /** Remove the Duplicate row item from the context menu entirely. Defaults to false. */
+  disableDuplicate?: boolean;
 }
 export interface expandRowDetail {
   ID: number;
