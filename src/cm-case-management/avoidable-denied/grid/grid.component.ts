@@ -13,6 +13,7 @@ import {
   OnDestroy,
   Output,
   Renderer2,
+  SimpleChanges,
   TemplateRef,
   ViewChild,
   ViewEncapsulation,
@@ -179,7 +180,20 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
     });
   }
 
-  ngOnChanges() {
+  ngOnChanges(changes?: SimpleChanges) {
+    // The row-actions menu can't be built once in ngOnInit: `isInquiry` is usually resolved AFTER this
+    // grid is created. A host whose ngOnInit is `async` (e.g. blood-bank.component.ts:202-206 awaits
+    // beforeOnInit()) returns a pending promise, so Angular finishes the same synchronous CD pass —
+    // creating this grid and running our ngOnInit — before the continuation assigns the flag. We'd
+    // snapshot `disabled: false` and never recompute, leaving Duplicate row / Delete live in inquiry
+    // mode even though the expanded-row buttons ([disabled]="isInquiry") were correctly disabled.
+    //
+    // Scoped to the two inputs the disabled state reads: rebuilding assigns a fresh array to every
+    // row's sympl-quick-menu [items], and `expandedRowIndex` alone changes on each expand/collapse.
+    if (!changes || changes.isInquiry || changes.theForm) {
+      this.setDefaultMenuItems();
+    }
+
     if (!this.initialLoadComplete && this.pTableParam?.pagination && !this.pTableParam?.isLoading && this.pTableParam?.documentTotalCount > 0) {
       this.initialLoadComplete = true;
     }
@@ -263,7 +277,14 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
     if (this.requiredExpandRowValidation && !isRowExpanded) {
       let selectedGrid = this.theForm as unknown as UntypedFormArray;
       const originalFormGroup = selectedGrid.at(this.selectedRow) as UntypedFormGroup;
-      if (this.triggerExpandRowValidation(originalFormGroup)) return;
+      if (this.triggerExpandRowValidation(originalFormGroup)) {
+        // CF-021: the row swap is refused because the OPEN row is invalid. Announce it — returning
+        // silently here (before both collapseAttempted and selectedRowIndex) made a click on another
+        // row do nothing at all, with no feedback. selectedRowIndex is deliberately NOT emitted: the
+        // selection must stay on the still-open invalid row so the host's message names that row.
+        this.collapseAttempted.emit();
+        return;
+      }
     }
     if (this.pTableParam?.isExpandInError && this.theForm?.controls[index]?.invalid && index >= 0 && !isRowExpanded) {
       this.customGrid?.toggleRow(this.getSelectedGrid(expandRowIndex));
@@ -496,12 +517,21 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
     }
   }
 
+  /**
+   * Re-runs validation over the open row and reports whether it must stay open.
+   *
+   * CF-021: this used to `setErrors({ required: true })` over every invalid child, which OVERWROTE the
+   * real error — a `dateSyntax` or `invalidCacheCharacters` failure then reported as "Required", and a
+   * lone `required` error is hidden by `Utilities.hasError` until a save is attempted, so the block had
+   * no visible cause at all. `updateFormValidity` already re-evaluates each control, so the errors the
+   * validators actually produced are the ones that survive and render.
+   */
   triggerExpandRowValidation(selectedRowGrid): boolean {
     let isRestrictDuplicate = false;
     updateFormValidity(selectedRowGrid);
     Object.keys(selectedRowGrid?.controls).forEach((formKey) => {
       if (selectedRowGrid?.controls[formKey]?.invalid) {
-        selectedRowGrid?.controls[formKey]?.setErrors({ required: true });
+        selectedRowGrid?.controls[formKey]?.markAsTouched();
         isRestrictDuplicate = true;
       }
     });

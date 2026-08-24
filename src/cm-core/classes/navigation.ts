@@ -370,6 +370,32 @@ export class Navigation {
           this.close();
         },
       });
+    } else if (globref === 'MIDCC') {
+      // Critical Care record-lock gate (legacy CriticalCare.vb:1252-1257 loads the record via
+      // CriticalCareGet, THEN calls HandleLockInfo — the popup must resolve BEFORE the form is shown).
+      // The MIDCC lock is keyed on the critical-care record's own OID, not encounterOID/episodeOID, so
+      // criticalCareLockCheck resolves it from BOTH OIDs server-side (mirrors the MIDBB arm above; unlike
+      // Blood Bank it needs the episode too, because CriticalCareGet is episode-keyed). On 'Locked' the
+      // Cancel / Open-as-Read-Only modal fires before navigation, and 'oaro' re-navigates CE->CI.
+      // A new episode (episodeOID 0) resolves OID 0 server-side and reports 'Not Locked'.
+      this.lockingService.criticalCareLockCheck(this.encounterOID, this.episodeOID ?? 0).subscribe({
+        next: (lockStatus) => {
+          if (lockStatus.Result === 'Not Locked') {
+            this.router.navigate(routeparams, { state: { navParams: this.navParams } });
+            this.close();
+          } else if (lockStatus.Result === 'Locked') {
+            this.showRecordIsLockedMessage(lockStatus);
+          } else {
+            this.showFormIsLockedMessage(lockStatus);
+          }
+        },
+        // Lock-check call failed (network/server error) — fall through to navigation rather than leaving
+        // the modal stuck with no feedback, matching the MIDBB/MIDOB/MIDNEO fallback behavior.
+        error: () => {
+          this.router.navigate(routeparams, { state: { navParams: this.navParams } });
+          this.close();
+        },
+      });
     } else if (this.functioncode === MidasFunctions.MICE) {
       // Microbiology record-lock gate: the MICE lock is keyed on the micro result OID (episodeOID),
       // but FeatureLevel.Encounter causes lockCheckID to resolve as encounterOID — the generic check
