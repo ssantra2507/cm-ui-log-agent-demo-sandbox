@@ -100,8 +100,7 @@
       <div class="col-lg-8 col-md-12 d-flex align-items-center gap-4 checkbox-row">
         <sympl-check-box label="Potential Liability" formControlName="Liability" [disabled]="isInquiry">
         </sympl-check-box>
-        <sympl-check-box label="PCP Notified" formControlName="PCPNotified" [disabled]="isInquiry">
-        </sympl-check-box>
+        <sympl-check-box label="PCP Notified" formControlName="PCPNotified" [disabled]="isInquiry"> </sympl-check-box>
       </div>
     </div>
 
@@ -123,6 +122,7 @@
         <label for="inpInfoSource" class="pb-1">Information Source</label>
         <cm-dictionary
           formControlName="InfoSource"
+          fieldLabelText="Information Source"
           dictionary="MemRelInfoSource"
           [readonly]="isInquiry"
           [cmclass]="hasError(theForm.get('InfoSource')) ? 'form-icon-field-invalid' : 'form-icon-field'"
@@ -145,6 +145,7 @@
         <div class="ps-2">
           <cm-dictionarymultr
             dictionary="MemRelEventType"
+            fieldLabelText="Event Type"
             [disabled]="isInquiry"
             fgName="EventTypes"
             [templateItem]="eventTypesTemplate"
