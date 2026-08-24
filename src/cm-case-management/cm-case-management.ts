@@ -82,6 +82,8 @@ export interface pTableParameters {
    * sets this false — its rows have mandatory fields, so array-level invalidity would permanently
    * disable Add after the first row (blood-bank.component.ts:292-293 states this intent). */
   disableAddOnInvalid?: boolean;
+  /** Remove the Duplicate row item from the context menu entirely. Defaults to false. */
+  disableDuplicate?: boolean;
 }
 export interface expandRowDetail {
   ID: number;
