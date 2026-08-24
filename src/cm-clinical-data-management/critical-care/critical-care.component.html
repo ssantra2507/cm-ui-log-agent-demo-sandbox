@@ -6,54 +6,33 @@
   [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
 >
   <div class="flex-grow-1 d-flex flex-column padding-content">
-    <!-- Top button bar. common-layout-pattern.md §8 Exception A: full-width col-lg-12 + padding-content,
-         NOT the spacer + col-lg-11 + spacer centering grid — matching Blood Bank (the in-module
-         precedent) and the design's edge-to-edge card. -->
-    <div class="form-top-bar">
-      <div class="row">
-        <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-          <div class="title title-container review-header float-start">
-            <h1 class="page-title mt-0">Critical Care</h1>
-          </div>
-          <!-- Tools bar, left->right per the design's four items. NO Delete (legacy has none and the
-               design shows none), and no Print / Letter / Navigate (D-5). -->
-          <div class="button-section float-end qm-icon-align ipad-button-section">
-            <cm-app-generate-documents
-              [Inquiry]="isInquiryMode"
-              (isFormValid)="validateForm($event)"
-              [moduleInfo]="moduleInfo"
-              [GenerateDocument]="isInquiryMode"
-            >
-            </cm-app-generate-documents>
-            <sympl-tertiary-button
-              icon="si-folder-open"
-              [text]="'Document list (' + documentLength + ')'"
-              class="mirror-sympl-tools-menu"
-              (click)="documentListToast()"
-            >
-            </sympl-tertiary-button>
-            <!-- D-3: the comment left the tabset for the sidebar sheet, so this button is now the ONLY
-                 way to reach the Comments field. Comments is not required, but an invalid save (e.g.
-                 maxLength) still force-opens the sheet (see processInvalidSaveForCriticalCare). -->
-            <sympl-tertiary-button
-              icon="si-message-square"
-              text="Comments"
-              class="mirror-sympl-tools-menu -mx-1"
-              (click)="toggleCommentSidebar()"
-              aria-label="Open Comments Panel"
-            >
-            </sympl-tertiary-button>
-            <sympl-tertiary-button
-              icon="si-help-circle"
-              text="Help"
-              class="mirror-sympl-tools-menu"
-              (click)="loadHelpDocument()"
-            >
-            </sympl-tertiary-button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <!-- Top button bar — shared cm-form-header (src/cm-core/layout), not a per-module header copy.
+         Tools bar, left->right per the design's four items. NO Delete (legacy has none and the design
+         shows none), and no Print / Letter / Navigate (D-5).
+         Document list and Help are declarative; Help resolves its own topic via helpDocumentKey.
+         D-3: the comment left the tabset for the sidebar sheet, so [showComments] is now the ONLY way
+         to reach the Comments field. Comments is not required, but an invalid save (e.g. maxLength)
+         still force-opens the sheet (see processInvalidSaveForCriticalCare).
+         cm-app-generate-documents is PROJECTED via [toolsMain] — it lives in cm-app, above cm-core, so
+         the header cannot import it. -->
+    <cm-form-header
+      [title]="'Critical Care'"
+      [documentLength]="documentLength || 0"
+      [showComments]="true"
+      [showHelp]="true"
+      helpDocumentKey="CriticalCare_CC"
+      (documentList)="documentListToast()"
+      (toggleComments)="toggleCommentSidebar()"
+    >
+      <cm-app-generate-documents
+        toolsMain
+        [Inquiry]="isInquiryMode"
+        [moduleInfo]="moduleInfo"
+        [GenerateDocument]="isInquiryMode"
+        (isFormValid)="validateForm($event)"
+      >
+      </cm-app-generate-documents>
+    </cm-form-header>
 
     <!-- Main form pane — the alloybody/form-background container plus the form-area card give the screen
          its white surface and its height constraint (sibling shell parity). -->
@@ -158,51 +137,16 @@
   </div>
 </div>
 
-<!-- Footer: Cancel -> Save -> Save & close (+ inquiry Close). NO Delete — this form has none.
-     Save buttons are deliberately NOT [disabled]: gating goes through updateFormValidity ->
+<!-- Bottom bar — shared cm-form-footer (src/cm-core/layout). Edit mode: Cancel -> Save -> Save & close;
+     inquiry: Close. NO Delete — this form has none. save(true) = Save & close, save(false) = Save.
+     [mode] is gated on the EFFECTIVE isInquiryMode, not on functionCode: a lock-forced read-only load
+     keeps the entry code, so a functionCode gate would leave Cancel/Save visible (CF-024).
+     [disabled] is deliberately left at its default false: gating goes through updateFormValidity ->
      processInvalidSave + submittedInvalid, which names the failing tab and field. A disabled Save gives
      the user nothing to act on.
-     DOM order IS visual order: .lower-btn-section is display:flex, and floats do not apply to flex
-     items, so the float-end-on-each-button / reversed-DOM idiom does not work here. -->
-<div class="container-fluid lower-button-bar bottom-buttons global-actions">
-  <div class="row">
-    <div class="col">
-      <div class="row">
-        <div class="col-md-12 lower-btn-row form-lower-button-row">
-          <div class="button-section float-end lower-btn-section padding-right justify-content-end">
-            <sympl-tertiary-button
-              type="button"
-              text="Cancel"
-              class="text-nowrap button-pad"
-              [hidden]="isInquiryMode"
-              (click)="cancelForm(theForm, theData, accessLog)"
-            ></sympl-tertiary-button>
-            <!-- Gated on the EFFECTIVE isInquiryMode, not on functionCode: a lock-forced read-only load
-                 keeps the entry code, so a functionCode gate would leave Cancel/Save visible (CF-024). -->
-            <sympl-secondary-button
-              type="button"
-              text="Close"
-              class="text-nowrap button-pad"
-              [hidden]="!isInquiryMode"
-              (click)="closeForm()"
-            ></sympl-secondary-button>
-            <sympl-secondary-button
-              type="button"
-              text="Save"
-              class="text-nowrap button-pad"
-              (click)="saveForm(false)"
-              [hidden]="isInquiryMode"
-            ></sympl-secondary-button>
-            <sympl-primary-button
-              type="button"
-              text="Save &amp; close"
-              class="text-nowrap button-pad"
-              (click)="saveForm(true)"
-              [hidden]="isInquiryMode"
-            ></sympl-primary-button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
+     One `cancelled` output covers both Cancel and Close, so onFooterCancel() picks the right path. -->
+<cm-form-footer
+  [mode]="isInquiryMode ? 'inquiry' : 'edit'"
+  (save)="saveForm($event === true)"
+  (cancelled)="onFooterCancel()"
+></cm-form-footer>
