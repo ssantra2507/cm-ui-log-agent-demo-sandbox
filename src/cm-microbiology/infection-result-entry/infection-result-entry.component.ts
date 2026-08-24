@@ -1061,6 +1061,14 @@ export class InfectionResultEntryComponent
     this.selectedResult.set(result);
     this.theData = result;
 
+    // Unlike sibling forms (Infection Control, Discharge Planning), this component never routes
+    // through the base ModuleComponent.onAssignedField()/assignFields() flow that normally logs the
+    // "opened an existing record" Access entry, so it must be logged explicitly here, once theData
+    // carries the patient/encounter identity patched in above.
+    if (result) {
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, result);
+    }
+
     if (!result) {
       this.isLoading = false;
       return;
@@ -1084,7 +1092,14 @@ export class InfectionResultEntryComponent
     this.showDetailView.set(true);
     this.cd.detectChanges();
 
-    if (this.isInquiryMode) {
+    // A user reaching this screen via Infection Control's "More…" redirect on an already-attached
+    // result may have Infection Control (IE/II) access only, no Microbiology (MICE/MICI) access —
+    // FeatureAccessGuard's IE/II fallback lets them through in that case (stakeholder decision
+    // 2026-08-21). The server won't grant a lock without real Microbiology access, so LockID === 0
+    // on an existing result is the same read-only signal QualityManagementComponent and
+    // InfectionCtrlComponent already use for their own cross-module read-only fallbacks.
+    if (this.isInquiryMode || (result?.OID > 0 && !result?.LockID)) {
+      this.isInquiryMode = true;
       super.setInquiryMode(
         result,
         MidasFunctions.MICI,
@@ -1109,6 +1124,16 @@ export class InfectionResultEntryComponent
       this.extScreenDataSig.set({ ...response.ExtScreenData });
       this.extScreenData = response.ExtScreenData;
       this.loadedUserFields.set(true);
+
+      // beforeOnInit() already called assignFields(false) once, synchronously, right after
+      // loadTheData() — but loadTheData() here is async (getMicroResult/getMicroResults), so that
+      // first call ran before theData/ExtScreenID existed and setupAppVarsWithPromise() short-
+      // circuited (data?.ExtScreenID was undefined), leaving CollectDate/CollectTime never wired
+      // into subscribeAppVar(). Re-run it now that extScreenData carries the real ExtScreenID, the
+      // same way discharge-planning.component.ts:612 calls assignFields(false) from inside its
+      // loadTheData() subscribe callback once theData/extScreenData are populated — this is what
+      // makes dynamic field-visibility rules react live instead of only after Save & Close.
+      this.assignFields(false);
     }
   }
 
@@ -1203,6 +1228,10 @@ export class InfectionResultEntryComponent
     this.selectedResult.set(newResult);
     this.episodeOID = 0;
 
+    // Each new result must re-evaluate Create-vs-Modify for the access log independently —
+    // formState must not carry over from a previously saved result in the same session.
+    this.formState = undefined;
+
     this.theData = newResult;
     this.moduleInitialized.set(true);
     this.isInterfaced.set(false);
@@ -1241,6 +1270,11 @@ export class InfectionResultEntryComponent
           this.extScreenDataSig.set({ ...response.ExtScreenData });
           this.extScreenData = response.ExtScreenData;
           this.loadedUserFields.set(true);
+
+          // Same re-run as initializeDetailView() above — a new result's ExtScreenID only arrives
+          // here, asynchronously, after beforeOnInit()'s premature assignFields(false) call already
+          // ran against undefined data.
+          this.assignFields(false);
         }
       },
     });
@@ -1657,7 +1691,9 @@ export class InfectionResultEntryComponent
     if (this.documentSidebarEnabled) {
       this.sidebarCommentService.setDocumentSidebarStatus(false);
     }
-    this.cancelForm(this.theForm, this.theData);
+    // Pass accessLog so leavePage() logs the Cancel access-log entry (mirrors every other
+    // module's Cancel button — see Certification/Focus/Discharge Planning cancelForm calls).
+    this.cancelForm(this.theForm, this.theData, this.accessLog);
   }
 
   createInfectionEpisode(): void {
