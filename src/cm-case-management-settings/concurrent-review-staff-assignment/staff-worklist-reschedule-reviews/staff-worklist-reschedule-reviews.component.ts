@@ -364,7 +364,8 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
       });
   }
 
-  /** applyAddedCase - push the returned case onto the grid, or surface the server Message on failure. */
+  /** applyAddedCase - push the returned case onto the grid, or surface the server Message on failure.
+   * The row is only added here - the reschedule drawer stays closed until the user clicks the row. */
   private applyAddedCase(result: HCMReschReviewAddCase): void {
     if (!result || result.Message) {
       this.toastService.ErrorToast('Unable to add review', result?.Message ?? 'The review could not be added.');
@@ -372,8 +373,6 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
     }
     this.cases.push(this.createCaseGroup(result));
     this.syncRows();
-    const newIndex = this.cases.length - 1;
-    this.selectRow(newIndex);
     this.cdRef.markForCheck();
   }
 
