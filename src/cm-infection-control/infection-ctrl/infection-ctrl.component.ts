@@ -57,6 +57,7 @@ import {
   InfectionControlTabs,
 } from 'src/cm-model/infection-control';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { expandRowDetail } from 'src/cm-case-management/cm-case-management';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
@@ -83,6 +84,7 @@ import { InfectionPriorConditionsComponent } from './prior-conditions/prior-cond
 import { InfectionMicrobiologyResultsComponent } from './microbiology-results/microbiology-results.component';
 
 const INFECTION_CTRL_COMMENTS_SECURE_FIELD = 'INFECTIONCONTROL.COMMENTS';
+const NO_ROW_EXPANDED: expandRowDetail = { ID: -1, Status: false };
 
 @Component({
   standalone: true,
@@ -152,6 +154,16 @@ export class InfectionCtrlComponent
    *  restored pill state, so the tab strip mounts directly on the right tab instead of flashing
    *  General first and then jumping — see getInitialActiveTabIndex() below for the precedence rules. */
   public initialActiveTabIndex = signal(0);
+  /** Expanded-row state for the General tab's Agency / Predisposing Treatment grids and the Prior
+   *  Conditions tab's Preop Antimicrobials grid — these three tabs build their FormArrays here
+   *  (buildArray(), not a child-owned populate effect like Organisms), so this is where an invalid
+   *  row's expand state has to be (re)derived on every load/reload, same reasoning as Organisms'
+   *  `expandedRowIndex` in `organisms.component.ts`. Bound down via `[agencyExpandedRow]` etc. in the
+   *  template — without it, a row that arrives invalid from a restored/reloaded model has no way to
+   *  surface itself; the same gap Microbiology's Organisms grid had for the destroy/recreate case. */
+  public agencyExpandedRow = signal<expandRowDetail>(NO_ROW_EXPANDED);
+  public treatmentExpandedRow = signal<expandRowDetail>(NO_ROW_EXPANDED);
+  public preopExpandedRow = signal<expandRowDetail>(NO_ROW_EXPANDED);
   /** utils — date/time helpers (ModuleComponent exposes Utilities statically only, so hold an instance). */
   public utils: Utilities = new Utilities();
   public saveAndClose: boolean;
@@ -622,6 +634,20 @@ export class InfectionCtrlComponent
     this.theForm.get('Organisms').patchValue(this.theData ?? {});
     this.theForm.get('PriorConditions').patchValue(this.theData ?? {});
 
+    // `isExpandInError` (agencyParam/treatmentParam/preopParam) forbids collapsing a row while it's
+    // invalid, but that guard only fires on a user's collapse click — it does nothing to RE-expand an
+    // invalid row after a fresh load/reload (e.g. navigating home and back destroys and recreates this
+    // component). Re-derive the expand state here, right after these arrays are (re)built above, and
+    // bind it down to the child tabs — same fix as Organisms' `expandedRowIndex` in
+    // `organisms.component.ts` / Microbiology's `organisms-tab.component.ts`.
+    this.agencyExpandedRow.set(this.deriveExpandedRow(this.theForm.get('General').get('Agency') as UntypedFormArray));
+    this.treatmentExpandedRow.set(
+      this.deriveExpandedRow(this.theForm.get('General').get('PredispTreatment') as UntypedFormArray)
+    );
+    this.preopExpandedRow.set(
+      this.deriveExpandedRow(this.theForm.get('PriorConditions').get('PreopAntimicrobials') as UntypedFormArray)
+    );
+
     // Computed / server-owned fields are never user-editable.
     this.theForm.get('Physician').get('SurgTime').disable();
 
@@ -664,6 +690,14 @@ export class InfectionCtrlComponent
     for (let i = 0; i < (data?.length ?? 0); i++) {
       arr.push(this.rowBuilders[name](data[i], i));
     }
+  }
+
+  /** Finds the first invalid row in a FormArray and reports the `expandRowDetail` that would open it,
+   *  or the collapsed sentinel when nothing is invalid — see agencyExpandedRow/treatmentExpandedRow/
+   *  preopExpandedRow above. */
+  private deriveExpandedRow(formArray: UntypedFormArray): expandRowDetail {
+    const firstInvalidIndex = formArray?.controls.findIndex((control) => control.invalid) ?? -1;
+    return firstInvalidIndex >= 0 ? { ID: firstInvalidIndex, Status: true } : NO_ROW_EXPANDED;
   }
 
   /** buildFilesArray sizes the Files array to the loaded attachments (HCM avoidable-denied convention) —
@@ -1383,8 +1417,9 @@ export class InfectionCtrlComponent
     }
   }
 
-  /** buildData folds every tab group onto theData and applies the save-time business rules in legacy order. */
-  public buildData(): void {
+  /** buildData folds every tab group onto theData and applies the save-time business rules in legacy order.
+   *  @param preserveEmptyRows forwarded to cleanUpForm() — see its doc comment. */
+  public buildData(preserveEmptyRows = false): void {
     this.syncUserFieldsData();
     // Computed / disabled controls must contribute to the payload.
     const surgTime = this.theForm.get('Physician').get('SurgTime');
@@ -1453,27 +1488,17 @@ export class InfectionCtrlComponent
     // user navigated away and back (buildData() runs on every getDataToStore() call). finishSave()
     // strips it from the actual save payload instead, leaving this in-memory copy intact.
 
-    this.cleanUpForm();
+    this.cleanUpForm(preserveEmptyRows);
   }
 
-  /** cleanUpForm drops fully-empty rows and strips the grid-only controls the DTOs do not carry. */
-  protected cleanUpForm(): void {
-    this.clearEmpty(this.theData.Agency);
-    this.clearEmpty(this.theData.PredispTreatment);
-    this.clearEmpty(this.theData.Procedures);
-    this.clearEmpty(this.theData.EncounterProcedures);
-    this.clearEmpty(this.theData.Organisms);
-    this.clearEmpty(this.theData.Antimicrobials);
-    this.clearEmpty(this.theData.Isolations);
-    this.clearEmpty(this.theData.PreopAntimicrobials);
-    this.clearEmpty(this.theData.RiskFactors);
-    this.clearEmpty(this.theData.Diagnostics);
-    this.clearEmpty(this.theData.Implants);
-    for (let i = 0; i < (this.theData.Organisms?.length ?? 0); i++) {
-      this.clearEmpty(this.theData.Organisms[i].Sensitivities);
-      this.stripGridControls(this.theData.Organisms[i].Sensitivities);
-    }
-    [
+  /** cleanUpForm drops fully-empty rows and strips the grid-only controls the DTOs do not carry.
+   *  @param preserveEmptyRows skips the empty-row drop (but still strips grid-only controls) — set by
+   *  `getDataToStore()`'s call so a row the user left blank (e.g. one `isExpandInError` is refusing to
+   *  let them collapse) survives the pill snapshot instead of being deleted before it can ever be
+   *  restored. The real Save path (this.buildData() called from finishSave()) never passes this: a
+   *  truly-blank row should still never reach the server. */
+  protected cleanUpForm(preserveEmptyRows = false): void {
+    const gridArrays = [
       this.theData.Agency,
       this.theData.PredispTreatment,
       this.theData.Procedures,
@@ -1485,7 +1510,19 @@ export class InfectionCtrlComponent
       this.theData.RiskFactors,
       this.theData.Diagnostics,
       this.theData.Implants,
-    ].forEach((rows) => this.stripGridControls(rows));
+    ];
+
+    if (!preserveEmptyRows) {
+      gridArrays.forEach((rows) => this.clearEmpty(rows));
+      for (let i = 0; i < (this.theData.Organisms?.length ?? 0); i++) {
+        this.clearEmpty(this.theData.Organisms[i].Sensitivities);
+      }
+    }
+
+    for (let i = 0; i < (this.theData.Organisms?.length ?? 0); i++) {
+      this.stripGridControls(this.theData.Organisms[i].Sensitivities);
+    }
+    gridArrays.forEach((rows) => this.stripGridControls(rows));
   }
 
   /** stripGridControls removes `FieldID`/`isNew` — grid-only controls absent from every row DTO. */
@@ -1496,9 +1533,13 @@ export class InfectionCtrlComponent
     });
   }
 
-  /** getDataToStore snapshots everything needed to restore the pill without a re-fetch. */
+  /** getDataToStore snapshots everything needed to restore the pill without a re-fetch.
+   *  `buildData(true)` — a row the user left blank (e.g. one an `isExpandInError` grid is refusing to
+   *  let them collapse) must survive the snapshot, or it is deleted before it can ever be restored and
+   *  re-expanded on return — the same requirement Microbiology's buildData()/getDataToStore() satisfy
+   *  by never stripping empty rows at all. */
   protected getDataToStore(): InfectionControlStorageEntity {
-    this.buildData();
+    this.buildData(true);
     if (this.child) {
       this.extScreenData = this.child.userFieldsData();
     }

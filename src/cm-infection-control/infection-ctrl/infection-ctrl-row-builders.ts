@@ -74,7 +74,7 @@ export class InfectionCtrlRowBuilders {
     return this.fb.group({
       FieldID: [index ?? ''],
       isNew: [data?.isNew ?? ''],
-      Organism: [data?.Organism || EMPTY_DICT_ENTRY],
+      Organism: [data?.Organism || EMPTY_DICT_ENTRY, [this.cv?.dictionaryRequiredValidator()]],
       Method: [data?.Method || EMPTY_DICT_ENTRY],
       IsolationType: [data?.IsolationType || EMPTY_DICT_ENTRY],
       // `Results` is a hidden dictionary link (DictTerm), not free text — it carries the OID of the

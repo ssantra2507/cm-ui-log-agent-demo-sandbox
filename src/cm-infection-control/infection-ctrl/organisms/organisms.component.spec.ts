@@ -348,11 +348,37 @@ describe('InfectionOrganismsComponent', () => {
       expect(component.sensitivitiesLoading()).toBeTrue();
     });
 
-    it('should reset sensitivitiesExpandedRowIndex', () => {
+    it('should collapse sensitivitiesExpandedRowIndex when the selected organism has no invalid row', () => {
       component.sensitivitiesExpandedRowIndex.set({ ID: 2, Status: true });
       component.getSelectedRowIndex(0);
       expect(component.sensitivitiesExpandedRowIndex()).toEqual({ ID: -1, Status: false });
     });
+
+    // `GridComponent.rowExpand()` (avoidable-denied/grid/grid.component.ts) unconditionally emits
+    // `selectedRowIndex` at the end of every call — including the automatic re-expand that fires when
+    // this component's Organisms grid auto-restores an invalid row on a freshly (re)constructed
+    // component (see populateOrganisms()). So getSelectedRowIndex() must derive the sensitivities
+    // expand state from validity rather than always collapsing it, or it would immediately re-collapse
+    // the very antimicrobial row a home-navigation destroy/recreate needs to keep open. Mirrors the fix
+    // in cm-microbiology's organisms-tab.component.ts.
+    it('should re-expand a sensitivity row left invalid on the selected organism', fakeAsync(() => {
+      // Goes through theModel/populateOrganisms() (which uses the component's own
+      // buildOrganismGroup()/buildSensitivityGroup(), the same builders that attach the required
+      // validator) rather than hand-assembling the form, so LabAntimicrobial is actually invalid.
+      const form = buildOrganismsForm();
+      fixture.componentRef.setInput('theForm', form);
+      fixture.componentRef.setInput('theModel', {
+        Organisms: [{ Organism: { OID: 1, Name: 'Org1' }, Sensitivities: [{ LabAntimicrobial: EMPTY_DICT_ENTRY }] }],
+        Antimicrobials: [],
+        Isolations: [],
+      });
+      fixture.detectChanges();
+      tick();
+
+      component.getSelectedRowIndex(0);
+
+      expect(component.sensitivitiesExpandedRowIndex()).toEqual({ ID: 0, Status: true });
+    }));
   });
 
   describe('setExpandedRow', () => {
@@ -674,6 +700,57 @@ describe('InfectionOrganismsComponent', () => {
       tick();
 
       expect(component.organismsArray().length).toBe(2);
+    }));
+
+    // Verifies an organism row that arrives invalid from the model (e.g. this component was just
+    // destroyed and recreated — navigating home and back — while the row was mid-edit) re-expands
+    // itself on population instead of staying collapsed, the same way it would if the tab had merely
+    // been switched (which never destroys this instance and so never loses `expandedRowIndex`).
+    // Mirrors the fix in cm-microbiology's organisms-tab.component.ts.
+    it('should re-expand an organism row that arrives invalid from the model', fakeAsync(() => {
+      const form = buildOrganismsForm();
+      fixture.componentRef.setInput('theForm', form);
+      fixture.componentRef.setInput('theModel', {
+        Organisms: [
+          { Organism: { OID: 1, Name: 'Org1' }, Sensitivities: [] },
+          { Organism: EMPTY_DICT_ENTRY, Sensitivities: [] },
+        ],
+        Antimicrobials: [],
+        Isolations: [],
+      });
+      fixture.detectChanges();
+      tick();
+
+      expect(component.expandedRowIndex()).toEqual({ ID: 1, Status: true });
+    }));
+
+    // Verifies the same self-healing applies to the independent Antimicrobials / Isolations grids
+    it('should re-expand an antimicrobial row that arrives invalid from the model', fakeAsync(() => {
+      const form = buildOrganismsForm();
+      fixture.componentRef.setInput('theForm', form);
+      fixture.componentRef.setInput('theModel', {
+        Organisms: [],
+        Antimicrobials: [{ Antimicrobial: EMPTY_DICT_ENTRY }],
+        Isolations: [],
+      });
+      fixture.detectChanges();
+      tick();
+
+      expect(component.antimicrobialsExpandedRowIndex()).toEqual({ ID: 0, Status: true });
+    }));
+
+    it('should re-expand an isolation row that arrives invalid from the model', fakeAsync(() => {
+      const form = buildOrganismsForm();
+      fixture.componentRef.setInput('theForm', form);
+      fixture.componentRef.setInput('theModel', {
+        Organisms: [],
+        Antimicrobials: [],
+        Isolations: [{ IsolationType: EMPTY_DICT_ENTRY }],
+      });
+      fixture.detectChanges();
+      tick();
+
+      expect(component.isolationsExpandedRowIndex()).toEqual({ ID: 0, Status: true });
     }));
   });
 
