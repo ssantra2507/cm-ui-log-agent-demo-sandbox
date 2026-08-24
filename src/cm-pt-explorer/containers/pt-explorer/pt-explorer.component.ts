@@ -469,6 +469,13 @@ export class PtExplorerComponent
                   ) {
                     this.selectedRecord = eachRecord;
                   }
+                  if (
+                    eachRecord.episodeOID === this.episodeOID &&
+                    (this.functioncode === CMFunctionsTree.Surgery.IDEdit ||
+                      this.functioncode === CMFunctionsTree.Surgery.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
                   // Select Neonatal (Encounter-scoped, no episode - same pattern as Discharge above)
                   if (
                     eachRecord.encounterOID === this.encounterOID &&
@@ -806,11 +813,15 @@ export class PtExplorerComponent
           functioncode === CMFunctionsTree.InfectionControl.IDView)
       ) {
         return true;
-      }
-    } else {
-      return false;
+      } else if ( label === 'Surgery' &&
+        (functioncode === CMFunctionsTree.Surgery.IDEdit || functioncode === CMFunctionsTree.Surgery.IDView)
+      ) {
+        return true;
+      } else {
+        return false;
     }
   }
+}
 
   /** topLevelPatientShow ensures top level patient info is displayed on table when clicked */
   topLevelPatientShow() {

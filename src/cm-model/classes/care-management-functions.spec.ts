@@ -2070,6 +2070,26 @@ describe('CareManagementFunctions', () => {
       expect(biItem.LookupOptions.EventLabel).toBeUndefined(); // Should NOT have EventLabel
     });
 
+    // Infection Control Patient Lookup configuration should have HideEventNumberField and ShowFacilitySearch
+    it('should configure Infection Control Entry (IE) with HideEventNumberField and ShowFacilitySearch', () => {
+      const cdmMenu = menu.find((m) => m.FunctionCode === MidasFunctions.MICE);
+      const ieItem = cdmMenu.SubMenus.find((s) => s.FunctionCode === MidasFunctions.IE);
+      expect(ieItem.LookupOptions.HideEventNumberField).toBeTrue();
+      expect(ieItem.LookupOptions.ShowFacilitySearch).toBeTrue();
+      expect(ieItem.LookupOptions.FormLevel).toBe('Encounter');
+      expect(ieItem.LookupOptions.EventLabel).toBeUndefined(); // Should NOT have EventLabel
+    });
+
+    it('should configure Infection Control Inquiry (II) with HideEventNumberField, ShowFacilitySearch, and ReadOnly', () => {
+      const cdmMenu = menu.find((m) => m.FunctionCode === MidasFunctions.MICE);
+      const iiItem = cdmMenu.SubMenus.find((s) => s.FunctionCode === MidasFunctions.II);
+      expect(iiItem.LookupOptions.HideEventNumberField).toBeTrue();
+      expect(iiItem.LookupOptions.ShowFacilitySearch).toBeTrue();
+      expect(iiItem.LookupOptions.ReadOnly).toBeTrue();
+      expect(iiItem.LookupOptions.FormLevel).toBe('Encounter');
+      expect(iiItem.LookupOptions.EventLabel).toBeUndefined(); // Should NOT have EventLabel
+    });
+
     it('should copy all template properties via Object.assign', () => {
       const patInfo = menu.find((m) => m.FunctionCode === MidasFunctions.REG);
       const navItem = patInfo.SubMenus.find((s) => s.FunctionCode === MidasFunctions.NAV);
