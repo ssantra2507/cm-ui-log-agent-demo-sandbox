@@ -2,7 +2,7 @@ import { Component, NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { AbstractControl } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
-import { DictLookupParameters, DictLookupResults, DictTerm } from 'projects/cm-midas-api';
+import { DictLookupParameters, DictLookupResults, DictTerm, MidasFunctions } from 'projects/cm-midas-api';
 import { of } from 'rxjs';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { Dictionaries } from '../classes/dictionaries';
@@ -20,7 +20,12 @@ describe('CommonDictionaryComponent', () => {
   let mockDictionaryService: jasmine.SpyObj<DictionaryService>;
 
   beforeEach(() => {
-    mockDictionaryService = jasmine.createSpyObj('DictionaryService', ['getDictionary', 'updateFavoriteList']);
+    mockDictionaryService = jasmine.createSpyObj('DictionaryService', [
+      'getDictionary',
+      'updateFavoriteList',
+      'getFavoriteSearchAliases',
+    ]);
+    mockDictionaryService.getFavoriteSearchAliases.and.returnValue([]);
     mockDictionaryService.getDictionary.and.returnValue(of({
       ColumnHeaders: ['Name'],
       ColumnWidths: [100],
@@ -901,6 +906,52 @@ describe('CommonDictionaryComponent', () => {
         expect(mockDictionaryService.updateFavoriteList).toHaveBeenCalledWith(
           jasmine.any(Array), 'Code', 'Name'
         );
+        done();
+      });
+    });
+
+    it('should also search the legacy name and merge the row in when a Favorites display alias matches', (done) => {
+      component.dictionary = 'Favorites';
+      component.valueName = 'Report Group';
+      mockDictionaryService.getFavoriteSearchAliases.and.returnValue([
+        { code: MidasFunctions.RTGD, legacyName: 'ReporTrack Group Definition' },
+      ]);
+      // First (typed-term) lookup finds nothing; the legacy-name lookup finds the row.
+      spyOn(Dictionaries, 'parseDictionary').and.returnValues([], [
+        { OID: 42, Name: 'ReporTrack Group Definition', Code: MidasFunctions.RTGD } as DictTerm,
+      ]);
+      mockDictionaryService.getDictionary.and.returnValue(of({
+        ColumnHeaders: ['Name'],
+        ColumnWidths: [100],
+        Results: { Dict: [] }
+      } as DictLookupResults));
+      mockDictionaryService.updateFavoriteList.and.callFake((data) => data);
+
+      component.dictData.subscribe((result) => {
+        expect(mockDictionaryService.getDictionary).toHaveBeenCalledTimes(2);
+        expect(result.length).toBe(1);
+        expect(result[0].OID).toBe(42);
+        done();
+      });
+    });
+
+    it('should not issue an extra lookup when no Favorites display alias matches', (done) => {
+      component.dictionary = 'Favorites';
+      component.valueName = 'Report';
+      mockDictionaryService.getFavoriteSearchAliases.and.returnValue([]);
+      spyOn(Dictionaries, 'parseDictionary').and.returnValue([
+        { OID: 1, Name: 'Standard Reports', Code: 'SR' } as DictTerm,
+      ]);
+      mockDictionaryService.getDictionary.and.returnValue(of({
+        ColumnHeaders: ['Name'],
+        ColumnWidths: [100],
+        Results: { Dict: [] }
+      } as DictLookupResults));
+      mockDictionaryService.updateFavoriteList.and.callFake((data) => data);
+
+      component.dictData.subscribe((result) => {
+        expect(mockDictionaryService.getDictionary).toHaveBeenCalledTimes(1);
+        expect(result.length).toBe(1);
         done();
       });
     });

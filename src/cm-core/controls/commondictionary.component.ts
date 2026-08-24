@@ -12,7 +12,7 @@ import {
 import { AbstractControl } from '@angular/forms';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { DictDisplayFields, DictFilter, DictLookupParameters, DictLookupResults, DictSearchIndices, DictTerm, MidasFunctions, SortColumnDirection } from 'projects/cm-midas-api';
-import { Observable } from 'rxjs';
+import { forkJoin, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { DictionaryService } from 'src/cm-services/public-api';
 import { Dictionaries, DictionaryEnum, DictionaryConfigs } from '../classes/dictionaries';
@@ -560,8 +560,44 @@ export abstract class CommonDictionaryComponent implements OnInit, OnDestroy {
       : NAME_FIRST.has(this.searchIndices as string) ? 'Description'
       : 'Both';
     const addlParams = this.addPayerAndContext(this.getDictionaryParameters(term, searchBy));
-    return this.dictionaryService
+    const primary = this.dictionaryService
       .getDictionary(this.dictionaryList[this.dictionary], addlParams, false)
       .pipe(map((dict) => this.parseDictionary(dict)));
+
+    // Favorites functions the Web app displays under a name other than the legacy Cache function name are
+    // unfindable by that display name — Cache prefix-matches the stored legacy name — so search the legacy
+    // name too and let updateFavoriteList rename the row back. Empty for every ordinary term, so the extra
+    // lookup only ever runs for the handful of renamed functions.
+    const aliases =
+      this.dictionary === 'Favorites' ? this.dictionaryService.getFavoriteSearchAliases(term) : [];
+    if (!aliases.length) {
+      return primary;
+    }
+    const aliasLookups = aliases.map((alias) =>
+      this.dictionaryService
+        .getDictionary(
+          this.dictionaryList[this.dictionary],
+          this.addPayerAndContext(this.getDictionaryParameters(alias.legacyName, searchBy)),
+          false
+        )
+        .pipe(
+          map((dict) => Dictionaries.parseDictionary(dict).filter((row) => row.Code === (alias.code as string)))
+        )
+    );
+    return forkJoin<DictTerm[][]>([primary, ...aliasLookups]).pipe(
+      map((results) => {
+        const merged: DictTerm[] = results[0] ?? [];
+        const seen = new Set(merged.map((row) => row.OID));
+        for (const aliasRows of results.slice(1)) {
+          for (const row of aliasRows ?? []) {
+            if (!seen.has(row.OID)) {
+              seen.add(row.OID);
+              merged.push(row);
+            }
+          }
+        }
+        return merged;
+      })
+    );
   }
 }
