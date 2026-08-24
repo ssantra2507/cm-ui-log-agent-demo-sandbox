@@ -135,26 +135,50 @@ describe('GroupSheetComponent', () => {
       expect(component.theForm.get('groupName')?.hasError('invalidCacheCharacters')).toBeTrue();
     });
 
+    /**
+     * AB#1735799 — the message is held in the `nameDuplicateError` SIGNAL, not in the control's `errors`.
+     * A validator-keyed error was erased by `updateFormValidity` on the very Save click that needed it
+     * (see the dedicated describe below), so the assertion is deliberately on the signal + the two
+     * name-specific accessors, and NOT on `errors.duplicate`.
+     */
     it('should reject a duplicate name on blur with the legacy message', () => {
       mockReportingService.isDuplicateGroupName.and.returnValue(of(true));
       component.theForm.get('groupName')?.setValue('Alpha Group');
       component.onNameBlur();
-      expect(component.theForm.get('groupName')?.errors?.duplicate).toBe('Alpha Group group is already defined.');
-      expect(component.validationError(component.theForm.get('groupName'))).toBe(
-        'Alpha Group group is already defined.'
-      );
+      expect(component.nameDuplicateError()).toBe('Alpha Group group is already defined.');
+      expect(component.nameHasError()).toBeTrue();
+      expect(component.nameError()).toBe('Alpha Group group is already defined.');
     });
 
-    it('should clear only the duplicate error when the name becomes unique', () => {
+    // The duplicate message and a concurrent validator error are now independent stores, so clearing one
+    // cannot touch the other — the case the old `delete rest.duplicate` dance existed to protect.
+    it('should clear only the duplicate message when the name becomes unique', () => {
       component.theForm.get('groupName')?.setValue('Bad^Name');
-      component.theForm.get('groupName')?.setErrors({ invalidCacheCharacters: '^', duplicate: 'x' });
+      component.nameDuplicateError.set('x group is already defined.');
       mockReportingService.isDuplicateGroupName.and.returnValue(of(false));
       component.onNameBlur();
-      expect(component.theForm.get('groupName')?.hasError('duplicate')).toBeFalse();
+      expect(component.nameDuplicateError()).toBe('');
       expect(component.theForm.get('groupName')?.hasError('invalidCacheCharacters')).toBeTrue();
     });
 
     it('should not check for duplicates when the name is blank', () => {
+      component.onNameBlur();
+      expect(mockReportingService.isDuplicateGroupName).not.toHaveBeenCalled();
+    });
+
+    // A message about a name the user has since deleted must not outlive the value it was about.
+    it('should drop a stale duplicate message when the name is emptied', () => {
+      component.nameDuplicateError.set('Alpha Group group is already defined.');
+      component.theForm.get('groupName')?.setValue('   ');
+      component.onNameBlur();
+      expect(mockReportingService.isDuplicateGroupName).not.toHaveBeenCalled();
+      expect(component.nameDuplicateError()).toBe('');
+    });
+
+    // Edit mode keeps its own (read-only) name, which would always match itself.
+    it('should not check for duplicates in edit mode', () => {
+      setData({ mode: 'edit', group: existingGroup });
+      mockReportingService.isDuplicateGroupName.calls.reset();
       component.onNameBlur();
       expect(mockReportingService.isDuplicateGroupName).not.toHaveBeenCalled();
     });
@@ -568,6 +592,225 @@ describe('GroupSheetComponent', () => {
       component.saveForm();
       expect(mockReportingService.saveDocumentGroup.calls.mostRecent().args[1]).toBeFalse();
     });
+
+    /**
+     * AB#1735799 — the duplicate message is a save gate in its own right, alongside `theForm.invalid` and
+     * `documentsError`. Legacy `dicName_Validating`:362-365 cancels the event so a duplicate can never
+     * reach the save at all.
+     */
+    it('should block a save while a duplicate-name message is showing', () => {
+      component.theForm.get('groupName')?.setValue('New Group');
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      component.nameDuplicateError.set('New Group group is already defined.');
+      component.saveForm();
+      expect(mockReportingService.saveDocumentGroup).not.toHaveBeenCalled();
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Cannot Save Form',
+        'One or more problems found',
+        'error'
+      );
+      // The message must survive the click that was blocked by it — this is the bug in one assertion:
+      // `updateFormValidity` runs first in saveForm and would have erased a validator-keyed error.
+      expect(component.nameDuplicateError()).toBe('New Group group is already defined.');
+      expect(component.nameHasError()).toBeTrue();
+    });
+
+    /**
+     * The blur check alone cannot guarantee the gate above: clicking Create does fire `focusout`, but its
+     * response is still in flight when `saveForm` runs, so the gate sees no message yet. Create mode
+     * therefore re-verifies before committing.
+     */
+    it('should re-check for a duplicate before committing a create, and refuse when it is one', () => {
+      component.theForm.get('groupName')?.setValue('  New Group  ');
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      mockReportingService.isDuplicateGroupName.and.returnValue(of(true));
+      component.saveForm();
+      // Trimmed, matching what the payload would have carried.
+      expect(mockReportingService.isDuplicateGroupName).toHaveBeenCalledWith('New Group');
+      expect(mockReportingService.saveDocumentGroup).not.toHaveBeenCalled();
+      expect(component.nameDuplicateError()).toBe('New Group group is already defined.');
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Cannot Save Form',
+        'One or more problems found',
+        'error'
+      );
+      // The button must come back — the save never started.
+      expect(component.isSaving()).toBeFalse();
+    });
+
+    it('should commit the create when the re-check comes back unique', () => {
+      component.theForm.get('groupName')?.setValue('New Group');
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      mockReportingService.isDuplicateGroupName.and.returnValue(of(false));
+      component.saveForm();
+      expect(mockReportingService.isDuplicateGroupName).toHaveBeenCalledWith('New Group');
+      expect(mockReportingService.saveDocumentGroup).toHaveBeenCalled();
+      expect(component.nameDuplicateError()).toBe('');
+      expect(component.isSaving()).toBeFalse();
+    });
+
+    // An existing group keeps its own read-only name, which would always match itself.
+    it('should skip the pre-save re-check in edit mode', () => {
+      fixture.componentRef.setInput('data', { mode: 'edit', group: existingGroup });
+      fixture.detectChanges();
+      mockReportingService.isDuplicateGroupName.calls.reset();
+      component.saveForm();
+      expect(mockReportingService.isDuplicateGroupName).not.toHaveBeenCalled();
+      expect(mockReportingService.saveDocumentGroup).toHaveBeenCalled();
+    });
+  });
+
+  /**
+   * AB#1735799 — the inline duplicate-Name error is retained across a Save click and a pill restore.
+   *
+   * Root cause covered here: the message used to be `control.setErrors({ duplicate })`, and `saveForm`
+   * opens with `updateFormValidity(theForm)`, which is `updateValueAndValidity()` per control and so
+   * recomputes `errors` from the registered validators alone — erasing a server-produced error on the
+   * one click that had to show it.
+   */
+  describe('duplicate-name message store (AB#1735799)', () => {
+    beforeEach(() => setData({ mode: 'create', group: null }));
+
+    it('should not write the duplicate message into the control errors', () => {
+      mockReportingService.isDuplicateGroupName.and.returnValue(of(true));
+      component.theForm.get('groupName')?.setValue('Alpha Group');
+      component.onNameBlur();
+      expect(component.theForm.get('groupName')?.hasError('duplicate')).toBeFalse();
+      expect(component.nameDuplicateError()).toBe('Alpha Group group is already defined.');
+    });
+
+    // The regression itself: a validator recompute must not be able to reach the message.
+    it('should survive updateFormValidity', () => {
+      mockReportingService.isDuplicateGroupName.and.returnValue(of(true));
+      component.theForm.get('groupName')?.setValue('Alpha Group');
+      component.onNameBlur();
+      component.theForm.get('groupName')?.updateValueAndValidity();
+      expect(component.nameDuplicateError()).toBe('Alpha Group group is already defined.');
+      expect(component.nameError()).toBe('Alpha Group group is already defined.');
+    });
+
+    describe('nameHasError / nameError', () => {
+      it('should be clean with no duplicate and a valid control', () => {
+        component.theForm.get('groupName')?.setValue('Fine Name');
+        expect(component.nameHasError()).toBeFalse();
+        expect(component.nameError()).toBeFalsy();
+      });
+
+      // Falls through to the generic accessors when there is no duplicate message.
+      it('should report the control validator error when no duplicate message is set', () => {
+        component.submittedInvalid.set(true);
+        component.theForm.get('groupName')?.setValue('');
+        expect(component.nameHasError()).toBeTrue();
+        expect(component.nameError()).toBe('Required');
+      });
+
+      // Legacy raises the duplicate before anything else can proceed.
+      it('should let the duplicate message win over a concurrent control error', () => {
+        component.submittedInvalid.set(true);
+        component.theForm.get('groupName')?.setValue('Bad^Name');
+        component.nameDuplicateError.set('Bad^Name group is already defined.');
+        expect(component.nameHasError()).toBeTrue();
+        expect(component.nameError()).toBe('Bad^Name group is already defined.');
+      });
+
+      // Not a computed(): a form control is not a signal, so a computed would cache its first read.
+      it('should re-evaluate on every call rather than caching the first result', () => {
+        component.submittedInvalid.set(true);
+        component.theForm.get('groupName')?.setValue('');
+        expect(component.nameHasError()).toBeTrue();
+        component.theForm.get('groupName')?.setValue('Fine Name');
+        expect(component.nameHasError()).toBeFalse();
+      });
+    });
+
+    describe('publication', () => {
+      // Single writer: the parent's stored copy can never lag behind the message on screen.
+      it('should push the message up through stateChanged', () => {
+        const pushed = jasmine.createSpy('stateChanged');
+        component.stateChanged.subscribe(pushed);
+        mockReportingService.isDuplicateGroupName.and.returnValue(of(true));
+        component.theForm.get('groupName')?.setValue('Alpha Group');
+        component.onNameBlur();
+        expect(pushed.calls.mostRecent().args[0].nameDuplicateError).toBe('Alpha Group group is already defined.');
+      });
+
+      /**
+       * Deliberately `stateChanged` alone: a duplicate message does not change `isDirty()`, so re-emitting
+       * `dirtyChanged` would push an unchanged flag through `setItemIsDirty` on a path that never emitted
+       * at all before.
+       */
+      it('should not emit dirtyChanged for a message change', () => {
+        const dirty = jasmine.createSpy('dirtyChanged');
+        component.theForm.get('groupName')?.setValue('Alpha Group');
+        component.dirtyChanged.subscribe(dirty);
+        mockReportingService.isDuplicateGroupName.and.returnValue(of(true));
+        component.onNameBlur();
+        expect(dirty).not.toHaveBeenCalled();
+      });
+
+      it('should not re-publish when the message is unchanged', () => {
+        mockReportingService.isDuplicateGroupName.and.returnValue(of(true));
+        component.theForm.get('groupName')?.setValue('Alpha Group');
+        component.onNameBlur();
+        const pushed = jasmine.createSpy('stateChanged');
+        component.stateChanged.subscribe(pushed);
+        component.onNameBlur();
+        expect(pushed).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('round-trip', () => {
+      it('should carry the message in the stored state', () => {
+        component.nameDuplicateError.set('Alpha Group group is already defined.');
+        expect(component.getStateForStorage().nameDuplicateError).toBe('Alpha Group group is already defined.');
+      });
+
+      // It cannot be re-derived on restore: the check is a server call keyed off a blur nothing replays.
+      it('should re-apply the message from a restored state', () => {
+        setData({
+          mode: 'create',
+          group: null,
+          restoredState: {
+            groupName: 'Alpha Group',
+            functionTerm: null,
+            focusTerm: null,
+            functionCode: '',
+            documents: [],
+            submittedInvalid: true,
+            documentsError: '',
+            nameDuplicateError: 'Alpha Group group is already defined.',
+            isDirty: true,
+          },
+        });
+        expect(component.nameDuplicateError()).toBe('Alpha Group group is already defined.');
+        expect(component.nameHasError()).toBeTrue();
+      });
+
+      it('should default the message to empty when a restored state omits it', () => {
+        setData({
+          mode: 'create',
+          group: null,
+          restoredState: {
+            groupName: 'Alpha Group',
+            functionTerm: null,
+            focusTerm: null,
+            functionCode: '',
+            documents: [],
+            submittedInvalid: false,
+            documentsError: '',
+            isDirty: false,
+          } as never,
+        });
+        expect(component.nameDuplicateError()).toBe('');
+      });
+
+      // A fresh seed is a different record — the previous group's message must not carry over.
+      it('should clear the message on a fresh seed', () => {
+        component.nameDuplicateError.set('Alpha Group group is already defined.');
+        setData({ mode: 'edit', group: existingGroup });
+        expect(component.nameDuplicateError()).toBe('');
+      });
+    });
   });
 
   describe('cancel', () => {
@@ -881,6 +1124,7 @@ describe('GroupSheetComponent', () => {
           documents: [{ ReportName: 'Doc One', ReportOID: 11 }],
           submittedInvalid: true,
           documentsError: 'At least one document must be chosen for the group.',
+          nameDuplicateError: '',
           isDirty: true,
         },
       });
@@ -908,6 +1152,7 @@ describe('GroupSheetComponent', () => {
           documents: [],
           submittedInvalid: true,
           documentsError: 'At least one document must be chosen for the group.',
+          nameDuplicateError: '',
           isDirty: true,
         },
       });
@@ -935,6 +1180,7 @@ describe('GroupSheetComponent', () => {
           documents: [],
           submittedInvalid: false,
           documentsError: '',
+          nameDuplicateError: '',
           isDirty: true,
         },
       });
@@ -957,6 +1203,7 @@ describe('GroupSheetComponent', () => {
           documents: existingGroup.Items ?? [],
           submittedInvalid: false,
           documentsError: '',
+          nameDuplicateError: '',
           isDirty: false,
         },
       });
@@ -979,6 +1226,7 @@ describe('GroupSheetComponent', () => {
           documents: [],
           submittedInvalid: false,
           documentsError: '',
+          nameDuplicateError: '',
           isDirty: false,
         },
       });

@@ -41,11 +41,15 @@
             formControlName="groupName"
             [maxlength]="60"
             placeholder="Enter a group name"
-            [cmclass]="hasError(theForm.get('groupName')) ? 'form-icon-field-invalid' : ''"
+            [cmclass]="nameHasError() ? 'form-icon-field-invalid' : ''"
             (focusout)="onNameBlur()"
           ></cm-text>
-          @if (hasError(theForm.get('groupName'))) {
-            <span class="text-invalid pt-1 d-block mt-1">{{ validationError(theForm.get('groupName')) }}</span>
+          <!-- AB#1735799: `nameHasError`/`nameError` rather than the generic `hasError`/`validationError`
+               pair the other fields use, because the duplicate-Name message is held in a signal outside
+               the control (see `nameDuplicateError` in the .ts) — the generic accessors read only the
+               control's own `errors`, which `updateFormValidity` recomputes from the validators alone. -->
+          @if (nameHasError()) {
+            <span class="text-invalid pt-1 d-block mt-1">{{ nameError() }}</span>
           }
         }
       </div>
