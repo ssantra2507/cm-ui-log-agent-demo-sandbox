@@ -185,6 +185,9 @@ export interface RescheduleReviewSidebarDetails {
   EncounterNo: string;
   AssignedTo: string;
   ReviewDate?: string;
+  /** The scheduled review date the server sends back as PreviousReviewDate - what the drawer's
+   * read-only Review Date shows. */
+  PreviousReviewDate?: string;
   ReviewOID?: number;
   ReviewSubOID?: number;
   EncounterOID?: number;

@@ -1583,6 +1583,40 @@ describe('SidebarComponent', () => {
       expect(component.commentTemplateForm.get('Code').value).toBe('42');
     });
 
+    it('asks once per drawer open, and again for the next new template', () => {
+      openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
+      spyOn(component['sysRuleCdRef'], 'detectChanges');
+
+      component.commentTemplateForm.get('Name').setValue('First');
+      component.onCommentTemplateNameBlur();
+      // Blurring the name again — a typo fixed, say — must not fire a second call at an API that
+      // increments a count every time it is asked.
+      component.onCommentTemplateNameBlur();
+
+      expect(sidebarCommentsServiceMock.requestCommentTemplateCode).toHaveBeenCalledTimes(1);
+
+      // Reopening for a second new template re-arms the request.
+      commentTemplateDetailsSubject.next({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
+      component.commentTemplateForm.get('Name').setValue('Second');
+      component.onCommentTemplateNameBlur();
+
+      expect(sidebarCommentsServiceMock.requestCommentTemplateCode).toHaveBeenCalledTimes(2);
+    });
+
+    it('re-arms the request when the screen reports it could not assign a code', () => {
+      openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
+
+      component.commentTemplateForm.get('Name').setValue('First');
+      component.onCommentTemplateNameBlur();
+      expect(sidebarCommentsServiceMock.requestCommentTemplateCode).toHaveBeenCalledTimes(1);
+
+      commentTemplateCodeAssignedSubject.next('');
+
+      expect(component.commentTemplateForm.get('Code').value).toBe('');
+      component.onCommentTemplateNameBlur();
+      expect(sidebarCommentsServiceMock.requestCommentTemplateCode).toHaveBeenCalledTimes(2);
+    });
+
     it('leaves a typed code alone, and asks for nothing while the name is still blank', () => {
       openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
 

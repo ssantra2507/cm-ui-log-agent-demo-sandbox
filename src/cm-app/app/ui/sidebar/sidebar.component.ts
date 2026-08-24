@@ -203,6 +203,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public commentTemplateFunctions: DictTerm[] = [];
   /** Exposed so the drawer's inputs cap typing at the same limits the form validates against. */
   public readonly commentTemplateLimits = COMMENT_TEMPLATE_LIMITS;
+  /** A code has already been asked for on the open template — one request per drawer open. */
+  private commentTemplateCodeRequested = false;
 
   public showSysRuleFunctions: boolean = false;
   public sysRuleFunctionsDetails: SysRuleFunctionsSidebarDetails | null = null;
@@ -880,10 +882,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   public registerSidebarRescheduleReview() {
-    // Reason and Comments stay editable regardless of the date; only Reschedule is gated on it.
+    // Rescheduled Date is optional - a reschedule can be saved with only a reason and/or comments.
+    // When a date is entered it still may not be in the past.
     this.rescheduleReviewForm = this.fb.group({
       ReviewDate: [{ value: null, disabled: true }],
-      RescheduledDate: [null, [Validators.required, this.customValidators?.noPastDateValidator()]],
+      RescheduledDate: [null, [this.customValidators?.noPastDateValidator()]],
       RescheduledReason: [null],
       Comments: [null],
     });
@@ -916,7 +919,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
           // Reopening a row shows the reschedule values it already carries.
           this.rescheduleReviewForm.patchValue(
             {
-              ReviewDate: details?.ReviewDate ?? null,
+              // The server carries the scheduled review date in PreviousReviewDate; ReviewDate is
+              // only the fallback for a case that came through without one.
+              ReviewDate: details?.PreviousReviewDate || details?.ReviewDate || null,
               RescheduledDate: details?.RescheduleDate || null,
               RescheduledReason: details?.ReschReason ?? null,
               Comments: details?.Comments ?? null,
@@ -1613,13 +1618,20 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         this.commentTemplateDetails = details;
         this.commentTemplateFunctions = [...details.functions];
         this.commentTemplateForm = this.buildCommentTemplateForm(details);
+        // A fresh template is a fresh chance to be assigned a code, whatever happened on the last one.
+        this.commentTemplateCodeRequested = false;
       });
 
     // Code assigned for a newly named template. Applied only while the field is still blank, so a code
-    // typed in between the request and the response is never overwritten by the one it raced.
+    // typed in between the request and the response is never overwritten by the one it raced. A blank
+    // is the screen reporting it could not get one, which re-arms the request for the next blur.
     this.subSink.sink = this.sidebarCommentStatus.commentTemplateCodeAssigned$.subscribe((code: string) => {
+      if (!code) {
+        this.commentTemplateCodeRequested = false;
+        return;
+      }
       const control = this.commentTemplateForm?.get('Code');
-      if (!code || !control || ((control.value as string) ?? '').trim()) {
+      if (!control || ((control.value as string) ?? '').trim()) {
         return;
       }
       control.setValue(code);
@@ -1631,9 +1643,13 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
    * Asks for a code as soon as a new template has been named, so the field is filled in on screen
    * rather than silently populated by the save. Only for inserts, and only while Code is blank —
    * an existing template already holds one, and a typed code is the user's to keep.
+   *
+   * Once per drawer open, tracked rather than inferred from the Code field being empty: the field is
+   * still empty while the request is in flight, and every later blur of the name would otherwise fire
+   * another call at an API that increments a count each time it is asked.
    */
   onCommentTemplateNameBlur(): void {
-    if (!this.commentTemplateIsNew) {
+    if (!this.commentTemplateIsNew || this.commentTemplateCodeRequested) {
       return;
     }
     const name = ((this.commentTemplateForm?.get('Name').value as string) ?? '').trim();
@@ -1641,6 +1657,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     if (!name || code) {
       return;
     }
+    this.commentTemplateCodeRequested = true;
     this.sidebarCommentStatus.requestCommentTemplateCode();
   }
 

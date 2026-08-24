@@ -165,6 +165,13 @@ export class CommentsTemplateDefinitionComponent
    */
   private panelTarget: { oid: number | null; isNew: boolean } | null = null;
 
+  /**
+   * Code CodeAutoAssign reserved for the template in the drawer, sitting in the Code field unsaved.
+   * Held because a reserved code is already in the dictionary: the save has to know not to check it
+   * for duplicates — it would collide with itself — and an abandoned drawer has to hand it back.
+   */
+  private assignedCode = '';
+
   constructor(
     openItemsService: OpenitemsService,
     modalService: BsModalService,
@@ -204,6 +211,12 @@ export class CommentsTemplateDefinitionComponent
   }
 
   override ngOnDestroy(): void {
+    // Leaving the screen with a code reserved and unsaved burns the number, so hand it back. Subscribed
+    // outside SubSink on purpose: sinking it would have super() cancel the request on the way out.
+    if (this.assignedCode) {
+      this.dictionaryService.cancelAutoAssignCode(Dictionary.HCMCommentsTemplates531, this.assignedCode).subscribe();
+      this.assignedCode = '';
+    }
     this.sidebarCommentsService.setCommentTemplateSidebarStatus(false);
     super.ngOnDestroy();
   }
@@ -228,24 +241,52 @@ export class CommentsTemplateDefinitionComponent
   }
 
   /**
-   * Fills the drawer's Code field for a template that was named with the code left blank, using
-   * SmartMenuUpdateCount for the open function. A failure is swallowed rather than announced: the
-   * field is optional and `resolveCode` still assigns one at save time, so nothing is lost by the
-   * box staying empty, and a toast on every blur of the name field would be noise.
+   * Fills the drawer's Code field for a template that was named with the code left blank, with the
+   * code CodeAutoAssign reserves in the dictionary. Also refreshes the function's SmartMenu count,
+   * which is what the legacy screen does at this point in the flow.
+   *
+   * Answers the drawer either way. A blank tells it no code was assigned, which re-arms the request
+   * and leaves the field for the user to type into — `resolveCode` still assigns one at save time, so
+   * a failure here costs nothing but the convenience. Said out loud rather than swallowed: an empty
+   * box that was meant to fill itself reads as the screen being broken.
    */
   private assignCodeForNewTemplate(): void {
+    this.updateSmartMenuCount();
+
+    this.subSink.sink = this.dictionaryService
+      .getAutoAssignCode(Dictionary.HCMCommentsTemplates531)
+      .pipe(
+        catchError((error: { error?: { Error?: string }; message?: string }) => {
+          this.toastService.ErrorToast(
+            'Unable to assign a code',
+            this.serverMessage(error) ?? 'Enter a code, or leave it blank to have one assigned on save.'
+          );
+          return of('');
+        })
+      )
+      .subscribe((code: string) => {
+        const assigned = code?.trim() ?? '';
+        // Release whatever an earlier blur reserved and never used, so only one code is ever held.
+        if (this.assignedCode && this.assignedCode !== assigned) {
+          this.releaseCode(this.assignedCode);
+        }
+        this.assignedCode = assigned;
+        this.sidebarCommentsService.setCommentTemplateCode(assigned);
+      });
+  }
+
+  /**
+   * Updates the open function's SmartMenu count. Incidental to naming a template — nothing on this
+   * screen reads the count back — so a failure is logged rather than put in front of the user.
+   */
+  private updateSmartMenuCount(): void {
     if (!this.functionCode) {
       return;
     }
     this.subSink.sink = this.indicatorProfileService
       .smartMenuUpdateCount(this.functionCode)
       .pipe(catchError(() => of(null)))
-      .subscribe((count: number | null) => {
-        if (count == null) {
-          return;
-        }
-        this.sidebarCommentsService.setCommentTemplateCode(String(count));
-      });
+      .subscribe();
   }
 
   cancelForm(): void {
@@ -371,6 +412,10 @@ export class CommentsTemplateDefinitionComponent
     this.panelOpen.set(false);
     this.editingOID.set(null);
     this.panelTarget = null;
+    // The drawer is going away with a reserved code still in it, so hand the number back. A save that
+    // used it clears `assignedCode` first, which is what stops this releasing a code now in use.
+    this.releaseCode(this.assignedCode);
+    this.assignedCode = '';
     // Drop the published template as well as the status, so nothing is left for the next open to
     // replay. Unguarded: the drawer can be showing a template even when this screen thinks it is not.
     this.sidebarCommentsService.setCommentTemplateDetails(null);
@@ -396,6 +441,11 @@ export class CommentsTemplateDefinitionComponent
     let reservedCode = '';
 
     const fail = (message?: string): Observable<boolean> => {
+      // Released, so it is no longer reserved — forget it, or a retry would skip the duplicate check
+      // on a code that is now free for anyone to take.
+      if (reservedCode && reservedCode === this.assignedCode) {
+        this.assignedCode = '';
+      }
       this.releaseCode(reservedCode);
       reservedCode = '';
       this.toastService.ErrorToast('Unable to save the template', message ?? 'Please try again.');
@@ -412,7 +462,9 @@ export class CommentsTemplateDefinitionComponent
                 ? fail(duplicateMessage)
                 : this.persist(oid, this.applyDeactivation(name, oid), resolved.code).pipe(
                     tap(() => {
+                      // The code is in use now, so neither the failure path nor closePanel may release it.
                       reservedCode = '';
+                      this.assignedCode = '';
                       this.toastService.genericToast(
                         isNew ? 'Template created' : 'Template saved',
                         `"${name}" has been ${isNew ? 'created' : 'updated'}.`,
@@ -588,7 +640,10 @@ export class CommentsTemplateDefinitionComponent
   private resolveCode(typedCode: string): Observable<ResolvedCode> {
     const typed = typedCode?.trim();
     if (typed) {
-      return of({ code: typed, reserved: false });
+      // A code this screen put in the field is already reserved in the dictionary, so it is `reserved`
+      // even though it arrives back looking typed. Calling it typed would send it to CodeCheckDuplicate,
+      // which would find the reservation and report the code as a duplicate of itself.
+      return of({ code: typed, reserved: typed === this.assignedCode });
     }
     return this.dictionaryService
       .getAutoAssignCode(Dictionary.HCMCommentsTemplates531)

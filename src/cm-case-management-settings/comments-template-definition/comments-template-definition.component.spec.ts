@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testin
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, throwError } from 'rxjs';
-import { CommentTemplate, HCMService, IndicatorProfileService } from 'projects/cm-midas-api';
+import { CommentTemplate, Dictionary, HCMService, IndicatorProfileService } from 'projects/cm-midas-api';
 import { CommentsTemplateDefinitionComponent } from './comments-template-definition.component';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { DictionaryService, OpenitemsService, AuthenticationService } from 'src/cm-services/public-api';
@@ -201,7 +201,8 @@ describe('CommentsTemplateDefinitionComponent - save wiring', () => {
     expect((hcmService.hCMCmtTemplDefnSet.calls.mostRecent().args[0] as CommentTemplate).Code).toBe('5');
   }));
 
-  it('answers the drawer with SmartMenuUpdateCount when a new template is named with no code', fakeAsync(() => {
+  it('fills the drawer Code field from CodeAutoAssign, and refreshes the SmartMenu count', fakeAsync(() => {
+    dictionaryService.getAutoAssignCode.and.returnValue(of('13') as never);
     fixture.detectChanges();
     tick();
 
@@ -214,12 +215,55 @@ describe('CommentsTemplateDefinitionComponent - save wiring', () => {
     sidebarService.requestCommentTemplateCode();
     tick();
 
+    expect(dictionaryService.getAutoAssignCode).toHaveBeenCalled();
     expect(indicatorProfileService.smartMenuUpdateCount).toHaveBeenCalledWith('HCMCT' as never);
-    expect(assigned).toEqual(['42']);
+    expect(assigned).toEqual(['13']);
   }));
 
-  it('leaves the code blank when SmartMenuUpdateCount fails, so the save can still assign one', fakeAsync(() => {
-    indicatorProfileService.smartMenuUpdateCount.and.returnValue(throwError(() => new Error('down')) as never);
+  /**
+   * CodeAutoAssign reserves the code as it hands it over, so the code arrives back on the save looking
+   * like the user typed it. Checking it for duplicates would find that reservation and blame the code
+   * for clashing with itself.
+   */
+  it('saves a code it assigned without checking it for duplicates', fakeAsync(() => {
+    dictionaryService.getAutoAssignCode.and.returnValue(of('13') as never);
+    fixture.detectChanges();
+    tick();
+
+    component.openNewPanel();
+    tick();
+    sidebarService.requestCommentTemplateCode();
+    tick();
+
+    sidebarService.requestCommentTemplateSave({ name: 'Auto coded', code: '13', functions: [], prompts: [] });
+    tick();
+
+    expect(hcmService.codeCheckDuplicate).not.toHaveBeenCalled();
+    expect((hcmService.hCMCmtTemplDefnSet.calls.mostRecent().args[0] as CommentTemplate).Code).toBe('13');
+    // Saved, so the reservation stands rather than being handed back.
+    expect(dictionaryService.cancelAutoAssignCode).not.toHaveBeenCalled();
+  }));
+
+  it('hands an assigned code back when the drawer is closed without saving', fakeAsync(() => {
+    dictionaryService.getAutoAssignCode.and.returnValue(of('13') as never);
+    fixture.detectChanges();
+    tick();
+
+    component.openNewPanel();
+    tick();
+    sidebarService.requestCommentTemplateCode();
+    tick();
+
+    component.closePanel();
+    tick();
+
+    expect(dictionaryService.cancelAutoAssignCode).toHaveBeenCalledWith(Dictionary.HCMCommentsTemplates531, '13');
+  }));
+
+  it('reports a blank code and says so when CodeAutoAssign fails', fakeAsync(() => {
+    dictionaryService.getAutoAssignCode.and.returnValue(
+      throwError(() => ({ error: { Error: 'Dictionary is locked.' } })) as never
+    );
     fixture.detectChanges();
     tick();
 
@@ -232,8 +276,34 @@ describe('CommentsTemplateDefinitionComponent - save wiring', () => {
     sidebarService.requestCommentTemplateCode();
     tick();
 
-    expect(assigned).toEqual([]);
-    expect(toastService.ErrorToast).not.toHaveBeenCalled();
+    // A blank re-arms the drawer's request rather than leaving the field looking silently broken.
+    expect(assigned).toEqual(['']);
+    expect(toastService.ErrorToast).toHaveBeenCalledWith('Unable to assign a code', 'Dictionary is locked.');
+  }));
+
+  it('answers every request, so a second new template is assigned a code of its own', fakeAsync(() => {
+    dictionaryService.getAutoAssignCode.and.returnValues(of('13') as never, of('14') as never);
+    fixture.detectChanges();
+    tick();
+
+    const assigned: string[] = [];
+    sidebarService.commentTemplateCodeAssigned$.subscribe((code) => assigned.push(code));
+
+    component.openNewPanel();
+    tick();
+    sidebarService.requestCommentTemplateCode();
+    tick();
+
+    // Closing releases the first code, so the second open starts clean.
+    component.openNewPanel();
+    tick();
+    sidebarService.requestCommentTemplateCode();
+    tick();
+
+    expect(dictionaryService.getAutoAssignCode).toHaveBeenCalledTimes(2);
+    expect(assigned).toEqual(['13', '14']);
+    // The first code was never used, so it goes back rather than being burnt.
+    expect(dictionaryService.cancelAutoAssignCode).toHaveBeenCalledWith(Dictionary.HCMCommentsTemplates531, '13');
   }));
 
   it('names the code and the template holding it when the code is already taken', fakeAsync(() => {
