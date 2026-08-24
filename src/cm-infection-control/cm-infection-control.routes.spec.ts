@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { Router, UrlSegment } from '@angular/router';
+import { Router } from '@angular/router';
 import { Location } from '@angular/common';
 import { Component } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { CM_INFECTION_CONTROL_ROUTES } from './cm-infection-control.routes';
+import { InfectionCtrlComponent } from './infection-ctrl/infection-ctrl.component';
 import { AuthenticationGuard } from 'src/cm-core/guards/authentication.guard';
 import { CanDeactivateGuard } from 'src/cm-core/guards/canDeactivate.guard';
 import { FeatureAccessGuard } from 'src/cm-core/guards/featureAccess.guard';
@@ -127,6 +128,16 @@ describe('CM_INFECTION_CONTROL_ROUTES', () => {
       }
     });
 
+    it('should resolve to InfectionCtrlComponent specifically', async () => {
+      const route = CM_INFECTION_CONTROL_ROUTES[0];
+
+      // Pins the `.then((m) => m.InfectionCtrlComponent)` mapping — a wrong export name would still
+      // satisfy the "is a function" assertions below.
+      const component = await route.loadComponent?.();
+
+      expect(component).toBe(InfectionCtrlComponent);
+    });
+
     it('should return a promise that resolves to a component', () => {
       const route = CM_INFECTION_CONTROL_ROUTES[0];
       const loadComponent = route.loadComponent;
@@ -144,6 +155,15 @@ describe('CM_INFECTION_CONTROL_ROUTES', () => {
       // Verify the route has a path that will be used for matching
       expect(route.path).toBeDefined();
       expect(route.path).toContain('infection');
+    });
+
+    it('should fall through to the wildcard route when parameters are missing', async () => {
+      // Exercises the route table itself rather than string arithmetic: a URL short of the four required
+      // params must NOT match, so the router lands on the spec's '**' fallback.
+      await router.navigateByUrl('/infection/II/123');
+
+      expect(location.path()).toBe('/infection/II/123');
+      expect(router.routerState.snapshot.root.firstChild?.routeConfig?.path).toBe('**');
     });
 
     it('should not match route with missing parameters', () => {
