@@ -330,6 +330,52 @@ describe('GridComponent', () => {
     });
 
     describe('ngOnChanges', () => {
+      it('should disable Duplicate row / Delete when isInquiry arrives after ngOnInit', fakeAsync(() => {
+        // Hosts with an async ngOnInit resolve isInquiry only after this grid is created, so the
+        // ngOnInit snapshot of contextMenuList is taken with isInquiry still false.
+        component.isInquiry = false;
+        component.theForm = buildFormArray() as unknown as FormGroup;
+        component.ngOnInit();
+        expect(
+          (component.contextMenuList.find((item: any) => item.key === 'Delete') as any).disabled
+        ).toBeFalse();
+
+        component.isInquiry = true;
+        component.expandedRowIndex = { ID: -1, Status: false };
+        component.ngOnChanges({
+          isInquiry: { previousValue: false, currentValue: true, firstChange: false, isFirstChange: () => false },
+        });
+        tick(200);
+
+        expect(
+          (component.contextMenuList.find((item: any) => item.key === 'Duplicate') as any).disabled
+        ).toBeTrue();
+        expect(
+          (component.contextMenuList.find((item: any) => item.key === 'Delete') as any).disabled
+        ).toBeTrue();
+      }));
+
+      it('should not rebuild the row-actions menu when only expandedRowIndex changes', fakeAsync(() => {
+        // Rebuilding hands a fresh array to every row's sympl-quick-menu [items]; expand/collapse
+        // must not churn it (a popover can be open at the time).
+        component.theForm = buildFormArray() as unknown as FormGroup;
+        component.ngOnInit();
+        const menuBefore = component.contextMenuList;
+
+        component.expandedRowIndex = { ID: 0, Status: true };
+        component.ngOnChanges({
+          expandedRowIndex: {
+            previousValue: { ID: -1, Status: false },
+            currentValue: { ID: 0, Status: true },
+            firstChange: false,
+            isFirstChange: () => false,
+          },
+        });
+        tick(200);
+
+        expect(component.contextMenuList).toBe(menuBefore);
+      }));
+
       it('should set tableHeight when documentList and theForm valid', fakeAsync(() => {
         component.pTableParam.documentList = true;
         component.pTableParam.tableHeight = '400px';
