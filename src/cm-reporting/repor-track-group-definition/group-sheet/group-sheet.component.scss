@@ -133,14 +133,20 @@
   }
 }
 
-// cm-dictionarymultr's clear-X uses [hidden], which drops it as a flex sibling of the row's
-// `.input-group` and shrinks/grows the input's allotted width as the icon count changes — the row
-// visibly resized on focus/blur. Scoped to this screen only (not the shared control): pin `display`
-// so the button always keeps its flex slot, and swap the actual show/hide to `visibility` via the
-// `[hidden]` attribute selector instead of `display`. `::ng-deep` is required — `form-icon-mult-x`
-// lives inside `cm-dictionarymultr`'s own template, outside this component's view encapsulation.
+// AB#1721696 — scroll inside box after 5 rows, not the whole sidebar.
+.documents-frame {
+  height: 15rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  // .multiline-frame's padding-left/right is !important
+  padding-left: 0.75rem !important;
+  padding-right: 0.5rem !important;
+}
+
+// Keep clear-X in flex flow via visibility, not display, so row width stays stable.
 ::ng-deep .form-icon-mult-x {
   display: inline-block !important;
+  right: 2.125rem !important; // keep gap from search icon below
 }
 
 ::ng-deep .form-icon-mult-x[hidden] {
@@ -148,10 +154,7 @@
   pointer-events: none;
 }
 
-// Match the search icon's gap from the field border to the single cm-dictionary field
-// (dictionary.component.html's plain `.form-icon`, right: 0.625rem) — scoped here, not the
-// shared control, same reasoning as above.
+// Match search icon's gap from field border to the single cm-dictionary field
 ::ng-deep .form-icon-mult-select {
   right: 1.75rem;
 }
-
