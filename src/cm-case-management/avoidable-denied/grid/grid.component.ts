@@ -181,6 +181,7 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
     if (!changes || changes.isInquiry || changes.theForm) {
       this.setDefaultMenuItems();
     }
+
     if (!this.initialLoadComplete && this.pTableParam?.pagination && !this.pTableParam?.isLoading && this.pTableParam?.documentTotalCount > 0) {
       this.initialLoadComplete = true;
     }

@@ -342,9 +342,11 @@ describe('GridComponent', () => {
 
         component.isInquiry = true;
         component.expandedRowIndex = { ID: -1, Status: false };
+
         component.ngOnChanges({
           isInquiry: { previousValue: false, currentValue: true, firstChange: false, isFirstChange: () => false },
         });
+
         tick(200);
 
         expect(
@@ -375,7 +377,6 @@ describe('GridComponent', () => {
 
         expect(component.contextMenuList).toBe(menuBefore);
       }));
-
       it('should set tableHeight when documentList and theForm valid', fakeAsync(() => {
         component.pTableParam.documentList = true;
         component.pTableParam.tableHeight = '400px';
