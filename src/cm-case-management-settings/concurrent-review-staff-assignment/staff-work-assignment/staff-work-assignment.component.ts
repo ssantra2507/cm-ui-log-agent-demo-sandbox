@@ -375,14 +375,6 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       return entryKey;
     }
 
-    // Nothing to read means the column renders blank, which is indistinguishable from employees with no
-    // department — so name what the lookup actually returned, since that is what has to change.
-    if (sample) {
-      console.warn(
-        '[Staff Work Assignment] The Employees lookup returned no department column; the Department cells will be empty.',
-        { columnHeaders: headers, entryKeys }
-      );
-    }
     return '';
   }
 
