@@ -13,6 +13,7 @@ import {
   OnDestroy,
   Output,
   Renderer2,
+  SimpleChanges,
   TemplateRef,
   ViewChild,
   ViewEncapsulation,
@@ -179,7 +180,20 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
     });
   }
 
-  ngOnChanges() {
+  ngOnChanges(changes?: SimpleChanges) {
+    // The row-actions menu can't be built once in ngOnInit: `isInquiry` is usually resolved AFTER this
+    // grid is created. A host whose ngOnInit is `async` (e.g. blood-bank.component.ts:202-206 awaits
+    // beforeOnInit()) returns a pending promise, so Angular finishes the same synchronous CD pass —
+    // creating this grid and running our ngOnInit — before the continuation assigns the flag. We'd
+    // snapshot `disabled: false` and never recompute, leaving Duplicate row / Delete live in inquiry
+    // mode even though the expanded-row buttons ([disabled]="isInquiry") were correctly disabled.
+    //
+    // Scoped to the two inputs the disabled state reads: rebuilding assigns a fresh array to every
+    // row's sympl-quick-menu [items], and `expandedRowIndex` alone changes on each expand/collapse.
+    if (!changes || changes.isInquiry || changes.theForm) {
+      this.setDefaultMenuItems();
+    }
+
     if (!this.initialLoadComplete && this.pTableParam?.pagination && !this.pTableParam?.isLoading && this.pTableParam?.documentTotalCount > 0) {
       this.initialLoadComplete = true;
     }

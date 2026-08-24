@@ -378,6 +378,9 @@ export interface BloodBankStorageEntity extends PillEntity {
   documentLength?: number;
   isInvalidDocSidebar: boolean;
   documentSidebarState?: boolean;
+  /** Whether the record has a persisted comment. Must be captured/restored as-is — recomputing it
+   * from the restored `theData.EpisodeComments` reads a live/unsaved form snapshot, not persisted data. */
+  hasOldComments?: boolean;
   formValue?: Partial<BloodBankEvent>;
   formDirtyState?: boolean;
   formTouchedState?: boolean;

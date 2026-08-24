@@ -698,7 +698,7 @@ describe('BloodBankComponent', () => {
     });
   });
 
-  describe('saveCommentData', () => {
+  describe('commentStrippedCopyOf', () => {
     it('should strip the leading sentinel from every comment field, root and nested', () => {
       const sentinel = String.fromCharCode(4);
       component.theData = {
@@ -713,12 +713,27 @@ describe('BloodBankComponent', () => {
           },
         ],
       } as any;
-      (component as any).saveCommentData();
-      expect(component.theData._Abstract).toBe('abstract');
-      expect(component.theData.Action).toBe('action');
-      expect(component.theData.EpisodeComments).toBe('episode');
-      expect(component.theData.Components[0].ComponentComments).toBe('component');
-      expect(component.theData.Components[0].Reviews[0].ReviewComments).toBe('review');
+      const copy = (component as any).commentStrippedCopyOf(component.theData);
+      expect(copy._Abstract).toBe('abstract');
+      expect(copy.Action).toBe('action');
+      expect(copy.EpisodeComments).toBe('episode');
+      expect(copy.Components[0].ComponentComments).toBe('component');
+      expect(copy.Components[0].Reviews[0].ReviewComments).toBe('review');
+    });
+
+    // AB#1735260: stripping the sentinel in place turned an unsaved comment into persisted history
+    // on the next pill revisit — including when the save itself failed at the server.
+    it('should NOT mutate theData', () => {
+      const sentinel = String.fromCharCode(4);
+      component.theData = {
+        ...mockBlood,
+        EpisodeComments: sentinel + 'episode',
+        Components: [{ ComponentComments: sentinel + 'component', Reviews: [{ ReviewComments: sentinel + 'review' }] }],
+      } as any;
+      (component as any).commentStrippedCopyOf(component.theData);
+      expect(component.theData.EpisodeComments).toBe(sentinel + 'episode');
+      expect(component.theData.Components[0].ComponentComments).toBe(sentinel + 'component');
+      expect(component.theData.Components[0].Reviews[0].ReviewComments).toBe(sentinel + 'review');
     });
   });
 
@@ -1534,8 +1549,8 @@ describe('BloodBankComponent', () => {
     });
   });
 
-  // === saveCommentData — component without Reviews ===
-  describe('saveCommentData component with no Reviews', () => {
+  // === commentStrippedCopyOf — component without Reviews ===
+  describe('commentStrippedCopyOf component with no Reviews', () => {
     it('should handle a component that has no Reviews array', () => {
       component.theData = {
         ...mockBlood,
@@ -1544,7 +1559,7 @@ describe('BloodBankComponent', () => {
         EpisodeComments: 'c',
         Components: [{ ComponentComments: 'x', Reviews: undefined }],
       } as any;
-      expect(() => (component as any).saveCommentData()).not.toThrow();
+      expect(() => (component as any).commentStrippedCopyOf(component.theData)).not.toThrow();
     });
   });
 
@@ -1641,8 +1656,8 @@ describe('BloodBankComponent', () => {
     });
   });
 
-  // saveCommentData `|| ''` fallbacks — when prepCommentForSave returns null/undefined
-  describe('saveCommentData fallback to empty string', () => {
+  // commentStrippedCopyOf `|| ''` fallbacks — when prepCommentForSave returns null/undefined
+  describe('commentStrippedCopyOf fallback to empty string', () => {
     it('should set empty string when prepCommentForSave returns null', () => {
       spyOn(component as any, 'prepCommentForSave').and.returnValue(null);
       component.theData = {
@@ -1652,23 +1667,33 @@ describe('BloodBankComponent', () => {
         EpisodeComments: 'z',
         Components: [{ ComponentComments: 'c', Reviews: [{ ReviewComments: 'r' }] }],
       } as any;
-      (component as any).saveCommentData();
-      expect(component.theData._Abstract).toBe('');
-      expect(component.theData.Action).toBe('');
-      expect(component.theData.EpisodeComments).toBe('');
-      expect(component.theData.Components[0].ComponentComments).toBe('');
-      expect(component.theData.Components[0].Reviews[0].ReviewComments).toBe('');
+      const copy = (component as any).commentStrippedCopyOf(component.theData);
+      expect(copy._Abstract).toBe('');
+      expect(copy.Action).toBe('');
+      expect(copy.EpisodeComments).toBe('');
+      expect(copy.Components[0].ComponentComments).toBe('');
+      expect(copy.Components[0].Reviews[0].ReviewComments).toBe('');
     });
   });
 
   // === Branch-coverage top-ups (2026-08-10 round 2) ===
   // Covers optional-chain else-arms and ?? fallbacks Istanbul was counting as uncovered branches.
 
-  // registerForSidebarComments: hasOldComments || !!commentsData — the false||true half.
-  describe('registerForSidebarComments hasOldComments fallback', () => {
-    it('should set hasOldComments true when only the current EpisodeComments value is present', () => {
+  describe('registerForSidebarComments hasOldComments', () => {
+    // AB#1735260: this used to be `hasOldComments || !!commentsData`, which latched true off the LIVE
+    // form value — so freshly typed, unsaved text was treated as persisted history and the sidebar
+    // refused to propagate a correction back to the form.
+    it('should not set hasOldComments from a freshly typed, unsaved EpisodeComments value', () => {
       component.hasOldComments = false;
       component.theForm.get('EpisodeComments').setValue('typed just now');
+      mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(true));
+      component.registerForSidebarComments();
+      const details = mockSidebarCommentService.setCommentDetails.calls.mostRecent().args[0] as any;
+      expect(details.hasOldComments).toBeFalse();
+    });
+
+    it('should report hasOldComments once a comment has actually been persisted', () => {
+      component.hasOldComments = true;
       mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(true));
       component.registerForSidebarComments();
       const details = mockSidebarCommentService.setCommentDetails.calls.mostRecent().args[0] as any;
@@ -1685,11 +1710,11 @@ describe('BloodBankComponent', () => {
     });
   });
 
-  // saveCommentData: `if (!this.theData) return;` — early-return guard.
-  describe('saveCommentData early return', () => {
-    it('should no-op when theData is null', () => {
+  // commentStrippedCopyOf: `data ?? {}` — null-safe clone.
+  describe('commentStrippedCopyOf null theData', () => {
+    it('should not throw when theData is null', () => {
       component.theData = null as any;
-      expect(() => (component as any).saveCommentData()).not.toThrow();
+      expect(() => (component as any).commentStrippedCopyOf(component.theData)).not.toThrow();
     });
   });
 
