@@ -11,6 +11,7 @@ import {
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
@@ -56,14 +57,25 @@ export class OrganismsTabComponent {
   private readonly ngZone = inject(NgZone);
   private readonly emptyDictEntry = { OID: 0, Code: '', Name: '' };
 
+  /**
+   * `GridComponent.setDefaultMenuItems()` (which computes the collapsed row's "..." context
+   * menu, including whether Duplicate is disabled) only runs on init, after a duplicate, or after
+   * a delete-modal close — never after an add or a field edit. That leaves the Duplicate item
+   * stuck on a stale validity snapshot (see the delete-of-an-invalid-row case: the snapshot taken
+   * mid-delete bakes in `disabled: true` and nothing ever refreshes it afterward). Since the
+   * method is public, re-invoke it here on every Organisms value change instead of touching the
+   * shared grid component.
+   */
+  private readonly organismsGridRef = viewChild<GridComponent>('organismsGridRef');
+
   /** Table config for the Organism grid (master) */
   readonly tableData: Array<customTable> = [
     {
-      tableHeader: { headerName: 'Organism', headerCssClass: 'typeWidth', isMandatory: true },
+      tableHeader: { headerName: 'Organism', headerCssClass: 'col-6', isMandatory: true },
       formControl: 'Organism',
     },
     {
-      tableHeader: { headerName: 'Method', headerCssClass: 'typeWidth' },
+      tableHeader: { headerName: 'Method', headerCssClass: 'col-6' },
       formControl: 'Method',
     },
   ];
@@ -89,7 +101,7 @@ export class OrganismsTabComponent {
   /** Table config for the Susceptibilities grid (detail, per selected organism) */
   readonly susceptibilityTableData: Array<customTable> = [
     {
-      tableHeader: { headerName: 'Lab antimicrobial', headerCssClass: 'typeWidth' },
+      tableHeader: { headerName: 'Lab antimicrobial', headerCssClass: 'typeWidth', isMandatory: true },
       formControl: 'LabAntimicrobial',
     },
     {
@@ -152,18 +164,24 @@ export class OrganismsTabComponent {
   });
 
   constructor() {
-    effect(() => {
-      this.theModel();
-      this.theForm();
-      this.populateOrganisms();
-      this.applyFormEnabledState();
-    });
+    effect(
+      () => {
+        this.theModel();
+        this.theForm();
+        this.populateOrganisms();
+        this.applyFormEnabledState();
+      },
+      { allowSignalWrites: true }
+    );
 
     effect(
       (onCleanup) => {
         const arr = this.organismsArray();
         if (!arr) return;
-        const sub = arr.valueChanges.subscribe(() => this.organismsValueVersion.update((v) => v + 1));
+        const sub = arr.valueChanges.subscribe(() => {
+          this.organismsValueVersion.update((v) => v + 1);
+          this.organismsGridRef()?.setDefaultMenuItems();
+        });
         onCleanup(() => sub.unsubscribe());
       },
       { allowSignalWrites: true }
@@ -195,6 +213,14 @@ export class OrganismsTabComponent {
     data.forEach((organism, index) => {
       organisms.push(this.buildOrganismGroup(organism, index));
     });
+
+    // `isExpandInError` (tableParam above) forbids collapsing a row while it is invalid, but that
+    // guard only fires on a user's collapse click — it does nothing to RE-expand an invalid row when
+    // this component is torn down and rebuilt from scratch (e.g. navigating home and back), unlike
+    // switching tabs, which never destroys this instance and so never loses `expandedRowIndex`.
+    // Re-derive it here so a freshly (re)populated grid opens back on its still-invalid row.
+    const firstInvalidIndex = organisms.controls.findIndex((control) => control.invalid);
+    this.expandedRowIndex.set(firstInvalidIndex >= 0 ? { ID: firstInvalidIndex, Status: true } : NO_ROW_EXPANDED);
   }
 
   private buildOrganismGroup(data?: Partial<MicrobiologyResultsOrganisms> & { isNew?: boolean }, index?: number): FormGroup {
@@ -216,7 +242,14 @@ export class OrganismsTabComponent {
     return this.fb.group({
       FieldID: [index ?? ''],
       isNew: [data?.isNew ?? false],
-      LabAntimicrobial: [data?.LabAntimicrobial || this.emptyDictEntry],
+      // Matches legacy: `grdDrugs`'s Lab Antimicrobial (`Drug`) column is the only mandatory field in
+      // this grid (InfectionResult.resx `grdDrugs.ColumnProperties`, piece 19 — MGrid.vb's
+      // CheckMandatoryColumns()); Result/Sensitivity are optional. This was dropped when the grid was
+      // rebuilt in Angular (no corresponding Figma spec called it out) — restoring it here.
+      LabAntimicrobial: [
+        data?.LabAntimicrobial || this.emptyDictEntry,
+        this.customValidators.dictionaryRequiredValidator(),
+      ],
       ResultValue: [data?.ResultValue || '', this.customValidators.noInvalidCacheCharacters()],
       Resistance: [data?.Resistance || this.emptyDictEntry],
     });
@@ -226,10 +259,23 @@ export class OrganismsTabComponent {
     return this.organismsArray()?.at(index) as UntypedFormGroup;
   }
 
+  /**
+   * PrimeNG's `dataKey="value.FieldID"` grids track expanded rows in an internal map keyed by
+   * FieldID that never gets pruned when a row is deleted. If a freshly-added row reuses a FieldID
+   * (e.g. `Math.max(...) + 1` resets to 0 once the array is empty), the grid sees a stale
+   * "already expanded" entry for that key and collapses the new row instead of expanding it. This
+   * high-water mark — kept per FormArray instance, surviving deletes — guarantees FieldIDs are
+   * never reused within the array's lifetime.
+   */
+  private readonly fieldIdHighWaterMarks = new Map<UntypedFormArray, number>();
+
   private getFieldID(formArray: UntypedFormArray): number {
     const values: number[] = (formArray?.value || []).map((v: { FieldID?: number }) => v?.FieldID ?? -1);
-    const max = values.length ? Math.max(...values) : -1;
-    return max + 1;
+    const currentMax = values.length ? Math.max(...values) : -1;
+    const priorHighWaterMark = this.fieldIdHighWaterMarks.get(formArray) ?? -1;
+    const nextId = Math.max(currentMax, priorHighWaterMark) + 1;
+    this.fieldIdHighWaterMarks.set(formArray, nextId);
+    return nextId;
   }
 
   private addNewOrganism(): void {
@@ -253,10 +299,24 @@ export class OrganismsTabComponent {
     this.cdRef.markForCheck();
   }
 
+  /**
+   * `GridComponent.rowExpand()` (avoidable-denied/grid/grid.component.ts) unconditionally emits
+   * `selectedRowIndex` at the end of every call — including the automatic `ngAfterViewInit`/
+   * `ngOnChanges` re-expand of an invalid organism row on a freshly (re)constructed component (see
+   * `populateOrganisms()`'s `expandedRowIndex` derivation above). So this runs not just on a user's
+   * click but also right after that auto re-expand — meaning it MUST derive the susceptibility
+   * expand state from validity here rather than unconditionally collapsing it, or it would immediately
+   * re-collapse the very row `populateOrganisms()` needs to keep open (e.g. a blank Lab Antimicrobial
+   * surviving a home-navigation destroy/recreate).
+   */
   getSelectedRowIndex(index: number): void {
     this.susceptibilitiesLoading.set(true);
     this.selectedOrganismIndex.set(index);
-    this.susceptibilityExpandedRowIndex.set(NO_ROW_EXPANDED);
+    const susceptibilities = this.getOrganismGroupByIndex(index)?.get('Susceptibilities') as UntypedFormArray;
+    const invalidSubIndex = susceptibilities?.controls.findIndex((control) => control.invalid) ?? -1;
+    this.susceptibilityExpandedRowIndex.set(
+      invalidSubIndex >= 0 ? { ID: invalidSubIndex, Status: true } : NO_ROW_EXPANDED
+    );
     this.ngZone.onStable.pipe(take(1)).subscribe(() => this.susceptibilitiesLoading.set(false));
   }
 

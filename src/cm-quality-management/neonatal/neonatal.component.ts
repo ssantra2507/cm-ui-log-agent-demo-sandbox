@@ -22,7 +22,7 @@ import { TabsModule } from 'ngx-bootstrap/tabs';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { AccessLogAction, MidasFunctions, UserFormField, Neonatal } from 'projects/cm-midas-api';
+import { AccessLogAction, MidasFunctions, Neonatal } from 'projects/cm-midas-api';
 import { Subscription, filter, skip, take, takeUntil } from 'rxjs';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
@@ -150,7 +150,6 @@ export class NeonatalComponent
   public babyGender = '';
   /** Baby's date of birth from demographics; feeds the hidden DateTimeBirth AppVar combo. */
   private babyDOB = '';
-
   /** The Mother ID label. Legacy overwrites lblMotherID.Text with MomEncounterIdName when the
    * facility defines a different encounter-id prompt. Pure over a signal, so `computed` is safe.
    */
@@ -263,7 +262,7 @@ export class NeonatalComponent
       Apgar5Min: ['', this.customValidators.nonNegativeInteger()],
       Apgar10Min: ['', this.customValidators.nonNegativeInteger()],
       // Newborn Care
-      Circumcision: [false],
+      Circumcision: false,
       Phototherapy: [false],
       SpecialCareNursery: [false],
       FeedingMethod: [''],
@@ -309,7 +308,6 @@ export class NeonatalComponent
       }
     });
 
-    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_0`;
     this.functionCodeDocumentList = this.functionCode;
     if (this.functionCode?.endsWith('I')) {
       this.functionCodeDocumentList = this.authenticationService.cmFunctions.getEditFromView(
@@ -333,10 +331,13 @@ export class NeonatalComponent
     // timBirth_Validated calls UserFieldsAppVarsUpdateDateTimeCombo on every time edit.
     this.subSink.sink = this.theForm.get('TimeOfBirth').valueChanges.subscribe(() => this.updateBirthDateTime());
 
-    // Update the Circumcision date mandatory indicator when the Circumcision checkbox changes.
-    this.subSink.sink = this.theForm
-      .get('Circumcision')
-      .valueChanges.subscribe(() => this.updateCircumcisionDateMandatory());
+  }
+
+  override updateTheFlagOnPage(): void {
+    this.sidebarCommentService.setDocumentDetails({
+      discardCleanup: this.forDiscard,
+      id: 'sidebarDocument',
+    });
   }
 
   public ngAfterViewInit(): void {
@@ -406,6 +407,8 @@ export class NeonatalComponent
       .subscribe({
         next: (response) => {
           this.theData = response?.Data ?? { OID: 0 };
+          this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.theData?.ExtScreenID}`;
+          this.registerForSidebarDocument({ formOID: null, extID: this.theData?.ExtScreenID });
 
           // Legacy FormDataLoad reads the three mom OIDs back off the loaded record, so a record
           // opened without momObstetricsOID in the launch params still shows its linked mother.
@@ -503,6 +506,8 @@ export class NeonatalComponent
         }
       }
     }
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.theData?.ExtScreenID}`;
+    this.registerForSidebarDocument({ formOID: null, extID: this.theData?.ExtScreenID });
     this.spinner?.hide();
   }
 
@@ -529,10 +534,15 @@ export class NeonatalComponent
       this.updateBirthDateTime();
       return;
     }
+    // beforeOnInit() calls assignFields(false) synchronously while loadTheData()'s HTTP request
+    // is still in flight (theData is null at that point). Guard here so the access log is only
+    // posted once — when getNeonatalFromDB() calls assignFields(false) after theData is populated.
+    if (!this.theData) {
+      return;
+    }
     super.onAssignedField(fromStorage);
     this.applyGenderRules();
     this.updateBirthDateTime();
-    this.updateCircumcisionDateMandatory();
   }
 
   /** Legacy: `If objNeo.Gender = "F" Then chkCircumcision.Enabled = False`.
@@ -863,15 +873,6 @@ export class NeonatalComponent
       return;
     }
 
-    // Circumcision date is mandatory when the baby is male and Circumcision is checked.
-    // if (this.theForm.valid && this.isCircumcisionDateRequired()) {
-    //   await this.child?.processOnSaveRules();
-    //   this.isInvalidUF = true;
-    //   this.invalidTabAndFields.clear();
-    //   this.navigateToUserFieldsTab();
-    //   this.processInvalidSave(NeonatalTabs);
-    //   return;
-    // }
 
     this.isInvalidUF = false;
 
@@ -950,6 +951,9 @@ export class NeonatalComponent
           this.neonatalService.notifyNewbornsChanged(this.momObstetricsOID());
 
           this.momLinked = false;
+          if (this.saveAndCloseStatus && this.documentGenerateSelected === null) {
+            this.onClosePillRemoveDocDetails(this.storageKey);
+          }
           this.afterSuccessfulSave(true, !this.saveAndCloseStatus, false, this.documentGenerateSelected);
           this.submittedInvalid = false;
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
@@ -1080,9 +1084,6 @@ export class NeonatalComponent
     } else if (e && this.storedRenderedUf) {
       this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
     }
-    if (e) {
-      setTimeout(() => this.updateCircumcisionDateMandatory());
-    }
   }
 
   /** Sends the user to the User Fields tab when an unvisited mandatory field blocks the save. */
@@ -1113,68 +1114,6 @@ export class NeonatalComponent
     }
   }
 
-  /** True when a mandatory User Field will actually be visible once the rules have run. */
-  private hasVisibleMandatoryUserFields(): boolean {
-    if (this.extScreenData && this.child) {
-      return MandatoryFieldChecker.hasVisibleMandatoryFields(this.child.userFieldsData(), this.theForm);
-    }
-    return false;
-  }
-
-  /** Updates the mandatory/required indicator on the Circumcision date user field based on
-   * whether the Circumcision checkbox is checked and the baby is male.
-   */
-  private updateCircumcisionDateMandatory(): void {
-    const fieldId = this.findCircumcisionDateFieldId();
-    if (!fieldId) {
-      return;
-    }
-    const shouldBeMandatory = this.theForm.get('Circumcision')?.value === true && this.babyGender !== 'F';
-    if (this.child?.theModel) {
-      this.child.theModel.isRequired.set(fieldId, shouldBeMandatory);
-      this.child.theModel.isMandatory.set(fieldId, shouldBeMandatory);
-    }
-  }
-
-  /** Returns true when Circumcision is checked for a male baby but the Circumcision date
-   * user field is empty. Legacy enforces this as a conditional mandatory.
-   */
-  private isCircumcisionDateRequired(): boolean {
-    const circumcisionChecked = this.theForm.get('Circumcision')?.value === true;
-    if (!circumcisionChecked || this.babyGender === 'F') {
-      return false;
-    }
-    const fieldId = this.findCircumcisionDateFieldId();
-    if (!fieldId) {
-      return false;
-    }
-    const data = (this.child ? this.child.userFieldsData() : this.extScreenData)?.Data;
-    const fieldData = data?.find((d) => d.FieldID === fieldId);
-    const value = fieldData?.DisplayValue || fieldData?.LogicalValue;
-    return !value || value.trim() === '';
-  }
-
-  /** Finds the FieldID of the "Circumcision date" user field by searching the field tree. */
-  private findCircumcisionDateFieldId(): string | null {
-    if (!this.extScreenData?.RootField) {
-      return null;
-    }
-    return this.searchFieldByPrompt(this.extScreenData.RootField);
-  }
-
-  private searchFieldByPrompt(field: UserFormField): string | null {
-    const prompt = (field.Prompt || field.Name || '').toLowerCase();
-    if (prompt.includes('circumcision') && prompt.includes('date') && field.FieldID) {
-      return field.FieldID;
-    }
-    if (field.Fields?.length) {
-      for (const child of field.Fields) {
-        const found = this.searchFieldByPrompt(child);
-        if (found) return found;
-      }
-    }
-    return null;
-  }
 
   // ---------------------------------------------------------------------------
   // Tools bar / footer

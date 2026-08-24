@@ -9,6 +9,7 @@ import {
   inject,
   OnDestroy,
   OnInit,
+  signal,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -35,7 +36,7 @@ import {
   ReporTrackDocumentListQuery,
   Surgery,
 } from 'projects/cm-midas-api';
-import { filter, map } from 'rxjs';
+import { catchError, filter, firstValueFrom, map, of } from 'rxjs';
 import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { Filefunctions } from 'src/cm-core/classes/filefunctions';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -81,7 +82,8 @@ import { InfectionOrganismsComponent } from './organisms/organisms.component';
 import { InfectionPriorConditionsComponent } from './prior-conditions/prior-conditions.component';
 import { InfectionMicrobiologyResultsComponent } from './microbiology-results/microbiology-results.component';
 
-/** Infection Control (IE / II) parent form component. */
+const INFECTION_CTRL_COMMENTS_SECURE_FIELD = 'INFECTIONCONTROL.COMMENTS';
+
 @Component({
   standalone: true,
   selector: 'cm-infection-ctrl',
@@ -146,6 +148,10 @@ export class InfectionCtrlComponent
   public activeTabHeadingLocal: string;
   /** form-array reset guard */
   public resettingForm = false;
+  /** Drives <sympl-tabs active-index>. Computed once in ngOnInit (before first render) from the
+   *  restored pill state, so the tab strip mounts directly on the right tab instead of flashing
+   *  General first and then jumping — see getInitialActiveTabIndex() below for the precedence rules. */
+  public initialActiveTabIndex = signal(0);
   /** utils — date/time helpers (ModuleComponent exposes Utilities statically only, so hold an instance). */
   public utils: Utilities = new Utilities();
   public saveAndClose: boolean;
@@ -175,12 +181,15 @@ export class InfectionCtrlComponent
     { tab: 'Physician', grid: 'EncounterProcedures' },
   ];
   /** User Fields tab state */
+  /** User Fields render gate - opened before assignFields() once ExtScreenData is loaded. */
+  public loadedUserFields = false;
   public renderedUF: boolean = false;
   public storedRenderedUf: boolean;
   public hasMandatory: boolean;
   public isInvalidUF: boolean = false;
   public hasMandatoryUserFields: boolean;
-  /** Route/episode context the Generate documents tool passes to the document lookups. */
+
+/** Route/episode context the Generate documents tool passes to the document lookups. */
   public moduleInfo: ModuleInfo;
   /** Which entry of the Generate documents menu was picked ('singleDocument' | 'groupDocument').
    *  Non-null means a save is running on behalf of that menu entry and must open the lookup when it
@@ -233,19 +242,22 @@ export class InfectionCtrlComponent
     this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
     this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
-    this.uiControlComponentService.GenericUF.next(true);
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
 
     this.theForm = this.getDefaultForm();
     this.addNewEntry();
     this.addDeletedEntry();
+    this.setSecureCommentsSettings();
     this.initializePageTracking({
       FunctionCode: this.route.snapshot.paramMap.get('FunctionCode'),
       PatientOID: this.route.snapshot.paramMap.get('PatientOID'),
       EncounterOID: this.route.snapshot.paramMap.get('EncounterOID'),
       EpisodeOID: this.route.snapshot.paramMap.get('EpisodeOID'),
     });
+    // initializePageTracking's restore branch runs synchronously (no await before it sets
+    // selectedTab/invalidTabAndFields), so this reflects the restored pill state already.
+    this.initialActiveTabIndex.set(this.getInitialActiveTabIndex());
 
     // Built AFTER initializePageTracking: a restored pill overwrites the identity fields from session
     // storage, so reading them off the route here would point the document lookups at the wrong episode.
@@ -322,6 +334,23 @@ export class InfectionCtrlComponent
     this.registerForSidebarDocument();
   }
 
+  /** getInitialActiveTabIndex picks which tab <sympl-tabs active-index> should mount on: a tab already
+   *  marked errored (invalidTabAndFields, set by a prior Save click) takes priority over the plain
+   *  last-viewed tab (this.selectedTab) — same precedence processInvalidSave uses when jumping to the
+   *  first invalid tab on Save itself. Falls back to General (0) for a fresh, non-restored pill. */
+  private getInitialActiveTabIndex(): number {
+    const tabKeys = Object.keys(InfectionControlTabs).filter((key) => Number.isNaN(Number(key))) as Array<
+      keyof typeof InfectionControlTabs
+    >;
+    const erroredTabKey = tabKeys.find((key) => this.invalidTabAndFields?.has(key));
+    if (erroredTabKey) {
+      this.selectedTab = InfectionControlTabHeaders[erroredTabKey];
+      return InfectionControlTabs[erroredTabKey];
+    }
+    const lastViewedTabKey = tabKeys.find((key) => InfectionControlTabHeaders[key] === this.selectedTab);
+    return lastViewedTabKey ? InfectionControlTabs[lastViewedTabKey] : 0;
+  }
+
   /** ngOnDestroy — remember the panel states and release both locks. */
   ngOnDestroy(): void {
     this.lastCommentStatus = this.sidebarEnabled;
@@ -352,7 +381,7 @@ export class InfectionCtrlComponent
       // header band + comments (comments live in the side panel, not a tab)
       DateOfOnset: ['', [Validators.required, this.customValidators.dateSyntaxValidator('Onset Date')]],
       Infection: [EMPTY_DICT_ENTRY],
-      Comments: ['', [Validators.maxLength(32500)]],
+      Comments: ['', [Validators.maxLength(32500), this.customValidators?.noInvalidCacheCharacters()]],
       Files: this.fb.array([]),
       General: this.fb.group({
         InfectionType: [EMPTY_DICT_ENTRY, [this.customValidators.dictionaryRequiredValidator()]],
@@ -441,11 +470,22 @@ export class InfectionCtrlComponent
         this.AccessLogID = storedData.accessLogID as number;
         this.submittedInvalid = storedData.submittedInvalid;
         this.invalidTabAndFields = storedData.invalidTabAndFields ?? this.invalidTabAndFields;
+        this.selectedTab = storedData?.selectedTab;
         this.isDirty = storedData.isDirty;
         this.storedRenderedUf = storedData.userfieldsClicked;
+        this.loadedUserFields =
+          (storedData as InfectionControlStorageEntity & { loadedUserFields?: boolean }).loadedUserFields ?? false;
         this.hasMandatory = storedData.hasMandatoryField;
         this.isInvalidUF = storedData.isInvalidUf;
         this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
+
+        // Same render-gate pattern as Drug Therapy: if ExtScreenData is already
+        // available during pill restore, allow User Fields to be created before
+        // the first Save.
+        if (this.extScreenData?.RootField) {
+          this.loadedUserFields = true;
+        }
+
         if (this.hasMandatoryUserFields) {
           this.isInvalidUF = true;
         }
@@ -501,16 +541,6 @@ export class InfectionCtrlComponent
         this.siteParameter = param;
       }
     });
-    this.coreService.getSecureComment('INFECTIONCONTROL.COMMENTS').pipe(takeUntilDestroyed(this.destroyRef)).subscribe((response) => {
-      this.secureComments = response?.Secured;
-    });
-    this.secureOverride = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
-      'ESCM',
-      true,
-      false,
-      true,
-      false
-    );
     this.infectionService
       .getInfectionControl(this.encounterOID, this.episodeOID, this.functionCode)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe(
@@ -520,11 +550,21 @@ export class InfectionCtrlComponent
             return;
           }
           this.theData = response.Data ?? {};
+          // API returns OIDs as 0/unset on the episode DTO (legacy only ever stamps them from
+          // FormPatientInfo at save time — see FormDataSave() in InfectionCtrl.vb); without this,
+          // the Access log entry fired below in onAssignedField() posts with blank patient identity
+          // and lands under Reporting/Other Functions instead of the patient's log. Mirrors the
+          // Microbiology fix (AB#1730495).
+          if (this.patientOID && !this.theData.PatientOID) this.theData.PatientOID = this.patientOID;
+          if (this.encounterOID && !this.theData.EncounterOID) this.theData.EncounterOID = this.encounterOID;
           this.surgeryOID = this.theData.SurgeryOID ?? 0;
           this.surgeryLockID = this.theData.SurgeryLockID ?? 0;
           if (response.ExtScreenData?.RootField) {
+            // Critical: open the UF render gate BEFORE assignFields(), matching
+            // the working Drug Therapy implementation.
             this.extScreenData = { ...response.ExtScreenData };
-              }
+            this.loadedUserFields = true;
+          }
           this.cd.detectChanges();
           // Legacy loads the procedure lookup BEFORE the procedure grids bind (FormDataLoad step 4).
           if (this.surgeryOID) {
@@ -595,10 +635,32 @@ export class InfectionCtrlComponent
     }
     this.spinner.hide();
   }
+  protected override async setSecureCommentsSettings(): Promise<void> {
+    // ESCM = Edit Secure Care Management — lets this user edit previously entered secure comments.
+    this.secureOverride = this.authenticationService?.hasFunctionOrWorklistFunctionSecurity(
+      'ESCM',
+      true,
+      false,
+      true,
+      false
+    );
 
-  /** buildArray pushes one row group per loaded record so patchValue has somewhere to land. */
+    // Swallow a failed lookup: ngOnInit() awaits this, so a rejection here would abort the whole
+    // module load. An unavailable setting means "not secured", the same as before this call existed.
+    const response = await firstValueFrom(
+      this.coreService.getSecureComment(INFECTION_CTRL_COMMENTS_SECURE_FIELD).pipe(catchError(() => of(null)))
+    );
+    this.secureComments = !!response?.Secured;
+  }
+
+  /** buildArray pushes one row group per loaded record so patchValue has somewhere to land.
+   *  Clears the array first: onAssignedField runs again after every Save-only refresh
+   *  (refreshCurrentResult), and without clearing, the previously-loaded rows would still be in
+   *  the array and every reload would double up the grid (Physician tab's Procedures/
+   *  EncounterProcedures included). */
   private buildArray(tab: string, name: string, data: unknown[]): void {
     const arr = this.theForm.get(tab).get(name) as UntypedFormArray;
+    arr.clear();
     for (let i = 0; i < (data?.length ?? 0); i++) {
       arr.push(this.rowBuilders[name](data[i], i));
     }
@@ -606,9 +668,11 @@ export class InfectionCtrlComponent
 
   /** buildFilesArray sizes the Files array to the loaded attachments (HCM avoidable-denied convention) —
    *  without this a record with more than one attachment loses every attachment past the first,
-   *  since patchValue only ever writes onto existing rows and never grows the FormArray. */
+   *  since patchValue only ever writes onto existing rows and never grows the FormArray. Cleared first
+   *  for the same reload-duplication reason as buildArray. */
   private buildFilesArray(data: FileDictTerm[]): void {
     const arr = this.theForm.get('Files') as UntypedFormArray;
+    arr.clear();
     const rows = data?.length ? data : [{ File: EMPTY_DICT_ENTRY }];
     for (const file of rows) {
       arr.push(this.fb.group({ File: [file.File ?? EMPTY_DICT_ENTRY] }));
@@ -1004,7 +1068,7 @@ export class InfectionCtrlComponent
     this.surgeryOID = 0;
 
     this.infectionService
-      .getSurgery(this.encounterOID, episodeOID, this.functionCode)
+      .getSurgery(this.encounterOID, episodeOID, this.siteParameter?.IsEntryAllowedByInfection === false)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((surgery: Surgery) => {
         if (!surgery) {
           return;
@@ -1097,151 +1161,113 @@ export class InfectionCtrlComponent
   /** saveForm validates and saves. `saveOnly = 1` keeps the page (and the locks) open. */
   public async saveForm(saveAndClose: boolean = false): Promise<void> {
     this.saveAndClose = saveAndClose;
-    this.saveOnly = saveAndClose ? null : 1; // 1 = Save only (don't close), null = Save & Close
+    this.saveOnly = saveAndClose ? null : 1;
     this.closeEvent = 'Save';
 
     this.rulesService.setValidationDisplayStatus(true);
     this.rulesService.setclikedsaveformStatus(true);
 
-    // Keep ExtScreenData synchronized whenever the deferred User Fields child exists.
-    this.syncUserFieldsData();
-
-    // Raw mandatory validation works even when User Fields has never been opened.
-    this.hasMandatory = this.hasMandatoryField(
-      this.extScreenData?.RootField?.Fields ?? []
-    );
+    // Recompute from scratch on every Save click — otherwise a tab whose issue was already fixed
+    // keeps its stale entry (and alert-triangle icon) until every other tab becomes valid too,
+    // since processInvalidSave() below only ADDS to this map, it never removes a now-valid tab.
+    this.invalidTabAndFields.clear();
 
     /*
-     * If User Fields has not been initialized, do not treat its child-level
-     * validation as passed. If raw data indicates a mandatory User Field
-     * requirement, open the tab and let the deferred child initialize.
+     * Match the working HCM implementation (Certification/DischargePlanning/
+     * ConcurrentReviewEntry): a single validation pass, no early-return-and-
+     * redirect on the first Save click.
      */
-    if (!this.child) {
-      if (
-        this.theForm.valid &&
-        (this.hasMandatory || this.hasMandatoryUserFields)
-      ) {
-        this.isInvalidUF = true;
-        this.invalidTabAndFields.clear();
-
-        this.navigateToUserFieldsTab();
-        this.processInvalidSave(
-          InfectionControlTabs,
-          true,
-          null,
-          true
-        );
-
-        this.documentGenerateSelected = null;
-        return;
-      }
-    }
-
-    let userFieldRulesPassed = true;
-    let userFieldsValid = true;
-
-    /*
-     * Once the child exists, use its real Angular form and OnSave rules.
-     * This covers grid, multi-dictionary and other child-level validation.
-     */
-    if (this.child) {
-      this.updateMandatoryFlags();
-
-      userFieldRulesPassed =
-        (await this.child.processOnSaveRules()) ?? true;
-
-      // OnSave rules may have changed/set User Field values.
-      this.syncUserFieldsData();
-
-      // Recalculate mandatory state after OnSave processing.
-      this.updateMandatoryFlags();
-
-      userFieldsValid =
-        !!this.child.theForm?.valid &&
-        userFieldRulesPassed;
-    }
-
-    // User Fields child validation failed.
-    if (!userFieldsValid) {
-      this.isInvalidUF = true;
-      this.invalidTabAndFields.clear();
-
-      this.navigateToUserFieldsTab();
-      this.processInvalidSave(
-        InfectionControlTabs,
-        true,
-        null,
-        true
-      );
-
-      this.documentGenerateSelected = null;
-      return;
-    }
-
-    this.isInvalidUF = false;
-
-    // Recursively update nested parent-form validity before the final save.
+    this.theForm.markAllAsTouched();
     updateFormValidity(this.theForm);
 
-    if (!this.theForm.valid) {
-      const commentsControl = this.theForm?.get('Comments');
+    let userFieldsValid = true;
+
+    if (this.child && !this.isInquiryMode) {
+      const userFieldRulesPassed =
+        (await this.child.processOnSaveRules()) ?? true;
+
+      updateFormValidity(this.child.theForm);
+      this.child.theForm.markAllAsTouched?.();
+
+      userFieldsValid = !!this.child.theForm?.valid && userFieldRulesPassed;
+
+      this.syncUserFieldsData();
+    }
+
+    this.isInvalidUF = !userFieldsValid;
+    this.hasMandatory = this.rulesService.hasMandatoryField(
+      this.extScreenData?.RootField?.Fields || [],
+      this.extScreenData
+    );
+
+    if (this.theForm.valid && userFieldsValid && !this.isLoading) {
+      this.invalidTabAndFields.clear();
+      this.submittedInvalid = false;
+
+      this.buildData();
 
       if (
-        commentsControl?.enabled &&
-        commentsControl.invalid &&
-        !this.sidebarEnabled
+        (this.theData?.OID === 0 || this.theData?.OID === undefined) &&
+        this.formState === undefined
       ) {
-        this.sidebarCommentService.setCommentSidebarStatus(true);
+        this.accessLogAdd(
+          AccessLogAction.Create,
+          this.accessLog,
+          this.functionCode,
+          this.theData
+        );
+        this.formState = 'Modify';
+      } else {
+        this.accessLogAdd(
+          AccessLogAction.Modify,
+          this.accessLog,
+          this.functionCode,
+          this.theData
+        );
       }
 
-      this.processInvalidSave(
-        InfectionControlTabs,
-        true,
-        null,
-        true
-      );
-
-      this.documentGenerateSelected = null;
+      this.finishSave(saveAndClose);
       return;
     }
 
-    // All validation passed. Build the final payload synchronously.
-    this.invalidTabAndFields.clear();
-    this.submittedInvalid = false;
-
-    this.buildData();
-
-    // Access Log: create a Create entry for the first save of a new record;
-    // subsequent saves are logged as Modify. This follows the Certification reference flow.
+    /*
+     * Validation failed: surface UF errors and never reach finishSave().
+     */
     if (
-      (this.theData?.OID === 0 || this.theData?.OID === undefined) &&
-      this.formState === undefined
+      this.child?.theModel?.invalidGrids?.length ||
+      this.child?.theModel?.invalidMultiDictControls?.length ||
+      this.child?.theForm?.invalid ||
+      this.hasMandatory
     ) {
-      this.accessLogAdd(
-        AccessLogAction.Create,
-        this.accessLog,
-        this.functionCode,
-        this.theData
-      );
-      this.formState = 'Modify';
-    } else {
-      this.accessLogAdd(
-        AccessLogAction.Modify,
-        this.accessLog,
-        this.functionCode,
-        this.theData
-      );
+      this.isInvalidUF = true;
     }
 
-    this.finishSave(saveAndClose);
+    this.processInvalidSave(
+      InfectionControlTabs,
+      true,
+      null,
+      true
+    );
+
+    this.documentGenerateSelected = null;
   }
 
   /** finishSave posts the payload and handles the legacy failure contract (OID < 0 == failure). */
   public finishSave(saveAndClose: boolean): void {
     // Convert null to 0 for the API (server expects a number)
     const saveOnlyValue = this.saveOnly ?? 0;
+    // Results is read-only-in and must never be posted back (see buildData()) — stripped here, from a
+    // shallow copy, so theData itself keeps it for the Microbiology Results grid / pill storage.
+    const saveData: InfectionControl = { ...this.theData };
+    delete (saveData as Record<string, unknown>).Results;
+
+    // Cleanup secure comment markers from user fields before save
+    if (this.secureComments && this.extScreenData) {
+      this.coreService.cleanupSecureCommentsFrom(this.extScreenData);
+    }
+
     this.infectionService
-      .saveInfectionControl(this.theData, this.extScreenData, saveOnlyValue)
+      .saveInfectionControl(saveData, this.extScreenData, saveOnlyValue)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe(
         (response: number) => {
           if (response < 0 || response === null || response === undefined) {
@@ -1260,7 +1286,23 @@ export class InfectionCtrlComponent
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
           this.theForm?.markAsPristine();
           this.child?.theForm?.markAsPristine();
-          this.openGenerateDocumentLookup();
+
+          // Handle document generation (similar to microbiology pattern)
+          if (this.documentGenerateSelected !== null) {
+            // Update moduleInfo with the latest episode OID
+            this.buildModuleInfo();
+
+            // Trigger the appropriate document generation
+            if (this.documentGenerateSelected === 'singleDocument') {
+              this.generateDocumentsComponent()?.loadSingleDocument();
+            } else if (this.documentGenerateSelected === 'groupDocument') {
+              this.generateDocumentsComponent()?.loadGroupDocument();
+            }
+
+            this.documentGenerateSelected = null; // Reset after triggering
+            return; // Don't show toast or navigate when generating documents
+          }
+
           if (saveAndClose) {
             // BOTH locks are released on this exit path.
             this.infectionService.removeLock(this.surgeryLockID);
@@ -1271,6 +1313,7 @@ export class InfectionCtrlComponent
             // Save-only: Refresh the form data after save (similar to microbiology pattern)
             this.refreshCurrentResult();
           }
+          // Normal save flow (no document generation)
           this.toastService.successToast();
         },
         () => this.toastService.ErrorToast()
@@ -1329,10 +1372,6 @@ export class InfectionCtrlComponent
       );
   }
 
-  private dataLoaded(): void {
-  this.theForm?.markAsPristine();
-}
-
   /** Synchronizes parent ExtScreenData with the current deferred User Fields child. */
   private syncUserFieldsData(): void {
     if (this.child) {
@@ -1367,7 +1406,10 @@ export class InfectionCtrlComponent
       ...value.PriorConditions,
     };
     delete (this.theData as Record<string, unknown>).General;
-    delete (this.theData as Record<string, unknown>).Physician;
+    // NOT Physician: the Physician GROUP has its own field named "Physician" (the dictionary
+    // picker), so `...value.Physician` above already overwrote the top-level `Physician` key with
+    // the correct DictTerm via that natural name collision — deleting it here would strip the
+    // selected physician from the payload right before save (silent data loss on reopen).
     delete (this.theData as Record<string, unknown>).PriorConditions;
 
     if (wasDisabled) {
@@ -1400,8 +1442,12 @@ export class InfectionCtrlComponent
         Results: { OID: r.OID, Code: '', Name: '' },
       }));
 
-    // Results is read-only server data (microbiology import rows) — never post it back.
-    delete (this.theData as Record<string, unknown>).Results;
+    // `Results` is read-only server data (microbiology import rows) that must never be posted back —
+    // but it is intentionally NOT deleted from `theData` here: `theData` is the same object the
+    // Microbiology Results grid is bound to ([theModel]="theData") and the one getDataToStore()
+    // snapshots into pill session storage. Deleting it in place used to blank the grid the moment the
+    // user navigated away and back (buildData() runs on every getDataToStore() call). finishSave()
+    // strips it from the actual save payload instead, leaving this in-memory copy intact.
 
     this.cleanUpForm();
   }
@@ -1470,6 +1516,7 @@ export class InfectionCtrlComponent
       isDirty: this.theForm?.dirty,
       submittedInvalid: this.submittedInvalid,
       invalidTabAndFields: this.invalidTabAndFields,
+      selectedTab: this.selectedTab,
       isInquiryMode: this.isInquiryMode,
       // ngOnDestroy copies sidebarEnabled into lastCommentStatus BEFORE super.ngOnDestroy() runs this,
       // so the panel reopens on the pill it was left open on (PillEntity.commentSidebarState).
@@ -1479,6 +1526,7 @@ export class InfectionCtrlComponent
       isInvalidDocSidebar: this.isInvalidDocSidebar,
       documentLength: this.documentLength,
       userfieldsClicked: this.renderedUF,
+      loadedUserFields: this.loadedUserFields,
       hasMandatoryField: this.hasMandatory,
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
@@ -1517,24 +1565,6 @@ export class InfectionCtrlComponent
     void this.saveForm();
   }
 
-  /** openGenerateDocumentLookup opens the single/group document lookup for a save that the Generate
-   *  documents menu requested, and is a no-op for every other save. */
-  private openGenerateDocumentLookup(): void {
-    if (!this.documentGenerateSelected) {
-      return;
-    }
-    // A brand-new episode was saved under OID 0; finishSave has just stamped the real OID, and the
-    // lookup filters the document list by episode, so re-stamp the context before opening it.
-    this.buildModuleInfo();
-    this.cd.detectChanges();
-
-    if (this.documentGenerateSelected === 'singleDocument') {
-      this.generateDocumentsComponent()?.loadSingleDocument();
-    } else if (this.documentGenerateSelected === 'groupDocument') {
-      this.generateDocumentsComponent()?.loadGroupDocument();
-    }
-    this.documentGenerateSelected = null;
-  }
 
   /** infectionSelected reports whether the header Infection dictionary has a value
    *  (the Infection Details tool is enabled only then). */
@@ -1617,27 +1647,37 @@ export class InfectionCtrlComponent
       });
   }
 
-  /** toggleCommentSidebar opens/closes the comments panel, refusing to close over an invalid comment. */
   public toggleCommentSidebar(): void {
     // onAssignedField normally registers the panel; do it here too (no-op when already registered) so the
     // button still works on the paths where the record never loaded — a failed fetch, or a restored pill
     // whose stored entity carried no data.
     this.registerForSidebarComments();
-    const ctrl = this.theForm?.get('Comments');
-    if (this.sidebarEnabled && ctrl?.enabled && ctrl?.invalid) {
+    const commentsCtrl = this.theForm?.get('Comments');
+    const docCtrl = this.theForm?.get('documentList');
+
+    // Prevent toggling if EITHER sidebar has validation errors (comprehensive guard)
+    if (
+      (this.sidebarEnabled && commentsCtrl?.enabled && commentsCtrl?.invalid) ||
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid)
+    ) {
+      // Track invalid document sidebar state for persistence across pill switches
+      if (this.documentSidebarEnabled && docCtrl?.invalid) {
+        this.isInvalidDocSidebar = true;
+      }
       return;
     }
-    const docCtrl = this.theForm?.get('documentList');
-    // Both panels share one slot in the shell: opening comments closes the document list, unless a
-    // document row is invalid — swapping the panels would strand that error off screen.
-    if (!this.sidebarEnabled && this.documentSidebarEnabled) {
-      if (docCtrl?.enabled && docCtrl?.invalid) {
-        this.isInvalidDocSidebar = true;
-        return;
-      }
+
+    // Clear invalid flag when sidebar can be toggled successfully
+    this.isInvalidDocSidebar = false;
+
+    // Close document sidebar (mutual exclusion - only one panel visible at a time)
+    if (this.documentSidebarEnabled) {
       this.sidebarCommentService.setDocumentSidebarStatus(false);
     }
-    this.sidebarCommentService.setCommentSidebarStatus(!this.sidebarEnabled);
+
+    // Toggle comment sidebar state
+    this.sidebarEnabled = !this.sidebarEnabled;
+    this.sidebarCommentService.setCommentSidebarStatus(this.sidebarEnabled);
   }
 
   /** registerForSidebarDocument publishes this episode's identity and document array into the shared
@@ -1668,31 +1708,34 @@ export class InfectionCtrlComponent
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
   }
 
-  /** documentListToast (base) shows a warning when the list is empty and otherwise calls this. The two
-   *  panels share one slot in the shell, so opening this one closes comments; a document row left
-   *  invalid blocks the close, exactly as an over-length comment does for the comments panel. */
   public toggleDocumentSidebar(): void {
-    const docCtrl = this.theForm?.get('documentList');
     const commentsCtrl = this.theForm?.get('Comments');
-    if (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) {
-      this.isInvalidDocSidebar = true;
-      return;
-    }
-    // Opening the document panel would swap the comments panel out from under an invalid comment,
-    // stranding the error where the user cannot see it.
-    if (!this.documentSidebarEnabled && this.sidebarEnabled && commentsCtrl?.enabled && commentsCtrl?.invalid) {
+    const docCtrl = this.theForm?.get('documentList');
+
+    // Prevent toggling if EITHER sidebar has validation errors (comprehensive guard)
+    if (
+      (this.sidebarEnabled && commentsCtrl?.enabled && commentsCtrl?.invalid) ||
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid)
+    ) {
+      // Track invalid document sidebar state for persistence across pill switches
+      if (this.documentSidebarEnabled && docCtrl?.invalid) {
+        this.isInvalidDocSidebar = true;
+      }
       return;
     }
     this.isInvalidDocSidebar = false;
     if (this.sidebarEnabled) {
       this.sidebarCommentService.setCommentSidebarStatus(false);
     }
-    this.sidebarCommentService.setDocumentSidebarStatus(!this.documentSidebarEnabled);
+
+    // Toggle document sidebar state
+    this.documentSidebarEnabled = !this.documentSidebarEnabled;
+    this.sidebarCommentService.setDocumentSidebarStatus(this.documentSidebarEnabled);
   }
 
-  /** loadHelpDocument opens this form's help topic. */
+  /** Opens the same Online Help page as the Help icon in the application header */
   public loadHelpDocument(): void {
-    this.helpService.loadHelpDocument('InfectionCtrl_InfectionControl');
+    this.helpService.loadHelpDocument('');
   }
 
   /** ---------------------------------------------------------------- Tabs */
@@ -1721,18 +1764,6 @@ export class InfectionCtrlComponent
     }
   }
 
-  /** navigateToUserFieldsTab forces the tab active and marks it invalid when a save is blocked by a mandatory field. */
-  private navigateToUserFieldsTab(): void {
-    // ModuleComponent.selectTab clicks the sympl-tab header at this index; the tab order in the
-    // template matches InfectionControlTabs, so the enum value is the index.
-    this.selectTab(InfectionControlTabs.UserFields);
-    this.invalidTabAndFields.set(InfectionControlTabs.UserFields.toString(), new Set(['UserFields']));
-    if (!this.renderedUF) {
-      this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
-      this.renderedUF = true;
-    }
-  }
-
   private rebuildSurgeryProcedureArrays(surgery: Surgery): void {
     const physician = this.theForm.get('Physician') as UntypedFormGroup;
 
@@ -1749,17 +1780,6 @@ export class InfectionCtrlComponent
     (surgery.EncounterProcedures ?? []).forEach((procedure, index) => {
       encounterProcedures.push(this.rowBuilders.EncounterProcedures(procedure, index));
     });
-  }
-
-  /** updateMandatoryFlags recomputes hasMandatoryUserFields from the child's current raw data. */
-  private updateMandatoryFlags(): void {
-    if (this.extScreenData && this.child) {
-      const currentUserFieldData = this.child.userFieldsData();
-      this.hasMandatoryUserFields = MandatoryFieldChecker.checkMandatoryFromRawData(currentUserFieldData, this.theForm);
-      if (!this.hasMandatory && !this.hasMandatoryUserFields) {
-        this.isInvalidUF = false;
-      }
-    }
   }
 
   /** hasVisibleMandatoryUserFields avoids navigating to the User Fields tab when its mandatory fields would be hidden by OnLoad rules. */

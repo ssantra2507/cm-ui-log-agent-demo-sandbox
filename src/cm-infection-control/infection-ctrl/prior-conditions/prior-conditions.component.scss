@@ -10,6 +10,13 @@
   margin-bottom: 2rem;
 }
 
+// Fixed-height card for Risk factor / Diagnostic / Implant so a card with more
+// selected items scrolls internally instead of growing and misaligning its row siblings.
+.prior-cond-card {
+  height: 10.5rem;
+  overflow: auto;
+}
+
 // sympl-check-box renders its label in light DOM, so the global `label { padding-top: 0.5rem }`
 // rule (cm-core/styles/controls.scss) leaks into it. :host-scoped ::ng-deep to override without
 // affecting other sympl-check-box usages elsewhere in the app.

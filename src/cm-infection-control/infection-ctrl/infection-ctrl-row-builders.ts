@@ -140,7 +140,7 @@ export class InfectionCtrlRowBuilders {
         data?.PreopAntimicrobialDateGiven || '',
         [this.cv?.dateSyntaxValidator('Date Given')],
       ],
-      PreopAntimicrobialTimeGiven: [data?.PreopAntimicrobialTimeGiven || ''],
+      PreopAntimicrobialTimeGiven: [data?.PreopAntimicrobialTimeGiven || '', [this.cv?.validateTime()]],
       PreopAntimicrobialDose: [
         data?.PreopAntimicrobialDose || '',
         [this.cv?.noInvalidCacheCharacters(), Validators.maxLength(80)],

@@ -21,3 +21,4 @@ export * from './registration/registration.service';
 export * from './qm/qm.service';
 export * from './infection-control/infection-control.service';
 export * from './qm/neonatal.service';
+export * from './qm/surgery.service';

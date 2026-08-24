@@ -1,14 +1,23 @@
-
+import { Neonatal } from 'projects/cm-midas-api';
 import {
   BloodBank,
   DrugTherapy,
   MidasFunctions,
-  Neonatal,
   QualityManagement,
+  Surgery,
   UserFormForm,
 } from 'projects/cm-midas-api';
+import { expandRowDetail } from 'src/cm-case-management/cm-case-management';
 import { PillEntity } from './core';
 import { Patient } from './patient';
+
+/** Expanded-row state for the four Surgery grids — persisted in the pill store. */
+export interface surgeryGridStateManagement {
+  Procedures: expandRowDetail;
+  EncounterProcedures: expandRowDetail;
+  SurgTeam: expandRowDetail;
+  HospSupport: expandRowDetail;
+}
 
 /** Quality Management Event Interface */
 export interface QMEvent extends QualityManagement {
@@ -187,6 +196,96 @@ export interface DrugTherapyStorageEntity extends PillEntity {
   hasMandatoryUserFieldsRules: boolean;
 }
 
+/** String enum for the Surgery tab-headings used to find tab indices. Values are the RENDERED
+ * headings — `onTabSelect`/`isTabValid` match on the visible text, so these must stay in sync with
+ * `surgery.component.html`.
+ */
+export enum SurgeryTabHeaders {
+  General = 'General',
+  Times = 'Times',
+  Staff = 'Staff',
+  UserFields = 'User Fields',
+}
+
+/** GetSurgeryTabReference maps each validated Surgery field to the tab it lives on so an invalid
+ * save can name the tab. `ByField` values MUST be the numeric `SurgeryTabs` member (never the
+ * string) — the base class does a bidirectional enum lookup on them.
+ *
+ * The legacy mandatory set is exactly three things: root `Date`, root `Surgeon`, and the `Name`
+ * column of both Staff grids. Everything else listed here is FORMAT validation only, added by
+ * codebase standard (divergence D-6): `dateSyntaxValidator()` on `Date` and
+ * `noInvalidCacheCharacters()` on `Diagnosis`.
+ *
+ * The three `Elapsed` fields and the two NNIS/NHSN row scores are computed-and-persisted, never
+ * user-editable, so they carry no validator and are deliberately absent.
+ */
+// eslint-disable-next-line prefer-arrow/prefer-arrow-functions
+export function GetSurgeryTabReference() {
+  return {
+    ByField: {
+      // General tab
+      DateOfSurgery: SurgeryTabs.General,
+      Surgeon: SurgeryTabs.General,
+      Diagnosis: SurgeryTabs.General,
+      Procedures: SurgeryTabs.General,
+      EncounterProcedures: SurgeryTabs.General,
+      // Times tab — six editable time fields (validateTime validators)
+      PatientTimeIn: SurgeryTabs.Times,
+      PatientTimeOut: SurgeryTabs.Times,
+      AnesStartTime: SurgeryTabs.Times,
+      AnesEndTime: SurgeryTabs.Times,
+      SurgStartTime: SurgeryTabs.Times,
+      SurgEndTime: SurgeryTabs.Times,
+      // Staff tab — `Name` is mandatory on both grids (Surgery.resx col 0)
+      SurgTeam: SurgeryTabs.Staff,
+      HospSupport: SurgeryTabs.Staff,
+    },
+    ByTab: {
+      General: ['DateOfSurgery', 'Surgeon', 'Diagnosis', 'Procedures', 'EncounterProcedures'],
+      Times: ['PatientTimeIn', 'PatientTimeOut', 'AnesStartTime', 'AnesEndTime', 'SurgStartTime', 'SurgEndTime'],
+      Staff: ['SurgTeam', 'HospSupport'],
+    },
+  };
+}
+
+/** Pill/session-storage shape for the Surgery form. Mirrors `DrugTherapyStorageEntity` — the only
+ * other Episode-level QM entity — so a pill restore round-trips the same members.
+ *
+ * `hasProcs` is Surgery-specific: it is the `SurgBuildProcedureDictLU` boolean (legacy `bHasProcs`)
+ * that gates the Encounter Procedures grid, and it must survive a restore or the grid silently
+ * becomes editable against an empty session lookup. It is deliberately NOT derived from
+ * `isInquiryMode` (CF-014 — two independent read-only signals).
+ */
+export interface SurgeryStorageEntity extends PillEntity {
+  theData: Surgery;
+  extScreenData: UserFormForm;
+  patient: Patient;
+  functionCode: MidasFunctions;
+  isInquiryMode: boolean;
+  encounterOID: number;
+  patientOID: number;
+  episodeOID: number;
+  /** OID assigned by the server on a FIRST save — the route/pill key must adopt it or a second
+   *  Save creates a second surgery case (legacy re-assigns it onto the context episode). */
+  updatedEpisodeOID: number;
+  /** `SurgBuildProcedureDictLU` result — false ⇒ Encounter Procedures read-only + Add disabled. */
+  hasProcs: boolean;
+  /** expanded-row state per grid, persisted for pill restore. */
+  expandedRows: surgeryGridStateManagement;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  invalidTabAndFields: any;
+  isDirty: boolean;
+  submittedInvalid: boolean;
+  accessLogID: number;
+  documentSidebarState: boolean;
+  documentLength: number;
+  loadedUserFields: boolean;
+  renderedUf: boolean;
+  hasMandatoryField: boolean;
+  isInvalidUf: boolean;
+  hasMandatoryUserFieldsRules: boolean;
+}
+
 /** GetNeonatalTabReferences maps each validated Neonatal field to the tab it lives on, so an
  * invalid save can name the tab. Modelled on getHCMCertificationTabReferences().
  * No Neonatal field is mandatory in legacy - every entry here is format validation only.
@@ -276,6 +375,9 @@ export interface BloodBankStorageEntity extends PillEntity {
   documentLength?: number;
   isInvalidDocSidebar: boolean;
   documentSidebarState?: boolean;
+  /** Whether the record has a persisted comment. Must be captured/restored as-is — recomputing it
+   * from the restored `theData.EpisodeComments` reads a live/unsaved form snapshot, not persisted data. */
+  hasOldComments?: boolean;
   formValue?: Partial<BloodBankEvent>;
   formDirtyState?: boolean;
   formTouchedState?: boolean;

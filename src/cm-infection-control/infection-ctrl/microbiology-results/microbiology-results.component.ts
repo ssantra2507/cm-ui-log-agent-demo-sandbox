@@ -26,6 +26,7 @@ import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
+import { DateTimeOrDashPipe } from 'src/cm-core/pipes/date-time-or-dash.pipe';
 
 /** Typed reactive shape of the grid's single editable cell. */
 export interface MicroResultAttachForm {
@@ -60,7 +61,17 @@ export interface MicroResultRowVM {
   standalone: true,
   selector: 'cm-infection-microbiology-results',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, AlloyFormsModule, TableModule, TooltipModule, DatePipe],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    CmCoreModule,
+    AlloyFormsModule,
+    TableModule,
+    TooltipModule,
+    DatePipe,
+    DateTimeOrDashPipe,
+  ],
+  providers: [DatePipe],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './microbiology-results.component.html',
   styleUrls: ['./microbiology-results.component.scss'],
@@ -88,9 +99,6 @@ export class InfectionMicrobiologyResultsComponent
   /** The grid's "current row" — legacy's `Import` button acts on `grdResults`'s current row, and this
    *  grid family has no built-in single-select notion, so it is tracked explicitly (F5 note). */
   public readonly selectedRow = signal<MicroResultRowVM | null>(null);
-  /** F10 / D-16 — gated on the TARGET code (MICE/MICI), never the host's IE/II. Resolved once per load,
-   *  not per row (the gate does not vary row-to-row). */
-  public readonly canOpenEditor = signal(false);
   public readonly canImportSelected = computed(() => {
     const row = this.selectedRow();
     return !this.isInquiry && !!row?.group.controls.Attached.value;
@@ -102,13 +110,6 @@ export class InfectionMicrobiologyResultsComponent
   }
 
   ngOnInit(): void {
-    this.canOpenEditor.set(
-      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
-        this.isInquiry ? MidasFunctions.MICI : MidasFunctions.MICE,
-        true,
-        false
-      )
-    );
     this.buildRows();
   }
 
@@ -140,10 +141,11 @@ export class InfectionMicrobiologyResultsComponent
     return { result, group };
   }
 
-  /** sortRows — F1/ResetResults: attached rows first, then CollectDate descending. Row IDENTITY (the
-   *  `InfectionControlResult.OID`) is what the grid keys off, not a DOM/array index — a `p-table` keyed
-   *  off the row object itself does not need explicit cursor bookkeeping to avoid losing the user's row
-   *  (best-effort per the task; a full legacy `GoToCell` port is not required). */
+  /** sortRows — F1/ResetResults: attached rows first, then LastUpdateDate descending (matches legacy
+   *  `grdResults` ordering). Row IDENTITY (the `InfectionControlResult.OID`) is what the grid keys off,
+   *  not a DOM/array index — a `p-table` keyed off the row object itself does not need explicit cursor
+   *  bookkeeping to avoid losing the user's row (best-effort per the task; a full legacy `GoToCell`
+   *  port is not required). */
   private sortRows(): void {
     this.rows.update((rows) =>
       [...rows].sort((a, b) => {
@@ -152,11 +154,22 @@ export class InfectionMicrobiologyResultsComponent
         if (aAttached !== bAttached) {
           return aAttached ? -1 : 1;
         }
-        const ad = a.result.Result?.CollectDate ? new Date(a.result.Result.CollectDate).getTime() : 0;
-        const bd = b.result.Result?.CollectDate ? new Date(b.result.Result.CollectDate).getTime() : 0;
-        return bd - ad;
+        return this.lastUpdateTimestamp(b.result) - this.lastUpdateTimestamp(a.result);
       })
     );
+  }
+
+  /** lastUpdateTimestamp — `LastUpdateDate`/`LastUpdateTime` are stored as separate legacy strings
+   *  (mirrors `LastImportDate`/`LastImportTime`, see `onImportClick`), so they are combined before
+   *  parsing to get a comparable instant for the sort. */
+  private lastUpdateTimestamp(result: InfectionControlResult): number {
+    const date = result.Result?.LastUpdateDate;
+    if (!date) {
+      return 0;
+    }
+    const time = result.Result?.LastUpdateTime;
+    const parsed = new Date(time ? `${date} ${time}` : date).getTime();
+    return Number.isNaN(parsed) ? 0 : parsed;
   }
 
   /** onAttachChange — F3 (check) / F4 (uncheck, confirm Yes/No default No). */
@@ -218,19 +231,31 @@ export class InfectionMicrobiologyResultsComponent
     this.sortRows();
   }
 
-  /** onMoreClick — F2. Gate on the TARGET code (F10), then the CF-026 save-before-traverse guard, then
-   *  navigate carrying the REAL `MicrobiologyResults.OID` in the `EpisodeOID` slot (CF-024). */
+  /** onMoreClick — F2. A user with Infection Control (IE/II) access sees and can open this row even
+   *  without Microbiology (MICE/MICI) access — the target screen opens read-only in that case, matching
+   *  legacy, instead of hiding the icon (stakeholder decision 2026-08-21; mirrors the Risk Event -> QM
+   *  `REXQM` read-only pattern in `FeatureAccessGuard`). Gate here is only the CF-026 save-before-traverse
+   *  guard, then navigate carrying the REAL `MicrobiologyResults.OID` in the `EpisodeOID` slot (CF-024). */
   public onMoreClick(row: MicroResultRowVM): void {
-    if (!this.canOpenEditor()) {
-      return;
-    }
-    const targetCode = this.isInquiry ? MidasFunctions.MICI : MidasFunctions.MICE;
+    // Don't trust the host tab's own inquiry state alone: a user with Infection Control Entry (IE) but
+    // NEITHER Microbiology Entry (MICE) NOR Inquiry (MICI) access must still land read-only, not just a
+    // user viewing Infection Control read-only. Check the real MICE access directly rather than relying
+    // on the target screen's own LockID-based fallback (InfectionResultEntryComponent.initializeDetailView),
+    // which only forces read-only AFTER the initial (entry-mode) render.
+    const hasMicrobiologyEntryAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      MidasFunctions.MICE,
+      true,
+      false
+    );
+    const targetCode = this.isInquiry || !hasMicrobiologyEntryAccess ? MidasFunctions.MICI : MidasFunctions.MICE;
     if (!this.isInquiry && (this.theForm?.dirty || !this.theModel?.OID)) {
       this.toastService.genericToast('Save Required', 'Save the form before opening the microbiology result.', 'warning');
       return;
     }
     const resultOID = row.result?.OID ?? row.result?.Result?.OID ?? 0;
-    this.router.navigate(['/microbiology/microresult', targetCode, this.encounterOID(), this.patientOID(), resultOID]);
+    this.router.navigate(['/microbiology/microresult', targetCode, this.encounterOID(), this.patientOID(), resultOID], {
+      queryParams: { host: this.functionCode },
+    });
   }
 
   /** onRowSelect tracks the grid's "current row" for the header-level Import button. */
@@ -243,13 +268,13 @@ export class InfectionMicrobiologyResultsComponent
     const result = row.result?.Result;
     switch (column) {
       case 'Test':
-        return result?.DiagnosticTest?.Name ?? '';
+        return result?.DiagnosticTest?.Name || '—';
       case 'Source':
-        return result?.CultureSource?.Name ?? '';
+        return result?.CultureSource?.Name || '—';
       case 'ReviewStatus':
-        return result?.ResultReviewStatus?.Name ?? '';
+        return result?.ResultReviewStatus?.Name || '—';
       default:
-        return '';
+        return '—';
     }
   }
 }

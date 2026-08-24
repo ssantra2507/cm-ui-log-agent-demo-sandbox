@@ -2,6 +2,7 @@ import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import {
   OnInit,
   AfterViewInit,
+  ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   ElementRef,
@@ -123,7 +124,8 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
     private renderer: Renderer2,
     protected modalService: BsModalService,
     protected fb: UntypedFormBuilder,
-    private router: Router
+    private router: Router,
+    private cdRef: ChangeDetectorRef
   ) {
     this.isTabDevice = isIOSDevice();
   }
@@ -157,8 +159,18 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
     of({})
       .pipe(delay(100))
       .subscribe(() => {
-        this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
-        this.selectedRow = this.expandedRowIndex?.ID;
+        // Defer to the next macrotask so the [value]="formArray$" binding set by ngOnChanges
+        // is processed by Angular's CD before toggleRow is called (otherwise customGrid.value
+        // is null and the restore branch is silently skipped).
+        setTimeout(() => {
+          // Force this grid's own view to render the [value]="formArray$" binding BEFORE rowExpand
+          // reads customGrid.value. Under an OnPush ancestor (e.g. Surgery, Drug Therapy) this async
+          // tick would otherwise skip the subtree, leaving customGrid.value undefined so the pill-restore
+          // expand branch silently bails. detectChanges() is local to this grid, so it is safe/cheap.
+          this.cdRef.detectChanges();
+          this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
+          this.selectedRow = this.expandedRowIndex?.ID;
+        });
       });
     this.theForm?.valueChanges?.subscribe((formContols) => {
       if (this.enableSearch && this.totalRows !== formContols.length) {
@@ -193,11 +205,22 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
       .subscribe(() => {
         this.formArray$ = this.formArray;
         this.totalRows = this.formArray?.length;
-        this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
-        this.selectedRow = this.expandedRowIndex?.ID;
-        if (this.enableSearch && this.pTableParam?.searchData?.searchValue) {
-          this.triggerSearch(this.pTableParam?.searchData?.searchValue);
-        }
+        // Defer rowExpand to the next macrotask so Angular processes [value]="formArray$"
+        // before toggleRow reads customGrid.value — critical for pill-restore scenarios
+        // where expandedRowIndex has Status:true on the very first ngOnChanges (the grid
+        // data and the binding update land in the same CD cycle, making customGrid.value
+        // null when rowExpand runs inline).
+        setTimeout(() => {
+          // Local view render so the p-table picks up formArray$ even under an OnPush ancestor
+          // (Surgery / Drug Therapy) — otherwise customGrid.value stays undefined and the restore
+          // branch in rowExpand bails, losing the expanded-row state on pill switch-back.
+          this.cdRef.detectChanges();
+          this.rowExpand(this.expandedRowIndex?.ID, true, this.expandedRowIndex?.Status);
+          this.selectedRow = this.expandedRowIndex?.ID;
+          if (this.enableSearch && this.pTableParam?.searchData?.searchValue) {
+            this.triggerSearch(this.pTableParam?.searchData?.searchValue);
+          }
+        });
       });
   }
 
@@ -372,7 +395,7 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
         text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'Duplicate',
-        disabled: this.isInquiry || this.theForm?.invalid ? true : false,
+        disabled: this.isInquiry || this.theForm?.invalid || this.pTableParam?.disableDuplicate ? true : false,
       },
       {
         text: 'Delete',

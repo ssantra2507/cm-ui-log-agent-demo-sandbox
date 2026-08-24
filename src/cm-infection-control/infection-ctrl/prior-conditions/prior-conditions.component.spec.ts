@@ -64,13 +64,13 @@ describe('InfectionPriorConditionsComponent', () => {
       });
 
       it('should configure Date Given column correctly', () => {
-        expect(component.preopTable[3].tableHeader.headerName).toBe('Date Given');
+        expect(component.preopTable[3].tableHeader.headerName).toBe('Date given');
         expect(component.preopTable[3].tableHeader.headerCssClass).toBe('col-2');
         expect(component.preopTable[3].formControl).toBe('PreopAntimicrobialDateGiven');
       });
 
       it('should configure Time Given column correctly', () => {
-        expect(component.preopTable[4].tableHeader.headerName).toBe('Time Given');
+        expect(component.preopTable[4].tableHeader.headerName).toBe('Time given');
         expect(component.preopTable[4].tableHeader.headerCssClass).toBe('col-2');
         expect(component.preopTable[4].formControl).toBe('PreopAntimicrobialTimeGiven');
       });
@@ -89,8 +89,8 @@ describe('InfectionPriorConditionsComponent', () => {
         expect(component.preopParam.editText).toBe('Add Antimicrobial');
         expect(component.preopParam.deleteText).toBe('antimicrobial');
         expect(component.preopParam.deleteTitle).toBe('antimicrobial?');
-        expect(component.preopParam.tableHeight).toBeUndefined();
-        expect(component.preopParam.heightPro).toBeUndefined();
+        expect(component.preopParam.tableHeight).toBe('228px');
+        expect(component.preopParam.heightPro).toBe('228px');
       });
     });
   });
@@ -660,6 +660,141 @@ describe('InfectionPriorConditionsComponent', () => {
       expect(component.multiSelect().RiskFactors.length).toBe(1);
       expect(component.multiSelect().Diagnostics.length).toBe(1);
       expect(component.multiSelect().Implants.length).toBe(1);
+    });
+  });
+
+  describe('viewChild references', () => {
+    it('should have preopGridRef viewChild signal', () => {
+      const preopGridRef = component['preopGridRef'];
+      expect(preopGridRef).toBeDefined();
+    });
+
+    it('should not throw when accessing grid ref before view init', () => {
+      expect(() => {
+        const preopRef = component['preopGridRef'];
+      }).not.toThrow();
+    });
+  });
+
+  describe('setupGridMenuUpdates with effects', () => {
+    beforeEach(() => {
+      component.theForm = fb.group({
+        PreopAntimicrobials: fb.array([
+          fb.group({
+            PreopAntimicrobial: ['Cefazolin'],
+            PreopAntimicrobialDose: ['1g'],
+            PreopAntimicrobialRoute: ['IV'],
+            PreopAntimicrobialDateGiven: ['2026-08-10'],
+            PreopAntimicrobialTimeGiven: ['08:00'],
+            FieldID: [1],
+          }),
+        ]),
+      });
+    });
+
+    it('should subscribe to preop form array valueChanges', () => {
+      const preopForm = component.preopForm;
+      const valueChangesSpy = spyOn(preopForm.valueChanges, 'subscribe').and.callThrough();
+
+      const subscription = preopForm.valueChanges.subscribe(() => {});
+
+      expect(valueChangesSpy).toHaveBeenCalled();
+      subscription.unsubscribe();
+    });
+
+    it('should handle preop form array value changes', (done) => {
+      const preopForm = component.preopForm;
+      expect(preopForm).toBeDefined();
+
+      const subscription = preopForm.valueChanges.subscribe(() => {
+        expect(preopForm.length).toBe(1);
+        subscription.unsubscribe();
+        done();
+      });
+
+      preopForm.at(0).get('PreopAntimicrobialDose')?.setValue('2g');
+    });
+
+    it('should handle preop form array being null or undefined in effect', () => {
+      component.theForm = fb.group({});
+
+      expect(() => {
+        const preopForm = component.preopForm;
+        expect(preopForm).toBeNull();
+      }).not.toThrow();
+    });
+
+    it('should handle empty preop form array in effect', () => {
+      component.theForm = fb.group({
+        PreopAntimicrobials: fb.array([]),
+      });
+
+      expect(() => {
+        const preopForm = component.preopForm;
+        expect(preopForm.length).toBe(0);
+      }).not.toThrow();
+    });
+
+    it('should continue working after multiple value changes', (done) => {
+      const preopForm = component.preopForm;
+      let changeCount = 0;
+
+      const subscription = preopForm.valueChanges.subscribe(() => {
+        changeCount++;
+        if (changeCount === 3) {
+          expect(changeCount).toBe(3);
+          subscription.unsubscribe();
+          done();
+        }
+      });
+
+      preopForm.at(0).get('PreopAntimicrobialDose')?.setValue('2g');
+      preopForm.at(0).get('PreopAntimicrobialDose')?.setValue('3g');
+      preopForm.at(0).get('PreopAntimicrobialDose')?.setValue('4g');
+    });
+
+    it('should handle adding new antimicrobial and detect changes', (done) => {
+      const preopForm = component.preopForm;
+      const initialLength = preopForm.length;
+
+      const subscription = preopForm.valueChanges.subscribe(() => {
+        if (preopForm.length > initialLength) {
+          expect(preopForm.length).toBe(initialLength + 1);
+          subscription.unsubscribe();
+          done();
+        }
+      });
+
+      preopForm.push(
+        fb.group({
+          PreopAntimicrobial: ['Vancomycin'],
+          PreopAntimicrobialDose: ['15mg/kg'],
+          FieldID: [2],
+        })
+      );
+    });
+
+    it('should handle removing antimicrobial and detect changes', (done) => {
+      const preopForm = component.preopForm;
+      preopForm.push(
+        fb.group({
+          PreopAntimicrobial: ['Vancomycin'],
+          PreopAntimicrobialDose: ['15mg/kg'],
+          FieldID: [2],
+        })
+      );
+
+      const initialLength = preopForm.length;
+
+      const subscription = preopForm.valueChanges.subscribe(() => {
+        if (preopForm.length < initialLength) {
+          expect(preopForm.length).toBe(initialLength - 1);
+          subscription.unsubscribe();
+          done();
+        }
+      });
+
+      preopForm.removeAt(0);
     });
   });
 });

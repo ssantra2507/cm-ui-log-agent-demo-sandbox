@@ -1206,7 +1206,7 @@ export class WorklistComponent
                       PatientOID: patientOID,
                       EncounterOID: encounterOID,
                       Caption: 'Microbiology results',
-                      ColumnHeaders: ['Collect date/time', 'Test', 'Culture source', 'Organism', 'Status', 'Last update', 'Review status'],
+                      ColumnHeaders: ['Collect date/time', 'Test', 'Culture source', 'Organism', 'Status', 'Last update', 'Review status', 'Attach/Import'],
                       Episodes: results.map((r) => ({
                         OID: r.OID,
                         Fields: [
@@ -1215,8 +1215,9 @@ export class WorklistComponent
                           r.CultureSource?.Name || '',
                           r.Organisms?.map((o) => o.Organism?.Name).filter(Boolean).join(', ') || '',
                           r.ResultStatus || '',
-                          r.ResultStatusDate ? `${r.ResultStatusDate} ${r.ResultStatusTime || ''}`.trim() : '',
+                          r.LastUpdateDate ? `${r.LastUpdateDate} ${r.LastUpdateTime || ''}`.trim() : '',
                           r.ResultReviewStatus?.Name || '',
+                          r.AttachImportFlag || '',
                         ],
                         IsSecured: false,
                       } as EpisodeLUResultsEpisode)),

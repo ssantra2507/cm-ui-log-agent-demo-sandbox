@@ -355,6 +355,33 @@ export class CMFunctionsTree {
     },
   };
 
+  // Surgery (QM module, legacy Quality/Surgery.vb). Episode-level — SurgeryGet(EncOID, EpOID, ...) takes
+  // both OIDs and the episode OID IS the surgery record OID, so this follows Drug Therapy's 4-arg Episode
+  // shape, NOT the 3-arg encounter-level Obstetrics. MidFMNumber 12 + globref ['MIDSURG','MIDSURGE'] from
+  // the extended-screen table (19012 --> SURGERY EXTENDED (MIDSURGE) --> 12 (MIDSURG)). The authoritative
+  // lock rides the GET payload (LockID/LockMessage); these values feed the pre-nav lockCheck and the
+  // rule-access/worklist paths. Parent route 'qualitymanagement' (unhyphenated) + child route 'surgery'.
+  public static Surgery: CMModuleFunction = {
+    IDEdit: MidasFunctions.SE,
+    IDView: MidasFunctions.SI,
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/qualitymanagement/surgery/',
+    MidFMNumber: 12,
+    GlobalReference: ['MIDSURG', 'MIDSURGE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
+    },
+  };
+
   // CASE MANAGEMENT
   public static ConcurrentReview: CMModuleFunction = {
     IDEdit: MidasFunctions.URE,
@@ -1117,6 +1144,8 @@ export class CareManagementFunctions {
       ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
       },
     },
     {
@@ -1126,6 +1155,8 @@ export class CareManagementFunctions {
       LookupOptions: {
         FormLevel: 'Encounter',
         ReadOnly: true,
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
       },
     },
     {
@@ -1180,6 +1211,30 @@ export class CareManagementFunctions {
     {
       DisplayName: 'Drug Therapy Inquiry',
       FunctionCode: MidasFunctions.DTI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        ReadOnly: true,
+        FormLevel: 'Encounter',
+      },
+    },
+    // Surgery — both codes in functionList (Favorites reads functionList, not CMFunctionsTree). Although
+    // Surgery is FeatureLevel.Episode, FormLevel here is 'Encounter' (the LookupOptions type has no
+    // 'Episode' member) and RequireEpisode is intentionally omitted — matching the Episode-level Drug
+    // Therapy sibling, whose comment records that RequireEpisode dead-ends on "No entries found" when
+    // there is no episode-list endpoint. The episode OID is resolved through the lookup chain and carried
+    // on the route's :EpisodeOID segment. Inquiry carries ReadOnly: true so an SI-only user's click forces
+    // the read-only route (mirrors Obstetrics OBE/OBI). See engg-task 7.5 launch-path verification.
+    {
+      DisplayName: 'Surgery Entry',
+      FunctionCode: MidasFunctions.SE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+      },
+    },
+    {
+      DisplayName: 'Surgery Inquiry',
+      FunctionCode: MidasFunctions.SI,
       ClickAction: 'openPatientLookup',
       LookupOptions: {
         ReadOnly: true,
@@ -1572,7 +1627,8 @@ export class CareManagementFunctions {
       ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
-        EventLabel: 'Result',
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
       },
     },
     {
@@ -1582,7 +1638,8 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
         FormLevel: 'Encounter',
-        EventLabel: 'Result',
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
       },
     },
   ];
@@ -1860,9 +1917,19 @@ export class CareManagementFunctions {
         DisplayName: 'Clinical Data Management',
         icon: 'si-activity',
         // Item order follows the approved mega-menu design: Surgery, Infection, Microbiology, Neonatal,
-        // Obstetrics, Blood Bank, Drug Therapy, Critical Care. Surgery and Critical Care are not yet
-        // migrated, so the six migrated forms keep that relative sequence.
+        // Obstetrics, Blood Bank, Drug Therapy, Critical Care. Critical Care is not yet migrated.
         SubMenus: [
+          // Surgery. TWO SubMenus (edit SE + inquiry SI), matching every sibling that launches via patient
+          // lookup: an SI-only user (who lacks SE) clicks the Surgery Inquiry entry directly, and SI's
+          // functionList entry carries LookupOptions.ReadOnly = true, which forces the read-only route
+          // (→ surgery.component isInquiryMode). applyFunctionProperty strips the ' Entry'/' Inquiry'
+          // suffix so both render as 'Surgery'.
+          {
+            FunctionCode: MidasFunctions.SE,
+          },
+          {
+            FunctionCode: MidasFunctions.SI,
+          },
           {
             FunctionCode: MidasFunctions.IE,
           },
