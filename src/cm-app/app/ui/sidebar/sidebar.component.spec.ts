@@ -108,6 +108,7 @@ describe('SidebarComponent', () => {
   const commentTemplateSidebarStatusSubject = new BehaviorSubject<boolean>(false);
   const commentTemplateDetailsSubject = new Subject<any>();
   const commentTemplateSaveSubject = new Subject<any>();
+  const commentTemplateCodeAssignedSubject = new Subject<string>();
 
   const sidebarCommentsServiceMock = {
     getCommentSidebarStatus: jasmine.createSpy('getCommentSidebarStatus').and.returnValue(commentSidebarStatusSubject.asObservable()),
@@ -154,6 +155,8 @@ describe('SidebarComponent', () => {
     setCommentTemplateDetails: jasmine.createSpy('setCommentTemplateDetails'),
     commentTemplateSave$: commentTemplateSaveSubject.asObservable(),
     requestCommentTemplateSave: jasmine.createSpy('requestCommentTemplateSave'),
+    commentTemplateCodeAssigned$: commentTemplateCodeAssignedSubject.asObservable(),
+    requestCommentTemplateCode: jasmine.createSpy('requestCommentTemplateCode'),
     doclistComments: doclistCommentsSubject,
     adjustCommentSectionHeight: jasmine.createSpy('adjustCommentSectionHeight').and.returnValue({
       hostElem: null, elemHeight: 100, elemWidth: 200,
@@ -1459,9 +1462,15 @@ describe('SidebarComponent', () => {
   // Comments Template Definition drawer
   // ════════════════════════════════════════════
   describe('COMMENTS TEMPLATE DRAWER', () => {
-    /** Opens the drawer the way the Comments Template Definition screen does: status first, details after. */
+    /**
+     * Opens the drawer the way the Comments Template Definition screen does: status first, details
+     * after. Subscribes directly rather than through a change-detection pass — rendering the sidebar
+     * instantiates `cm-comment [formControl]`, which this TestBed stubs out (NO_ERRORS_SCHEMA) and so
+     * has no value accessor, and whether that section renders depends on which spy return value an
+     * earlier test left on the shared service mock.
+     */
     const openDrawer = (details: any) => {
-      fixture.detectChanges();
+      component.registerSidebarCommentTemplate();
       commentTemplateSidebarStatusSubject.next(true);
       commentTemplateDetailsSubject.next(details);
     };
@@ -1469,6 +1478,7 @@ describe('SidebarComponent', () => {
     afterEach(() => {
       commentTemplateSidebarStatusSubject.next(false);
       sidebarCommentsServiceMock.requestCommentTemplateSave.calls.reset();
+      sidebarCommentsServiceMock.requestCommentTemplateCode.calls.reset();
     });
 
     it('hands an edited template back to the screen', () => {
@@ -1557,6 +1567,46 @@ describe('SidebarComponent', () => {
       const sent = sidebarCommentsServiceMock.requestCommentTemplateSave.calls.mostRecent().args[0];
       expect(sent.name).toBe('Brand new');
       expect(sent.prompts).toEqual([{ Comments: 'First line', Lines: '' }]);
+    });
+
+    it('asks the screen for a code once a new template is named, and shows what comes back', () => {
+      openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
+      spyOn(component['sysRuleCdRef'], 'detectChanges');
+
+      component.commentTemplateForm.get('Name').setValue('Brand new');
+      component.onCommentTemplateNameBlur();
+
+      expect(sidebarCommentsServiceMock.requestCommentTemplateCode).toHaveBeenCalledTimes(1);
+
+      commentTemplateCodeAssignedSubject.next('42');
+
+      expect(component.commentTemplateForm.get('Code').value).toBe('42');
+    });
+
+    it('leaves a typed code alone, and asks for nothing while the name is still blank', () => {
+      openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
+
+      component.onCommentTemplateNameBlur();
+      expect(sidebarCommentsServiceMock.requestCommentTemplateCode).not.toHaveBeenCalled();
+
+      component.commentTemplateForm.get('Name').setValue('Brand new');
+      component.commentTemplateForm.get('Code').setValue('7');
+      component.onCommentTemplateNameBlur();
+
+      expect(sidebarCommentsServiceMock.requestCommentTemplateCode).not.toHaveBeenCalled();
+
+      // A code that arrives late — the request raced a code the user typed — must not overwrite it.
+      commentTemplateCodeAssignedSubject.next('42');
+      expect(component.commentTemplateForm.get('Code').value).toBe('7');
+    });
+
+    it('does not ask for a code when an existing template is renamed', () => {
+      openDrawer({ mode: 'edit', oid: 12, name: 'Advance Directives', code: '', functions: [], prompts: [] });
+
+      component.commentTemplateForm.get('Name').setValue('Advance Directives v2');
+      component.onCommentTemplateNameBlur();
+
+      expect(sidebarCommentsServiceMock.requestCommentTemplateCode).not.toHaveBeenCalled();
     });
   });
 });

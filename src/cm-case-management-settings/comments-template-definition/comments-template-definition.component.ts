@@ -16,7 +16,14 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ReactiveFormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { catchError, forkJoin, map, Observable, of, switchMap, take, tap } from 'rxjs';
-import { CommentTemplate, Dictionary, DictTerm, HCMService, MidasFunctions } from 'projects/cm-midas-api';
+import {
+  CommentTemplate,
+  Dictionary,
+  DictTerm,
+  HCMService,
+  IndicatorProfileService,
+  MidasFunctions,
+} from 'projects/cm-midas-api';
 import { Dictionaries, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -134,6 +141,7 @@ export class CommentsTemplateDefinitionComponent
   });
 
   private readonly hcmApiService = inject(HCMService);
+  private readonly indicatorProfileService = inject(IndicatorProfileService);
   private readonly dictionaryService = inject(DictionaryService);
   private readonly toastService = inject(ToastNotificationService);
   private readonly helpService = inject(HelpService);
@@ -213,6 +221,31 @@ export class CommentsTemplateDefinitionComponent
     this.subSink.sink = this.sidebarCommentsService.commentTemplateSave$.subscribe((request) => {
       this.savePanel(request);
     });
+
+    this.subSink.sink = this.sidebarCommentsService.commentTemplateCodeRequest$.subscribe(() => {
+      this.assignCodeForNewTemplate();
+    });
+  }
+
+  /**
+   * Fills the drawer's Code field for a template that was named with the code left blank, using
+   * SmartMenuUpdateCount for the open function. A failure is swallowed rather than announced: the
+   * field is optional and `resolveCode` still assigns one at save time, so nothing is lost by the
+   * box staying empty, and a toast on every blur of the name field would be noise.
+   */
+  private assignCodeForNewTemplate(): void {
+    if (!this.functionCode) {
+      return;
+    }
+    this.subSink.sink = this.indicatorProfileService
+      .smartMenuUpdateCount(this.functionCode)
+      .pipe(catchError(() => of(null)))
+      .subscribe((count: number | null) => {
+        if (count == null) {
+          return;
+        }
+        this.sidebarCommentsService.setCommentTemplateCode(String(count));
+      });
   }
 
   cancelForm(): void {
@@ -297,6 +330,13 @@ export class CommentsTemplateDefinitionComponent
     this.subSink.sink = this.ensureDetail(row).subscribe((detailed) => {
       if (!detailed) {
         return;
+      }
+      // No lock and a message means someone else holds the record. The read still returns their data,
+      // so the drawer opens read-through and the conflict is stated rather than left to surface as a
+      // failed save later on.
+      const lockMessage = detailed.Detail?.LockMessage?.trim();
+      if (lockMessage) {
+        this.toastService.ErrorToast('Record is locked', lockMessage);
       }
       this.panelMode.set('edit');
       this.editingOID.set(detailed.OID);
@@ -385,7 +425,7 @@ export class CommentsTemplateDefinitionComponent
             )
           );
         }),
-        catchError((error: { message?: string }) => fail(error?.message))
+        catchError((error: { error?: { Error?: string }; message?: string }) => fail(this.serverMessage(error)))
       )
       .subscribe(() => this.cdr.markForCheck());
   }
@@ -401,7 +441,27 @@ export class CommentsTemplateDefinitionComponent
     if (resolved.reserved || unchanged) {
       return of('');
     }
-    return this.hcmApiService.codeCheckDuplicate(Dictionary.HCMCommentsTemplates531, resolved.code, oid ?? undefined);
+    return this.hcmApiService
+      .codeCheckDuplicate(Dictionary.HCMCommentsTemplates531, resolved.code, oid ?? undefined)
+      .pipe(map((conflict: string) => (conflict?.trim() ? this.duplicateCodeMessage(resolved.code, conflict) : '')));
+  }
+
+  /**
+   * CodeCheckDuplicate answers with the name of the template already holding the code and nothing
+   * else, which on its own reads like an unrelated template name being blamed for the save. Says
+   * what the clash actually is and how to get past it.
+   */
+  private duplicateCodeMessage(code: string, conflictName: string): string {
+    const owner = conflictName.replace(/\s*@\s*$/, '').trim();
+    return (
+      `Code "${code}" is already used by the template "${owner}". ` +
+      'Enter a different code, or clear the Code field to have one assigned.'
+    );
+  }
+
+  /** Pulls the server's own wording out of a failed call, falling back to the client-side message. */
+  private serverMessage(error: { error?: { Error?: string }; message?: string }): string | undefined {
+    return error?.error?.Error?.trim() || error?.message;
   }
 
   /** Hands an unused auto-assigned code back to the dictionary so the number is not burnt. */
@@ -478,10 +538,10 @@ export class CommentsTemplateDefinitionComponent
           map(() => true)
         );
       }),
-      catchError((error: { message?: string }) => {
+      catchError((error: { error?: { Error?: string }; message?: string }) => {
         this.toastService.ErrorToast(
           deactivating ? 'Unable to deactivate the template' : 'Unable to activate the template',
-          error?.message ?? 'Please try again.'
+          this.serverMessage(error) ?? 'Please try again.'
         );
         return of(false);
       })
@@ -500,10 +560,12 @@ export class CommentsTemplateDefinitionComponent
     const prompts = source ? source.Prompts : this.pendingPrompts;
 
     // Spread the record the server last handed back so the fields this screen never edits — Type, App
-    // and the service list — survive the round trip instead of being dropped from the save.
+    // and the service list — survive the round trip instead of being dropped from the save. LockMessage
+    // is dropped: it describes the state of the read, and echoing it back on a write means nothing.
     const request: CommentTemplate = {
       AllServices: false,
       ...(row?.Detail ?? {}),
+      LockMessage: undefined,
       OID: oid ?? undefined,
       LockID: row?.LockID ?? row?.Detail?.LockID,
       Name: name,

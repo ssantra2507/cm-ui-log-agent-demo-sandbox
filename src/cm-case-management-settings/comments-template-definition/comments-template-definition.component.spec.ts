@@ -1,8 +1,8 @@
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { of } from 'rxjs';
-import { CommentTemplate, HCMService } from 'projects/cm-midas-api';
+import { of, throwError } from 'rxjs';
+import { CommentTemplate, HCMService, IndicatorProfileService } from 'projects/cm-midas-api';
 import { CommentsTemplateDefinitionComponent } from './comments-template-definition.component';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { DictionaryService, OpenitemsService, AuthenticationService } from 'src/cm-services/public-api';
@@ -22,6 +22,8 @@ describe('CommentsTemplateDefinitionComponent - save wiring', () => {
   let sidebarService: SidebarCommentsService;
   let hcmService: jasmine.SpyObj<HCMService>;
   let toastService: jasmine.SpyObj<ToastNotificationService>;
+  let dictionaryService: jasmine.SpyObj<DictionaryService>;
+  let indicatorProfileService: jasmine.SpyObj<IndicatorProfileService>;
 
   const detail: CommentTemplate = {
     OID: 12,
@@ -48,10 +50,12 @@ describe('CommentsTemplateDefinitionComponent - save wiring', () => {
       'successToast',
     ]);
 
-    const dictionaryService = jasmine.createSpyObj<DictionaryService>('DictionaryService', [
+    dictionaryService = jasmine.createSpyObj<DictionaryService>('DictionaryService', [
       'getDictionary',
       'getAutoAssignCode',
+      'cancelAutoAssignCode',
     ]);
+    dictionaryService.cancelAutoAssignCode.and.returnValue(of(true) as never);
     dictionaryService.getDictionary.and.returnValue(
       of({
         ColumnHeaders: ['Name', 'Code'],
@@ -60,11 +64,17 @@ describe('CommentsTemplateDefinitionComponent - save wiring', () => {
     );
     dictionaryService.getAutoAssignCode.and.returnValue(of('5') as never);
 
+    indicatorProfileService = jasmine.createSpyObj<IndicatorProfileService>('IndicatorProfileService', [
+      'smartMenuUpdateCount',
+    ]);
+    indicatorProfileService.smartMenuUpdateCount.and.returnValue(of(42) as never);
+
     await TestBed.configureTestingModule({
       imports: [CommentsTemplateDefinitionComponent],
       providers: [
         { provide: HCMService, useValue: hcmService },
         { provide: DictionaryService, useValue: dictionaryService },
+        { provide: IndicatorProfileService, useValue: indicatorProfileService },
         { provide: ToastNotificationService, useValue: toastService },
         { provide: HelpService, useValue: { loadHelpDocument: jasmine.createSpy('loadHelpDocument') } },
         {
@@ -135,5 +145,129 @@ describe('CommentsTemplateDefinitionComponent - save wiring', () => {
     expect(sent.LockID).toBe(99);
     expect(sent.Prompts).toEqual([{ Comments: 'Changed text', Lines: '2' }]);
     expect(sent.Functions?.length).toBe(1);
+    expect(toastService.genericToast).toHaveBeenCalledWith(
+      'Template saved',
+      '"Denial edited" has been updated.',
+      'success'
+    );
+  }));
+
+  it('inserts a new template with no OID and no lock', fakeAsync(() => {
+    fixture.detectChanges();
+    tick();
+
+    component.openNewPanel();
+    tick();
+
+    sidebarService.requestCommentTemplateSave({
+      name: 'New template',
+      code: '17',
+      functions: [{ OID: 7, Name: 'Avoidable/Denied Days', Code: 'AD' }],
+      // The blank row the drawer opens with must not reach the server as an empty prompt.
+      prompts: [{ Comments: 'Line one', Lines: '1' }, { Comments: '', Lines: '' }],
+    });
+    tick();
+
+    // A typed code on an insert can only be checked against the server.
+    expect(hcmService.codeCheckDuplicate).toHaveBeenCalled();
+    expect(hcmService.hCMCmtTemplDefnSet).toHaveBeenCalled();
+
+    const sent = hcmService.hCMCmtTemplDefnSet.calls.mostRecent().args[0] as CommentTemplate;
+    expect(sent.OID).toBeUndefined();
+    expect(sent.LockID).toBeUndefined();
+    expect(sent.Name).toBe('New template');
+    expect(sent.Code).toBe('17');
+    expect(sent.Prompts).toEqual([{ Comments: 'Line one', Lines: '1' }]);
+    expect(toastService.genericToast).toHaveBeenCalledWith(
+      'Template created',
+      '"New template" has been created.',
+      'success'
+    );
+  }));
+
+  it('has the dictionary assign a code when the field is left blank', fakeAsync(() => {
+    fixture.detectChanges();
+    tick();
+
+    component.openNewPanel();
+    tick();
+
+    sidebarService.requestCommentTemplateSave({ name: 'Auto coded', code: '', functions: [], prompts: [] });
+    tick();
+
+    expect(dictionaryService.getAutoAssignCode).toHaveBeenCalled();
+    // Auto-assign reserves the code as it generates it, so checking it would report a clash with itself.
+    expect(hcmService.codeCheckDuplicate).not.toHaveBeenCalled();
+    expect((hcmService.hCMCmtTemplDefnSet.calls.mostRecent().args[0] as CommentTemplate).Code).toBe('5');
+  }));
+
+  it('answers the drawer with SmartMenuUpdateCount when a new template is named with no code', fakeAsync(() => {
+    fixture.detectChanges();
+    tick();
+
+    const assigned: string[] = [];
+    sidebarService.commentTemplateCodeAssigned$.subscribe((code) => assigned.push(code));
+
+    component.openNewPanel();
+    tick();
+
+    sidebarService.requestCommentTemplateCode();
+    tick();
+
+    expect(indicatorProfileService.smartMenuUpdateCount).toHaveBeenCalledWith('HCMCT' as never);
+    expect(assigned).toEqual(['42']);
+  }));
+
+  it('leaves the code blank when SmartMenuUpdateCount fails, so the save can still assign one', fakeAsync(() => {
+    indicatorProfileService.smartMenuUpdateCount.and.returnValue(throwError(() => new Error('down')) as never);
+    fixture.detectChanges();
+    tick();
+
+    const assigned: string[] = [];
+    sidebarService.commentTemplateCodeAssigned$.subscribe((code) => assigned.push(code));
+
+    component.openNewPanel();
+    tick();
+
+    sidebarService.requestCommentTemplateCode();
+    tick();
+
+    expect(assigned).toEqual([]);
+    expect(toastService.ErrorToast).not.toHaveBeenCalled();
+  }));
+
+  it('names the code and the template holding it when the code is already taken', fakeAsync(() => {
+    // CodeCheckDuplicate answers with the name of the offending template and nothing else.
+    hcmService.codeCheckDuplicate.and.returnValue(of('Test_Anantha_30)July_12:58PM @') as never);
+    fixture.detectChanges();
+    tick();
+
+    component.openNewPanel();
+    tick();
+
+    sidebarService.requestCommentTemplateSave({ name: 'qwqw', code: '12', functions: [], prompts: [] });
+    tick();
+
+    expect(hcmService.hCMCmtTemplDefnSet).not.toHaveBeenCalled();
+    const [header, message] = toastService.ErrorToast.calls.mostRecent().args;
+    expect(header).toBe('Unable to save the template');
+    expect(message).toContain('Code "12" is already used by the template "Test_Anantha_30)July_12:58PM"');
+    expect(message).toContain('clear the Code field');
+  }));
+
+  it('reports the wording the server sent back when the save is rejected', fakeAsync(() => {
+    hcmService.hCMCmtTemplDefnSet.and.returnValue(
+      throwError(() => ({ error: { Error: 'Template is locked by ADMIN.' }, message: 'Http failure response' })) as never
+    );
+    fixture.detectChanges();
+    tick();
+
+    component.openNewPanel();
+    tick();
+
+    sidebarService.requestCommentTemplateSave({ name: 'qwqw', code: '17', functions: [], prompts: [] });
+    tick();
+
+    expect(toastService.ErrorToast).toHaveBeenCalledWith('Unable to save the template', 'Template is locked by ADMIN.');
   }));
 });

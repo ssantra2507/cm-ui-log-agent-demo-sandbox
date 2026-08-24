@@ -602,9 +602,14 @@
 
 // The drawer scrolls its own form body, so the sidebar shell must not wrap it in a second
 // scrollbar - that outer scroll is what pushed the Cancel / Save row out of the panel.
+// The shared shell also reserves 37px plus an mb-2 gap at the bottom for the favourites /
+// reminder-notes stack; the drawer has no such stack, so it fills the sidebar and ends flush
+// with the footer pill bar (.side-bar is already sized to header 48px + pill bar 38px).
 :host:has(.comment-template-defn-section) .sidenav-section {
   overflow: hidden;
   padding-bottom: 0;
+  height: 100%;
+  margin-bottom: 0 !important;
 }
 
 .comment-template-defn-section {

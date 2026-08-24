@@ -942,6 +942,7 @@
               formControlName="Name"
               [maxlength]="commentTemplateLimits.nameMaxLength"
               placeholder="Enter template name"
+              (onblur)="onCommentTemplateNameBlur()"
             ></cm-text>
             @if (commentTemplateForm.get('Name').touched && commentTemplateForm.get('Name').invalid) {
               <p class="ctd-panel-error">Template name is required</p>

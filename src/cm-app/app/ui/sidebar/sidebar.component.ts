@@ -1614,6 +1614,34 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         this.commentTemplateFunctions = [...details.functions];
         this.commentTemplateForm = this.buildCommentTemplateForm(details);
       });
+
+    // Code assigned for a newly named template. Applied only while the field is still blank, so a code
+    // typed in between the request and the response is never overwritten by the one it raced.
+    this.subSink.sink = this.sidebarCommentStatus.commentTemplateCodeAssigned$.subscribe((code: string) => {
+      const control = this.commentTemplateForm?.get('Code');
+      if (!code || !control || ((control.value as string) ?? '').trim()) {
+        return;
+      }
+      control.setValue(code);
+      this.sysRuleCdRef.detectChanges();
+    });
+  }
+
+  /**
+   * Asks for a code as soon as a new template has been named, so the field is filled in on screen
+   * rather than silently populated by the save. Only for inserts, and only while Code is blank —
+   * an existing template already holds one, and a typed code is the user's to keep.
+   */
+  onCommentTemplateNameBlur(): void {
+    if (!this.commentTemplateIsNew) {
+      return;
+    }
+    const name = ((this.commentTemplateForm?.get('Name').value as string) ?? '').trim();
+    const code = ((this.commentTemplateForm?.get('Code').value as string) ?? '').trim();
+    if (!name || code) {
+      return;
+    }
+    this.sidebarCommentStatus.requestCommentTemplateCode();
   }
 
   private buildCommentTemplateForm(details?: CommentTemplateSidebarDetails | null): FormGroup {
