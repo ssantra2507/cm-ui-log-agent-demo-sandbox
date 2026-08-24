@@ -1076,7 +1076,7 @@ export class AuthenticationService {
    * @return true if guest user
    */
   public isGuestUser(): boolean {
-    return this.midasUser?.Code === 'RRDE' || this.midasUser?.Code === 'FOCUSRDE' || this.midasUser?.Code === 'PRDE';
+    return this.midasUser?.Code === 'RRDE' || this.midasUser?.Code === 'FOCUSRDE' || this.midasUser?.Code === 'PRDE' || this.midasUser?.Code === 'RDEEHE';
   }
 
   /** loginCurrentWindowsUser attempts to log the user in using the current windows user credentials */
@@ -1167,11 +1167,18 @@ export class AuthenticationService {
     return this.loggedIn;
   }
 
-  /** Login RRDE or PRDE form (RDE Unauthenticated Only)
+  /** Login RRDE, PRDE, or RDEEHE form (RDE Unauthenticated Only)
    * @param formType is the type of the form selected in the RDE home screen
    */
   public loginRDEForm(formType: string): void {
-    const appMode = formType === 'pt-relation' ? MidasAppMode.PRDE : MidasAppMode.RRDE;
+    let appMode: MidasAppMode;
+    if (formType === 'pt-relation') {
+      appMode = MidasAppMode.PRDE;
+    } else if (formType === 'employee-health') {
+      appMode = MidasAppMode.RDEEHE;
+    } else {
+      appMode = MidasAppMode.RRDE;
+    }
     this.userLogin('', '', appMode, false).then((loginResult: AuthResult) => {
       if (loginResult?.LoginStatus === 'OK') {
         this.setUser(loginResult.User as MidasUser);
