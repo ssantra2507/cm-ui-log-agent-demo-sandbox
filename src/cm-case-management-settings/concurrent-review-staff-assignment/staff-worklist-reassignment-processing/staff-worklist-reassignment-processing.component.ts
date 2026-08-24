@@ -1,6 +1,7 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import moment from 'moment';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { DictTerm, HCMService, HCMStaffWorkReassign } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -20,6 +21,12 @@ interface ReviewerBatchRow {
   reassigned?: number;
   notReassigned?: number;
 }
+
+/** Column the reassignment batch grid is sorted by. */
+type ReassignSortColumn = 'reviewer' | 'evaluated' | 'reassigned' | 'notReassigned';
+
+/** Format the cm-date control reads and writes. */
+const DATE_FORMAT = 'MM/DD/YYYY';
 
 // Seeded case counts for demo/prototype purposes
 const SEED_CASE_COUNTS: Record<string, { evaluated: number; reassigned: number; notReassigned: number }> = {
@@ -51,7 +58,17 @@ export class StaffWorklistReassignmentProcessingComponent
   override theForm: FormGroup;
 
   batchRows: ReviewerBatchRow[] = [];
-  processed: boolean = false;
+
+  sortColumn: ReassignSortColumn = 'reviewer';
+
+  sortAscending = true;
+
+  readonly sortableColumns: { key: ReassignSortColumn; label: string }[] = [
+    { key: 'reviewer', label: 'Reviewer' },
+    { key: 'evaluated', label: 'Evaluated' },
+    { key: 'reassigned', label: 'Reassigned' },
+    { key: 'notReassigned', label: 'Not Reassigned' },
+  ];
 
   private reassignSubSink = new SubSink();
 
@@ -65,9 +82,9 @@ export class StaffWorklistReassignmentProcessingComponent
   }
 
   override ngOnInit(): void {
-    const todayISO = new Date().toISOString().split('T')[0];
+    // Start Date defaults to today so the reviewer is the only thing the user has to pick before reassigning.
     this.theForm = this.fb.group({
-      StartDate: [todayISO, Validators.required],
+      StartDate: [moment().format(DATE_FORMAT), Validators.required],
       ReviewerLookup: [null],
     });
   }
@@ -77,18 +94,93 @@ export class StaffWorklistReassignmentProcessingComponent
     super.ngOnDestroy();
   }
 
+  /** Start Date as entered, for the confirmation prompt. */
   get formattedDate(): string {
-    const startDate = this.theForm.get('StartDate')?.value;
-    if (!startDate) return '—';
-    return new Date(startDate + 'T00:00:00').toLocaleDateString('en-US', {
-      month: '2-digit',
-      day: '2-digit',
-      year: 'numeric',
+    const startDate = this.theForm.get('StartDate')?.value as string;
+    if (!startDate) {
+      return '—';
+    }
+    const parsed = moment(startDate, DATE_FORMAT, true);
+    return parsed.isValid() ? parsed.format(DATE_FORMAT) : startDate;
+  }
+
+  /** Rows still awaiting a reassignment run — reviewers can be added after an earlier batch has completed. */
+  get pendingRows(): ReviewerBatchRow[] {
+    return this.batchRows.filter((row) => !this.isProcessed(row));
+  }
+
+  /** True once at least one row carries results, which is what the Clear action resets. */
+  get hasResults(): boolean {
+    return this.batchRows.some((row) => this.isProcessed(row));
+  }
+
+  /** Names of the reviewers the next run will process. */
+  get reviewerNames(): string[] {
+    return this.pendingRows.map((r) => this.reviewerName(r.reviewer)).filter((n) => !!n);
+  }
+
+  isProcessed(row: ReviewerBatchRow): boolean {
+    return row.reassigned !== undefined;
+  }
+
+  /** Batch rows under the active column sort. */
+  get sortedBatchRows(): ReviewerBatchRow[] {
+    const direction = this.sortAscending ? 1 : -1;
+    return [...this.batchRows].sort((a, b) => {
+      // Rows without a result yet sort below the counted ones, then stay alphabetical so every sort is stable.
+      const comparison =
+        this.sortColumn === 'reviewer'
+          ? this.reviewerName(a.reviewer).localeCompare(this.reviewerName(b.reviewer))
+          : this.sortValue(a) - this.sortValue(b) || this.reviewerName(a.reviewer).localeCompare(this.reviewerName(b.reviewer));
+      return comparison * direction;
     });
   }
 
-  get reviewerNames(): string[] {
-    return this.batchRows.map((r) => (r.reviewer?.Name ?? r.reviewer?.Code ?? '') as string).filter((n) => !!n);
+  /** Display name for a reviewer. */
+  reviewerName(reviewer: DictTerm | null): string {
+    return (reviewer?.Name ?? reviewer?.Code ?? '') as string;
+  }
+
+  /** Numeric value the active column sorts on; unset counts sort first ascending. */
+  private sortValue(row: ReviewerBatchRow): number {
+    if (this.sortColumn === 'evaluated') {
+      return row.evaluated;
+    }
+    const value = this.sortColumn === 'reassigned' ? row.reassigned : row.notReassigned;
+    return value ?? -1;
+  }
+
+  /** Sort affordance for a column header: direction when active, the both-ways arrow when not. */
+  sortIcon(column: ReassignSortColumn): string {
+    if (this.sortColumn !== column) {
+      return 'si-arrow-up-down';
+    }
+    return this.sortAscending ? 'si-arrow-up' : 'si-arrow-down';
+  }
+
+  /** Sort state for the header's `aria-sort`. */
+  sortDirection(column: ReassignSortColumn): string {
+    if (this.sortColumn !== column) {
+      return 'none';
+    }
+    return this.sortAscending ? 'ascending' : 'descending';
+  }
+
+  /** Direction a click on this header would apply, announced to screen readers. */
+  nextSortDirection(column: ReassignSortColumn): string {
+    if (this.sortColumn !== column) {
+      return 'ascending';
+    }
+    return this.sortAscending ? 'descending' : 'ascending';
+  }
+
+  toggleSort(column: ReassignSortColumn): void {
+    if (this.sortColumn === column) {
+      this.sortAscending = !this.sortAscending;
+    } else {
+      this.sortColumn = column;
+      this.sortAscending = true;
+    }
   }
 
   /** onReviewerSelected adds the picked employee to the reviewers list and resets the lookup */
@@ -102,23 +194,26 @@ export class StaffWorklistReassignmentProcessingComponent
       return;
     }
 
-    const name = reviewer.Name ?? reviewer.Name ?? '';
     this.batchRows.push({
       reviewer,
-      evaluated: getSeededEvaluated(name),
+      evaluated: getSeededEvaluated(this.reviewerName(reviewer)),
     });
     this.theForm.markAsDirty();
     this.theForm.get('ReviewerLookup')?.reset(null, { emitEvent: false });
   }
 
-  removeReviewer(index: number): void {
+  /** Removes by row reference — the grid renders the sorted copy, so its index is not the batch index. */
+  removeReviewer(row: ReviewerBatchRow): void {
+    const index = this.batchRows.indexOf(row);
+    if (index === -1) {
+      return;
+    }
     this.batchRows.splice(index, 1);
     this.theForm.markAsDirty();
   }
 
   handleClear(): void {
     this.batchRows = [];
-    this.processed = false;
     this.theForm.markAsPristine();
   }
 
@@ -156,17 +251,22 @@ export class StaffWorklistReassignmentProcessingComponent
 
   private executeReassign(): void {
     const startDate = this.theForm.get('StartDate').value as string;
+    // Only the reviewers that have not run yet — rows from an earlier batch keep their existing results.
+    const rowsToProcess = this.pendingRows;
     const request: HCMStaffWorkReassign = {
-      StartDate: startDate,
-      Reviewers: this.batchRows.map((row) => ({ Reviewer: row.reviewer })),
+      // The API takes MM-DD-YYYY, matching how the Pending Reviews tab sends its date.
+      StartDate: startDate.replace(/\//g, '-'),
+      Reviewers: rowsToProcess.map((row) => ({ Reviewer: row.reviewer })),
     };
 
     this.hcmApiService.hCMStaffWorkReassignSet(request).subscribe({
       next: () => {
         // Update rows with results
         this.batchRows = this.batchRows.map((row) => {
-          const name = row.reviewer?.Name ?? row.reviewer?.Name ?? '';
-          const seed = SEED_CASE_COUNTS[name];
+          if (!rowsToProcess.includes(row)) {
+            return row;
+          }
+          const seed = SEED_CASE_COUNTS[this.reviewerName(row.reviewer)];
           const reassigned = seed ? seed.reassigned : Math.round(row.evaluated * 0.67);
           return {
             ...row,
@@ -174,7 +274,6 @@ export class StaffWorklistReassignmentProcessingComponent
             notReassigned: row.evaluated - reassigned,
           };
         });
-        this.processed = true;
         this.theForm.markAsPristine();
         this.toastService.genericToast('Reassignment Complete', 'Cases have been successfully reassigned.', 'success');
       },

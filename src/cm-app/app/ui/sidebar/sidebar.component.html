@@ -907,7 +907,7 @@
         ></sympl-icon>
       </div>
       }
-      <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
+      <div class="row ms-1 me-3 mb-1 review-heading-border ctd-panel-heading d-flex align-items-center">
         <div class="col px-0 pb-1">
           <div class="body-lg--bold mb-0 review-comments">
             {{ commentTemplateIsNew ? 'New Template' : 'Edit Template' }}
@@ -940,7 +940,7 @@
             <cm-text
               id="inpTemplateName"
               formControlName="Name"
-              maxlength="100"
+              [maxlength]="commentTemplateLimits.nameMaxLength"
               placeholder="Enter template name"
             ></cm-text>
             @if (commentTemplateForm.get('Name').touched && commentTemplateForm.get('Name').invalid) {
@@ -949,7 +949,12 @@
           </div>
           <div class="ctd-panel-code">
             <label for="inpTemplateCode" class="ctd-panel-label ctd-panel-label-sm">Code</label>
-            <cm-text id="inpTemplateCode" formControlName="Code" maxlength="50" placeholder="Auto"></cm-text>
+            <cm-text
+              id="inpTemplateCode"
+              formControlName="Code"
+              [maxlength]="commentTemplateLimits.codeMaxLength"
+              placeholder="Auto"
+            ></cm-text>
             <p class="ctd-panel-hint">Auto-generated if blank</p>
           </div>
         </div>
@@ -999,17 +1004,19 @@
                   class="form-control ctd-content-textarea"
                   formControlName="Comments"
                   rows="2"
-                  maxlength="255"
+                  [maxlength]="commentTemplateLimits.promptTextMaxLength"
                   placeholder="Enter comment text..."
                 ></textarea>
               </div>
               <div class="ctd-content-card-footer">
                 <div class="ctd-lines-group">
+                  <!-- The floor is 0, not 1: a stored prompt that skips no lines carries 0, and the
+                       attribute is also a validator, so min="1" held the whole form invalid. -->
                   <input
                     [id]="'inpContentLines' + i"
                     type="number"
-                    min="1"
-                    max="999"
+                    [min]="commentTemplateLimits.promptLinesMin"
+                    [max]="commentTemplateLimits.promptLinesMax"
                     class="form-control ctd-lines-input"
                     formControlName="Lines"
                     placeholder="1"
@@ -1027,6 +1034,17 @@
                   Remove
                 </button>
               </div>
+              @if (item.get('Comments').touched && item.get('Comments').invalid) {
+                <p class="ctd-panel-error">
+                  Comment text is limited to {{ commentTemplateLimits.promptTextMaxLength }} characters
+                </p>
+              }
+              @if (item.get('Lines').touched && item.get('Lines').invalid) {
+                <p class="ctd-panel-error">
+                  Empty lines must be a whole number from {{ commentTemplateLimits.promptLinesMin }} to
+                  {{ commentTemplateLimits.promptLinesMax }}
+                </p>
+              }
             </div>
           }
         </div>

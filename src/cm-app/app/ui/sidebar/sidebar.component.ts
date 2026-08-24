@@ -41,6 +41,7 @@ import {
 } from 'src/cm-services/public-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import {
+  CommentTemplatePromptRow,
   CommentTemplateSidebarDetails,
   SidebarCommentsService,
   SysRuleFunctionRow,
@@ -100,6 +101,20 @@ export interface WorkAssignmentTreeGroup {
   /** The root row first, then its descendants depth-first. */
   rows: WorkAssignmentTreeRow[];
 }
+
+/**
+ * Field limits for the Comments Template drawer. Declared here and applied to the form controls rather
+ * than left to the `maxlength`/`min`/`max` attributes in the template, which Angular silently turns into
+ * validators — a rule that decides whether Save works belongs where it can be read and tested.
+ * A prompt that skips no lines is stored as 0, so 0 is the floor.
+ */
+const COMMENT_TEMPLATE_LIMITS = {
+  nameMaxLength: 100,
+  codeMaxLength: 50,
+  promptTextMaxLength: 255,
+  promptLinesMin: 0,
+  promptLinesMax: 999,
+};
 
 
 /** Component declarator for the Sidebar Component */
@@ -186,6 +201,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public commentTemplateForm: FormGroup;
   /** Applicable areas chosen in the drawer. Kept outside the form — it is a list, not an input. */
   public commentTemplateFunctions: DictTerm[] = [];
+  /** Exposed so the drawer's inputs cap typing at the same limits the form validates against. */
+  public readonly commentTemplateLimits = COMMENT_TEMPLATE_LIMITS;
 
   public showSysRuleFunctions: boolean = false;
   public sysRuleFunctionsDetails: SysRuleFunctionsSidebarDetails | null = null;
@@ -1601,13 +1618,23 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   private buildCommentTemplateForm(details?: CommentTemplateSidebarDetails | null): FormGroup {
     return this.fb.group({
-      Name: [details?.name ?? '', Validators.required],
-      Code: [details?.code ?? ''],
-      Prompts: this.fb.array(
-        (details?.prompts ?? []).map((prompt) =>
-          this.fb.group({ Comments: [prompt.Comments ?? ''], Lines: [prompt.Lines ?? ''] })
-        )
-      ),
+      Name: [details?.name ?? '', [Validators.required, Validators.maxLength(COMMENT_TEMPLATE_LIMITS.nameMaxLength)]],
+      Code: [details?.code ?? '', Validators.maxLength(COMMENT_TEMPLATE_LIMITS.codeMaxLength)],
+      Prompts: this.fb.array((details?.prompts ?? []).map((prompt) => this.buildCommentTemplatePrompt(prompt))),
+    });
+  }
+
+  /** One content card. Used for both stored prompts and the ones "+ Add" appends. */
+  private buildCommentTemplatePrompt(prompt?: CommentTemplatePromptRow): FormGroup {
+    return this.fb.group({
+      Comments: [prompt?.Comments ?? '', Validators.maxLength(COMMENT_TEMPLATE_LIMITS.promptTextMaxLength)],
+      Lines: [
+        prompt?.Lines ?? '',
+        [
+          Validators.min(COMMENT_TEMPLATE_LIMITS.promptLinesMin),
+          Validators.max(COMMENT_TEMPLATE_LIMITS.promptLinesMax),
+        ],
+      ],
     });
   }
 
@@ -1625,7 +1652,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   addCommentTemplatePrompt(): void {
-    this.commentTemplatePromptsArray.push(this.fb.group({ Comments: [''], Lines: [''] }));
+    this.commentTemplatePromptsArray.push(this.buildCommentTemplatePrompt());
   }
 
   removeCommentTemplatePrompt(index: number): void {
@@ -1674,7 +1701,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       this.commentTemplateForm.markAllAsTouched();
       // The footer is pinned while the fields scroll, so the offending control is usually off screen.
       // Without saying something here the Save button just looks dead.
-      this.toastService.error('Enter a template name before saving.');
+      this.toastService.error(this.commentTemplateInvalidMessage());
       this.sysRuleCdRef.detectChanges();
       return;
     }
@@ -1687,6 +1714,32 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         Lines: (control.get('Lines').value as string)?.toString() ?? '',
       })),
     });
+  }
+
+  /**
+   * Names the first control blocking the save. Any of the fields can hold the form invalid, and the
+   * content cards scroll out of sight behind the pinned footer, so blaming the template name outright
+   * sent people looking at a field that was already filled in.
+   */
+  private commentTemplateInvalidMessage(): string {
+    const limits = COMMENT_TEMPLATE_LIMITS;
+    if (this.commentTemplateForm.get('Name').invalid) {
+      return this.commentTemplateForm.get('Name').hasError('required')
+        ? 'Enter a template name before saving.'
+        : `The template name is limited to ${limits.nameMaxLength} characters.`;
+    }
+    if (this.commentTemplateForm.get('Code').invalid) {
+      return `The code is limited to ${limits.codeMaxLength} characters.`;
+    }
+    const prompts = this.getCommentTemplatePromptControls();
+    const index = prompts.findIndex((control) => control.invalid);
+    if (index >= 0) {
+      const detail = prompts[index].get('Lines').invalid
+        ? `empty lines must be a whole number from ${limits.promptLinesMin} to ${limits.promptLinesMax}.`
+        : `the comment text is limited to ${limits.promptTextMaxLength} characters.`;
+      return `Content ${index + 1}: ${detail}`;
+    }
+    return 'Review the highlighted fields before saving.';
   }
 
   closeCommentTemplate(): void {

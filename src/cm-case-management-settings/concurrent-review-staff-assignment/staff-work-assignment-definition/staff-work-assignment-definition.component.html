@@ -1,9 +1,10 @@
 <div class="container-fluid py-3">
   <form [formGroup]="theForm" autocomplete="off">
 
-    <!-- Facility name filter -->
-    <div class="row mb-3">
-      <div class="col-lg-4 col-md-6 col-sm-12 px-0">
+    <!-- Facility name filter. Laid out with flex rather than a bootstrap row, whose negative gutter
+         would pull the search box left of the table below it. -->
+    <div class="facility-toolbar mb-3">
+      <div class="facility-filter-field">
         <sympl-search-box
           autofocus="false"
           disabled="false"

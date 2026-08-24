@@ -600,6 +600,13 @@
 
 // ── Comments Template Definition drawer ──────────────────────────────────────
 
+// The drawer scrolls its own form body, so the sidebar shell must not wrap it in a second
+// scrollbar - that outer scroll is what pushed the Cancel / Save row out of the panel.
+:host:has(.comment-template-defn-section) .sidenav-section {
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
 .comment-template-defn-section {
   height: 100%;
   overflow: hidden;
@@ -611,24 +618,44 @@
     overflow: hidden;
   }
 
-  // The fields scroll; the heading and the Cancel/Save row stay put
+  // Heading — room above the title and a separator below it, as in the drawer design
+  .ctd-panel-heading {
+    flex: 0 0 auto;
+    padding-top: 1rem;
+    padding-bottom: 0.5rem;
+
+    .review-comments {
+      font-size: 1.125rem;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+  }
+
+  // The fields scroll; the heading and the Cancel/Save row stay put.
+  // min-height: 0 is what allows this to shrink below its content height - without it the form
+  // pushes the footer past the bottom of the drawer and the sidebar shell scrolls instead.
   .ctd-panel-body {
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
     flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
     padding: 1rem 0.75rem;
   }
 
+  // Left-aligned and pinned to the bottom of the drawer; the opaque background keeps the last
+  // content card from showing through while the body scrolls under it
   .ctd-panel-footer {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
-    gap: 0.75rem;
-    flex-shrink: 0;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    flex: 0 0 auto;
+    margin-top: auto;
     padding: 0.75rem;
+    background: var(--bs-white);
     border-top: 0.0625rem solid var(--alloy-alias-color-border-subtle);
   }
 

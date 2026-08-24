@@ -1494,6 +1494,57 @@ describe('SidebarComponent', () => {
       expect(sent.prompts).toEqual([{ Comments: 'Existing text', Lines: '1' }]);
     });
 
+    // A prompt that skips no lines is stored as 0, and the Lines field's lower bound is a validator.
+    // At a floor of 1 that held the whole form invalid, so Save only ever answered with a validation
+    // toast — and the toast blamed the template name, which was filled in.
+    it('stays saveable when a stored prompt skips no lines', () => {
+      openDrawer({
+        mode: 'edit',
+        oid: 12,
+        name: 'CDI Query',
+        code: '9',
+        functions: [],
+        prompts: [{ Comments: 'Please clarify the documentation.', Lines: '0' }],
+      });
+
+      expect(component.commentTemplatePromptsArray.at(0).get('Lines').valid)
+        .withContext('0 empty lines is a legitimate stored value')
+        .toBeTrue();
+      expect(component.commentTemplateForm.valid).toBeTrue();
+
+      component.saveCommentTemplate();
+
+      expect(sidebarCommentsServiceMock.requestCommentTemplateSave).toHaveBeenCalledTimes(1);
+      expect(sidebarCommentsServiceMock.requestCommentTemplateSave.calls.mostRecent().args[0].prompts).toEqual([
+        { Comments: 'Please clarify the documentation.', Lines: '0' },
+      ]);
+    });
+
+    it('holds the save and names the field when a prompt asks for too many empty lines', () => {
+      openDrawer({
+        mode: 'edit',
+        oid: 12,
+        name: 'CDI Query',
+        code: '9',
+        functions: [],
+        prompts: [
+          { Comments: 'First', Lines: '1' },
+          { Comments: 'Second', Lines: '5000' },
+        ],
+      });
+
+      toastrServiceMock.error.calls.reset();
+      // The invalid path flushes the drawer so the inline errors appear; the drawer's own controls are
+      // out of scope here, so only the guard's decision is exercised.
+      spyOn(component['sysRuleCdRef'], 'detectChanges');
+      component.saveCommentTemplate();
+
+      expect(sidebarCommentsServiceMock.requestCommentTemplateSave).not.toHaveBeenCalled();
+      expect(toastrServiceMock.error).toHaveBeenCalledWith(
+        'Content 2: empty lines must be a whole number from 0 to 999.'
+      );
+    });
+
     it('hands a new template back to the screen once a name is typed', () => {
       openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
 
