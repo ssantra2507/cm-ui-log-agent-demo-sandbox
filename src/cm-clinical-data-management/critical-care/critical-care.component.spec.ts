@@ -2330,7 +2330,9 @@ describe('CriticalCareComponent', () => {
       expect(details.isMandatory).toBeFalse();
     });
 
-    // hasOldComments || !!commentsData — both sides.
+    // hasOldComments must reflect ONLY the persisted-comment flag, never the live/unsaved form
+    // value — ORing in the live value latches the sidebar's "don't overwrite an old comment" guard
+    // shut forever once any invalid text (e.g. '~') is typed, permanently blocking Save.
     it('should report old comments from the record flag', () => {
       mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(true));
       component.hasOldComments = true;
@@ -2340,19 +2342,33 @@ describe('CriticalCareComponent', () => {
       expect(details.hasOldComments).toBeTrue();
     });
 
-    it('should report old comments from live text even when the record flag is false', () => {
+    it('should NOT report old comments from live/unsaved text when the record flag is false', () => {
       mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(true));
       component.hasOldComments = false;
       component.theForm.get('Comments').setValue('typed text');
       component.registerForSidebarComments();
       const details = mockSidebarCommentService.setCommentDetails.calls.mostRecent().args[0] as any;
-      expect(details.hasOldComments).toBeTrue();
+      expect(details.hasOldComments).toBeFalse();
     });
 
     it('should report no old comments when neither the flag nor the text is present', () => {
       mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(true));
       component.hasOldComments = false;
       component.theForm.get('Comments').setValue('');
+      component.registerForSidebarComments();
+      const details = mockSidebarCommentService.setCommentDetails.calls.mostRecent().args[0] as any;
+      expect(details.hasOldComments).toBeFalse();
+    });
+
+    // Regression: reopening the sheet on a failed save (processInvalidSaveForCriticalCare ->
+    // openCommentSidebar) re-emits the sidebar status, which re-runs this same pipe. It must not
+    // re-latch hasOldComments from the invalid value still sitting in theForm.get('Comments') —
+    // otherwise the sidebar's guard permanently blocks the correction. Calling
+    // registerForSidebarComments() again simulates that re-emission.
+    it('should keep hasOldComments false across a forced reopen while the field still holds invalid unsaved text', () => {
+      mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(true));
+      component.hasOldComments = false;
+      component.theForm.get('Comments').setValue('~');
       component.registerForSidebarComments();
       const details = mockSidebarCommentService.setCommentDetails.calls.mostRecent().args[0] as any;
       expect(details.hasOldComments).toBeFalse();
@@ -2533,6 +2549,15 @@ describe('CriticalCareComponent', () => {
       expect(component.getDataToStore().lastCommentSidebarState).toBeTrue();
     });
 
+    // hasOldComments must be captured as its own flag, not re-derived later from theData.Comments —
+    // updateModelFromForm() (called just above in getDataToStore) overwrites theData.Comments with
+    // whatever is currently in the form, which can be unsaved/invalid text, not a persisted comment.
+    it('should store the hasOldComments flag as tracked, independent of the live form value', () => {
+      component.hasOldComments = false;
+      component.theForm.get('Comments').setValue('~');
+      expect(component.getDataToStore().hasOldComments).toBeFalse();
+    });
+
     // A restore that does not carry the resolved episode reopens a DIFFERENT record.
     it('should store the server-allocated episode OID once one exists', () => {
       component.updatedEpisodeOID = 777;
@@ -2673,9 +2698,24 @@ describe('CriticalCareComponent', () => {
       expect(mockSidebarCommentService.setCommentSidebarStatus).not.toHaveBeenCalledWith(true);
     });
 
-    it('should set hasOldComments from the restored record', () => {
-      (component as any).assignDataFromStorage(storedPayload());
+    it('should set hasOldComments from the restored record when the stored flag is absent', () => {
+      const stored = storedPayload();
+      delete stored.hasOldComments;
+      (component as any).assignDataFromStorage(stored);
       expect(component.hasOldComments).toBeTrue();
+    });
+
+    // Regression: switching away from the pill while Comments holds invalid unsaved text (e.g. '~')
+    // makes getDataToStore() overwrite theData.Comments with that live value via updateModelFromForm().
+    // On restore, hasOldComments must come from the explicitly stored flag, NOT be re-derived from
+    // that restored (unsaved) theData.Comments — otherwise the sidebar's guard latches shut again and
+    // Save stays permanently blocked after switching pills.
+    it('should restore hasOldComments from the stored flag, not re-derive it from theData.Comments', () => {
+      const stored = storedPayload();
+      stored.theData = { ...mockCriticalCare(), Comments: '~' };
+      stored.hasOldComments = false;
+      (component as any).assignDataFromStorage(stored);
+      expect(component.hasOldComments).toBeFalse();
     });
 
     // The `if (storedData)` guard, false arm — still grows the arrays and assigns from whatever theData is.
@@ -2707,6 +2747,17 @@ describe('CriticalCareComponent', () => {
       expect((component as any).secureOverride).toBeTrue();
       expect(component.renderedUF).toBeTrue();
       expect(component.updatedEpisodeOID).toBe(777);
+    });
+
+    // Round-trip regression for the pill-switch bug: leaving the pill with invalid unsaved Comments
+    // text must not flip hasOldComments to true on the way back in.
+    it('should round-trip hasOldComments=false even while Comments holds invalid unsaved text', () => {
+      component.hasOldComments = false;
+      component.theForm.get('Comments').setValue('~');
+      const stored = component.getDataToStore();
+
+      (component as any).assignDataFromStorage(stored);
+      expect(component.hasOldComments).toBeFalse();
     });
   });
 

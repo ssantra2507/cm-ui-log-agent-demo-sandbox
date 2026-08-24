@@ -326,6 +326,9 @@ export interface CriticalCareStorageEntity extends PillEntity {
   documentSidebarState?: boolean;
   /** Comment-sidebar open state, captured before ngOnDestroy forces it closed. */
   lastCommentSidebarState?: boolean;
+  /** Whether the record has a persisted comment. Must be captured/restored as-is — recomputing it
+   * from the restored `theData.Comments` reads a live/unsaved form snapshot, not persisted data. */
+  hasOldComments?: boolean;
   formValue?: Partial<CriticalCareEvent>;
   formDirtyState?: boolean;
   formTouchedState?: boolean;
