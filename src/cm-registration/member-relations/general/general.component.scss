@@ -25,6 +25,10 @@
 // sit at the same vertical midpoint as the Event No. input field beside them.
 .checkbox-row {
   padding-top: 2rem;
+  .syplr-checkbox {
+    position: relative;
+    left: calc(-1 * var(--checkbox-indent, 1.5rem));
+  }
 }
 
 .validation-msg-truncate {

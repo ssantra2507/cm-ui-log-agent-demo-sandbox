@@ -75,6 +75,11 @@ export interface pTableParameters {
   actionsButton?: Boolean;
   pagination?: Boolean;
   tooltipEnable?: Boolean;
+  /** Render the collapsed-row cell tooltip into <body> rather than inside the table, so it is not clipped by the
+   * grid's scroll wrapper or by a host tab's overflow box.  Unlike tooltipEnable this changes *only* the tooltip's
+   * container - it does not gate the tooltip on the text being ellipsized, and it does not alter the expansion
+   * layout - so a grid whose columns size to their content can escape the clipping without losing the tooltip. */
+  tooltipOnBody?: Boolean;
   expandViewGrid?: Boolean; // To avoid the expand view of the grid
   documentTotalCount?: number;
   currentPage?: number;

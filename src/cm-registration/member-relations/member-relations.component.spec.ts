@@ -1066,13 +1066,20 @@ describe('MemberRelationsComponent', () => {
       expect(accessLogSpy).not.toHaveBeenCalled();
     });
 
-    it(`should not log access for a brand-new episode`, () => {
+    it(`should log access for a brand-new episode when not from storage`, () => {
       component.memberRelationsEvent = { OID: 0, PatientOID: 1 } as any;
       const accessLogSpy = spyOn(component, 'accessLogAdd').and.callFake(() => null);
 
       component['afterUserFieldsLoaded'](false);
 
-      expect(accessLogSpy).not.toHaveBeenCalled();
+      // Member Relations explicitly logs access for both new and existing episodes (unlike other modules)
+      // per the comment in afterUserFieldsLoaded: "needs the open of a blank New Event form itself in the audit trail"
+      expect(accessLogSpy).toHaveBeenCalledWith(
+        AccessLogAction.Access,
+        component.accessLog,
+        component.functionCode,
+        component.memberRelationsEvent
+      );
     });
   });
 
