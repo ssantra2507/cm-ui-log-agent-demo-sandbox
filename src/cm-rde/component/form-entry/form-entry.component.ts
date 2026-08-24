@@ -463,7 +463,7 @@ export class FormEntryComponent
               this.patientService.setEmployee(employeeDetail);
             },
             (err) => {
-              console.error('Failed to fetch employee details for user ' + mUser?.Code + ':', err);
+              console.error('Failed to fetch employee details. Falling back to basic details. Status:', err?.status);
               // Fallback to basic details if API call fails
               const employeeDetail: EmployeeHeaderDetail = {
                 Name: this.employeeName,
