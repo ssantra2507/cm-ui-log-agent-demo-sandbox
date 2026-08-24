@@ -121,6 +121,9 @@ export class NeonatalComponent
   public isInvalidDocSidebar: boolean;
   /** Function code the document list is filtered by (always the *entry* code). */
   public functionCodeDocumentList: MidasFunctions;
+  /** AccessLog id returned by the last addAuditLog() posted from this form (mirrors
+   * AvoidableDeniedComponent.avoiddeniedaccesslogID). */
+  public neonatalaccesslogID: number;
   /** Lock-release subscription for pills closed in bulk from the footer. */
   private lockIdSubscription: Subscription;
   /** True when the user chose Save & close rather than Save. */
@@ -923,10 +926,7 @@ export class NeonatalComponent
     this.saveOnly = !saveAndClose || this.documentGenerateSelected ? 1 : 0;
     const payload = this.getPayload();
 
-    if (!this.theData?.OID) {
-      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
-      this.formState = 'Modify';
-    }
+    this.logUpdates();
 
     this.sharedProcessSessionStorageData();
     this.sharedDocumentListSave();
@@ -961,7 +961,7 @@ export class NeonatalComponent
           this.child?.theForm?.markAsPristine();
 
           if (this.documentGenerateSelected !== null) {
-            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+            this.accessLogApi(AccessLogAction.Modify, response);
             this.AccessLogSaved = true;
             if (this.documentGenerateSelected === 'singleDocument') {
               this.generateDocumentsComponent?.loadSingleDocument();
@@ -1114,6 +1114,44 @@ export class NeonatalComponent
     }
   }
 
+
+  // ---------------------------------------------------------------------------
+  // Access logging
+  // ---------------------------------------------------------------------------
+
+  /** Posts the audit entry for a save (AvoidableDeniedComponent.logUpdates).
+   *
+   * A first save on a brand-new record (no OID yet, and no Create logged in this session) is a
+   * Create and goes through the base accessLogAdd(), which does the full function-specific
+   * AccessLog shaping from `theData`. Every subsequent save is a Modify posted through
+   * accessLogApi(), which closes the loop on the existing AccessLogID rather than opening a new
+   * entry. `formState` is the once-only guard, so a Save-then-Save on the same pill logs
+   * Create once and Modify thereafter.
+   *
+   * The base's Access entry (posted from onAssignedField on a fresh load) and its Cancel entry
+   * (posted from leavePage) are unchanged - this only covers the save path.
+   */
+  public logUpdates(): void {
+    if ((this.theData?.OID === 0 || this.theData?.OID === undefined) && this.formState === undefined) {
+      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+      this.formState = 'Modify';
+    } else {
+      this.accessLogApi(AccessLogAction.Modify);
+    }
+  }
+
+  /** Posts an audit entry directly, keeping the returned id so a follow-up entry closes the same
+   * loop instead of opening a new one (AvoidableDeniedComponent.accessLogApi).
+   * @param action the AccessLogAction to record
+   * @param oid optional record OID to stamp onto the entry (used after a document-generating save)
+   */
+  private accessLogApi(action: AccessLogAction, oid: number = null): void {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
+      this.neonatalaccesslogID = response;
+    });
+  }
 
   // ---------------------------------------------------------------------------
   // Tools bar / footer
