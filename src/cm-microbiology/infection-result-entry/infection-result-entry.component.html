@@ -94,7 +94,7 @@
                       [theForm]="microResultForm.get('GeneralTab')"
                       [theModel]="selectedResult()"
                       [isInquiry]="isInquiryMode"
-                      [isInterfaced]="isInterfaced()"
+                      [isInterfaced]="readOnlyExceptReviewStatus()"
                       [submittedInvalid]="submittedInvalid"
                       [duplicateResultID]="duplicateResultID()">
                     </cm-micro-general-tab>
@@ -112,7 +112,7 @@
                         [theForm]="microResultForm.get('OrganismsTab')"
                         [theModel]="selectedResult()"
                         [isInquiry]="isInquiryMode"
-                        [isInterfaced]="isInterfaced()"
+                        [isInterfaced]="readOnlyExceptReviewStatus()"
                         (dataChanged)="isDirty = true">
                       </cm-micro-organisms-tab>
                     } @placeholder {
@@ -156,7 +156,7 @@
                     @if (extScreenDataSig()?.RootField) {
                       <cm-tab-user-fields
                         [formRawData]="extScreenDataSig()"
-                        [isInquiry]="isInquiryMode"
+                        [isInquiry]="isInquiryMode || readOnlyExceptReviewStatus()"
                         [deferRenderUntilSelected]="true"
                         [tabIsSelected]="activeTabName === 'User Fields'"
                         #UserFieldsTab>
