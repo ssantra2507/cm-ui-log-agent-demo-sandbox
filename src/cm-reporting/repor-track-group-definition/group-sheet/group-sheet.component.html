@@ -96,8 +96,8 @@
       <!-- Document rows — cm-dictionarymultr, the app's shared multi-select dictionary control
            (AB#1733726 / AB#1721696): per-row typeahead search plus a magnifying-glass bulk-add modal. -->
       <div class="mt-3 form-icon-wrapper">
-        <label class="field-label required">{{ documentSectionTitle() }}</label>
         <div class="border-rounded multiline-frame documents-frame">
+          <label class="field-label required">{{ documentSectionTitle() }}</label>
           <cm-dictionarymultr
             [dictionary]="documentDictionary()"
             fgName="documents"
