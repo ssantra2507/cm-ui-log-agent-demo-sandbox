@@ -1,0 +1,79 @@
+<form [formGroup]="theForm" class="container-fluid form-section pt-1">
+  <div class="row pt-1">
+    <div class="col-md-3"><label for="datSuitFiled">Date Suit Filed</label></div>
+    <div class="col-md-3 form-icon-wrapper">
+      <cm-date formControlName="DateSuitFiled" [readonly]="isInquiry" [attr.data-testid]="testIds.dateSuitFiled"></cm-date>
+    </div>
+    <div class="col-md-3"><label for="datSuitServed">Date Suit Served</label></div>
+    <div class="col-md-3 form-icon-wrapper">
+      <cm-date formControlName="DateSuitServed" [readonly]="isInquiry" [attr.data-testid]="testIds.dateSuitServed"></cm-date>
+    </div>
+  </div>
+
+  <cm-claims-dict-grid
+    title="Plaintiff Attorneys"
+    arrayName="PlaintiffAttorneys"
+    [rows]="getArray('PlaintiffAttorneys')"
+    [isInquiry]="isInquiry"
+    [columns]="[
+      { prop: 'PlaintiffAttorney', name: 'Attorney', dictionary: 'ClaimsAttorneys' },
+      { prop: 'PlaintiffLawFirm', name: 'Law Firm', dictionary: 'ClaimsLawFirm' }
+    ]"
+    (addRow)="addRow.emit('PlaintiffAttorneys')"
+    (removeRow)="removeRow.emit({ arrayName: 'PlaintiffAttorneys', index: $event })"
+    [attr.data-testid]="testIds.plaintiffAttorneys"
+  ></cm-claims-dict-grid>
+
+  <cm-claims-dict-grid
+    title="Defendant (Hospital) Attorneys"
+    arrayName="HospitalAttorneys"
+    [rows]="getArray('HospitalAttorneys')"
+    [isInquiry]="isInquiry"
+    [columns]="[
+      { prop: 'HospitalAttorney', name: 'Attorney', dictionary: 'ClaimsAttorneys' },
+      { prop: 'HospitalLawFirm', name: 'Law Firm', dictionary: 'ClaimsLawFirm' }
+    ]"
+    (addRow)="addRow.emit('HospitalAttorneys')"
+    (removeRow)="removeRow.emit({ arrayName: 'HospitalAttorneys', index: $event })"
+    [attr.data-testid]="testIds.defendantHospitalAttorneys"
+  ></cm-claims-dict-grid>
+
+  <cm-claims-dict-grid
+    title="Allegations"
+    arrayName="Allegations"
+    [rows]="getArray('Allegations')"
+    [isInquiry]="isInquiry"
+    [columns]="[{ prop: 'Allegations', name: 'Allegation', dictionary: 'ClaimsAllegation' }]"
+    (addRow)="addRow.emit('Allegations')"
+    (removeRow)="removeRow.emit({ arrayName: 'Allegations', index: $event })"
+    [attr.data-testid]="testIds.allegations"
+  ></cm-claims-dict-grid>
+
+  <cm-claims-text-grid
+    title="Trials"
+    arrayName="Trial"
+    [rows]="getArray('Trial')"
+    [isInquiry]="isInquiry"
+    [columns]="[
+      { prop: 'TrialDate', name: 'Trial Date', type: 'date' },
+      { prop: 'Court', name: 'Court', type: 'text' }
+    ]"
+    (addRow)="addRow.emit('Trial')"
+    (removeRow)="removeRow.emit({ arrayName: 'Trial', index: $event })"
+    [attr.data-testid]="testIds.trials"
+  ></cm-claims-text-grid>
+
+  <cm-claims-text-grid
+    title="Depositions"
+    arrayName="Deposition"
+    [rows]="getArray('Deposition')"
+    [isInquiry]="isInquiry"
+    [columns]="[
+      { prop: 'DateOfDeposition', name: 'Date', type: 'date' },
+      { prop: 'DeposedPerson', name: 'Deposed Person', type: 'text' }
+    ]"
+    (addRow)="addRow.emit('Deposition')"
+    (removeRow)="removeRow.emit({ arrayName: 'Deposition', index: $event })"
+    [attr.data-testid]="testIds.depositions"
+  ></cm-claims-text-grid>
+</form>

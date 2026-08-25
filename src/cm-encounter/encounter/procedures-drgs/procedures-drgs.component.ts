@@ -18,6 +18,7 @@ import { DictLookupResults } from 'projects/cm-midas-api';
 import { Subscription } from 'rxjs';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { EncounterModel } from '../../classes/encounter-model';
+import { ProceduresDrgsTestIds } from './procedures-drgs.testids';
 
 /** component declaration */
 @Component({
@@ -33,6 +34,9 @@ export class ProceduresDrgsComponent
   extends MidasTabComponent<EncounterModel>
   implements OnInit, AfterViewInit, OnDestroy
 {
+  readonly testIds: Readonly<Record<string, string>> = ProceduresDrgsTestIds;
+
+
   /** APC data object to be used in the dictionary controls */
   @Input() APC: DictLookupResults;
   /** Input variable for Getting boolean value for toggle viewmore and viewless */

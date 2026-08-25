@@ -1,0 +1,240 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+<div
+  class="d-flex flex-column scrollbar fill-available"
+  [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
+>
+  <div class="flex-grow-1 d-flex flex-column">
+    <!-- top button bar -->
+    <cm-risk-mgmt-header
+      title="Workers Compensation"
+      [isInquiry]="isInquiryMode"
+      helpKey="RiskManagement_WorkersComp"
+      [attachmentCount]="CountFiles()"
+      [documentLength]="documentLength"
+      [moduleInfo]="moduleInfo"
+      [showDocumentList]="true"
+      [showComments]="false"
+      [showDeleteButton]="showDeleteButton"
+      [showClaimButton]="showClaimButton"
+      [claimButtonIcon]="claimButtonIcon"
+      [claimButtonText]="claimButtonText"
+      (attachFilesClick)="AttachFiles()"
+      (validateFormEmitter)="validateForm($event)"
+      (documentListToastEmitter)="documentListToast()"
+      (deleteEntryClick)="deleteEntry()"
+      (claimButtonClick)="createEditClaim()"
+      [attr.data-testid]="testIds.workersCompensation"
+    ></cm-risk-mgmt-header>
+
+    <!-- main form pane -->
+    <div
+      #mainform
+      class="container-fluid no-padding fill-available alloybody form-background workers-comp-form"
+      [(appSelectFirstInvalid)]="focusInvalidField"
+      [delay]="100"
+    >
+      <div class="row h-100">
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area accordion-border">
+
+          <!-- Employee identity now renders in the shared app-wide patient header (collapsible
+               read-only Employee bar); the in-form 3x3 header child was removed in r2. -->
+
+          <div class="pt-4 alloy-tabs-auto-height">
+            <sympl-tabs
+              has-separator="false"
+              active-index="0"
+              has-extended-separator="false"
+              #cmAlloyTabs
+              (selectedTabWithInfo)="onTabSelect($event)"
+              [attr.data-testid]="testIds.cmAlloyTabs"
+            >
+              <!-- Injury/Illness -->
+              <sympl-tab
+                [name]="TabHeaders.InjuryIllness"
+                disabled="false"
+                [selected]="selectedTabIndex === 1"
+                [icon]="isTabValid('InjuryIllness') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab + '-' + (TabHeaders.InjuryIllness)"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="
+                    patientService.expanded
+                      ? 'form-section-nonmodal-expanded'
+                      : 'form-section-nonmodal'
+                  "
+                >
+                  <cm-wc-injury-illness-tab
+                    [theForm]="workersCompForm"
+                    [submittedInvalid]="submittedInvalid"
+                    [isInquiry]="isInquiryMode"
+                    [secureComments]="secureDescription"
+                    [secureOverride]="secureOverride"
+                    (dateChanged)="onInjuryDateChanged()"
+                    (fileNoChanged)="onFileNoChanged()"
+                    [attr.data-testid]="testIds.cmWcInjuryIllnessTab"
+                  ></cm-wc-injury-illness-tab>
+                </div>
+              </sympl-tab>
+
+              <!-- Treatment -->
+              <sympl-tab
+                [name]="TabHeaders.Treatment"
+                disabled="false"
+                [selected]="selectedTabIndex === 2"
+                [icon]="isTabValid('Treatment') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab2 + '-' + (TabHeaders.Treatment)"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="
+                    patientService.expanded
+                      ? 'form-section-nonmodal-expanded'
+                      : 'form-section-nonmodal'
+                  "
+                >
+                  <cm-wc-treatment-tab
+                    [theForm]="workersCompForm"
+                    [submittedInvalid]="submittedInvalid"
+                    [isInquiry]="isInquiryMode"
+                    [secureComments]="secureTreatment"
+                    [secureOverride]="secureOverride"
+                    [tabIsSelected]="selectedTabIndex === 2"
+                    [attr.data-testid]="testIds.cmWcTreatmentTab"
+                  ></cm-wc-treatment-tab>
+                </div>
+              </sympl-tab>
+
+              <!-- Expenses (master-detail) -->
+              <sympl-tab
+                [name]="TabHeaders.Expenses"
+                disabled="false"
+                [selected]="selectedTabIndex === 3"
+                [icon]="isTabValid('Expenses') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab3 + '-' + (TabHeaders.Expenses)"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="
+                    patientService.expanded
+                      ? 'form-section-nonmodal-expanded'
+                      : 'form-section-nonmodal'
+                  "
+                >
+                  <cm-wc-expenses-tab
+                    [theForm]="workersCompForm"
+                    [submittedInvalid]="submittedInvalid"
+                    [isInquiry]="isInquiryMode"
+                    [tabIsSelected]="selectedTabIndex === 3"
+                    [attr.data-testid]="testIds.cmWcExpensesTab"
+                  ></cm-wc-expenses-tab>
+                </div>
+              </sympl-tab>
+
+              <!-- Claim/Reserves -->
+              <sympl-tab
+                [name]="TabHeaders.ClaimReserves"
+                disabled="false"
+                [selected]="selectedTabIndex === 4"
+                [icon]="isTabValid('ClaimReserves') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab4 + '-' + (TabHeaders.ClaimReserves)"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="
+                    patientService.expanded
+                      ? 'form-section-nonmodal-expanded'
+                      : 'form-section-nonmodal'
+                  "
+                >
+                  <cm-wc-claim-reserves-tab
+                    [theForm]="workersCompForm"
+                    [submittedInvalid]="submittedInvalid"
+                    [isInquiry]="isInquiryMode"
+                    [secureComments]="secureComments"
+                    [secureOverride]="secureOverride"
+                    [attr.data-testid]="testIds.cmWcClaimReservesTab"
+                  ></cm-wc-claim-reserves-tab>
+                </div>
+              </sympl-tab>
+
+              <!-- User Fields -->
+              <sympl-tab
+                [name]="TabHeaders.UserFields"
+                disabled="false"
+                [selected]="selectedTabIndex === 5"
+                [icon]="!isTabValid('UserFields') || isInvalidUF ? 'si-alert-triangle' : ''"
+                [attr.data-testid]="testIds.symplTab5 + '-' + (TabHeaders.UserFields)"
+              >
+                <div
+                  class="container-fluid userfields-tab-overflow"
+                  [ngClass]="
+                    patientService.expanded
+                      ? 'form-section-nonmodal-expanded'
+                      : 'form-section-nonmodal'
+                  "
+                >
+                  @if (loadedUserFields) {
+                  <cm-tab-user-fields
+                    [formRawData]="extScreenData"
+                    [isInquiry]="isInquiryMode"
+                    [deferRenderUntilSelected]="true"
+                    [tabIsSelected]="selectedTabIndex === 5"
+                    [attr.data-testid]="testIds.cmTabUserFields"
+                  ></cm-tab-user-fields>
+                  }
+                </div>
+              </sympl-tab>
+            </sympl-tabs>
+          </div>
+        </div>
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- bottom bar (Cancel -> Save -> Save & close) -->
+<div class="container-fluid bottom-buttons lower-button-bar global-actions fixed-footer-bar">
+  <div class="row mx-0 pb-1">
+    <div class="col d-sm-none d-xs-none d-md-flex"></div>
+    <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 lower-btn-row form-lower-button-row bottom-buttons padding-right pe-0">
+      <div class="button-section lower-btn-section d-flex float-end">
+        <sympl-tertiary-button
+          type="button"
+          text="Cancel"
+          class="text-nowrap button-pad"
+          [hidden]="functionCode === 'WKCPI'"
+          (click)="cancelForm(workersCompForm, workersCompEvent, accessLog)"
+          [attr.data-testid]="testIds.cancelBtn"
+        ></sympl-tertiary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Save"
+          class="text-nowrap button-pad"
+          [hidden]="functionCode === 'WKCPI'"
+          (click)="saveForm(false)"
+          [attr.data-testid]="testIds.saveBtn"
+        ></sympl-secondary-button>
+        <sympl-primary-button
+          type="button"
+          text="Save & close"
+          class="text-nowrap"
+          [hidden]="functionCode === 'WKCPI'"
+          (click)="saveForm(true)"
+          [attr.data-testid]="testIds.saveCloseBtn"
+        ></sympl-primary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Close"
+          class="text-nowrap"
+          [hidden]="functionCode !== 'WKCPI' || !isInquiryMode"
+          (click)="cancelForm(workersCompForm, workersCompEvent, accessLog)"
+          [attr.data-testid]="testIds.closeBtn"
+        ></sympl-secondary-button>
+      </div>
+    </div>
+    <div class="col d-sm-none d-xs-none d-md-flex p-0"></div>
+  </div>
+</div>

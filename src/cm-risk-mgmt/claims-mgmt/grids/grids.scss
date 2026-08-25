@@ -1,0 +1,148 @@
+// Attachment-count badge on the collapsed row's Files icon (mirrors avoidable-denied/entries's
+// `attacment-icon`, AB#1711218 follow-up 2026-08-05) — the count sits as a superscript badge on
+// the icon's corner even when the row is collapsed and the icon has no other label.
+// `sympl-icon-button__label` is rendered by the Stencil web component in light DOM (not Angular's
+// view), so it never receives an Angular content attribute — without ::ng-deep this selector never
+// matches and the badge silently falls back to the component's unstyled default label.
+::ng-deep sympl-icon-button.attacment-icon {
+  position: relative;
+  .sympl-icon-button__label {
+    position: absolute;
+    top: -0.5rem;
+    right: -0.625rem;
+    padding: 0.0625rem 0.25rem;
+    font-size: 0.625rem;
+    line-height: 1rem;
+    background: var(--alloy-alias-color-background-alt-strong);
+    border-radius: 0.625rem;
+  }
+}
+
+.claims-grid {
+  padding-top: 0.75rem;
+
+  .claims-grid-table {
+    width: 100%;
+
+    th {
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+
+    // Shaded header band to match the other module grids (e.g. Patient Relations,
+    // styles.scss cm-risk-mgmt-patient-relations .color-table thead tr th). AB#1710195.
+    thead th {
+      background-color: var(--alloy-comp-color-table-background-subtle);
+      border-bottom: 0.0625rem solid var(--alloy-comp-color-table-border-default);
+      border-left-color: var(--alloy-alias-color-background-hover, #f2f6fc);
+    }
+
+    td {
+      vertical-align: middle;
+    }
+
+    // A conditional `.text-invalid` error appearing below a field's control grows this cell; with
+    // the default `vertical-align: middle` above, that growth re-centers the cell's content and
+    // visually shifts the control upward. Top-aligning just the field cells (not action/quick-menu
+    // cells, which should stay vertically centered) keeps the control anchored instead.
+    .field-cell {
+      vertical-align: top;
+    }
+
+    .grid-actions-col {
+      width: 2rem; // 25px
+      text-align: center;
+    }
+
+    // The row-menu (`sympl-quick-menu`) column must stay icon-sized — a bare `<th></th>` with no
+    // width lets the table give it whatever space is left over (AB#1711218 follow-up, 2026-08-05).
+    .quick-menu-col {
+      width: 2rem; // 25px
+      text-align: center;
+    }
+
+    .grid-empty {
+      text-align: center;
+      color: var(--alloy-alias-color-text-subtle, #6c757d);
+      font-style: italic;
+      font-size: 0.9rem;
+      padding: 1.25rem 0.75rem;
+    }
+  }
+}
+
+// Master-detail expense grid: clickable parent rows + selected-row highlight.
+.expense-row {
+  cursor: pointer;
+}
+.expense-row-selected {
+  // Bootstrap 5 tables paint per-cell backgrounds via an inset box-shadow driven by
+  // `--bs-table-bg-state` (see `.table > tbody > tr > td`), which sits above a plain
+  // `background-color` on the `<tr>` and hides it — set the state variable itself instead.
+  --bs-table-bg-state: var(--alloy-comp-color-table-background-light);
+}
+.expense-detail-section {
+  margin-left: 1.5rem;
+}
+
+// HCM-Certification-style expandable accordion grid.
+.claims-accordion {
+  // Auto layout (the `.claims-grid-table` default) distributes leftover table width across every
+  // column, including ones with an explicit width — so `.quick-menu-col`'s 2.5rem was still being
+  // stretched wide on data-light columns like Deposition Date/Deposed Person (AB#1711218 follow-up,
+  // 2026-08-05). Fixed layout makes every declared column width authoritative.
+  .claims-grid-table {
+    table-layout: fixed;
+  }
+
+  .accordion-chevron-col {
+    width: 2.5rem;
+    text-align: center;
+  }
+
+  // Fixed layout makes every declared width authoritative, so the Files/quick-menu columns need
+  // their own explicit width here too (sibling to .accordion-chevron-col) rather than relying on
+  // the generic .claims-grid .claims-grid-table rule below.
+  .grid-actions-col {
+    width: 1.5rem; // 25px
+    text-align: center;
+  }
+
+  .quick-menu-col {
+    width: 1.5rem; // 25px
+    text-align: center;
+  }
+
+  .accordion-row {
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--alloy-alias-color-background-hover, #f2f6fc);
+    }
+
+    td {
+      vertical-align: middle;
+    }
+  }
+
+  .accordion-expanded > td.expandedBackground {
+    background-color: var(--alloy-comp-color-table-background-light);
+    padding: 0.5rem 0.75rem;
+  }
+
+  .accordion-expanded-body {
+    padding-bottom: 25px;
+  }
+
+  // `.invalid-row > td:first-child` lives in the global `styles.scss` — shared by every editable grid.
+
+  .accordion-expanded-header {
+    header {
+      font-weight: 600;
+    }
+  }
+
+  .cm-focus {
+    cursor: pointer;
+  }
+}

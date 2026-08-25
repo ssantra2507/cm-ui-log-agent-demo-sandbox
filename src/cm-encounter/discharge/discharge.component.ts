@@ -54,6 +54,7 @@ import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { deepCloneObj, updateFormValidity } from 'src/cm-core/classes/utilities';
 import { EncounterModel } from '../classes/encounter-model';
+import { DischargeTestIds } from './discharge.testids';
 
 type navParams = { outpatientCheck: boolean };
 type stateNavParams = { navParams: navParams };
@@ -70,6 +71,9 @@ export class DischargeComponent
   extends ModuleComponent<Encounter, DischargeStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
+  readonly testIds: Readonly<Record<string, string>> = DischargeTestIds;
+
+
   public documentSidebarEnabled: boolean = false;
   public documentLength: number = 0;
   public documentList: UntypedFormGroup = this.fb.group({});

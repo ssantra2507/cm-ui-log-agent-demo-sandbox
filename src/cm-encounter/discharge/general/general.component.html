@@ -11,6 +11,7 @@
               (changed)="onDateChange()"
               [cmclass]="isInvalid('EndDate') ? 'form-icon-field-invalid' : 'form-icon-field'"
               [currentDateError]="validationError(theForm.get('EndDate'), 'Start Date')"
+              [attr.data-testid]="testIds.endDate"
             ></cm-date>
           </div>
           <div class="col-lg-2 col-md-12 form-icon-wrapper"></div>
@@ -36,6 +37,7 @@
               formControlName="EndTime"
               [cmclass]="hasError(theForm.get('EndTime')) ? 'form-icon-field-invalid' : 'form-icon-field'"
               [readonly]="isInquiry"
+              [attr.data-testid]="testIds.endTime"
             ></cm-time>
           </div>
         </div>
@@ -53,7 +55,7 @@
         <div class="form-row row">
           <div class="col-lg-5 col-md-12"><label for="los">LOS (days)</label></div>
           <div class="col-lg-7 col-md-12 ps-0 form-icon-wrapper">
-            <cm-text formControlName="LOS"></cm-text>
+            <cm-text formControlName="LOS" [attr.data-testid]="testIds.los"></cm-text>
           </div>
         </div>
       </div>
@@ -65,7 +67,7 @@
           <div class="col-lg-2 col-md-12"><label for="dischargephys">Discharge Phys.</label></div>
           <div class="col-lg-10 col-md-12 form-icon-wrapper">
             <!--  setup formControl for cm-dictionary -->
-            <cm-dictionary formControlName="DischPhysician" dictionary="Providers"></cm-dictionary>
+            <cm-dictionary formControlName="DischPhysician" dictionary="Providers" [attr.data-testid]="testIds.dischPhysician"></cm-dictionary>
           </div>
         </div>
         <div class="row validation-row">
@@ -83,6 +85,7 @@
               formControlName="DischDisposition"
               dictionary="DischDisp"
               lookuptitle="Disposition"
+              [attr.data-testid]="testIds.dischDisposition"
             ></cm-dictionary>
           </div>
         </div>
@@ -139,6 +142,7 @@
                 container="body"
                 fieldLabelText="Diagnosis"
                 class="w-100"
+                [attr.data-testid]="testIds.dx + '-' + $index"
               ></cm-dictionary>
             </div>
             <div
@@ -155,6 +159,7 @@
                 container="body"
                 class="w-100"
                 [currentDateError]="diagnosisErrorMessage"
+                [attr.data-testid]="testIds.dateOfOnset + '-' + $index"
               ></cm-date>
             </div>
             <div class="col-2 input-group-custom border-rounded input-group-multiple form-icon-wrapper px-2 my-1">
@@ -170,6 +175,7 @@
                 container="body"
                 class="w-100"
                 fieldLabelText="Status"
+                [attr.data-testid]="testIds.status + '-' + $index"
               ></cm-dictionarylocal>
             </div>
             <div class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1">
@@ -183,6 +189,7 @@
                 container="body"
                 class="w-100"
                 fieldLabelText="Present On Admission"
+                [attr.data-testid]="testIds.presentOnAdmission + '-' + $index"
               ></cm-dictionarylocal>
             </div>
             <div class="col-auto px-0 my-0 menu-button">
@@ -195,6 +202,7 @@
                 aria-haspopup="true"
                 aria-expanded="false"
                 (focus)="this.setCurrentRow(i)"
+                [attr.data-testid]="testIds.siMoreHorizontal + '-' + $index"
               ></sympl-icon>
               <ul
                 class="dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu min-w-50-px"
@@ -258,6 +266,7 @@
               [text]="'View ' + (isGeneralTabBtnClicked ? 'Less' : 'More')"
               class="m-2"
               (click)="toggleDiagnosesBtnClicked()"
+              [attr.data-testid]="testIds.symplTertiaryButton"
             ></sympl-tertiary-button>
           </div>
         </div>
@@ -283,6 +292,7 @@
               (changed)="multiDictChanged(theForm, APC, 'APC', 'APC')"
               (blurred)="multiDictChanged(theForm, APC, 'APC', 'APC')"
               (changed)="onUIControlValueChange('APC', $event)"
+              [attr.data-testid]="testIds.apc"
             ></cm-dictionarymultr>
           </div>
         </div>
@@ -309,6 +319,7 @@
               [payer]="getPayer()"
               [cmclass]="isInvalid('DRG') ? 'form-icon-field-invalid' : 'form-icon-field'"
               [displayFields]="['Code', 'Name']"
+              [attr.data-testid]="testIds.drg"
             ></cm-dictionary>
           </div>
         </div>
@@ -332,6 +343,7 @@
               formControlName="StateDRG"
               dictionary="StateDRG"
               [displayFields]="['Code', 'Name']"
+              [attr.data-testid]="testIds.stateDrg"
             ></cm-dictionary>
           </div>
         </div>

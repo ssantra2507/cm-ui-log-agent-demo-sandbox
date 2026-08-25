@@ -125,11 +125,23 @@ export class CMValidators {
       control: AbstractControl
     ): { dateBeforeEvent: string; fieldDisplayName: string; parentField?: string } | null => {
       if (control.parent && control.value) {
-        if (!control.parent.get(otherDate).value && checkParent) {
+        const otherValue = control?.parent?.get(otherDate)?.value;
+        if (!otherValue && checkParent) {
           return { dateBeforeEvent: 'Empty Parent', fieldDisplayName, parentField: otherDate };
         }
-        const eventDate: Date = new Date(control?.parent?.get(otherDate)?.value);
+        // No comparison is possible against an absent or unparseable peer date. Legacy guards every
+        // such comparison with `If datX.Text <> ""`; without this, `new Date(null)` silently becomes
+        // the 1970 epoch (NOT an Invalid Date), so a blank peer would report a false violation and
+        // make the form unsaveable. Only reachable when checkParent is false — the checkParent
+        // contract above deliberately treats a blank peer as its own error.
+        if (!otherValue) {
+          return null;
+        }
+        const eventDate: Date = new Date(otherValue);
         const date = new Date(control?.value);
+        if (isNaN(eventDate.getTime()) || isNaN(date.getTime())) {
+          return null;
+        }
         const label = otherDateLabel || otherDate;
         return date < eventDate ? { dateBeforeEvent: label, fieldDisplayName } : null;
       }
@@ -231,8 +243,18 @@ export class CMValidators {
   notAfterOtherDateValidator(otherDate: string, otherDateLabel?: string, fieldDisplayName?: string) {
     return (control: AbstractControl): { dateAfterEvent: string; fieldDisplayName: string } | null => {
       if (control.parent && control.value) {
-        const eventDate: Date = new Date(control?.parent?.get(otherDate)?.value);
+        const otherValue = control?.parent?.get(otherDate)?.value;
+        // See notBeforeOtherDateValidator: an absent peer must not be compared. `new Date(null)` is
+        // the 1970 epoch rather than an Invalid Date, so `date > eventDate` would be true for any
+        // real date and a blank peer would report a false violation.
+        if (!otherValue) {
+          return null;
+        }
+        const eventDate: Date = new Date(otherValue);
         const date = new Date(control?.value);
+        if (isNaN(eventDate.getTime()) || isNaN(date.getTime())) {
+          return null;
+        }
         const label = otherDateLabel || otherDate;
         return date > eventDate ? { dateAfterEvent: label, fieldDisplayName } : null;
       }
@@ -254,6 +276,33 @@ export class CMValidators {
         return date > eventDate ? { dateAfterEvent: label } : null;
       }
       return null;
+    };
+  }
+
+  /** startNotAfterEndValidator Group-level validator: ensures a start date is not after an end date
+   *  within the same FormGroup. Both control names are read by name off the group, so unlike the
+   *  control-level notBefore/notAfter validators this re-runs whenever EITHER date changes (Angular
+   *  re-runs group validators on any child change), so editing the start date re-validates the pair.
+   *  Mirrors the shape of the row-builders' personInterviewedRequired() group validator.
+   *  Matches legacy CheckMinDate/CheckMaxDate behaviour with a generic message.
+   * @param startName control name of the start/from date
+   * @param endName control name of the end/to date
+   * @param label optional human label for the range (used in the error payload)
+   * @return a JSON object with the validation error ({ dateRangeInvalid }) or null
+   */
+  startNotAfterEndValidator(startName: string, endName: string, label?: string): ValidatorFn {
+    return (group: AbstractControl): { dateRangeInvalid: string } | null => {
+      const start = group.get(startName)?.value;
+      const end = group.get(endName)?.value;
+      if (!start || !end) {
+        return null;
+      }
+      const startDate = new Date(start);
+      const endDate = new Date(end);
+      if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+        return null;
+      }
+      return endDate < startDate ? { dateRangeInvalid: label || 'End date cannot be before start date.' } : null;
     };
   }
 

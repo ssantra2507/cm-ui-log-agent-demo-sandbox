@@ -58,6 +58,7 @@
                 container="body"
                 class="w-100"
                 fieldLabelText="Procedure"
+                [attr.data-testid]="testIds.procedure + '-' + $index"
               ></cm-dictionary>
             </div>
             <div class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-2 my-1">
@@ -71,6 +72,7 @@
                 container="body"
                 class="w-100"
                 fieldLabelText="Provider"
+                [attr.data-testid]="testIds.procedureProvider + '-' + $index"
               ></cm-dictionary>
             </div>
             <div class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper my-1">
@@ -84,6 +86,7 @@
                 container="body"
                 class="w-100"
                 [currentDateError]="procedureErrorMessage"
+                [attr.data-testid]="testIds.dateOfProcedure + '-' + $index"
               ></cm-date>
             </div>
             <div class="col-auto px-1 my-1 min-w-20-px position-relative">
@@ -96,6 +99,7 @@
                 aria-haspopup="true"
                 aria-expanded="false"
                 (focus)="this.setCurrentRow(i)"
+                [attr.data-testid]="testIds.siMoreHorizontal + '-' + $index"
               ></sympl-icon>
               <ul
                 class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
@@ -161,6 +165,7 @@
             [text]="'View ' + (isProceduresTabBtnClicked ? 'Less' : 'More')"
             class="m-2"
             (click)="toggleProceduresBtnClicked()"
+            [attr.data-testid]="testIds.symplTertiaryButton"
           ></sympl-tertiary-button>
         </div>
       </div>
@@ -191,6 +196,7 @@
                         (changed)="errorCheck(item, procedureTemplate)"
                         (cleared)="errorCheck(item, procedureTemplate)"
                         container="body"
+                        [attr.data-testid]="testIds.anesthesiologist + '-' + $index"
                       ></cm-dictionary>
                     </div>
                   </div>
@@ -211,6 +217,7 @@
                         (changed)="errorCheck(item, procedureTemplate)"
                         (cleared)="errorCheck(item, procedureTemplate)"
                         container="body"
+                        [attr.data-testid]="testIds.anesthesiaType + '-' + $index"
                       ></cm-dictionarylocal>
                     </div>
                   </div>
@@ -228,6 +235,7 @@
                         (changed)="errorCheck(item, procedureTemplate)"
                         (cleared)="errorCheck(item, procedureTemplate)"
                         container="body"
+                        [attr.data-testid]="testIds.anesthesiaRisk + '-' + $index"
                       ></cm-dictionarylocal>
                     </div>
                   </div>
@@ -247,6 +255,7 @@
                             [dictdata]="surgicalClasses"
                             (changed)="errorCheck(item, procedureTemplate)"
                             (cleared)="errorCheck(item, procedureTemplate)"
+                            [attr.data-testid]="testIds.surgicalClass + '-' + $index"
                           ></cm-dictionarylocal>
                         </div>
                       </div>
@@ -267,6 +276,7 @@
                         formControlName="SourceOfProcedure"
                         (changed)="errorCheck(item, procedureTemplate)"
                         (cleared)="errorCheck(item, procedureTemplate)"
+                        [attr.data-testid]="testIds.sourceOfProcedure + '-' + $index"
                       ></cm-text>
                     </div>
                   </div>
@@ -290,6 +300,7 @@
                         [displayFields]="['Code', 'Name']"
                         [displayBoth]="true"
                         (changed)="onUIControlValueChange('CPTModifierDetails', $event)"
+                        [attr.data-testid]="testIds.cptmodifier + '-' + $index"
                       ></cm-dictionarymultr>
                       }
                     </div>
@@ -345,6 +356,7 @@
             [parentArray]="theModel?.Consultants"
             [disabled]="isInquiry"
             (changed)="onUIControlValueChange('Consultants', $event)"
+            [attr.data-testid]="testIds.providers"
           ></cm-dictionarymultr>
         </div>
       </div>
