@@ -883,6 +883,17 @@
   }
 }
 
+// Explains that rule order is precedence - the drag handles alone do not say what reordering means.
+.rule-precedence-hint {
+  margin: 0.75rem 0.25rem 0;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--alloy-comp-color-table-background-subtle, #e9ecef);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--alloy-alias-color-text-default);
+}
+
 .rule-card-actions-row {
   display: flex;
   justify-content: flex-end;
@@ -1215,7 +1226,7 @@
   z-index: 1060;
   min-width: 200px;
   max-width: 400px;
-  padding: 0;
+  padding: 0.75rem;
   background: #ffffff;
   border: 1px solid #d0d5dd;
   border-radius: 4px;
@@ -1234,22 +1245,41 @@
     margin-left: 0.5rem;
   }
 
+  // The label sits inside the popover's padding rather than in a tinted bar, so the fields read as
+  // one block under a caption.
   .rule-info-header {
-    padding: 0.5rem 0.75rem;
-    background: #f9fafb;
-    border-bottom: 1px solid #eaecf0;
-    font-weight: 600;
-    font-size: 11px;
-    letter-spacing: 0.5px;
-    color: #475467;
+    margin: 0 0 0.375rem;
+    font-size: 0.688rem;
+    font-weight: 700;
+    letter-spacing: 0.03rem;
     text-transform: uppercase;
+    color: var(--alloy-alias-color-text-subtle);
   }
 
-  .rule-info-content {
-    padding: 0.75rem;
-    font-size: 13px;
-    line-height: 1.6;
-    color: #344054;
+  .rule-info-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rule-info-item {
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    color: var(--alloy-alias-color-text-default);
+
+    // "Field n:" is the caption for the value, so it recedes behind it.
+    &__label {
+      color: var(--alloy-alias-color-text-subtle);
+    }
+  }
+
+  .rule-info-message {
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    color: var(--alloy-alias-color-text-subtle);
   }
 }
 // ── Work Assignment drawer ────────────────────────────────────────────────────

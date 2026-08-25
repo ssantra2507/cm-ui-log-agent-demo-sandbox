@@ -1,34 +1,108 @@
 @use 'src/cm-app/variables' as *;
 @use 'src/cm-app/commonmixins' as *;
 
-.w-60 {
-  width: 60%;
+// Type scale, spacing and tokens below mirror the Data Scans reference design for this tab:
+// 13px subtle body copy, a content-sized "Last Scan" chip, a 12px bold field label, and the
+// four date/time fields across half the card.
+
+:host {
+  display: block;
 }
-.new-scan{
-  margin-top: 1.5rem;
-  font-size: 14px;
+
+// Intro copy above the Last Scan chip
+.scan-intro {
+  margin-bottom: 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-subtle);
 }
-.scan-result-message {
-  border: 1px solid $black-color;
-  border-radius: 0.25rem;
-  padding: 12px 16px;
-  font-size: 14px;
-  width: 100%;
-}
+
+// "Last Scan: <date>" chip - sized to its content instead of a fixed share of the row, so it
+// does not stretch or clip as the card width changes
 .property-description {
-  border: 1px solid #cfd6e4;
-  background: $table-disabled-bg-color;
-  padding: 8px;
-  border-radius: 4px;
-  font-size: 12px;
-  width: 18%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: auto;
+  margin-bottom: 1.25rem;
+  padding: 0.5rem 0.75rem;
+  border: 0.0625rem solid var(--alloy-alias-color-border-subtle);
+  border-radius: 0.25rem;
+  background: var(--alloy-alias-color-background-subtle);
+  font-size: 0.8125rem;
 
   .desc-title {
+    margin-bottom: 0;
     font-weight: 700;
-    margin-bottom: 2px;
+    color: var(--alloy-alias-color-text-strong);
   }
 
   .desc-text {
-    color: var(--alloy-alias-color-text-secondary, #6b7280);
+    color: var(--alloy-alias-color-text-subtle);
   }
+}
+
+// Section heading for the field group. The gap below it comes from the form's own top margin.
+.new-scan {
+  margin-top: 0;
+  margin-bottom: 0;
+  font-size: 0.875rem;
+  color: var(--alloy-alias-color-text-strong);
+}
+
+// Start Date / Start Time / End Date / End Time followed by the Scan button - five content-sized
+// columns at 1rem gutters so the button sits beside End Time instead of wrapping to its own row
+.scan-field-row {
+  --bs-gutter-x: 1rem;
+  row-gap: 1rem;
+
+  @media (min-width: 992px) {
+    .scan-field-col {
+      flex: 0 0 auto;
+      width: 11rem;
+    }
+  }
+
+  // The button lines up with the inputs, so it clears the field label above it
+  .scan-button-col {
+    display: flex;
+    align-items: flex-start;
+
+    @media (min-width: 992px) {
+      padding-top: 1.375rem;
+    }
+  }
+
+  label {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--alloy-alias-color-text-strong);
+  }
+
+  .form-icon-wrapper {
+    position: relative;
+  }
+
+  // Only the type scale and border colour are taken from the reference - the controls keep the
+  // shared padding so the calendar / clock icons stay aligned with the input.
+  ::ng-deep .form-control {
+    border-color: var(--alloy-alias-color-border-default);
+    border-radius: 0.25rem;
+    background-color: var(--bs-white);
+    font-size: 0.8125rem;
+    color: var(--alloy-alias-color-text-default);
+  }
+}
+
+// Scan outcome returned by hCMCriticalEventScanSet
+.scan-result-message {
+  width: 100%;
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border: 0.0625rem solid var(--alloy-alias-color-border-subtle);
+  border-radius: 0.25rem;
+  background: var(--alloy-alias-color-background-subtle);
+  font-size: 0.8125rem;
+  color: var(--alloy-alias-color-text-default);
 }

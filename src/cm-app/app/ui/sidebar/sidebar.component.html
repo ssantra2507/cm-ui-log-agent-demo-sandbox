@@ -573,6 +573,10 @@
           ></sympl-tertiary-button>
         </div>
       </div>
+      <div class="rule-precedence-hint">
+        Rules are evaluated top to bottom; drag a rule higher for greater precedence, or lower so it
+        applies only when no preceding rule matches.
+      </div>
       <div class="rule-card-actions-row">
         <sympl-secondary-button
           type="button"
@@ -636,8 +640,18 @@
                   </button>
                   @if (isRuleInfoVisible(i)) {
                     <div class="rule-info-tooltip">
-                      <div class="rule-info-header">RULE FIELDS</div>
-                      <div class="rule-info-content" style="white-space: pre-line;">{{ getRuleInfoText(i) }}</div>
+                      <p class="rule-info-header">Rule fields</p>
+                      @if (getRuleInfo(i).fields.length) {
+                        <ul class="rule-info-list">
+                          @for (field of getRuleInfo(i).fields; track $index) {
+                            <li class="rule-info-item">
+                              <span class="rule-info-item__label">{{ field.label }}:</span> {{ field.value }}
+                            </li>
+                          }
+                        </ul>
+                      } @else {
+                        <div class="rule-info-message">{{ getRuleInfo(i).message }}</div>
+                      }
                     </div>
                   }
                 } @else {

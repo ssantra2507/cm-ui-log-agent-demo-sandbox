@@ -103,6 +103,15 @@ export interface WorkAssignmentTreeGroup {
 }
 
 /**
+ * Contents of a rule card's info popover on the Review Criteria Assignment drawer. Either the rule's
+ * criteria fields, or a `message` standing in for them while loading / when there are none to show.
+ */
+export interface RuleInfoView {
+  fields: { label: string; value: string }[];
+  message: string;
+}
+
+/**
  * Field limits for the Comments Template drawer. Declared here and applied to the form controls rather
  * than left to the `maxlength`/`min`/`max` attributes in the template, which Angular silently turns into
  * validators — a rule that decides whether Save works belongs where it can be read and tested.
@@ -192,7 +201,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public ruleSaveAttempted = false;
   public dragRuleIndex: number | null = null;
   public dragOverRuleIndex: number | null = null;
-  public ruleInfoMap: Map<number, string> = new Map();
+  /** Cached rule-info popover contents, keyed by rule OID. */
+  public ruleInfoMap: Map<number, RuleInfoView> = new Map();
   public activeRuleInfoIndex: number | null = null;
 
 
@@ -1152,24 +1162,26 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
          next: (response:any) => {
           const fields: { Prompt: string; Value: string }[] = response?.Field ?? [];
-          // Format each field with proper spacing, matching the screenshot format
-          const lines = fields.map((f) => `${f.Prompt}: ${f.Value}`).join('\n');
-          this.ruleInfoMap.set(ruleOID, lines || 'No information available.');
+          // Label and value are rendered separately so the "Field n" label can be de-emphasised.
+          // The server supplies the label; fall back to the ordinal when it comes through empty.
+          const items = fields.map((f, i) => ({ label: f?.Prompt || `Field ${i + 1}`, value: f?.Value ?? '' }));
+          this.ruleInfoMap.set(ruleOID, { fields: items, message: items.length ? '' : 'No information available.' });
           this.sysRuleCdRef.detectChanges();
         },
         error: () => {
-          this.ruleInfoMap.set(ruleOID, 'Failed to retrieve rule info.');
+          this.ruleInfoMap.set(ruleOID, { fields: [], message: 'Failed to retrieve rule info.' });
           this.sysRuleCdRef.detectChanges();
         },
       });
     }
   }
 
-  getRuleInfoText(index: number): string {
+  /** getRuleInfo - the cached popover contents for a rule row, or the loading placeholder. */
+  getRuleInfo(index: number): RuleInfoView {
     const ruleCtrl = this.rulesFormArray.at(index);
     const rule = ruleCtrl?.get('Rule')?.value;
     const ruleOID: number = rule?.OID ?? 0;
-    return this.ruleInfoMap.get(ruleOID) || 'Loading...';
+    return this.ruleInfoMap.get(ruleOID) ?? { fields: [], message: 'Loading...' };
   }
 
   isRuleInfoVisible(index: number): boolean {
