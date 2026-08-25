@@ -1123,8 +1123,6 @@ export class InfectionResultEntryComponent
       this.extScreenData = response.ExtScreenData;
       this.loadedUserFields.set(true);
 
-  
-      //
       // Always fromStorage=true: onResultLoaded() above already logs the Access entry for this same
       // "opened an existing record" event whenever one is needed (skipped only on the post-save
       // refresh, where it's covered by the Modify entry from persistResult() instead). Without this,
