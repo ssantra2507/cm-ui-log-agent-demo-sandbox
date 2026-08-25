@@ -1004,6 +1004,10 @@ export class InfectionResultEntryComponent
           this.isLoading = false;
         },
         error: () => {
+          // Reset here too: refreshCurrentResult() sets this before calling in, and onResultLoaded() —
+          // its only other consumer — never runs on this path, so a failed reload would otherwise leave
+          // it stuck true and silently skip Access-logging the next, unrelated load.
+          this.suppressAccessLogOnNextLoad = false;
           this.isLoading = false;
           this.spinner.hide();
         },
