@@ -90,6 +90,26 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
   public readonly monitorsExpandedRow: expandRowDetail = { ID: 0, Status: false };
 
   /**
+   * Row index whose add-row expansion is still outstanding, per grid — mirrors the pattern in
+   * infection-ctrl/general.component.ts's `pendingAddRow`.
+   *
+   * Both row builders attach mandatory validators at construction, so a freshly added row is invalid
+   * the instant it lands, and cm-app-grid's `rowExpand` takes its `isExpandInError` branch to auto
+   * re-expand it — a branch that (unlike the plain-expand branch) never reports back via
+   * `getExpandedRowIndexFromStore`. Left alone, the bound `supportsExpandedRow.Status`/
+   * `monitorsExpandedRow.Status` stays stale at its pre-add value, and the grid's NEXT unrelated
+   * ngOnChanges/ngAfterViewInit restore call reads that stale Status against the real (now expanded)
+   * state, sees a mismatch, and collapses the row it just opened.
+   *
+   * `(selectedRowIndex)` fires at the tail of every `rowExpand` call, including the isExpandInError one
+   * that performs the real toggle — so once the emitted index matches the row we just added, the real
+   * toggle has already happened and it's safe to mark Status true ourselves, closing the gap locally
+   * without changing the shared grid.
+   */
+  private pendingSupportAddIndex: number = null;
+  private pendingMonitorAddIndex: number = null;
+
+  /**
    * Whether the user has actually interacted with this grid yet, per grid.
    *
    * `collapseAttempted` is emitted by the shared chrome on its programmatic restore path as well as on a
@@ -136,6 +156,23 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
     return this.theForm?.get('Monitors') as UntypedFormArray;
   }
 
+  /**
+   * Override: `saveForm()` calls `theForm.markAllAsTouched()` on every Save attempt
+   * (critical-care.component.ts), touching whatever Supports/Monitors rows exist AT THAT MOMENT.
+   * A row added via "Add entry" AFTER that Save is a fresh, untouched/pristine FormGroup, but the
+   * base `hasError()` (utilities.ts:432) only checks `submittedInvalid` — which is still `true` from
+   * the earlier failed Save — so the new row's blank required fields show red instantly. Suppress
+   * that lone-required-error case until the control is actually touched/dirty; every other error
+   * combination (and any row present at the last Save) is unaffected.
+   */
+  public override hasError(field: AbstractControl): boolean {
+    const soleRequiredError = field?.errors && Object.keys(field.errors).length === 1 && field.hasError('required');
+    if (soleRequiredError && !field.touched && !field.dirty) {
+      return false;
+    }
+    return super.hasError(field);
+  }
+
   public get currentSupportRow(): UntypedFormGroup {
     return this.supports?.at(this.selectedSupportIndex) as UntypedFormGroup;
   }
@@ -148,6 +185,10 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
   public onSupportRowSelected(index: number): void {
     this.selectedSupportIndex = index ?? 0;
     this.supportsExpandedRow.ID = this.selectedSupportIndex;
+    if (this.pendingSupportAddIndex === this.selectedSupportIndex) {
+      this.supportsExpandedRow.Status = true;
+      this.pendingSupportAddIndex = null;
+    }
     this.supportRowSelected.emit(this.selectedSupportIndex);
     this.detectChanges();
   }
@@ -155,6 +196,10 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
   public onMonitorRowSelected(index: number): void {
     this.selectedMonitorIndex = index ?? 0;
     this.monitorsExpandedRow.ID = this.selectedMonitorIndex;
+    if (this.pendingMonitorAddIndex === this.selectedMonitorIndex) {
+      this.monitorsExpandedRow.Status = true;
+      this.pendingMonitorAddIndex = null;
+    }
     this.monitorRowSelected.emit(this.selectedMonitorIndex);
     this.detectChanges();
   }
@@ -212,6 +257,7 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
       case 'CriticalCareSupports':
         this.supports?.push(buildSupportRow(this.fb, this.cv, undefined, length));
         this.selectedSupportIndex = this.supports.length - 1;
+        this.pendingSupportAddIndex = this.selectedSupportIndex;
         this.supportRowSelected.emit(this.selectedSupportIndex);
         this.detectChanges();
         this.revealNewRow(`#cm_Support${this.selectedSupportIndex}`);
@@ -219,6 +265,7 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
       case 'CriticalCareMonitors':
         this.monitors?.push(buildMonitorRow(this.fb, this.cv, undefined, length));
         this.selectedMonitorIndex = this.monitors.length - 1;
+        this.pendingMonitorAddIndex = this.selectedMonitorIndex;
         this.monitorRowSelected.emit(this.selectedMonitorIndex);
         this.detectChanges();
         this.revealNewRow(`#cm_Monitor${this.selectedMonitorIndex}`);
