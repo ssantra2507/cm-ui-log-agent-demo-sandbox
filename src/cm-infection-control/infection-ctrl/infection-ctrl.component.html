@@ -154,6 +154,8 @@
                 [isInquiry]="isInquiryMode"
                 [submittedInvalid]="submittedInvalid"
                 [functionCode]="functionCode"
+                [agencyExpandedRow]="agencyExpandedRow()"
+                [treatmentExpandedRow]="treatmentExpandedRow()"
                 (treatmentDatesChanged)="recalcTreatmentDays($event)"
               ></cm-infection-general>
               }
@@ -216,6 +218,7 @@
                 [submittedInvalid]="submittedInvalid"
                 [functionCode]="functionCode"
                 [multiSelect]="multiSelectData"
+                [preopExpandedRow]="preopExpandedRow()"
               ></cm-infection-prior-conditions>
               }
             </sympl-tab>
