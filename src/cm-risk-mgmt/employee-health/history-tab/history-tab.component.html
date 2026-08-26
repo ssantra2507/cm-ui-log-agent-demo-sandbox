@@ -34,7 +34,7 @@
       <tr><th>Visit</th><th>Date</th><th>Disposition</th>@if (!isInquiry) {<th>Actions</th>}</tr>
     </ng-template>
     <ng-template pTemplate="body" let-row let-i="rowIndex">
-      <tr [formGroupName]="i">
+      <tr [formGroupName]="i" [class.invalid-row]="row?.invalid">
         <td class="p-2 form-icon-wrapper"><cm-dictionary dictionary="EmpHlthVisit" formControlName="Visit" fieldLabelText="Visit" [readonly]="isInquiry" [attr.data-testid]="testIds.visit + '-' + i"></cm-dictionary></td>
         <td class="p-2 form-icon-wrapper">
           <cm-date
@@ -49,7 +49,7 @@
           }
         </td>
         <td class="p-2 form-icon-wrapper"><cm-dictionary dictionary="EmpHlthDisposition" formControlName="Disposition" fieldLabelText="Disposition" [readonly]="isInquiry" [attr.data-testid]="testIds.disposition + '-' + i"></cm-dictionary></td>
-        @if (!isInquiry) {<td class="quick-menu-align p-2 text-center"><sympl-quick-menu [id]="'contextMenuSelector_Visits' + i" [items]="rowMenuItems" (selected)="onRowMenuSelected($event.detail, 'Visits', i)" [attr.data-testid]="testIds.symplQuickMenu2 + '-' + ('contextMenuSelector_Visits' + i)"></sympl-quick-menu></td>}
+        @if (!isInquiry) {<td class="quick-menu-align p-2 text-center"><sympl-quick-menu [id]="'contextMenuSelector_Visits' + i" [items]="getRowMenuItems('Visits')" (selected)="onRowMenuSelected($event.detail, 'Visits', i)" [attr.data-testid]="testIds.symplQuickMenu2 + '-' + ('contextMenuSelector_Visits' + i)"></sympl-quick-menu></td>}
       </tr>
     </ng-template>
     <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="isInquiry ? 3 : 4" class="text-center">No records have been added.</td></tr></ng-template>

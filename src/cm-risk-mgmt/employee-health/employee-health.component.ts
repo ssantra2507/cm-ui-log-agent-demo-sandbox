@@ -5,6 +5,8 @@ import {
   ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  effect,
+  EffectRef,
   ElementRef,
   OnDestroy,
   OnInit,
@@ -17,8 +19,8 @@ import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { ToastrService } from 'ngx-toastr';
 import { EMPTY, of, timer } from 'rxjs';
-import { filter, map, switchMap, take } from 'rxjs/operators';
-import { AccessLogAction, MidasFunctions } from 'projects/cm-midas-api';
+import { filter, map, switchMap, take, tap } from 'rxjs/operators';
+import { AccessLogAction, MidasFunctions, ReporTrackDocumentListQuery } from 'projects/cm-midas-api';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -57,6 +59,7 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
+import { DocumentListComponent } from 'src/cm-app/app/ui/document-list/document-list.component';
 import { RiskMgmtHeaderComponent } from '../header/header.component';
 import { buildEmployeeHealthRow } from './employee-health-row-builders';
 import { MedicalTabComponent } from './medical-tab/medical-tab.component';
@@ -149,8 +152,25 @@ export class EmployeeHealthComponent
    *  document context is scoped by the EH edit function + the selected employee rather than by
    *  patient/encounter/episode (mirrors Workers' Compensation). */
   public moduleInfo: ModuleInfo;
+  /** Query used by the base document-count / document-list sidebar (employee-keyed, mirrors WorkersComp). */
+  public valueData: ReporTrackDocumentListQuery;
   /** Document to generate, captured from the generate-documents child before save. */
   public documentGenerateSelected: string = null;
+  /** Document-list side panel child, resolved once the sidebar renders it. Needed so per-row comment
+   *  validation on the panel can be checked before a save (mirrors Workers' Compensation). */
+  @ViewChild(DocumentListComponent) documentListComponent!: DocumentListComponent;
+  /** Document-list side panel state. Deliberately separate from the inherited `sidebarEnabled`, which
+   *  the Comments panel owns — sharing one flag left the WC form's link dead on the second click
+   *  (AB#1711053 issue 1); EH inherits the same shared-flag pitfall so it gets the same fix upfront. */
+  public isDocumentSidebarEnabled = false;
+  /** Storage key for the document-list panel state (mirrors Workers' Comp AB#1711053). */
+  public storageKey: string;
+  /** Guards the one-time registerForSidebarDocument() call in afterUserFieldsLoaded so it only fires
+   *  once even when afterUserFieldsLoaded is re-entered (e.g. from a stored pill restore). */
+  private documentSidebarRegistered = false;
+  /** Reacts to coreService.countOfDocument (set true by DocumentListComponent whenever a document is
+   * added/generated) and refreshes the "Documents" badge count via commonEffect()/countOfList(). */
+  countEffect: EffectRef;
 
   constructor(
     authenticationService: AuthenticationService,
@@ -202,6 +222,9 @@ export class EmployeeHealthComponent
       uiControlComponentService
     );
     this.formName = 'EmplHealth';
+    this.countEffect = effect(() => {
+      this.commonEffect();
+    });
   }
 
   /** getTabReferences required by ModuleComponent for invalid-tab navigation. */
@@ -249,8 +272,10 @@ export class EmployeeHealthComponent
     this.sidebarCommentService.setCommentSidebarStatus(false);
     // Reset document sidebar state so the next form doesn't inherit a stale open state (AB#1711945).
     this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.isDocumentSidebarEnabled = false;
     // Clear the employee context so the shared patient header doesn't carry it into the next form.
     this.patientService.clearEmployee();
+    this.countEffect.destroy();
     super.ngOnDestroy();
   }
 
@@ -386,9 +411,57 @@ export class EmployeeHealthComponent
     this.pushEmployeeToHeader();
     this.uiControlComponentService.formPatchCompleted.set(true);
     this.setFormStatus();
+    // Register the document-list side panel after data is loaded — data is guaranteed here, unlike
+    // ngAfterViewInit (mirrors Workers' Comp AB#1711945).
+    if (!this.documentSidebarRegistered) {
+      this.registerForSidebarDocument();
+      this.documentSidebarRegistered = true;
+    }
     if (!fromStorage && this.employeeHealthEvent?.OID !== 0) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.employeeHealthEvent);
     }
+  }
+
+  /** Registers this form with the app-wide Document list side panel (mirrors Workers' Comp
+   *  AB#1711053). Employee Health is **employee-keyed, not non-patient-keyed**: the employee OID
+   *  travels in `patientOID` and no `nonPatientName` is sent, exactly as legacy does for EMHE/EMHI
+   *  (`MainMDIForm.vb:7884-7908`, `ModuleBaseForm.vb:1823-1868`). Mirrors `buildDocumentContext`'s
+   *  `valueData` shape so the count and the list can never disagree. `formOID` must stay null — the
+   *  shared grid maps it to FocusOID, a Focus-study key (AB#1711880). */
+  public registerForSidebarDocument(): void {
+    this.buildDocumentContext();
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.isDocumentSidebarEnabled = status;
+          if (status) {
+            const ehOID = this.employeeHealthEvent?.OID ?? this.employeeHealthOID ?? 0;
+            this.storageKey = `docList_${this.employeeOID}_0_${ehOID}`;
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.employeeHealthForm?.get('documentList'),
+              patientOID: this.employeeOID,
+              encounterOID: 0,
+              formOID: null,
+              episodeOID: ehOID,
+              documentLength: this.documentLength,
+              functionCode: this.valueData?.FunctionCode as MidasFunctions,
+              isInquiryMode: this.isInquiryMode,
+              id: 'sidebarDocument',
+            });
+          }
+        })
+      )
+      .subscribe();
+  }
+
+  /** Toggles the document-list side panel. Overrides the base method to use this form's dedicated
+   *  `isDocumentSidebarEnabled` flag instead of the shared `sidebarEnabled` (which the Comments panel
+   *  owns). Sharing one flag caused the dead-second-click issue on Workers' Comp (AB#1711053 issue 1);
+   *  Employee Health gets the fix upfront. Mirrors `workers-compensation.component.ts:1423-1431`. */
+  override toggleDocumentSidebar(): void {
+    this.isDocumentSidebarEnabled = !this.isDocumentSidebarEnabled;
+    this.sidebarCommentService.setDocumentSidebarStatus(this.isDocumentSidebarEnabled);
   }
 
   // ---------------------------------------------------------------------------
@@ -570,6 +643,23 @@ export class EmployeeHealthComponent
       PageSize: 5,
       PatientOID: String(this.employeeOID),
     };
+    // Build the document-list query shape (employee-keyed: PatientOID carries employee, no NonPatientName).
+    // Mirrors registerForSidebarDocument so the count and the list can never disagree (AB#1736153).
+    this.valueData = {
+      ProviderOID: 0,
+      OrgOID: 0,
+      CommitteeOID: 0,
+      PatientOID: this.employeeOID,
+      FunctionCode: documentListFunction,
+      EncounterOID: 0,
+      FocusOID: null, // Must stay null — the shared grid maps it to FocusOID, a Focus-study key (AB#1711880).
+    };
+    // Add the documentList FormArray if it doesn't exist (it's required by the shared DocumentListComponent).
+    if (!this.employeeHealthForm.contains('documentList')) {
+      this.employeeHealthForm.addControl('documentList', this.fb.array([]));
+    }
+    // Fetch the document count for the header badge.
+    this.countOfList();
   }
 
   /** validateForm receives the selected document from the generate-documents child, then saves. */
@@ -600,6 +690,9 @@ export class EmployeeHealthComponent
 
     this.buildEmployeeHealth();
     updateFormValidity(this.employeeHealthForm);
+    // Check for DocumentComment validation errors using document-list component (mirrors Risk Event, Workers' Comp).
+    const hasDocumentCommentError =
+      this.documentListComponent?.validateDocumentComments()?.hasError ?? false;
 
     let userFieldsValid = true;
     const userFieldRulesPassed = await this.child?.processOnSaveRules();
@@ -612,7 +705,7 @@ export class EmployeeHealthComponent
         filter((loading: boolean) => !loading),
         take(1),
         switchMap(() => {
-          if (this.employeeHealthForm.valid && userFieldsValid) {
+          if (this.employeeHealthForm.valid && userFieldsValid && !hasDocumentCommentError) {
             this.submittedInvalid = false;
             this.finishSave(saveAndClose);
             return of(true);

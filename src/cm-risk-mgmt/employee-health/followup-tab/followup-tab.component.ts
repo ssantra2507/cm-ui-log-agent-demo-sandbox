@@ -8,7 +8,6 @@ import { EmployeeHealthEvent } from 'src/cm-model/employee-health';
 import {
   buildEmployeeHealthRow,
   duplicateEmployeeHealthRow,
-  employeeHealthRowMenuItems,
 } from '../employee-health-row-builders';
 import { FollowupTabTestIds } from './followup-tab.testids';
 
@@ -26,9 +25,6 @@ export class FollowupTabComponent extends MidasTabPushComponent<EmployeeHealthEv
 
   @Input() override theForm: UntypedFormGroup;
   @Input() override isInquiry: boolean;
-
-  /** Row-action menu shown by `sympl-quick-menu` on every row (see `common-components.md`). */
-  public rowMenuItems = employeeHealthRowMenuItems;
 
   constructor(modalService: BsModalService, cdRef: ChangeDetectorRef, private fb: FormBuilder) {
     super(modalService, cdRef);
