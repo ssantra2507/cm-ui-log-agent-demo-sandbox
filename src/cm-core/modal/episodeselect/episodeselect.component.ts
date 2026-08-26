@@ -61,6 +61,12 @@ export class EpisodeselectComponent implements OnInit {
    *  entirely (EntryOnly, "episode display blocked, no data access"). */
   subLevelSecurity: SubLevelSecurity;
 
+  /** displayableEpisodes holds the episodes the table should render, computed once at the end of
+   *  ngOnInit. Under "episode display blocked, no data access" (EntryOnly) the episodes the user did
+   *  not last modify aren't just un-openable, they must not be displayed at all — unlike EntryView,
+   *  where the list is shown in full and only opening other users' episodes is restricted. */
+  displayableEpisodes: EpisodeLUResultsEpisode[] = [];
+
   /** isInquiryMode: Boolean set during load to determine if select component functions in inquiry mode. Default to true to hide information until desired  */
   isInquiryMode = true;
   /** isQualityReviewMode: Boolean set during load to determine if select component function is QualityReview. Default to false to show the Add Button and hide if Quality review for both Entry or Inquiry  */
@@ -118,19 +124,11 @@ export class EpisodeselectComponent implements OnInit {
     if (!this.selectedepisode && this.allowLookup && this.episoderesult.Episodes) {
       this.selectedepisode = this.episoderesult.Episodes[0];
     }
-  }
 
-  /** displayableEpisodes returns the episodes the table should render. Under "episode display blocked,
-   *  no data access" (EntryOnly) the episodes the user did not last modify aren't just un-openable, they
-   *  must not be displayed at all — unlike EntryView, where the list is shown in full and only opening
-   *  other users' episodes is restricted.
-   *  @returns EpisodeLUResultsEpisode[]
-   */
-  get displayableEpisodes(): EpisodeLUResultsEpisode[] {
-    if (this.subLevelSecurity === SubLevelSecurity.EntryOnly) {
-      return this.episoderesult.Episodes?.filter((e) => !e.IsSecured) ?? [];
-    }
-    return this.episoderesult.Episodes;
+    this.displayableEpisodes =
+      this.subLevelSecurity === SubLevelSecurity.EntryOnly
+        ? this.episoderesult.Episodes?.filter((e) => !e.IsSecured) ?? []
+        : this.episoderesult.Episodes;
   }
 
   /**  closes the form without saving  */
