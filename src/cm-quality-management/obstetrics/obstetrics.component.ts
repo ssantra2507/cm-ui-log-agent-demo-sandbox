@@ -61,6 +61,7 @@ import { CMFunction, CMFunctionsTree } from 'src/cm-model/classes/care-managemen
 import { ModuleInfo } from 'src/cm-model/documen-generate';
 
 import { ObstetricsStorageEntity } from './obstetrics-storage-entity';
+import { ObstetricsTestIds } from './obstetrics.testids';
 
 /**
  * Tab enum for save-gating (single General tab + User Fields). MUST be a real numeric enum
@@ -93,6 +94,9 @@ export class ObstetricsComponent
   extends ModuleComponent<Obstetrics, ObstetricsStorageEntity>
   implements OnInit, AfterViewInit, OnDestroy
 {
+  readonly testIds: Readonly<Record<string, string>> = ObstetricsTestIds;
+
+
   /** the reactive form for the OB record (parent owns the single FormGroup incl. five FormArrays) */
   public obstetricsForm: UntypedFormGroup;
   /** the loaded OB record (also assigned to base `theData`) */

@@ -9,6 +9,7 @@
       text="Add Newborn"
       [disabled]="isInquiry"
       (click)="onAddNewborn()"
+      [attr.data-testid]="testIds.addNewbornBtn"
     ></sympl-secondary-button>
   </div>
 
@@ -57,6 +58,7 @@
             icon="si-eye"
             text="View Newborn"
             (click)="onViewBaby(row)"
+            [attr.data-testid]="testIds.viewNewbornBtn"
           ></sympl-tertiary-button>
         </td>
       </tr>

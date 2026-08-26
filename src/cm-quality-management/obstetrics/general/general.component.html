@@ -25,6 +25,7 @@
           [readonly]="isInquiry"
           [currentDateError]="validationError(theForm.get('DateOfDelivery'), 'Delivery Date')"
           [cmclass]="hasError(theForm.get('DateOfDelivery')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.dateOfDelivery"
         ></cm-date>
         @if (hasError(theForm.get('DateOfDelivery'))) {
         <div class="text-invalid invalid-error pt-1">
@@ -42,6 +43,7 @@
           container="body"
           [readonly]="isInquiry"
           [cmclass]="hasError(theForm.get('DeliveryType')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.deliveryType"
         ></cm-dictionary>
         @if (hasError(theForm.get('DeliveryType'))) {
         <div class="text-invalid invalid-error pt-1">
@@ -57,6 +59,7 @@
           maxlength="5"
           [readonly]="isInquiry"
           [cmclass]="hasError(theForm.get('PregWeeks')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.pregWeeks"
         ></cm-text>
         @if (hasError(theForm.get('PregWeeks'))) {
         <div class="text-invalid invalid-error pt-1">
@@ -72,6 +75,7 @@
           maxlength="5"
           [readonly]="isInquiry"
           [cmclass]="hasError(theForm.get('LaborLength')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.laborLength"
         ></cm-text>
         @if (hasError(theForm.get('LaborLength'))) {
         <div class="text-invalid invalid-error pt-1">
@@ -94,6 +98,7 @@
           maxlength="2"
           [readonly]="isInquiry"
           [cmclass]="hasError(theForm.get('Gravida')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.gravida"
         ></cm-text>
         @if (hasError(theForm.get('Gravida'))) {
         <div class="text-invalid invalid-error pt-1">{{ validationError(theForm.get('Gravida'), 'Gravida') }}</div>
@@ -107,6 +112,7 @@
           maxlength="2"
           [readonly]="isInquiry"
           [cmclass]="hasError(theForm.get('Para')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.para"
         ></cm-text>
         @if (hasError(theForm.get('Para'))) {
         <div class="text-invalid invalid-error pt-1">{{ validationError(theForm.get('Para'), 'Para') }}</div>
@@ -122,6 +128,7 @@
           container="body"
           [readonly]="isInquiry"
           [cmclass]="hasError(theForm.get('BloodType')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.bloodType"
         ></cm-dictionary>
       </div>
     </div>
@@ -141,6 +148,7 @@
           container="body"
           [readonly]="isInquiry"
           [cmclass]="hasError(theForm.get('Physician')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.physician"
         ></cm-dictionary>
       </div>
       <div class="col-md-6 form-icon-wrapper">
@@ -153,6 +161,7 @@
           container="body"
           [readonly]="isInquiry"
           [cmclass]="hasError(theForm.get('Anesthesiologist')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.anesthesiologist"
         ></cm-dictionary>
       </div>
     </div>
@@ -172,6 +181,7 @@
             [templateItem]="maternalRiskTemplate"
             [parentArray]="theModel?.MaternalRiskFactors"
             (changed)="onUIControlValueChange('MaternalRiskFactors', $event)"
+            [attr.data-testid]="testIds.cmDictionarymultr"
           ></cm-dictionarymultr>
         </div>
         @if (theForm.get('MaternalRiskFactors').hasError('duplicates')) {
@@ -188,6 +198,7 @@
             [templateItem]="laborRiskTemplate"
             [parentArray]="theModel?.LaborRiskFactors"
             (changed)="onUIControlValueChange('LaborRiskFactors', $event)"
+            [attr.data-testid]="testIds.cmDictionarymultr2"
           ></cm-dictionarymultr>
         </div>
         @if (theForm.get('LaborRiskFactors').hasError('duplicates')) {
@@ -206,6 +217,7 @@
             [templateItem]="anesthesiaTypeTemplate"
             [parentArray]="theModel?.AnesthesiaTypes"
             (changed)="onUIControlValueChange('AnesthesiaTypes', $event)"
+            [attr.data-testid]="testIds.cmDictionarymultr3"
           ></cm-dictionarymultr>
         </div>
         @if (theForm.get('AnesthesiaTypes').hasError('duplicates')) {
@@ -222,6 +234,7 @@
             [templateItem]="deliveryParameterTemplate"
             [parentArray]="theModel?.DeliveryParameters"
             (changed)="onUIControlValueChange('DeliveryParameters', $event)"
+            [attr.data-testid]="testIds.cmDictionarymultr4"
           ></cm-dictionarymultr>
         </div>
         @if (theForm.get('DeliveryParameters').hasError('duplicates')) {
@@ -239,5 +252,6 @@
     [functionCode]="functionCode"
     (addNewborn)="onAddNewborn()"
     (babySelected)="onBabySelected($event)"
+    [attr.data-testid]="testIds.cmObstetricsNewbornGrid"
   ></cm-obstetrics-newborn-grid>
 </form>

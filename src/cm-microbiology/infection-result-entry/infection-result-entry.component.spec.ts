@@ -5026,7 +5026,9 @@ describe('InfectionResultEntryComponent', () => {
       spyOn(component['cd'], 'detectChanges');
     });
 
-    // Verifies assignFields(false) is re-run once the real ExtScreenID is known, for an existing result
+    // Verifies assignFields is re-run once the real ExtScreenID is known, for an existing result.
+    // fromStorage=true here: onResultLoaded() already logs the Access entry for this same "opened an
+    // existing record" event, so passing true suppresses a duplicate Access audit entry.
     it('should re-run assignFields when the extended screen data arrives for an existing result', () => {
       const spy = spyOn(component, 'assignFields');
       component.selectedResult.set(buildResult());
@@ -5035,7 +5037,7 @@ describe('InfectionResultEntryComponent', () => {
         ExtScreenData: { FormOID: 9, ExtScreenID: 'MICRO1' },
       } as MicrobiologyResultsExtendedScreenTuple);
 
-      expect(spy).toHaveBeenCalledWith(false);
+      expect(spy).toHaveBeenCalledWith(true);
     });
 
     // Verifies assignFields(false) is re-run once the real ExtScreenID is known, for a brand-new result

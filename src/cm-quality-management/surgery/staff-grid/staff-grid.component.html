@@ -7,6 +7,7 @@
       text="Add Staff"
       [disabled]="isInquiry"
       (click)="onAddStaff()"
+      [attr.data-testid]="testIds.addStaffBtn"
     ></sympl-secondary-button>
   </div>
   <cm-app-grid
@@ -18,6 +19,7 @@
     [enableAddBtn]="false"
     [expandedRowIndex]="expandedRowIndex"
     (getExpandedRowIndexFromStore)="setExpandedRowFromStore($event)"
+    [attr.data-testid]="testIds.cmAppGrid"
   ></cm-app-grid>
 </div>
 
@@ -37,6 +39,7 @@
             [id]="'cm_' + arrayName + 'Name' + index"
             [readonly]="isInquiry"
             [cmclass]="hasError(grid?.get(nameControl)) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.name"
           ></cm-dictionary>
           @if (hasError(grid?.get(nameControl))) {
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
@@ -53,6 +56,7 @@
             fieldLabelText="Position"
             [id]="'cm_' + arrayName + 'Position' + index"
             [readonly]="isInquiry"
+            [attr.data-testid]="testIds.position"
           ></cm-dictionary>
         </div>
       </div>
