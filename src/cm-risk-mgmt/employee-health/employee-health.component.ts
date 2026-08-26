@@ -428,6 +428,7 @@ export class EmployeeHealthComponent
    *  `valueData` shape so the count and the list can never disagree. `formOID` must stay null — the
    *  shared grid maps it to FocusOID, a Focus-study key (AB#1711880). */
   public registerForSidebarDocument(): void {
+    this.buildDocumentContext();
     this.subSink.sink = this.sidebarCommentService
       .getDocumentSidebarStatus()
       .pipe(
@@ -451,7 +452,6 @@ export class EmployeeHealthComponent
         })
       )
       .subscribe();
-    this.buildDocumentContext();
   }
 
   /** Toggles the document-list side panel. Overrides the base method to use this form's dedicated
