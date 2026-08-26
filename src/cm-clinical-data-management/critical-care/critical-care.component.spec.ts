@@ -551,10 +551,11 @@ describe('CriticalCareComponent', () => {
       expect(component.theForm.get('Acuity').valid).toBeTrue();
     });
 
-    // D-9, user-directed: Comments IS required, even though legacy has it optional. MaxLength 32500
-    // comes from CriticalCare.vb:1201.
-    it('should make Comments required per D-9 and cap it at 32500 characters', () => {
-      expect(component.theForm.get('Comments').hasError('required')).toBeTrue();
+    // Not required (reverted by the "comment issue fix" commit — Comments lives only in the sidebar
+    // sheet with no on-screen way to surface a required error). MaxLength 32500 comes from
+    // CriticalCare.vb:1201 and still applies.
+    it('should leave Comments optional and cap it at 32500 characters', () => {
+      expect(component.theForm.get('Comments').hasError('required')).toBeFalse();
       component.theForm.get('Comments').setValue('x'.repeat(32501));
       expect(component.theForm.get('Comments').hasError('maxlength')).toBeTrue();
       component.theForm.get('Comments').setValue('x'.repeat(32500));
@@ -1793,7 +1794,7 @@ describe('CriticalCareComponent', () => {
   });
 
   // ===========================================================================
-  // processInvalidSaveForCriticalCare — D-9's consequence for the sidebar-only Comments field
+  // processInvalidSaveForCriticalCare — the sidebar-only Comments field's off-screen consequence
   // ===========================================================================
   describe('processInvalidSaveForCriticalCare', () => {
     // ONE honest call with checkForFormArrays: true, so the grid rows are walked in the same pass.
@@ -1802,10 +1803,11 @@ describe('CriticalCareComponent', () => {
       expect((component as any).processInvalidSave).toHaveBeenCalledWith(CriticalCareTabs, true, null, true);
     });
 
-    // Comments is REQUIRED but lives in the sidebar sheet, not a tab — without this the user gets
-    // "one or more problems found" with the offending field off-screen and no way to discover it.
+    // Comments is not required, but it lives in the sidebar sheet, not a tab — if maxLength (or another
+    // validator) does make it invalid, the offending field would otherwise be off-screen with no way to
+    // discover it.
     it('should force the comment sheet open when Comments is invalid', () => {
-      component.theForm.get('Comments').setValue('');
+      component.theForm.get('Comments').setValue('x'.repeat(32501));
       (component as any).processInvalidSaveForCriticalCare();
       expect(mockSidebarCommentService.setCommentSidebarStatus).toHaveBeenCalledWith(true);
     });
@@ -2333,19 +2335,20 @@ describe('CriticalCareComponent', () => {
     });
 
     // CF-001 — the required flag is DERIVED from the control so it cannot drift from the validator.
-    it('should derive isMandatory from the control validator (CF-001)', () => {
+    // Comments carries no required validator by default (reverted by the "comment issue fix" commit).
+    it('should derive isMandatory false from the control validator by default (CF-001)', () => {
       mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(true));
-      component.registerForSidebarComments();
-      const details = mockSidebarCommentService.setCommentDetails.calls.mostRecent().args[0] as any;
-      expect(details.isMandatory).toBeTrue();
-    });
-
-    it('should report isMandatory false once the required validator is removed', () => {
-      mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(true));
-      component.theForm.get('Comments').clearValidators();
       component.registerForSidebarComments();
       const details = mockSidebarCommentService.setCommentDetails.calls.mostRecent().args[0] as any;
       expect(details.isMandatory).toBeFalse();
+    });
+
+    it('should report isMandatory true if the required validator is ever added back', () => {
+      mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(true));
+      component.theForm.get('Comments').addValidators(Validators.required);
+      component.registerForSidebarComments();
+      const details = mockSidebarCommentService.setCommentDetails.calls.mostRecent().args[0] as any;
+      expect(details.isMandatory).toBeTrue();
     });
 
     // hasOldComments must reflect ONLY the persisted-comment flag, never the live/unsaved form

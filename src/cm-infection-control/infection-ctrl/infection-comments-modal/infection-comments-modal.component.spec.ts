@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { BsModalRef } from 'ngx-bootstrap/modal';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { InfectionCommentsModalComponent } from './infection-comments-modal.component';
 import { InfectionControlService } from 'src/cm-services/infection-control/infection-control.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
@@ -367,7 +367,7 @@ describe('InfectionCommentsModalComponent', () => {
       expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Unable to load the infection comments');
     });
 
-    it('should not call API multiple times if ngOnInit is called multiple times with same OID', () => {
+    it('should re-fetch on every ngOnInit call (there is no caching)', () => {
       component.infectionOID = 5;
       mockInfectionService.getInfectionComments.and.returnValue(of('Comments'));
 
@@ -526,6 +526,65 @@ describe('InfectionCommentsModalComponent', () => {
       component.close();
 
       expect(mockModalRef.hide).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('OID guard boundaries', () => {
+    it('should treat a NaN OID as invalid', () => {
+      component.infectionOID = Number.NaN;
+
+      component.ngOnInit();
+
+      // `!(NaN > 0)` is true — written as a positive comparison rather than `<= 0` precisely so
+      // NaN falls on the guarded side instead of being sent to the server.
+      expect(mockInfectionService.getInfectionComments).not.toHaveBeenCalled();
+      expect(component.loadFailed()).toBeTrue();
+    });
+
+    it('should accept the smallest valid OID', () => {
+      component.infectionOID = 1;
+      mockInfectionService.getInfectionComments.and.returnValue(of('text'));
+
+      component.ngOnInit();
+
+      expect(mockInfectionService.getInfectionComments).toHaveBeenCalledWith(1);
+      expect(component.loadFailed()).toBeFalse();
+    });
+
+    it('should not create a subscription when the guard trips', () => {
+      component.infectionOID = 0;
+
+      component.ngOnInit();
+
+      expect(() => component.ngOnDestroy()).not.toThrow();
+    });
+  });
+
+  describe('load success flag', () => {
+    it('should leave loadFailed false after a successful load', () => {
+      component.infectionOID = 7;
+      mockInfectionService.getInfectionComments.and.returnValue(of('all good'));
+
+      component.ngOnInit();
+
+      // The false side of the flag: a spurious true would render the error banner over a
+      // perfectly good comment.
+      expect(component.loadFailed()).toBeFalse();
+      expect(mockToastService.ErrorToast).not.toHaveBeenCalled();
+    });
+
+    it('should ignore a response that arrives after destroy', () => {
+      const late = new Subject<string>();
+      component.infectionOID = 7;
+      mockInfectionService.getInfectionComments.and.returnValue(late.asObservable());
+
+      component.ngOnInit();
+      component.ngOnDestroy();
+      late.next('too late');
+
+      // subSink must have torn the subscription down; otherwise the modal writes into a
+      // control whose view is gone.
+      expect(component.commentsControl.value).toBe('');
     });
   });
 
