@@ -940,6 +940,32 @@ export class CMFunctionsTree {
     },
   };
 
+  /**
+   * Dictionary Maintenance (legacy DictMaintenance.vb, function DE). System-level: no patient,
+   * encounter or episode context, so Navigation.renavigate resolves lockCheckID to the fixed
+   * constant 1 and the pre-navigation lock check always passes — contention is reported by the
+   * LockID/LockMessage on the DictMaintGet payload instead.
+   *
+   * GlobalReference is load-bearing, not decoration: Navigation.routeToPage early-returns with the
+   * "Available in desktop application only" toast when globref is null.
+   *
+   * There is deliberately no IDView. Legacy has no DEI inquiry sibling, so getViewFromEdit('DE')
+   * must keep returning '' — read-only is decided by the payload, not by a second function code.
+   */
+  public static DictionaryMaintenance: CMModuleFunction = {
+    IDEdit: MidasFunctions.DE,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/system-management/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.DE],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
   public static DataVisionSmartReport: CMModuleFunction = {
     IDEdit: MidasFunctions.DVR,
     FeatureLevel: FeatureLevel.System,
@@ -1543,6 +1569,16 @@ export class CareManagementFunctions {
       FunctionCode: MidasFunctions.FSE,
       ClickAction: 'openDefaultRouteFunction',
     },
+    // This row is what makes AuthenticationService.isFunctionSupported('DE') true (via
+    // cmFunctions.isInList), which routeToPage requires before it will navigate. It also gives the
+    // Favorites rail a real ClickAction: openDefaultRouteFunction already has an explicit case in
+    // sidebar.component.ts clickEventHandler, so the launcher cannot silently fall through to the
+    // default arm and toast "... is not a valid function."
+    {
+      DisplayName: 'Dictionary Maintenance',
+      FunctionCode: MidasFunctions.DE,
+      ClickAction: 'openDefaultRouteFunction',
+    },
   ];
 
   /** Care Management Functions class constructor */
@@ -1941,6 +1977,16 @@ export class CareManagementFunctions {
               MidasFunctions.CSA,
               MidasFunctions.SRF,
             ],
+          },
+        ],
+      },
+      {
+        FunctionCode: MidasFunctions.DE,
+        DisplayName: 'Dictionaries',
+        icon: 'si-book',
+        SubMenus: [
+          {
+            FunctionCode: MidasFunctions.DE,
           },
         ],
       },
