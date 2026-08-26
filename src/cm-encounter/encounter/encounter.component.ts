@@ -75,6 +75,7 @@ import { ModuleInfo } from 'src/cm-model/documen-generate';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { EncounterModel } from '../classes/encounter-model';
+import { EncounterTestIds } from './encounter.testids';
 
 /** Encounter Component used for the Encounter Page from the Encounter menu */
 @Component({
@@ -89,6 +90,9 @@ export class EncounterComponent
   extends ModuleComponent<Encounter, EncounterStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit, OnChanges
 {
+  readonly testIds: Readonly<Record<string, string>> = EncounterTestIds;
+
+
   public documentSidebarEnabled: boolean = false;
   public documentLength: number = 0;
   public documentList: UntypedFormGroup = this.fb.group({});

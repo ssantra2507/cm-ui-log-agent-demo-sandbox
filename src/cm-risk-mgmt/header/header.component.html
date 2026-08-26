@@ -1,0 +1,79 @@
+<div class="container-fluid form-top-bar py-2">
+  <div class="row">
+    <div class="col d-sm-none d-xs-none d-md-flex"></div>
+    <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 d-flex justify-content-between align-items-center">
+      <div class="page-title">{{ title }}</div>
+      <div class="button-section ipad-button-section d-flex">
+
+        @if (showClaimsHistory) {
+          <sympl-tertiary-button
+            icon="si-clock"
+            text="Claims History"
+            class="mirror-sympl-tools-menu"
+            (click)="claimsHistoryClick.emit()"
+          ></sympl-tertiary-button>
+        }
+
+        @if (showClaimButton) {
+          <sympl-tertiary-button
+            [icon]="claimButtonIcon"
+            [text]="claimButtonText"
+            class="mirror-sympl-tools-menu"
+            (click)="claimButtonClick.emit()"
+          ></sympl-tertiary-button>
+        }
+
+        <sympl-tertiary-button
+          icon="si-paperclip"
+          [text]="'Attachments (' + attachmentCount + ')'"
+          class="mirror-sympl-tools-menu"
+          (click)="attachFilesClick.emit()"
+        ></sympl-tertiary-button>
+
+        <cm-app-generate-documents
+          [Inquiry]="isInquiry"
+          (isFormValid)="validateFormEmitter.emit($event)"
+          [moduleInfo]="moduleInfo"
+        ></cm-app-generate-documents>
+
+        @if (showDocumentList) {
+          <sympl-tertiary-button
+            icon="si-folder-open"
+            [text]="'Document list (' + documentLength + ')'"
+            class="mirror-sympl-tools-menu"
+            (click)="documentListToastEmitter.emit()"
+          ></sympl-tertiary-button>
+        }
+
+        @if (showDeleteButton) {
+          <sympl-tertiary-button
+            icon="si-trash-2"
+            text="Delete"
+            class="mirror-sympl-tools-menu"
+            (click)="deleteEntryClick.emit()"
+            [hidden]="isInquiry"
+          ></sympl-tertiary-button>
+        }
+
+        @if (showComments) {
+          <sympl-tertiary-button
+            icon="si-message-square"
+            text="Comments"
+            class="mirror-sympl-tools-menu"
+            aria-label="Open Comments Panel"
+            (click)="commentsSidebarClick.emit()"
+          ></sympl-tertiary-button>
+        }
+
+        <sympl-tertiary-button
+          icon="si-help-circle"
+          text="Help"
+          class="mirror-sympl-tools-menu"
+          (click)="loadHelpDocument()"
+        ></sympl-tertiary-button>
+
+      </div>
+    </div>
+    <div class="col d-sm-none d-xs-none d-md-flex"></div>
+  </div>
+</div>
