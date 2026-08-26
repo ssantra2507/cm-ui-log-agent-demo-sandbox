@@ -66,6 +66,7 @@ import { buildMonitorRow, buildSupportRow, criticalCareDateLOS } from './critica
 import { GeneralTabComponent } from './general-tab/general-tab.component';
 import { ConsultantsTabComponent } from './consultants-tab/consultants-tab.component';
 import { SupportMonitorsTabComponent } from './support-monitors-tab/support-monitors-tab.component';
+import { CriticalCareTestIds } from './critical-care.testids';
 
 /**
  * Critical Care Entry / Inquiry (CE / CI) — parent container.
@@ -111,6 +112,9 @@ export class CriticalCareComponent
   extends ModuleComponent<CriticalCareEvent, CriticalCareStorageEntity>
   implements OnInit, AfterViewInit, OnDestroy
 {
+  readonly testIds: Readonly<Record<string, string>> = CriticalCareTestIds;
+
+
   /** Container for the episode user fields form */
   public extScreenData: UserFormForm = {};
   /** User Fields lazy-render gate — set true BEFORE assignFields() (see user-fields-pattern.md). */

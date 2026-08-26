@@ -21,6 +21,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
 import { CriticalCareEvent } from 'src/cm-model/public-api';
 import { buildMonitorRow, buildSupportRow, recomputeRowDays } from '../critical-care-row-builders';
+import { SupportMonitorsTabTestIds } from './support-monitors-tab.testids';
 
 /**
  * Critical Care — Support Systems / Monitors tab (Tab 3).
@@ -59,6 +60,9 @@ import { buildMonitorRow, buildSupportRow, recomputeRowDays } from '../critical-
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalCareEvent> implements OnInit {
+  readonly testIds: Readonly<Record<string, string>> = SupportMonitorsTabTestIds;
+
+
   /** Emits when a collapse/duplicate was blocked by an invalid open row, per grid, so the parent can
    * raise the shared "Unresolved errors" modal and force-surface the row's required messages. */
   @Output() supportsCollapseAttempted = new EventEmitter<void>();
