@@ -43,15 +43,31 @@
   border-radius: 0.125rem;
 }
 
+// !important matches the medical-history-grid.scss pattern — PrimeNG sets table-layout on
+// .p-datatable-table itself, so without !important our rule loses the cascade.
+// width: 100% !important and wrapper width: 100% are also needed (same as medical history)
+// to prevent PrimeNG from collapsing the table width when only the expansion row is visible.
+.referrals-grid .p-datatable-table {
+  table-layout: fixed !important;
+  width: 100% !important;
+
+  .p-datatable-wrapper {
+    width: 100%;
+  }
+}
+
 /* Collapsed-row column widths, in the Figma proportions.  key-col is the Department / Agency / Provider column. */
 .referrals-grid {
   .key-col {
+    width: 38%;
     min-width: 12rem;
   }
   .person-col {
+    width: 25%;
     min-width: 10rem;
   }
   .date-col {
+    width: 16%;
     min-width: 8.5rem;
   }
   .border-gap {
