@@ -21,7 +21,7 @@
 
     <div class="row">
       <div class="col-lg-4 col-md-12 pe-lg-3 form-icon-wrapper">
-        <label for="datereceived" class="pb-1 required-after">Date Received</label>
+        <label for="datereceived" class="pb-1 ps-2 required">Date Received</label>
         <cm-date
           formControlName="DateReceived"
           [readonly]="isInquiry"
@@ -37,7 +37,7 @@
         }
       </div>
       <div class="col-lg-4 col-md-12 pe-lg-3 form-icon-wrapper">
-        <label for="dateofevent" class="pb-1 required-after">Event Date</label>
+        <label for="dateofevent" class="pb-1 ps-2 required">Event Date</label>
         @let eventErr = eventDateError();
         <cm-date
           formControlName="DateOfEvent"
@@ -81,7 +81,7 @@
 
     <div class="row pt-3">
       <div class="col-lg-4 col-md-12 pe-lg-3 form-icon-wrapper">
-        <label for="inpEventNumber" class="pb-1 required-after">Event No.</label>
+        <label for="inpEventNumber" class="pb-1 ps-2 required">Event No.</label>
         <!-- Server-allocated: the container disables this control once the episode exists, and the save payload
              is built with getRawValue() so the value still round-trips (CF-018). -->
         <cm-text
