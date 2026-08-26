@@ -20,6 +20,7 @@
           [disabled]="isInquiry"
           [applyInvalidClass]="consultants?.hasError('duplicates')"
           (changed)="onListChanged()"
+          [attr.data-testid]="testIds.providers"
         ></cm-dictionarymultr>
       </div>
       @if (consultants?.hasError('duplicates')) {
@@ -44,6 +45,7 @@
           [disabled]="isInquiry"
           [applyInvalidClass]="admissionReasons?.hasError('duplicates')"
           (changed)="onListChanged()"
+          [attr.data-testid]="testIds.critAdmissionReason"
         ></cm-dictionarymultr>
       </div>
       @if (admissionReasons?.hasError('duplicates')) {
