@@ -5,6 +5,7 @@ import { Table } from 'primeng/table';
 import { EpisodeselectComponent } from './episodeselect.component';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import { MidasFunctions } from 'projects/cm-midas-api';
+import { SubLevelSecurity } from 'src/cm-model/core';
 import moment from 'moment';
 
 describe('EpisodeselectComponent', () => {
@@ -18,8 +19,10 @@ describe('EpisodeselectComponent', () => {
     mockAuthService = jasmine.createSpyObj('AuthenticationService', [
       'allowLookupForSecuredEntry',
       'hasFunctionOrWorklistFunctionSecurity',
+      'getSubLevelSecurityLevelForFunction',
     ]);
     mockAuthService.allowLookupForSecuredEntry.and.returnValue(false);
+    mockAuthService.getSubLevelSecurityLevelForFunction.and.returnValue(SubLevelSecurity.Full);
 
     // Mock cmFunctions
     (mockAuthService as any).cmFunctions = {
@@ -129,6 +132,41 @@ describe('EpisodeselectComponent', () => {
       };
       component.ngOnInit();
       expect(component.selectedepisode).toEqual(component.episoderesult.Episodes[1]);
+    });
+  });
+
+  describe('displayableEpisodes', () => {
+    const episodes = [
+      { IsSecured: false, Fields: [] },
+      { IsSecured: true, Fields: [] },
+    ];
+
+    it('should return all episodes for Full access', () => {
+      mockAuthService.getSubLevelSecurityLevelForFunction.and.returnValue(SubLevelSecurity.Full);
+      component.episoderesult = { Caption: '', FunctionCode: 'CME' as any, Episodes: episodes };
+      component.ngOnInit();
+      expect(component.displayableEpisodes).toEqual(episodes);
+    });
+
+    it('should return all episodes for EntryView ("episode display, no data access")', () => {
+      mockAuthService.getSubLevelSecurityLevelForFunction.and.returnValue(SubLevelSecurity.EntryView);
+      component.episoderesult = { Caption: '', FunctionCode: 'CME' as any, Episodes: episodes };
+      component.ngOnInit();
+      expect(component.displayableEpisodes).toEqual(episodes);
+    });
+
+    it('should hide secured episodes for EntryOnly ("episode display blocked")', () => {
+      mockAuthService.getSubLevelSecurityLevelForFunction.and.returnValue(SubLevelSecurity.EntryOnly);
+      component.episoderesult = { Caption: '', FunctionCode: 'CE' as any, Episodes: episodes };
+      component.ngOnInit();
+      expect(component.displayableEpisodes).toEqual([episodes[0]]);
+    });
+
+    it('should not set padEpisodeNo for EntryOnly even when secured episodes exist', () => {
+      mockAuthService.getSubLevelSecurityLevelForFunction.and.returnValue(SubLevelSecurity.EntryOnly);
+      component.episoderesult = { Caption: '', FunctionCode: 'CE' as any, Episodes: episodes };
+      component.ngOnInit();
+      expect(component.padEpisodeNo).toBeFalse();
     });
   });
 
