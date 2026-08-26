@@ -160,10 +160,17 @@ describe('CM_INFECTION_CONTROL_ROUTES', () => {
     it('should fall through to the wildcard route when parameters are missing', async () => {
       // Exercises the route table itself rather than string arithmetic: a URL short of the four required
       // params must NOT match, so the router lands on the spec's '**' fallback.
-      await router.navigateByUrl('/infection/II/123');
+      const navigated = await router.navigateByUrl('/infection/II/123');
 
+      expect(navigated).toBeTrue();
       expect(location.path()).toBe('/infection/II/123');
-      expect(router.routerState.snapshot.root.firstChild?.routeConfig?.path).toBe('**');
+
+      // Assert the child route was actually activated before reading its config, otherwise the
+      // optional chains below would return undefined and pass vacuously.
+      const activated = router.routerState.snapshot.root.firstChild;
+      expect(activated).withContext('router did not activate a child route').not.toBeNull();
+      expect(activated?.routeConfig?.path).toBe('**');
+      expect(activated?.component).toBe(DummyComponent);
     });
 
     it('should not match route with missing parameters', () => {

@@ -931,7 +931,7 @@ describe('InfectionMicrobiologyResultsComponent', () => {
     });
 
     it('should keep an association OID of zero rather than reading the result OID', () => {
-      // `?? ` not `||` — a real OID of 0 is nullish-checked, so it falls through to Result.OID.
+      // `??` not `||` — 0 is a real OID, so it is kept instead of falling back to Result.OID.
       const zeroOID = makeResult({ OID: 0, Result: { OID: 654 } as never });
 
       component.theModel = makeModel([zeroOID]);
