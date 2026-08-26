@@ -1297,7 +1297,11 @@ describe('InfectionCtrlComponent', () => {
 
       component['onAssignedField'](false);
 
-      expect(component.openMessage).toHaveBeenCalled();
+      expect(component.openMessage).toHaveBeenCalledWith(
+        'Midas',
+        jasmine.stringMatching('read-only'),
+        MessageIcon.info
+      );
     });
 
     it('should not show lock message when restoring from storage', () => {
@@ -1307,7 +1311,15 @@ describe('InfectionCtrlComponent', () => {
 
       component['onAssignedField'](true);
 
-      expect(component.openMessage).not.toHaveBeenCalled();
+      // Asserted against this module's own notice, not any openMessage: setInquiryMode in the base
+      // ModuleComponent independently prompts 'Record is Locked' for a load that came back locked,
+      // and it has no fromStorage flag to gate on. What the guard here suppresses is the duplicate
+      // read-only notice this module raises.
+      expect(component.openMessage).not.toHaveBeenCalledWith(
+        'Midas',
+        jasmine.stringMatching('read-only'),
+        MessageIcon.info
+      );
     });
   });
 
