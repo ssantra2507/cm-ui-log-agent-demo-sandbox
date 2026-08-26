@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -110,26 +110,6 @@ export class DataScanComponent
       this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
     }
     this.location.go(newUrl);
-  }
-
-  @ViewChild(CriticalEventScanComponent)
-  criticalEventScan: CriticalEventScanComponent;
-
-  @ViewChild(MissingDataScanComponent)
-  missingDataScan: MissingDataScanComponent;
-
-  get isMissingDataTab(): boolean {
-    return this.activeTab === 'Missing Data';
-  }
-
-  saveForm(): void {
-    if (this.activeTab === 'Critical Events') {
-      this.subSink.sink = this.criticalEventScan?.save().subscribe();
-    }
-  }
-
-  runMissingScan(): void {
-    this.missingDataScan?.runScan();
   }
 
   cancelForm(): void {

@@ -1,3 +1,17 @@
+// ── Filter row ──
+// Flex rather than a bootstrap row: the row's negative gutter offset the search box from the table's
+// left edge, and `px-0` on the column only cancelled half of it.
+.facility-toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.facility-filter-field {
+  width: 100%;
+  max-width: 420px;
+}
+
 // ── Facility table container ──
 .facility-table-container {
   border: 1px solid var(--alloy-comp-color-table-border-default);

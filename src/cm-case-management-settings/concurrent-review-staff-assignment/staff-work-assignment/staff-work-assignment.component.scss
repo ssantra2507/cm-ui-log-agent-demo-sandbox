@@ -1,5 +1,25 @@
 // Mirrors the Assignment Definition tab's facility grid, so both tabs of this screen read the same.
 
+// ── Intro copy ──
+.employee-intro {
+  font-size: 13px;
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+// ── Filter row ──
+// Flex rather than a bootstrap row: the row's negative gutter offset the search box from the table's
+// left edge, and `px-0` on the column only cancelled half of it.
+.employee-toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.employee-filter-field {
+  width: 100%;
+  max-width: 420px;
+}
+
 // ── Employee table container ──
 .employee-table-container {
   border: 1px solid var(--alloy-comp-color-table-border-default);
@@ -35,10 +55,19 @@
   font-size: 12px;
   font-weight: bold;
   color: var(--alloy-comp-color-table-strong);
+  white-space: nowrap;
+  user-select: none;
+  border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
   border-right: 1px solid var(--alloy-comp-color-table-border-light);
+  transition: background-color 0.15s;
 
   &:last-child {
     border-right: none;
+  }
+
+  // The whole cell is the sort target, so it takes the hover feedback.
+  &.employee-table-header-sortable:hover {
+    background: var(--alloy-comp-color-table-background-light);
   }
 }
 
@@ -46,24 +75,37 @@
   width: 160px;
 }
 
+.employee-department-col {
+  width: 220px;
+}
+
 .employee-actions-col {
   width: 120px;
 }
 
 // ── Sortable column header ──
+// Fills the cell so the whole header is clickable, while staying a real button for keyboard users.
 .employee-sort-button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  width: 100%;
   padding: 0;
   border: none;
   background: none;
   font: inherit;
   color: inherit;
+  text-align: left;
   cursor: pointer;
 
-  &:hover {
-    color: var(--alloy-alias-color-text-primary-default);
+  sympl-icon {
+    flex-shrink: 0;
+    opacity: 0.3;
+  }
+
+  // The active column's arrow reads as the current state, not an affordance.
+  &.employee-sorted sympl-icon {
+    opacity: 0.8;
   }
 }
 

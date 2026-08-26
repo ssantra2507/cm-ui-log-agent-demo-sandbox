@@ -261,9 +261,13 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
     return !!(row.get('RescheduleDate')?.value as string);
   }
 
-  /** effectiveReviewDate - the rescheduled date once applied, otherwise the loaded review date. */
+  /** effectiveReviewDate - the rescheduled date once applied, otherwise the loaded review date.
+   * A case the server sends with only PreviousReviewDate falls back to that, so the column matches
+   * the drawer's read-only Review Date. */
   effectiveReviewDate(row: FormGroup): string {
-    return ((row.get('RescheduleDate')?.value || row.get('ReviewDate')?.value) as string) ?? '';
+    return ((row.get('RescheduleDate')?.value ||
+      row.get('ReviewDate')?.value ||
+      row.get('PreviousReviewDate')?.value) as string) ?? '';
   }
 
   /** Review Date sorts chronologically, Status by label, every other column as text. */
@@ -300,6 +304,14 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
       return 'none';
     }
     return this.sortAscending() ? 'ascending' : 'descending';
+  }
+
+  /** The direction a click would apply - announced to screen readers on the header button. */
+  nextSortDirection(column: RescheduleSortColumn): string {
+    if (this.sortColumn() !== column) {
+      return 'ascending';
+    }
+    return this.sortAscending() ? 'descending' : 'ascending';
   }
 
   toggleSort(column: RescheduleSortColumn): void {
@@ -364,7 +376,8 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
       });
   }
 
-  /** applyAddedCase - push the returned case onto the grid, or surface the server Message on failure. */
+  /** applyAddedCase - push the returned case onto the grid, or surface the server Message on failure.
+   * The row is only added here - the reschedule drawer stays closed until the user clicks the row. */
   private applyAddedCase(result: HCMReschReviewAddCase): void {
     if (!result || result.Message) {
       this.toastService.ErrorToast('Unable to add review', result?.Message ?? 'The review could not be added.');
@@ -372,8 +385,6 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
     }
     this.cases.push(this.createCaseGroup(result));
     this.syncRows();
-    const newIndex = this.cases.length - 1;
-    this.selectRow(newIndex);
     this.cdRef.markForCheck();
   }
 
@@ -394,6 +405,8 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
       EncounterNo: (row.get('EncounterNumber')?.value as string) ?? '',
       AssignedTo: this.assignedToName(row),
       ReviewDate: (row.get('ReviewDate')?.value as string) ?? '',
+      // The drawer's read-only Review Date comes from the server's PreviousReviewDate.
+      PreviousReviewDate: (row.get('PreviousReviewDate')?.value as string) ?? '',
       RescheduleDate: (row.get('RescheduleDate')?.value as string) ?? '',
       ReschReason: (row.get('ReschReason')?.value as DictTerm) ?? null,
       Comments: (row.get('Comments')?.value as string) ?? '',
@@ -411,7 +424,8 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
   }
 
   /** registerRescheduleApplied - apply a Reschedule from the drawer onto the selected row.
-   * The new date is validated for duplicates via hCMReschReviewExists before it is committed. */
+   * The date is optional; when one is entered it is validated for duplicates via
+   * hCMReschReviewExists before it is committed. */
   private registerRescheduleApplied(): void {
     this.sidebarCommentsService.rescheduleReviewSave$
       .pipe(
@@ -423,11 +437,9 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
           }
           const encOID = row.get('EncounterOID')?.value as number;
           const newDate = update.rescheduleDate ?? '';
-          if (!newDate) {
-            return EMPTY;
-          }
-          if (!encOID) {
-            // Nothing to check the date against, so commit it as-is.
+          if (!newDate || !encOID) {
+            // The date is optional, so with no new date there is nothing to duplicate-check against -
+            // commit the reason/comments as-is. Same when the case carries no encounter.
             this.commitReschedule(row, update.reschReason, update.comments, newDate);
             return EMPTY;
           }
@@ -479,7 +491,7 @@ export class StaffWorklistRescheduleReviewsComponent extends MidasTabComponent<H
           this.dirty.set(false);
           this.toastService.genericToast(
             'Review Rescheduled',
-            'The review date has been updated successfully.',
+            newDate ? 'The review date has been updated successfully.' : 'The review has been updated successfully.',
             'success'
           );
           this.cdRef.markForCheck();

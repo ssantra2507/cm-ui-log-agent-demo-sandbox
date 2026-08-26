@@ -69,10 +69,20 @@
       <thead>
         <tr>
           @for (column of sortableColumns; track column.key) {
-            <th class="swrr-table-header" [attr.aria-sort]="sortDirection(column.key)">
-              <button type="button" class="swrr-sort-button" (click)="toggleSort(column.key)">
+            <th
+              class="swrr-table-header swrr-table-header-sortable"
+              [attr.aria-sort]="sortDirection(column.key)"
+              (click)="toggleSort(column.key)"
+            >
+              <button
+                type="button"
+                class="swrr-sort-button"
+                [class.swrr-sorted]="sortColumn() === column.key"
+                (click)="$event.stopPropagation(); toggleSort(column.key)"
+              >
                 {{ column.label }}
                 <sympl-icon [name]="sortIcon(column.key)" size="sm"></sympl-icon>
+                <span class="visually-hidden">Sort {{ nextSortDirection(column.key) }}</span>
               </button>
             </th>
           }

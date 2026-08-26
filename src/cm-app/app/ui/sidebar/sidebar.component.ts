@@ -41,6 +41,7 @@ import {
 } from 'src/cm-services/public-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import {
+  CommentTemplatePromptRow,
   CommentTemplateSidebarDetails,
   SidebarCommentsService,
   SysRuleFunctionRow,
@@ -100,6 +101,29 @@ export interface WorkAssignmentTreeGroup {
   /** The root row first, then its descendants depth-first. */
   rows: WorkAssignmentTreeRow[];
 }
+
+/**
+ * Contents of a rule card's info popover on the Review Criteria Assignment drawer. Either the rule's
+ * criteria fields, or a `message` standing in for them while loading / when there are none to show.
+ */
+export interface RuleInfoView {
+  fields: { label: string; value: string }[];
+  message: string;
+}
+
+/**
+ * Field limits for the Comments Template drawer. Declared here and applied to the form controls rather
+ * than left to the `maxlength`/`min`/`max` attributes in the template, which Angular silently turns into
+ * validators — a rule that decides whether Save works belongs where it can be read and tested.
+ * A prompt that skips no lines is stored as 0, so 0 is the floor.
+ */
+const COMMENT_TEMPLATE_LIMITS = {
+  nameMaxLength: 100,
+  codeMaxLength: 50,
+  promptTextMaxLength: 255,
+  promptLinesMin: 0,
+  promptLinesMax: 999,
+};
 
 
 /** Component declarator for the Sidebar Component */
@@ -177,7 +201,8 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public ruleSaveAttempted = false;
   public dragRuleIndex: number | null = null;
   public dragOverRuleIndex: number | null = null;
-  public ruleInfoMap: Map<number, string> = new Map();
+  /** Cached rule-info popover contents, keyed by rule OID. */
+  public ruleInfoMap: Map<number, RuleInfoView> = new Map();
   public activeRuleInfoIndex: number | null = null;
 
 
@@ -186,6 +211,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public commentTemplateForm: FormGroup;
   /** Applicable areas chosen in the drawer. Kept outside the form — it is a list, not an input. */
   public commentTemplateFunctions: DictTerm[] = [];
+  /** Exposed so the drawer's inputs cap typing at the same limits the form validates against. */
+  public readonly commentTemplateLimits = COMMENT_TEMPLATE_LIMITS;
+  /** A code has already been asked for on the open template — one request per drawer open. */
+  private commentTemplateCodeRequested = false;
 
   public showSysRuleFunctions: boolean = false;
   public sysRuleFunctionsDetails: SysRuleFunctionsSidebarDetails | null = null;
@@ -863,10 +892,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   public registerSidebarRescheduleReview() {
-    // Reason and Comments stay editable regardless of the date; only Reschedule is gated on it.
+    // Rescheduled Date is optional - a reschedule can be saved with only a reason and/or comments.
+    // When a date is entered it still may not be in the past.
     this.rescheduleReviewForm = this.fb.group({
       ReviewDate: [{ value: null, disabled: true }],
-      RescheduledDate: [null, [Validators.required, this.customValidators?.noPastDateValidator()]],
+      RescheduledDate: [null, [this.customValidators?.noPastDateValidator()]],
       RescheduledReason: [null],
       Comments: [null],
     });
@@ -899,7 +929,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
           // Reopening a row shows the reschedule values it already carries.
           this.rescheduleReviewForm.patchValue(
             {
-              ReviewDate: details?.ReviewDate ?? null,
+              // The server carries the scheduled review date in PreviousReviewDate; ReviewDate is
+              // only the fallback for a case that came through without one.
+              ReviewDate: details?.PreviousReviewDate || details?.ReviewDate || null,
               RescheduledDate: details?.RescheduleDate || null,
               RescheduledReason: details?.ReschReason ?? null,
               Comments: details?.Comments ?? null,
@@ -1130,24 +1162,26 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
          next: (response:any) => {
           const fields: { Prompt: string; Value: string }[] = response?.Field ?? [];
-          // Format each field with proper spacing, matching the screenshot format
-          const lines = fields.map((f) => `${f.Prompt}: ${f.Value}`).join('\n');
-          this.ruleInfoMap.set(ruleOID, lines || 'No information available.');
+          // Label and value are rendered separately so the "Field n" label can be de-emphasised.
+          // The server supplies the label; fall back to the ordinal when it comes through empty.
+          const items = fields.map((f, i) => ({ label: f?.Prompt || `Field ${i + 1}`, value: f?.Value ?? '' }));
+          this.ruleInfoMap.set(ruleOID, { fields: items, message: items.length ? '' : 'No information available.' });
           this.sysRuleCdRef.detectChanges();
         },
         error: () => {
-          this.ruleInfoMap.set(ruleOID, 'Failed to retrieve rule info.');
+          this.ruleInfoMap.set(ruleOID, { fields: [], message: 'Failed to retrieve rule info.' });
           this.sysRuleCdRef.detectChanges();
         },
       });
     }
   }
 
-  getRuleInfoText(index: number): string {
+  /** getRuleInfo - the cached popover contents for a rule row, or the loading placeholder. */
+  getRuleInfo(index: number): RuleInfoView {
     const ruleCtrl = this.rulesFormArray.at(index);
     const rule = ruleCtrl?.get('Rule')?.value;
     const ruleOID: number = rule?.OID ?? 0;
-    return this.ruleInfoMap.get(ruleOID) || 'Loading...';
+    return this.ruleInfoMap.get(ruleOID) ?? { fields: [], message: 'Loading...' };
   }
 
   isRuleInfoVisible(index: number): boolean {
@@ -1596,18 +1630,68 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         this.commentTemplateDetails = details;
         this.commentTemplateFunctions = [...details.functions];
         this.commentTemplateForm = this.buildCommentTemplateForm(details);
+        // A fresh template is a fresh chance to be assigned a code, whatever happened on the last one.
+        this.commentTemplateCodeRequested = false;
       });
+
+    // Code assigned for a newly named template. Applied only while the field is still blank, so a code
+    // typed in between the request and the response is never overwritten by the one it raced. A blank
+    // is the screen reporting it could not get one, which re-arms the request for the next blur.
+    this.subSink.sink = this.sidebarCommentStatus.commentTemplateCodeAssigned$.subscribe((code: string) => {
+      if (!code) {
+        this.commentTemplateCodeRequested = false;
+        return;
+      }
+      const control = this.commentTemplateForm?.get('Code');
+      if (!control || ((control.value as string) ?? '').trim()) {
+        return;
+      }
+      control.setValue(code);
+      this.sysRuleCdRef.detectChanges();
+    });
+  }
+
+  /**
+   * Asks for a code as soon as a new template has been named, so the field is filled in on screen
+   * rather than silently populated by the save. Only for inserts, and only while Code is blank —
+   * an existing template already holds one, and a typed code is the user's to keep.
+   *
+   * Once per drawer open, tracked rather than inferred from the Code field being empty: the field is
+   * still empty while the request is in flight, and every later blur of the name would otherwise fire
+   * another call at an API that increments a count each time it is asked.
+   */
+  onCommentTemplateNameBlur(): void {
+    if (!this.commentTemplateIsNew || this.commentTemplateCodeRequested) {
+      return;
+    }
+    const name = ((this.commentTemplateForm?.get('Name').value as string) ?? '').trim();
+    const code = ((this.commentTemplateForm?.get('Code').value as string) ?? '').trim();
+    if (!name || code) {
+      return;
+    }
+    this.commentTemplateCodeRequested = true;
+    this.sidebarCommentStatus.requestCommentTemplateCode();
   }
 
   private buildCommentTemplateForm(details?: CommentTemplateSidebarDetails | null): FormGroup {
     return this.fb.group({
-      Name: [details?.name ?? '', Validators.required],
-      Code: [details?.code ?? ''],
-      Prompts: this.fb.array(
-        (details?.prompts ?? []).map((prompt) =>
-          this.fb.group({ Comments: [prompt.Comments ?? ''], Lines: [prompt.Lines ?? ''] })
-        )
-      ),
+      Name: [details?.name ?? '', [Validators.required, Validators.maxLength(COMMENT_TEMPLATE_LIMITS.nameMaxLength)]],
+      Code: [details?.code ?? '', Validators.maxLength(COMMENT_TEMPLATE_LIMITS.codeMaxLength)],
+      Prompts: this.fb.array((details?.prompts ?? []).map((prompt) => this.buildCommentTemplatePrompt(prompt))),
+    });
+  }
+
+  /** One content card. Used for both stored prompts and the ones "+ Add" appends. */
+  private buildCommentTemplatePrompt(prompt?: CommentTemplatePromptRow): FormGroup {
+    return this.fb.group({
+      Comments: [prompt?.Comments ?? '', Validators.maxLength(COMMENT_TEMPLATE_LIMITS.promptTextMaxLength)],
+      Lines: [
+        prompt?.Lines ?? '',
+        [
+          Validators.min(COMMENT_TEMPLATE_LIMITS.promptLinesMin),
+          Validators.max(COMMENT_TEMPLATE_LIMITS.promptLinesMax),
+        ],
+      ],
     });
   }
 
@@ -1625,7 +1709,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   }
 
   addCommentTemplatePrompt(): void {
-    this.commentTemplatePromptsArray.push(this.fb.group({ Comments: [''], Lines: [''] }));
+    this.commentTemplatePromptsArray.push(this.buildCommentTemplatePrompt());
   }
 
   removeCommentTemplatePrompt(index: number): void {
@@ -1674,7 +1758,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       this.commentTemplateForm.markAllAsTouched();
       // The footer is pinned while the fields scroll, so the offending control is usually off screen.
       // Without saying something here the Save button just looks dead.
-      this.toastService.error('Enter a template name before saving.');
+      this.toastService.error(this.commentTemplateInvalidMessage());
       this.sysRuleCdRef.detectChanges();
       return;
     }
@@ -1687,6 +1771,32 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         Lines: (control.get('Lines').value as string)?.toString() ?? '',
       })),
     });
+  }
+
+  /**
+   * Names the first control blocking the save. Any of the fields can hold the form invalid, and the
+   * content cards scroll out of sight behind the pinned footer, so blaming the template name outright
+   * sent people looking at a field that was already filled in.
+   */
+  private commentTemplateInvalidMessage(): string {
+    const limits = COMMENT_TEMPLATE_LIMITS;
+    if (this.commentTemplateForm.get('Name').invalid) {
+      return this.commentTemplateForm.get('Name').hasError('required')
+        ? 'Enter a template name before saving.'
+        : `The template name is limited to ${limits.nameMaxLength} characters.`;
+    }
+    if (this.commentTemplateForm.get('Code').invalid) {
+      return `The code is limited to ${limits.codeMaxLength} characters.`;
+    }
+    const prompts = this.getCommentTemplatePromptControls();
+    const index = prompts.findIndex((control) => control.invalid);
+    if (index >= 0) {
+      const detail = prompts[index].get('Lines').invalid
+        ? `empty lines must be a whole number from ${limits.promptLinesMin} to ${limits.promptLinesMax}.`
+        : `the comment text is limited to ${limits.promptTextMaxLength} characters.`;
+      return `Content ${index + 1}: ${detail}`;
+    }
+    return 'Review the highlighted fields before saving.';
   }
 
   closeCommentTemplate(): void {

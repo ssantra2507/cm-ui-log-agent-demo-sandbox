@@ -14,7 +14,7 @@
             class="hydrated"
             (selectedTabWithInfo)="onTabSelect($event.detail.name)"
           >
-            <sympl-tab name="Critical Events" icon="si-alert-triangle" [selected]="activeTab === 'Critical Events'">
+            <sympl-tab name="Critical Events" [selected]="activeTab === 'Critical Events'">
               <cm-critical-event-scan></cm-critical-event-scan>
             </sympl-tab>
             <sympl-tab name="Missing Data" icon="si-search" [selected]="activeTab === 'Missing Data'">
@@ -32,27 +32,12 @@
         <div class="row">
           <div class="col-md-12 lower-btn-row form-lower-button-row">
             <div class="button-section float-end lower-btn-section padding-right">
-              @if (isMissingDataTab) {
-                <sympl-tertiary-button
-                  type="button"
-                  text="Cancel"
-                  class="text-nowrap button-pad float-end"
-                  (click)="cancelForm()"
-                ></sympl-tertiary-button>
-              } @else {
-                <sympl-secondary-button
-                  type="button"
-                  text="Save"
-                  class="text-nowrap button-pad float-end"
-                  (click)="saveForm()"
-                ></sympl-secondary-button>
-                <sympl-tertiary-button
-                  type="button"
-                  text="Cancel"
-                  class="text-nowrap button-pad float-end"
-                  (click)="cancelForm()"
-                ></sympl-tertiary-button>
-              }
+              <sympl-tertiary-button
+                type="button"
+                text="Cancel"
+                class="text-nowrap button-pad float-end"
+                (click)="cancelForm()"
+              ></sympl-tertiary-button>
             </div>
           </div>
         </div>

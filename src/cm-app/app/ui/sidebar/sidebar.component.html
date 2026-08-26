@@ -573,6 +573,10 @@
           ></sympl-tertiary-button>
         </div>
       </div>
+      <div class="rule-precedence-hint">
+        Rules are evaluated top to bottom; drag a rule higher for greater precedence, or lower so it
+        applies only when no preceding rule matches.
+      </div>
       <div class="rule-card-actions-row">
         <sympl-secondary-button
           type="button"
@@ -636,8 +640,18 @@
                   </button>
                   @if (isRuleInfoVisible(i)) {
                     <div class="rule-info-tooltip">
-                      <div class="rule-info-header">RULE FIELDS</div>
-                      <div class="rule-info-content" style="white-space: pre-line;">{{ getRuleInfoText(i) }}</div>
+                      <p class="rule-info-header">Rule fields</p>
+                      @if (getRuleInfo(i).fields.length) {
+                        <ul class="rule-info-list">
+                          @for (field of getRuleInfo(i).fields; track $index) {
+                            <li class="rule-info-item">
+                              <span class="rule-info-item__label">{{ field.label }}:</span> {{ field.value }}
+                            </li>
+                          }
+                        </ul>
+                      } @else {
+                        <div class="rule-info-message">{{ getRuleInfo(i).message }}</div>
+                      }
                     </div>
                   }
                 } @else {
@@ -907,7 +921,7 @@
         ></sympl-icon>
       </div>
       }
-      <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
+      <div class="row ms-1 me-3 mb-1 review-heading-border ctd-panel-heading d-flex align-items-center">
         <div class="col px-0 pb-1">
           <div class="body-lg--bold mb-0 review-comments">
             {{ commentTemplateIsNew ? 'New Template' : 'Edit Template' }}
@@ -940,8 +954,9 @@
             <cm-text
               id="inpTemplateName"
               formControlName="Name"
-              maxlength="100"
+              [maxlength]="commentTemplateLimits.nameMaxLength"
               placeholder="Enter template name"
+              (onblur)="onCommentTemplateNameBlur()"
             ></cm-text>
             @if (commentTemplateForm.get('Name').touched && commentTemplateForm.get('Name').invalid) {
               <p class="ctd-panel-error">Template name is required</p>
@@ -949,7 +964,12 @@
           </div>
           <div class="ctd-panel-code">
             <label for="inpTemplateCode" class="ctd-panel-label ctd-panel-label-sm">Code</label>
-            <cm-text id="inpTemplateCode" formControlName="Code" maxlength="50" placeholder="Auto"></cm-text>
+            <cm-text
+              id="inpTemplateCode"
+              formControlName="Code"
+              [maxlength]="commentTemplateLimits.codeMaxLength"
+              placeholder="Auto"
+            ></cm-text>
             <p class="ctd-panel-hint">Auto-generated if blank</p>
           </div>
         </div>
@@ -999,17 +1019,19 @@
                   class="form-control ctd-content-textarea"
                   formControlName="Comments"
                   rows="2"
-                  maxlength="255"
+                  [maxlength]="commentTemplateLimits.promptTextMaxLength"
                   placeholder="Enter comment text..."
                 ></textarea>
               </div>
               <div class="ctd-content-card-footer">
                 <div class="ctd-lines-group">
+                  <!-- The floor is 0, not 1: a stored prompt that skips no lines carries 0, and the
+                       attribute is also a validator, so min="1" held the whole form invalid. -->
                   <input
                     [id]="'inpContentLines' + i"
                     type="number"
-                    min="1"
-                    max="999"
+                    [min]="commentTemplateLimits.promptLinesMin"
+                    [max]="commentTemplateLimits.promptLinesMax"
                     class="form-control ctd-lines-input"
                     formControlName="Lines"
                     placeholder="1"
@@ -1027,6 +1049,17 @@
                   Remove
                 </button>
               </div>
+              @if (item.get('Comments').touched && item.get('Comments').invalid) {
+                <p class="ctd-panel-error">
+                  Comment text is limited to {{ commentTemplateLimits.promptTextMaxLength }} characters
+                </p>
+              }
+              @if (item.get('Lines').touched && item.get('Lines').invalid) {
+                <p class="ctd-panel-error">
+                  Empty lines must be a whole number from {{ commentTemplateLimits.promptLinesMin }} to
+                  {{ commentTemplateLimits.promptLinesMax }}
+                </p>
+              }
             </div>
           }
         </div>
@@ -1155,7 +1188,7 @@
           </div>
         </div>
         <div class="col-12 px-2 mb-3 form-icon-wrapper">
-          <label for="inpRescheduledDate">Rescheduled Date <span class="required-asterisk">*</span></label>
+          <label for="inpRescheduledDate">Rescheduled Date</label>
           <cm-date id="inpRescheduledDate" formControlName="RescheduledDate" cmclass="form-icon-field"></cm-date>
           @if (rescheduleReviewForm.get('RescheduledDate')?.touched && rescheduleReviewForm.get('RescheduledDate')?.hasError('pastDate')) {
             <div class="reschedule-date-error">Must not be a date in the past</div>
@@ -1176,7 +1209,7 @@
           ></textarea>
         </div>
       </form>
-      <div class="row me-1 ms-1 mt-2 mb-3 reschedule-review-footer d-flex justify-content-end align-items-center">
+      <div class="row me-1 ms-1 mt-2 mb-3 reschedule-review-footer d-flex justify-content-start align-items-center">
         <sympl-tertiary-button
           type="button"
           text="Cancel"

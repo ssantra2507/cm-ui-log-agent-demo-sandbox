@@ -600,6 +600,18 @@
 
 // ── Comments Template Definition drawer ──────────────────────────────────────
 
+// The drawer scrolls its own form body, so the sidebar shell must not wrap it in a second
+// scrollbar - that outer scroll is what pushed the Cancel / Save row out of the panel.
+// The shared shell also reserves 37px plus an mb-2 gap at the bottom for the favourites /
+// reminder-notes stack; the drawer has no such stack, so it fills the sidebar and ends flush
+// with the footer pill bar (.side-bar is already sized to header 48px + pill bar 38px).
+:host:has(.comment-template-defn-section) .sidenav-section {
+  overflow: hidden;
+  padding-bottom: 0;
+  height: 100%;
+  margin-bottom: 0 !important;
+}
+
 .comment-template-defn-section {
   height: 100%;
   overflow: hidden;
@@ -611,24 +623,44 @@
     overflow: hidden;
   }
 
-  // The fields scroll; the heading and the Cancel/Save row stay put
+  // Heading — room above the title and a separator below it, as in the drawer design
+  .ctd-panel-heading {
+    flex: 0 0 auto;
+    padding-top: 1rem;
+    padding-bottom: 0.5rem;
+
+    .review-comments {
+      font-size: 1.125rem;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+  }
+
+  // The fields scroll; the heading and the Cancel/Save row stay put.
+  // min-height: 0 is what allows this to shrink below its content height - without it the form
+  // pushes the footer past the bottom of the drawer and the sidebar shell scrolls instead.
   .ctd-panel-body {
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
     flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
     padding: 1rem 0.75rem;
   }
 
+  // Left-aligned and pinned to the bottom of the drawer; the opaque background keeps the last
+  // content card from showing through while the body scrolls under it
   .ctd-panel-footer {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
-    gap: 0.75rem;
-    flex-shrink: 0;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    flex: 0 0 auto;
+    margin-top: auto;
     padding: 0.75rem;
+    background: var(--bs-white);
     border-top: 0.0625rem solid var(--alloy-alias-color-border-subtle);
   }
 
@@ -849,6 +881,17 @@
     flex-shrink: 0;
     margin-top: 0.25rem;
   }
+}
+
+// Explains that rule order is precedence - the drag handles alone do not say what reordering means.
+.rule-precedence-hint {
+  margin: 0.75rem 0.25rem 0;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--alloy-comp-color-table-background-subtle, #e9ecef);
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--alloy-alias-color-text-default);
 }
 
 .rule-card-actions-row {
@@ -1183,7 +1226,7 @@
   z-index: 1060;
   min-width: 200px;
   max-width: 400px;
-  padding: 0;
+  padding: 0.75rem;
   background: #ffffff;
   border: 1px solid #d0d5dd;
   border-radius: 4px;
@@ -1202,22 +1245,41 @@
     margin-left: 0.5rem;
   }
 
+  // The label sits inside the popover's padding rather than in a tinted bar, so the fields read as
+  // one block under a caption.
   .rule-info-header {
-    padding: 0.5rem 0.75rem;
-    background: #f9fafb;
-    border-bottom: 1px solid #eaecf0;
-    font-weight: 600;
-    font-size: 11px;
-    letter-spacing: 0.5px;
-    color: #475467;
+    margin: 0 0 0.375rem;
+    font-size: 0.688rem;
+    font-weight: 700;
+    letter-spacing: 0.03rem;
     text-transform: uppercase;
+    color: var(--alloy-alias-color-text-subtle);
   }
 
-  .rule-info-content {
-    padding: 0.75rem;
-    font-size: 13px;
-    line-height: 1.6;
-    color: #344054;
+  .rule-info-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rule-info-item {
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    color: var(--alloy-alias-color-text-default);
+
+    // "Field n:" is the caption for the value, so it recedes behind it.
+    &__label {
+      color: var(--alloy-alias-color-text-subtle);
+    }
+  }
+
+  .rule-info-message {
+    font-size: 0.8125rem;
+    line-height: 1.125rem;
+    color: var(--alloy-alias-color-text-subtle);
   }
 }
 // ── Work Assignment drawer ────────────────────────────────────────────────────

@@ -16,7 +16,14 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ReactiveFormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { catchError, forkJoin, map, Observable, of, switchMap, take, tap } from 'rxjs';
-import { CommentTemplate, Dictionary, DictTerm, HCMService, MidasFunctions } from 'projects/cm-midas-api';
+import {
+  CommentTemplate,
+  Dictionary,
+  DictTerm,
+  HCMService,
+  IndicatorProfileService,
+  MidasFunctions,
+} from 'projects/cm-midas-api';
 import { Dictionaries, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -134,6 +141,7 @@ export class CommentsTemplateDefinitionComponent
   });
 
   private readonly hcmApiService = inject(HCMService);
+  private readonly indicatorProfileService = inject(IndicatorProfileService);
   private readonly dictionaryService = inject(DictionaryService);
   private readonly toastService = inject(ToastNotificationService);
   private readonly helpService = inject(HelpService);
@@ -156,6 +164,13 @@ export class CommentsTemplateDefinitionComponent
    * `false` the status stream carries, which would turn an in-flight edit into an insert.
    */
   private panelTarget: { oid: number | null; isNew: boolean } | null = null;
+
+  /**
+   * Code CodeAutoAssign reserved for the template in the drawer, sitting in the Code field unsaved.
+   * Held because a reserved code is already in the dictionary: the save has to know not to check it
+   * for duplicates — it would collide with itself — and an abandoned drawer has to hand it back.
+   */
+  private assignedCode = '';
 
   constructor(
     openItemsService: OpenitemsService,
@@ -196,6 +211,12 @@ export class CommentsTemplateDefinitionComponent
   }
 
   override ngOnDestroy(): void {
+    // Leaving the screen with a code reserved and unsaved burns the number, so hand it back. Subscribed
+    // outside SubSink on purpose: sinking it would have super() cancel the request on the way out.
+    if (this.assignedCode) {
+      this.dictionaryService.cancelAutoAssignCode(Dictionary.HCMCommentsTemplates531, this.assignedCode).subscribe();
+      this.assignedCode = '';
+    }
     this.sidebarCommentsService.setCommentTemplateSidebarStatus(false);
     super.ngOnDestroy();
   }
@@ -213,6 +234,59 @@ export class CommentsTemplateDefinitionComponent
     this.subSink.sink = this.sidebarCommentsService.commentTemplateSave$.subscribe((request) => {
       this.savePanel(request);
     });
+
+    this.subSink.sink = this.sidebarCommentsService.commentTemplateCodeRequest$.subscribe(() => {
+      this.assignCodeForNewTemplate();
+    });
+  }
+
+  /**
+   * Fills the drawer's Code field for a template that was named with the code left blank, with the
+   * code CodeAutoAssign reserves in the dictionary. Also refreshes the function's SmartMenu count,
+   * which is what the legacy screen does at this point in the flow.
+   *
+   * Answers the drawer either way. A blank tells it no code was assigned, which re-arms the request
+   * and leaves the field for the user to type into — `resolveCode` still assigns one at save time, so
+   * a failure here costs nothing but the convenience. Said out loud rather than swallowed: an empty
+   * box that was meant to fill itself reads as the screen being broken.
+   */
+  private assignCodeForNewTemplate(): void {
+    this.updateSmartMenuCount();
+
+    this.subSink.sink = this.dictionaryService
+      .getAutoAssignCode(Dictionary.HCMCommentsTemplates531)
+      .pipe(
+        catchError((error: { error?: { Error?: string }; message?: string }) => {
+          this.toastService.ErrorToast(
+            'Unable to assign a code',
+            this.serverMessage(error) ?? 'Enter a code, or leave it blank to have one assigned on save.'
+          );
+          return of('');
+        })
+      )
+      .subscribe((code: string) => {
+        const assigned = code?.trim() ?? '';
+        // Release whatever an earlier blur reserved and never used, so only one code is ever held.
+        if (this.assignedCode && this.assignedCode !== assigned) {
+          this.releaseCode(this.assignedCode);
+        }
+        this.assignedCode = assigned;
+        this.sidebarCommentsService.setCommentTemplateCode(assigned);
+      });
+  }
+
+  /**
+   * Updates the open function's SmartMenu count. Incidental to naming a template — nothing on this
+   * screen reads the count back — so a failure is logged rather than put in front of the user.
+   */
+  private updateSmartMenuCount(): void {
+    if (!this.functionCode) {
+      return;
+    }
+    this.subSink.sink = this.indicatorProfileService
+      .smartMenuUpdateCount(this.functionCode)
+      .pipe(catchError(() => of(null)))
+      .subscribe();
   }
 
   cancelForm(): void {
@@ -298,6 +372,13 @@ export class CommentsTemplateDefinitionComponent
       if (!detailed) {
         return;
       }
+      // No lock and a message means someone else holds the record. The read still returns their data,
+      // so the drawer opens read-through and the conflict is stated rather than left to surface as a
+      // failed save later on.
+      const lockMessage = detailed.Detail?.LockMessage?.trim();
+      if (lockMessage) {
+        this.toastService.ErrorToast('Record is locked', lockMessage);
+      }
       this.panelMode.set('edit');
       this.editingOID.set(detailed.OID);
       this.panelOpen.set(true);
@@ -331,6 +412,10 @@ export class CommentsTemplateDefinitionComponent
     this.panelOpen.set(false);
     this.editingOID.set(null);
     this.panelTarget = null;
+    // The drawer is going away with a reserved code still in it, so hand the number back. A save that
+    // used it clears `assignedCode` first, which is what stops this releasing a code now in use.
+    this.releaseCode(this.assignedCode);
+    this.assignedCode = '';
     // Drop the published template as well as the status, so nothing is left for the next open to
     // replay. Unguarded: the drawer can be showing a template even when this screen thinks it is not.
     this.sidebarCommentsService.setCommentTemplateDetails(null);
@@ -356,6 +441,11 @@ export class CommentsTemplateDefinitionComponent
     let reservedCode = '';
 
     const fail = (message?: string): Observable<boolean> => {
+      // Released, so it is no longer reserved — forget it, or a retry would skip the duplicate check
+      // on a code that is now free for anyone to take.
+      if (reservedCode && reservedCode === this.assignedCode) {
+        this.assignedCode = '';
+      }
       this.releaseCode(reservedCode);
       reservedCode = '';
       this.toastService.ErrorToast('Unable to save the template', message ?? 'Please try again.');
@@ -372,7 +462,9 @@ export class CommentsTemplateDefinitionComponent
                 ? fail(duplicateMessage)
                 : this.persist(oid, this.applyDeactivation(name, oid), resolved.code).pipe(
                     tap(() => {
+                      // The code is in use now, so neither the failure path nor closePanel may release it.
                       reservedCode = '';
+                      this.assignedCode = '';
                       this.toastService.genericToast(
                         isNew ? 'Template created' : 'Template saved',
                         `"${name}" has been ${isNew ? 'created' : 'updated'}.`,
@@ -385,7 +477,7 @@ export class CommentsTemplateDefinitionComponent
             )
           );
         }),
-        catchError((error: { message?: string }) => fail(error?.message))
+        catchError((error: { error?: { Error?: string }; message?: string }) => fail(this.serverMessage(error)))
       )
       .subscribe(() => this.cdr.markForCheck());
   }
@@ -401,7 +493,27 @@ export class CommentsTemplateDefinitionComponent
     if (resolved.reserved || unchanged) {
       return of('');
     }
-    return this.hcmApiService.codeCheckDuplicate(Dictionary.HCMCommentsTemplates531, resolved.code, oid ?? undefined);
+    return this.hcmApiService
+      .codeCheckDuplicate(Dictionary.HCMCommentsTemplates531, resolved.code, oid ?? undefined)
+      .pipe(map((conflict: string) => (conflict?.trim() ? this.duplicateCodeMessage(resolved.code, conflict) : '')));
+  }
+
+  /**
+   * CodeCheckDuplicate answers with the name of the template already holding the code and nothing
+   * else, which on its own reads like an unrelated template name being blamed for the save. Says
+   * what the clash actually is and how to get past it.
+   */
+  private duplicateCodeMessage(code: string, conflictName: string): string {
+    const owner = conflictName.replace(/\s*@\s*$/, '').trim();
+    return (
+      `Code "${code}" is already used by the template "${owner}". ` +
+      'Enter a different code, or clear the Code field to have one assigned.'
+    );
+  }
+
+  /** Pulls the server's own wording out of a failed call, falling back to the client-side message. */
+  private serverMessage(error: { error?: { Error?: string }; message?: string }): string | undefined {
+    return error?.error?.Error?.trim() || error?.message;
   }
 
   /** Hands an unused auto-assigned code back to the dictionary so the number is not burnt. */
@@ -478,10 +590,10 @@ export class CommentsTemplateDefinitionComponent
           map(() => true)
         );
       }),
-      catchError((error: { message?: string }) => {
+      catchError((error: { error?: { Error?: string }; message?: string }) => {
         this.toastService.ErrorToast(
           deactivating ? 'Unable to deactivate the template' : 'Unable to activate the template',
-          error?.message ?? 'Please try again.'
+          this.serverMessage(error) ?? 'Please try again.'
         );
         return of(false);
       })
@@ -500,10 +612,12 @@ export class CommentsTemplateDefinitionComponent
     const prompts = source ? source.Prompts : this.pendingPrompts;
 
     // Spread the record the server last handed back so the fields this screen never edits — Type, App
-    // and the service list — survive the round trip instead of being dropped from the save.
+    // and the service list — survive the round trip instead of being dropped from the save. LockMessage
+    // is dropped: it describes the state of the read, and echoing it back on a write means nothing.
     const request: CommentTemplate = {
       AllServices: false,
       ...(row?.Detail ?? {}),
+      LockMessage: undefined,
       OID: oid ?? undefined,
       LockID: row?.LockID ?? row?.Detail?.LockID,
       Name: name,
@@ -526,7 +640,10 @@ export class CommentsTemplateDefinitionComponent
   private resolveCode(typedCode: string): Observable<ResolvedCode> {
     const typed = typedCode?.trim();
     if (typed) {
-      return of({ code: typed, reserved: false });
+      // A code this screen put in the field is already reserved in the dictionary, so it is `reserved`
+      // even though it arrives back looking typed. Calling it typed would send it to CodeCheckDuplicate,
+      // which would find the reservation and report the code as a duplicate of itself.
+      return of({ code: typed, reserved: typed === this.assignedCode });
     }
     return this.dictionaryService
       .getAutoAssignCode(Dictionary.HCMCommentsTemplates531)

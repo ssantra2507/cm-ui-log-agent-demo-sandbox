@@ -6,6 +6,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import {
   Dictionary,
+  DictLookupResults,
   DictTerm,
   HCMAssignMethByRules,
   HCMAssignMethByRulesFacility,
@@ -48,22 +49,37 @@ import {
 } from 'rxjs';
 
 /** Column the employee grid is sorted by. */
-type EmployeeSortColumn = 'code' | 'name';
+type EmployeeSortColumn = 'code' | 'name' | 'department';
 
 /** A row of the employee grid. */
 interface EmployeeGridRow {
   oid: number;
   code: string;
   name: string;
+  department: string;
 }
 
-/** Shape of an employee term returned by the Employees dictionary lookup. */
+/**
+ * Shape of an employee term returned by the Employees dictionary lookup. Beyond the fixed keys, an
+ * entry also carries a value per extra column the lookup reported, so it is read as an index too.
+ */
 interface EmployeeDictItem {
   OID?: number;
   Name?: string;
   DisplayValue?: string;
   Code?: string;
+  [column: string]: unknown;
 }
+
+/**
+ * Marks the Employees lookup column holding the department. The lookup names its own columns and the
+ * spelling is site-configurable ('Department', 'Dept', 'Home Department'), so the column is matched on
+ * its normalised name rather than one literal key. 'dept' is the stem all of those share.
+ */
+const DEPARTMENT_COLUMN_MATCH = 'dept';
+
+/** Strips spacing and punctuation from a lookup column name, as `Dictionaries.parseDictionary` does. */
+const normalizeColumn = (column: string): string => column.replace(/[^A-Za-z0-9]/g, '').toLowerCase();
 
 /**
  * Shared shape of the Assign1..Assign4 payload entries. They differ only in the key holding their
@@ -108,6 +124,12 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
   sortColumn: EmployeeSortColumn = 'name';
 
   sortAscending = true;
+
+  readonly sortableColumns: { key: EmployeeSortColumn; label: string }[] = [
+    { key: 'code', label: 'Code' },
+    { key: 'name', label: 'Name' },
+    { key: 'department', label: 'Department' },
+  ];
 
   currentPage = 1;
 
@@ -209,14 +231,26 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
   get filteredEmployeeRows(): EmployeeGridRow[] {
     const term = this.filterText.trim().toLowerCase();
     const rows = term
-      ? this.employees.filter((row) => row.name.toLowerCase().includes(term) || row.code.toLowerCase().includes(term))
+      ? this.employees.filter(
+          (row) =>
+            row.name.toLowerCase().includes(term) ||
+            row.code.toLowerCase().includes(term) ||
+            row.department.toLowerCase().includes(term)
+        )
       : this.employees;
     const direction = this.sortAscending ? 1 : -1;
-    return [...rows].sort((a, b) => {
-      const comparison =
-        this.sortColumn === 'code' ? a.code.localeCompare(b.code) || a.name.localeCompare(b.name) : a.name.localeCompare(b.name);
-      return comparison * direction;
-    });
+    return [...rows].sort((a, b) => this.compareRows(a, b) * direction);
+  }
+
+  /** Every column falls back to name, so employees sharing a code or department stay alphabetical. */
+  private compareRows(a: EmployeeGridRow, b: EmployeeGridRow): number {
+    if (this.sortColumn === 'code') {
+      return a.code.localeCompare(b.code) || a.name.localeCompare(b.name);
+    }
+    if (this.sortColumn === 'department') {
+      return a.department.localeCompare(b.department) || a.name.localeCompare(b.name);
+    }
+    return a.name.localeCompare(b.name);
   }
 
   get totalCount(): number {
@@ -250,6 +284,14 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       return 'none';
     }
     return this.sortAscending ? 'ascending' : 'descending';
+  }
+
+  /** Direction a click on this header would apply, announced to screen readers. */
+  nextSortDirection(column: EmployeeSortColumn): string {
+    if (this.sortColumn !== column) {
+      return 'ascending';
+    }
+    return this.sortAscending ? 'descending' : 'ascending';
   }
 
   toggleSort(column: EmployeeSortColumn): void {
@@ -288,23 +330,61 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     this.subSink.sink = this.dictionaryService
       .getDictionary(DictionaryEnum.Employees, { MaxToReturn: EMPLOYEE_MAX_TO_RETURN }, false)
       .pipe(
-        map((results) =>
-          ((results?.Results as { Dict?: EmployeeDictItem[] })?.Dict ?? []).filter((item) => Number(item?.OID) > 0)
-        ),
         catchError(() => {
           this.toastService.ErrorToast('Failed to load employees', 'Please try again.');
-          return of([] as EmployeeDictItem[]);
+          return of({} as DictLookupResults);
         })
       )
-      .subscribe((terms) => {
-        this.employees = terms.map((term) => ({
+      .subscribe((results: DictLookupResults) => {
+        // A lookup answers either `Results.Dict` or a bare `Results` array, the same two shapes
+        // `Dictionaries.parseDictionary` reads.
+        const returned = (results?.Results as { Dict?: EmployeeDictItem[] })?.Dict ?? results?.Results;
+        const entries = (Array.isArray(returned) ? (returned as EmployeeDictItem[]) : []).filter(
+          (item) => Number(item?.OID) > 0
+        );
+        const departmentKey = this.findDepartmentKey(results?.ColumnHeaders ?? [], entries[0]);
+
+        this.employees = entries.map((term) => ({
           oid: Number(term.OID),
           code: term.Code ?? '',
           name: term.Name ?? term.DisplayValue ?? '',
+          department: departmentKey ? this.readColumn(term, departmentKey) : '',
         }));
         this.clampPage();
         this.cdr.markForCheck();
       });
+  }
+
+  /**
+   * Key the department sits under in an employee entry, or '' when the lookup returned no such column.
+   * `ColumnHeaders` names the extra columns the lookup reported, but an entry can spell its key slightly
+   * differently, so the header is resolved against the entry's own keys — as `Dictionaries.getColumnName`
+   * does — and the entry is scanned directly when the headers are silent.
+   */
+  private findDepartmentKey(headers: string[], sample: EmployeeDictItem | undefined): string {
+    const matches = (name: string): boolean => normalizeColumn(name).includes(DEPARTMENT_COLUMN_MATCH);
+    const entryKeys = sample ? Object.keys(sample) : [];
+
+    const header = headers.find(matches);
+    if (header) {
+      return entryKeys.find((key) => normalizeColumn(key) === normalizeColumn(header)) ?? header;
+    }
+
+    const entryKey = entryKeys.find(matches);
+    if (entryKey) {
+      return entryKey;
+    }
+
+    return '';
+  }
+
+  /** Reads a lookup column off an entry. A column arrives either as plain text or as a nested term. */
+  private readColumn(term: EmployeeDictItem, key: string): string {
+    const value = term[key];
+    if (typeof value === 'string') {
+      return value.trim();
+    }
+    return (value as DictTerm)?.Name?.trim() ?? '';
   }
 
   /** Keeps the paginator on a page that still has rows after a filter or reload. */
@@ -370,6 +450,15 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
     this.employeeCode = response?.EmployeeCode || row.code || '';
     this.jobTitle = response?.JobTitle?.Name ?? '';
     this.department = response?.Department?.Name ?? '';
+    // GetRules is authoritative on the department, so the grid row takes it too — that also fills the
+    // column in for an employee whose lookup entry did not carry one.
+    if (this.department) {
+      const cached = this.employees.find((employee) => employee.oid === row.oid);
+      if (cached) {
+        cached.department = this.department;
+      }
+      row.department = this.department;
+    }
     if (response?.Employee?.OID) {
       this.selectedEmployee = { ...response.Employee };
     }
@@ -961,6 +1050,7 @@ export class StaffWorkAssignmentComponent extends MidasTabComponent<HCMAssignWor
       oid,
       code: this.selectedEmployee?.Code ?? '',
       name: this.selectedEmployee?.Name ?? '',
+      department: this.department,
     };
     // The re-read takes its own lock, so the one from the read being replaced is released first.
     this.releaseLock();

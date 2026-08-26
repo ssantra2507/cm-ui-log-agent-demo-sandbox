@@ -185,6 +185,9 @@ export interface RescheduleReviewSidebarDetails {
   EncounterNo: string;
   AssignedTo: string;
   ReviewDate?: string;
+  /** The scheduled review date the server sends back as PreviousReviewDate - what the drawer's
+   * read-only Review Date shows. */
+  PreviousReviewDate?: string;
   ReviewOID?: number;
   ReviewSubOID?: number;
   EncounterOID?: number;
@@ -329,6 +332,28 @@ export class SidebarCommentsService {
   /** Push the drawer's edited template back to the Comments Template Definition screen to persist. */
   requestCommentTemplateSave(request: CommentTemplateSaveRequest): void {
     this.#commentTemplateSave.next(request);
+  }
+
+  readonly #commentTemplateCodeRequest = new Subject<void>();
+  readonly commentTemplateCodeRequest$ = this.#commentTemplateCodeRequest.asObservable();
+
+  /**
+   * Drawer asks the Comments Template Definition screen for a code, because a new template was named
+   * with the Code field left blank. The screen owns the call — it holds the function code the API needs.
+   */
+  requestCommentTemplateCode(): void {
+    this.#commentTemplateCodeRequest.next();
+  }
+
+  readonly #commentTemplateCodeAssigned = new Subject<string>();
+  readonly commentTemplateCodeAssigned$ = this.#commentTemplateCodeAssigned.asObservable();
+
+  /**
+   * Hand an assigned code back to the drawer. A dedicated channel rather than re-publishing the whole
+   * template: setCommentTemplateDetails rebuilds the form, which would throw away what is being typed.
+   */
+  setCommentTemplateCode(code: string): void {
+    this.#commentTemplateCodeAssigned.next(code);
   }
 
   showSysRuleFunctionsSidebar = new BehaviorSubject<boolean>(false);
