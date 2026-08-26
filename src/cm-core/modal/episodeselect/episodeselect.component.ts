@@ -12,6 +12,7 @@ import {
 import { AuthenticationService } from 'src/cm-services/public-api';
 import moment from 'moment';
 import { fieldMarkupText } from '../../classes/utilities';
+import { SubLevelSecurity } from 'src/cm-model/core';
 
 /** component declarion for Episode Select Component */
 @Component({
@@ -53,6 +54,11 @@ export class EpisodeselectComponent implements OnInit {
   /** flag to identify if list has both secured and non-secured episodes (for display purposes) */
   padEpisodeNo: boolean = false;
 
+  /** sub-level security the current user holds for this function — drives whether episodes not last
+   *  modified by the user are shown disabled (EntryView, "episode display, no data access") or hidden
+   *  entirely (EntryOnly, "episode display blocked, no data access"). */
+  subLevelSecurity: SubLevelSecurity;
+
   /** isInquiryMode: Boolean set during load to determine if select component functions in inquiry mode. Default to true to hide information until desired  */
   isInquiryMode = true;
   /** isQualityReviewMode: Boolean set during load to determine if select component function is QualityReview. Default to false to show the Add Button and hide if Quality review for both Entry or Inquiry  */
@@ -79,14 +85,22 @@ export class EpisodeselectComponent implements OnInit {
   ngOnInit() {
     // Determine if user should have ability to launch lookup if episode is secured by sub-level securities
     this.allowLookup = this.authenticationService.allowLookupForSecuredEntry(this.episoderesult.FunctionCode);
+    this.subLevelSecurity = this.authenticationService.getSubLevelSecurityLevelForFunction(
+      this.episoderesult.FunctionCode
+    );
     // Determine if we're doing a concurrent review lookup so we can block opening future dates
     this.isConcurrentReviewModule = [MidasFunctions.URE, MidasFunctions.URI].includes(this.episoderesult.FunctionCode);
     // Select first episode in list that is not secured by sub-level security
     this.selectedepisode = this.episoderesult.Episodes?.find(
       (e) => !e.IsSecured && !this.episodeIsFutureConcurrentReview(e.Fields)
     );
-    // Check if list has both secured and non-secured episodes (for display purposes)
-    if (this.selectedepisode && this.episoderesult.Episodes?.find((e) => e.IsSecured)) {
+    // Check if list has both secured and non-secured episodes (for display purposes). Not applicable
+    // when secured episodes are hidden outright (EntryOnly) — there's nothing to pad against.
+    if (
+      this.subLevelSecurity !== SubLevelSecurity.EntryOnly &&
+      this.selectedepisode &&
+      this.episoderesult.Episodes?.find((e) => e.IsSecured)
+    ) {
       this.padEpisodeNo = true;
     }
 
@@ -102,6 +116,19 @@ export class EpisodeselectComponent implements OnInit {
     if (!this.selectedepisode && this.allowLookup && this.episoderesult.Episodes) {
       this.selectedepisode = this.episoderesult.Episodes[0];
     }
+  }
+
+  /** displayableEpisodes returns the episodes the table should render. Under "episode display blocked,
+   *  no data access" (EntryOnly) the episodes the user did not last modify aren't just un-openable, they
+   *  must not be displayed at all — unlike EntryView, where the list is shown in full and only opening
+   *  other users' episodes is restricted.
+   *  @returns EpisodeLUResultsEpisode[]
+   */
+  get displayableEpisodes(): EpisodeLUResultsEpisode[] {
+    if (this.subLevelSecurity === SubLevelSecurity.EntryOnly) {
+      return this.episoderesult.Episodes?.filter((e) => !e.IsSecured) ?? [];
+    }
+    return this.episoderesult.Episodes;
   }
 
   /**  closes the form without saving  */
