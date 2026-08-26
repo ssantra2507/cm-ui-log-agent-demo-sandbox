@@ -698,9 +698,13 @@ export class GroupSheetComponent {
     this.reportingService
       .isDuplicateGroupName(name)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((isDuplicate) =>
-        this.setNameDuplicateError(isDuplicate ? `${name} group is already defined.` : '')
-      );
+      .subscribe((isDuplicate) => {
+        const current = (this.theForm.get('groupName')?.value as string)?.trim();
+        if (current !== name) {
+          return;
+        }
+        this.setNameDuplicateError(isDuplicate ? `${name} group is already defined.` : '');
+      });
   }
 
   /**

@@ -43,6 +43,7 @@
             placeholder="Enter a group name"
             [cmclass]="nameHasError() ? 'form-icon-field-invalid' : ''"
             (focusout)="onNameBlur()"
+            (cleared)="onNameBlur()"
           ></cm-text>
           <!-- AB#1735799: `nameHasError`/`nameError` rather than the generic `hasError`/`validationError`
                pair the other fields use, because the duplicate-Name message is held in a signal outside
