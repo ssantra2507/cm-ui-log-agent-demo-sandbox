@@ -680,6 +680,8 @@ export class DictionaryMultRComponent extends CommonDictionaryComponent implemen
             : selectedData[i]?.Name;
         }
         this.fa.markAsDirty();
+        // Trigger change detection for OnPush components (e.g., Emergency Room)
+        this.cdRef.markForCheck();
       }
       this.fa.patchValue(this.fa.value, { onlySelf: false, emitEvent: true });
       this.onChangeFn(this.fa.value);

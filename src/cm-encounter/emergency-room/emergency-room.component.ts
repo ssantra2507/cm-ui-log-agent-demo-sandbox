@@ -1,6 +1,5 @@
 import {
   AfterViewInit,
-  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   computed,
@@ -66,8 +65,6 @@ import { EmergencyRoomTestIds } from './emergency-room.testids';
 @Component({
   selector: 'cm-app-emergency-room',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  // No `encapsulation` key needed for None; Emulated (default) is fine here since we do not style projected DOM.
   encapsulation: ViewEncapsulation.Emulated,
   templateUrl: './emergency-room.component.html',
   styleUrls: ['./emergency-room.component.scss'],

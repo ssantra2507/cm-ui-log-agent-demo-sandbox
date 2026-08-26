@@ -108,7 +108,8 @@
           <cm-dictionary
             formControlName="AttendingPhysician"
             dictionary="Providers"
-            lookuptitle="Attending Physician"
+            lookuptitle="Providers"
+            fieldLabelText="Attending Physician"
             [readonly]="isInquiry"
             [attr.data-testid]="testIds.attendingPhysician"
           ></cm-dictionary>
@@ -121,7 +122,8 @@
           <cm-dictionary
             formControlName="Disposition"
             dictionary="ObservationDisposition"
-            lookuptitle="Disposition"
+            lookuptitle="Observation - Disposition"
+            fieldLabelText="Disposition"
             [readonly]="isInquiry"
             [attr.data-testid]="testIds.disposition"
           ></cm-dictionary>
@@ -136,7 +138,8 @@
           <cm-dictionary
             formControlName="AdmittingPhysician"
             dictionary="Providers"
-            lookuptitle="Treating Physician"
+            lookuptitle="Providers"
+            fieldLabelText="Treating Physician"
             [readonly]="isInquiry"
             [attr.data-testid]="testIds.admittingPhysician"
           ></cm-dictionary>
@@ -150,6 +153,7 @@
             formControlName="Location"
             dictionary="Locations"
             lookuptitle="Location"
+            fieldLabelText="Location"
             [readonly]="isInquiry"
             [attr.data-testid]="testIds.location"
           ></cm-dictionary>
