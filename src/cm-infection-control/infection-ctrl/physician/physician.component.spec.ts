@@ -126,10 +126,11 @@ describe('InfectionPhysicianComponent', () => {
   });
 
   describe('proceduresForm', () => {
-    it('should return undefined when theForm is null', () => {
+    it('should return null when theForm is null', () => {
       component.theForm = null;
 
-      expect(component.proceduresForm).toBeUndefined();
+      // The getter's `?? null` normalizes the missing form array to null, never undefined.
+      expect(component.proceduresForm).toBeNull();
     });
 
     it('should return Procedures form array when it exists', () => {
@@ -172,10 +173,11 @@ describe('InfectionPhysicianComponent', () => {
   });
 
   describe('encounterProceduresForm', () => {
-    it('should return undefined when theForm is null', () => {
+    it('should return null when theForm is null', () => {
       component.theForm = null;
 
-      expect(component.encounterProceduresForm).toBeUndefined();
+      // The getter's `?? null` normalizes the missing form array to null, never undefined.
+      expect(component.encounterProceduresForm).toBeNull();
     });
 
     it('should return EncounterProcedures form array when it exists', () => {
@@ -555,6 +557,159 @@ describe('InfectionPhysicianComponent', () => {
 
       expect(component.proceduresForm.length).toBe(1);
       expect(component.proceduresForm.at(0).get('Procedure')?.value).toBe('Surgery 1');
+    });
+
+    it('should mark the form dirty after deleting a Procedures row', () => {
+      component.theForm.markAsPristine();
+
+      component.deleteRowAction('Procedures', 0);
+
+      // FormArray.removeAt() alone does not dirty the parent, so the host would not treat the tab as
+      // changed and the deletion could be lost on save/close.
+      expect(component.theForm.dirty).toBeTrue();
+    });
+
+    it('should mark the form dirty after deleting an EncounterProcedures row', () => {
+      component.theForm.markAsPristine();
+
+      component.deleteRowAction('EncounterProcedures', 0);
+
+      expect(component.theForm.dirty).toBeTrue();
+    });
+
+    it('should mark the form dirty even for an unknown grid', () => {
+      component.theForm.markAsPristine();
+
+      component.deleteRowAction('UnknownGrid', 0);
+
+      expect(component.theForm.dirty).toBeTrue();
+    });
+
+    it('should still emit and not throw when theForm is null', () => {
+      component.theForm = null;
+
+      let emittedValue:
+        | {
+            grid: string;
+            index: number;
+          }
+        | undefined;
+
+      component.deleteRow.subscribe((value) => {
+        emittedValue = value;
+      });
+
+      expect(() => component.deleteRowAction('Procedures', 0)).not.toThrow();
+      expect(emittedValue).toEqual({
+        grid: 'Procedures',
+        index: 0,
+      });
+    });
+
+    it('should still emit for EncounterProcedures when theForm is null', () => {
+      component.theForm = null;
+
+      let emittedValue:
+        | {
+            grid: string;
+            index: number;
+          }
+        | undefined;
+
+      component.deleteRow.subscribe((value) => {
+        emittedValue = value;
+      });
+
+      // The grid can raise a delete during the brief window while the host is rebuilding the form.
+      expect(() => component.deleteRowAction('EncounterProcedures', 0)).not.toThrow();
+      expect(emittedValue).toEqual({
+        grid: 'EncounterProcedures',
+        index: 0,
+      });
+    });
+
+    it('should tolerate deleting an index past the end of the grid', () => {
+      expect(() => component.deleteRowAction('Procedures', 99)).not.toThrow();
+      expect(component.proceduresForm.length).toBe(2);
+    });
+  });
+
+  describe('form-array getters with no form assigned', () => {
+    it('should return null for proceduresForm before the host assigns a form', () => {
+      expect(component.proceduresForm).toBeNull();
+    });
+
+    it('should return null for encounterProceduresForm before the host assigns a form', () => {
+      expect(component.encounterProceduresForm).toBeNull();
+    });
+  });
+
+  describe('rowGroup out of range', () => {
+    it('should return undefined for an index past the end', () => {
+      const formArray = fb.array([fb.group({ Procedure: ['First'] })]);
+
+      // FormArray.at() yields undefined rather than throwing, so the template binding just renders nothing.
+      expect(component.rowGroup(formArray, 5)).toBeUndefined();
+    });
+
+    it('should return undefined for an empty array', () => {
+      expect(component.rowGroup(fb.array([]), 0)).toBeUndefined();
+    });
+  });
+
+  describe('void outputs', () => {
+    it('should relay a link-surgery request', () => {
+      let fired = false;
+      component.linkSurgery.subscribe(() => (fired = true));
+
+      component.linkSurgery.emit();
+
+      expect(fired).toBeTrue();
+    });
+
+    it('should relay an unlink-surgery request', () => {
+      let fired = false;
+      component.unlinkSurgery.subscribe(() => (fired = true));
+
+      component.unlinkSurgery.emit();
+
+      expect(fired).toBeTrue();
+    });
+
+    it('should relay an NNIS input change so the host can rescore', () => {
+      let fired = false;
+      component.nnisInputChanged.subscribe(() => (fired = true));
+
+      component.nnisInputChanged.emit();
+
+      expect(fired).toBeTrue();
+    });
+
+    it('should relay a surgery time change', () => {
+      let fired = false;
+      component.surgeryTimeChanged.subscribe(() => (fired = true));
+
+      component.surgeryTimeChanged.emit();
+
+      expect(fired).toBeTrue();
+    });
+
+    it('should relay a surgery date change', () => {
+      let fired = false;
+      component.surgeryDateChanged.subscribe(() => (fired = true));
+
+      component.surgeryDateChanged.emit();
+
+      expect(fired).toBeTrue();
+    });
+
+    it('should relay a surgery date focus', () => {
+      let fired = false;
+      component.surgeryDateFocused.subscribe(() => (fired = true));
+
+      component.surgeryDateFocused.emit();
+
+      expect(fired).toBeTrue();
     });
   });
 });

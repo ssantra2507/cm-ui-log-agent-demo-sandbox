@@ -200,20 +200,15 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
       expect(component.monitorsTableData[0].tableHeader.headerName).toBe('Monitors');
     });
 
-    // Mandatory flags: term + Start Date are legacy-mandatory; End Date is D-9 design-mandatory;
-    // Total Days carries no asterisk-blocking flag.
-    it('should mark the first three Supports columns mandatory and Total Days not', () => {
-      expect(component.supportsTableData[0].tableHeader.isMandatory).toBeTrue();
-      expect(component.supportsTableData[1].tableHeader.isMandatory).toBeTrue();
-      expect(component.supportsTableData[2].tableHeader.isMandatory).toBeTrue();
-      expect(component.supportsTableData[3].tableHeader.isMandatory).toBeFalsy();
+    // No column carries an asterisk-blocking `isMandatory` flag ("support system issue fix" removed
+    // it): containment rests on the Close/Duplicate [disabled] state plus the reactive "Unresolved
+    // errors" modal instead (see onSupportsCollapseAttempted / invalidRowHint).
+    it('should not mark any Supports column mandatory', () => {
+      component.supportsTableData.forEach((c) => expect(c.tableHeader.isMandatory).toBeFalsy());
     });
 
-    it('should mark the first three Monitors columns mandatory and Total Days not', () => {
-      expect(component.monitorsTableData[0].tableHeader.isMandatory).toBeTrue();
-      expect(component.monitorsTableData[1].tableHeader.isMandatory).toBeTrue();
-      expect(component.monitorsTableData[2].tableHeader.isMandatory).toBeTrue();
-      expect(component.monitorsTableData[3].tableHeader.isMandatory).toBeFalsy();
+    it('should not mark any Monitors column mandatory', () => {
+      component.monitorsTableData.forEach((c) => expect(c.tableHeader.isMandatory).toBeFalsy());
     });
 
     it('should give the Supports column widths that sum to 12', () => {
@@ -250,10 +245,13 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
       expect(component.monitorsTableParam.isExpandInError).toBeTrue();
     });
 
-    // CF-021's visual half: because Add stays enabled, a collapsed invalid row would otherwise be unmarked.
-    it('should set highlightInvalidRows on both grids (CF-021)', () => {
-      expect(component.supportsTableParam.highlightInvalidRows).toBeTrue();
-      expect(component.monitorsTableParam.highlightInvalidRows).toBeTrue();
+    // `highlightInvalidRows` is deliberately unset ("support system issue fix"): it painted a
+    // collapsed row red purely from `grid?.invalid` with no touched/submitted gate, so a brand-new
+    // row — invalid from construction — showed red for the ~150ms window before its own rowExpand()
+    // opened it, and on every auto-collapse PrimeNG's `rowExpandMode="single"` triggers on Add.
+    it('should leave highlightInvalidRows unset on both grids', () => {
+      expect(component.supportsTableParam.highlightInvalidRows).toBeFalsy();
+      expect(component.monitorsTableParam.highlightInvalidRows).toBeFalsy();
     });
 
     // CF-022 — support/monitor terms exceed the rendered column width.
@@ -487,8 +485,14 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
   //
   // This replaced a hasError(<FormArray>) title indicator that was DEAD: Utilities.hasError
   // short-circuits on !field.errors, and a FormArray whose ROWS are invalid carries no errors itself.
+  //
+  // Per-control `hasError()` (not raw `row.invalid`) hides a LONE `required` error until
+  // `submittedInvalid` is set — otherwise a freshly-added, untouched row would be flagged the instant
+  // it's added. `submittedInvalid` is set below to exercise the "after a failed save" surfaced state.
   // ===========================================================================
   describe('invalidRowNumbers', () => {
+    beforeEach(() => (component.submittedInvalid = true));
+
     it('should return an empty array for an empty FormArray', () => {
       expect(component.invalidRowNumbers(component.supports)).toEqual([]);
     });
@@ -532,9 +536,55 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
       component.monitors.push(validMonitorRow());
       expect(component.invalidRowNumbers(component.monitors)).toEqual([1]);
     });
+
+    // Before a save attempt, a freshly-added row's lone `required` errors aren't yet "visible", so it
+    // must not be flagged — that's the whole reason this walks `hasError()` and not raw `row.invalid`.
+    it('should not flag a brand-new row before submittedInvalid is set', () => {
+      component.submittedInvalid = false;
+      component.supports.push(buildSupportRow(fb, cv));
+      expect(component.invalidRowNumbers(component.supports)).toEqual([]);
+    });
+  });
+
+  // The template gates each grid's Add button with `[enableAddBtn]="!invalidRowNumbers(<array>).length"`
+  // rather than the grid's own `disableAddOnInvalid` (left `false` — see initGridConfigs), because that
+  // gate only sees `theForm?.invalid`, which is unconditionally true for a fresh, unsubmitted row and
+  // would permanently lock Add out after the very first entry. Asserting the boolean here pins the exact
+  // expression the template relies on.
+  describe('Add button gating (enableAddBtn = !invalidRowNumbers(array).length)', () => {
+    it('should keep Add enabled with no rows', () => {
+      expect(component.invalidRowNumbers(component.supports).length).toBe(0);
+    });
+
+    it('should keep Add enabled for a brand-new, unsubmitted invalid row', () => {
+      component.supports.push(buildSupportRow(fb, cv));
+      expect(component.invalidRowNumbers(component.supports).length).toBe(0);
+    });
+
+    it('should disable Add once a row has surfaced, unresolved errors', () => {
+      component.submittedInvalid = true;
+      component.supports.push(buildSupportRow(fb, cv));
+      expect(component.invalidRowNumbers(component.supports).length).toBeGreaterThan(0);
+    });
+
+    it('should re-enable Add once the offending row is fixed', () => {
+      component.submittedInvalid = true;
+      component.supports.push(validSupportRow());
+      expect(component.invalidRowNumbers(component.supports).length).toBe(0);
+    });
+
+    it('should gate the Monitors grid independently of Supports', () => {
+      component.submittedInvalid = true;
+      component.supports.push(validSupportRow());
+      component.monitors.push(buildMonitorRow(fb, cv));
+      expect(component.invalidRowNumbers(component.supports).length).toBe(0);
+      expect(component.invalidRowNumbers(component.monitors).length).toBeGreaterThan(0);
+    });
   });
 
   describe('invalidRowHint', () => {
+    beforeEach(() => (component.submittedInvalid = true));
+
     it('should return an empty string when no row is invalid', () => {
       component.supports.push(validSupportRow());
       expect(component.invalidRowHint(component.supports)).toBe('');

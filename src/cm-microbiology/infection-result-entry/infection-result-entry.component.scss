@@ -61,3 +61,10 @@
   width: 100%;
 }
 
+// User Fields date controls render their validation error twice: FormlyDateComponent's own
+// inline span AND HorizontalWrapperComponent's formly-validation-message below it, both driven
+// by the same formControl.errors. Suppress the inline span so only the wrapper's message shows.
+:host ::ng-deep app-user-fields-date .text-invalid {
+  display: none;
+}
+
