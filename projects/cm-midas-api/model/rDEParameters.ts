@@ -10,7 +10,7 @@
  * Do not edit the class manually.
  */
 
-export interface RDEParameters { 
+export interface RDEParameters {
     EventDateHelpText?: string;
     FacilityIsDictionary?: boolean;
     FacilityHelpText?: string;
@@ -20,5 +20,6 @@ export interface RDEParameters {
     RDEEmployeeScreen?: boolean;
     RDERiskDescription?: string;
     RDEPatrelDescription?: string;
+    RDEEmployeeHealthDescription?: string;
     RDEGeneralInstructions?: string;
 }

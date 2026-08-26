@@ -1,0 +1,40 @@
+// Import shared form-with-outer-scroll pattern
+@use 'src/cm-app/form-tabs-alloy-migration' as form-scroll;
+
+// Apply shared outer-scroll pattern for Workers' Compensation
+.workers-comp-form {
+  @include form-scroll.form-with-outer-scroll('cm-risk-mgmt-workers-compensation');
+}
+
+// ============================================================================
+// Workers' Compensation specific styling (not shared with other Risk forms)
+// ============================================================================
+
+.employee-header {
+  label {
+    font-weight: 600;
+  }
+}
+
+.expandedContainer {
+  border: 1px solid var(--alloy-comp-color-table-border-default);
+  border-radius: 2px;
+  background-color: var(--alloy-alias-color-background-light);
+}
+
+.expandedBackground {
+  background-color: var(--alloy-comp-color-table-background-light);
+}
+
+.actions-width {
+  width: 6rem;
+}
+
+.required:before {
+  content: '* ';
+  color: var(--alloy-alias-color-graphic-critical, #d9364c);
+}
+
+.summary-fields-row {
+  border-top: 1px solid var(--alloy-comp-color-table-border-default);
+}

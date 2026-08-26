@@ -1534,6 +1534,19 @@ describe('InfectionCtrlComponent', () => {
 
       expect(stored.isDirty).toBeTrue();
     });
+
+    // Regression test for the "navigate home and back" destroy/recreate case: getDataToStore() must
+    // call buildData(true) (preserveEmptyRows), not the default buildData()/cleanUpForm() used by the
+    // real Save path — otherwise a row an isExpandInError grid is refusing to let the user collapse
+    // (still blank, no Save attempted) is deleted before it can ever be restored and re-expanded.
+    it('should preserve a still-blank Agency row in theData so it can be restored', () => {
+      const agencyArray = component.theForm.get('General').get('Agency') as UntypedFormArray;
+      agencyArray.push(component.rowBuilders.Agency({ isNew: true }, agencyArray.length));
+
+      const stored = component['getDataToStore']();
+
+      expect(stored.theData.Agency.length).toBe(1);
+    });
   });
 
   describe('cancelForm override', () => {
@@ -1760,6 +1773,43 @@ describe('InfectionCtrlComponent', () => {
 
       expect(component.theData.Organisms[0].Sensitivities.length).toBe(1);
       expect((component.theData.Organisms[0].Sensitivities[0] as any).FieldID).toBeUndefined();
+    });
+
+    // Regression test: a row an `isExpandInError` grid is refusing to let the user collapse (e.g. a
+    // just-added, still-blank Organism row) must survive a pill snapshot (getDataToStore() -> buildData()
+    // -> cleanUpForm(true)) so it can be restored and re-expanded on "navigate home and back" — deleting
+    // it here (the default/Save-path behavior) left nothing for the destroy/recreate fix to re-expand.
+    it('should preserve empty array entries when preserveEmptyRows is true', () => {
+      component.theData.Agency = [
+        { ReportedAgency: { OID: 0, Name: '' } } as any,
+        { ReportedAgency: { OID: 1, Name: 'CDC' } } as any,
+      ];
+
+      (component as any).cleanUpForm(true);
+
+      expect(component.theData.Agency.length).toBe(2);
+    });
+
+    it('should preserve empty nested sensitivities when preserveEmptyRows is true', () => {
+      component.theData.Organisms = [
+        {
+          Organism: { OID: 1, Name: 'E. coli' },
+          Sensitivities: [{ LabAntimicrobial: { OID: 0, Name: '' }, FieldID: 'abc' } as any],
+        } as any,
+      ];
+
+      (component as any).cleanUpForm(true);
+
+      expect(component.theData.Organisms[0].Sensitivities.length).toBe(1);
+    });
+
+    it('should still strip grid-only controls when preserveEmptyRows is true', () => {
+      component.theData.Procedures = [{ Procedure: { OID: 1, Name: 'Test' }, FieldID: 'abc', isNew: true } as any];
+
+      (component as any).cleanUpForm(true);
+
+      expect((component.theData.Procedures[0] as any).FieldID).toBeUndefined();
+      expect((component.theData.Procedures[0] as any).isNew).toBeUndefined();
     });
   });
 

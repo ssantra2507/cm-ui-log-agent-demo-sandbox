@@ -362,7 +362,7 @@ describe('InfectionCtrlRowBuilders', () => {
       row.get('DateTreatmentStops').updateValueAndValidity();
 
       expect(row.get('DateTreatmentStops').errors.dateBeforeEvent).toBe('start date');
-      expect(row.get('DateTreatmentStops').errors.fieldDisplayName).toBe('Stop date');
+      expect(row.get('DateTreatmentStops').errors.fieldDisplayName).toBe('End date');
     });
 
     it('should not flag the date order until the row is re-validated', () => {
@@ -527,13 +527,21 @@ describe('InfectionCtrlRowBuilders', () => {
       expect(row.get('Results').value).toEqual(DICT);
     });
 
-    it('should not require Organism', () => {
-      // Tab 3's master grid intentionally has no dictionaryRequiredValidator on Organism.
-      expect(builders.Organisms().get('Organism').valid).toBeTrue();
+    it('should require Organism', () => {
+      // Organism is the master grid's mandatory column. `organisms.component.ts`'s own
+      // buildOrganismGroup() already required it; this parallel builder — used when importing from the
+      // Microbiology Results tab (InfectionCtrlComponent.addOrganismFromMicroResult()) — was missing
+      // the validator, so an imported row could never be flagged invalid if its Organism was cleared.
+      expect(builders.Organisms().get('Organism').hasError('required')).toBeTrue();
     });
 
-    it('should leave the whole row valid when empty', () => {
-      expect(builders.Organisms().valid).toBeTrue();
+    it('should be valid when Organism has a non-zero OID', () => {
+      expect(builders.Organisms({ Organism: DICT }).get('Organism').valid).toBeTrue();
+    });
+
+    it('should leave the whole row valid once Organism is populated', () => {
+      // Organism is the row's only validated control; the remaining dictionary columns are optional.
+      expect(builders.Organisms({ Organism: DICT }).valid).toBeTrue();
     });
 
     it('should build Sensitivities as an empty form array', () => {
@@ -909,10 +917,11 @@ describe('InfectionCtrlRowBuilders', () => {
     it('should build the unvalidated collections even without CMValidators', () => {
       const noValidators = new InfectionCtrlRowBuilders(fb, null as unknown as CMValidators);
 
+      // Organisms is excluded: it gained a dictionaryRequiredValidator on `Organism`, so it now
+      // throws under a null `cv` like every other validated builder.
       expect(noValidators.RiskFactors().get('Factor').value).toEqual(EMPTY_DICT_ENTRY);
       expect(noValidators.Diagnostics().get('Diagnostic').value).toEqual(EMPTY_DICT_ENTRY);
       expect(noValidators.Implants().get('Implant').value).toEqual(EMPTY_DICT_ENTRY);
-      expect(noValidators.Organisms().get('Organism').value).toEqual(EMPTY_DICT_ENTRY);
     });
   });
 });

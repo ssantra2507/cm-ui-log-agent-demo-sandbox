@@ -770,6 +770,22 @@ describe('PtExplorerComponent', () => {
       expect(component['isSelectedGrandChild']('HCM Support', CMFunctionsTree.SupportServices.IDEdit, 1, 1)).toBeTrue();
     });
 
+    it('should return true for Emergency Room with IDEdit', () => {
+      expect(component['isSelectedGrandChild']('Emergency Room', CMFunctionsTree.EmergencyRoom.IDEdit, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for Emergency Room with IDView', () => {
+      expect(component['isSelectedGrandChild']('Emergency Room', CMFunctionsTree.EmergencyRoom.IDView, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for Observation with IDEdit', () => {
+      expect(component['isSelectedGrandChild']('Observation', CMFunctionsTree.Observation.IDEdit, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for Observation with IDView', () => {
+      expect(component['isSelectedGrandChild']('Observation', CMFunctionsTree.Observation.IDView, 1, 1)).toBeTrue();
+    });
+
     it('should return true for Focus label match with FocusStudyEncounter IDEdit', () => {
       component['focusName'] = 'MyFocus';
       expect(component['isSelectedGrandChild']('Focus MyFocus', CMFunctionsTree.FocusStudyEncounter.IDEdit, 1, 1)).toBeTrue();
