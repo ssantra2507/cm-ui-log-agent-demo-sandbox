@@ -90,7 +90,7 @@ export interface ReportDataTransferTabPlaceholderMap {
 export interface PlaceholderSubjectMap {
   GraphTab: GraphTabPlaceholderMap;
   ProfileTab: ProfileTabPlaceholderMap;
-  ReportDataTransferTab: ReportDataTransferTabPlaceholderMap;
+  Report_Data_Transfer: ReportDataTransferTabPlaceholderMap;
 }
 
 export interface GraphTabBooleanMap {

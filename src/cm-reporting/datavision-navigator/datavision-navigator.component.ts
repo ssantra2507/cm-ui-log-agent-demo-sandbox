@@ -712,7 +712,7 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
         // Reuse the existing Indicator pill (keyed by GIND) instead of opening a new DVN-keyed pill
         this.preNavigate();
         this.navRouter.navigate(['/reporting/indicators', 'GIND'], {
-          state: { selectedNode: node, activeTab: 'ReportDataTransferTab', isMacro: false }
+          state: { selectedNode: node, activeTab: 'Report_Data_Transfer', isMacro: false }
         });
         break;
       case 'comparative-reports':
