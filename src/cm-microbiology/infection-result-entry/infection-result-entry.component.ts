@@ -423,6 +423,13 @@ export class InfectionResultEntryComponent
       LockMessage: current.LockMessage,
     });
     this.theData = this.selectedResult();
+
+    // Keep the User Fields snapshot in sync with the live form so an in-progress
+    // edit (e.g. clearing a mandatory date) survives a full pill destroy/recreate
+    // on home navigation, not just an in-page tab switch.
+    if (this.child) {
+      this.extScreenDataSig.set(this.child.userFieldsData());
+    }
   }
 
   /** Restore component state from pill session storage */
