@@ -372,6 +372,12 @@ describe('EmployeeHealthComponent', () => {
 
       expect((component as any).patientService.clearEmployee).toHaveBeenCalled();
     });
+
+    it('should destroy the countEffect on destroy', () => {
+      const destroySpy = spyOn(component.countEffect, 'destroy');
+      component.ngOnDestroy();
+      expect(destroySpy).toHaveBeenCalled();
+    });
   });
 
   // verifies the 3-step init chain (route -> getEmployeeHealthOID -> getEmployeeHealth) flattened with

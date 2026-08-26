@@ -275,6 +275,7 @@ export class EmployeeHealthComponent
     this.isDocumentSidebarEnabled = false;
     // Clear the employee context so the shared patient header doesn't carry it into the next form.
     this.patientService.clearEmployee();
+    this.countEffect.destroy();
     super.ngOnDestroy();
   }
 
