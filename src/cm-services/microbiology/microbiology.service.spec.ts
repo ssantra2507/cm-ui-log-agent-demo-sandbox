@@ -5,7 +5,7 @@ import {
   MicrobiologyResultsExtendedScreenTuple,
   MicroResultsList,
 } from 'projects/cm-midas-api';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { MicrobiologyService } from './microbiology.service';
 
 describe('MicrobiologyService', () => {
@@ -83,6 +83,16 @@ describe('MicrobiologyService', () => {
       expect(apiServiceMock.getMicroResults).toHaveBeenCalledOnceWith(0);
     });
 
+    // Verifies a response with no Results array falls back to an empty list instead of throwing
+    it('should default Results to an empty array when the API omits it', () => {
+      apiServiceMock.getMicroResults.and.returnValue(of({} as MicroResultsList));
+
+      let emitted: MicroResultsList | undefined;
+      service.getMicroResults(1).subscribe((r) => (emitted = r));
+
+      expect(emitted?.Results).toEqual([]);
+    });
+
     // Verifies results are reordered so the most recently created result is first (latest CreationDate/CreationTime)
     it('should sort results by CreationDate/CreationTime descending', () => {
       const list = {
@@ -155,6 +165,24 @@ describe('MicrobiologyService', () => {
       const list = {
         Results: [
           { OID: 1, CreationDate: '01/01/2026', CreationTime: 'garbage' },
+          { OID: 2, CreationDate: '01/01/2026', CreationTime: '1:00 AM' },
+        ],
+      } as unknown as MicroResultsList;
+      apiServiceMock.getMicroResults.and.returnValue(of(list));
+
+      let emitted: MicroResultsList | undefined;
+      service.getMicroResults(1).subscribe((r) => (emitted = r));
+
+      expect(emitted?.Results?.map((r) => r.OID)).toEqual([2, 1]);
+    });
+
+    // Verifies a missing CreationTime on an otherwise-valid CreationDate is treated as midnight
+    // (the `time || ''` fallback), rather than only ever being exercised together with a missing/
+    // malformed CreationDate (which short-circuits parseCreationTimestamp before the time is parsed)
+    it('should treat a missing CreationTime as midnight when CreationDate is valid', () => {
+      const list = {
+        Results: [
+          { OID: 1, CreationDate: '01/01/2026', CreationTime: undefined },
           { OID: 2, CreationDate: '01/01/2026', CreationTime: '1:00 AM' },
         ],
       } as unknown as MicroResultsList;
@@ -344,14 +372,7 @@ describe('MicrobiologyService', () => {
     // Verifies API errors are not swallowed by the wrapper — the caller still sees them
     it('should propagate an API error to the subscriber', () => {
       const failure = new Error('API down');
-      apiServiceMock.getMicroResults.and.returnValue(
-        new (class {
-          subscribe(observer: { error: (e: unknown) => void }) {
-            observer.error(failure);
-            return { unsubscribe: () => undefined };
-          }
-        })() as never,
-      );
+      apiServiceMock.getMicroResults.and.returnValue(throwError(() => failure));
 
       let caught: unknown;
       service.getMicroResults(1).subscribe({ error: (e) => (caught = e) });

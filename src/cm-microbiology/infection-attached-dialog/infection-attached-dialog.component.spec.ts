@@ -253,14 +253,14 @@ describe('InfectionAttachedDialogComponent', () => {
     });
   });
 
-  // LAYOUT – the modal body grew from 250px to 19rem so the grid is not clipped
+  // LAYOUT – the modal body grew from 250px to 22rem so the grid is not clipped
   describe('LAYOUT', () => {
-    it('should give the modal body a 19rem minimum height', () => {
+    it('should give the modal body a 22rem minimum height', () => {
       fixture.detectChanges();
       const body = fixture.nativeElement.querySelector('.modal-body') as HTMLElement;
       const rootFontSize = parseFloat(getComputedStyle(document.documentElement).fontSize);
 
-      expect(parseFloat(getComputedStyle(body).minHeight)).toBeCloseTo(19 * rootFontSize, 0);
+      expect(parseFloat(getComputedStyle(body).minHeight)).toBeCloseTo(22 * rootFontSize, 0);
     });
 
     it('should give the modal body a minimum height taller than the 250px grid', () => {
