@@ -41,14 +41,6 @@ export class RisksTestsTabComponent extends MidasTabPushComponent<EmployeeHealth
     return this.theForm.get(name) as UntypedFormArray;
   }
 
-  /** Row-action menu dynamically built per array (Duplicate disabled when array is invalid). */
-  public getRowMenuItems(arrayName: string) {
-    return [
-      { text: 'Duplicate row', icon: 'pi si-copy', key: 'Duplicate', disabled: this.isInquiry || this.isGridInvalid(arrayName) },
-      { text: 'Delete', icon: 'pi si-trash-2', key: 'Delete', disabled: this.isInquiry },
-    ];
-  }
-
   public addRow(arrayName: string): void {
     const fa = this.getArray(arrayName);
     fa.push(buildEmployeeHealthRow(arrayName, this.fb, this.customValidators));
