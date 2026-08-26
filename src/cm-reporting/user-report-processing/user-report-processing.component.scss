@@ -452,10 +452,6 @@ fieldset.mb-3 {
   width: 100%;
   height: 100%;
   overflow-y: auto;
-  // Clip horizontally so wide descendants (the timeline's DevExtreme grid, the
-  // table's .common-grid) scroll within their own bounded box instead of
-  // stretching this flex-shrink:0 container past the viewport.
-  overflow-x: hidden;
   scrollbar-gutter: stable;
   transition: width 0.3s ease, transform 0.3s ease;
   flex-shrink: 0;
