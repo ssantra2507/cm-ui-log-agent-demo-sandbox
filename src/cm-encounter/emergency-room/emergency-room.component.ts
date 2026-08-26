@@ -622,7 +622,7 @@ export class EmergencyRoomComponent
       return;
     }
     this.sidebarCommentService.setDocumentDetails({
-      documentList: this.theForm.get('documentList'),
+      documentList: this.theForm?.get('documentList'),
     });
     this.sidebarCommentService.setDocumentSidebarStatus(true);
     this.documentSidebarEnabled = true;
