@@ -406,6 +406,18 @@ export class PatientlookupComponent extends CleanUpComponent implements OnInit, 
         this.showButtonCurrentEncounter = false;
         break;
       }
+      case MidasFunctions.BE:
+      case MidasFunctions.BI:
+      case MidasFunctions.DTE:
+      case MidasFunctions.DTI:
+      case MidasFunctions.OBE:
+      case MidasFunctions.OBI:
+      case MidasFunctions.NNE:
+      case MidasFunctions.NNI:
+        // QM sub-modules (Blood Bank/Drug Therapy/Obstetrics/Neonatal) search by Facility, not Event Number.
+        this.hideEventNumberField = true;
+        this.isFacilitySearchShown = true;
+        break;
     }
 
     this.centerButtons = !this.showAddToPatientTypeButtons;
