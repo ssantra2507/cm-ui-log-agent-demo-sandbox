@@ -9,7 +9,6 @@ import { EmployeeHealthEvent } from 'src/cm-model/employee-health';
 import {
   buildEmployeeHealthRow,
   duplicateEmployeeHealthRow,
-  employeeHealthRowMenuItems,
 } from '../employee-health-row-builders';
 import { EhExpandableGridComponent } from '../expandable-grid/eh-expandable-grid.component';
 import { RisksTestsTabTestIds } from './risks-tests-tab.testids';
@@ -34,15 +33,20 @@ export class RisksTestsTabComponent extends MidasTabPushComponent<EmployeeHealth
    *  owns the auto-re-expand-on-arrival behavior itself. */
   @Input() tabIsSelected = false;
 
-  /** Row-action menu shown by `sympl-quick-menu` on every row (see `common-components.md`). */
-  public rowMenuItems = employeeHealthRowMenuItems;
-
   constructor(modalService: BsModalService, cdRef: ChangeDetectorRef, private fb: FormBuilder) {
     super(modalService, cdRef);
   }
 
   public getArray(name: string): UntypedFormArray {
     return this.theForm.get(name) as UntypedFormArray;
+  }
+
+  /** Row-action menu dynamically built per array (Duplicate disabled when array is invalid). */
+  public getRowMenuItems(arrayName: string) {
+    return [
+      { text: 'Duplicate row', icon: 'pi si-copy', key: 'Duplicate', disabled: this.isInquiry || this.isGridInvalid(arrayName) },
+      { text: 'Delete', icon: 'pi si-trash-2', key: 'Delete', disabled: this.isInquiry },
+    ];
   }
 
   public addRow(arrayName: string): void {

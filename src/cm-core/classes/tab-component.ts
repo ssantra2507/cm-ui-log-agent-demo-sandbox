@@ -136,6 +136,15 @@ export abstract class MidasTabComponent<T> extends CleanUpComponent implements O
     return field?.invalid;
   }
 
+  /** Row-action menu shown by `sympl-quick-menu` — dynamically disables Duplicate when array is invalid
+   * (per `common-grid-pattern.md` §3). Delete is never disabled (escape hatch). */
+  public getRowMenuItems(arrayName: string) {
+    return [
+      { text: 'Duplicate row', icon: 'pi si-copy', key: 'Duplicate', disabled: this.isInquiry || this.isGridInvalid(arrayName) },
+      { text: 'Delete', icon: 'pi si-trash-2', key: 'Delete', disabled: this.isInquiry },
+    ];
+  }
+
   /** Get CSS classes for grid div wrapper */
   public getGridClasses(gridName: string): Object {
     return this.setClasses(
