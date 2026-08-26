@@ -477,6 +477,13 @@ export class PtExplorerComponent
                   ) {
                     this.selectedRecord = eachRecord;
                   }
+                  if (
+                    eachRecord.episodeOID === this.episodeOID &&
+                    (this.functioncode === CMFunctionsTree.Surgery.IDEdit ||
+                      this.functioncode === CMFunctionsTree.Surgery.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
                   // Select Neonatal (Encounter-scoped, no episode - same pattern as Discharge above)
                   if (
                     eachRecord.encounterOID === this.encounterOID &&
@@ -493,6 +500,14 @@ export class PtExplorerComponent
                   ) {
                     this.selectedRecord = eachRecord;
                   }
+                }
+                // Legacy parity: PatExplorer.vb LoadEpisodes() (:570-573) selects the first row
+                // unconditionally once the list is loaded, with no function-code test. The blocks above
+                // only refine that default for modules that can pinpoint a specific record, so fall back
+                // to row 0 whenever none of them matched — that keeps the panel from rendering with no
+                // selection at all for any function the chain doesn't enumerate.
+                if (!this.selectedRecord && this.records.length > 0) {
+                  this.selectedRecord = this.records[0];
                 }
                 // Legacy parity: PatExplorer.vb LoadEpisodes() (:570-573) selects the first row
                 // unconditionally once the list is loaded, with no function-code test. The blocks above
@@ -738,8 +753,7 @@ export class PtExplorerComponent
         return true;
       } else if (
         label === 'Blood Bank' &&
-        (functioncode === CMFunctionsTree.BloodBank.IDEdit ||
-          functioncode === CMFunctionsTree.BloodBank.IDView)
+        (functioncode === CMFunctionsTree.BloodBank.IDEdit || functioncode === CMFunctionsTree.BloodBank.IDView)
       ) {
         return true;
       } else if (
@@ -799,6 +813,16 @@ export class PtExplorerComponent
       ) {
         return true;
       } else if (
+        label === 'Emergency Room' &&
+        (functioncode === CMFunctionsTree.EmergencyRoom.IDEdit || functioncode === CMFunctionsTree.EmergencyRoom.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'Observation' &&
+        (functioncode === CMFunctionsTree.Observation.IDEdit || functioncode === CMFunctionsTree.Observation.IDView)
+      ) {
+        return true;
+      } else if (
         label.toLocaleLowerCase() === ('Focus ' + this.focusName).toLocaleLowerCase() &&
         (functioncode === CMFunctionsTree.FocusStudyEncounter.IDEdit ||
           functioncode === CMFunctionsTree.FocusStudyEncounter.IDView)
@@ -820,9 +844,14 @@ export class PtExplorerComponent
           functioncode === CMFunctionsTree.InfectionControl.IDView)
       ) {
         return true;
+      } else if (
+        label === 'Surgery' &&
+        (functioncode === CMFunctionsTree.Surgery.IDEdit || functioncode === CMFunctionsTree.Surgery.IDView)
+      ) {
+        return true;
+      } else {
+        return false;
       }
-    } else {
-      return false;
     }
   }
 
@@ -1142,19 +1171,6 @@ export class PtExplorerComponent
         if (hasEntryAccess && !event.data.isSecured) {
           this.functioncode = event.data.functionCodeEntry;
         }
-
-        // If this record is already open in a pill, switch straight to it instead of re-navigating.
-        // A pill's componentKey is fixed with the episodeOID it was FIRST opened with and never
-        // updated afterwards, so if that episodeOID was a placeholder (e.g. 0, before the record's
-        // real episode was assigned/saved), an exact-episodeOID key match here would miss it even
-        // though it's the same record — falling through to a real lock check against the same user's
-        // own open record (AB#1725123). Match on functionCode|patientOID|encounterOID| only.
-        const openRoute = this.getAlreadyOpenPillRoute(event.data.functionCodeEntry, event.data.functionCodeInquiry);
-        if (openRoute) {
-          this.preNavigate();
-          this.router.navigate([openRoute]);
-          return;
-        }
       }
     }
 
@@ -1190,29 +1206,6 @@ export class PtExplorerComponent
         navParam
       );
     }
-  }
-
-  /** Checks whether the Entry or Inquiry variant of a record is already open in a pill for the current
-   * patient/encounter, and if so returns that pill's route so the caller can switch straight to it
-   * instead of re-navigating (see goToEpisode — AB#1725123).
-   * @param entryCode the Entry (edit) functioncode
-   * @param inquiryCode the Inquiry (view) functioncode
-   */
-  private getAlreadyOpenPillRoute(entryCode: MidasFunctions, inquiryCode: MidasFunctions): string | null {
-    const openItems = this.openItemsService.getItemList() ?? [];
-    for (const candidate of [entryCode, inquiryCode]) {
-      if (!candidate) {
-        continue;
-      }
-      const keyPrefix = `${candidate}|${this.patientOID}|${this.encounterOID}|`;
-      const match = openItems.find(
-        (item) => !item?.isHidden && typeof item?.componentKey === 'string' && item.componentKey.startsWith(keyPrefix)
-      );
-      if (match?.route) {
-        return match.route;
-      }
-    }
-    return null;
   }
 
   /** getUniqueId - generate groups of 4 random characters

@@ -1,0 +1,10 @@
+@use 'src/cm-app/commonmixins' as *;
+
+// Surgery Times tab — three timing section cards. Elapsed fields are read-only (greyed by cm-text's
+// own readonly styling); no tab-local overrides needed.
+
+// Section heading matches the Newborn Information pattern and General-tab section titles: headingsm
+// (Header/Small: 20px / 24px line-height / 700).
+.surgery-section-title {
+  @include typography-content(headingsm, --alloy-alias-color-text-strong);
+}

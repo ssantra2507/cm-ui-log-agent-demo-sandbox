@@ -1,277 +1,151 @@
 <form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-  <div class="container-fluid form-section text-wrap non-patient-form">
-    <div class="row top-row">
-      <div class="col-sm-6 py-0 ps-0 pe-3">
-        <div class="form-row row">
-          <div class="col-lg-4 col-md-12"><label for="name" class="required">Name</label></div>
-          <div class="col-lg-8 col-md-12 form-icon-wrapper">
-            <cm-text
-              formControlName="NonPTName"
-              [readonly]="disableNonpatientForm"
-              maxlength="50"
-              [cmclass]="hasError(theForm.get('NonPTName')) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            ></cm-text>
-          </div>
+  <div class="container-fluid form-section text-wrap pt-1 over-flow-x-hidden non-patient-form">
+    <div class="nonpatient-section">
+      <div class="row">
+        <div class="col-md-3 form-icon-wrapper">
+          <label for="name" class="pb-1 required">Name</label>
+          <cm-text
+            formControlName="NonPTName"
+            [readonly]="disableNonpatientForm"
+            maxlength="50"
+            [cmclass]="hasError(theForm.get('NonPTName')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-text>
+          @if (hasError(theForm.get('NonPTName'))) {
+          <span class="text-invalid">{{ validationError(theForm.get('NonPTName'), 'Non-Patient Name') }}</span>
+          }
         </div>
-        <div class="form-row row validation-row">
-          <div class="ml-auto col-lg-8 col-md-12 ps-sm-4 ps-lg-2 mb-lg-2 ipad-pl-12">
-            @if (hasError(theForm.get('NonPTName'))) {
-            <span class="text-invalid">
-              {{ validationError(theForm.get('NonPTName'), 'Non-Patient Name') }}
-            </span>
-            }
-          </div>
+        <!-- ID is a Risk Event / Patient Relations field only; Claims Management has no NonPTID on its
+             data contract (legacy ClaimsMgmt.vb declares no ID control) and opts out via [showId]="false". -->
+        @if (showId) {
+        <div class="col-md-3 form-icon-wrapper">
+          <label for="id" class="pb-1 required">ID</label>
+          <cm-dictionary
+            formControlName="NonPTID"
+            dictionary="NonPatientIds"
+            [readonly]="disableNonpatientForm"
+            fieldLabelText="ID"
+          ></cm-dictionary>
+          @if (hasError(theForm.get('NonPTID'))) {
+          <span class="text-invalid">{{ validationError(theForm.get('NonPTID'), 'Non-Patient ID') }}</span>
+          }
         </div>
-      </div>
-      <div class="col-sm-6 py-0 pe-3 ps-0 pe-sm-0">
-        <div class="form-row row">
-          <div class="col-lg-4 col-md-12"><label for="id" class="required">ID</label></div>
-          <div class="col-lg-8 col-md-12 form-icon-wrapper">
-            <cm-dictionary
-              formControlName="NonPTID"
-              dictionary="NonPatientIds"
-              [readonly]="disableNonpatientForm"
-              fieldLabelText="ID"
-            ></cm-dictionary>
-          </div>
+        }
+        <div class="col-md-3 form-icon-wrapper">
+          <label for="birthdate" class="pb-1">Birth Date</label>
+          <cm-date
+            formControlName="NonPTDOB"
+            [readonly]="disableNonpatientForm"
+            [currentDateError]="validationError(theForm.get('NonPTDOB'), 'Birth Date')"
+          ></cm-date>
+          @if (hasError(theForm.get('NonPTDOB'))) {
+          <span class="text-invalid">{{ validationError(theForm.get('NonPTDOB'), 'Birth Date') }}</span>
+          }
         </div>
-        <div class="form-row row validation-row">
-          <div class="ml-auto col-lg-8 col-md-12 ps-sm-4 ps-lg-2 mb-lg-2 ipad-pl-12">
-            @if (hasError(theForm.get('NonPTID'))) {
-            <span class="text-invalid">
-              {{ validationError(theForm.get('NonPTID'), 'Non-Patient ID') }}
-            </span>
-            }
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="row mb-2">
-      <div class="col-sm-6 py-0 ps-0 pe-3">
-        <div class="form-row row">
-          <div class="col-lg-4 col-md-12 text-nowrap"><label for="birthdate">Birth Date</label></div>
-          <div class="col-lg-8 col-md-12 form-icon-wrapper">
-            <cm-date
-              formControlName="NonPTDOB"
-              [readonly]="disableNonpatientForm"
-              [currentDateError]="validationError(theForm.get('NonPTDOB'), 'Birth Date')"
-            ></cm-date>
-          </div>
-        </div>
-        <div class="form-row row validation-row">
-          <div class="ml-auto col-lg-8 col-md-12 ps-sm-4 ps-lg-2 ipad-pl-12">
-            @if (hasError(theForm.get('NonPTDOB'))) {
-            <span class="text-invalid">
-              {{ validationError(theForm.get('NonPTDOB'), 'Birth Date') }}
-            </span>
-            }
-          </div>
+        <div class="col-md-3">
+          <label for="currentage" class="pb-1">Current Age</label>
+          <input class="form-control form-icon-field" readonly formControlName="CurrentAge" />
         </div>
       </div>
-      <div class="col-sm-6">
-        <div class="row">
-          <div class="col-lg-7 col-sm-6 ps-0 pe-1">
-            <div class="form-row row">
-              <div class="col-lg-7 col-md-12 text-nowrap"><label for="birthdate">Current Age</label></div>
-              <div class="col-lg-5 col-md-12 form-icon-wrapper pe-2 pe-sm-0 ps-lg-2">
-                <input class="form-control form-icon-field" readonly formControlName="CurrentAge" />
-              </div>
-            </div>
-          </div>
-          <div class="col-lg-5 col-sm-6 ps-0 pe-1">
-            <div class="form-row row">
-              <div class="col-lg-6 col-md-12 text-wrap">
-                <label for="inpRoom" class="age-event">Age at Event</label>
-              </div>
-              <div class="col-lg-6 col-md-12 pe-3 pe-sm-0 ps-lg-0 form-icon-wrapper">
-                <input class="form-control form-icon-field" readonly formControlName="NonPTAge" />
-              </div>
-            </div>
-          </div>
+      <div class="row">
+        <div class="col-md-3">
+          <label for="ageatevent" class="pb-1">Age at Event</label>
+          <input class="form-control form-icon-field" readonly formControlName="NonPTAge" />
         </div>
-        <div class="form-row row validation-row"></div>
-      </div>
-    </div>
-    <div class="row mb-1">
-      <div class="col-sm-6 py-0 ps-0 pe-3">
-        <div class="form-row row">
-          <div class="col-lg-4 col-md-12"><label for="occupation">Occupation</label></div>
-          <div class="col-lg-8 col-md-12 form-icon-wrapper">
-            <cm-text formControlName="NonPTOccupation" [readonly]="disableNonpatientForm" maxlength="40"></cm-text>
-          </div>
+        <div class="col-md-3">
+          <label for="occupation" class="pb-1">Occupation</label>
+          <cm-text formControlName="NonPTOccupation" [readonly]="disableNonpatientForm" maxlength="40"></cm-text>
+          @if (hasError(theForm.get('NonPTOccupation'))) {
+          <span class="text-invalid">{{ validationError(theForm.get('NonPTOccupation'), 'Occupation') }}</span>
+          }
         </div>
-        <div class="form-row row validation-row">
-          <div class="ml-auto col-lg-8 col-md-12 ipad-pl-12 ps-lg-2 mb-lg-1">
-            @if (hasError(theForm.get('NonPTOccupation'))) {
-            <span class="text-invalid">
-              {{ validationError(theForm.get('NonPTOccupation'), 'Occupation') }}
-            </span>
-            }
-          </div>
-        </div>
-      </div>
-      <div class="col-sm-6 py-0 pe-3 ps-0 pe-sm-0">
-        <div class="form-row row">
-          <div class="col-lg-4 col-md-12"><label for="gender">Sex</label></div>
-          <div class="col-lg-8 col-md-12 form-icon-wrapper">
-            <cm-staticdropdown
-              [Isdisabled]="disableNonpatientForm ? true : null"
-              [optionList]="genderOptionList"
-              [value]="theForm?.get('NonPTSex')?.value"
-              (dropdownValueChanged)="updatedValue($event)"
-            ></cm-staticdropdown>
-          </div>
-        </div>
-        <div class="row validation-row"></div>
-      </div>
-    </div>
-    <div class="row mb-2">
-      <div class="col-sm-6 py-0 ps-0 pe-3">
-        <div class="form-row row">
-          <div class="col-lg-4 col-md-12"><label for="addressone">Address 1</label></div>
-          <div class="col-lg-8 col-md-12 form-icon-wrapper">
-            <cm-text formControlName="NonPTAddress1" [readonly]="disableNonpatientForm" maxlength="100"></cm-text>
-          </div>
-        </div>
-        <div class="form-row row validation-row">
-          <div class="ml-auto col-lg-8 col-md-12 ipad-pl-12 ps-lg-2 mb-lg-1">
-            @if (hasError(theForm.get('NonPTAddress1'))) {
-            <span class="text-invalid">
-              {{ validationError(theForm.get('NonPTAddress1'), 'Address 1') }}
-            </span>
-            }
-          </div>
-        </div>
-      </div>
-      <div class="col-sm-6 py-0 pe-3 ps-0 pe-sm-0">
-        <div class="form-row row">
-          <div class="col-lg-4 col-md-12"><label for="addresstwo">Address 2</label></div>
-          <div class="col-lg-8 col-md-12 form-icon-wrapper">
-            <cm-text formControlName="NonPTAddress2" [readonly]="disableNonpatientForm" maxlength="100"></cm-text>
-          </div>
-        </div>
-        <div class="form-row row validation-row">
-          <div class="ml-auto col-lg-8 col-md-12 ipad-pl-12 ps-lg-2 mb-lg-1">
-            @if (hasError(theForm.get('NonPTAddress2'))) {
-            <span class="text-invalid">
-              {{ validationError(theForm.get('NonPTAddress2'), 'Address 2') }}
-            </span>
-            }
-          </div>
+        <div class="col-md-3">
+          <label for="gender" class="pb-1">Sex</label>
+          <cm-staticdropdown
+            [Isdisabled]="disableNonpatientForm ? true : null"
+            [optionList]="genderOptionList"
+            [value]="theForm?.get('NonPTSex')?.value"
+            (dropdownValueChanged)="updatedValue($event)"
+          ></cm-staticdropdown>
         </div>
       </div>
     </div>
-    <div class="row mb-1">
-      <div class="col-sm-6 py-0 ps-0 pe-3">
-        <div class="form-row row">
-          <div class="col-lg-4 com-md-12"><label for="city">City</label></div>
-          <div class="col-lg-8 com-md-12 form-icon-wrapper">
-            <cm-text formControlName="NonPTCity" [readonly]="disableNonpatientForm" maxlength="60"></cm-text>
-          </div>
+
+    <div class="nonpatient-section">
+      <div class="nonpatient-section-title">Address</div>
+      <div class="row">
+        <div class="col-md-3">
+          <label for="addressone" class="pb-1">Address 1</label>
+          <cm-text formControlName="NonPTAddress1" [readonly]="disableNonpatientForm" maxlength="100"></cm-text>
+          @if (hasError(theForm.get('NonPTAddress1'))) {
+          <span class="text-invalid">{{ validationError(theForm.get('NonPTAddress1'), 'Address 1') }}</span>
+          }
         </div>
-        <div class="form-row row validation-row">
-          <div class="ml-auto col-lg-8 col-md-12 ipad-pl-12 ps-lg-2 mb-lg-1">
-            @if (hasError(theForm.get('NonPTCity'))) {
-            <span class="text-invalid">
-              {{ validationError(theForm.get('NonPTCity'), 'City') }}
-            </span>
-            }
-          </div>
+        <div class="col-md-3">
+          <label for="addresstwo" class="pb-1">Address 2</label>
+          <cm-text formControlName="NonPTAddress2" [readonly]="disableNonpatientForm" maxlength="100"></cm-text>
+          @if (hasError(theForm.get('NonPTAddress2'))) {
+          <span class="text-invalid">{{ validationError(theForm.get('NonPTAddress2'), 'Address 2') }}</span>
+          }
+        </div>
+        <div class="col-md-3">
+          <label for="city" class="pb-1">City</label>
+          <cm-text formControlName="NonPTCity" [readonly]="disableNonpatientForm" maxlength="60"></cm-text>
+          @if (hasError(theForm.get('NonPTCity'))) {
+          <span class="text-invalid">{{ validationError(theForm.get('NonPTCity'), 'City') }}</span>
+          }
+        </div>
+        <div class="col-md-3 form-icon-wrapper">
+          <label for="state" class="pb-1">State</label>
+          <cm-dictionary
+            formControlName="NonPTState"
+            (changed)="stateChanged()"
+            dictionary="State"
+            [displayFields]="['Code']"
+            [readonly]="disableNonpatientForm"
+          ></cm-dictionary>
         </div>
       </div>
-      <div class="col-sm-6">
-        <div class="row mx-0">
-          <div class="col-lg-7 col-sm-6 ps-0 pe-1">
-            <div class="form-row row">
-              <div class="col-lg-7 col-md-12 text-nowrap ps-0"><label for="state">State</label></div>
-              <div class="col-lg-5 col-md-12 form-icon-wrapper pe-2 pe-sm-0 ps-2">
-                <cm-dictionary
-                  formControlName="NonPTState"
-                  (changed)="stateChanged()"
-                  dictionary="State"
-                  [displayFields]="['Code']"
-                  [readonly]="disableNonpatientForm"
-                ></cm-dictionary>
-              </div>
-            </div>
-          </div>
-          <div class="col-lg-5 col-sm-6 px-1">
-            <div class="form-row row mx-0 pe-0">
-              <div class="col-lg-6 col-md-12 text-nowrap"><label for="zipcode">Zip Code</label></div>
-              <div class="col-lg-6 col-md-12 pe-3 pe-sm-0 ps-lg-0 form-icon-wrapper">
-                <cm-text
-                  formControlName="NonPTZIP"
-                  [readonly]="disableNonpatientForm"
-                  maxlength="10"
-                  (cleared)="checkForValidZip()"
-                  (onblur)="utils.formatZipCode(theForm, 'NonPTZIP'); checkForValidZip()"
-                  [cmclass]="
-                    invalidZip && hasError(theForm.get('NonPTZIP')) ? 'form-icon-field-invalid' : 'form-icon-field'
-                  "
-                ></cm-text>
-                @if (invalidZip && hasError(theForm.get('NonPTZIP'))) {
-                <div class="text-invalid mt-1 ps-1">
-                  {{ validationError(theForm.get('NonPTZIP'), 'Zip') }}
-                </div>
-                }
-              </div>
-            </div>
-          </div>
+      <div class="row">
+        <div class="col-md-3">
+          <label for="zipcode" class="pb-1">Zip Code</label>
+          <cm-text
+            formControlName="NonPTZIP"
+            [readonly]="disableNonpatientForm"
+            maxlength="10"
+            (cleared)="checkForValidZip()"
+            (onblur)="utils.formatZipCode(theForm, 'NonPTZIP'); checkForValidZip()"
+            [cmclass]="invalidZip && hasError(theForm.get('NonPTZIP')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          ></cm-text>
+          @if (invalidZip && hasError(theForm.get('NonPTZIP'))) {
+          <span class="text-invalid">{{ validationError(theForm.get('NonPTZIP'), 'Zip') }}</span>
+          }
         </div>
       </div>
     </div>
-    <div class="row mb-1">
-      <div class="col-sm-6 py-0 ps-0 pe-3">
-        <div class="form-row row text-nowrap">
-          <div class="col-lg-4 col-md-12"><label for="homephone">Home Phone</label></div>
-          <div class="col-lg-8 col-md-12 form-icon-wrapper">
-            <cm-text formControlName="NonPTHomePhone" [readonly]="disableNonpatientForm" maxlength="30"></cm-text>
-          </div>
+
+    <div class="nonpatient-section">
+      <div class="nonpatient-section-title">Contact</div>
+      <div class="row">
+        <div class="col-md-3">
+          <label for="homephone" class="pb-1">Home Phone</label>
+          <cm-text formControlName="NonPTHomePhone" [readonly]="disableNonpatientForm" maxlength="30"></cm-text>
+          @if (hasError(theForm.get('NonPTHomePhone'))) {
+          <span class="text-invalid">{{ validationError(theForm.get('NonPTHomePhone'), 'Home Phone') }}</span>
+          }
         </div>
-        <div class="form-row row validation-row">
-          <div class="ml-auto col-lg-8 col-md-12 ps-lg-2 ipad-pl-12 mb-lg-1">
-            @if (hasError(theForm.get('NonPTHomePhone'))) {
-            <span class="text-invalid">
-              {{ validationError(theForm.get('NonPTHomePhone'), 'Home Phone') }}
-            </span>
-            }
-          </div>
+        <div class="col-md-3">
+          <label for="workphone" class="pb-1">Work Phone</label>
+          <cm-text formControlName="NonPTWorkPhone" [readonly]="disableNonpatientForm" maxlength="30"></cm-text>
+          @if (hasError(theForm.get('NonPTWorkPhone'))) {
+          <span class="text-invalid">{{ validationError(theForm.get('NonPTWorkPhone'), 'Work Phone') }}</span>
+          }
         </div>
-      </div>
-      <div class="col-sm-6 py-0 pe-3 ps-0 pe-sm-0">
-        <div class="form-row row text-nowrap">
-          <div class="col-lg-4 col-md-12"><label for="workphone">Work Phone</label></div>
-          <div class="col-lg-8 col-md-12 form-icon-wrapper">
-            <cm-text formControlName="NonPTWorkPhone" [readonly]="disableNonpatientForm" maxlength="30"></cm-text>
-          </div>
-        </div>
-        <div class="form-row row validation-row">
-          <div class="ml-auto col-lg-8 col-md-12 ipad-pl-12 ps-lg-2 mb-lg-1">
-            @if (hasError(theForm.get('NonPTWorkPhone'))) {
-            <span class="text-invalid">
-              {{ validationError(theForm.get('NonPTWorkPhone'), 'Work Phone') }}
-            </span>
-            }
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="row mb-1">
-      <div class="col-sm-6 py-0 ps-0 pe-3">
-        <div class="form-row row text-nowrap">
-          <div class="col-lg-4 col-md-12"><label for="cellphone">Cell Phone</label></div>
-          <div class="col-lg-8 col-md-12 form-icon-wrapper">
-            <cm-text formControlName="NonPTCellPhone" [readonly]="disableNonpatientForm" maxlength="30"></cm-text>
-          </div>
-        </div>
-        <div class="form-row row validation-row">
-          <div class="ml-auto col-lg-8 col-md-12 ipad-pl-12 ps-lg-2 mb-lg-1">
-            @if (hasError(theForm.get('NonPTCellPhone'))) {
-            <span class="text-invalid">
-              {{ validationError(theForm.get('NonPTCellPhone'), 'Cell Phone') }}
-            </span>
-            }
-          </div>
+        <div class="col-md-3">
+          <label for="cellphone" class="pb-1">Cell Phone</label>
+          <cm-text formControlName="NonPTCellPhone" [readonly]="disableNonpatientForm" maxlength="30"></cm-text>
+          @if (hasError(theForm.get('NonPTCellPhone'))) {
+          <span class="text-invalid">{{ validationError(theForm.get('NonPTCellPhone'), 'Cell Phone') }}</span>
+          }
         </div>
       </div>
     </div>

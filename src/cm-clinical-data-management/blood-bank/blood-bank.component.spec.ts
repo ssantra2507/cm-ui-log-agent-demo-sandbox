@@ -18,7 +18,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { BloodBankComponent } from './blood-bank.component';
 import { BloodBankTabs } from 'src/cm-model/quality-management';
-import { DocumentViewerService } from 'projects/cm-midas-api';
+import { AccessLogAction, DocumentViewerService } from 'projects/cm-midas-api';
 import {
   AuthenticationService,
   DictionaryService,
@@ -594,6 +594,8 @@ describe('BloodBankComponent', () => {
   describe('saveData endpoint selection', () => {
     beforeEach(() => {
       component.theData = { ...mockBlood };
+      component.accessLog = {} as any;
+      component.functionCode = 'BE' as any;
     });
 
     it('should call setBlood for a plain Save', () => {
@@ -616,6 +618,33 @@ describe('BloodBankComponent', () => {
         'Data was not saved.'
       );
     });
+
+    // AB#1732500: audit call moved from handleSaveResponse to saveData(), positioned BEFORE the save request
+    it('should call accessLogAdd with Create action before the save request for a new record', () => {
+      component.theData.OID = 0;
+      const accessLogSpy = component['accessLogAdd'] as jasmine.Spy;
+      accessLogSpy.calls.reset();
+      (component as any).saveData(false);
+      expect(accessLogSpy).toHaveBeenCalledWith(
+        AccessLogAction.Create,
+        component.accessLog,
+        component.functionCode,
+        component.theData
+      );
+    });
+
+    it('should call accessLogAdd with Modify action before the save request for an existing record', () => {
+      component.theData.OID = 500;
+      const accessLogSpy = component['accessLogAdd'] as jasmine.Spy;
+      accessLogSpy.calls.reset();
+      (component as any).saveData(false);
+      expect(accessLogSpy).toHaveBeenCalledWith(
+        AccessLogAction.Modify,
+        component.accessLog,
+        component.functionCode,
+        component.theData
+      );
+    });
   });
 
   describe('handleSaveResponse', () => {
@@ -628,14 +657,15 @@ describe('BloodBankComponent', () => {
       (component as any).handleSaveResponse(777);
       expect(component.theData.OID).toBe(777);
       expect(component.updatedEpisodeOID).toBe(777);
-      expect((component as any).accessLogAdd).toHaveBeenCalled();
     });
 
-    it('should log a Modify (not a Create) when the record already had an OID', () => {
+    // AB#1732500: handleSaveResponse no longer makes audit calls - they're in saveData() before the request
+    it('should not call accessLogAdd from handleSaveResponse (audit is in saveData)', () => {
+      const accessLogSpy = component['accessLogAdd'] as jasmine.Spy;
+      accessLogSpy.calls.reset();
       component.theData.OID = 500;
       (component as any).handleSaveResponse(500);
-      expect((component as any).accessLogAdd).not.toHaveBeenCalled();
-      expect(mockAccessLogService.addAuditLog).toHaveBeenCalled();
+      expect(accessLogSpy).not.toHaveBeenCalled();
     });
 
     it('should block redirection on a plain Save and allow it on Save & close', () => {
@@ -668,7 +698,7 @@ describe('BloodBankComponent', () => {
     });
   });
 
-  describe('saveCommentData', () => {
+  describe('commentStrippedCopyOf', () => {
     it('should strip the leading sentinel from every comment field, root and nested', () => {
       const sentinel = String.fromCharCode(4);
       component.theData = {
@@ -683,12 +713,27 @@ describe('BloodBankComponent', () => {
           },
         ],
       } as any;
-      (component as any).saveCommentData();
-      expect(component.theData._Abstract).toBe('abstract');
-      expect(component.theData.Action).toBe('action');
-      expect(component.theData.EpisodeComments).toBe('episode');
-      expect(component.theData.Components[0].ComponentComments).toBe('component');
-      expect(component.theData.Components[0].Reviews[0].ReviewComments).toBe('review');
+      const copy = (component as any).commentStrippedCopyOf(component.theData);
+      expect(copy._Abstract).toBe('abstract');
+      expect(copy.Action).toBe('action');
+      expect(copy.EpisodeComments).toBe('episode');
+      expect(copy.Components[0].ComponentComments).toBe('component');
+      expect(copy.Components[0].Reviews[0].ReviewComments).toBe('review');
+    });
+
+    // AB#1735260: stripping the sentinel in place turned an unsaved comment into persisted history
+    // on the next pill revisit — including when the save itself failed at the server.
+    it('should NOT mutate theData', () => {
+      const sentinel = String.fromCharCode(4);
+      component.theData = {
+        ...mockBlood,
+        EpisodeComments: sentinel + 'episode',
+        Components: [{ ComponentComments: sentinel + 'component', Reviews: [{ ReviewComments: sentinel + 'review' }] }],
+      } as any;
+      (component as any).commentStrippedCopyOf(component.theData);
+      expect(component.theData.EpisodeComments).toBe(sentinel + 'episode');
+      expect(component.theData.Components[0].ComponentComments).toBe(sentinel + 'component');
+      expect(component.theData.Components[0].Reviews[0].ReviewComments).toBe(sentinel + 'review');
     });
   });
 
@@ -1159,17 +1204,16 @@ describe('BloodBankComponent', () => {
     });
   });
 
-  // handleSaveResponse — the Modify branch: existing OID > 0 goes through accessLogApi (server-side
-  // audit) rather than the client-side accessLogAdd used for Create.
-  describe('handleSaveResponse Modify branch', () => {
-    it('should set accessLog.Action to Modify and hit addAuditLog when re-saving an existing record', () => {
+  // AB#1732500: handleSaveResponse no longer posts audit rows - that's in saveData() before the request.
+  // This prevents Save & Close from canceling the in-flight audit call during navigation/teardown.
+  describe('handleSaveResponse audit behavior', () => {
+    it('should set AccessLogSaved flag after successful save', () => {
       component.theData = { ...mockBlood, OID: 500 } as any;
       component.accessLog = {} as any;
+      component.AccessLogSaved = false;
       spyOn((component as any).cd, 'detectChanges').and.stub();
-      mockAccessLogService.addAuditLog.calls.reset();
       (component as any).handleSaveResponse(500);
-      expect(mockAccessLogService.addAuditLog).toHaveBeenCalled();
-      expect((component.accessLog as any).Action).toBeDefined();
+      expect(component.AccessLogSaved).toBeTrue();
     });
   });
 
@@ -1505,8 +1549,8 @@ describe('BloodBankComponent', () => {
     });
   });
 
-  // === saveCommentData — component without Reviews ===
-  describe('saveCommentData component with no Reviews', () => {
+  // === commentStrippedCopyOf — component without Reviews ===
+  describe('commentStrippedCopyOf component with no Reviews', () => {
     it('should handle a component that has no Reviews array', () => {
       component.theData = {
         ...mockBlood,
@@ -1515,7 +1559,7 @@ describe('BloodBankComponent', () => {
         EpisodeComments: 'c',
         Components: [{ ComponentComments: 'x', Reviews: undefined }],
       } as any;
-      expect(() => (component as any).saveCommentData()).not.toThrow();
+      expect(() => (component as any).commentStrippedCopyOf(component.theData)).not.toThrow();
     });
   });
 
@@ -1612,8 +1656,8 @@ describe('BloodBankComponent', () => {
     });
   });
 
-  // saveCommentData `|| ''` fallbacks — when prepCommentForSave returns null/undefined
-  describe('saveCommentData fallback to empty string', () => {
+  // commentStrippedCopyOf `|| ''` fallbacks — when prepCommentForSave returns null/undefined
+  describe('commentStrippedCopyOf fallback to empty string', () => {
     it('should set empty string when prepCommentForSave returns null', () => {
       spyOn(component as any, 'prepCommentForSave').and.returnValue(null);
       component.theData = {
@@ -1623,23 +1667,33 @@ describe('BloodBankComponent', () => {
         EpisodeComments: 'z',
         Components: [{ ComponentComments: 'c', Reviews: [{ ReviewComments: 'r' }] }],
       } as any;
-      (component as any).saveCommentData();
-      expect(component.theData._Abstract).toBe('');
-      expect(component.theData.Action).toBe('');
-      expect(component.theData.EpisodeComments).toBe('');
-      expect(component.theData.Components[0].ComponentComments).toBe('');
-      expect(component.theData.Components[0].Reviews[0].ReviewComments).toBe('');
+      const copy = (component as any).commentStrippedCopyOf(component.theData);
+      expect(copy._Abstract).toBe('');
+      expect(copy.Action).toBe('');
+      expect(copy.EpisodeComments).toBe('');
+      expect(copy.Components[0].ComponentComments).toBe('');
+      expect(copy.Components[0].Reviews[0].ReviewComments).toBe('');
     });
   });
 
   // === Branch-coverage top-ups (2026-08-10 round 2) ===
   // Covers optional-chain else-arms and ?? fallbacks Istanbul was counting as uncovered branches.
 
-  // registerForSidebarComments: hasOldComments || !!commentsData — the false||true half.
-  describe('registerForSidebarComments hasOldComments fallback', () => {
-    it('should set hasOldComments true when only the current EpisodeComments value is present', () => {
+  describe('registerForSidebarComments hasOldComments', () => {
+    // AB#1735260: this used to be `hasOldComments || !!commentsData`, which latched true off the LIVE
+    // form value — so freshly typed, unsaved text was treated as persisted history and the sidebar
+    // refused to propagate a correction back to the form.
+    it('should not set hasOldComments from a freshly typed, unsaved EpisodeComments value', () => {
       component.hasOldComments = false;
       component.theForm.get('EpisodeComments').setValue('typed just now');
+      mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(true));
+      component.registerForSidebarComments();
+      const details = mockSidebarCommentService.setCommentDetails.calls.mostRecent().args[0] as any;
+      expect(details.hasOldComments).toBeFalse();
+    });
+
+    it('should report hasOldComments once a comment has actually been persisted', () => {
+      component.hasOldComments = true;
       mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(true));
       component.registerForSidebarComments();
       const details = mockSidebarCommentService.setCommentDetails.calls.mostRecent().args[0] as any;
@@ -1656,11 +1710,11 @@ describe('BloodBankComponent', () => {
     });
   });
 
-  // saveCommentData: `if (!this.theData) return;` — early-return guard.
-  describe('saveCommentData early return', () => {
-    it('should no-op when theData is null', () => {
+  // commentStrippedCopyOf: `data ?? {}` — null-safe clone.
+  describe('commentStrippedCopyOf null theData', () => {
+    it('should not throw when theData is null', () => {
       component.theData = null as any;
-      expect(() => (component as any).saveCommentData()).not.toThrow();
+      expect(() => (component as any).commentStrippedCopyOf(component.theData)).not.toThrow();
     });
   });
 
@@ -1725,6 +1779,101 @@ describe('BloodBankComponent', () => {
       (component as any).saveData(true);
       expect(mockQMService.setBloodAndClose).toHaveBeenCalled();
       expect(component.documentGenerateSelected).toBeNull();
+    });
+  });
+
+  // === rewriteURL — pill re-key once the real EpisodeOID is known (AB#1725123 / AB#1726100) ===
+  // Blood Bank is launched from the patient lookup at FormLevel 'Encounter', so the route carries
+  // episodeOID 0 for BOTH a new and an existing record — BloodGet keys off the encounter alone (CF-024)
+  // and the real OID only arrives with the payload. beforeOnInit builds the pill's componentKey from that
+  // placeholder, so it must be refreshed once the real OID resolves; otherwise navigation.ts:163's
+  // exact-key pill lookup misses the pill on the way back from Patient Explorer and falls through to
+  // bloodBankLockCheck — a false "record locked" against the same user's own open record.
+  describe('rewriteURL — pill re-key when the real EpisodeOID resolves', () => {
+    const OPEN_ROUTE = '/clinicaldatamanagement/bloodbank/BE/200/100/0';
+
+    /** Seeds the open-item the pill re-key writes back into, and points router.url at the placeholder URL. */
+    function seedPill(url: string = OPEN_ROUTE): void {
+      (component as any).footerItemIndex = 0;
+      (component as any).openItemsService.cmItemList = {
+        OpenItems: [{ route: OPEN_ROUTE, componentKey: 'BE|200|100|0' }],
+      };
+      spyOnProperty(mockRouter, 'url', 'get').and.returnValue(url);
+    }
+
+    it('should re-key the pill to the loaded record OID when the route carried the placeholder 0', () => {
+      seedPill();
+      component.episodeOID = 0;
+
+      component.loadTheData(); // mockBlood.OID === 500
+
+      expect(component.episodeOID).toBe(500);
+      expect((component as any).updateMyFooter).toHaveBeenCalledWith({ componentKey: 'BE|200|100|500' });
+    });
+
+    it('should rewrite the last route segment and the open item so a pill restore uses the real OID', () => {
+      seedPill();
+      component.episodeOID = 0;
+
+      component.loadTheData();
+
+      const openItem = (component as any).openItemsService.cmItemList.OpenItems[0];
+      expect(openItem.componentKey).toBe('BE|200|100|500');
+      expect(openItem.route).toBe('/clinicaldatamanagement/bloodbank/BE/200/100/500');
+      expect(mockLocation.go).toHaveBeenCalledWith('/clinicaldatamanagement/bloodbank/BE/200/100/500');
+    });
+
+    it("should realign the document sidebar's storage key with the re-keyed episodeOID", () => {
+      seedPill();
+      component.episodeOID = 0;
+
+      component.loadTheData();
+
+      expect((component as any).storageKey).toBe('docList_200_100_500');
+    });
+
+    it('should not re-key on load for a brand-new record (OID 0) — the first save does that', () => {
+      seedPill();
+      mockQMService.getBlood.and.returnValue(of({ Data: { ...mockBlood, OID: 0 }, ExtScreenData: null } as any));
+      component.episodeOID = 0;
+
+      component.loadTheData();
+
+      expect(component.episodeOID).toBe(0);
+      expect((component as any).updateMyFooter).not.toHaveBeenCalled();
+      expect(mockLocation.go).not.toHaveBeenCalled();
+    });
+
+    it('should not re-key when the loaded OID already matches the route episodeOID', () => {
+      seedPill();
+      component.episodeOID = 500; // mockBlood.OID === 500
+
+      component.loadTheData();
+
+      expect((component as any).updateMyFooter).not.toHaveBeenCalled();
+    });
+
+    it('should re-key on the first save of a new record', () => {
+      seedPill();
+      component.episodeOID = 0;
+      component.theData = { ...mockBlood, OID: 0 } as any;
+
+      (component as any).handleSaveResponse(777);
+
+      expect(component.episodeOID).toBe(777);
+      expect((component as any).updateMyFooter).toHaveBeenCalledWith({ componentKey: 'BE|200|100|777' });
+      expect(mockLocation.go).toHaveBeenCalledWith('/clinicaldatamanagement/bloodbank/BE/200/100/777');
+    });
+
+    it('should bail out safely when the URL has no primary segments', () => {
+      seedPill('/');
+      component.episodeOID = 0;
+
+      component.loadTheData();
+
+      // episodeOID still advances (it is the record's real OID), but nothing is rewritten.
+      expect((component as any).updateMyFooter).not.toHaveBeenCalled();
+      expect(mockLocation.go).not.toHaveBeenCalled();
     });
   });
 });

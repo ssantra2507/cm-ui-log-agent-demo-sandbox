@@ -22,7 +22,7 @@ import { TabsModule } from 'ngx-bootstrap/tabs';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { AccessLogAction, MidasFunctions, UserFormField, Neonatal } from 'projects/cm-midas-api';
+import { AccessLogAction, MidasFunctions, Neonatal } from 'projects/cm-midas-api';
 import { Subscription, filter, skip, take, takeUntil } from 'rxjs';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
 import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
@@ -121,6 +121,9 @@ export class NeonatalComponent
   public isInvalidDocSidebar: boolean;
   /** Function code the document list is filtered by (always the *entry* code). */
   public functionCodeDocumentList: MidasFunctions;
+  /** AccessLog id returned by the last addAuditLog() posted from this form (mirrors
+   * AvoidableDeniedComponent.avoiddeniedaccesslogID). */
+  public neonatalaccesslogID: number;
   /** Lock-release subscription for pills closed in bulk from the footer. */
   private lockIdSubscription: Subscription;
   /** True when the user chose Save & close rather than Save. */
@@ -262,7 +265,7 @@ export class NeonatalComponent
       Apgar5Min: ['', this.customValidators.nonNegativeInteger()],
       Apgar10Min: ['', this.customValidators.nonNegativeInteger()],
       // Newborn Care
-      Circumcision: [false],
+      Circumcision: false,
       Phototherapy: [false],
       SpecialCareNursery: [false],
       FeedingMethod: [''],
@@ -331,10 +334,6 @@ export class NeonatalComponent
     // timBirth_Validated calls UserFieldsAppVarsUpdateDateTimeCombo on every time edit.
     this.subSink.sink = this.theForm.get('TimeOfBirth').valueChanges.subscribe(() => this.updateBirthDateTime());
 
-    // Update the Circumcision date mandatory indicator when the Circumcision checkbox changes.
-    this.subSink.sink = this.theForm
-      .get('Circumcision')
-      .valueChanges.subscribe(() => this.updateCircumcisionDateMandatory());
   }
 
   override updateTheFlagOnPage(): void {
@@ -342,6 +341,27 @@ export class NeonatalComponent
       discardCleanup: this.forDiscard,
       id: 'sidebarDocument',
     });
+  }
+
+  /**
+   * Release the GenericUF latch before the Document list side panel is (re-)created.
+   *
+   * ngOnInit pushes `GenericUF = true` for the deferred User Fields tab, and GenericUF is a
+   * BehaviorSubject, so that value is replayed to every cm-comment created afterwards. cm-comment
+   * uses it to *skip* `Utilities.refreshKeyotiControls()` (comment.component.ts:371-375), so the
+   * document-list comment that is re-created on the second panel open never re-binds the Keyoti
+   * as-you-type editor to its new <textarea>. Keystrokes then raise no native `input` event, and
+   * document-list.component.html:142-143 wires `checkSpelling()` and `PaginatorButtons()` to
+   * exactly that event — so the invalid-character gate stops running until the user clicks away
+   * and re-focuses. Avoidable/Denied never pushes GenericUF, which is why it is unaffected.
+   *
+   * Resetting to null here is safe: User Fields only acts on a *truthy* GenericUF
+   * (user-fields.component.ts:261) and has finished initialising long before the Document list
+   * button can be clicked.
+   */
+  override toggleDocumentSidebar(): void {
+    this.uiControlComponentService.GenericUF.next(null);
+    super.toggleDocumentSidebar();
   }
 
   public ngAfterViewInit(): void {
@@ -494,6 +514,8 @@ export class NeonatalComponent
         this.theForm.disable({ emitEvent: false });
       }
       if (this.isInvalidDocSidebar || this.lastDocumentStatus) {
+        // Same GenericUF latch release as toggleDocumentSidebar() — this path also creates the panel.
+        this.uiControlComponentService.GenericUF.next(null);
         this.sidebarCommentService.setDocumentSidebarStatus(true);
       }
       if (storedData.formValue) {
@@ -547,7 +569,6 @@ export class NeonatalComponent
     super.onAssignedField(fromStorage);
     this.applyGenderRules();
     this.updateBirthDateTime();
-    this.updateCircumcisionDateMandatory();
   }
 
   /** Legacy: `If objNeo.Gender = "F" Then chkCircumcision.Enabled = False`.
@@ -878,15 +899,6 @@ export class NeonatalComponent
       return;
     }
 
-    // Circumcision date is mandatory when the baby is male and Circumcision is checked.
-    // if (this.theForm.valid && this.isCircumcisionDateRequired()) {
-    //   await this.child?.processOnSaveRules();
-    //   this.isInvalidUF = true;
-    //   this.invalidTabAndFields.clear();
-    //   this.navigateToUserFieldsTab();
-    //   this.processInvalidSave(NeonatalTabs);
-    //   return;
-    // }
 
     this.isInvalidUF = false;
 
@@ -937,10 +949,7 @@ export class NeonatalComponent
     this.saveOnly = !saveAndClose || this.documentGenerateSelected ? 1 : 0;
     const payload = this.getPayload();
 
-    if (!this.theData?.OID) {
-      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
-      this.formState = 'Modify';
-    }
+    const loggedAction = this.logUpdates();
 
     this.sharedProcessSessionStorageData();
     this.sharedDocumentListSave();
@@ -975,7 +984,11 @@ export class NeonatalComponent
           this.child?.theForm?.markAsPristine();
 
           if (this.documentGenerateSelected !== null) {
-            this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
+            // Only a Create pre-save entry still needs a Modify here, to stamp the OID the server just
+            // assigned. A Modify pre-save entry already covers this save - posting again would duplicate it.
+            if (loggedAction === AccessLogAction.Create) {
+              this.accessLogApi(AccessLogAction.Modify, response);
+            }
             this.AccessLogSaved = true;
             if (this.documentGenerateSelected === 'singleDocument') {
               this.generateDocumentsComponent?.loadSingleDocument();
@@ -1098,9 +1111,6 @@ export class NeonatalComponent
     } else if (e && this.storedRenderedUf) {
       this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
     }
-    if (e) {
-      setTimeout(() => this.updateCircumcisionDateMandatory());
-    }
   }
 
   /** Sends the user to the User Fields tab when an unvisited mandatory field blocks the save. */
@@ -1131,67 +1141,47 @@ export class NeonatalComponent
     }
   }
 
-  /** True when a mandatory User Field will actually be visible once the rules have run. */
-  private hasVisibleMandatoryUserFields(): boolean {
-    if (this.extScreenData && this.child) {
-      return MandatoryFieldChecker.hasVisibleMandatoryFields(this.child.userFieldsData(), this.theForm);
-    }
-    return false;
-  }
 
-  /** Updates the mandatory/required indicator on the Circumcision date user field based on
-   * whether the Circumcision checkbox is checked and the baby is male.
+  // ---------------------------------------------------------------------------
+  // Access logging
+  // ---------------------------------------------------------------------------
+
+  /** Posts the audit entry for a save (AvoidableDeniedComponent.logUpdates).
+   *
+   * A first save on a brand-new record (no OID yet, and no Create logged in this session) is a
+   * Create and goes through the base accessLogAdd(), which does the full function-specific
+   * AccessLog shaping from `theData`. Every subsequent save is a Modify posted through
+   * accessLogApi(), which closes the loop on the existing AccessLogID rather than opening a new
+   * entry. `formState` is the once-only guard, so a Save-then-Save on the same pill logs
+   * Create once and Modify thereafter.
+   *
+   * The base's Access entry (posted from onAssignedField on a fresh load) and its Cancel entry
+   * (posted from leavePage) are unchanged - this only covers the save path.
+   *
+   * @returns the action actually posted, so the document-generation branch can tell whether the save
+   * still needs a Modify to stamp the new record OID (Create) or is already covered (Modify).
    */
-  private updateCircumcisionDateMandatory(): void {
-    const fieldId = this.findCircumcisionDateFieldId();
-    if (!fieldId) {
-      return;
+  public logUpdates(): AccessLogAction {
+    if ((this.theData?.OID === 0 || this.theData?.OID === undefined) && this.formState === undefined) {
+      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
+      this.formState = 'Modify';
+      return AccessLogAction.Create;
     }
-    const shouldBeMandatory = this.theForm.get('Circumcision')?.value === true && this.babyGender !== 'F';
-    if (this.child?.theModel) {
-      this.child.theModel.isRequired.set(fieldId, shouldBeMandatory);
-      this.child.theModel.isMandatory.set(fieldId, shouldBeMandatory);
-    }
+    this.accessLogApi(AccessLogAction.Modify);
+    return AccessLogAction.Modify;
   }
 
-  /** Returns true when Circumcision is checked for a male baby but the Circumcision date
-   * user field is empty. Legacy enforces this as a conditional mandatory.
+  /** Posts an audit entry directly, keeping the returned id so a follow-up entry closes the same
+   * loop instead of opening a new one (AvoidableDeniedComponent.accessLogApi).
+   * @param action the AccessLogAction to record
+   * @param oid optional record OID to stamp onto the entry (used after a document-generating save)
    */
-  private isCircumcisionDateRequired(): boolean {
-    const circumcisionChecked = this.theForm.get('Circumcision')?.value === true;
-    if (!circumcisionChecked || this.babyGender === 'F') {
-      return false;
-    }
-    const fieldId = this.findCircumcisionDateFieldId();
-    if (!fieldId) {
-      return false;
-    }
-    const data = (this.child ? this.child.userFieldsData() : this.extScreenData)?.Data;
-    const fieldData = data?.find((d) => d.FieldID === fieldId);
-    const value = fieldData?.DisplayValue || fieldData?.LogicalValue;
-    return !value || value.trim() === '';
-  }
-
-  /** Finds the FieldID of the "Circumcision date" user field by searching the field tree. */
-  private findCircumcisionDateFieldId(): string | null {
-    if (!this.extScreenData?.RootField) {
-      return null;
-    }
-    return this.searchFieldByPrompt(this.extScreenData.RootField);
-  }
-
-  private searchFieldByPrompt(field: UserFormField): string | null {
-    const prompt = (field.Prompt || field.Name || '').toLowerCase();
-    if (prompt.includes('circumcision') && prompt.includes('date') && field.FieldID) {
-      return field.FieldID;
-    }
-    if (field.Fields?.length) {
-      for (const child of field.Fields) {
-        const found = this.searchFieldByPrompt(child);
-        if (found) return found;
-      }
-    }
-    return null;
+  private accessLogApi(action: AccessLogAction, oid: number = null): void {
+    this.accessLog.Action = action;
+    this.accessLog.OID = oid;
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
+      this.neonatalaccesslogID = response;
+    });
   }
 
   // ---------------------------------------------------------------------------

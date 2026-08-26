@@ -1,0 +1,42 @@
+<form [formGroup]="theForm" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="true" class="tabform">
+  <div class="container-fluid text-wrap mt-2 ms-auto w-100 over-flow-x-hidden">
+    <div class="row ipad-form-mb">
+      <!-- Diagnosis -->
+      <div class="col-lg-6 col-md-12 ps-0 pe-3">
+        <div class="dx-card">
+          <label class="field-label" id="diagnosis">Diagnosis</label>
+          <div class="form-icon-wrapper">
+            <cm-dictionarymultr
+              dictionary="ICD9Diagnoses"
+              [disabled]="isInquiry"
+              fgName="DischargeDiagnosis"
+              [templateItem]="dischargeDiagnosisTemplate"
+              [parentArray]="multiSelect?.DischargeDiagnosis"
+              [displayFields]="['Code', 'Name']"
+              [displayBoth]="true"
+              [attr.data-testid]="testIds.icd9Diagnoses"
+            ></cm-dictionarymultr>
+          </div>
+        </div>
+      </div>
+      <!-- Procedure -->
+      <div class="col-lg-6 col-md-12 ps-0 pe-0">
+        <div class="dx-card">
+          <label class="field-label" id="procedures">Procedure</label>
+          <div class="form-icon-wrapper">
+            <cm-dictionarymultr
+              dictionary="ProceduresICD9AndCPT4"
+              [disabled]="isInquiry"
+              fgName="Procedures"
+              [templateItem]="proceduresTemplate"
+              [parentArray]="multiSelect?.Procedures"
+              [displayFields]="['Code', 'Name']"
+              [displayBoth]="true"
+              [attr.data-testid]="testIds.proceduresIcd9AndCpt4"
+            ></cm-dictionarymultr>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>

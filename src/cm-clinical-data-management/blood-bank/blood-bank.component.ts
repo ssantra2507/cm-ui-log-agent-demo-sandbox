@@ -347,7 +347,7 @@ export class BloodBankComponent
               inSidebar: true,
               showNewCommentLabel: true,
               isInquiryMode: this.isInquiryMode,
-              hasOldComments: this.hasOldComments || !!commentsData,
+              hasOldComments: this.hasOldComments,
               label: 'Comments',
               encounterOID: this.encounterOID,
               functionCode: this.functionCode,
@@ -409,6 +409,27 @@ export class BloodBankComponent
     if (this.theData) delete (this.theData as Record<string, unknown>).documentList;
   }
 
+  /** onAssignedField override — the base version's three steps, with the load-time Access log gated on
+   * theData having ARRIVED (neonatal.component.ts:541-547).
+   *
+   * AB#1732500: beforeOnInit calls assignFields(false) right after the *async* loadTheData(), behind a
+   * tautological guard (modulecomponent.ts:1874), so this hook first runs with theData undefined — and
+   * accessLogAdd then posts an audit row identifying no patient. `if (this.theData)` drops only that call.
+   * Do NOT gate on `OID > 0` (drug-therapy.component.ts:580): the matrix wants Access on every fresh open,
+   * new record included, and `undefined !== 0` is no guard anyway. */
+  protected override onAssignedField(fromStorage?: boolean): void {
+    this.theForm.patchValue(this.theData);
+    this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
+
+    if (!fromStorage) {
+      if (this.theData) {
+        this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+      }
+      this.theForm.markAsUntouched();
+      this.theForm.markAsPristine();
+    }
+  }
+
   /** loadTheData — invoked by beforeOnInit when there is no stored pill data.
    * BloodGet keys off the encounter alone (Blood's OID is 0 until the first save — CF-024). */
   public loadTheData(): void {
@@ -440,6 +461,12 @@ export class BloodBankComponent
         }
         if (this.patientOID && !this.theData.PatientOID) this.theData.PatientOID = this.patientOID;
         if (this.encounterOID && !this.theData.EncounterOID) this.theData.EncounterOID = this.encounterOID;
+        // The route always arrives with episodeOID 0 (encounter-level launch), so an EXISTING record's real
+        // OID is only known now — re-key the pill before the user can leave and come back (AB#1725123).
+        if (this.theData?.OID > 0 && this.episodeOID !== this.theData.OID) {
+          this.episodeOID = this.theData.OID;
+          this.rewriteURL();
+        }
         if (res?.ExtScreenData?.RootField) {
           this.extScreenData = { ...res.ExtScreenData };
           this.theData.ExtScreen = this.extScreenData;
@@ -586,7 +613,6 @@ export class BloodBankComponent
     this.beforeSave();
     await this.waitForAsyncValidation();
     this.updateModelFromForm();
-    this.saveCommentData();
     this.rulesService.setValidationDisplayStatus(true);
     if (this.child) this.updateFormValidity(this.child.theForm);
     this.rulesService.setclikedsaveformStatus(true);
@@ -643,17 +669,34 @@ export class BloodBankComponent
     });
   }
 
-  private saveCommentData(): void {
-    if (!this.theData) return;
-    this.theData._Abstract = this.prepCommentForSave(this.theData?._Abstract) || '';
-    this.theData.Action = this.prepCommentForSave(this.theData?.Action) || '';
-    this.theData.EpisodeComments = this.prepCommentForSave(this.theData?.EpisodeComments) || '';
-    this.theData?.Components?.forEach((component) => {
+  /**
+   * Strips the $C(4) secure-comment marker IRIS prepends on load — it must not reach the POST or the
+   * ObjectScript setter throws a hard 500.
+   *
+   * Takes a COPY and MUST NOT mutate `this.theData` (AB#1735260). That marker is the only thing
+   * distinguishing an unsaved new comment from persisted history: strip it and what remains
+   * ("--- <date> by <user> ---\n<text>") is a well-formed *old* comment, which cm-comment's
+   * createArray then renders as a dated, attributed, read-only history entry. This used to run
+   * before the `theForm.valid` gate, so a REJECTED save laundered the user's still-invalid,
+   * never-persisted text into history shape — it looked saved, and every further Save + pill switch
+   * appended another bogus entry. Gating it on the save path alone is not enough: the same mutation
+   * outlives a save that fails at the *server*, and nothing on that path is guaranteed to put the
+   * marker back. Not mutating the live model removes the whole class.
+   */
+  private commentStrippedCopyOf(data: BloodBankEvent): BloodBankEvent {
+    // JSON round-trip: `theData` is already JSON-persisted to session storage, and the payload is
+    // JSON-serialised for the POST regardless, so this clone is lossless for anything the save sends.
+    const copy = JSON.parse(JSON.stringify(data ?? {})) as BloodBankEvent;
+    copy._Abstract = this.prepCommentForSave(copy?._Abstract) || '';
+    copy.Action = this.prepCommentForSave(copy?.Action) || '';
+    copy.EpisodeComments = this.prepCommentForSave(copy?.EpisodeComments) || '';
+    copy?.Components?.forEach((component) => {
       component.ComponentComments = this.prepCommentForSave(component?.ComponentComments) || '';
       component?.Reviews?.forEach((review) => {
         review.ReviewComments = this.prepCommentForSave(review?.ReviewComments) || '';
       });
     });
+    return copy;
   }
 
   /** Strip the grid-only 'isNew' / 'FieldID' keys from all four arrays before the POST. */
@@ -676,7 +719,8 @@ export class BloodBankComponent
     // Prefer the re-keyed OID over 0 once we have saved once (else the next Save duplicates the record).
     if (this.updatedEpisodeOID) this.theData.OID = this.updatedEpisodeOID;
     return {
-      Data: this.theData as BloodBank,
+      // Secure-comment markers are stripped on a copy — see commentStrippedCopyOf.
+      Data: this.commentStrippedCopyOf(this.theData) as BloodBank,
       ExtScreenData: this.extScreenData,
       // No SaveOnly key — D-18. The stay-open vs close distinction is carried by which endpoint fires.
     };
@@ -689,6 +733,32 @@ export class BloodBankComponent
     this.sharedProcessSessionStorageData();
     this.sharedDocumentListSave();
     const payload = this.buildSavePayload();
+
+    // AB#1732500 defect D: post the audit row BEFORE the save, not from handleSaveResponse. accessLogAdd
+    // registers its POST on subSink (modulecomponent.ts:1195), which ngOnDestroy tears down (:857) — so on
+    // Save & Close the navigation cancels the in-flight AddAccessLog (reporter's DevTools capture).
+    // MUST stay after buildSavePayload(), which restores theData.OID from updatedEpisodeOID (:704) — read
+    // it earlier and a second save logs Create again.
+    //
+    // Sibling precedent is split, so neither is copied wholesale: neonatal pre-fires only Create
+    // (neonatal.component.ts:940-943) and leaves Modify in the response handler (:978); drug-therapy posts
+    // both from the handler (drug-therapy.component.ts:710-714) and therefore still has defect D. Blood
+    // Bank pre-fires BOTH because matrix rows 10-11 (existing record + Save & Close) require the Modify
+    // row, and that is exactly the row navigation cancels.
+    //
+    // Accepted trade-off: setAccessLogAction stamps DataSaved true on Modify unconditionally
+    // (accesslog.service.ts:89-95) and on Create once an AccessLogID exists to close against (:104-111),
+    // so a save that subsequently FAILS leaves a row claiming DataSaved true. Not correctable from the
+    // client without reintroducing defect D — a compensating post from the error handler is registered on
+    // the same subSink and dies the same way. Tracked in the RCA's Open questions; the durable fix is
+    // server-side, where BloodSet already knows the outcome.
+    this.accessLogAdd(
+      this.theData?.OID ? AccessLogAction.Modify : AccessLogAction.Create,
+      this.accessLog,
+      this.functionCode,
+      this.theData
+    );
+
     const save$ = saveAndClose ? this.qmService.setBloodAndClose(payload) : this.qmService.setBlood(payload);
     this.subSink.sink = save$.subscribe({
       next: (response) => this.handleSaveResponse(response),
@@ -712,14 +782,23 @@ export class BloodBankComponent
       this.updatedEpisodeOID = response;
       this.moduleInfo = { ...this.moduleInfo, EpisodeOID: this.updatedEpisodeOID.toString() };
       this.cd.detectChanges(); // new form: EpisodeOID must update from 0
+      // AB#1732500: the audit row is posted in saveData(), before the request — not here, where Save &
+      // Close's navigation would cancel it. It also no longer uses the old hand-rolled `accessLogApi`,
+      // which posted the bare `this.accessLog` (PatientOID 0, EncounterOID 0, FunctionCode null,
+      // DataSaved false) instead of going through accessLogAdd/setAccessLogAction.
       if (this.theData.OID === 0) {
         this.episodeOID = response;
         this.theData.OID = response; // else the next plain Save duplicates the record
-        this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
-      } else {
-        this.accessLogApi(AccessLogAction.Modify);
+        this.rewriteURL();
       }
       this.AccessLogSaved = true;
+      // The ONLY point at which a comment becomes persisted history, and therefore the only honest
+      // place to raise this flag. Nothing else did: loadTheData sets it from the server response and
+      // assignDataFromStorage carries it across a pill switch, so a comment first entered and saved
+      // in THIS pill left it false — and the sidebar's "don't let an empty emit wipe existing
+      // comments" guard (sidebar.component.ts:615) keys off it. Deriving it from the live form value
+      // instead is what caused AB#1735260, so it must be re-derived here, post-save, not there.
+      this.hasOldComments = !!this.theData?.EpisodeComments;
       this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
 
       // Row 5: stay-open blocks redirection (lock retained); Save & close redirects + releases the lock.
@@ -762,10 +841,49 @@ export class BloodBankComponent
     }
   }
 
-  private accessLogApi(action: AccessLogAction, oid: number = null): void {
-    this.accessLog.Action = action;
-    this.accessLog.OID = oid;
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe();
+  /** rewriteURL re-keys the route + pill componentKey once the record's real EpisodeOID is known.
+   * Mirrors drug-therapy.component.ts:918-935 (and the same re-key in quality-management.component.ts:1257,
+   * avoidable-denied.component.ts:1200, risk-event.component.ts:1069).
+   *
+   * AB#1725123 / AB#1726100: Blood Bank is FeatureLevel.Episode, so its pill key is
+   * `functionCode|patientOID|encounterOID|episodeOID` (care-management-functions.ts:276-278), built once in
+   * beforeOnInit (modulecomponent.ts:1816) from the route's episodeOID. Blood Bank is launched from the
+   * patient lookup at `FormLevel: 'Encounter'` (care-management-functions.ts:1573-1577), so that route value
+   * is `0` for BOTH a new record and an existing one — BloodGet keys off the encounter alone (CF-024) and the
+   * real OID only arrives with the payload. Blood Bank never re-keyed the pill afterwards, so it stayed
+   * `BE|<pt>|<enc>|0` while the record had a real episode. Coming back from Patient Explorer, navigation.ts:163
+   * looks the pill up by exact key using the record's *real* episodeOID, missed it, and fell through to
+   * bloodBankLockCheck — a false "record locked" against the same user's own open record.
+   *
+   * Called from BOTH paths where the real OID first becomes known: loadTheData (existing record — the common
+   * case, since the route always arrives with 0) and handleSaveResponse (first save of a new record).
+   *
+   * Fixed here at the source rather than by loosening the pill lookup to ignore episodeOID: that match is
+   * shared by every Episode-level module, and modules like Microbiology legitimately hold several records
+   * per patient/encounter, each its own pill — ignoring episodeOID made a second record switch to the first
+   * record's pill instead of opening its own (AB#1726100). */
+  private rewriteURL(): void {
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+    if (!segments?.length) {
+      return;
+    }
+    // episodeOID is the last route segment — GetRouteParams orders it
+    // [baseRoute, functionCode, patientOID, encounterOID, episodeOID] (care-management-functions.ts:279-287).
+    segments[segments.length - 1].path = this.episodeOID?.toString();
+    const componentKey = `${this.functionCode}|${this.patientOID}|${this.encounterOID}|${this.episodeOID}`;
+    // Keep the document sidebar's cache key aligned with the episodeOID the pill now carries — it was
+    // computed with the route's placeholder 0 in ngOnInit (see storageKey above) and document-list keys
+    // off the same tuple, so leaving it stale would split the cache across a pill restore.
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
+    this.updateMyFooter({ componentKey });
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    const openItem = this.openItemsService.cmItemList?.OpenItems[this.footerItemIndex];
+    if (openItem) {
+      openItem.route = newUrl;
+      openItem.componentKey = componentKey;
+    }
+    this.location.go(newUrl);
   }
 
   /** Clears the row-level isNew flag across all four FormArrays after a plain Save. */
@@ -885,6 +1003,7 @@ export class BloodBankComponent
       documentSidebarState: this.lastDocumentStatus,
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
+      hasOldComments: this.hasOldComments,
     } as BloodBankStorageEntity;
   }
 
@@ -923,7 +1042,7 @@ export class BloodBankComponent
     if (this.isInvalidDocSidebar) {
       this.sidebarEnabled = true;
     }
-    this.hasOldComments = !!this.theData?.EpisodeComments;
+    this.hasOldComments = storedData?.hasOldComments ?? !!this.theData?.EpisodeComments;
     this.growComponentArrays(this.theData?.Components);
     // AFTER growComponentArrays, never before: pushing an enabled FormGroup into a disabled FormArray
     // re-enables the array (a group is DISABLED only while *all* its children are), so disabling first

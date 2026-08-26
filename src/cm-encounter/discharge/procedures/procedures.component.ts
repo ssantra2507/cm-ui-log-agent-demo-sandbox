@@ -20,6 +20,7 @@ import { DictTerm, EncounterProceduresCPTModifiers } from 'projects/cm-midas-api
 import { Subscription } from 'rxjs';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { EncounterModel } from '../../classes/encounter-model';
+import { ProceduresTestIds } from './procedures.testids';
 
 /** component declaration for discharge procedures */
 @Component({
@@ -34,6 +35,9 @@ export class DischargeProceduresComponent
   extends MidasTabComponent<EncounterModel>
   implements OnInit, OnChanges, AfterViewInit, OnDestroy
 {
+  readonly testIds: Readonly<Record<string, string>> = ProceduresTestIds;
+
+
   /** anesthesiaTypes data object to be used in the dictionary controls */
   @Input() anesthesiaTypes: DictLookupAndLookupResults;
   /** anesthesiaRisks data object to be used in the dictionary controls */

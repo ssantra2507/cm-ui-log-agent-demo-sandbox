@@ -35,6 +35,8 @@ import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-check
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { FormFooterComponent } from 'src/cm-core/layout/form-footer/form-footer.component';
+import { FormHeaderComponent } from 'src/cm-core/layout/form-header/form-header.component';
 import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
@@ -95,6 +97,9 @@ import { SupportMonitorsTabComponent } from './support-monitors-tab/support-moni
     TabsModule,
     NgxSpinnerModule,
     CmCoreModule,
+    // Shared page chrome from cm-core/layout — no per-module header/footer copy on this form.
+    FormHeaderComponent,
+    FormFooterComponent,
     GenerateDocumentsComponent,
     GeneralTabComponent,
     ConsultantsTabComponent,
@@ -1099,6 +1104,20 @@ export class CriticalCareComponent
     this.leavePage(this.theData, this.accessLog);
   }
 
+  /**
+   * Footer Cancel (edit) / Close (inquiry). `cm-form-footer` renders both buttons from one `mode` and
+   * emits a SINGLE `cancelled` output for either, so the branch that used to live in the two buttons'
+   * `[hidden]` bindings lives here. The paths are not interchangeable: Cancel runs the dirty-check /
+   * discard flow, Close goes straight out.
+   */
+  public onFooterCancel(): void {
+    if (this.isInquiryMode) {
+      this.closeForm();
+      return;
+    }
+    this.cancelForm(this.theForm, this.theData, this.accessLog);
+  }
+
   /** Comments button — mutually exclusive with the document sidebar, and a toggle (not a one-way open).
    * Gate on `enabled && invalid`, not `!valid`: a disabled control (whole form disabled in inquiry mode,
    * CF-024/setInquiryMode) has status DISABLED, so `.valid` is false with no real error — `!valid` was
@@ -1116,11 +1135,10 @@ export class CriticalCareComponent
     this.sidebarCommentService.setCommentSidebarStatus(true);
   }
 
-  /** Help target for CE / CI. Keyed like Blood Bank's 'BloodBank_BB'; if no Critical Care help document
-   * is configured the service surfaces its own "not found" path rather than failing silently. */
-  public loadHelpDocument(): void {
-    this.helpService.loadHelpDocument('CriticalCare_CC');
-  }
+  // Help: the topic is declared on cm-form-header as helpDocumentKey="CriticalCare_CC" (keyed like Blood
+  // Bank's 'BloodBank_BB') and the header calls HelpService itself, so there is no loadHelpDocument()
+  // here. If no Critical Care help document is configured the service surfaces its own "not found" path
+  // rather than failing silently.
 
   /* -------- Pill storage -------- */
   public getDataToStore(): CriticalCareStorageEntity {

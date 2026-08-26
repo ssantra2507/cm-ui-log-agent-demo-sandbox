@@ -8,6 +8,7 @@ import { QualityManagementComponent } from './quality-management/quality-managem
 import { QualityReviewComponent } from './quality-review/quality-review.component';
 import { NeonatalComponent } from './neonatal/neonatal.component';
 import { ObstetricsComponent } from './obstetrics/obstetrics.component';
+import { SurgeryComponent } from './surgery/surgery.component';
 
 /** Quality Management module routes */
 const routes: Routes = [
@@ -28,6 +29,24 @@ const routes: Routes = [
     canDeactivate: [CanDeactivateGuard],
   },
 
+
+  // Surgery — Episode-level (SurgeryGet keyed on encounter + episode; the episode OID IS the surgery
+  // record OID). Route carries :EpisodeOID like Drug Therapy, NOT the encounter-only Obstetrics shape.
+  // Parent segment is 'surgery' under the unhyphenated 'qualitymanagement' app route.
+  {
+    path: 'surgery/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID/:LockID',
+    component: SurgeryComponent,
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
+  {
+    path: 'surgery/:FunctionCode/:PatientOID/:EncounterOID/:EpisodeOID',
+    component: SurgeryComponent,
+    canActivate: [AuthenticationGuard, FeatureAccessGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+    canDeactivate: [CanDeactivateGuard],
+  },
 
   // Drug Therapy routes MUST come first (more specific routes before generic ones)
   // Uses single prefix: /qualitymanagement/drug-therapy/...

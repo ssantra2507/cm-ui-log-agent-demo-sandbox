@@ -13,7 +13,7 @@
         <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="inpSpecialty">Specialty</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
-            <cm-dictionary formControlName="AdmittingSpecialty" dictionary="AdmittingSpecialty"></cm-dictionary>
+            <cm-dictionary formControlName="AdmittingSpecialty" dictionary="AdmittingSpecialty" [attr.data-testid]="testIds.admittingSpecialty"></cm-dictionary>
           </div>
         </div>
         <div class="form-row row validation-row">
@@ -26,7 +26,7 @@
         <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="inpAdmittingSource">Admit Source</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
-            <cm-dictionary formControlName="AdmittingSource" dictionary="AdmissionSource"></cm-dictionary>
+            <cm-dictionary formControlName="AdmittingSource" dictionary="AdmissionSource" [attr.data-testid]="testIds.admittingSource"></cm-dictionary>
           </div>
         </div>
         <div class="form-row row validation-row">
@@ -43,7 +43,7 @@
         <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="inpMedicalGroup">Medical Group</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
-            <cm-dictionary formControlName="MedicalGroup" dictionary="MedicalGroup"></cm-dictionary>
+            <cm-dictionary formControlName="MedicalGroup" dictionary="MedicalGroup" [attr.data-testid]="testIds.medicalGroup"></cm-dictionary>
           </div>
         </div>
         <div class="form-row row validation-row">
@@ -56,7 +56,7 @@
         <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="inpReferralSource">Referral Source</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
-            <cm-dictionary formControlName="ReferralSource" dictionary="ReferralSource"></cm-dictionary>
+            <cm-dictionary formControlName="ReferralSource" dictionary="ReferralSource" [attr.data-testid]="testIds.referralSource"></cm-dictionary>
           </div>
         </div>
         <div class="form-row row validation-row">

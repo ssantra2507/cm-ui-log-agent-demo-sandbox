@@ -103,6 +103,7 @@ describe('ObstetricsComponent', () => {
     OID: 55,
     EncounterOID: 100,
     PatientOID: 200,
+    ExtScreenID: 0,
     DateOfDelivery: '01/01/2024',
     DeliveryType: { OID: 1, Code: 'D1', Name: 'Vaginal' },
     MaternalRiskFactors: [],
@@ -879,7 +880,7 @@ describe('ObstetricsComponent', () => {
       expect(mockQMService.setObstetrics).not.toHaveBeenCalled();
     });
 
-    it('should gate when the child reports mandatory user fields (hasMandatoryUserFields branch)', () => {
+    it('should gate when the child reports mandatory user fields (hasMandatoryUserFields branch)', async () => {
       mockRulesService.hasMandatoryField.and.returnValue(false);
       component.renderedUF = false;
       component.disableUserFieldsForm = false;
@@ -893,7 +894,7 @@ describe('ObstetricsComponent', () => {
         component.hasMandatoryUserFields = true;
       });
       const navSpy = spyOn(component as any, 'navigateToUserFieldsTab');
-      component.saveForm(false);
+      await (component as any).performSaveValidation(false);
       expect(navSpy).toHaveBeenCalled();
       expect(mockQMService.setObstetrics).not.toHaveBeenCalled();
     });
@@ -1328,12 +1329,16 @@ describe('ObstetricsComponent', () => {
       component.obstetricsForm.get('DeliveryType').setValue({ OID: 1, Code: 'D1', Name: 'V' });
     });
 
-    it('should process invalid save when the child User Fields form is invalid', () => {
+    it('should process invalid save when the child User Fields form is invalid', async () => {
       component.obstetricsOID = 55;
-      (component as any).child = { theForm: { valid: false }, userFieldsData: () => ({}) };
+      (component as any).child = {
+        theForm: { valid: false, updateValueAndValidity: jasmine.createSpy('uva') },
+        userFieldsData: () => ({}),
+        processOnSaveRules: jasmine.createSpy('processOnSaveRules').and.returnValue(Promise.resolve(true)),
+      };
       component.disableUserFieldsForm = false;
       component.documentGenerateSelected = 'singleDocument';
-      component.saveForm(false);
+      await (component as any).performSaveValidation(false);
       expect((component as any).processInvalidSave).toHaveBeenCalled();
       expect(component.documentGenerateSelected).toBeNull();
       expect(mockQMService.setObstetrics).not.toHaveBeenCalled();
@@ -1350,15 +1355,87 @@ describe('ObstetricsComponent', () => {
       );
     });
 
+    // A Modify goes through accessLogApi (a direct addAuditLog post that closes the loop on the
+    // existing AccessLogID), NOT through accessLogAdd — which would open a second entry and can
+    // silently rewrite the action on a close event (modulecomponent.ts:1138-1140).
     it('should log a Modify action for an existing record', () => {
       component.obstetricsOID = 55;
       component.saveForm(false);
-      expect((component as any).accessLogAdd).toHaveBeenCalledWith(
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalled();
+      expect(component.accessLog.Action).toBe(AccessLogAction.Modify);
+      expect((component as any).accessLogAdd).not.toHaveBeenCalledWith(
         AccessLogAction.Modify,
         jasmine.anything(),
         jasmine.anything(),
         jasmine.anything()
       );
+    });
+
+    // The audit row is posted BEFORE the save request: accessLogAdd registers its POST on subSink
+    // (modulecomponent.ts:1195), which ngOnDestroy tears down (:857), so a row posted from the
+    // response handler is cancelled in flight when Save & close navigates away.
+    it('should post the audit row before the save request', () => {
+      component.obstetricsOID = 55;
+      const order: string[] = [];
+      mockAccessLogService.addAuditLog.and.callFake(() => {
+        order.push('audit');
+        return of(0);
+      });
+      mockQMService.setObstetrics.and.callFake(() => {
+        order.push('save');
+        return of(55);
+      });
+      component.saveForm(false);
+      expect(order).toEqual(['audit', 'save']);
+    });
+
+    // A successful save must set AccessLogSaved so closeAccessLog (modulecomponent.ts:1213) does not
+    // stack a spurious Cancel row on top of it.
+    it('should mark the access log saved after a successful save', () => {
+      component.obstetricsOID = 55;
+      component.saveForm(false);
+      expect((component as any).AccessLogSaved).toBeTrue();
+    });
+
+    // logUpdates reports the action it posted so the document branch can avoid a duplicate.
+    it('should return the action it posted', () => {
+      component.obstetricsOID = 0;
+      component.formState = undefined;
+      expect(component.logUpdates()).toBe(AccessLogAction.Create);
+      expect(component.logUpdates()).toBe(AccessLogAction.Modify);
+    });
+
+    // A document-generating save on an EXISTING record must post exactly ONE Modify — the pre-save
+    // entry already covers it, so the document branch must not post a second.
+    it('should post only one Modify for a document-generating save on an existing record', () => {
+      component.obstetricsOID = 55;
+      component.formState = 'Modify';
+      component.documentGenerateSelected = 'groupDocument';
+      component.generateDocumentsComponent = {
+        loadSingleDocument: jasmine.createSpy('s'),
+        loadGroupDocument: jasmine.createSpy('g'),
+      } as any;
+      component.saveForm(false);
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      expect(component.generateDocumentsComponent.loadGroupDocument).toHaveBeenCalled();
+    });
+
+    // On a NEW record the pre-save entry is a Create, so the document branch still owes the Modify
+    // that stamps the server-assigned OID.
+    it('should post a Modify stamped with the new OID for a document-generating create', () => {
+      component.obstetricsOID = 0;
+      component.formState = undefined;
+      component.documentGenerateSelected = 'singleDocument';
+      component.generateDocumentsComponent = {
+        loadSingleDocument: jasmine.createSpy('s'),
+        loadGroupDocument: jasmine.createSpy('g'),
+      } as any;
+      mockQMService.setObstetrics.and.returnValue(of(99));
+      component.saveForm(false);
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      expect(component.accessLog.Action).toBe(AccessLogAction.Modify);
+      expect(component.accessLog.OID).toBe(99);
+      expect(component.generateDocumentsComponent.loadSingleDocument).toHaveBeenCalled();
     });
 
     it('should clear the pill dirty flag after a successful save', () => {
@@ -1368,12 +1445,16 @@ describe('ObstetricsComponent', () => {
       expect(mockOpenItemsService.setItemIsDirty).toHaveBeenCalledWith(4, false);
     });
 
-    it('should pull User Fields data from the child into the save payload', () => {
+    it('should pull User Fields data from the child into the save payload', async () => {
       component.obstetricsOID = 55;
       const ufData = { RootField: { Fields: [] } };
-      (component as any).child = { theForm: { valid: true }, userFieldsData: () => ufData };
+      (component as any).child = {
+        theForm: { valid: true, updateValueAndValidity: jasmine.createSpy('uva') },
+        userFieldsData: () => ufData,
+        processOnSaveRules: jasmine.createSpy('processOnSaveRules').and.returnValue(Promise.resolve(true)),
+      };
       component.disableUserFieldsForm = false;
-      component.saveForm(false);
+      await (component as any).performSaveValidation(false);
       expect(component.extScreenData).toBe(ufData as any);
       expect(mockCoreService.cleanupSecureCommentsFrom).toHaveBeenCalledWith(ufData as any);
     });

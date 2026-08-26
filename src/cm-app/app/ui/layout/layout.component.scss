@@ -71,6 +71,12 @@ body.no-fixed-header-padding {
   height: 91dvh !important;
 }
 
+// Matches the .isHCM-active formula (form-footer's fixed 5.25rem band) — Critical Care renders in
+// document mode, so its sidebar sibling is .side-bar-document, not .side-bar.
+.left-container-document:has(cm-app-critical-care) + .side-bar-document {
+  height: calc(100% - 5.25rem) !important;
+}
+
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) {
   .rdeFormHeaderIpad {
     margin-left: -5px;

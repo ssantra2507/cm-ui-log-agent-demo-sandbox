@@ -709,7 +709,7 @@ export class WorklistComponent
         pColumns[i].Width = 100;
       }
       if (!pColumns[i].Visible) {
-        pColumns.splice(i);
+        pColumns.splice(i, 1);
       }
       if (i < nFrozenCols) {
         nFrozenColWidth += pColumns[i].Width;
@@ -1365,6 +1365,41 @@ export class WorklistComponent
             this.getEpisodes(pRule, 0, 0, userOID, episodeOID, nonPatientID, nonPatientName, focusDefn, addlParams);
           }
         }
+        break;
+      case FeatureLevel.Employee:
+        if (patientOID > 0) {
+          // EmployeeOID already rides the patientOID slot (the worklist row resolves it server-side).
+          // Workers Comp's case OID rides the episodeOID slot (nonPatientOID, per legacy SmarTrackWorklist.vb:4440);
+          // Employee Health has no record OID in its route, so episodeOID stays 0 for EMHE/EMHI.
+          const employeeEpisodeOID = pRule === MidasFunctions.WKCPE || pRule === MidasFunctions.WKCPI ? nonPatientOID : 0;
+          if (dbAccessReferenceArrayCondition) {
+            this.loadFeature(patientOID, 0, employeeEpisodeOID, focusDefn, pRule, nonPatientName);
+          } else {
+            this.getEpisodes(
+              pRule,
+              0,
+              patientOID,
+              userOID,
+              employeeEpisodeOID,
+              nonPatientID,
+              nonPatientName,
+              focusDefn,
+              addlParams
+            );
+          }
+        } else {
+          this.openMessage('Unable to Open Item', 'The selected employee could not be found.', MessageIcon.warning, [
+            { text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close },
+          ]);
+        }
+        break;
+      default:
+        this.openMessage(
+          'Unable to Open Item',
+          'Worklist definition is incorrectly set up for opening this entry.',
+          MessageIcon.warning,
+          [{ text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.close }]
+        );
     }
   }
 
@@ -1637,7 +1672,7 @@ export class WorklistComponent
                     : rule === 'RE' || rule === 'RI'
                     ? DictionaryEnum.RiskManagement
                     : rule === 'CME' || rule === 'CMI'
-                    ? DictionaryEnum.CommunityCaseMgmt
+                    ? DictionaryEnum.ClaimsManagement
                     : rule === 'EMHE' || rule === 'EMHI'
                     ? DictionaryEnum.EmployeeHealth
                     : DictionaryEnum.WorkersCompensation;

@@ -555,4 +555,45 @@ describe('EncounterService', () => {
       expect(spy).toHaveBeenCalledWith(encounter, 1);
     });
   });
+
+  describe('getEmergencyRoom - functionCode branch', () => {
+    // Verifies ERI resolves to read-only inquiry mode (isInquiry = true).
+    it('should pass true for isInquiry when functionCode is ERI', () => {
+      const spy = spyOn(apiEncounterService, 'getEmergencyRoom').and.callThrough();
+
+      service.getEmergencyRoom(10, 'ERI' as any);
+
+      expect(spy).toHaveBeenCalledWith(10, true);
+    });
+
+    // Verifies the ERE (entry) function code resolves to edit mode (isInquiry = false).
+    it('should pass false for isInquiry when functionCode is ERE', () => {
+      const spy = spyOn(apiEncounterService, 'getEmergencyRoom').and.callThrough();
+
+      service.getEmergencyRoom(10, 'ERE' as any);
+
+      expect(spy).toHaveBeenCalledWith(10, false);
+    });
+
+    // Verifies any non-ERI function code is treated as edit mode (false branch of the equality check).
+    it('should pass false for isInquiry for any non-ERI function code', () => {
+      const spy = spyOn(apiEncounterService, 'getEmergencyRoom').and.callThrough();
+
+      service.getEmergencyRoom(7, 'EE' as any);
+
+      expect(spy).toHaveBeenCalledWith(7, false);
+    });
+  });
+
+  describe('setEmergencyRoom', () => {
+    // Verifies the wrapper delegates to the generated client with the tuple payload unchanged.
+    it('should call apiEncounterService.setEmergencyRoom with the tuple payload', () => {
+      const spy = spyOn(apiEncounterService, 'setEmergencyRoom').and.callThrough();
+      const payload = { Data: { OID: 1 }, ExtScreenData: {}, SaveOnly: 1 } as any;
+
+      service.setEmergencyRoom(payload);
+
+      expect(spy).toHaveBeenCalledWith(payload);
+    });
+  });
 });

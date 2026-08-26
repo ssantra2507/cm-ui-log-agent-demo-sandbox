@@ -7,6 +7,7 @@ import {
   EffectRef,
   OnDestroy,
   OnInit,
+  computed,
   effect,
   signal,
   viewChild,
@@ -125,6 +126,13 @@ export class InfectionResultEntryComponent
   resultsList = signal<MicrobiologyResults[]>([]);
   selectedResult = signal<MicrobiologyResults | null>(null);
   isInterfaced = signal(false);
+  /** True when opened via Infection Control's Microbiology Results "More…" grid — legacy is read-only
+   *  except Result Review Status/Comments on EVERY such launch, regardless of `InterfaceTransaction`
+   *  (`InfectionResult.vb:582-590`). Carried as a `?host=` query param (F8 / D-14). */
+  hostLaunched = signal(false);
+  /** The combined "read-only except Result Review Status + Comments" decision (F8), independent of
+   *  full inquiry mode (which disables the whole form, Review Status included, elsewhere). */
+  readOnlyExceptReviewStatus = computed(() => this.hostLaunched() || this.isInterfaced());
   showInterfaceTab = signal(false);
   showResponsesTab = signal(false);
   canCreateInfection = signal(false);
@@ -163,17 +171,17 @@ export class InfectionResultEntryComponent
   public isInvalidDocSidebar: boolean = false;
   /** Track whether old comments exist for proper sidebar initialization */
   private hasOldComments: boolean = false;
-  /** Guards registerForSidebarComments() against re-subscribing on every reload */
+  /** Guards registerForSidebarComments() against subscribing twice: a second subscription replays the
+   *  current sidebar status/value and re-dirties Comments right after a save marks the form pristine. */
   private commentsSidebarRegistered: boolean = false;
-  /** Pending reseedCommentSidebar() timer — cleared on destroy so the panel is never re-raised over the next pill. */
-  private commentSidebarReseedTimer: ReturnType<typeof setTimeout> = null;
-  /** True while reseedCommentSidebar() is driving the shared status false→true, so its transient
-   * `false` is not mistaken for the user closing the panel. */
-  private commentSidebarReseeding: boolean = false;
   /** SaveOnly configuration value: 1 = Save only (don't close), null = Save & Close */
   public saveOnly: number | null;
   /** Flag to indicate infection episode should be created after successful save */
   private createInfectionAfterSave: boolean = false;
+  /** Set immediately before refreshCurrentResult() re-fetches the just-saved record, so the resulting
+   *  onResultLoaded() call does not log a spurious Access entry on top of the Create/Modify entry
+   *  persistResult() already logged for that same Save — matching AB#1706588's Medical History fix. */
+  private suppressAccessLogOnNextLoad: boolean = false;
   /** Guards the saveOrTabDeferGeneric trigger below — mirrors renderedUF in Infection Control so
    * the deferred cm-tab-user-fields build fires exactly once, on first selection of the tab. */
   private renderedUF: boolean = false;
@@ -185,9 +193,6 @@ export class InfectionResultEntryComponent
   private resultIDChecked = '';
   /** Debounce on the Result ID uniqueness check so it is not called on every keystroke. */
   private static readonly RESULT_ID_CHECK_DEBOUNCE_MS = 300;
-  /** Gap between closing and re-opening the shared comment panel in reseedCommentSidebar(); has to be a
-   * later macrotask than the close so the shell actually tears the cm-comment control down in between. */
-  private static readonly COMMENT_SIDEBAR_RESEED_MS = 100;
 
   generateDocumentsComponent = viewChild(GenerateDocumentsComponent);
 
@@ -256,6 +261,7 @@ export class InfectionResultEntryComponent
 
   async ngOnInit(): Promise<void> {
     this.isInquiryMode = this.route.snapshot.paramMap.get('FunctionCode') === MidasFunctions.MICI;
+    this.hostLaunched.set(!!this.route.snapshot.queryParamMap.get('host'));
     this.canCreateInfection.set(
       this.authenticationService.hasFunctionOrWorklistFunctionSecurity('IE', true, false, true, false)
     );
@@ -296,16 +302,15 @@ export class InfectionResultEntryComponent
   ngAfterViewInit(): void {
     super.ngAfterViewInit();
 
-    // Reopen sidebars if they were open before (same lifecycle as Concurrent Review/Support Services).
-    // Register BEFORE re-raising the panel: raising it first left a window where the shared panel still
-    // held the previous pill's comment because nothing had published this record's data yet. The
-    // re-raise itself goes through reseedCommentSidebar() so the shell rebuilds its cm-comment control
-    // against this record instead of reusing the one the previous pill was editing.
-    const reopenComments = this.sidebarEnabled;
-    this.registerForSidebarComments();
-    if (reopenComments) {
-      this.sidebarEnabled = true;
-      this.reseedCommentSidebar();
+    // Reopen the comments side panel the pill was left on. Registration itself happens from the load
+    // paths (initializeDetailView/initNewResult) — i.e. AFTER the comment value is on the form — so
+    // `hasOldComments` is right; a restored pill has already been populated by assignDataFromStorage,
+    // so register it here instead, and only after the status has been raised: `showCommentSidebar` is a
+    // BehaviorSubject, so the subscription then replays this `true` rather than the outgoing module's
+    // `false`.
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(true);
+      this.registerForSidebarComments();
     }
 
     if (this.documentSidebarEnabled) {
@@ -324,10 +329,6 @@ export class InfectionResultEntryComponent
   }
 
   ngOnDestroy(): void {
-    // Drop any pending reseed first — otherwise its deferred setCommentSidebarStatus(true) would raise
-    // the shared panel again after this pill is gone, on top of whichever module comes next.
-    this.cancelCommentSidebarReseed();
-
     // Save sidebar states before closing (for persistence when switching pills)
     this.lastCommentStatus = this.sidebarEnabled;
     this.lastDocumentStatus = this.documentSidebarEnabled;
@@ -373,6 +374,7 @@ export class InfectionResultEntryComponent
       extScreenData: this.extScreenDataSig(),
       patient: this.patient,
       isInquiryMode: this.isInquiryMode,
+      hostLaunched: this.hostLaunched(),
       commentSidebarState: this.lastCommentStatus,
       documentSidebarState: this.lastDocumentStatus,
       isInvalidDocSidebar: this.isInvalidDocSidebar,
@@ -441,6 +443,12 @@ export class InfectionResultEntryComponent
       this.isInquiryMode = storedData.isInquiryMode;
     }
 
+    // Restore the host-launch marker on a pill switch-back (no fresh `?host=` on the restore URL);
+    // a genuine fresh "More…" deep link already set it in ngOnInit and takes priority.
+    if (storedData.hostLaunched !== undefined && !this.route.snapshot.queryParamMap.get('host')) {
+      this.hostLaunched.set(storedData.hostLaunched);
+    }
+
     // Restore sidebar states (similar to discharge planning pattern)
     this.sidebarEnabled = storedData?.commentSidebarState ?? false;
     this.documentSidebarEnabled = storedData?.documentSidebarState ?? false;
@@ -477,7 +485,6 @@ export class InfectionResultEntryComponent
       }
 
       this.populateForm();
-      this.syncCommentSidebar();
       this.initDocumentList(); // Initialize document list before marking pristine
       // populateForm() re-writes every control, which otherwise always leaves the form dirty on
       // restore — only re-mark it dirty when the user actually had unsaved edits before navigating
@@ -539,6 +546,10 @@ export class InfectionResultEntryComponent
         ResultStatus: MicrobiologyTabs.General,
         StatusDate: MicrobiologyTabs.General,
         StatusTime: MicrobiologyTabs.General,
+        // The Organisms FormArray's own invalidity already bubbles up from an invalid row —
+        // mapping its control name here is enough for getFirstInvalidField() to flag the tab,
+        // the same way a bad GeneralTab leaf field flags General above.
+        Organisms: MicrobiologyTabs.Organisms,
       },
     };
   }
@@ -993,6 +1004,10 @@ export class InfectionResultEntryComponent
           this.isLoading = false;
         },
         error: () => {
+          // Reset here too: refreshCurrentResult() sets this before calling in, and onResultLoaded() —
+          // its only other consumer — never runs on this path, so a failed reload would otherwise leave
+          // it stuck true and silently skip Access-logging the next, unrelated load.
+          this.suppressAccessLogOnNextLoad = false;
           this.isLoading = false;
           this.spinner.hide();
         },
@@ -1041,6 +1056,20 @@ export class InfectionResultEntryComponent
     this.selectedResult.set(result);
     this.theData = result;
 
+    // One-shot: refreshCurrentResult() sets this right before the post-save re-fetch that lands here,
+    // so consume it regardless of whether `result` came back, or it would leak into the next genuine load.
+    const suppressAccessLog = this.suppressAccessLogOnNextLoad;
+    this.suppressAccessLogOnNextLoad = false;
+
+    // This explicit call and the one inside initializeDetailView() (via assignFields ->
+    // onAssignedField) are TWO independent Access-log sources for the same "opened an existing
+    // record" event — both must be skipped on the post-save refresh, once theData carries the
+    // patient/encounter identity patched in above. The Create/Modify entry for that Save was already
+    // logged by persistResult()/persistResultAndClose().
+    if (result && !suppressAccessLog) {
+      this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, result);
+    }
+
     if (!result) {
       this.isLoading = false;
       return;
@@ -1064,7 +1093,14 @@ export class InfectionResultEntryComponent
     this.showDetailView.set(true);
     this.cd.detectChanges();
 
-    if (this.isInquiryMode) {
+    // A user reaching this screen via Infection Control's "More…" redirect on an already-attached
+    // result may have Infection Control (IE/II) access only, no Microbiology (MICE/MICI) access —
+    // FeatureAccessGuard's IE/II fallback lets them through in that case (stakeholder decision
+    // 2026-08-21). The server won't grant a lock without real Microbiology access, so LockID === 0
+    // on an existing result is the same read-only signal QualityManagementComponent and
+    // InfectionCtrlComponent already use for their own cross-module read-only fallbacks.
+    if (this.isInquiryMode || (result?.OID > 0 && !result?.LockID)) {
+      this.isInquiryMode = true;
       super.setInquiryMode(
         result,
         MidasFunctions.MICI,
@@ -1082,13 +1118,22 @@ export class InfectionResultEntryComponent
     this.isFormLoaded.set(true); // Enable generate document button
     this.cd.detectChanges();
     this.spinner.hide();
+    // Register the side panel here (not in ngAfterViewInit): the Comments control has just been patched,
+    // which is what hasOldComments is read from. Re-entry is a no-op (commentsSidebarRegistered).
     this.registerForSidebarComments();
-    this.syncCommentSidebar();
 
     if (response?.ExtScreenData) {
       this.extScreenDataSig.set({ ...response.ExtScreenData });
       this.extScreenData = response.ExtScreenData;
       this.loadedUserFields.set(true);
+
+      // Always fromStorage=true: onResultLoaded() above already logs the Access entry for this same
+      // "opened an existing record" event whenever one is needed (skipped only on the post-save
+      // refresh, where it's covered by the Modify entry from persistResult() instead). Without this,
+      // onAssignedField() logs a second, independent Access entry here — populateForm() above and this
+      // method's own markAsPristine() below already cover onAssignedField()'s other fromStorage-gated
+      // side effects (markAsUntouched/markAsPristine), so nothing else depends on passing false.
+      this.assignFields(true);
     }
   }
 
@@ -1138,7 +1183,7 @@ export class InfectionResultEntryComponent
 
     if (this.isInquiryMode) {
       this.microResultForm.disable();
-    } else if (this.isInterfaced()) {
+    } else if (this.readOnlyExceptReviewStatus()) {
       generalTab.disable();
       generalTab.get('ResultReviewStatus').enable();
       commentsTab.enable();
@@ -1147,7 +1192,7 @@ export class InfectionResultEntryComponent
       commentsTab.enable();
     }
 
-    if (!this.isInterfaced() && !this.isInquiryMode) {
+    if (!this.readOnlyExceptReviewStatus() && !this.isInquiryMode) {
       generalTab.get('ResultID').setValidators([Validators.required, this.duplicateResultIDValidator()]);
     } else {
       generalTab.get('ResultID').clearValidators();
@@ -1183,6 +1228,10 @@ export class InfectionResultEntryComponent
     this.selectedResult.set(newResult);
     this.episodeOID = 0;
 
+    // Each new result must re-evaluate Create-vs-Modify for the access log independently —
+    // formState must not carry over from a previously saved result in the same session.
+    this.formState = undefined;
+
     this.theData = newResult;
     this.moduleInitialized.set(true);
     this.isInterfaced.set(false);
@@ -1206,7 +1255,6 @@ export class InfectionResultEntryComponent
     this.showDetailView.set(true);
     this.isFormLoaded.set(true); // Enable generate document button
     this.registerForSidebarComments();
-    this.syncCommentSidebar();
     this.isLoading = false;
     this.spinner.hide(); // Hide spinner to show the form
     this.loadExtScreenDataForNewResult();
@@ -1221,6 +1269,11 @@ export class InfectionResultEntryComponent
           this.extScreenDataSig.set({ ...response.ExtScreenData });
           this.extScreenData = response.ExtScreenData;
           this.loadedUserFields.set(true);
+
+          // Same re-run as initializeDetailView() above — a new result's ExtScreenID only arrives
+          // here, asynchronously, after beforeOnInit()'s premature assignFields(false) call already
+          // ran against undefined data.
+          this.assignFields(false);
         }
       },
     });
@@ -1285,6 +1338,8 @@ export class InfectionResultEntryComponent
   };
 
   saveResult(): void {
+    this.signalFormSavedToComments();
+
     // Clear invalid tabs and fields prior to save attempt, then re-run group validators.
     // The collect/received date and time validators compare against sibling controls, so Angular
     // only re-runs them for the control that changed — the whole form needs revalidating here.
@@ -1308,6 +1363,19 @@ export class InfectionResultEntryComponent
     }
 
     this.saveIfResultIDUnique(() => this.persistResult());
+  }
+
+  /**
+   * Tells the shared cm-comment control the form was saved, as Infection Control does at the top of
+   * saveForm(). The control clears the `Old_<id>_<function>_<patient>_<encounter>_<episode>_<n>` session
+   * entries holding each old secure comment's IsEditMode flag; without this, a comment the user opened
+   * with the pencil stays flagged as "being edited" in session storage and comes back unlocked instead
+   * of locked.
+   *
+   * Raised before validation so it also applies to a save that is about to be rejected.
+   */
+  private signalFormSavedToComments(): void {
+    this.rulesService.setclikedsaveformStatus(true);
   }
 
   /** persistResult sends the validated result to the API and handles the post-save flow. */
@@ -1420,8 +1488,14 @@ export class InfectionResultEntryComponent
    * reverted to the old Result ID and the user was left looking at the old record.
    */
   private refreshCurrentResult(): void {
+    // suppressAccessLogOnNextLoad must be set before resolveSavedResultOID() subscribes, since a blank
+    // Result ID resolves synchronously (of(currentOID)) and would otherwise race the flag's own
+    // assignment below it.
+    this.suppressAccessLogOnNextLoad = true;
+
     this.subSink.sink = this.resolveSavedResultOID().subscribe((oid) => {
       if (!oid) {
+        this.suppressAccessLogOnNextLoad = false;
         this.isLoading = false;
         return;
       }
@@ -1434,6 +1508,8 @@ export class InfectionResultEntryComponent
     // Don't trigger document generation when using save and close
     this.documentGenerateSelected = null;
     this.saveOnly = null; // Save & Close (close after save)
+
+    this.signalFormSavedToComments();
 
     // Clear invalid tabs and fields prior to save attempt, then re-run group validators.
     this.invalidTabAndFields.clear();
@@ -1480,7 +1556,6 @@ export class InfectionResultEntryComponent
         if (success) {
           this.isDirty = false;
           this.toastService.successToast();
-          this.cancelCommentSidebarReseed();
           // Close the comment sidebar on save & close
           if (this.sidebarEnabled) {
             this.sidebarCommentService.setCommentSidebarStatus(false);
@@ -1628,16 +1703,19 @@ export class InfectionResultEntryComponent
   }
 
   cancelResult(): void {
-    this.cancelCommentSidebarReseed();
-    // Close the comment sidebar on cancel
-    if (this.sidebarEnabled) {
-      this.sidebarCommentService.setCommentSidebarStatus(false);
-    }
-    // Close the document sidebar on cancel
-    if (this.documentSidebarEnabled) {
-      this.sidebarCommentService.setDocumentSidebarStatus(false);
-    }
-    this.cancelForm(this.theForm, this.theData);
+    // Deliberately does NOT close the side panels first — ngOnDestroy() does that once the page
+    // actually leaves, exactly as Infection Control does (infection-ctrl.component.ts:358).
+    // cancelForm() only raises `formcancelclickedStatus` after the user answers the unsaved-changes
+    // dialog, and the shared cm-comment control is what listens for it to clear the
+    // `Old_<id>_<function>_<patient>_<encounter>_<episode>_<n>` session entries holding each old
+    // secure comment's IsEditMode flag. That control lives inside the shell sidebar's `@if
+    // (showComments)` block, so closing the panel here destroyed it — and with it the subscription —
+    // before Discard/Cancel was ever clicked, leaving a comment the user opened with the pencil
+    // flagged as "being edited" and unlocked on the next visit instead of locked.
+    // Staying open until ngOnDestroy also means picking "Cancel" in that dialog keeps the panel up.
+    // Pass accessLog so leavePage() logs the Cancel access-log entry (mirrors every other
+    // module's Cancel button — see Certification/Focus/Discharge Planning cancelForm calls).
+    this.cancelForm(this.theForm, this.theData, this.accessLog);
   }
 
   createInfectionEpisode(): void {
@@ -1762,144 +1840,93 @@ export class InfectionResultEntryComponent
     }
   }
   toggleCommentSidebar(): void {
-    const docCtrl = this.microResultForm?.get('documentList');
+    // The load paths normally register the panel; do it here too (no-op when already registered) so the
+    // button still works on the paths where the record never loaded — a failed fetch, or a restored pill
+    // whose stored entity carried no data.
+    this.registerForSidebarComments();
     const commentsCtrl = this.microResultForm?.get('CommentsTab.Comments');
+    const docCtrl = this.microResultForm?.get('documentList');
 
-    // Prevent closing while there's an unsaved invalid comment (nothing to block in inquiry mode)
-    if (this.sidebarEnabled && commentsCtrl?.enabled && commentsCtrl?.invalid && !this.isInquiryMode) {
+    // Prevent toggling if EITHER sidebar has validation errors (comprehensive guard)
+    if (
+      (this.sidebarEnabled && commentsCtrl?.enabled && commentsCtrl?.invalid) ||
+      (this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid)
+    ) {
+      // Track invalid document sidebar state for persistence across pill switches
+      if (this.documentSidebarEnabled && docCtrl?.invalid) {
+        this.isInvalidDocSidebar = true;
+      }
       return;
     }
 
-    // Prevent opening if there are validation errors in the document sidebar
-    if (!this.sidebarEnabled && this.documentSidebarEnabled && docCtrl?.enabled && docCtrl?.invalid) {
-      return;
-    }
+    // Clear invalid flag when sidebar can be toggled successfully
+    this.isInvalidDocSidebar = false;
 
-    // Close document sidebar when opening the comment sidebar (mutual exclusion)
-    if (!this.sidebarEnabled && this.documentSidebarEnabled) {
+    // Close document sidebar (mutual exclusion - only one panel visible at a time)
+    if (this.documentSidebarEnabled) {
       this.sidebarCommentService.setDocumentSidebarStatus(false);
-      this.documentSidebarEnabled = false;
     }
 
-    // A user-driven toggle always wins over a reseed that has not fired yet.
-    this.cancelCommentSidebarReseed();
-
-    const newState = !this.sidebarEnabled;
-    this.sidebarEnabled = newState;
-    this.sidebarCommentService.setCommentSidebarStatus(newState);
+    // Toggle comment sidebar state
+    this.sidebarEnabled = !this.sidebarEnabled;
+    this.sidebarCommentService.setCommentSidebarStatus(this.sidebarEnabled);
   }
 
+  /** registerForSidebarComments publishes the comment control into the shared side panel.
+   *  Called from the load paths — i.e. only once the loaded (or session-restored) comment is on the
+   *  form — because `hasOldComments` is what switches on the side panel's "don't overwrite an existing
+   *  comment with an empty value" guard (sidebar.component.ts:601). */
   registerForSidebarComments(): void {
-    // Guard against re-registering on every reload (e.g. the post-save refresh) — a
-    // second subscription replays the current comment sidebar status/value, which
-    // re-dirties CommentsTab.Comments right after saveResult() marks the form pristine.
     if (this.commentsSidebarRegistered) {
       return;
     }
     this.commentsSidebarRegistered = true;
 
+    if (this.microResultForm?.get('CommentsTab.Comments')?.value) {
+      this.hasOldComments = true;
+    }
     this.subSink.sink = this.sidebarCommentService
       .getCommentSidebarStatus()
       .pipe(
         map((status: boolean) => {
-          // reseedCommentSidebar() closes and re-opens the shared panel on purpose; sidebarEnabled holds
-          // the user's intent (panel open) across that gap so the transient false does not look like a
-          // close — otherwise ngOnDestroy/getDataToStore would persist the panel as closed.
-          if (!this.commentSidebarReseeding) {
-            this.sidebarEnabled = status;
-          }
-          if (status) {
-            this.publishCommentDetails();
+          this.sidebarEnabled = status;
+          if (this.sidebarEnabled) {
+            this.sidebarCommentService.setCommentDetails({
+              // No showTemplateSelection/templateOrigin: comment templates are not applicable to
+              // Infection Control / Microbiology, so the panel must not offer the template dropdown
+              // (same payload shape as Risk Event). cm-comment reads showTemplateSelection as
+              // `?? false`, so leaving it out also clears a dropdown left behind by another module.
+              isSecure: this.secureComments,
+              commentsData: this.microResultForm?.get('CommentsTab.Comments')?.value,
+              overrideSecure: this.secureOverride,
+              id: 'sidebarComment',
+              inSidebar: true,
+              showNewCommentLabel: true,
+              isInquiryMode: this.isInquiryMode,
+              hasOldComments: this.hasOldComments,
+              label: 'Comments',
+              // The side panel lives in the app shell, so cm-comment cannot read this record's identity
+              // off the route: without these its old-comment expand/collapse session keys are built from
+              // blanks and collide with every other module's (comment.component.ts:530). Strings, to
+              // match CommentTemplateOptions — the keys are built by concatenating these with the
+              // route-derived fallbacks.
+              encounterOID: String(this.encounterOID),
+              functionCode: this.functionCode,
+              patientOID: String(this.patientOID),
+              episodeOID: String(this.episodeOID),
+            });
           }
         })
       )
       .subscribe();
-
+    // the sidebar echoes the edited comment back as a plain string (CommentsObj is the outbound shape)
     this.subSink.sink = this.sidebarCommentService
       ?.getCommentDetails()
       ?.pipe(filter((commentsData: CommentsObj | string) => typeof commentsData === 'string'))
       .subscribe((commentsData: string) => {
         this.microResultForm?.get('CommentsTab.Comments')?.patchValue(commentsData);
-        this.microResultForm?.updateValueAndValidity();
         this.microResultForm?.get('CommentsTab.Comments')?.markAsDirty();
       });
-  }
-
-  /** Publishes THIS record's comment (and its secure flags) into the shared side panel. */
-  private publishCommentDetails(): void {
-    this.sidebarCommentService.setCommentDetails({
-      // No showTemplateSelection/templateOrigin: comment templates are not applicable to
-      // Infection Control / Microbiology, so the panel must not offer the template dropdown
-      // (same payload shape as Risk Event). cm-comment reads showTemplateSelection as
-      // `?? false`, so leaving it out also clears a dropdown left behind by another module.
-      isSecure: this.secureComments,
-      commentsData: this.microResultForm?.get('CommentsTab.Comments')?.value,
-      overrideSecure: this.secureOverride,
-      id: 'sidebarComment',
-      inSidebar: true,
-      showNewCommentLabel: true,
-      isInquiryMode: this.isInquiryMode,
-      hasOldComments: this.hasOldComments,
-      label: 'Comments',
-      encounterOID: this.encounterOID,
-      functionCode: this.functionCode,
-      patientOID: this.patientOID,
-      episodeOID: this.selectedResult()?.OID?.toString(),
-    });
-  }
-
-  /**
-   * Realigns the shared comment panel with the result that is currently loaded — called after every
-   * (re)load: first load, pill restore and the post-save refresh.
-   */
-  private syncCommentSidebar(): void {
-    // Recomputed on every load instead of latched once at registration: after Save the record has
-    // stored comments even though it had none when the pill was first registered, and the shell uses
-    // this flag to decide whether an empty value may overwrite what is already there.
-    this.hasOldComments = !!this.selectedResult()?.Comments;
-    this.reseedCommentSidebar();
-  }
-
-  /**
-   * Rebuilds the shared comment panel around this record.
-   *
-   * The panel in the app shell owns a SINGLE cm-comment control: it is created the first time any
-   * module opens the panel and stays alive for as long as the panel stays open — across pill switches,
-   * because the module that leaves closes the panel and the module that arrives re-opens it inside the
-   * same change-detection cycle, so the shell's `@if` never tears the control down. All of that
-   * control's state (the parsed old-comment list, the NewComment box, its firstTime/initialValue
-   * latches) is only built while it is being created: createArray() skips re-parsing a secure comment
-   * once `firstTime` is set, so pushing a new value at a surviving control leaves the PREVIOUS
-   * record's comments on screen — this record's saved comments were never rendered, and text typed in
-   * another pill (Risk Event Entry) stayed visible in Microbiology.
-   *
-   * Closing the panel and re-opening it in a later macrotask lets the shell destroy the stale control
-   * and build a fresh one against this record's comment (the same technique Obstetrics uses). Nothing
-   * outside this module is touched: the shared status/details streams are used exactly as before.
-   */
-  private reseedCommentSidebar(): void {
-    if (!this.sidebarEnabled) {
-      return; // Panel is closed — toggleCommentSidebar() seeds a brand-new control when it is opened.
-    }
-
-    this.cancelCommentSidebarReseed();
-    this.commentSidebarReseeding = true;
-    this.sidebarCommentService.setCommentSidebarStatus(false);
-    this.commentSidebarReseedTimer = setTimeout(() => {
-      this.commentSidebarReseedTimer = null;
-      this.commentSidebarReseeding = false;
-      // Re-opening publishes this record's comment through the status subscription above.
-      this.sidebarCommentService.setCommentSidebarStatus(true);
-    }, InfectionResultEntryComponent.COMMENT_SIDEBAR_RESEED_MS);
-  }
-
-  /** Drops a pending reseed without disturbing the recorded open/closed intent. */
-  private cancelCommentSidebarReseed(): void {
-    if (this.commentSidebarReseedTimer) {
-      clearTimeout(this.commentSidebarReseedTimer);
-      this.commentSidebarReseedTimer = null;
-    }
-    this.commentSidebarReseeding = false;
   }
 
   registerForSidebarDocument(): void {
@@ -1986,10 +2013,11 @@ export class InfectionResultEntryComponent
     this.isInvalidDocSidebar = false;
 
     // Close comment sidebar (mutual exclusion)
-    this.cancelCommentSidebarReseed();
-    this.sidebarCommentService.setCommentSidebarStatus(false);
-    this.sidebarEnabled = false;
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+    }
 
+    // Toggle document sidebar state
     this.documentSidebarEnabled = !this.documentSidebarEnabled;
     this.sidebarCommentService.setDocumentSidebarStatus(this.documentSidebarEnabled);
   }

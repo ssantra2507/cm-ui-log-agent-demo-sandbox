@@ -187,6 +187,28 @@ modal-container .document-details {
   width: 895px;
 }
 
+.employee-lookup-modal .modal-content {
+  @extend .large-modal-content;
+  min-width: min(750px, 95vw);
+  min-height: min(560px, 92vh);
+  width: 895px;
+  // Flex column so the popup host can stretch to full modal height and pin its footer while the
+  // results list scrolls internally (see employeelookup.component.scss).
+  display: flex;
+  flex-direction: column;
+}
+
+.select-case-modal .modal-content {
+  @extend .large-modal-content;
+  min-width: min(600px, 95vw);
+  min-height: min(480px, 92vh);
+  width: 700px;
+  // Flex column so the popup host can stretch to full modal height and pin its footer while the case
+  // list scrolls internally (see selectcase.component.scss).
+  display: flex;
+  flex-direction: column;
+}
+
 .encounter-lookup-modal .modal-content {
   @extend .large-modal-content;
   min-width: min(750px, 95vw);
