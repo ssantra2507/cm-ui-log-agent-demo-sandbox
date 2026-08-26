@@ -69,7 +69,7 @@
               [icon]="isTabValid('General') ? '' : 'si-alert-triangle'"
             >
               <div
-                class="container-fluid over-flow-x-auto pb-3"
+                class="container-fluid over-flow-x-auto px-0 pb-3"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
                 <cm-member-relations-general
@@ -91,7 +91,7 @@
               [icon]="isTabValid('Attribution') ? '' : 'si-alert-triangle'"
             >
               <div
-                class="container-fluid over-flow-x-auto"
+                class="container-fluid over-flow-x-auto px-0"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
                 <cm-tab-attribution
@@ -117,7 +117,7 @@
               [icon]="isTabValid(refTab.arrayName) ? '' : 'si-alert-triangle'"
             >
               <div
-                class="container-fluid over-flow-x-auto"
+                class="container-fluid over-flow-x-auto px-0"
                 [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
               >
                 <cm-member-relations-referrals-grid
@@ -178,7 +178,7 @@
   <div class="row mx-0">
     <div class="col d-sm-none d-xs-none d-md-flex"></div>
     <div
-      class="col-lg-11 col-md-11 col-sm-12 col-xs-12 lower-btn-row form-lower-button-row bottom-buttons padding-right pe-0"
+      class="col-lg-11 col-md-11 col-sm-12 col-xs-12 lower-btn-row form-lower-button-row bottom-buttons padding-right"
     >
       <div class="button-section lower-btn-section d-flex float-end">
         <sympl-tertiary-button
