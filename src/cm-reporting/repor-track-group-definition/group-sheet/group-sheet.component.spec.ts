@@ -175,6 +175,18 @@ describe('GroupSheetComponent', () => {
       expect(component.nameDuplicateError()).toBe('');
     });
 
+    it('should ignore a stale duplicate response for a name the field no longer holds', () => {
+      const response = new Subject<boolean>();
+      mockReportingService.isDuplicateGroupName.and.returnValue(response.asObservable());
+      component.theForm.get('groupName')?.setValue('Alpha Group');
+      component.onNameBlur(); // focusout, fired while the value is still 'Alpha Group'
+      component.theForm.get('groupName')?.setValue('');
+      component.onNameBlur(); // cleared, fired once the value is actually empty
+      expect(component.nameDuplicateError()).toBe('');
+      response.next(true); // the stale focusout response arrives after the clear
+      expect(component.nameDuplicateError()).toBe('');
+    });
+
     // Edit mode keeps its own (read-only) name, which would always match itself.
     it('should not check for duplicates in edit mode', () => {
       setData({ mode: 'edit', group: existingGroup });
