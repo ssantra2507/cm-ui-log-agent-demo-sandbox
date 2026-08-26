@@ -30,6 +30,7 @@ import {
   WorklistService,
   HCMService,
   QMService as ApiQMService,
+  NeonatalService as ApiNeonatalService,
   MicrobiologyResults,
 } from 'projects/cm-midas-api';
 import { DUPLICATE_RESULT_ID_MESSAGE } from 'src/cm-model/microbiology';
@@ -67,6 +68,9 @@ describe('GeneralTabComponent', () => {
         // LockingService (reached via OpenitemsService) injects the generated QMService for
         // obstetricsLockCheck; without it the AuthenticationService DI chain fails NG0201.
         ApiQMService,
+        // LockingService also injects the generated NeonatalService for neonatalLockCheck — same
+        // NG0201 chain as ApiQMService above.
+        ApiNeonatalService,
         Router,
         {
           provide: ActivatedRoute,
