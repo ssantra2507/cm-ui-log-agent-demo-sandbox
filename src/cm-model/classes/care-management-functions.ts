@@ -21,6 +21,7 @@ export class CMFunction {
   FunctionCode: MidasFunctions;
   ClickAction?:
     | 'openPatientLookup'
+    | 'openEmployeeLookup'
     | 'openFocusStudy'
     | 'openFormDefinitionLookup'
     | 'openUserFieldDefinitionLookup'
@@ -48,6 +49,7 @@ export enum FeatureLevel {
   Encounter = 'ENC',
   Patient = 'PAT',
   System = 'SM',
+  Employee = 'EMP',
 }
 
 export class CMModuleFunction {
@@ -131,6 +133,35 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode, patientOID, encounterOID];
     },
   };
+  public static Observation: CMModuleFunction = {
+    IDEdit: MidasFunctions.OBSVE,
+    IDView: MidasFunctions.OBSVI,
+    FeatureLevel: FeatureLevel.Encounter,
+    DefaultRoute: '/encounter/observation/',
+    // Cache specific nodes (hardcoded). Observation works at the encounter level.
+    MidFMNumber: 61,
+    GlobalReference: ['MIDOBSV', 'MIDOBSVE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return [baseRoute, functionCode, patientOID, encounterOID];
+    },
+  };
+  public static EmergencyRoom: CMModuleFunction = {
+    IDEdit: MidasFunctions.ERE,
+    IDView: MidasFunctions.ERI,
+    FeatureLevel: FeatureLevel.Encounter,
+    DefaultRoute: '/encounter/emergencyroom/',
+    MidFMNumber: 57,
+    GlobalReference: ['MIDER', 'MIDERE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions, patientOID: number, encounterOID: number) => {
+      return [baseRoute, functionCode, patientOID, encounterOID];
+    },
+  };
 
   // RISK MANAGEMENT
   public static PatientRisk: CMModuleFunction = {
@@ -198,6 +229,60 @@ export class CMFunctionsTree {
       nonpatientName: string
     ) => {
       return [baseRoute, functionCode, encounterOID, patientOID, episodeOID, nonpatientName];
+    },
+  };
+  public static EmployeeHealth: CMModuleFunction = {
+    IDEdit: MidasFunctions.EMHE,
+    IDView: MidasFunctions.EMHI,
+    FeatureLevel: FeatureLevel.Employee,
+    DefaultRoute: '/risk-mgmt/employee-health',
+    MidFMNumber: 88,
+    GlobalReference: ['MIDEH', 'MIDEHE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number) => {
+      // Employee Health is keyed by EmployeeOID (passed as patientOID slot from the launch flow).
+      return functionCode + '|' + patientOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      _encounterOID: number,
+      _episodeOID: number,
+      _formOID: number,
+      nonpatientName: string
+    ) => {
+      // Route is /risk-mgmt/employee-health/:FunctionCode/:EmployeeOID/:NonPatientName (EmployeeOID in
+      // the patientOID slot). The name rides along so the form can seed the header strip before load.
+      return [baseRoute, functionCode, patientOID, nonpatientName];
+    },
+  };
+
+  public static WorkersComp: CMModuleFunction = {
+    IDEdit: MidasFunctions.WKCPE,
+    IDView: MidasFunctions.WKCPI,
+    FeatureLevel: FeatureLevel.Employee,
+    DefaultRoute: '/risk-mgmt/workers-compensation',
+    MidFMNumber: 26,
+    GlobalReference: ['MIDWCM', 'MIDWCME'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      // Workers Comp is keyed by EmployeeOID (patientOID slot) + the specific case/episode OID
+      // (episodeOID slot). Two cases for the same employee are distinct pills.
+      return functionCode + '|' + patientOID + '|' + (episodeOID ?? 0);
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number,
+      _formOID: number,
+      nonpatientName: string
+    ) => {
+      // Route is /risk-mgmt/workers-compensation/:FunctionCode/:EmployeeOID/:WorkersCompOID/:NonPatientName.
+      // EmployeeOID rides the patientOID slot; the selected case/episode OID rides the episodeOID
+      // slot (WorkersCompOID 0 = new case, so it is still appended to disambiguate the pill/route).
+      // The name rides along so the form can seed the header strip even for a new/empty case.
+      return [baseRoute, functionCode, patientOID, episodeOID ?? 0, nonpatientName];
     },
   };
 
@@ -273,6 +358,47 @@ export class CMFunctionsTree {
     DefaultRoute: '/clinicaldatamanagement/bloodbank/',
     MidFMNumber: 15,
     GlobalReference: ['MIDBB', 'MIDBBE'],
+    GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
+      return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
+    },
+    GetRouteParams: (
+      baseRoute: string,
+      functionCode: MidasFunctions,
+      patientOID: number,
+      encounterOID: number,
+      episodeOID: number
+    ) => {
+      return [baseRoute, functionCode, patientOID, encounterOID, episodeOID];
+    },
+  };
+
+  /**
+   * CRITICAL CARE (Clinical Data Management group; QM arity/order — patientOID BEFORE encounterOID,
+   * which is the OPPOSITE of Claims. Mixing the two loads the wrong record from some launch paths while
+   * working from others).
+   *
+   * Episode-scoped, copying Blood Bank's shape verbatim: the record IS episode-keyed
+   * (CriticalCareGet(EncOID, EpOID) — CriticalCare.vb:1252, and FormDataSave writes
+   * .OID = FormPatientInfo.EpisodeOID at :1301), so the episode stays in both the pill key and the route
+   * and the episode-select modal continues to resolve it for CE/CI.
+   *
+   * MidFMNumber 13 + globref MIDCC/MIDCCE come from the extended-screen definition block
+   * (care-management-functions.ts, `19013 --> CRITICAL CARE EXTENDED (MIDCCE) --> 13 (MIDCC)`) — the same
+   * source that supplied Blood Bank's 15 / MIDBB,MIDBBE. There is no MIDCC literal in the legacy VB source
+   * to cross-check against, so verify it against a live instance before relying on the lock: a wrong
+   * globref makes the check answer "Not Locked" always and two users edit silently.
+   *
+   * The MIDCC lock is NOT taken through the generic lockCheck — navigation.ts has a dedicated MIDCC arm
+   * calling criticalCareLockCheck(encounterOID, episodeOID), because the lock rides the critical-care
+   * RECORD's OID rather than the OID this FeatureLevel yields (CF-024).
+   */
+  public static CriticalCare: CMModuleFunction = {
+    IDEdit: MidasFunctions.CE,
+    IDView: MidasFunctions.CI,
+    FeatureLevel: FeatureLevel.Episode,
+    DefaultRoute: '/clinicaldatamanagement/criticalcare/',
+    MidFMNumber: 13,
+    GlobalReference: ['MIDCC', 'MIDCCE'],
     GetPillKey: (functionCode: MidasFunctions, patientOID: number, encounterOID: number, episodeOID: number) => {
       return functionCode + '|' + patientOID + '|' + encounterOID + '|' + episodeOID;
     },
@@ -998,6 +1124,20 @@ export class CMFunctionsTree {
     },
   };
 
+  public static FileStructureExplorer: CMModuleFunction = {
+    IDEdit: MidasFunctions.FSE,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/reporting/file-structure-explorer/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.FSE],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
   public static DataVisionSmartReport: CMModuleFunction = {
     IDEdit: MidasFunctions.DVR,
     FeatureLevel: FeatureLevel.System,
@@ -1100,6 +1240,47 @@ export class CareManagementFunctions {
         ShowFacilitySearch: true,
       },
     },
+    // Emergency Room: both ERE (edit) and ERI (inquiry) resolve the launch flow/route; the mega-menu
+    // surfaces a single "Emergency Room" entry (edit vs. read-only is role/permission-driven).
+    {
+      DisplayName: 'Emergency Room',
+      FunctionCode: MidasFunctions.ERE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
+      },
+    },
+    {
+      DisplayName: 'Emergency Room',
+      FunctionCode: MidasFunctions.ERI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ReadOnly: true,
+      },
+    },
+    {
+      DisplayName: 'Observation Entry',
+      FunctionCode: MidasFunctions.OBSVE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
+      },
+    },
+    {
+      DisplayName: 'Observation Inquiry',
+      FunctionCode: MidasFunctions.OBSVI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ReadOnly: true,
+        ShowFacilitySearch: true,
+      },
+    },
     {
       DisplayName: 'Risk Event Entry',
       FunctionCode: MidasFunctions.RE,
@@ -1136,6 +1317,58 @@ export class CareManagementFunctions {
         FormLevel: 'Encounter',
         ReadOnly: true,
         NonPatientDictionary: DictionaryEnum.NonPatientPatRelations,
+      },
+    },
+    {
+      DisplayName: 'Claims Management Entry',
+      FunctionCode: MidasFunctions.CME,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        EventLabel: 'Claim number',
+        NonPatientDictionary: DictionaryEnum.NonPatientClaimsMgmt,
+      },
+    },
+    {
+      DisplayName: 'Claims Management Inquiry',
+      FunctionCode: MidasFunctions.CMI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+        ReadOnly: true,
+        EventLabel: 'Claim number',
+        NonPatientDictionary: DictionaryEnum.NonPatientClaimsMgmt,
+      },
+    },
+    {
+      // Employee Health opens the shared Employee Lookup modal (r2). The user searches for an
+      // employee; because EH is one-record-per-employee there is no Select-Case step, so Confirm
+      // navigates straight to the form with the resolved EmployeeOID.
+      DisplayName: 'Employee Health Entry',
+      FunctionCode: MidasFunctions.EMHE,
+      ClickAction: 'openEmployeeLookup',
+    },
+    {
+      DisplayName: 'Employee Health Inquiry',
+      FunctionCode: MidasFunctions.EMHI,
+      ClickAction: 'openEmployeeLookup',
+      LookupOptions: {
+        ReadOnly: true,
+      },
+    },
+    {
+      // Workers Compensation opens the dedicated Employee Lookup modal (r2). The user searches for
+      // an employee, optionally picks/adds a case, then the modal navigates to the WC form.
+      DisplayName: 'Workers Compensation Entry',
+      FunctionCode: MidasFunctions.WKCPE,
+      ClickAction: 'openEmployeeLookup',
+    },
+    {
+      DisplayName: 'Workers Compensation Inquiry',
+      FunctionCode: MidasFunctions.WKCPI,
+      ClickAction: 'openEmployeeLookup',
+      LookupOptions: {
+        ReadOnly: true,
       },
     },
     {
@@ -1301,6 +1534,29 @@ export class CareManagementFunctions {
         FormLevel: 'Encounter',
         HideEventNumberField: true,
         ShowFacilitySearch: true,
+      },
+    },
+    // Critical Care — BOTH codes registered even though the mega menu carries only CE (D-15). The
+    // Favorites rail, LookupTitle and getViewFromEdit's secured-episode read-only launch all resolve
+    // through THIS list, not the menu tree: getFavoriteListDataForItem uses firstOrDefault and returns
+    // null otherwise, and getUserFavoriteObject then silently drops the favourite while the mega menu
+    // keeps working (CF-023). CI's LookupOptions.ReadOnly is the unconditional signal that survives every
+    // patientlookup branch and forces the read-only route.
+    {
+      DisplayName: 'Critical Care Entry',
+      FunctionCode: MidasFunctions.CE,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        FormLevel: 'Encounter',
+      },
+    },
+    {
+      DisplayName: 'Critical Care Inquiry',
+      FunctionCode: MidasFunctions.CI,
+      ClickAction: 'openPatientLookup',
+      LookupOptions: {
+        ReadOnly: true,
+        FormLevel: 'Encounter',
       },
     },
     {
@@ -1603,8 +1859,14 @@ export class CareManagementFunctions {
       DisplayName: 'HCM Maintenance',
       FunctionCode: MidasFunctions.URCES,
       ClickAction: 'openDefaultRouteFunction',
-      AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF, MidasFunctions.URSD],
-      inDevelopmentStatus: EnvironmentType.Development
+      AlternateFunctionCodes: [
+        MidasFunctions.URET,
+        MidasFunctions.URMDS,
+        MidasFunctions.CSA,
+        MidasFunctions.SRF,
+        MidasFunctions.URSD,
+      ],
+      inDevelopmentStatus: EnvironmentType.Development,
     },
     {
       DisplayName: 'Scheduled Report Maintenance',
@@ -1641,6 +1903,11 @@ export class CareManagementFunctions {
         HideEventNumberField: true,
         ShowFacilitySearch: true,
       },
+    },
+    {
+      DisplayName: 'File Structure Explorer',
+      FunctionCode: MidasFunctions.FSE,
+      ClickAction: 'openDefaultRouteFunction',
     },
   ];
 
@@ -1783,6 +2050,18 @@ export class CareManagementFunctions {
             FunctionCode: MidasFunctions.DI,
           },
           {
+            FunctionCode: MidasFunctions.ERE,
+          },
+          {
+            FunctionCode: MidasFunctions.ERI,
+          },
+          {
+            FunctionCode: MidasFunctions.OBSVE,
+          },
+          {
+            FunctionCode: MidasFunctions.OBSVI,
+          },
+          {
             FunctionCode: MidasFunctions.NAV,
           },
         ],
@@ -1863,6 +2142,24 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.PRI,
           },
+          {
+            FunctionCode: MidasFunctions.CME,
+          },
+          {
+            FunctionCode: MidasFunctions.CMI,
+          },
+          {
+            FunctionCode: MidasFunctions.EMHE,
+          },
+          {
+            FunctionCode: MidasFunctions.EMHI,
+          },
+          {
+            FunctionCode: MidasFunctions.WKCPE,
+          },
+          {
+            FunctionCode: MidasFunctions.WKCPI,
+          },
         ],
         columnSection: 3,
       },
@@ -1894,6 +2191,9 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.GIND,
+          },
+          {
+            FunctionCode: MidasFunctions.FSE,
           },
         ],
         columnSection: 4,
@@ -1969,6 +2269,23 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.BI,
+          },
+          // Critical Care: ONE sub-menu entry, keyed on the EDIT code only — deliberately unlike the
+          // OBE/OBI and BE/BI pairs above, and matching Neonatal's reasoning and legacy's own menu map
+          // ("Critical Care Entry | MenuItem | CE/CI … Entry and Inquiry use same form").
+          // applyFunctionProperty strips the ' Entry' suffix from the functionList DisplayName, so this
+          // renders as plain 'Critical Care' with no extra config.
+          //
+          // Cost, carried deliberately: menu.service.ts traverseCMFunctionForAccess filters each sub-menu
+          // on its own FunctionCode, so a user holding ONLY CI sees no Critical Care item here.
+          // AlternateFunctionCodes: [CI] would restore VISIBILITY but not the launch — openPatientLookup
+          // hands cmFunction to the modal unresolved and patientlookup never derives read-only from "the
+          // user lacks the edit code", so the item would fire CE and open in EDIT mode (the Obstetrics bug
+          // recorded above). Inquiry-only users therefore arrive via a CI favourite, the worklist, a
+          // rule-email link, or the secured-episode getViewFromEdit route — the same position Neonatal
+          // ships with.
+          {
+            FunctionCode: MidasFunctions.CE,
           },
           {
             FunctionCode: MidasFunctions.DTE,
@@ -2067,7 +2384,7 @@ export class CareManagementFunctions {
         SubMenus: [
           {
             FunctionCode: MidasFunctions.URCES,
-            AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
+            AlternateFunctionCodes: [MidasFunctions.URET, MidasFunctions.URMDS, MidasFunctions.CSA, MidasFunctions.SRF],
           },
         ],
       },
@@ -2265,8 +2582,6 @@ EMHE: 0
 EMHI: 0
 EMHWS: 0
 EMHWT: 0
-ERE: 0
-ERI: 0
 ERR: 0
 ESCM: 0
 ESD: 0
@@ -2302,7 +2617,6 @@ FRRPRVS: 0
 FRRPS: 0
 FRRS: 0
 FSA: 0
-FSE: 0
 GIND: 0
 GINDD: 0
 GRPT: 0
@@ -2366,8 +2680,6 @@ OBI: 0
 OBNW: 0
 OBNWT: 0
 OBR: 0
-OBSVE: 0
-OBSVI: 0
 ODBCPW: 0
 ODEL: 0
 OIG: 0

@@ -1548,16 +1548,92 @@ describe('SurgeryComponent', () => {
       expect(component.moduleInfo.EpisodeOID).toBe('88');
     });
 
-    // Verifies an existing record logs Modify.
+    // Verifies an existing record logs Modify through accessLogApi — a direct addAuditLog post that
+    // closes the loop on the existing AccessLogID — not through accessLogAdd, which would open a
+    // second entry and can rewrite the action on a close event (modulecomponent.ts:1138-1140).
     it('should log Modify for an existing record', async () => {
       await save();
 
-      expect((component as any).accessLogAdd).toHaveBeenCalledWith(
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalled();
+      expect(component.accessLog.Action).toBe(AccessLogAction.Modify);
+      expect((component as any).accessLogAdd).not.toHaveBeenCalledWith(
         AccessLogAction.Modify,
         jasmine.anything(),
         'SE' as any,
         jasmine.anything()
       );
+    });
+
+    // Verifies the audit row is posted BEFORE the save request: accessLogAdd registers its POST on
+    // subSink (modulecomponent.ts:1195), torn down by ngOnDestroy (:857), so a row posted from the
+    // response handler is cancelled in flight when Save & close navigates away.
+    it('should post the audit row before the save request', async () => {
+      const order: string[] = [];
+      mockAccessLogService.addAuditLog.and.callFake(() => {
+        order.push('audit');
+        return of(0);
+      });
+      mockSurgeryService.saveSurgery.and.callFake(() => {
+        order.push('save');
+        return of(77) as any;
+      });
+
+      await save();
+
+      expect(order).toEqual(['audit', 'save']);
+    });
+
+    // Verifies a successful save sets AccessLogSaved so closeAccessLog (modulecomponent.ts:1213)
+    // does not stack a Cancel row on top of it.
+    it('should mark the access log saved after a successful save', async () => {
+      await save();
+
+      expect((component as any).AccessLogSaved).toBeTrue();
+    });
+
+    // Verifies logUpdates reports the action it posted, which is what lets the document branch skip
+    // a duplicate Modify.
+    it('should return the action it posted', () => {
+      component.surgeryOID = 0;
+      component.formState = undefined;
+
+      expect(component.logUpdates()).toBe(AccessLogAction.Create);
+      expect(component.logUpdates()).toBe(AccessLogAction.Modify);
+    });
+
+    // Verifies a document-generating save on an existing record posts exactly ONE Modify — the
+    // pre-save entry already covers it.
+    it('should post only one Modify for a document-generating save on an existing record', async () => {
+      component.formState = 'Modify';
+      component.documentGenerateSelected = 'groupDocument';
+      component.generateDocumentsComponent = {
+        loadSingleDocument: jasmine.createSpy('s'),
+        loadGroupDocument: jasmine.createSpy('g'),
+      } as any;
+
+      await save();
+
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      expect(component.generateDocumentsComponent.loadGroupDocument).toHaveBeenCalled();
+    });
+
+    // Verifies a new record's document branch still posts the Modify that stamps the server OID.
+    it('should post a Modify stamped with the new OID for a document-generating create', async () => {
+      component.surgeryOID = 0;
+      component.formState = undefined;
+      component.documentGenerateSelected = 'singleDocument';
+      component.generateDocumentsComponent = {
+        loadSingleDocument: jasmine.createSpy('s'),
+        loadGroupDocument: jasmine.createSpy('g'),
+      } as any;
+      mockSurgeryService.saveSurgery.and.returnValue(of(99) as any);
+
+      await save();
+
+      expect(mockAccessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      expect(component.accessLog.Action).toBe(AccessLogAction.Modify);
+      expect(component.accessLog.OID).toBe(99);
+      expect(component.generateDocumentsComponent.loadSingleDocument).toHaveBeenCalled();
     });
 
     // Verifies a first save logs Create — the distinction is made BEFORE the OID is adopted.

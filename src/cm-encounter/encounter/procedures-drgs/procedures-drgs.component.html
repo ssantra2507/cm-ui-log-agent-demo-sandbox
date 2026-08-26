@@ -56,6 +56,7 @@
               class="w-100"
               [cmclass]="hasError(item.get('Procedure')) ? 'form-icon-field-invalid' : 'form-icon-field'"
               fieldLabelText="Procedure"
+              [attr.data-testid]="testIds.procedure + '-' + $index"
             ></cm-dictionary>
           </div>
           <div class="col input-group-custom border-rounded input-group-multiple form-icon-wrapper px-1 my-1">
@@ -69,6 +70,7 @@
               container="body"
               class="w-100"
               fieldLabelText="Provider"
+              [attr.data-testid]="testIds.procedureProvider + '-' + $index"
             ></cm-dictionary>
           </div>
           <div class="col-auto px-1 my-1 min-w-20-px">
@@ -81,6 +83,7 @@
               aria-haspopup="true"
               aria-expanded="false"
               (focus)="this.setCurrentRow(i)"
+              [attr.data-testid]="testIds.siMoreHorizontal + '-' + $index"
             ></sympl-icon>
             <ul
               class="min-w-50-px dropdown-menu dropdown-menu-right horizontal-dropdown p-1 grid-row-actions-menu"
@@ -148,6 +151,7 @@
             [text]="'View ' + (isProceduresTabBtnClicked ? 'Less' : 'More')"
             class="m-2"
             (click)="toggleViewMoreViewLess()"
+            [attr.data-testid]="testIds.symplTertiaryButton"
           ></sympl-tertiary-button>
         </div>
       </div>
@@ -185,6 +189,7 @@
                     [displayBoth]="true"
                     [loadfromform]="true"
                     (changed)="onUIControlValueChange('CPTModifierDetails', $event)"
+                    [attr.data-testid]="testIds.cptmodifier + '-' + $index"
                   ></cm-dictionarymultr>
                   }
                 </div>
@@ -225,6 +230,7 @@
           (changed)="multiDictChanged(theForm, APC, 'APC', 'APC')"
           (blurred)="multiDictChanged(theForm, APC, 'APC', 'APC')"
           (changed)="onUIControlValueChange('APC', $event)"
+          [attr.data-testid]="testIds.apc"
         ></cm-dictionarymultr>
       </div>
     </div>
@@ -246,6 +252,7 @@
           [payer]="getPayer()"
           [cmclass]="isInvalid('DRG') ? 'form-icon-field-invalid' : 'form-icon-field'"
           [displayFields]="['Code', 'Name']"
+          [attr.data-testid]="testIds.drg"
         ></cm-dictionary>
       </div>
     </div>
@@ -264,6 +271,7 @@
           formControlName="StateDRG"
           dictionary="StateDRG"
           [displayFields]="['Code', 'Name']"
+          [attr.data-testid]="testIds.stateDrg"
         ></cm-dictionary>
       </div>
     </div>
@@ -281,6 +289,7 @@
               currency="true"
               [cmclass]="isInvalid('Charge') ? 'form-icon-field-invalid' : 'form-icon-field'"
               [showMaxLengthError]="false"
+              [attr.data-testid]="testIds.charge"
             ></cm-text>
             @if (isInvalid('Charge')) {
             <span class="text-invalid mt-1">{{ validationError(theForm.get('Charge'), 'Charge') }}</span>
@@ -297,6 +306,7 @@
               [readonly]="isInquiry"
               (changed)="onFollowUpDateChange()"
               [cmclass]="isInvalid('DateOfFollowUp') ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [attr.data-testid]="testIds.dateOfFollowUp"
             ></cm-date>
           </div>
         </div>

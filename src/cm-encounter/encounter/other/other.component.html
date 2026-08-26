@@ -12,6 +12,7 @@
               formControlName="Location"
               dictionary="Locations"
               (keydown)="onKeyPress($event)"
+              [attr.data-testid]="testIds.location"
             ></cm-dictionary>
           </div>
         </div>
@@ -21,8 +22,7 @@
         <div class="row me-1">
           <div class="col-lg-4 col-md-12 ps-md-0 ps-lg-3"><label for="inpPrincipalPayer">Principal Payer</label></div>
           <div class="col-lg-7 col-md-11 form-icon-wrapper ps-0 pe-0">
-            <cm-dictionary formControlName="PrincipalPayer" dictionary="InsPayer">
-              (keydown)="onKeyPress($event)"
+            <cm-dictionary formControlName="PrincipalPayer" dictionary="InsPayer" [attr.data-testid]="testIds.principalPayer" (keydown)="onKeyPress($event)">
             </cm-dictionary>
           </div>
           <div class="col-lg-1 col-md-1 ps-2 align-self-center">
@@ -42,6 +42,7 @@
                   payermodal
                 )
               "
+              [attr.data-testid]="testIds.payerInfoBtn"
             ></sympl-icon-button>
           </div>
         </div>
@@ -59,6 +60,7 @@
               maxlength="15"
               [cmclass]="theForm.get('Room').invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
               (keydown)="onKeyPress($event)"
+              [attr.data-testid]="testIds.room"
             ></cm-text>
             @if (theForm.get('Room').hasError('invalidCacheCharacters')) {
             <span class="text-invalid mt-1">{{
@@ -73,7 +75,7 @@
         <div class="row me-1">
           <div class="col-lg-4 col-md-12 ps-md-0 ps-lg-3"><label for="inpSecondaryPayer">Secondary Payer</label></div>
           <div class="col-lg-7 col-md-11 form-icon-wrapper ps-0 pe-0">
-            <cm-dictionary formControlName="SecondaryPayer" dictionary="InsPayer">
+            <cm-dictionary formControlName="SecondaryPayer" dictionary="InsPayer" [attr.data-testid]="testIds.secondaryPayer">
               (keydown)="onKeyPress($event)"
             </cm-dictionary>
           </div>
@@ -94,6 +96,7 @@
                   payermodal
                 )
               "
+              [attr.data-testid]="testIds.payerInfoBtn2"
             ></sympl-icon-button>
           </div>
         </div>
@@ -106,8 +109,7 @@
         <div class="form-row row">
           <div class="col-lg-4 col-md-12"><label for="inpAccommodation">Accommodation</label></div>
           <div class="col-lg-8 col-md-12 form-icon-wrapper">
-            <cm-dictionary formControlName="AccommodationType" dictionary="AccommodationType">
-              (keydown)="onKeyPress($event)"
+            <cm-dictionary formControlName="AccommodationType" dictionary="AccommodationType" [attr.data-testid]="testIds.accommodationType" (keydown)="onKeyPress($event)">
             </cm-dictionary>
           </div>
         </div>
@@ -134,6 +136,7 @@
               maxlength="75"
               (changed)="onUIControlValueChange('Complaints', $event)"
               (keydown)="onKeyPress($event)"
+              [attr.data-testid]="testIds.cmMultitext"
             ></cm-multitext>
           </div>
         </div>

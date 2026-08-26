@@ -21,6 +21,10 @@ export class NonPatientComponent
 {
   /** Used to disable form by user permissions. */
   @Input() disableNonpatientForm: boolean;
+  /** Shows the non-patient ID lookup. Claims Management has no NonPTID on its data contract, so it
+   * opts out; Risk Event and Patient Relations both own the field and keep the default.
+   */
+  @Input() showId = true;
   /** utils set of shared, commonly used functions */
   utils = new Utilities();
   /** Invalid Zipcode check */
@@ -46,6 +50,17 @@ export class NonPatientComponent
         }
       });
     }
+
+    const doe = this.theForm.get('DateOfEvent');
+
+    if (doe) {
+      this.subSink.sink = doe.valueChanges.subscribe((doeField: string) => {
+        const doeMoment = moment(new Date(doeField));
+        if (doeMoment.isValid()) {
+          this.updateAgeFields();
+        }
+      });
+    }
     this.genderOptionList = [
       { key: 'Male', text: 'Male' },
       { key: 'Female', text: 'Female' },
@@ -58,7 +73,10 @@ export class NonPatientComponent
     if (!this.theForm.controls.NonPTSex.disabled && this.disableNonpatientForm) {
       this.theForm.controls.NonPTSex.disable();
       this.theForm.controls.NonPTState.disable();
-      this.theForm.controls.NonPTID.disable();
+      // Consumers that opt out of the ID field have no NonPTID control to disable.
+      if (this.showId) {
+        this.theForm.controls.NonPTID.disable();
+      }
     }
   }
 

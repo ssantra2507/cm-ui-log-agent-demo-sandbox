@@ -427,10 +427,9 @@ describe('InfectionResultEntryComponent', () => {
       expect(spy).toHaveBeenCalledTimes(1);
     });
 
-    // Verifies a previously open comment sidebar is registered FIRST and only then re-raised (through
-    // the reseed), so the shell rebuilds its shared cm-comment against this record instead of showing
-    // the comment of the pill the user came from
-    it('should re-register and then re-raise the comment sidebar when it was previously open', fakeAsync(() => {
+    // Verifies a previously open comment sidebar is re-raised first and only then registered, so the
+    // status subscription replays this record's `true` instead of the outgoing module's `false`
+    it('should re-raise and then register the comment sidebar when it was previously open', () => {
       const commentStatusSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
       const registerSpy = jasmine.createSpy('registerForSidebarComments');
       (component as unknown as { registerForSidebarComments: () => void }).registerForSidebarComments = registerSpy;
@@ -440,18 +439,15 @@ describe('InfectionResultEntryComponent', () => {
 
       component.ngAfterViewInit();
 
+      expect(commentStatusSpy.calls.allArgs()).toEqual([[true]]);
       expect(registerSpy).toHaveBeenCalledTimes(1);
-      expect(commentStatusSpy.calls.allArgs()).toEqual([[false]]);
       expect(component.sidebarEnabled).toBeTrue();
+    });
 
-      tick(100);
-
-      expect(commentStatusSpy.calls.allArgs()).toEqual([[false], [true]]);
-    }));
-
-    // Verifies the comment sidebar is registered even when it was closed, so the module tracks the
-    // shared status from the start instead of only once the panel is opened
-    it('should register for the comment sidebar even when it was closed', () => {
+    // Verifies a closed comment sidebar is left alone here — the load paths register it once the
+    // comment value is on the form, which is what hasOldComments is read from
+    it('should not touch the comment sidebar when it was closed', () => {
+      const commentStatusSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
       const registerSpy = jasmine.createSpy('registerForSidebarComments');
       (component as unknown as { registerForSidebarComments: () => void }).registerForSidebarComments = registerSpy;
       (component as unknown as { registerForSidebarDocument: () => void }).registerForSidebarDocument = () => {};
@@ -460,7 +456,8 @@ describe('InfectionResultEntryComponent', () => {
 
       component.ngAfterViewInit();
 
-      expect(registerSpy).toHaveBeenCalledTimes(1);
+      expect(commentStatusSpy).not.toHaveBeenCalled();
+      expect(registerSpy).not.toHaveBeenCalled();
     });
 
     // Verifies a previously open document sidebar is reopened on pill restore
@@ -477,19 +474,6 @@ describe('InfectionResultEntryComponent', () => {
   });
 
   describe('ngOnDestroy()', () => {
-    // Verifies a reseed that has not fired yet cannot re-raise the shared panel over the next pill
-    it('should drop a pending comment sidebar reseed', fakeAsync(() => {
-      component.sidebarEnabled = true;
-      component['reseedCommentSidebar']();
-      const spy = spyOn(sidebarService, 'setCommentSidebarStatus');
-
-      component.ngOnDestroy();
-      tick(100);
-
-      // Only the teardown close — the deferred re-open was cancelled
-      expect(spy.calls.allArgs()).toEqual([[false]]);
-    }));
-
     // Verifies an open comment sidebar is closed when the pill is closed
     it('should close the comment sidebar when it is open', () => {
       const spy = spyOn(sidebarService, 'setCommentSidebarStatus');
@@ -2682,6 +2666,18 @@ describe('InfectionResultEntryComponent', () => {
       expect(microbiologyServiceMock.setMicroResult).not.toHaveBeenCalled();
     });
 
+    // Verifies the shared comment control is told the form was saved. The control clears the
+    // Old_<id>_<function>_<patient>_<encounter>_<episode>_<n> session entries holding each old secure
+    // comment's IsEditMode flag, so a comment opened with the pencil comes back LOCKED next time the
+    // record is opened. Infection Control raises this at the top of saveForm(), before validation.
+    it('should signal the comment control that the form was saved', () => {
+      const saveClickedSpy = spyOn(TestBed.inject(RulesService), 'setclikedsaveformStatus');
+
+      component.saveResult();
+
+      expect(saveClickedSpy).toHaveBeenCalledWith(true);
+    });
+
     // Verifies a queued document generation is dropped when validation fails
     it('should reset the document generation selection on a validation failure', () => {
       component.microResultForm.get('GeneralTab.ResultID').setValue('');
@@ -3189,6 +3185,16 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.documentGenerateSelected).toBeNull();
     });
 
+    // Same as saveResult(): the comment control has to hear about the save so previously entered
+    // secure comments are not left flagged as "being edited" in session storage.
+    it('should signal the comment control that the form was saved', () => {
+      const saveClickedSpy = spyOn(TestBed.inject(RulesService), 'setclikedsaveformStatus');
+
+      component.saveAndClose();
+
+      expect(saveClickedSpy).toHaveBeenCalledWith(true);
+    });
+
     // Verifies an invalid form blocks the save and keeps the pill open
     it('should block the save and keep the form open when it is invalid', () => {
       component.microResultForm.get('GeneralTab.ResultID').setValue('');
@@ -3624,26 +3630,32 @@ describe('InfectionResultEntryComponent', () => {
   });
 
   describe('cancelResult()', () => {
-    // Verifies an open comment sidebar is closed before the form closes
-    it('should close the comment sidebar', () => {
+    // Verifies the comment panel survives the cancel click: cm-comment lives inside the shell's
+    // `@if (showComments)` block and is what clears the old-comment IsEditMode session entries when
+    // cancelForm() raises formcancelclickedStatus, so closing the panel here would destroy the
+    // listener before Discard/Cancel is answered and leave edited comments unlocked. ngOnDestroy
+    // closes it once the page actually leaves.
+    it('should leave the comment sidebar open for cancelForm to resolve', () => {
       const spy = spyOn(sidebarService, 'setCommentSidebarStatus');
       spyOn(component, 'cancelForm');
       component.sidebarEnabled = true;
 
       component.cancelResult();
 
-      expect(spy).toHaveBeenCalledWith(false);
+      expect(spy).not.toHaveBeenCalled();
+      expect(component.sidebarEnabled).toBeTrue();
     });
 
-    // Verifies an open document sidebar is closed before the form closes
-    it('should close the document sidebar', () => {
+    // Verifies the document panel is likewise left to ngOnDestroy
+    it('should leave the document sidebar open for cancelForm to resolve', () => {
       const spy = spyOn(sidebarService, 'setDocumentSidebarStatus');
       spyOn(component, 'cancelForm');
       component.documentSidebarEnabled = true;
 
       component.cancelResult();
 
-      expect(spy).toHaveBeenCalledWith(false);
+      expect(spy).not.toHaveBeenCalled();
+      expect(component.documentSidebarEnabled).toBeTrue();
     });
 
     // Verifies the shared cancel flow (dirty check + pill close) is invoked
@@ -4279,7 +4291,6 @@ describe('InfectionResultEntryComponent', () => {
       const spy = spyOn(sidebarService, 'setCommentDetails');
       component.selectedResult.set(buildResult({ OID: 10, Comments: 'Existing note' }));
       component.microResultForm.get('CommentsTab.Comments').setValue('Existing note');
-      component['syncCommentSidebar']();
 
       component.registerForSidebarComments();
       sidebarService.setCommentSidebarStatus(true);
@@ -4379,89 +4390,44 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(spy).toHaveBeenCalledTimes(1);
     });
-  });
 
-  describe('syncCommentSidebar()', () => {
-    beforeEach(() => {
-      (component as unknown as { registerForSidebarComments: () => void }).registerForSidebarComments =
-        originalRegisterForSidebarComments;
-    });
+    // Verifies the record identity is published as strings so the sidebar's old-comment session keys
+    // are not shared with every other module
+    it('should pass the record identity so the sidebar comment keys are not shared across modules', () => {
+      const spy = spyOn(sidebarService, 'setCommentDetails');
+      component.functionCode = MidasFunctions.MICE;
+      component.patientOID = 123;
+      component.encounterOID = 456;
+      component.episodeOID = 789;
 
-    // Verifies the history flag follows the record that is loaded rather than being latched once at
-    // registration — after Save the record has stored comments even though it had none before
-    it('should recompute the old-comment flag from the loaded result', () => {
-      component.selectedResult.set(buildResult({ OID: 10, Comments: '' }));
-      component['syncCommentSidebar']();
-      expect(component['hasOldComments']).toBeFalse();
-
-      component.selectedResult.set(buildResult({ OID: 10, Comments: '--- header ---\nSaved note' }));
-      component['syncCommentSidebar']();
-
-      expect(component['hasOldComments']).toBeTrue();
-    });
-
-    // Verifies an open panel is closed and re-opened a macrotask later, which is what makes the shell
-    // destroy its shared cm-comment and rebuild it against the freshly loaded comment
-    it('should close and re-open an open comment sidebar so the shared control is rebuilt', fakeAsync(() => {
       component.registerForSidebarComments();
-      component.sidebarEnabled = true;
-      component.selectedResult.set(buildResult({ OID: 10, Comments: '--- header ---\nSaved note' }));
-      component.microResultForm.get('CommentsTab.Comments').setValue('--- header ---\nSaved note');
-      const statusSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
-      const detailsSpy = spyOn(sidebarService, 'setCommentDetails');
+      sidebarService.setCommentSidebarStatus(true);
 
-      component['syncCommentSidebar']();
-
-      expect(statusSpy.calls.allArgs()).toEqual([[false]]);
-      // The transient close must not be mistaken for the user closing the panel
-      expect(component.sidebarEnabled).toBeTrue();
-      expect(detailsSpy).not.toHaveBeenCalled();
-
-      tick(100);
-
-      expect(statusSpy.calls.allArgs()).toEqual([[false], [true]]);
-    }));
-
-    // Verifies the panel is republished with this record's comment once the reseed re-opens it
-    it('should republish the comment of the loaded record when the reseed re-opens the panel', fakeAsync(() => {
-      component.registerForSidebarComments();
-      component.sidebarEnabled = true;
-      component.selectedResult.set(buildResult({ OID: 10, Comments: 'Saved note' }));
-      component.microResultForm.get('CommentsTab.Comments').setValue('Saved note');
-      const detailsSpy = spyOn(sidebarService, 'setCommentDetails');
-
-      component['syncCommentSidebar']();
-      tick(100);
-
-      expect(detailsSpy).toHaveBeenCalledWith(
-        jasmine.objectContaining({ commentsData: 'Saved note', hasOldComments: true, id: 'sidebarComment' })
+      expect(spy).toHaveBeenCalledWith(
+        jasmine.objectContaining({
+          functionCode: MidasFunctions.MICE,
+          patientOID: '123',
+          encounterOID: '456',
+          episodeOID: '789',
+        })
       );
-    }));
+    });
 
-    // Verifies a closed panel is left closed — it gets a brand-new control when it is next opened
-    it('should leave a closed comment sidebar closed', fakeAsync(() => {
-      component.sidebarEnabled = false;
+    // Verifies the panel is left exactly as the user left it after a Save-only refresh: the reload
+    // re-enters registerForSidebarComments(), which must neither republish nor rebuild the shared
+    // control, so a comment being typed is not replaced by the stored text mid-edit
+    it('should not republish the panel when the record is reloaded after Save', () => {
+      component.microResultForm.get('CommentsTab.Comments').setValue('Existing note');
+      component.registerForSidebarComments();
+      sidebarService.setCommentSidebarStatus(true);
       const statusSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      const detailsSpy = spyOn(sidebarService, 'setCommentDetails');
 
-      component['syncCommentSidebar']();
-      tick(100);
+      component.registerForSidebarComments();
 
       expect(statusSpy).not.toHaveBeenCalled();
-    }));
-
-    // Verifies a user-driven toggle wins over a reseed that has not fired yet
-    it('should not re-open the panel when the user closes it while a reseed is pending', fakeAsync(() => {
-      component.registerForSidebarComments();
-      component.sidebarEnabled = true;
-      component['syncCommentSidebar']();
-      const statusSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
-
-      component.toggleCommentSidebar();
-      tick(100);
-
-      expect(statusSpy.calls.allArgs()).toEqual([[false]]);
-      expect(component.sidebarEnabled).toBeFalse();
-    }));
+      expect(detailsSpy).not.toHaveBeenCalled();
+    });
   });
 
   describe('registerForSidebarDocument()', () => {

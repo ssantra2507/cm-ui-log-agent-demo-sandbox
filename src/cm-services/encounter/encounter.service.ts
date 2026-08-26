@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import {
   EncounterService as ApiEncounterService,
   Encounter,
+  EmergencyRoomExtendedScreenTuple,
   IDNoCheckDuplicateEncounter,
   MidasFunctions,
   DictItem,
@@ -118,5 +119,24 @@ export class EncounterService {
    */
   encounterAcctNumGetOID(): Observable<number> {
     return this.apiEncounterService.getEncounterAcctNumOID();
+  }
+
+  /** getEmergencyRoom retrieves the Emergency Room record (plus extended-screen user fields) from the database.
+   * Edit vs. read-only inquiry is role/permission-driven on the single screen; ERI resolves to inquiry mode.
+   * @param encounterId is the database OID for the encounter
+   * @param functionCode is the function code (ERE for entry, ERI for inquiry)
+   */
+  public getEmergencyRoom(
+    encounterId: number,
+    functionCode: MidasFunctions
+  ): Observable<EmergencyRoomExtendedScreenTuple> {
+    return this.apiEncounterService.getEmergencyRoom(encounterId, functionCode === 'ERI');
+  }
+
+  /** setEmergencyRoom sends an Emergency Room record to the database to be saved.
+   * @param emergencyRoom the EmergencyRoomExtendedScreenTuple carrying the ER data + extended-screen user fields
+   */
+  public setEmergencyRoom(emergencyRoom: EmergencyRoomExtendedScreenTuple): Observable<number> {
+    return this.apiEncounterService.setEmergencyRoom(emergencyRoom);
   }
 }

@@ -1,0 +1,25 @@
+<div class="financial-status-block" [formGroup]="theForm">
+  <header class="heading-small financial-status-title">Financial Status</header>
+  <div class="row g-2 financial-status-row">
+    <div class="col-auto">
+      <label class="pb-1 text-nowrap">Settled</label>
+      <cm-text [value]="amtSettled()" [readonly]="true" [attr.data-testid]="testIds.cmText"></cm-text>
+    </div>
+    <div class="col-auto">
+      <label class="pb-1 text-nowrap">Indemnity Reserve</label>
+      <cm-text formControlName="IndemnityReserveCurrent" [readonly]="true" [attr.data-testid]="testIds.indemnityReserveCurrent"></cm-text>
+    </div>
+    <div class="col-auto form-icon-wrapper" style="width: 12rem">
+      <label class="pb-1 text-nowrap">Closure Method</label>
+      <cm-dictionary [formControl]="closureMethodControl" dictionary="ClaimsClosureMethod" fieldLabelText="Closure Method" [readonly]="isInquiry" [attr.data-testid]="testIds.claimsClosureMethod"></cm-dictionary>
+    </div>
+    <div class="col-auto">
+      <label class="pb-1 text-nowrap">Expenses</label>
+      <cm-text formControlName="AmtExpendedTotal" [readonly]="true" [attr.data-testid]="testIds.amtExpendedTotal"></cm-text>
+    </div>
+    <div class="col-auto">
+      <label class="pb-1 text-nowrap">Expense Reserve</label>
+      <cm-text formControlName="ExpenseReserveCurrent" [readonly]="true" [attr.data-testid]="testIds.expenseReserveCurrent"></cm-text>
+    </div>
+  </div>
+</div>
