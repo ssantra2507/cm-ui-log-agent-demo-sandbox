@@ -257,7 +257,7 @@ describe('CriticalCareComponent', () => {
     mockAccessLogService.addAuditLog.and.returnValue(of(0));
 
     mockSpinner = jasmine.createSpyObj('NgxSpinnerService', ['show', 'hide', 'getSpinner']);
-    mockSpinner.getSpinner.and.returnValue({ hide: () => {}, show: () => {} } as any);
+    mockSpinner.getSpinner.and.returnValue({ hide: () => { }, show: () => { } } as any);
 
     mockHelpService = jasmine.createSpyObj('HelpService', ['loadHelpDocument']);
 
@@ -551,9 +551,10 @@ describe('CriticalCareComponent', () => {
       expect(component.theForm.get('Acuity').valid).toBeTrue();
     });
 
-    // Comments is NOT required (D-3: the sidebar sheet is its only editor; legacy leaves it optional
-    // too). MaxLength 32500 comes from CriticalCare.vb:1201.
-    it('should NOT make Comments required, only capped at 32500 characters', () => {
+    // Not required (reverted by the "comment issue fix" commit — Comments lives only in the sidebar
+    // sheet with no on-screen way to surface a required error). MaxLength 32500 comes from
+    // CriticalCare.vb:1201 and still applies.
+    it('should leave Comments optional and cap it at 32500 characters', () => {
       expect(component.theForm.get('Comments').hasError('required')).toBeFalse();
       component.theForm.get('Comments').setValue('x'.repeat(32501));
       expect(component.theForm.get('Comments').hasError('maxlength')).toBeTrue();
@@ -1894,7 +1895,7 @@ describe('CriticalCareComponent', () => {
   });
 
   // ===========================================================================
-  // processInvalidSaveForCriticalCare — D-9's consequence for the sidebar-only Comments field
+  // processInvalidSaveForCriticalCare — the sidebar-only Comments field's off-screen consequence
   // ===========================================================================
   describe('processInvalidSaveForCriticalCare', () => {
     // ONE honest call with checkForFormArrays: true, so the grid rows are walked in the same pass.
@@ -1903,9 +1904,9 @@ describe('CriticalCareComponent', () => {
       expect((component as any).processInvalidSave).toHaveBeenCalledWith(CriticalCareTabs, true, null, true);
     });
 
-    // Comments is not required, but if maxLength (or another validator) DOES make it invalid, it lives
-    // in the sidebar sheet, not a tab — without this the user gets "one or more problems found" with the
-    // offending field off-screen and no way to discover it.
+    // Comments is not required, but it lives in the sidebar sheet, not a tab — if maxLength (or another
+    // validator) does make it invalid, the offending field would otherwise be off-screen with no way to
+    // discover it.
     it('should force the comment sheet open when Comments is invalid', () => {
       component.theForm.get('Comments').setValue('x'.repeat(32501));
       (component as any).processInvalidSaveForCriticalCare();
@@ -2435,15 +2436,15 @@ describe('CriticalCareComponent', () => {
     });
 
     // CF-001 — the required flag is DERIVED from the control so it cannot drift from the validator.
-    // Comments carries no required validator (D-3/not required), so isMandatory derives to false.
-    it('should derive isMandatory false from the control validator (CF-001)', () => {
+    // Comments carries no required validator by default (reverted by the "comment issue fix" commit).
+    it('should derive isMandatory false from the control validator by default (CF-001)', () => {
       mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(true));
       component.registerForSidebarComments();
       const details = mockSidebarCommentService.setCommentDetails.calls.mostRecent().args[0] as any;
       expect(details.isMandatory).toBeFalse();
     });
 
-    it('should derive isMandatory true once a required validator is added to the control', () => {
+    it('should report isMandatory true if the required validator is ever added back', () => {
       mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(true));
       component.theForm.get('Comments').addValidators(Validators.required);
       component.registerForSidebarComments();

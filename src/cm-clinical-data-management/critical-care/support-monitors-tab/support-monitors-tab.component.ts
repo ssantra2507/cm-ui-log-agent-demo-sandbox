@@ -132,6 +132,23 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
     return this.theForm?.get('Monitors') as UntypedFormArray;
   }
 
+  /**
+   * Override: `saveForm()` calls `theForm.markAllAsTouched()` on every Save attempt
+   * (critical-care.component.ts), touching whatever Supports/Monitors rows exist AT THAT MOMENT.
+   * A row added via "Add entry" AFTER that Save is a fresh, untouched/pristine FormGroup, but the
+   * base `hasError()` (utilities.ts:432) only checks `submittedInvalid` — which is still `true` from
+   * the earlier failed Save — so the new row's blank required fields show red instantly. Suppress
+   * that lone-required-error case until the control is actually touched/dirty; every other error
+   * combination (and any row present at the last Save) is unaffected.
+   */
+  public override hasError(field: AbstractControl): boolean {
+    const soleRequiredError = field?.errors && Object.keys(field.errors).length === 1 && field.hasError('required');
+    if (soleRequiredError && !field.touched && !field.dirty) {
+      return false;
+    }
+    return super.hasError(field);
+  }
+
   public get currentSupportRow(): UntypedFormGroup {
     return this.supports?.at(this.selectedSupportIndex) as UntypedFormGroup;
   }
@@ -190,8 +207,10 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
     }, []);
   }
 
-  /** Names the offending rows, so a row that is invalid while COLLAPSED still has a stated cause —
-   * `disableAddOnInvalid: false` means the Add button no longer explains the block (CF-021 path 4). */
+  /** Names the offending rows, so a row that is invalid while COLLAPSED still has a stated cause — the
+   * grid's own `disableAddOnInvalid` gate is `false` (CF-021 path 4) and can't do this on its own, since
+   * it only sees `theForm?.invalid`, which is unconditionally true for a fresh, unsubmitted row. Add is
+   * gated separately below via `invalidRowNumbers`, which (like `hasError`) only counts VISIBLE errors. */
   public invalidRowHint(array: UntypedFormArray): string {
     const rows = this.invalidRowNumbers(array);
     if (!rows.length) return '';
@@ -320,9 +339,11 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
       // An already-invalid row RE-EXPANDS rather than hiding its error behind a summary row.
       isExpandInError: true,
       // Two mandatory columns (three under D-9) mean a fresh row is invalid the instant it is added, so
-      // `true` would permanently disable Add after the first row. Matches Blood Bank, which leaves this
-      // false and relies on the shared Close/Duplicate button [disabled] state + the reactive
-      // "Unresolved errors" modal for containment (see onSupportsCollapseAttempted).
+      // `true` would permanently disable Add after the first row — it only sees `theForm?.invalid`, with
+      // no touched/submitted gate. Add is instead disabled from the template via `[enableAddBtn]`, bound
+      // to `invalidRowNumbers`, which (like `hasError`) only counts errors that have been surfaced
+      // (`submittedInvalid`), so it blocks Add once a row has known, visible errors without ever
+      // permanently locking it out over an untouched new row.
       disableAddOnInvalid: false,
       // Deliberately NOT set (unlike an earlier revision): it marks a COLLAPSED row red purely from
       // `grid?.invalid`, with no touched/submitted gate. A brand-new row is invalid from construction
