@@ -343,6 +343,27 @@ export class NeonatalComponent
     });
   }
 
+  /**
+   * Release the GenericUF latch before the Document list side panel is (re-)created.
+   *
+   * ngOnInit pushes `GenericUF = true` for the deferred User Fields tab, and GenericUF is a
+   * BehaviorSubject, so that value is replayed to every cm-comment created afterwards. cm-comment
+   * uses it to *skip* `Utilities.refreshKeyotiControls()` (comment.component.ts:371-375), so the
+   * document-list comment that is re-created on the second panel open never re-binds the Keyoti
+   * as-you-type editor to its new <textarea>. Keystrokes then raise no native `input` event, and
+   * document-list.component.html:142-143 wires `checkSpelling()` and `PaginatorButtons()` to
+   * exactly that event — so the invalid-character gate stops running until the user clicks away
+   * and re-focuses. Avoidable/Denied never pushes GenericUF, which is why it is unaffected.
+   *
+   * Resetting to null here is safe: User Fields only acts on a *truthy* GenericUF
+   * (user-fields.component.ts:261) and has finished initialising long before the Document list
+   * button can be clicked.
+   */
+  override toggleDocumentSidebar(): void {
+    this.uiControlComponentService.GenericUF.next(null);
+    super.toggleDocumentSidebar();
+  }
+
   public ngAfterViewInit(): void {
     super.ngAfterViewInit();
   }
@@ -493,6 +514,8 @@ export class NeonatalComponent
         this.theForm.disable({ emitEvent: false });
       }
       if (this.isInvalidDocSidebar || this.lastDocumentStatus) {
+        // Same GenericUF latch release as toggleDocumentSidebar() — this path also creates the panel.
+        this.uiControlComponentService.GenericUF.next(null);
         this.sidebarCommentService.setDocumentSidebarStatus(true);
       }
       if (storedData.formValue) {

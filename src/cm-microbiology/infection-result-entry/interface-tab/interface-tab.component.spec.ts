@@ -24,6 +24,7 @@ import {
   WorklistService,
   HCMService,
   QMService as ApiQMService,
+  NeonatalService as ApiNeonatalService,
   MicrobiologyResults,
 } from 'projects/cm-midas-api';
 import { InterfaceTabComponent } from './interface-tab.component';
@@ -61,6 +62,9 @@ describe('InterfaceTabComponent', () => {
         // LockingService (reached via OpenitemsService) injects the generated QMService for
         // obstetricsLockCheck; without it the AuthenticationService DI chain fails NG0201.
         ApiQMService,
+        // LockingService also injects the generated NeonatalService for neonatalLockCheck — same
+        // NG0201 chain as ApiQMService above.
+        ApiNeonatalService,
         Router,
         {
           provide: ActivatedRoute,

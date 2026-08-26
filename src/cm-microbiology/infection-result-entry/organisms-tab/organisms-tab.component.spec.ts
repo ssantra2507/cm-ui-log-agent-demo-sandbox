@@ -442,6 +442,36 @@ describe('OrganismsTabComponent', () => {
 
   });
 
+  describe('selectedOrganismName()', () => {
+    // Verifies the index<0 branch (nothing selected yet) returns an empty string
+    it('should be empty when no organism is selected', () => {
+      expect(component.selectedOrganismName()).toBe('');
+    });
+
+    // Verifies the selected organism's Name is surfaced once a row is chosen
+    it('should return the selected organism Name', () => {
+      fixture.componentRef.setInput('theModel', buildModel([buildOrganism('E coli'), buildOrganism('S aureus')]));
+      fixture.detectChanges();
+
+      component.getSelectedRowIndex(1);
+
+      expect(component.selectedOrganismName()).toBe('S aureus');
+    });
+
+    // Verifies the `?.Name || ''` fallback when the selected organism has no Name
+    it('should fall back to an empty string when the selected organism has no Name', () => {
+      fixture.componentRef.setInput(
+        'theModel',
+        buildModel([{ Organism: { OID: 0, Code: '', Name: '' }, Susceptibilities: [] }]),
+      );
+      fixture.detectChanges();
+
+      component.getSelectedRowIndex(0);
+
+      expect(component.selectedOrganismName()).toBe('');
+    });
+  });
+
   // PUBLIC METHODS
   describe('getSelectedRowIndex()', () => {
     // Verifies selecting an organism records the index (drives the detail grid)
@@ -556,6 +586,50 @@ describe('OrganismsTabComponent', () => {
 
       expect(organismsArray().at(0).get('FieldID')?.value).toBe(0);
       expect(organismsArray().at(1).get('FieldID')?.value).toBe(1);
+    });
+
+    // Verifies the `v?.FieldID ?? -1` fallback inside getFieldID()'s high-water-mark scan: a row
+    // without a FieldID value (never produced by buildOrganismGroup/buildSusceptibilityGroup in
+    // normal usage, but defended against here) must not corrupt the max-FieldID calculation.
+    // Exercised directly against a FormArray built without the FieldID control, since normal
+    // component usage never constructs a row lacking it.
+    it('should treat a row with no FieldID as -1 when computing the next FieldID', () => {
+      const arrayWithoutFieldID = fb.array([fb.group({ Organism: [null] })]);
+
+      const nextId = component['getFieldID'](arrayWithoutFieldID);
+
+      expect(nextId).toBe(0);
+    });
+
+    // Verifies the `formArray?.value || []` fallback inside getFieldID(): every real caller already
+    // guards `if (!formArray) return` before reaching getFieldID, and a real FormArray's `.value`
+    // is always an array (even when empty, never null/undefined) — so this fallback cannot occur
+    // through any current call site. Exercised directly with a duck-typed array-like object whose
+    // `.value` is null, to guard the calculation without inventing a fake Angular FormArray.
+    it('should treat a missing FormArray value as an empty list when computing the next FieldID', () => {
+      const arrayLikeWithNullValue = { value: null } as unknown as UntypedFormArray;
+
+      const nextId = component['getFieldID'](arrayLikeWithNullValue);
+
+      expect(nextId).toBe(0);
+    });
+
+    // Verifies the `index ?? ''` fallback for FieldID inside buildOrganismGroup(): every real call
+    // site (populateOrganisms's forEach, addNewOrganism's getFieldID() result) always supplies a
+    // numeric index, so this fallback is otherwise unreachable. Exercised directly on the private
+    // builder to guard the FieldID assignment without a real code path that omits the index.
+    it('should default a new organism row FieldID to an empty string when no index is supplied', () => {
+      const group = component['buildOrganismGroup']({ Organism: { OID: 1, Code: 'E', Name: 'E coli' } });
+
+      expect(group.get('FieldID')?.value).toBe('');
+    });
+
+    // Verifies the same `index ?? ''` fallback inside buildSusceptibilityGroup(), for the same
+    // reason — every real call site always supplies a numeric index.
+    it('should default a new susceptibility row FieldID to an empty string when no index is supplied', () => {
+      const group = component['buildSusceptibilityGroup']({ LabAntimicrobial: { OID: 3, Code: 'A', Name: 'Amp' } });
+
+      expect(group.get('FieldID')?.value).toBe('');
     });
 
     // Verifies a new FieldID continues past the model-loaded rows rather than colliding

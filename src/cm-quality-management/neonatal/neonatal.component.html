@@ -3,7 +3,7 @@
      height, which is the other half of what forced the inner scrollbar. Mirrors Concurrent Review's
      outer wrapper (concurrent-review-entry.component.html:10-13). -->
 <div
-  class="d-flex flex-column scrollbar neonatal-scroll pb-4"
+  class="d-flex flex-column scrollbar neonatal-scroll pt-2 pb-1"
   [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
 >
   <!-- UX issue: the card's side gutters must be a FIXED offset, not percentage spacer columns.
@@ -67,7 +67,7 @@
          cm-app/app/ui/layout/layout.component.scss:29), giving one outer scrollbar. -->
     <div
       #mainform
-      class="container-fluid no-padding alloybody form-background neonatal-form mt-3"
+      class="container-fluid no-padding alloybody form-background neonatal-form"
     >
       <div class="row">
         <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area pt-2 px-3 pb-3 bord">

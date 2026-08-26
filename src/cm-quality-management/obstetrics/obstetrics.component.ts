@@ -416,6 +416,27 @@ export class ObstetricsComponent
     });
   }
 
+  /**
+   * Release the GenericUF latch before the Document list side panel is (re-)created.
+   *
+   * ngOnInit pushes `GenericUF = true` for the deferred User Fields tab, and GenericUF is a
+   * BehaviorSubject, so that value is replayed to every cm-comment created afterwards. cm-comment
+   * uses it to *skip* `Utilities.refreshKeyotiControls()` (comment.component.ts:371-375), so the
+   * document-list comment that is re-created on the second panel open never re-binds the Keyoti
+   * as-you-type editor to its new <textarea>. Keystrokes then raise no native `input` event, and
+   * document-list.component.html:142-143 wires `checkSpelling()` and `PaginatorButtons()` to
+   * exactly that event — so the invalid-character gate stops running until the user clicks away
+   * and re-focuses. Avoidable/Denied never pushes GenericUF, which is why it is unaffected.
+   *
+   * Resetting to null here is safe: User Fields only acts on a *truthy* GenericUF
+   * (user-fields.component.ts:261) and has finished initialising long before the Document list
+   * button can be clicked.
+   */
+  override toggleDocumentSidebar(): void {
+    this.uiControlComponentService.GenericUF.next(null);
+    super.toggleDocumentSidebar();
+  }
+
   /** Teardown (finding #8). The class declared `implements OnDestroy` but had no ngOnDestroy, so the
    * app-wide comment/document sidebars stayed open when navigating away, the countOfDocument effect
    * leaked, and the storage listener was never removed. Mirror QM's destroy sequence.

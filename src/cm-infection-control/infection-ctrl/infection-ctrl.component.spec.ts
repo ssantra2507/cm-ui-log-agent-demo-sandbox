@@ -32,8 +32,20 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMValidators } from 'src/cm-core/classes/validators';
+import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
+import { MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { ChangeDetectorRef } from '@angular/core';
-import { InfectionControl, Surgery, EpisodeLUResults, MidasFunctions } from 'projects/cm-midas-api';
+import {
+  InfectionControl,
+  Surgery,
+  EpisodeLUResults,
+  MidasFunctions,
+  // The GENERATED api CoreService is a different class from src/cm-services/core/core.service (imported
+  // above as CoreService). FileService and DictionaryService — both `providedIn: 'root'` and both reached
+  // lazily from AttachFiles()/openInfectionComments() — inject the generated one, which is only provided
+  // by ApiModule and so is absent from the TestBed root injector (NG0201). Stub it explicitly.
+  CoreService as ApiCoreService,
+} from 'projects/cm-midas-api';
 import { EMPTY_DICT_ENTRY } from './infection-ctrl-row-builders';
 
 describe('InfectionCtrlComponent', () => {
@@ -102,6 +114,8 @@ describe('InfectionCtrlComponent', () => {
         'getUser',
         // ModuleComponent.ngOnDestroy calls this on every fixture teardown.
         'isUserLoggedIn',
+        // Secured-entry lookups (dictionary controls) query this during form construction.
+        'allowLookupForSecuredEntry',
       ],
       {
         // Document list is keyed by the ENTRY code, so an inquiry function is mapped through
@@ -130,14 +144,46 @@ describe('InfectionCtrlComponent', () => {
       'getNnis',
       'getInfectionComments',
     ]);
+    // The full pill-lifecycle surface used by OpenComponent/ModuleComponent, not just the handful of
+    // methods this component calls directly — the base classes touch the rest during construction,
+    // traversal and teardown.
     mockOpenItemsService = jasmine.createSpyObj(
       'OpenitemsService',
-      ['addItem', 'getItem', 'removeItem', 'setItemIsDirty'],
+      [
+        'addItem',
+        'getItem',
+        'getItemList',
+        'getItemProp',
+        'getItemIndexByProp',
+        'registerItem',
+        'removeItem',
+        'selectItem',
+        'setItemRoute',
+        'setItemIsDirty',
+        'setItemName',
+        'setItemDescription',
+        'setItemDescriptionMod',
+        'setItemDescriptionType',
+        'setItemKey',
+        'getTraversalIndex',
+        'markTraversal',
+        'getPreviousAvailablePill',
+        'cameFromWorklist',
+      ],
       {
         pillCloseEvent: new Subject<closePillEventData>(),
+        accessArray: [],
+        loadAction: '',
       }
     );
-    mockLockingService = jasmine.createSpyObj('LockingService', ['releaseLock']);
+    // A non-empty list keeps OpenComponent from running its "no pills yet, bootstrap the Home pill"
+    // branch, which would navigate away mid-test.
+    mockOpenItemsService.getItemList.and.returnValue([{ componentKey: '' }] as any);
+    // ModuleComponent reads `getItem(...).componentKey` when persisting/restoring pill state.
+    mockOpenItemsService.getItem.and.returnValue({ componentKey: '' } as any);
+    mockOpenItemsService.getItemIndexByProp.and.returnValue(0);
+    mockOpenItemsService.getTraversalIndex.and.returnValue(0);
+    mockLockingService = jasmine.createSpyObj('LockingService', ['releaseLock', 'removeLock']);
     // `documentCount` feeds the Document list tool's label (initDocumentList -> countOfList).
     mockDocumentService = jasmine.createSpyObj('DocumentService', ['getDocuments', 'uploadDocument', 'documentCount']);
     // countOfDocument/listOfDocument are signals on the real service, read by ModuleComponent's
@@ -153,8 +199,17 @@ describe('InfectionCtrlComponent', () => {
     mockLoaderService = jasmine.createSpyObj('LoaderService', ['show', 'hide'], {
       isLoading: new Subject<boolean>(),
     });
-    mockRulesService = jasmine.createSpyObj('RulesService', ['executeRules', 'getInterQualValue']);
+    mockRulesService = jasmine.createSpyObj('RulesService', [
+      'executeRules',
+      'getInterQualValue',
+      // saveForm/cancelForm drive the shared validation-display flags through this service.
+      'setValidationDisplayStatus',
+      'setclikedsaveformStatus',
+      'setclickedcancelformStatus',
+      'hasMandatoryField',
+    ]);
     mockRulesService.getInterQualValue.and.returnValue(new Subject());
+    mockRulesService.hasMandatoryField.and.returnValue(false);
     mockSpinner = jasmine.createSpyObj('NgxSpinnerService', ['show', 'hide']);
     mockToastr = jasmine.createSpyObj('ToastrService', ['success', 'error', 'warning']);
     mockToastService = jasmine.createSpyObj('ToastNotificationService', [
@@ -200,6 +255,7 @@ describe('InfectionCtrlComponent', () => {
     } as any);
     mockAuthService.hasFunctionOrWorklistFunctionSecurity.and.returnValue(true);
     mockAuthService.isUserLoggedIn.and.returnValue(false);
+    mockAuthService.allowLookupForSecuredEntry.and.returnValue(true);
     mockPatientService.getPatDemo.and.returnValue(of(mockPatientData));
     mockInfectionService.getSiteParameter.and.returnValue(of({ IsEntryAllowedByInfection: true, SurgeryDaysBack: 30 }));
     mockInfectionService.getInfectionControl.and.returnValue(of({ Data: mockInfectionData, ExtScreenData: null }));
@@ -226,6 +282,7 @@ describe('InfectionCtrlComponent', () => {
         { provide: OpenitemsService, useValue: mockOpenItemsService },
         { provide: LockingService, useValue: mockLockingService },
         { provide: CoreService, useValue: mockCoreService },
+        { provide: ApiCoreService, useValue: {} },
         { provide: DocumentService, useValue: mockDocumentService },
         { provide: AccessLogService, useValue: mockAccessLogService },
         { provide: LoaderService, useValue: mockLoaderService },
@@ -243,7 +300,17 @@ describe('InfectionCtrlComponent', () => {
       ],
       schemas: [NO_ERRORS_SCHEMA],
     })
-      .overrideComponent(InfectionCtrlComponent, { set: { template: '' } })
+      .overrideComponent(InfectionCtrlComponent, {
+        set: {
+          template: '',
+          // CmCoreModule calls ModalModule.forRoot(), so the component's own injector gets a REAL
+          // BsModalService that shadows the TestBed-root mock above — real modals then boot for real
+          // (AttachfileComponent's <ngx-spinner>, EpisodeselectComponent, the comments modal), pulling in
+          // services the TestBed never provides. A component-level provider sits in the node injector,
+          // which resolves first, so inject(BsModalService) picks up the spy.
+          providers: [{ provide: BsModalService, useValue: mockModalService }],
+        },
+      })
       .compileComponents();
 
     fixture = TestBed.createComponent(InfectionCtrlComponent);
@@ -592,9 +659,14 @@ describe('InfectionCtrlComponent', () => {
     });
 
     it('should block checking a second Attribution checkbox', () => {
+      const procedures = component.theForm.get('Physician')?.get('Procedures') as UntypedFormArray;
+
+      // The method early-returns when the toggled control is falsy (it only polices CHECKING), so row 0
+      // has to actually be checked before the "another row already owns the attribution" rule can fire.
+      (procedures.at(0) as UntypedFormGroup).get('Attributed')?.setValue(true);
+
       component.enforceSingleAttribution('Procedures', 'Attributed', 0);
 
-      const procedures = component.theForm.get('Physician')?.get('Procedures') as UntypedFormArray;
       expect((procedures.at(0) as UntypedFormGroup).get('Attributed')?.value).toBeFalse();
       expect(component.openMessage).toHaveBeenCalled();
     });
@@ -663,6 +735,8 @@ describe('InfectionCtrlComponent', () => {
   describe('linkSurgery', () => {
     beforeEach(() => {
       component.theForm = component.getDefaultForm();
+      // linkSurgery passes this straight to getSurgery(); ngOnInit is not run in this describe.
+      component.encounterOID = 456;
       component.surgeryLockID = 50;
       component.surgeryOID = 100;
 
@@ -851,7 +925,9 @@ describe('InfectionCtrlComponent', () => {
     });
 
     it('should call finishSave when form is valid', fakeAsync(() => {
-      component.theForm.get('DateOfOnset')?.setValue('2026-01-01');
+      // dateSyntaxValidator only accepts the legacy MM/DD/YYYY-style shapes — an ISO string fails it, so
+      // the form would never be valid and finishSave would never be reached.
+      component.theForm.get('DateOfOnset')?.setValue('01/01/2026');
       component.theForm.get('General')?.get('InfectionType')?.setValue({ OID: 1, Name: 'Type1' });
       component.theForm.get('General')?.get('Location')?.setValue({ OID: 1, Name: 'Loc1' });
       component.theForm.updateValueAndValidity();
@@ -1055,7 +1131,8 @@ describe('InfectionCtrlComponent', () => {
     it('should call helpService with correct document name', () => {
       component.loadHelpDocument();
 
-      expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('InfectionCtrl_InfectionControl');
+      // The component delegates with an empty key — HelpService resolves the topic from the active route.
+      expect(mockHelpService.loadHelpDocument).toHaveBeenCalledWith('');
     });
   });
 
@@ -1133,12 +1210,30 @@ describe('InfectionCtrlComponent', () => {
       component.applySurgeryEntryModel();
 
       const physician = component.theForm.get('Physician') as UntypedFormGroup;
-      expect(physician.get('Physician')?.disabled).toBeTrue();
+
+      // `Physician` (the surgeon lookup) is deliberately NOT in the disable list — only the
+      // surgery-case detail fields owned by the Surgery module are locked down.
+      expect(physician.get('ORRoom')?.disabled).toBeTrue();
+      expect(physician.get('AnesType')?.disabled).toBeTrue();
+      expect(physician.get('AnesRisk')?.disabled).toBeTrue();
+      expect(physician.get('SurgClass')?.disabled).toBeTrue();
+      expect(physician.get('SurgStartTime')?.disabled).toBeTrue();
+      expect(physician.get('SurgEndTime')?.disabled).toBeTrue();
       expect(physician.get('DateOfSurgery')?.disabled).toBeTrue();
     });
 
     it('should not disable surgery fields when IsEntryAllowedByInfection is true', () => {
       component.siteParameter = { IsEntryAllowedByInfection: true, SurgeryDaysBack: 0 };
+
+      component.applySurgeryEntryModel();
+
+      const physician = component.theForm.get('Physician') as UntypedFormGroup;
+      expect(physician.get('DateOfSurgery')?.disabled).toBeFalse();
+      expect(physician.get('ORRoom')?.disabled).toBeFalse();
+    });
+
+    it('should leave the Physician lookup enabled even when entry by infection is not allowed', () => {
+      component.siteParameter = { IsEntryAllowedByInfection: false, SurgeryDaysBack: 0 };
 
       component.applySurgeryEntryModel();
 
@@ -1149,6 +1244,8 @@ describe('InfectionCtrlComponent', () => {
 
   describe('edge cases', () => {
     it('should handle null theData gracefully', () => {
+      // buildData reads theForm regardless of theData, so the form still has to exist.
+      component.theForm = component.getDefaultForm();
       component.theData = null;
 
       expect(() => component.buildData()).not.toThrow();
@@ -1200,7 +1297,11 @@ describe('InfectionCtrlComponent', () => {
 
       component['onAssignedField'](false);
 
-      expect(component.openMessage).toHaveBeenCalled();
+      expect(component.openMessage).toHaveBeenCalledWith(
+        'Midas',
+        jasmine.stringMatching('read-only'),
+        MessageIcon.info
+      );
     });
 
     it('should not show lock message when restoring from storage', () => {
@@ -1210,7 +1311,15 @@ describe('InfectionCtrlComponent', () => {
 
       component['onAssignedField'](true);
 
-      expect(component.openMessage).not.toHaveBeenCalled();
+      // Asserted against this module's own notice, not any openMessage: setInquiryMode in the base
+      // ModuleComponent independently prompts 'Record is Locked' for a load that came back locked,
+      // and it has no fromStorage flag to gate on. What the guard here suppresses is the duplicate
+      // read-only notice this module raises.
+      expect(component.openMessage).not.toHaveBeenCalledWith(
+        'Midas',
+        jasmine.stringMatching('read-only'),
+        MessageIcon.info
+      );
     });
   });
 
@@ -1228,7 +1337,13 @@ describe('InfectionCtrlComponent', () => {
       component.selectSurgeryEpisode();
       tick();
 
-      expect(component.openMessage).toHaveBeenCalledWith('Midas', 'No surgery cases qualify', jasmine.any(String));
+      // 4-arg form: title, message, icon, buttons.
+      expect(component.openMessage).toHaveBeenCalledWith(
+        'Midas',
+        'No surgery cases qualify',
+        MessageIcon.info,
+        jasmine.any(Array)
+      );
     }));
 
     it('should link directly when single unsecured episode exists', fakeAsync(() => {
@@ -1309,7 +1424,8 @@ describe('InfectionCtrlComponent', () => {
 
       component.recalcTreatmentDays(row);
 
-      expect(row.get('TreatmentTotalDays')?.value).toBe(9);
+      // utils.calculateDays returns the day count as a string, and it is written through unchanged.
+      expect(row.get('TreatmentTotalDays')?.value).toBe('9');
     });
 
     it('should handle empty dates', () => {
@@ -1430,6 +1546,19 @@ describe('InfectionCtrlComponent', () => {
 
       expect(stored.isDirty).toBeTrue();
     });
+
+    // Regression test for the "navigate home and back" destroy/recreate case: getDataToStore() must
+    // call buildData(true) (preserveEmptyRows), not the default buildData()/cleanUpForm() used by the
+    // real Save path — otherwise a row an isExpandInError grid is refusing to let the user collapse
+    // (still blank, no Save attempted) is deleted before it can ever be restored and re-expanded.
+    it('should preserve a still-blank Agency row in theData so it can be restored', () => {
+      const agencyArray = component.theForm.get('General').get('Agency') as UntypedFormArray;
+      agencyArray.push(component.rowBuilders.Agency({ isNew: true }, agencyArray.length));
+
+      const stored = component['getDataToStore']();
+
+      expect(stored.theData.Agency.length).toBe(1);
+    });
   });
 
   describe('cancelForm override', () => {
@@ -1464,6 +1593,11 @@ describe('InfectionCtrlComponent', () => {
       component.sidebarEnabled = false;
       component.documentSidebarEnabled = false;
       component.isInvalidDocSidebar = false;
+      // toggleCommentSidebar() calls registerForSidebarComments() first, whose getCommentSidebarStatus()
+      // subscription immediately replays the shared service's current status (false) over sidebarEnabled —
+      // that would overwrite the "already open" state these guard tests set up. Mark registration as done
+      // so the toggle logic itself is what's under test.
+      component['commentsSidebarRegistered'] = true;
     });
 
     it('should open comment sidebar when closed and no validation errors', () => {
@@ -1503,6 +1637,9 @@ describe('InfectionCtrlComponent', () => {
       const spy = spyOn(component['sidebarCommentService'], 'setCommentSidebarStatus');
       component.sidebarEnabled = false;
       component.documentSidebarEnabled = true;
+      // getDefaultForm() has no documentList — initDocumentList() adds it during ngOnInit, which this
+      // describe does not run, so without this the guard's docCtrl is null and never trips.
+      component.theForm.addControl('documentList', fb.array([]));
       component.theForm.get('documentList')?.setErrors({ required: true });
 
       component.toggleCommentSidebar();
@@ -1648,6 +1785,43 @@ describe('InfectionCtrlComponent', () => {
 
       expect(component.theData.Organisms[0].Sensitivities.length).toBe(1);
       expect((component.theData.Organisms[0].Sensitivities[0] as any).FieldID).toBeUndefined();
+    });
+
+    // Regression test: a row an `isExpandInError` grid is refusing to let the user collapse (e.g. a
+    // just-added, still-blank Organism row) must survive a pill snapshot (getDataToStore() -> buildData()
+    // -> cleanUpForm(true)) so it can be restored and re-expanded on "navigate home and back" — deleting
+    // it here (the default/Save-path behavior) left nothing for the destroy/recreate fix to re-expand.
+    it('should preserve empty array entries when preserveEmptyRows is true', () => {
+      component.theData.Agency = [
+        { ReportedAgency: { OID: 0, Name: '' } } as any,
+        { ReportedAgency: { OID: 1, Name: 'CDC' } } as any,
+      ];
+
+      (component as any).cleanUpForm(true);
+
+      expect(component.theData.Agency.length).toBe(2);
+    });
+
+    it('should preserve empty nested sensitivities when preserveEmptyRows is true', () => {
+      component.theData.Organisms = [
+        {
+          Organism: { OID: 1, Name: 'E. coli' },
+          Sensitivities: [{ LabAntimicrobial: { OID: 0, Name: '' }, FieldID: 'abc' } as any],
+        } as any,
+      ];
+
+      (component as any).cleanUpForm(true);
+
+      expect(component.theData.Organisms[0].Sensitivities.length).toBe(1);
+    });
+
+    it('should still strip grid-only controls when preserveEmptyRows is true', () => {
+      component.theData.Procedures = [{ Procedure: { OID: 1, Name: 'Test' }, FieldID: 'abc', isNew: true } as any];
+
+      (component as any).cleanUpForm(true);
+
+      expect((component.theData.Procedures[0] as any).FieldID).toBeUndefined();
+      expect((component.theData.Procedures[0] as any).isNew).toBeUndefined();
     });
   });
 
@@ -2152,23 +2326,31 @@ describe('InfectionCtrlComponent', () => {
       spyOn(component, 'finishSave');
     });
 
-    it('should navigate to user fields tab when mandatory fields not rendered', fakeAsync(() => {
-      component.theForm.get('DateOfOnset')?.setValue('2026-01-01');
-      component.theForm.get('General')?.get('InfectionType')?.setValue({ OID: 1, Name: 'Type' });
-      component.theForm.get('General')?.get('Location')?.setValue({ OID: 1, Name: 'Loc' });
-      component.renderedUF = false;
-      component.hasMandatoryUserFields = true;
-      spyOn(component as any, 'hasVisibleMandatoryUserFields').and.returnValue(true);
-      spyOn(component as any, 'navigateToUserFieldsTab');
+    it('should flag the user fields tab invalid when a mandatory user field is unmet', fakeAsync(() => {
+      // Form itself invalid (no onset date) so saveForm falls through to the validation-failure block,
+      // which is the only place isInvalidUF is raised from hasMandatory.
+      component.theForm.get('DateOfOnset')?.setValue('');
+      mockRulesService.hasMandatoryField.and.returnValue(true);
 
       component.saveForm(true);
       tick(20);
 
       expect(component.isInvalidUF).toBeTrue();
+      expect(component.finishSave).not.toHaveBeenCalled();
+    }));
+
+    it('should not flag the user fields tab invalid when no mandatory user field is outstanding', fakeAsync(() => {
+      component.theForm.get('DateOfOnset')?.setValue('');
+      mockRulesService.hasMandatoryField.and.returnValue(false);
+
+      component.saveForm(true);
+      tick(20);
+
+      expect(component.isInvalidUF).toBeFalse();
     }));
 
     it('should call finishSave when form and user fields are valid', fakeAsync(() => {
-      component.theForm.get('DateOfOnset')?.setValue('2026-01-01');
+      component.theForm.get('DateOfOnset')?.setValue('01/01/2026');
       component.theForm.get('General')?.get('InfectionType')?.setValue({ OID: 1, Name: 'Type' });
       component.theForm.get('General')?.get('Location')?.setValue({ OID: 1, Name: 'Loc' });
       component.renderedUF = true;
@@ -2340,8 +2522,17 @@ describe('InfectionCtrlComponent', () => {
       component.buildData();
 
       expect((component.theData as any).General).toBeUndefined();
-      expect((component.theData as any).Physician).toBeUndefined();
       expect((component.theData as any).PriorConditions).toBeUndefined();
+    });
+
+    it('should keep the Physician key on theData after merge', () => {
+      component.theForm.get('Physician')?.patchValue({ Physician: { OID: 7, Name: 'Dr. Smith' } });
+
+      component.buildData();
+
+      // `Physician` is intentionally NOT deleted: the tab group and the payload's surgeon DictTerm share
+      // the name, so removing the group would also drop the field the API expects.
+      expect(component.theData.Physician).toEqual({ OID: 7, Name: 'Dr. Smith' });
     });
 
     it('should stamp identity and lock fields', () => {
@@ -2463,6 +2654,1027 @@ describe('InfectionCtrlComponent', () => {
       const form = component['getReactiveForm']();
 
       expect(form).toBeInstanceOf(UntypedFormGroup);
+    });
+  });
+
+  describe('initDocumentList', () => {
+    beforeEach(() => {
+      component.theForm = component.getDefaultForm();
+      component.patientOID = 123;
+      component.encounterOID = 456;
+      component.episodeOID = 789;
+    });
+
+    it('should map an inquiry function code to its entry counterpart', () => {
+      component.functionCode = 'II' as MidasFunctions;
+
+      component['initDocumentList']();
+
+      // The document list is keyed by the ENTRY code; keeping 'II' would show a different
+      // function's documents.
+      expect(mockAuthService.cmFunctions.getEditFromView).toHaveBeenCalledWith('II');
+      expect(component.functionCodeDocumentList).toBe('IE');
+    });
+
+    it('should keep an entry function code as-is', () => {
+      component.functionCode = 'IE' as MidasFunctions;
+
+      component['initDocumentList']();
+
+      expect(mockAuthService.cmFunctions.getEditFromView).not.toHaveBeenCalled();
+      expect(component.functionCodeDocumentList).toBe('IE');
+    });
+
+    it('should tolerate a missing function code', () => {
+      component.functionCode = null;
+
+      expect(() => component['initDocumentList']()).not.toThrow();
+      expect(mockAuthService.cmFunctions.getEditFromView).not.toHaveBeenCalled();
+    });
+
+    it('should add the documentList array the side panel writes into', () => {
+      component.functionCode = 'IE' as MidasFunctions;
+
+      component['initDocumentList']();
+
+      expect(component.theForm.get('documentList')).toBeInstanceOf(UntypedFormArray);
+    });
+
+    it('should keep an existing documentList array rather than replacing it', () => {
+      component.functionCode = 'IE' as MidasFunctions;
+      const existing = fb.array([fb.group({ OID: [1] })]);
+      component.theForm.addControl('documentList', existing);
+
+      component['initDocumentList']();
+
+      // Replacing it would orphan the rows the panel already loaded.
+      expect(component.theForm.get('documentList')).toBe(existing);
+    });
+
+    it('should build the document query from the pill context', () => {
+      component.functionCode = 'IE' as MidasFunctions;
+
+      component['initDocumentList']();
+
+      expect(component.valueData.FunctionCode).toBe('IE');
+      expect(component.valueData.PatientOID).toBe(123);
+      expect(component.valueData.EncounterOID).toBe(456);
+      expect(component.valueData.FocusOID).toBeNull();
+    });
+
+    it('should derive the storage key cm-app-document-list also builds', () => {
+      component.functionCode = 'IE' as MidasFunctions;
+
+      component['initDocumentList']();
+
+      // The base class purges session storage by this prefix on pill close — the two keys must match.
+      expect(component.storageKey).toBe('docList_123_456_789');
+    });
+  });
+
+  describe('buildModuleInfo', () => {
+    beforeEach(() => {
+      component.functionCode = 'IE' as MidasFunctions;
+      component.patientOID = 123;
+      component.encounterOID = 456;
+      component.episodeOID = 789;
+    });
+
+    it('should stamp the generate-documents context as strings', () => {
+      component['buildModuleInfo']();
+
+      expect(component.moduleInfo).toEqual({
+        functionCode: 'IE',
+        PatientOID: '123',
+        EncounterOID: '456',
+        EpisodeOID: '789',
+        UserOID: 1,
+        PageSize: 5,
+      });
+    });
+
+    it('should leave UserOID undefined when no user is resolved', () => {
+      mockAuthService.getUser.and.returnValue(null);
+
+      component['buildModuleInfo']();
+
+      expect(component.moduleInfo.UserOID).toBeUndefined();
+    });
+  });
+
+  describe('getInitialActiveTabIndex', () => {
+    it('should prefer a tab already flagged invalid over the last-viewed tab', () => {
+      component.invalidTabAndFields = new Map([['Physician', new Set(['SurgDate'])]]);
+      component.selectedTab = 'General';
+
+      expect(component['getInitialActiveTabIndex']()).toBe(1);
+      // It also re-points selectedTab, so the heading tracking agrees with the mounted tab.
+      expect(component.selectedTab).toBe('Physician/Surgery');
+    });
+
+    it('should return the last-viewed tab when nothing is invalid', () => {
+      component.invalidTabAndFields = new Map();
+      component.selectedTab = 'Organisms / Antimicrobial';
+
+      expect(component['getInitialActiveTabIndex']()).toBe(2);
+    });
+
+    it('should fall back to General for a fresh pill', () => {
+      component.invalidTabAndFields = new Map();
+      component.selectedTab = undefined;
+
+      expect(component['getInitialActiveTabIndex']()).toBe(0);
+    });
+
+    it('should fall back to General for an unrecognised heading', () => {
+      component.invalidTabAndFields = new Map();
+      component.selectedTab = 'Some Retired Tab';
+
+      expect(component['getInitialActiveTabIndex']()).toBe(0);
+    });
+
+    it('should tolerate a missing invalid-tab map', () => {
+      component.invalidTabAndFields = undefined;
+      component.selectedTab = 'User Fields';
+
+      expect(component['getInitialActiveTabIndex']()).toBe(5);
+    });
+
+    it('should pick the first invalid tab in declaration order, not insertion order', () => {
+      component.invalidTabAndFields = new Map([
+        ['UserFields', new Set(['UF1'])],
+        ['General', new Set(['DateOfOnset'])],
+      ]);
+
+      // Same precedence processInvalidSave uses when it jumps to the first invalid tab.
+      expect(component['getInitialActiveTabIndex']()).toBe(0);
+    });
+  });
+
+  describe('addNewEntry grid bridge', () => {
+    let newRow: Subject<{ length: number; pTableId: string }>;
+
+    beforeEach(() => {
+      newRow = new Subject<{ length: number; pTableId: string }>();
+      mockCmCaseManagementService.getNewRow.and.returnValue(newRow);
+      component.theForm = component.getDefaultForm();
+      component['addNewEntry']();
+    });
+
+    it('should push a new row onto the owning tab array', () => {
+      const agency = component.theForm.get('General').get('Agency') as UntypedFormArray;
+
+      newRow.next({ length: 0, pTableId: 'Agency' });
+
+      expect(agency.length).toBe(1);
+      expect((agency.at(0) as UntypedFormGroup).get('isNew')?.value).toBeTrue();
+    });
+
+    it('should mark the form dirty when a row is added', () => {
+      component.theForm.markAsPristine();
+
+      newRow.next({ length: 0, pTableId: 'PredispTreatment' });
+
+      expect(component.theForm.dirty).toBeTrue();
+    });
+
+    it('should ignore Organisms rows, which the child component owns', () => {
+      const organisms = component.theForm.get('Organisms').get('Organisms') as UntypedFormArray;
+
+      newRow.next({ length: 0, pTableId: 'Organisms' });
+
+      // Both host and child listen to the same stream; a host push here would double-add the row.
+      expect(organisms.length).toBe(0);
+    });
+
+    it('should ignore Antimicrobials rows', () => {
+      const arr = component.theForm.get('Organisms').get('Antimicrobials') as UntypedFormArray;
+
+      newRow.next({ length: 0, pTableId: 'Antimicrobials' });
+
+      expect(arr.length).toBe(0);
+    });
+
+    it('should ignore Isolations rows', () => {
+      const arr = component.theForm.get('Organisms').get('Isolations') as UntypedFormArray;
+
+      newRow.next({ length: 0, pTableId: 'Isolations' });
+
+      expect(arr.length).toBe(0);
+    });
+
+    it('should ignore Sensitivities rows', () => {
+      component.theForm.markAsPristine();
+
+      newRow.next({ length: 0, pTableId: 'Sensitivities' });
+
+      expect(component.theForm.dirty).toBeFalse();
+    });
+
+    it('should ignore a grid that maps to no tab', () => {
+      component.theForm.markAsPristine();
+
+      newRow.next({ length: 0, pTableId: 'NotAGrid' });
+
+      expect(component.theForm.dirty).toBeFalse();
+    });
+
+    it('should ignore a mapped grid that has no row builder', () => {
+      component.theForm.markAsPristine();
+      // Agency lives on the row-builders prototype, so the guard is exercised by swapping the whole
+      // builder set out rather than by deleting one key off the instance.
+      component.rowBuilders = {} as typeof component.rowBuilders;
+
+      newRow.next({ length: 0, pTableId: 'Agency' });
+
+      expect(component.theForm.dirty).toBeFalse();
+    });
+
+    it('should ignore an emission with no payload', () => {
+      expect(() => newRow.next(null)).not.toThrow();
+    });
+
+    it('should seed FieldID from the emitted row count', () => {
+      const agency = component.theForm.get('General').get('Agency') as UntypedFormArray;
+
+      newRow.next({ length: 3, pTableId: 'Agency' });
+
+      expect((agency.at(0) as UntypedFormGroup).get('FieldID')?.value).toBe(3);
+    });
+  });
+
+  describe('addDeletedEntry grid bridge', () => {
+    it('should mark the form dirty on a row delete', () => {
+      const deleteRow = new Subject<unknown>();
+      mockCmCaseManagementService.getDeleteRow.and.returnValue(deleteRow);
+      component.theForm = component.getDefaultForm();
+      component['addDeletedEntry']();
+      component.theForm.markAsPristine();
+
+      deleteRow.next({ pTableId: 'Agency', index: 0 });
+
+      expect(component.theForm.dirty).toBeTrue();
+    });
+  });
+
+  describe('importMicrobiologyResult', () => {
+    let organisms: UntypedFormArray;
+    let diagnostics: UntypedFormArray;
+
+    beforeEach(() => {
+      component.theForm = component.getDefaultForm();
+      organisms = component.theForm.get('Organisms').get('Organisms') as UntypedFormArray;
+      diagnostics = component.theForm.get('PriorConditions').get('Diagnostics') as UntypedFormArray;
+    });
+
+    it('should add one Organisms row per organism on the result', () => {
+      component.importMicrobiologyResult({
+        OID: 55,
+        Result: {
+          Organisms: [{ Organism: { OID: 1, Name: 'MRSA' } }, { Organism: { OID: 2, Name: 'VRE' } }],
+        },
+      } as any);
+
+      expect(organisms.length).toBe(2);
+      expect((organisms.at(0) as UntypedFormGroup).get('Results')?.value.OID).toBe(55);
+    });
+
+    it('should skip organisms with no OID', () => {
+      component.importMicrobiologyResult({
+        OID: 55,
+        Result: { Organisms: [{ Organism: { OID: 0, Name: '' } }, { Organism: null }] },
+      } as any);
+
+      expect(organisms.length).toBe(0);
+    });
+
+    it('should replace rows previously linked to the same result', () => {
+      component.importMicrobiologyResult({
+        OID: 55,
+        Result: { Organisms: [{ Organism: { OID: 1, Name: 'MRSA' } }] },
+      } as any);
+
+      component.importMicrobiologyResult({
+        OID: 55,
+        Result: { Organisms: [{ Organism: { OID: 2, Name: 'VRE' } }] },
+      } as any);
+
+      // Re-importing must not accumulate: the earlier rows for this OID are dropped first.
+      expect(organisms.length).toBe(1);
+      expect((organisms.at(0) as UntypedFormGroup).get('Organism')?.value.OID).toBe(2);
+    });
+
+    it('should leave rows linked to a different result untouched', () => {
+      component.importMicrobiologyResult({
+        OID: 55,
+        Result: { Organisms: [{ Organism: { OID: 1, Name: 'MRSA' } }] },
+      } as any);
+
+      component.importMicrobiologyResult({
+        OID: 66,
+        Result: { Organisms: [{ Organism: { OID: 2, Name: 'VRE' } }] },
+      } as any);
+
+      expect(organisms.length).toBe(2);
+    });
+
+    it('should add the diagnostic test from the result', () => {
+      component.importMicrobiologyResult({
+        OID: 55,
+        Result: { DiagnosticTest: { OID: 9, Name: 'Culture' } },
+      } as any);
+
+      expect(diagnostics.length).toBe(1);
+      expect(component.multiSelectData.Diagnostics.length).toBe(1);
+    });
+
+    it('should not add a diagnostic test that is already present', () => {
+      const result = { OID: 55, Result: { DiagnosticTest: { OID: 9, Name: 'Culture' } } } as any;
+
+      component.importMicrobiologyResult(result);
+      component.importMicrobiologyResult(result);
+
+      expect(diagnostics.length).toBe(1);
+    });
+
+    it('should skip a result with no diagnostic test OID', () => {
+      component.importMicrobiologyResult({ OID: 55, Result: { DiagnosticTest: { OID: 0 } } } as any);
+
+      expect(diagnostics.length).toBe(0);
+    });
+
+    it('should fill an empty culture source', () => {
+      component.importMicrobiologyResult({
+        OID: 55,
+        Result: { CultureSource: { OID: 4, Name: 'Blood' } },
+      } as any);
+
+      expect(component.theForm.get('General').get('CultSource')?.value.OID).toBe(4);
+    });
+
+    it('should not overwrite a culture source the user already chose', () => {
+      component.theForm.get('General').get('CultSource').setValue({ OID: 1, Name: 'Urine' });
+
+      component.importMicrobiologyResult({
+        OID: 55,
+        Result: { CultureSource: { OID: 4, Name: 'Blood' } },
+      } as any);
+
+      // CF-018: import fills blanks only; it never replaces entered data.
+      expect(component.theForm.get('General').get('CultSource')?.value.OID).toBe(1);
+    });
+
+    it('should fill an empty culture site', () => {
+      component.importMicrobiologyResult({ OID: 55, Result: { CultureSite: 'Left arm' } } as any);
+
+      expect(component.theForm.get('General').get('CultureSite')?.value).toBe('Left arm');
+    });
+
+    it('should not overwrite an entered culture site', () => {
+      component.theForm.get('General').get('CultureSite').setValue('Right arm');
+
+      component.importMicrobiologyResult({ OID: 55, Result: { CultureSite: 'Left arm' } } as any);
+
+      expect(component.theForm.get('General').get('CultureSite')?.value).toBe('Right arm');
+    });
+
+    it('should fill an empty onset date from the collect date', () => {
+      component.importMicrobiologyResult({ OID: 55, Result: { CollectDate: '01/02/2026' } } as any);
+
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('01/02/2026');
+    });
+
+    it('should not overwrite an entered onset date', () => {
+      component.theForm.get('DateOfOnset').setValue('01/01/2026');
+
+      component.importMicrobiologyResult({ OID: 55, Result: { CollectDate: '01/02/2026' } } as any);
+
+      expect(component.theForm.get('DateOfOnset')?.value).toBe('01/01/2026');
+    });
+
+    it('should mark the form dirty', () => {
+      component.theForm.markAsPristine();
+
+      component.importMicrobiologyResult({ OID: 55, Result: {} } as any);
+
+      expect(component.theForm.dirty).toBeTrue();
+    });
+
+    it('should tolerate a result with no payload at all', () => {
+      expect(() => component.importMicrobiologyResult(null as any)).not.toThrow();
+      expect(organisms.length).toBe(0);
+    });
+  });
+
+  describe('unattachMicrobiologyResult', () => {
+    let organisms: UntypedFormArray;
+
+    beforeEach(() => {
+      component.theForm = component.getDefaultForm();
+      organisms = component.theForm.get('Organisms').get('Organisms') as UntypedFormArray;
+      component.importMicrobiologyResult({
+        OID: 55,
+        Result: { Organisms: [{ Organism: { OID: 1, Name: 'MRSA' } }] },
+      } as any);
+    });
+
+    it('should remove the rows linked to the result', () => {
+      component.unattachMicrobiologyResult({ OID: 55 } as any);
+
+      expect(organisms.length).toBe(0);
+    });
+
+    it('should keep rows linked to other results', () => {
+      component.unattachMicrobiologyResult({ OID: 99 } as any);
+
+      expect(organisms.length).toBe(1);
+    });
+
+    it('should do nothing for a result with no OID', () => {
+      component.unattachMicrobiologyResult({ OID: 0 } as any);
+
+      // The guard matters: OID 0 would otherwise match every hand-entered row, whose Results
+      // default is the empty dictionary entry.
+      expect(organisms.length).toBe(1);
+    });
+
+    it('should tolerate a missing result object', () => {
+      expect(() => component.unattachMicrobiologyResult(null as any)).not.toThrow();
+      expect(organisms.length).toBe(1);
+    });
+
+    it('should mark the form dirty', () => {
+      component.theForm.markAsPristine();
+
+      component.unattachMicrobiologyResult({ OID: 55 } as any);
+
+      expect(component.theForm.dirty).toBeTrue();
+    });
+  });
+
+  describe('refreshCurrentResult', () => {
+    beforeEach(() => {
+      component.theForm = component.getDefaultForm();
+      component.theData = { ...mockInfectionData, LockID: 100 };
+      component.encounterOID = 456;
+      component.episodeOID = 789;
+      spyOn(component, 'assignFields');
+    });
+
+    it('should do nothing without an episode OID', () => {
+      component.episodeOID = 0;
+
+      component['refreshCurrentResult']();
+
+      expect(mockSpinner.show).not.toHaveBeenCalled();
+      expect(mockInfectionService.getInfectionControl).not.toHaveBeenCalled();
+    });
+
+    it('should re-fetch in inquiry mode so the held lock is not re-acquired', () => {
+      component['refreshCurrentResult']();
+
+      expect(mockInfectionService.getInfectionControl).toHaveBeenCalledWith(456, 789, 'II');
+    });
+
+    it('should restore the lock the inquiry fetch does not return', () => {
+      mockInfectionService.getInfectionControl.and.returnValue(
+        of({ Data: { ...mockInfectionData, LockID: 0, SurgeryOID: 0 }, ExtScreenData: null })
+      );
+
+      component['refreshCurrentResult']();
+
+      // The server kept our lock alive (SaveOnly = 1); dropping it here would make the next save fail.
+      expect(component.theData.LockID).toBe(100);
+    });
+
+    it('should reload the procedure lookup when a surgery is linked', () => {
+      mockInfectionService.getInfectionControl.and.returnValue(
+        of({ Data: { ...mockInfectionData, SurgeryOID: 77, SurgeryLockID: 5 }, ExtScreenData: null })
+      );
+      mockInfectionService.buildProcedureLookup.and.returnValue(of(true));
+
+      component['refreshCurrentResult']();
+
+      expect(component.surgeryOID).toBe(77);
+      expect(component.surgeryLockID).toBe(5);
+      expect(mockInfectionService.buildProcedureLookup).toHaveBeenCalledWith(456, 77);
+      expect(component.hasProcs).toBeTrue();
+      expect(component.assignFields).toHaveBeenCalledWith(true);
+    });
+
+    it('should assign directly when no surgery is linked', () => {
+      mockInfectionService.getInfectionControl.and.returnValue(
+        of({ Data: { ...mockInfectionData, SurgeryOID: 0 }, ExtScreenData: null })
+      );
+
+      component['refreshCurrentResult']();
+
+      expect(mockInfectionService.buildProcedureLookup).not.toHaveBeenCalled();
+      expect(component.assignFields).toHaveBeenCalledWith(true);
+    });
+
+    it('should adopt refreshed extended-screen data only when it has a root field', () => {
+      mockInfectionService.getInfectionControl.and.returnValue(
+        of({ Data: { ...mockInfectionData, SurgeryOID: 0 }, ExtScreenData: { RootField: { FieldID: '1' } } } as any)
+      );
+
+      component['refreshCurrentResult']();
+
+      expect(component.extScreenData.RootField).toEqual({ FieldID: '1' } as any);
+    });
+
+    it('should keep the existing extended-screen data when the response has no root field', () => {
+      component.extScreenData = { RootField: { FieldID: '9' } } as any;
+      mockInfectionService.getInfectionControl.and.returnValue(
+        of({ Data: { ...mockInfectionData, SurgeryOID: 0 }, ExtScreenData: {} } as any)
+      );
+
+      component['refreshCurrentResult']();
+
+      expect(component.extScreenData.RootField).toEqual({ FieldID: '9' } as any);
+    });
+
+    it('should hide the spinner and stop on an empty response', () => {
+      mockInfectionService.getInfectionControl.and.returnValue(of(null));
+
+      component['refreshCurrentResult']();
+
+      expect(mockSpinner.hide).toHaveBeenCalled();
+      expect(component.assignFields).not.toHaveBeenCalled();
+    });
+
+    it('should default missing data to an empty object', () => {
+      mockInfectionService.getInfectionControl.and.returnValue(of({ Data: null, ExtScreenData: null }));
+
+      component['refreshCurrentResult']();
+
+      expect(component.theData.SurgeryOID).toBeUndefined();
+      expect(component.surgeryOID).toBe(0);
+      expect(component.surgeryLockID).toBe(0);
+    });
+
+    it('should surface a reload failure', () => {
+      mockInfectionService.getInfectionControl.and.returnValue(throwError(() => new Error('boom')));
+
+      component['refreshCurrentResult']();
+
+      expect(mockSpinner.hide).toHaveBeenCalled();
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Unable to reload the form');
+    });
+  });
+
+  describe('syncUserFieldsData', () => {
+    it('should pull the latest user-field data off the child', () => {
+      const userFieldsData = { RootField: { FieldID: 3 } };
+      component.child = { userFieldsData: () => userFieldsData } as any;
+
+      component['syncUserFieldsData']();
+
+      expect(component.extScreenData).toBe(userFieldsData as any);
+    });
+
+    it('should leave extScreenData alone when the User Fields tab never rendered', () => {
+      component.child = undefined;
+      component.extScreenData = { RootField: { FieldID: 1 } } as any;
+
+      component['syncUserFieldsData']();
+
+      expect(component.extScreenData.RootField).toEqual({ FieldID: 1 } as any);
+    });
+  });
+
+  describe('stripGridControls', () => {
+    it('should remove the grid-only controls from every row', () => {
+      const rows: Record<string, unknown>[] = [
+        { FieldID: 0, isNew: true, Name: 'A' },
+        { FieldID: 1, isNew: false, Name: 'B' },
+      ];
+
+      component['stripGridControls'](rows);
+
+      // FieldID/isNew are absent from the row DTOs; leaving them in makes the server reject the save.
+      expect(rows[0]).toEqual({ Name: 'A' });
+      expect(rows[1]).toEqual({ Name: 'B' });
+    });
+
+    it('should tolerate a missing array', () => {
+      expect(() => component['stripGridControls'](null)).not.toThrow();
+    });
+
+    it('should tolerate an empty array', () => {
+      expect(() => component['stripGridControls']([])).not.toThrow();
+    });
+
+    it('should strip sensitivity rows nested under an organism', () => {
+      component.theData = {
+        ...mockInfectionData,
+        Organisms: [{ Sensitivities: [{ FieldID: 0, isNew: true, Sensitivity: { OID: 1 } }] }],
+      } as any;
+
+      component['cleanUpForm']();
+
+      expect(component.theData.Organisms[0].Sensitivities[0]).toEqual({ Sensitivity: { OID: 1 } } as any);
+    });
+  });
+
+  describe('validateForm', () => {
+    it('should remember the requested document and run a save', () => {
+      const saveSpy = spyOn(component, 'saveForm').and.resolveTo();
+
+      component.validateForm('DischargeSummary');
+
+      expect(component.documentGenerateSelected).toBe('DischargeSummary');
+      expect(saveSpy).toHaveBeenCalledWith();
+    });
+  });
+
+  describe('registerForSidebarDocument', () => {
+    beforeEach(() => {
+      component.theForm = component.getDefaultForm();
+      component.theForm.addControl('documentList', fb.array([]));
+      component.patientOID = 123;
+      component.encounterOID = 456;
+      component.episodeOID = 789;
+    });
+
+    it('should publish the panel context when the panel is open', () => {
+      const sidebar = component['sidebarCommentService'];
+      const detailsSpy = spyOn(sidebar, 'setDocumentDetails');
+      sidebar.setDocumentSidebarStatus(true);
+
+      component.registerForSidebarDocument();
+
+      expect(component.documentSidebarEnabled).toBeTrue();
+      expect(detailsSpy).toHaveBeenCalled();
+      expect(detailsSpy.calls.mostRecent().args[0]).toEqual(
+        jasmine.objectContaining({ patientOID: 123, encounterOID: 456, episodeOID: 789, formOID: null, id: 'sidebarDocument' })
+      );
+    });
+
+    it('should publish nothing while the panel is closed', () => {
+      const sidebar = component['sidebarCommentService'];
+      sidebar.setDocumentSidebarStatus(false);
+      const detailsSpy = spyOn(sidebar, 'setDocumentDetails');
+
+      component.registerForSidebarDocument();
+
+      expect(component.documentSidebarEnabled).toBeFalse();
+      expect(detailsSpy).not.toHaveBeenCalled();
+    });
+
+    it('should keep tracking status changes after registration', () => {
+      const sidebar = component['sidebarCommentService'];
+      sidebar.setDocumentSidebarStatus(false);
+
+      component.registerForSidebarDocument();
+      sidebar.setDocumentSidebarStatus(true);
+
+      // The subscription lives for the pill's lifetime, so a later open still reaches the panel.
+      expect(component.documentSidebarEnabled).toBeTrue();
+    });
+  });
+
+  describe('selectedTabWithInfo', () => {
+    it('should forward the emitted heading to the base tab tracking', () => {
+      const tabSpy = spyOn(component, 'onTabSelect');
+
+      component.selectedTabWithInfo({ detail: { name: 'Physician/Surgery' } } as CustomEvent<{ name: string }>);
+
+      expect(tabSpy).toHaveBeenCalledWith({ heading: 'Physician/Surgery' });
+    });
+
+    it('should render the user fields only for the User Fields tab', () => {
+      const ufSpy = spyOn(component, 'loadUFOnSelect');
+
+      component.selectedTabWithInfo({ detail: { name: 'User Fields' } } as CustomEvent<{ name: string }>);
+
+      expect(ufSpy).toHaveBeenCalledWith(true);
+    });
+
+    it('should not render the user fields for another tab', () => {
+      const ufSpy = spyOn(component, 'loadUFOnSelect');
+
+      component.selectedTabWithInfo({ detail: { name: 'General' } } as CustomEvent<{ name: string }>);
+
+      expect(ufSpy).toHaveBeenCalledWith(false);
+    });
+
+    it('should ignore an event with no heading', () => {
+      const tabSpy = spyOn(component, 'onTabSelect');
+
+      component.selectedTabWithInfo({ detail: {} } as CustomEvent<{ name?: string }>);
+
+      expect(tabSpy).not.toHaveBeenCalled();
+    });
+
+    it('should ignore a missing event', () => {
+      const tabSpy = spyOn(component, 'onTabSelect');
+
+      expect(() => component.selectedTabWithInfo(undefined)).not.toThrow();
+      expect(tabSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('rebuildSurgeryProcedureArrays', () => {
+    let procedures: UntypedFormArray;
+    let encounterProcedures: UntypedFormArray;
+
+    beforeEach(() => {
+      component.theForm = component.getDefaultForm();
+      procedures = component.theForm.get('Physician').get('Procedures') as UntypedFormArray;
+      encounterProcedures = component.theForm.get('Physician').get('EncounterProcedures') as UntypedFormArray;
+    });
+
+    it('should rebuild both grids from the linked surgery', () => {
+      component['rebuildSurgeryProcedureArrays']({
+        Procedures: [{ Procedure: { OID: 1, Name: 'P1' } }, { Procedure: { OID: 2, Name: 'P2' } }],
+        EncounterProcedures: [{ Procedure: { OID: 3, Name: 'P3' } }],
+      } as Surgery);
+
+      expect(procedures.length).toBe(2);
+      expect(encounterProcedures.length).toBe(1);
+    });
+
+    it('should clear rows from a previously linked surgery', () => {
+      procedures.push(fb.group({ Procedure: [{ OID: 9 }] }));
+      encounterProcedures.push(fb.group({ Procedure: [{ OID: 9 }] }));
+
+      component['rebuildSurgeryProcedureArrays']({ Procedures: [], EncounterProcedures: [] } as Surgery);
+
+      expect(procedures.length).toBe(0);
+      expect(encounterProcedures.length).toBe(0);
+    });
+
+    it('should tolerate a surgery with no procedure collections', () => {
+      procedures.push(fb.group({ Procedure: [{ OID: 9 }] }));
+
+      component['rebuildSurgeryProcedureArrays']({} as Surgery);
+
+      expect(procedures.length).toBe(0);
+      expect(encounterProcedures.length).toBe(0);
+    });
+
+    it('should stamp the row index as FieldID', () => {
+      component['rebuildSurgeryProcedureArrays']({
+        Procedures: [{ Procedure: { OID: 1 } }, { Procedure: { OID: 2 } }],
+      } as Surgery);
+
+      expect((procedures.at(1) as UntypedFormGroup).get('FieldID')?.value).toBe(1);
+    });
+  });
+
+  describe('hasVisibleMandatoryUserFields', () => {
+    it('should delegate to the mandatory-field checker when both data and child exist', () => {
+      const userFieldsData = { RootField: { FieldID: 1 } };
+      component.extScreenData = userFieldsData as any;
+      component.child = { userFieldsData: () => userFieldsData } as any;
+      component.theForm = component.getDefaultForm();
+      const checkerSpy = spyOn(MandatoryFieldChecker, 'hasVisibleMandatoryFields').and.returnValue(true);
+
+      expect(component['hasVisibleMandatoryUserFields']()).toBeTrue();
+      expect(checkerSpy).toHaveBeenCalledWith(userFieldsData as any, component.theForm);
+    });
+
+    it('should return false when the User Fields tab never rendered', () => {
+      component.extScreenData = { RootField: {} } as any;
+      component.child = undefined;
+
+      expect(component['hasVisibleMandatoryUserFields']()).toBeFalse();
+    });
+
+    it('should return false when there is no extended-screen data', () => {
+      component.extScreenData = null;
+      component.child = { userFieldsData: () => ({}) } as any;
+
+      expect(component['hasVisibleMandatoryUserFields']()).toBeFalse();
+    });
+
+    it('should pass the checker verdict through when nothing is outstanding', () => {
+      component.extScreenData = { RootField: {} } as any;
+      component.child = { userFieldsData: () => ({}) } as any;
+      spyOn(MandatoryFieldChecker, 'hasVisibleMandatoryFields').and.returnValue(false);
+
+      expect(component['hasVisibleMandatoryUserFields']()).toBeFalse();
+    });
+  });
+
+  describe('hasMandatoryField', () => {
+    it('should return false for a missing field list', () => {
+      expect(component['hasMandatoryField'](null)).toBeFalse();
+    });
+
+    it('should return false for a non-array field list', () => {
+      expect(component['hasMandatoryField']({} as any)).toBeFalse();
+    });
+
+    it('should return false for an empty field list', () => {
+      expect(component['hasMandatoryField']([])).toBeFalse();
+    });
+
+    it('should ignore optional fields with no value', () => {
+      component.extScreenData = { Data: [] } as any;
+
+      expect(component['hasMandatoryField']([{ FieldID: 1, Mandatory: false }])).toBeFalse();
+    });
+
+    it('should flag a mandatory field with no stored data at all', () => {
+      component.extScreenData = { Data: [] } as any;
+
+      expect(component['hasMandatoryField']([{ FieldID: 1, Mandatory: true }])).toBeTrue();
+    });
+
+    it('should flag a mandatory field whose value is empty', () => {
+      component.extScreenData = { Data: [{ FieldID: 1, DisplayValue: '', LogicalValue: '' }] } as any;
+
+      expect(component['hasMandatoryField']([{ FieldID: 1, Mandatory: true }])).toBeTrue();
+    });
+
+    it('should flag a mandatory field whose value is the zero string', () => {
+      component.extScreenData = { Data: [{ FieldID: 1, DisplayValue: '0' }] } as any;
+
+      expect(component['hasMandatoryField']([{ FieldID: 1, Mandatory: true }])).toBeTrue();
+    });
+
+    it('should flag a mandatory dictionary field left on OID 0', () => {
+      component.extScreenData = { Data: [{ FieldID: 1, DisplayValue: { OID: 0 } }] } as any;
+
+      expect(component['hasMandatoryField']([{ FieldID: 1, Mandatory: true }])).toBeTrue();
+    });
+
+    it('should accept a mandatory field that has a value', () => {
+      component.extScreenData = { Data: [{ FieldID: 1, DisplayValue: 'Yes' }] } as any;
+
+      expect(component['hasMandatoryField']([{ FieldID: 1, Mandatory: true }])).toBeFalse();
+    });
+
+    it('should fall back to LogicalValue when DisplayValue is blank', () => {
+      component.extScreenData = { Data: [{ FieldID: 1, DisplayValue: '', LogicalValue: '7' }] } as any;
+
+      expect(component['hasMandatoryField']([{ FieldID: 1, Mandatory: true }])).toBeFalse();
+    });
+
+    it('should flag a mandatory grid that declares no child fields', () => {
+      component.extScreenData = { Data: [] } as any;
+
+      expect(component['hasMandatoryField']([{ FieldID: 1, Mandatory: true, Type: 'Grid', Fields: [] }])).toBeTrue();
+    });
+
+    it('should flag a mandatory grid whose child fields have no rows', () => {
+      component.extScreenData = { Data: [{ FieldID: 99, DisplayValue: 'x' }] } as any;
+
+      expect(
+        component['hasMandatoryField']([
+          { FieldID: 1, Mandatory: true, Type: 'Grid', Fields: [{ FieldID: 2 }] },
+        ])
+      ).toBeTrue();
+    });
+
+    it('should flag a mandatory grid whose rows are all empty', () => {
+      component.extScreenData = { Data: [{ FieldID: 2, DisplayValue: '', LogicalValue: '' }] } as any;
+
+      expect(
+        component['hasMandatoryField']([
+          { FieldID: 1, Mandatory: true, Type: 'Grid', Fields: [{ FieldID: 2 }] },
+        ])
+      ).toBeTrue();
+    });
+
+    it('should flag a mandatory grid whose only row holds a zero-OID dictionary value', () => {
+      component.extScreenData = { Data: [{ FieldID: 2, DisplayValue: { OID: 0 } }] } as any;
+
+      expect(
+        component['hasMandatoryField']([
+          { FieldID: 1, Mandatory: true, Type: 'Grid', Fields: [{ FieldID: 2 }] },
+        ])
+      ).toBeTrue();
+    });
+
+    it('should accept a mandatory grid whose rows carry data', () => {
+      component.extScreenData = { Data: [{ FieldID: 2, DisplayValue: 'row value' }] } as any;
+
+      expect(
+        component['hasMandatoryField']([
+          { FieldID: 1, Mandatory: true, Type: 'Grid', Fields: [{ FieldID: 2 }] },
+        ])
+      ).toBeFalse();
+    });
+
+    it('should recurse into a populated grid and flag an unmet mandatory child', () => {
+      component.extScreenData = {
+        Data: [
+          { FieldID: 2, DisplayValue: 'row value' },
+          { FieldID: 3, DisplayValue: '' },
+        ],
+      } as any;
+
+      expect(
+        component['hasMandatoryField']([
+          {
+            FieldID: 1,
+            Mandatory: true,
+            Type: 'Grid',
+            Fields: [{ FieldID: 2 }, { FieldID: 3, Mandatory: true }],
+          },
+        ])
+      ).toBeTrue();
+    });
+
+    it('should recurse into nested non-mandatory containers', () => {
+      component.extScreenData = { Data: [] } as any;
+
+      expect(
+        component['hasMandatoryField']([
+          { FieldID: 1, Mandatory: false, Fields: [{ FieldID: 2, Mandatory: true }] },
+        ])
+      ).toBeTrue();
+    });
+
+    it('should return false when nested containers hold nothing outstanding', () => {
+      component.extScreenData = { Data: [{ FieldID: 2, DisplayValue: 'set' }] } as any;
+
+      expect(
+        component['hasMandatoryField']([
+          { FieldID: 1, Mandatory: false, Fields: [{ FieldID: 2, Mandatory: true }] },
+        ])
+      ).toBeFalse();
+    });
+
+    it('should stop at the first unmet field in a long list', () => {
+      component.extScreenData = { Data: [{ FieldID: 1, DisplayValue: 'set' }] } as any;
+
+      expect(
+        component['hasMandatoryField']([
+          { FieldID: 1, Mandatory: true },
+          { FieldID: 2, Mandatory: true },
+        ])
+      ).toBeTrue();
+    });
+  });
+
+  describe('scoreGrid', () => {
+    beforeEach(() => {
+      component.theForm = component.getDefaultForm();
+      component.patientStatusOID = 5;
+    });
+
+    it('should coalesce a null score to an empty string', () => {
+      mockInfectionService.getNnis.and.returnValue(of(null));
+      const physician = component.theForm.get('Physician') as UntypedFormGroup;
+      physician.get('SurgTime')?.setValue('2:00');
+      physician.get('AnesRisk')?.setValue({ OID: 3 });
+      physician.get('SurgClass')?.setValue({ OID: 2 });
+      const procedures = physician.get('Procedures') as UntypedFormArray;
+      procedures.push(fb.group({ Procedure: [{ OID: 10 }], NnisRiskFactor: ['stale'] }));
+
+      component.calcNNIS();
+
+      expect((procedures.at(0) as UntypedFormGroup).get('NnisRiskFactor')?.value).toBe('');
+    });
+
+    it('should score the encounter grid as ICD-9', () => {
+      mockInfectionService.getNnis.and.returnValue(of('3'));
+      const physician = component.theForm.get('Physician') as UntypedFormGroup;
+      physician.get('SurgTime')?.setValue('2:00');
+      physician.get('AnesRisk')?.setValue({ OID: 3 });
+      physician.get('SurgClass')?.setValue({ OID: 2 });
+      const encounterProcs = physician.get('EncounterProcedures') as UntypedFormArray;
+      encounterProcs.push(fb.group({ Procedure: [{ OID: 11 }], NhsnScore: [''] }));
+
+      component.calcNNIS();
+
+      expect(mockInfectionService.getNnis).toHaveBeenCalledWith('2:00', 11, 3, 2, 5, true);
+      expect((encounterProcs.at(0) as UntypedFormGroup).get('NhsnScore')?.value).toBe('3');
+    });
+
+    it('should do nothing for empty grids', () => {
+      component.calcNNIS();
+
+      expect(mockInfectionService.getNnis).not.toHaveBeenCalled();
+    });
+
+    it('should blank the score when the anesthesia risk is missing', () => {
+      const physician = component.theForm.get('Physician') as UntypedFormGroup;
+      physician.get('SurgTime')?.setValue('2:00');
+      physician.get('SurgClass')?.setValue({ OID: 2 });
+      const procedures = physician.get('Procedures') as UntypedFormArray;
+      procedures.push(fb.group({ Procedure: [{ OID: 10 }], NnisRiskFactor: ['stale'] }));
+
+      component.calcNNIS();
+
+      expect((procedures.at(0) as UntypedFormGroup).get('NnisRiskFactor')?.value).toBe('');
+      expect(mockInfectionService.getNnis).not.toHaveBeenCalled();
+    });
+
+    it('should blank the score when the surgical class is missing', () => {
+      const physician = component.theForm.get('Physician') as UntypedFormGroup;
+      physician.get('SurgTime')?.setValue('2:00');
+      physician.get('AnesRisk')?.setValue({ OID: 3 });
+      const procedures = physician.get('Procedures') as UntypedFormArray;
+      procedures.push(fb.group({ Procedure: [{ OID: 10 }], NnisRiskFactor: ['stale'] }));
+
+      component.calcNNIS();
+
+      expect((procedures.at(0) as UntypedFormGroup).get('NnisRiskFactor')?.value).toBe('');
     });
   });
 });

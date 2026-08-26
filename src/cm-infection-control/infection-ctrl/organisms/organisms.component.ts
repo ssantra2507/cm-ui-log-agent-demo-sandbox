@@ -316,12 +316,15 @@ export class InfectionOrganismsComponent {
 
   constructor() {
     // Initialize and populate form when model or form changes
-    effect(() => {
-      this.theModel();
-      this.theForm();
-      this.populateOrganisms();
-      this.applyFormEnabledState();
-    });
+    effect(
+      () => {
+        this.theModel();
+        this.theForm();
+        this.populateOrganisms();
+        this.applyFormEnabledState();
+      },
+      { allowSignalWrites: true }
+    );
 
     // Update menu items on value changes for all grids
     this.setupGridMenuUpdates();
@@ -416,6 +419,23 @@ export class InfectionOrganismsComponent {
     this.populateFormArray(this.isolationsArray(), model.Isolations, (data, idx) =>
       this.buildIsolationGroup(data, idx)
     );
+
+    // `isExpandInError` (tableParam above) forbids collapsing a row while it is invalid, but that
+    // guard only fires on a user's collapse click — it does nothing to RE-expand an invalid row when
+    // this component is torn down and rebuilt from scratch (e.g. navigating home and back), unlike
+    // switching tabs, which never destroys this instance and so never loses these signals. Re-derive
+    // them here so a freshly (re)populated grid opens back on its still-invalid row — mirrors the fix
+    // in cm-microbiology's organisms-tab.component.ts.
+    this.expandedRowIndex.set(this.deriveExpandedRow(this.organismsArray()));
+    this.antimicrobialsExpandedRowIndex.set(this.deriveExpandedRow(this.antimicrobialsArray()));
+    this.isolationsExpandedRowIndex.set(this.deriveExpandedRow(this.isolationsArray()));
+  }
+
+  /** Finds the first invalid row in a FormArray and reports the `expandRowDetail` that would open it,
+   *  or the collapsed sentinel when nothing is invalid. */
+  private deriveExpandedRow(formArray: UntypedFormArray): expandRowDetail {
+    const firstInvalidIndex = formArray?.controls.findIndex((control) => control.invalid) ?? -1;
+    return firstInvalidIndex >= 0 ? { ID: firstInvalidIndex, Status: true } : NO_ROW_EXPANDED;
   }
 
   /** Helper to populate a FormArray from model data */
@@ -539,10 +559,21 @@ export class InfectionOrganismsComponent {
     this.cdRef.markForCheck();
   }
 
+  /**
+   * `GridComponent.rowExpand()` (avoidable-denied/grid/grid.component.ts) unconditionally emits
+   * `selectedRowIndex` at the end of every call — including the automatic `ngAfterViewInit`/
+   * `ngOnChanges` re-expand of an invalid organism row on a freshly (re)constructed component (see
+   * `populateOrganisms()`'s expand-signal derivation above). So this runs not just on a user's click
+   * but also right after that auto re-expand — meaning it MUST derive the sensitivities expand state
+   * from validity here rather than unconditionally collapsing it, or it would immediately re-collapse
+   * the very row `populateOrganisms()` needs to keep open (e.g. a blank Lab Antimicrobial surviving a
+   * home-navigation destroy/recreate).
+   */
   getSelectedRowIndex(index: number): void {
     this.sensitivitiesLoading.set(true);
     this.selectedOrganismIndex.set(index);
-    this.sensitivitiesExpandedRowIndex.set(NO_ROW_EXPANDED);
+    const sensitivities = this.getOrganismGroupByIndex(index)?.get('Sensitivities') as UntypedFormArray;
+    this.sensitivitiesExpandedRowIndex.set(this.deriveExpandedRow(sensitivities));
     this.ngZone.onStable.pipe(take(1)).subscribe(() => this.sensitivitiesLoading.set(false));
   }
 

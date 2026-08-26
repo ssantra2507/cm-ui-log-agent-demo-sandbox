@@ -14,7 +14,7 @@
             </div>
           }
           <div class="button-section float-end ipad-button-section d-flex flex-wrap">
-            @if (showDetailView() && canCreateInfection()) {
+            @if (showDetailView() && canCreateInfection() && !hostLaunched()) {
               <sympl-tertiary-button
                 icon="si-plus"
                 text="Create infection episode"
@@ -22,7 +22,7 @@
                 (click)="createInfectionEpisode()">
               </sympl-tertiary-button>
             }
-            @if (showDetailView()) {
+            @if (showDetailView() && !hostLaunched()) {
               <sympl-tertiary-button
                 icon="si-link"
                 text="View attached & imported"

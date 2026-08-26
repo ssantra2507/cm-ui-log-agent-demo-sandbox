@@ -178,6 +178,10 @@ export class InfectionResultEntryComponent
   public saveOnly: number | null;
   /** Flag to indicate infection episode should be created after successful save */
   private createInfectionAfterSave: boolean = false;
+  /** Set immediately before refreshCurrentResult() re-fetches the just-saved record, so the resulting
+   *  onResultLoaded() call does not log a spurious Access entry on top of the Create/Modify entry
+   *  persistResult() already logged for that same Save — matching AB#1706588's Medical History fix. */
+  private suppressAccessLogOnNextLoad: boolean = false;
   /** Guards the saveOrTabDeferGeneric trigger below — mirrors renderedUF in Infection Control so
    * the deferred cm-tab-user-fields build fires exactly once, on first selection of the tab. */
   private renderedUF: boolean = false;
@@ -419,6 +423,13 @@ export class InfectionResultEntryComponent
       LockMessage: current.LockMessage,
     });
     this.theData = this.selectedResult();
+
+    // Keep the User Fields snapshot in sync with the live form so an in-progress
+    // edit (e.g. clearing a mandatory date) survives a full pill destroy/recreate
+    // on home navigation, not just an in-page tab switch.
+    if (this.child) {
+      this.extScreenDataSig.set(this.child.userFieldsData());
+    }
   }
 
   /** Restore component state from pill session storage */
@@ -1000,6 +1011,10 @@ export class InfectionResultEntryComponent
           this.isLoading = false;
         },
         error: () => {
+          // Reset here too: refreshCurrentResult() sets this before calling in, and onResultLoaded() —
+          // its only other consumer — never runs on this path, so a failed reload would otherwise leave
+          // it stuck true and silently skip Access-logging the next, unrelated load.
+          this.suppressAccessLogOnNextLoad = false;
           this.isLoading = false;
           this.spinner.hide();
         },
@@ -1048,11 +1063,17 @@ export class InfectionResultEntryComponent
     this.selectedResult.set(result);
     this.theData = result;
 
-    // Unlike sibling forms (Infection Control, Discharge Planning), this component never routes
-    // through the base ModuleComponent.onAssignedField()/assignFields() flow that normally logs the
-    // "opened an existing record" Access entry, so it must be logged explicitly here, once theData
-    // carries the patient/encounter identity patched in above.
-    if (result) {
+    // One-shot: refreshCurrentResult() sets this right before the post-save re-fetch that lands here,
+    // so consume it regardless of whether `result` came back, or it would leak into the next genuine load.
+    const suppressAccessLog = this.suppressAccessLogOnNextLoad;
+    this.suppressAccessLogOnNextLoad = false;
+
+    // This explicit call and the one inside initializeDetailView() (via assignFields ->
+    // onAssignedField) are TWO independent Access-log sources for the same "opened an existing
+    // record" event — both must be skipped on the post-save refresh, once theData carries the
+    // patient/encounter identity patched in above. The Create/Modify entry for that Save was already
+    // logged by persistResult()/persistResultAndClose().
+    if (result && !suppressAccessLog) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, result);
     }
 
@@ -1113,15 +1134,13 @@ export class InfectionResultEntryComponent
       this.extScreenData = response.ExtScreenData;
       this.loadedUserFields.set(true);
 
-      // beforeOnInit() already called assignFields(false) once, synchronously, right after
-      // loadTheData() — but loadTheData() here is async (getMicroResult/getMicroResults), so that
-      // first call ran before theData/ExtScreenID existed and setupAppVarsWithPromise() short-
-      // circuited (data?.ExtScreenID was undefined), leaving CollectDate/CollectTime never wired
-      // into subscribeAppVar(). Re-run it now that extScreenData carries the real ExtScreenID, the
-      // same way discharge-planning.component.ts:612 calls assignFields(false) from inside its
-      // loadTheData() subscribe callback once theData/extScreenData are populated — this is what
-      // makes dynamic field-visibility rules react live instead of only after Save & Close.
-      this.assignFields(false);
+      // Always fromStorage=true: onResultLoaded() above already logs the Access entry for this same
+      // "opened an existing record" event whenever one is needed (skipped only on the post-save
+      // refresh, where it's covered by the Modify entry from persistResult() instead). Without this,
+      // onAssignedField() logs a second, independent Access entry here — populateForm() above and this
+      // method's own markAsPristine() below already cover onAssignedField()'s other fromStorage-gated
+      // side effects (markAsUntouched/markAsPristine), so nothing else depends on passing false.
+      this.assignFields(true);
     }
   }
 
@@ -1332,6 +1351,10 @@ export class InfectionResultEntryComponent
     // The collect/received date and time validators compare against sibling controls, so Angular
     // only re-runs them for the control that changed — the whole form needs revalidating here.
     this.invalidTabAndFields.clear();
+    // Mirrors ModuleComponent.beforeSave(): required fields (e.g. the User Fields date control)
+    // only render their invalid/red-border state once validationDisplayStatus$ is true, so it
+    // must be flipped on save — otherwise an empty required field never shows as invalid.
+    this.rulesService.setValidationDisplayStatus(true);
     this.updateFormValidity(this.microResultForm);
 
     if (this.microResultForm.invalid) {
@@ -1476,8 +1499,14 @@ export class InfectionResultEntryComponent
    * reverted to the old Result ID and the user was left looking at the old record.
    */
   private refreshCurrentResult(): void {
+    // suppressAccessLogOnNextLoad must be set before resolveSavedResultOID() subscribes, since a blank
+    // Result ID resolves synchronously (of(currentOID)) and would otherwise race the flag's own
+    // assignment below it.
+    this.suppressAccessLogOnNextLoad = true;
+
     this.subSink.sink = this.resolveSavedResultOID().subscribe((oid) => {
       if (!oid) {
+        this.suppressAccessLogOnNextLoad = false;
         this.isLoading = false;
         return;
       }

@@ -152,6 +152,23 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
     return this.theForm?.get('Monitors') as UntypedFormArray;
   }
 
+  /**
+   * Override: `saveForm()` calls `theForm.markAllAsTouched()` on every Save attempt
+   * (critical-care.component.ts), touching whatever Supports/Monitors rows exist AT THAT MOMENT.
+   * A row added via "Add entry" AFTER that Save is a fresh, untouched/pristine FormGroup, but the
+   * base `hasError()` (utilities.ts:432) only checks `submittedInvalid` — which is still `true` from
+   * the earlier failed Save — so the new row's blank required fields show red instantly. Suppress
+   * that lone-required-error case until the control is actually touched/dirty; every other error
+   * combination (and any row present at the last Save) is unaffected.
+   */
+  public override hasError(field: AbstractControl): boolean {
+    const soleRequiredError = field?.errors && Object.keys(field.errors).length === 1 && field.hasError('required');
+    if (soleRequiredError && !field.touched && !field.dirty) {
+      return false;
+    }
+    return super.hasError(field);
+  }
+
   public get currentSupportRow(): UntypedFormGroup {
     return this.supports?.at(this.selectedSupportIndex) as UntypedFormGroup;
   }
