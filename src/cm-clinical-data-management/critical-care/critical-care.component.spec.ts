@@ -551,10 +551,10 @@ describe('CriticalCareComponent', () => {
       expect(component.theForm.get('Acuity').valid).toBeTrue();
     });
 
-    // D-9, user-directed: Comments IS required, even though legacy has it optional. MaxLength 32500
-    // comes from CriticalCare.vb:1201.
-    it('should make Comments required per D-9 and cap it at 32500 characters', () => {
-      expect(component.theForm.get('Comments').hasError('required')).toBeTrue();
+    // Comments is NOT required (D-3: the sidebar sheet is its only editor; legacy leaves it optional
+    // too). MaxLength 32500 comes from CriticalCare.vb:1201.
+    it('should NOT make Comments required, only capped at 32500 characters', () => {
+      expect(component.theForm.get('Comments').hasError('required')).toBeFalse();
       component.theForm.get('Comments').setValue('x'.repeat(32501));
       expect(component.theForm.get('Comments').hasError('maxlength')).toBeTrue();
       component.theForm.get('Comments').setValue('x'.repeat(32500));
@@ -1396,26 +1396,31 @@ describe('CriticalCareComponent', () => {
 
   describe('handleSaveResponse', () => {
     // THE OID adoption — the single highest-risk line on the save path.
-    it('should adopt the returned OID for a NEW episode and log Create', () => {
+    it('should adopt the returned OID for a NEW episode', () => {
       (component as any).theData.OID = 0;
       (component as any).handleSaveResponse(777);
       expect(component.updatedEpisodeOID).toBe(777);
       expect(component.episodeOID).toBe(777);
       expect((component as any).theData.OID).toBe(777);
-      expect((component as any).accessLogAdd).toHaveBeenCalledWith(
-        AccessLogAction.Create,
-        (component as any).accessLog,
-        component.functionCode,
-        (component as any).theData
-      );
     });
 
-    it('should log Modify rather than Create for an EXISTING record', () => {
+    // AB#1732500 defect D: the audit row is posted from saveData(), BEFORE the request — posting it here
+    // meant Save & close's navigation tore down subSink and cancelled the in-flight AddAccessLog.
+    it('should NOT post an audit row from handleSaveResponse (that lives in saveData)', () => {
+      const accessLogSpy = (component as any).accessLogAdd as jasmine.Spy;
+      accessLogSpy.calls.reset();
+      mockAccessLogService.addAuditLog.calls.reset();
       (component as any).theData.OID = 500;
-      const apiSpy = spyOn(component as any, 'accessLogApi');
       (component as any).handleSaveResponse(500);
-      expect(apiSpy).toHaveBeenCalledWith(AccessLogAction.Modify);
-      expect((component as any).accessLogAdd).not.toHaveBeenCalled();
+      expect(accessLogSpy).not.toHaveBeenCalled();
+      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+
+    it('should set the AccessLogSaved flag after a successful save', () => {
+      component.AccessLogSaved = false;
+      (component as any).theData.OID = 500;
+      (component as any).handleSaveResponse(500);
+      expect(component.AccessLogSaved).toBeTrue();
     });
 
     // Regression: the pill must be re-keyed to the allocated episode OID on first save, or a
@@ -1431,7 +1436,6 @@ describe('CriticalCareComponent', () => {
 
     it('should NOT refresh the footer pill for an EXISTING record', () => {
       (component as any).theData.OID = 500;
-      spyOn(component as any, 'accessLogApi');
       (component as any).handleSaveResponse(500);
       expect((component as any).updateMyFooter).not.toHaveBeenCalled();
     });
@@ -1546,17 +1550,114 @@ describe('CriticalCareComponent', () => {
     });
   });
 
-  describe('accessLogApi', () => {
-    it('should stamp the action and post the audit log', () => {
-      (component as any).accessLogApi(AccessLogAction.Modify);
-      expect((component as any).accessLog.Action).toBe(AccessLogAction.Modify);
-      expect((component as any).accessLog.OID).toBeNull();
-      expect(mockAccessLogService.addAuditLog).toHaveBeenCalled();
+  // AB#1732500 (Blood Bank's fix, same three defects here): the save-path audit row is posted from
+  // saveData() BEFORE the request, and through accessLogAdd — never the old hand-rolled `accessLogApi`,
+  // which posted the bare accessLog (PatientOID 0, EncounterOID 0, FunctionCode null, DataSaved false).
+  describe('save-path audit row (posted before the request)', () => {
+    let accessLogSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      accessLogSpy = (component as any).accessLogAdd as jasmine.Spy;
+      accessLogSpy.calls.reset();
     });
 
-    it('should carry an explicit OID when one is supplied', () => {
-      (component as any).accessLogApi(AccessLogAction.Modify, 42);
-      expect((component as any).accessLog.OID).toBe(42);
+    it('should post Create through accessLogAdd for a NEW episode', () => {
+      (component as any).theData = { ...mockCriticalCare(), OID: 0 };
+      (component as any).saveData();
+      expect(accessLogSpy).toHaveBeenCalledWith(
+        AccessLogAction.Create,
+        (component as any).accessLog,
+        component.functionCode,
+        (component as any).theData
+      );
+    });
+
+    it('should post Modify through accessLogAdd for an EXISTING episode', () => {
+      (component as any).theData = { ...mockCriticalCare(), OID: 500 };
+      (component as any).saveData();
+      expect(accessLogSpy).toHaveBeenCalledWith(
+        AccessLogAction.Modify,
+        (component as any).accessLog,
+        component.functionCode,
+        (component as any).theData
+      );
+    });
+
+    // The ordering constraint: buildSavePayload() restores theData.OID from updatedEpisodeOID, so the
+    // audit call must run AFTER it — otherwise a second save in the same sitting logs Create again.
+    it('should log Modify on a second save, using the OID buildSavePayload restored', () => {
+      (component as any).theData = { ...mockCriticalCare(), OID: 0 };
+      component.updatedEpisodeOID = 777;
+      (component as any).saveData();
+      expect(accessLogSpy).toHaveBeenCalledWith(
+        AccessLogAction.Modify,
+        (component as any).accessLog,
+        component.functionCode,
+        (component as any).theData
+      );
+    });
+
+    it('should post the audit row BEFORE issuing the save request', () => {
+      const order: string[] = [];
+      accessLogSpy.and.callFake(() => order.push('audit'));
+      mockQMService.setCriticalCare.and.callFake(() => {
+        order.push('save');
+        return of(500);
+      });
+      (component as any).theData = { ...mockCriticalCare(), OID: 500 };
+      (component as any).saveData();
+      expect(order).toEqual(['audit', 'save']);
+    });
+  });
+
+  // AB#1732500 defect A: beforeOnInit calls assignFields(false) right after the async loadTheData(), so
+  // onAssignedField first runs with theData undefined — and the base class would post an audit row
+  // identifying no patient (the blank duplicate row on the Access Log Report).
+  describe('onAssignedField — load-time Access log gated on theData having arrived', () => {
+    let accessLogSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      accessLogSpy = (component as any).accessLogAdd as jasmine.Spy;
+      accessLogSpy.calls.reset();
+    });
+
+    it('should NOT post an Access row when theData has not arrived yet', () => {
+      (component as any).theData = undefined;
+      (component as any).onAssignedField(false);
+      expect(accessLogSpy).not.toHaveBeenCalled();
+    });
+
+    it('should post exactly one Access row once theData has arrived', () => {
+      (component as any).theData = { ...mockCriticalCare(), OID: 500 };
+      (component as any).onAssignedField(false);
+      expect(accessLogSpy).toHaveBeenCalledTimes(1);
+      expect(accessLogSpy).toHaveBeenCalledWith(
+        AccessLogAction.Access,
+        (component as any).accessLog,
+        component.functionCode,
+        (component as any).theData
+      );
+    });
+
+    // The matrix wants Access on every fresh open, NEW record included — so do not gate on OID > 0.
+    it('should post Access for a brand-new record (OID 0)', () => {
+      (component as any).theData = { ...mockCriticalCare(), OID: 0 };
+      (component as any).onAssignedField(false);
+      expect(accessLogSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not post anything on a pill restore', () => {
+      (component as any).theData = { ...mockCriticalCare(), OID: 500 };
+      (component as any).onAssignedField(true);
+      expect(accessLogSpy).not.toHaveBeenCalled();
+    });
+
+    it('should still patch the form and re-pristine it on a fresh load', () => {
+      (component as any).theData = { ...mockCriticalCare(), OID: 500, Room: 'ICU-4' };
+      component.theForm.markAsDirty();
+      (component as any).onAssignedField(false);
+      expect(component.theForm.get('Room').value).toBe('ICU-4');
+      expect(component.theForm.pristine).toBeTrue();
     });
   });
 
@@ -1802,10 +1903,11 @@ describe('CriticalCareComponent', () => {
       expect((component as any).processInvalidSave).toHaveBeenCalledWith(CriticalCareTabs, true, null, true);
     });
 
-    // Comments is REQUIRED but lives in the sidebar sheet, not a tab — without this the user gets
-    // "one or more problems found" with the offending field off-screen and no way to discover it.
+    // Comments is not required, but if maxLength (or another validator) DOES make it invalid, it lives
+    // in the sidebar sheet, not a tab — without this the user gets "one or more problems found" with the
+    // offending field off-screen and no way to discover it.
     it('should force the comment sheet open when Comments is invalid', () => {
-      component.theForm.get('Comments').setValue('');
+      component.theForm.get('Comments').setValue('x'.repeat(32501));
       (component as any).processInvalidSaveForCriticalCare();
       expect(mockSidebarCommentService.setCommentSidebarStatus).toHaveBeenCalledWith(true);
     });
@@ -2333,19 +2435,20 @@ describe('CriticalCareComponent', () => {
     });
 
     // CF-001 — the required flag is DERIVED from the control so it cannot drift from the validator.
-    it('should derive isMandatory from the control validator (CF-001)', () => {
+    // Comments carries no required validator (D-3/not required), so isMandatory derives to false.
+    it('should derive isMandatory false from the control validator (CF-001)', () => {
       mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(true));
-      component.registerForSidebarComments();
-      const details = mockSidebarCommentService.setCommentDetails.calls.mostRecent().args[0] as any;
-      expect(details.isMandatory).toBeTrue();
-    });
-
-    it('should report isMandatory false once the required validator is removed', () => {
-      mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(true));
-      component.theForm.get('Comments').clearValidators();
       component.registerForSidebarComments();
       const details = mockSidebarCommentService.setCommentDetails.calls.mostRecent().args[0] as any;
       expect(details.isMandatory).toBeFalse();
+    });
+
+    it('should derive isMandatory true once a required validator is added to the control', () => {
+      mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(true));
+      component.theForm.get('Comments').addValidators(Validators.required);
+      component.registerForSidebarComments();
+      const details = mockSidebarCommentService.setCommentDetails.calls.mostRecent().args[0] as any;
+      expect(details.isMandatory).toBeTrue();
     });
 
     // hasOldComments must reflect ONLY the persisted-comment flag, never the live/unsaved form

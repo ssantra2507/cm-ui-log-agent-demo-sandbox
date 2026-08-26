@@ -528,6 +528,35 @@ export class CriticalCareComponent
     }
   }
 
+  /** onAssignedField override — the base version's three steps, with the load-time Access log gated on
+   * theData having ARRIVED (neonatal.component.ts:541-547; same override blood-bank.component.ts:420 got
+   * for AB#1732500).
+   *
+   * beforeOnInit calls assignFields(false) right after the *async* loadTheData(), behind a tautological
+   * guard (modulecomponent.ts:1950 — `OID !== 0 || OID !== undefined` can never be false), so this hook
+   * first runs with theData undefined. Nothing throws on the way to the log call — patchValue(undefined)
+   * returns early and setInquiryMode is fully optional-chained — so accessLogAdd posts an audit row with
+   * PatientOID/EncounterOID undefined and only FunctionCode set: the blank "CRITICAL CARE ENTRY" row with
+   * no patient, MRN or facility, at the same timestamp as the real one. That first POST is also the one
+   * whose response seeds this.AccessLogID (modulecomponent.ts:1271-1277), so every later save row closes
+   * the loop on the BLANK row instead of the real one.
+   *
+   * `if (this.theData)` drops only that premature call. Do NOT gate on `OID > 0`
+   * (drug-therapy.component.ts:580): the audit matrix wants Access on every fresh open, new record
+   * included, and `undefined !== 0` is no guard anyway. */
+  protected override onAssignedField(fromStorage?: boolean): void {
+    this.theForm.patchValue(this.theData);
+    this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
+
+    if (!fromStorage) {
+      if (this.theData) {
+        this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+      }
+      this.theForm.markAsUntouched();
+      this.theForm.markAsPristine();
+    }
+  }
+
   /** loadTheData — invoked by beforeOnInit when there is no stored pill data.
    * CriticalCareGet is EPISODE-keyed, so both OIDs go out; a new episode passes episodeOID 0 and the
    * server allocates the real OID on save. */
@@ -933,7 +962,39 @@ export class CriticalCareComponent
     // CriticalCareSet — without these two the sidebar's typed comments are dropped on save.
     this.sharedProcessSessionStorageData();
     this.sharedDocumentListSave();
-    this.subSink.sink = this.qmService.setCriticalCare(this.buildSavePayload()).subscribe({
+    const payload = this.buildSavePayload();
+
+    // Post the audit row BEFORE the save, not from handleSaveResponse (blood-bank.component.ts:719,
+    // AB#1732500 defect D). accessLogAdd registers its POST on subSink (modulecomponent.ts:1271), which
+    // ngOnDestroy tears down (:909) — and this form's Save & close path reaches
+    // afterSuccessfulSave(…, blockRedirection = false, …) → router.navigate (modulecomponent.ts:1873),
+    // which destroys the component and makes the browser CANCEL the in-flight AddAccessLog. The payload
+    // was correct; it simply never landed, so no Save & close has ever produced a save row. A plain Save
+    // does not navigate, which is why only the close variants were affected.
+    //
+    // MUST stay after buildSavePayload(), which restores theData.OID from updatedEpisodeOID (:950) — read
+    // the OID earlier and a second save in the same sitting logs Create again instead of Modify.
+    //
+    // Sibling precedent is split, so neither is copied wholesale: neonatal pre-fires only Create
+    // (neonatal.component.ts:940-943) and leaves Modify in the response handler (:978); drug-therapy posts
+    // both from the handler (drug-therapy.component.ts:710-714) and therefore still has defect D. Like
+    // Blood Bank, Critical Care pre-fires BOTH, because it is the Modify row on an existing record +
+    // Save & close that navigation cancels.
+    //
+    // Accepted trade-off (same as Blood Bank): setAccessLogAction stamps DataSaved true on Modify
+    // unconditionally (accesslog.service.ts:89-95) and on Create once an AccessLogID exists to close
+    // against (:104-111), so a save that subsequently FAILS leaves a row claiming DataSaved true. Not
+    // correctable from the client without reintroducing defect D — a compensating post from the error
+    // handler registers on the same subSink and dies the same way. The durable fix is server-side, where
+    // CriticalCareSet already knows the outcome.
+    this.accessLogAdd(
+      this.theData?.OID ? AccessLogAction.Modify : AccessLogAction.Create,
+      this.accessLog,
+      this.functionCode,
+      this.theData
+    );
+
+    this.subSink.sink = this.qmService.setCriticalCare(payload).subscribe({
       next: (response) => this.handleSaveResponse(response),
       error: () => {
         this.showSaveFailure();
@@ -954,10 +1015,14 @@ export class CriticalCareComponent
       this.updatedEpisodeOID = response;
       this.moduleInfo = { ...this.moduleInfo, EpisodeOID: this.updatedEpisodeOID.toString() };
       this.cd.detectChanges();
+      // The audit row is posted in saveData(), BEFORE the request — not here, where Save & close's
+      // navigation cancels it (AB#1732500 defect D). It also no longer routes the Modify through the old
+      // hand-rolled `accessLogApi`, which posted the bare `this.accessLog` (PatientOID 0, EncounterOID 0,
+      // FunctionCode null, DataSaved false) and bypassed setAccessLogAction, so the Modify row carried no
+      // patient identification and never linked back to its entry log.
       if (this.theData.OID === 0) {
         this.episodeOID = response;
         this.theData.OID = response;
-        this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
 
         // Keep the open footer pill's key/route in sync with the now-allocated episode OID.
         // Without this the pill stays registered under its pre-save "...|0" key, so re-entering
@@ -979,8 +1044,6 @@ export class CriticalCareComponent
           )
           .join('/');
         this.updateMyFooter({ componentKey, route });
-      } else {
-        this.accessLogApi(AccessLogAction.Modify);
       }
       this.AccessLogSaved = true;
       this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
@@ -1023,12 +1086,6 @@ export class CriticalCareComponent
       this.showSaveFailure();
       this.documentGenerateSelected = null;
     }
-  }
-
-  private accessLogApi(action: AccessLogAction, oid: number = null): void {
-    this.accessLog.Action = action;
-    this.accessLog.OID = oid;
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe();
   }
 
   /** Clears the row-level isNew flag across both grid arrays after a plain Save. */
