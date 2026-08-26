@@ -11,8 +11,10 @@ import {
 } from 'projects/cm-midas-api';
 import { AuthenticationService } from 'src/cm-services/public-api';
 import moment from 'moment';
-import { fieldMarkupText } from '../../classes/utilities';
 import { SubLevelSecurity } from 'src/cm-model/core';
+import { fieldMarkupText } from '../../classes/utilities';
+
+
 
 /** component declarion for Episode Select Component */
 @Component({
