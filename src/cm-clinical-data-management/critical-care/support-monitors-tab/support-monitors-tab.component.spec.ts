@@ -546,6 +546,42 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
     });
   });
 
+  // The template gates each grid's Add button with `[enableAddBtn]="!invalidRowNumbers(<array>).length"`
+  // rather than the grid's own `disableAddOnInvalid` (left `false` — see initGridConfigs), because that
+  // gate only sees `theForm?.invalid`, which is unconditionally true for a fresh, unsubmitted row and
+  // would permanently lock Add out after the very first entry. Asserting the boolean here pins the exact
+  // expression the template relies on.
+  describe('Add button gating (enableAddBtn = !invalidRowNumbers(array).length)', () => {
+    it('should keep Add enabled with no rows', () => {
+      expect(component.invalidRowNumbers(component.supports).length).toBe(0);
+    });
+
+    it('should keep Add enabled for a brand-new, unsubmitted invalid row', () => {
+      component.supports.push(buildSupportRow(fb, cv));
+      expect(component.invalidRowNumbers(component.supports).length).toBe(0);
+    });
+
+    it('should disable Add once a row has surfaced, unresolved errors', () => {
+      component.submittedInvalid = true;
+      component.supports.push(buildSupportRow(fb, cv));
+      expect(component.invalidRowNumbers(component.supports).length).toBeGreaterThan(0);
+    });
+
+    it('should re-enable Add once the offending row is fixed', () => {
+      component.submittedInvalid = true;
+      component.supports.push(validSupportRow());
+      expect(component.invalidRowNumbers(component.supports).length).toBe(0);
+    });
+
+    it('should gate the Monitors grid independently of Supports', () => {
+      component.submittedInvalid = true;
+      component.supports.push(validSupportRow());
+      component.monitors.push(buildMonitorRow(fb, cv));
+      expect(component.invalidRowNumbers(component.supports).length).toBe(0);
+      expect(component.invalidRowNumbers(component.monitors).length).toBeGreaterThan(0);
+    });
+  });
+
   describe('invalidRowHint', () => {
     beforeEach(() => (component.submittedInvalid = true));
 
