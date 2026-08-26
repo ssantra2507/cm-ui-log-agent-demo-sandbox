@@ -6,10 +6,10 @@
   spellcheck="false"
   class="ipad-form-mb"
 >
-  <div class="container-fluid form-section text-wrap pt-1 over-flow-x-hidden">
+  <div class="container-fluid form-section text-wrap pt-1 px-0 over-flow-x-hidden">
     <!-- Helper text, per the Figma frame: the asterisk legend then the save reminder.  Both are the standard strings
          (constantRDE.asterisksMessage / the certification + avoidable-denied wording), not new copy. -->
-    <p class="required pt-2 pb-0 asterisk-text">{{ asterisksMessage }}</p>
+    <p class="required ps-2 pt-2 pb-0 asterisk-text">{{ asterisksMessage }}</p>
     @if (!isInquiry) {
     <p class="save-reminder pb-2">Edits are not saved until you either "Save" or "Save &amp; close".</p>
     }
