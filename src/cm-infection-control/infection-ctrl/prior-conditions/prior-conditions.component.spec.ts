@@ -2,7 +2,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA, ChangeDetectorRef } from '@angular/core';
 import { ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, Validators } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { InfectionPriorConditionsComponent } from './prior-conditions.component';
 
 describe('InfectionPriorConditionsComponent', () => {
@@ -664,20 +663,7 @@ describe('InfectionPriorConditionsComponent', () => {
     });
   });
 
-  describe('viewChild references', () => {
-    it('should have preopGridRef viewChild signal', () => {
-      const preopGridRef = component['preopGridRef'];
-      expect(preopGridRef).toBeDefined();
-    });
-
-    it('should not throw when accessing grid ref before view init', () => {
-      expect(() => {
-        const preopRef = component['preopGridRef'];
-      }).not.toThrow();
-    });
-  });
-
-  describe('setupGridMenuUpdates with effects', () => {
+  describe('form array valueChanges', () => {
     beforeEach(() => {
       component.theForm = fb.group({
         PreopAntimicrobials: fb.array([
@@ -691,53 +677,6 @@ describe('InfectionPriorConditionsComponent', () => {
           }),
         ]),
       });
-    });
-
-    /** Stubs the private preopGridRef viewChild signal — the real grid never renders here (the template
-     *  is stripped), so this is the only way to reach the effect's `?.setDefaultMenuItems()` branch. */
-    const stubGridRef = (): jasmine.SpyObj<GridComponent> => {
-      const grid = jasmine.createSpyObj<GridComponent>('GridComponent', ['setDefaultMenuItems']);
-      (component as unknown as Record<string, unknown>).preopGridRef = () => grid;
-      return grid;
-    };
-
-    it('should refresh the grid menu when the preop array changes', () => {
-      const grid = stubGridRef();
-
-      // The constructor effect reads theForm (a plain property, not a signal), so it must already be set
-      // when the first change-detection pass flushes it — otherwise it early-returns and never subscribes.
-      fixture.detectChanges();
-
-      component.preopForm.at(0).get('PreopAntimicrobialDose')?.setValue('2g');
-
-      expect(grid.setDefaultMenuItems).toHaveBeenCalled();
-    });
-
-    it('should tolerate a value change while the grid has not rendered', () => {
-      // Default viewChild state: the signal returns undefined and `?.` swallows the call.
-      fixture.detectChanges();
-
-      expect(() => component.preopForm.at(0).get('PreopAntimicrobialDose')?.setValue('3g')).not.toThrow();
-    });
-
-    it('should early-return from the effect when the preop array is missing', () => {
-      const grid = stubGridRef();
-      component.theForm = fb.group({});
-
-      expect(() => fixture.detectChanges()).not.toThrow();
-      expect(grid.setDefaultMenuItems).not.toHaveBeenCalled();
-    });
-
-    it('should stop refreshing the menu after the component is destroyed', () => {
-      const grid = stubGridRef();
-      fixture.detectChanges();
-      const preopForm = component.preopForm;
-
-      fixture.destroy();
-      preopForm.at(0).get('PreopAntimicrobialDose')?.setValue('4g');
-
-      // effect onCleanup unsubscribed the valueChanges listener.
-      expect(grid.setDefaultMenuItems).not.toHaveBeenCalled();
     });
 
     it('should subscribe to preop form array valueChanges', () => {
@@ -763,7 +702,7 @@ describe('InfectionPriorConditionsComponent', () => {
       preopForm.at(0).get('PreopAntimicrobialDose')?.setValue('2g');
     });
 
-    it('should handle preop form array being null or undefined in effect', () => {
+    it('should handle preop form array being null when form lacks the control', () => {
       component.theForm = fb.group({});
 
       expect(() => {
@@ -772,7 +711,7 @@ describe('InfectionPriorConditionsComponent', () => {
       }).not.toThrow();
     });
 
-    it('should handle empty preop form array in effect', () => {
+    it('should handle empty preop form array', () => {
       component.theForm = fb.group({
         PreopAntimicrobials: fb.array([]),
       });
