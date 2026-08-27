@@ -1,3 +1,8 @@
+// Position modal at top of viewport for better visibility
+::ng-deep .modal.show .modal-dialog {
+  margin-top: 8rem !important;
+}
+
 .modal-body {
   min-height: 22rem;
 }

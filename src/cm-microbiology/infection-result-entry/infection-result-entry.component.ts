@@ -178,6 +178,10 @@ export class InfectionResultEntryComponent
   public saveOnly: number | null;
   /** Flag to indicate infection episode should be created after successful save */
   private createInfectionAfterSave: boolean = false;
+  /** Flag to indicate attached episodes dialog should be shown after successful save */
+  private viewAttachedAfterSave: boolean = false;
+  /** Parameters to pass to viewAttachedEpisodes after save */
+  private viewAttachedParams: { closeForm: boolean; readonly: boolean } = { closeForm: false, readonly: true };
   /** Guards the saveOrTabDeferGeneric trigger below — mirrors renderedUF in Infection Control so
    * the deferred cm-tab-user-fields build fires exactly once, on first selection of the tab. */
   private renderedUF: boolean = false;
@@ -835,6 +839,7 @@ export class InfectionResultEntryComponent
         this.isLoading = false;
         this.documentGenerateSelected = null;
         this.createInfectionAfterSave = false;
+        this.viewAttachedAfterSave = false;
         this.processInvalidSave(MicrobiologyTabs);
         return;
       }
@@ -1362,6 +1367,7 @@ export class InfectionResultEntryComponent
       this.reportInvalidComment();
       this.documentGenerateSelected = null; // Reset on validation failure
       this.createInfectionAfterSave = false; // Reset on validation failure
+      this.viewAttachedAfterSave = false; // Reset on validation failure
       return;
     }
 
@@ -1370,6 +1376,7 @@ export class InfectionResultEntryComponent
       this.processInvalidSave(MicrobiologyTabs);
       this.documentGenerateSelected = null; // Reset on validation failure
       this.createInfectionAfterSave = false; // Reset on validation failure
+      this.viewAttachedAfterSave = false; // Reset on validation failure
       return;
     }
 
@@ -1487,6 +1494,22 @@ export class InfectionResultEntryComponent
             return;
           }
 
+          // Handle view attached episodes after save
+          if (this.viewAttachedAfterSave) {
+            this.viewAttachedAfterSave = false; // Reset flag
+            this.toastService.successToast();
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            this.microResultForm.markAsPristine();
+            this.child?.theForm?.markAsPristine();
+            this.subSink.sink = this.resolveSavedResultOID().subscribe((oid) => {
+              this.applySavedResultOID(oid);
+              this.isLoading = false;
+              // Show attached episodes dialog with stored parameters
+              this.viewAttachedEpisodes(this.viewAttachedParams.closeForm, this.viewAttachedParams.readonly);
+            });
+            return;
+          }
+
           // Normal save flow (no document generation or infection episode creation)
           this.toastService.successToast();
           // Close the document sidebar on save
@@ -1511,6 +1534,7 @@ export class InfectionResultEntryComponent
       error: () => {
         this.documentGenerateSelected = null; // Reset on error
         this.createInfectionAfterSave = false; // Reset on error
+        this.viewAttachedAfterSave = false; // Reset on error
         this.isLoading = false;
       },
     });
@@ -1605,6 +1629,7 @@ export class InfectionResultEntryComponent
   private reportFailedSave(): void {
     this.documentGenerateSelected = null;
     this.createInfectionAfterSave = false;
+    this.viewAttachedAfterSave = false;
     this.isLoading = false;
     this.toastService.ErrorToast('Unable to save the form', 'There was a problem with the save. Data was not saved.');
   }
@@ -1658,10 +1683,22 @@ export class InfectionResultEntryComponent
   }
 
   /**
+   * Wrapper method for viewing attached episodes that saves the form first if dirty.
+   * This is the method bound to the toolbar button.
+   */
+  viewAttachedEpisodesWithSave(): void {
+    // Always save before showing attached episodes dialog
+    this.viewAttachedAfterSave = true;
+    this.viewAttachedParams = { closeForm: false, readonly: true };
+    this.saveResult();
+  }
+
+  /**
    * Shows attached episodes dialog and optionally closes the microbiology form after selection.
    * @param closeFormAfterSelection - If true, closes the microbiology form after user selects an episode
+   * @param readonly - If true, opens in inquiry mode (II), otherwise in edit mode (IE). Defaults to true.
    */
-  viewAttachedEpisodes(closeFormAfterSelection: boolean = false): void {
+  viewAttachedEpisodes(closeFormAfterSelection: boolean = false, readonly: boolean = true): void {
     const result = this.selectedResult();
     if (!result?.AttachedEpisodes?.length) {
       // Legacy InfectionAttached.vb LoadData() refuses to open and warns rather than doing nothing —
@@ -1686,7 +1723,7 @@ export class InfectionResultEntryComponent
 
     const modalRef = this.modalService.show(InfectionAttachedDialogComponent, {
       initialState,
-      class: 'modal-md',
+      class: 'modal-md modal-dialog-top',
     });
 
     // Prefer the per-modal onHidden over the service-level emitter (D-8) — createInfectionEpisode()
@@ -1705,8 +1742,8 @@ export class InfectionResultEntryComponent
         }
 
         // Route through Navigation (D-7) rather than a raw router.navigate — restores already-open-pill
-        // activation and markTraversal()/open-items registration. This does NOT add a lock check: II is
-        // IDView, so checkLock is false either way.
+        // activation and markTraversal()/open-items registration.
+        const functionCode = readonly ? MidasFunctions.II : MidasFunctions.IE;
         const nv = new Navigation(
           this.toastr,
           this.toastService,
@@ -1718,7 +1755,7 @@ export class InfectionResultEntryComponent
           this.encounterService
         );
         nv.navigate(
-          MidasFunctions.II,
+          functionCode,
           this.patient?.Info?.PatientOID || 0,
           this.patient?.Info?.EncounterOID || 0,
           episodeOID,
@@ -1749,17 +1786,11 @@ export class InfectionResultEntryComponent
   }
 
   createInfectionEpisode(): void {
-    // If form is dirty, validate and save first before navigating
-    if (this.microResultForm.dirty || this.isDirty) {
-      // Set flag to create infection episode after successful save
-      this.createInfectionAfterSave = true;
-      // Reuse existing save validation and persistence logic
-      this.saveResult();
-      return;
-    }
-
-    // Form is pristine — proceed with navigation checks
-    this.proceedToCreateInfection();
+    // Always validate and save before creating infection episode
+    // Set flag to create infection episode after successful save
+    this.createInfectionAfterSave = true;
+    // Reuse existing save validation and persistence logic
+    this.saveResult();
   }
 
   /**
@@ -1777,7 +1808,38 @@ export class InfectionResultEntryComponent
       return;
     }
 
-    // New form: save and close form, navigate to IC without showing modal
+    // Validate ALL forms (new and existing) before allowing navigation
+    // Mark all controls as touched so validation errors will display
+    this.microResultForm.markAllAsTouched();
+
+    // Mark user fields as touched if present
+    if (this.child?.theForm) {
+      this.child.theForm.markAllAsTouched();
+    }
+
+    // Validate the form to ensure mandatory fields are filled
+    this.invalidTabAndFields.clear();
+    this.updateFormValidity(this.microResultForm);
+
+    // Validate user fields form validity if present
+    if (this.child?.theForm) {
+      this.updateFormValidity(this.child.theForm);
+    }
+
+    if (this.microResultForm.invalid) {
+      // Show validation errors and stay on the form
+      this.processInvalidSave(MicrobiologyTabs);
+      this.reportInvalidComment();
+      return;
+    }
+
+    // Validate user fields form
+    if (this.child && (!this.child.canSave || this.child.theForm?.invalid)) {
+      this.processInvalidSave(MicrobiologyTabs);
+      return;
+    }
+
+    // New form: navigate to new IC episode
     if (isNewForm) {
       this.navigateToInfectionEpisode(false, true);
       return;
@@ -1806,12 +1868,13 @@ export class InfectionResultEntryComponent
         subscription.unsubscribe();
         const val = modalRef.content?.value;
         if (val === 'Yes') {
-          // Save and close microbiology form, open NEW IC episode in edit mode
-          this.navigateToInfectionEpisode(false, true);
+          // Save and close microbiology form, open attached IC episode in edit mode
+          // If single episode, navigate directly; if multiple, show selection dialog
+          this.navigateToAttachedEpisode(true);
         } else if (val === 'Review') {
-          // Save form (don't close yet), open attached episodes selection dialog
-          // Form will close after user selects an episode from the dialog
-          this.viewAttachedEpisodes(true);
+          // Open attached episodes selection dialog, keep microbiology form open
+          // Same behavior as "View attached & imported" button
+          this.viewAttachedEpisodes(false);
         }
         // 'No' (or dismissed) — abort, stay on the microbiology form
       });
@@ -1859,6 +1922,56 @@ export class InfectionResultEntryComponent
       null,
       null
     );
+  }
+
+  /**
+   * Navigates to an attached infection control episode. Matches legacy behavior:
+   * if there's a single attached episode, opens it directly; if multiple, shows selection dialog.
+   * @param closeForm - If true, closes the microbiology form and releases lock before navigating
+   */
+  private navigateToAttachedEpisode(closeForm: boolean): void {
+    const result = this.selectedResult();
+    const attachedEpisodes = result?.AttachedEpisodes ?? [];
+
+    if (attachedEpisodes.length === 0) {
+      // No attached episodes - this shouldn't happen as the button logic should prevent it
+      return;
+    }
+
+    if (attachedEpisodes.length === 1) {
+      // Single attached episode: navigate directly to it in edit mode (IE)
+      const episodeOID = attachedEpisodes[0].OID;
+
+      if (closeForm) {
+        this.cleanupPage(this.theData?.LockID);
+      }
+
+      const nv = new Navigation(
+        this.toastr,
+        this.toastService,
+        this.router,
+        this.authenticationService,
+        this.modalService,
+        this.openItemsService,
+        this.lockingService,
+        this.encounterService
+      );
+
+      nv.navigate(
+        MidasFunctions.IE, // Edit mode
+        this.patient?.Info?.PatientOID || 0,
+        this.patient?.Info?.EncounterOID || 0,
+        episodeOID,
+        '',
+        null,
+        null,
+        null,
+        null
+      );
+    } else {
+      // Multiple attached episodes: show selection dialog, navigate in edit mode (IE)
+      this.viewAttachedEpisodes(closeForm, false); // false = not readonly (edit mode)
+    }
   }
 
   /** Opens the same Online Help page as the Help icon in the application header */
