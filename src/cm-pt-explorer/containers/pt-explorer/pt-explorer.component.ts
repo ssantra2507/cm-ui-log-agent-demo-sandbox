@@ -1083,7 +1083,7 @@ export class PtExplorerComponent
         if (!this.functioncode) {
           this.functioncode = storedData.Functioncode;
         }
-        if (!Number.isFinite(this.episodeOID)) {
+        if (!Number.isFinite(Number(this.episodeOID))) {
           this.episodeOID = storedData.EpisodeOID;
         }
         this.lastDetailsQuery = storedData.DetailsQuery;
