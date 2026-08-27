@@ -435,6 +435,14 @@ export class NeonatalComponent
       .subscribe({
         next: (response) => {
           this.theData = response?.Data ?? { OID: 0 };
+          // The load-time Access access-log entry (onAssignedField -> accessLogAdd) reads
+          // PatientOID/EncounterOID straight off theData with no fallback, and the server cannot
+          // resolve the patient name without them. NeonatalGet does not always echo these keys back
+          // on the loaded record (unlike OBGet, which is why Obstetrics logs the name and Neonatal
+          // did not), so backfill them from the route keys navigation always provides - for existing
+          // records too, not just the new-record fallback.
+          this.theData.PatientOID = this.theData.PatientOID || this.patientOID;
+          this.theData.EncounterOID = this.theData.EncounterOID || this.encounterOID;
           this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.theData?.ExtScreenID}`;
           this.registerForSidebarDocument({ formOID: null, extID: this.theData?.ExtScreenID });
 
@@ -952,6 +960,12 @@ export class NeonatalComponent
     // whether to unlock ^MIDNEO.
     this.saveOnly = !saveAndClose || this.documentGenerateSelected ? 1 : 0;
     const payload = this.getPayload();
+
+    // Log against the populated payload, not the stale `theData`. On a brand-new record `theData`
+    // is `{ OID: 0 }` (getNeonatalFromDB) and carries no PatientOID/EncounterOID, so accessLogAdd
+    // posts the audit entry with PatientOID undefined and the server cannot resolve the patient
+    // name (mirrors Obstetrics.finishSave, which assigns `this.theData = raw` before logUpdates()).
+    this.theData = payload;
 
     const loggedAction = this.logUpdates();
 
