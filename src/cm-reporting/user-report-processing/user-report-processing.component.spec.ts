@@ -11664,4 +11664,68 @@ describe('UserReportProcessComponent', () => {
       expect(fcStart.errors).toBeNull();
     });
   });
+
+  // The legacy SchedReportsService rebuilds a StdReport from these Answers by FieldID and
+  // pairs Answers(i) with Questions(i) by position, so the layout below is a contract.
+  describe('buildCrystalSchedParams', () => {
+    beforeEach(() => {
+      component['currentReportTypeInfo'] = {
+        Name: 'MY USER REPORT',
+        Code: 'MUR',
+        OID: 77,
+        ReportType: 'Crystal',
+        ReportSQLType: 'IRIS',
+        CrystalReportNames: [{ Name: 'CMTRA2.RPT' }, { Name: 'MPCPRIV4.RPT' }],
+      } as any;
+      component['currentQuestions'] = [
+        {
+          Prompt: 'From...Date',
+          DataType: 'DATE',
+          SQLViewName: 'v.Enc',
+          SQLColumnName: 'AdmitDate',
+          NewLine: 'Same Line',
+          PromptType: { OID: 0, Name: '' },
+        },
+        { Prompt: 'Providers', DataType: 'CRED', PromptType: { OID: 3, Name: 'Grid' }, NewLine: 'New Line' },
+        { Prompt: 'Never answered', DataType: 'UP', PromptType: { OID: 0, Name: '' }, NewLine: 'New Line' },
+      ] as any;
+      // 'From...Date' becomes the formly key 'From Date' (parameter-processor.service.ts).
+      component.selectionCriteriaModel = { 'From Date': '01/01/2026' };
+      component['multiDictEntries'] = { Providers: [{ OID: 12, Name: 'SMITH, J', Code: 'SJ' }] } as any;
+      component['multiTextEntries'] = {} as any;
+    });
+
+    it('emits one params row with the legacy FieldID layout', () => {
+      const params = component['buildCrystalSchedParams']();
+
+      expect(params.ReportType).toBe('Crystal');
+      expect(params.ReportName).toBe('MY USER REPORT');
+      expect(params.FuncCode).toBe('GRPT');
+
+      const byId = (id: number) => params.Answers.filter((a) => a.FieldID === id);
+      // 3 questions + 2 .rpt names + OutputDevice + 3 question descriptors
+      expect(params.Answers.length).toBe(9);
+      expect(byId(1).length).toBe(3);
+      expect(byId(8).length).toBe(3);
+      expect(byId(4).map((a) => a.Values[0].Name)).toEqual(['CMTRA2.RPT', 'MPCPRIV4.RPT']);
+      expect(byId(4).every((a) => a.Label === 'CrystalReportName')).toBeTrue();
+      expect(byId(7)[0].Values[0].Name).toBe('File');
+    });
+
+    it('keeps FieldID 1 and FieldID 8 aligned on FieldOID, with unanswered questions empty', () => {
+      const params = component['buildCrystalSchedParams']();
+      const answers = params.Answers.filter((a) => a.FieldID === 1);
+      const questions = params.Answers.filter((a) => a.FieldID === 8);
+
+      expect(answers.map((a) => a.FieldOID)).toEqual([0, 1, 2]);
+      expect(questions.map((q) => q.FieldOID)).toEqual([0, 1, 2]);
+      expect(answers[0].Values).toEqual([{ OID: 0, Name: '01/01/2026', Code: '' }]);
+      expect(answers[1].Values).toEqual([{ OID: 12, Name: 'SMITH, J', Code: 'SJ' }]);
+      // Empty Values is how the criteria builder skips an unanswered question.
+      expect(answers[2].Values).toEqual([]);
+      // FieldID 8 Values are positional: PromptType, NewLine, DataType.
+      expect(questions[1].Values.map((v) => v.Name)).toEqual(['Grid', 'New Line', 'CRED']);
+      expect(questions[1].Values[0].OID).toBe(3);
+    });
+  });
 });

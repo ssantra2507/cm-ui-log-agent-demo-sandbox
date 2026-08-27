@@ -636,6 +636,68 @@ describe('ScheduledReportService', () => {
       expect(result?.lockID).toBe(55);
     });
 
+    // ─── hasFutureOccurrences ────────────────────────────────────────────────
+
+    describe('hasFutureOccurrences', () => {
+      it('should emit false without calling the API when recurrencePatternOID is falsy', () => {
+        let result: boolean | undefined;
+        service.hasFutureOccurrences(0).subscribe((r) => (result = r));
+
+        expect(result).toBeFalse();
+        expect(mockScheduleReportingService.reportRecurrenceGet).not.toHaveBeenCalled();
+      });
+
+      it('should emit false when EndAfterOccurences === 1 (one-time)', () => {
+        mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 1 })) as any);
+
+        let result: boolean | undefined;
+        service.hasFutureOccurrences(7392).subscribe((r) => (result = r));
+
+        expect(mockScheduleReportingService.reportRecurrenceGet).toHaveBeenCalledWith(7392);
+        expect(result).toBeFalse();
+      });
+
+      it('should emit false when EndAfterOccurences === 0 and no EndDate (one-time)', () => {
+        mockScheduleReportingService.reportRecurrenceGet.and.returnValue(
+          of(makeRecurrence({ EndAfterOccurences: 0, EndDate: null })) as any
+        );
+
+        let result: boolean | undefined;
+        service.hasFutureOccurrences('7392').subscribe((r) => (result = r));
+
+        expect(result).toBeFalse();
+      });
+
+      it('should emit true when EndAfterOccurences > 1 (recurring series)', () => {
+        mockScheduleReportingService.reportRecurrenceGet.and.returnValue(of(makeRecurrence({ EndAfterOccurences: 5 })) as any);
+
+        let result: boolean | undefined;
+        service.hasFutureOccurrences('7392').subscribe((r) => (result = r));
+
+        expect(result).toBeTrue();
+      });
+
+      it('should emit true when EndAfterOccurences === 0 but an EndDate is set', () => {
+        mockScheduleReportingService.reportRecurrenceGet.and.returnValue(
+          of(makeRecurrence({ EndAfterOccurences: 0, EndDate: '2026-12-31' })) as any
+        );
+
+        let result: boolean | undefined;
+        service.hasFutureOccurrences('7392').subscribe((r) => (result = r));
+
+        expect(result).toBeTrue();
+      });
+
+      it('should emit false when reportRecurrenceGet errors', () => {
+        mockScheduleReportingService.reportRecurrenceGet.and.returnValue(throwError(() => new Error('fail')) as any);
+
+        let result: boolean | undefined;
+        service.hasFutureOccurrences('7392').subscribe((r) => (result = r));
+
+        expect(result).toBeFalse();
+      });
+    });
+
     // ─── releaseLock ──────────────────────────────────────────────────────────
 
     describe('releaseLock', () => {

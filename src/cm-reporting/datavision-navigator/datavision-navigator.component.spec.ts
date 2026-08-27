@@ -608,10 +608,10 @@ describe('DatavisionNavigatorComponent', () => {
       });
     });
 
-    it('report-data-transfer: should navigate to indicators with ReportDataTransferTab', () => {
+    it('report-data-transfer: should navigate to indicators with Report_Data_Transfer', () => {
       component.onActionClick('report-data-transfer');
       expect(routerMock.navigate).toHaveBeenCalledWith(['/reporting/indicators', 'GIND'], {
-        state: { selectedNode: mockNode, activeTab: 'ReportDataTransferTab', isMacro: false },
+        state: { selectedNode: mockNode, activeTab: 'Report_Data_Transfer', isMacro: false },
       });
     });
 

@@ -75,14 +75,15 @@ const activatedRouteMock = {
 const rdtServiceMock = {
   preCheckReport:    jasmine.createSpy('preCheckReport').and.returnValue(of({})),
   reportDataTsfr:    jasmine.createSpy('reportDataTsfr').and.returnValue(of({ Filename: 'TRANS1234.FIL' })),
+  reportDataTsfrWithRflag: jasmine.createSpy('reportDataTsfrWithRflag').and.returnValue(of({ Filename: 'TRANS1234.FIL' })),
   reportCheckStatus: jasmine.createSpy('reportCheckStatus').and.returnValue(of({})),
-  fileGetFromDisk:   jasmine.createSpy('fileGetFromDisk').and.returnValue(of({ Name: 'TRANS1234.FIL', FileStream: '' })),
-  getExcelFieldInfo: jasmine.createSpy('getExcelFieldInfo').and.returnValue(of(null)),
-  downloadFile:      jasmine.createSpy('downloadFile').and.returnValue(of(new Blob())),
-  fileInfoGet:       jasmine.createSpy('fileInfoGet').and.returnValue(of({})),
-  fileGet:           jasmine.createSpy('fileGet').and.returnValue(of({ FileStream: btoa('test') })),
-  compileReport:     jasmine.createSpy('compileReport').and.returnValue(of('')),
-  applyMacro:        jasmine.createSpy('applyMacro').and.returnValue(of({ FileStream: '' })),
+  fileGetFromDisk:        jasmine.createSpy('fileGetFromDisk').and.returnValue(of({ Name: 'TRANS1234.FIL', FileStream: '' })),
+  fileGetFromDiskAsBlob:  jasmine.createSpy('fileGetFromDiskAsBlob').and.returnValue(of(new Blob(['test-data']))),
+  getExcelFieldInfo:      jasmine.createSpy('getExcelFieldInfo').and.returnValue(of(null)),
+  downloadFile:           jasmine.createSpy('downloadFile').and.returnValue(of(new Blob())),
+  fileInfoGet:            jasmine.createSpy('fileInfoGet').and.returnValue(of({})),
+  fileGet:                jasmine.createSpy('fileGet').and.returnValue(of({ FileStream: btoa('test') })),
+  compileReport:          jasmine.createSpy('compileReport').and.returnValue(of('')),
 };
 
 const toastMock = {
@@ -165,16 +166,20 @@ const validatorsMock: Partial<CMValidators> = {
 function resetSpies(): void {
   rdtServiceMock.preCheckReport.calls.reset();
   rdtServiceMock.reportDataTsfr.calls.reset();
+  rdtServiceMock.reportDataTsfrWithRflag.calls.reset();
   rdtServiceMock.reportCheckStatus.calls.reset();
   rdtServiceMock.fileGetFromDisk.calls.reset();
+  rdtServiceMock.fileGetFromDiskAsBlob.calls.reset();
   rdtServiceMock.getExcelFieldInfo.calls.reset();
   rdtServiceMock.downloadFile.calls.reset();
   rdtServiceMock.fileInfoGet.calls.reset();
   rdtServiceMock.fileGet.calls.reset();
   rdtServiceMock.preCheckReport.and.returnValue(of({}));
   rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'TRANS1234.FIL' }));
+  rdtServiceMock.reportDataTsfrWithRflag.and.returnValue(of({ Filename: 'TRANS1234.FIL' }));
   rdtServiceMock.reportCheckStatus.and.returnValue(of({}));
   rdtServiceMock.fileGetFromDisk.and.returnValue(of({ Name: 'TRANS1234.FIL', FileStream: '' }));
+  rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test-data'])));
   rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
   rdtServiceMock.downloadFile.and.returnValue(of(new Blob()));
   rdtServiceMock.fileGet.and.returnValue(of({ FileStream: btoa('test') }));
@@ -206,8 +211,6 @@ function resetSpies(): void {
   openItemsMock.getItemProp.and.returnValue('/home');
   openItemsMock.getTraversalIndex.calls.reset();
   openItemsMock.getTraversalIndex.and.returnValue(0);
-  rdtServiceMock.applyMacro.calls.reset();
-  rdtServiceMock.applyMacro.and.returnValue(of({ FileStream: '' }));
   bsModalMock.show.calls.reset();
   bsModalMock.show.and.returnValue(undefined);
 }
@@ -532,9 +535,7 @@ describe('ReportDataTransferComponent', () => {
       fillValidForm();
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
       rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: '' }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
-      rdtServiceMock.downloadFile.and.returnValue(of(new Blob(['data'])));
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
       component.onCompile();
       expect(rdtServiceMock.preCheckReport).toHaveBeenCalled();
     });
@@ -543,9 +544,7 @@ describe('ReportDataTransferComponent', () => {
       fillValidForm();
       rdtServiceMock.preCheckReport.and.returnValue(of({ MessageAsk: 'Are you sure?' }));
       rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: '' }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
-      rdtServiceMock.downloadFile.and.returnValue(of(new Blob()));
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
       component.onCompile();
       tick();
       expect(toastMock.genericToast).toHaveBeenCalledWith('Confirm', 'Are you sure?', 'warning');
@@ -590,9 +589,7 @@ describe('ReportDataTransferComponent', () => {
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
       rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL', ReportID: 123 }));
       rdtServiceMock.reportCheckStatus.and.returnValue(of({}));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: '' }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
-      rdtServiceMock.downloadFile.and.returnValue(of(new Blob()));
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
       component.onCompile();
       tick();
       expect(rdtServiceMock.reportCheckStatus).toHaveBeenCalledWith(123);
@@ -603,12 +600,10 @@ describe('ReportDataTransferComponent', () => {
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
       rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL', ReportID: 1 }));
       rdtServiceMock.reportCheckStatus.and.returnValue(throwError(() => new Error('status error')));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: '' }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
-      rdtServiceMock.downloadFile.and.returnValue(of(new Blob()));
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
       component.onCompile();
       tick();
-      expect(rdtServiceMock.fileGetFromDisk).toHaveBeenCalled();
+      expect(rdtServiceMock.fileGetFromDiskAsBlob).toHaveBeenCalled();
     }));
 
     it('sets isCompiling to false and progress to 0 on error', fakeAsync(() => {
@@ -620,89 +615,73 @@ describe('ReportDataTransferComponent', () => {
       expect(component.progress()).toBe(0);
     }));
 
-    it('calls downloadFile when FileStream is empty and OriginalFilename available', fakeAsync(() => {
+    it('calls fileGetFromDiskAsBlob and then saveAs on successful compile', fakeAsync(() => {
       fillValidForm();
+      const saveAsSpy = spyOn(fileSaver, 'saveAs');
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({
-        OriginalFilename: '/path/to/T.FIL', FileStream: '', Name: 'T.FIL'
-      }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
-      rdtServiceMock.downloadFile.and.returnValue(of(new Blob(['raw'])));
+      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL', FilenameNoPath: 'MyReport' }));
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
       component.onCompile();
       tick();
-      expect(rdtServiceMock.downloadFile).toHaveBeenCalled();
+      expect(rdtServiceMock.fileGetFromDiskAsBlob).toHaveBeenCalledWith('T.FIL');
+      expect(saveAsSpy).toHaveBeenCalledWith(jasmine.any(Blob), 'MyReport.xls');
     }));
   });
 
-  // ─── Macro mode download ──────────────────────────────────────────────────
+  // ─── downloadMacroFile (private, direct call) ────────────────────────────
 
-  describe('macro mode download (downloadMacroFile)', () => {
-    function fillAndCompile(): void {
-      component.isMacroMode.set(true);
-      component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
-      component.facilitiesArray.clearValidators();
-      component.facilitiesArray.updateValueAndValidity();
-      component.reportForm.patchValue({
-        indicator:  { OID: 1, Name: 'X' },
-        startMonth: '01/2024',
-        endMonth:   '12/2024',
-      });
-    }
-
+  describe('downloadMacroFile (private)', () => {
     beforeEach(() => { fixture.detectChanges(); });
 
-    it('calls fileInfoGet and fileGet for macro download', fakeAsync(() => {
-      fillAndCompile();
-      rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: btoa('data') }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
+    it('calls fileInfoGet and fileGet with correct args', fakeAsync(() => {
       rdtServiceMock.fileInfoGet.and.returnValue(of({}));
       rdtServiceMock.fileGet.and.returnValue(of({ FileStream: btoa('mac') }));
-      component.onCompile();
+      (component as any).downloadMacroFile();
       tick();
       expect(rdtServiceMock.fileInfoGet).toHaveBeenCalledWith('DVTOOLS2.xls', 'DataVision');
       expect(rdtServiceMock.fileGet).toHaveBeenCalledWith('DVTOOLS2.xls', 'DataVision');
     }));
 
+    it('shows success toast after successful macro download', fakeAsync(() => {
+      rdtServiceMock.fileInfoGet.and.returnValue(of({}));
+      rdtServiceMock.fileGet.and.returnValue(of({ FileStream: btoa('mac') }));
+      (component as any).downloadMacroFile();
+      tick();
+      expect(toastMock.genericToast).toHaveBeenCalledWith('Success', jasmine.any(String), 'success');
+    }));
+
     it('shows warning toast when fileGet returns MessageError', fakeAsync(() => {
-      fillAndCompile();
-      rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: btoa('d') }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
       rdtServiceMock.fileInfoGet.and.returnValue(of({}));
       rdtServiceMock.fileGet.and.returnValue(of({ MessageError: 'No file' }));
-      component.onCompile();
+      (component as any).downloadMacroFile();
       tick();
       expect(toastMock.genericToast).toHaveBeenCalledWith('Warning', jasmine.any(String), 'warning');
     }));
 
     it('shows warning toast when fileGet returns no FileStream', fakeAsync(() => {
-      fillAndCompile();
-      rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: btoa('d') }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
       rdtServiceMock.fileInfoGet.and.returnValue(of({}));
       rdtServiceMock.fileGet.and.returnValue(of({}));
-      component.onCompile();
+      (component as any).downloadMacroFile();
       tick();
       expect(toastMock.genericToast).toHaveBeenCalledWith('Warning', jasmine.any(String), 'warning');
     }));
 
     it('shows warning toast when fileGet throws', fakeAsync(() => {
-      fillAndCompile();
-      rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: btoa('d') }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
       rdtServiceMock.fileInfoGet.and.returnValue(of({}));
       rdtServiceMock.fileGet.and.returnValue(throwError(() => new Error('download err')));
-      component.onCompile();
+      (component as any).downloadMacroFile();
       tick();
       expect(toastMock.genericToast).toHaveBeenCalledWith('Warning', jasmine.any(String), 'warning');
+    }));
+
+    it('sets isCompiling=false and progress=100 on success', fakeAsync(() => {
+      component.isCompiling.set(true);
+      rdtServiceMock.fileInfoGet.and.returnValue(of({}));
+      rdtServiceMock.fileGet.and.returnValue(of({ FileStream: btoa('mac') }));
+      (component as any).downloadMacroFile();
+      tick();
+      expect(component.isCompiling()).toBeFalse();
+      expect(component.progress()).toBe(100);
     }));
   });
 
@@ -1234,31 +1213,60 @@ describe('ReportDataTransferComponent', () => {
     }));
   });
 
-  // ─── getFileFromDisk (private) ────────────────────────────────────────────
+  // ─── getFileFromDiskAsBlob (private) ─────────────────────────────────────
 
-  describe('getFileFromDisk (private)', () => {
+  describe('getFileFromDiskAsBlob (private)', () => {
     beforeEach(() => { fixture.detectChanges(); });
 
     it('throws when tsfResult has no Filename', () => {
-      expect(() => (component as any).getFileFromDisk({}).subscribe()).toThrow();
+      expect(() => (component as any).getFileFromDiskAsBlob({}).subscribe()).toThrow();
     });
 
-    it('calls fileGetFromDisk with the filename', (done) => {
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ Name: 'T.FIL' }));
-      (component as any).getFileFromDisk({ Filename: 'T.FIL' }).subscribe((r: any) => {
-        expect(rdtServiceMock.fileGetFromDisk).toHaveBeenCalledWith('T.FIL');
-        expect(r.fileResult).toBeDefined();
-        expect(r.tsfResult.Filename).toBe('T.FIL');
+    it('calls fileGetFromDiskAsBlob with the filename', (done) => {
+      const testBlob = new Blob(['test-content']);
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(testBlob));
+      (component as any).getFileFromDiskAsBlob({ Filename: 'T.FIL', FilenameNoPath: 'T' }).subscribe((r: any) => {
+        expect(rdtServiceMock.fileGetFromDiskAsBlob).toHaveBeenCalledWith('T.FIL');
+        expect(r.blob).toBe(testBlob);
+        expect(r.filename).toBe('T.FIL');
+        expect(r.name).toBe('T');
         done();
       });
     });
 
-    it('sets progress to 60 after fileGetFromDisk resolves', (done) => {
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ Name: 'T.FIL' }));
-      (component as any).getFileFromDisk({ Filename: 'T.FIL' }).subscribe(() => {
+    it('sets progress to 60 after fileGetFromDiskAsBlob resolves', (done) => {
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
+      (component as any).getFileFromDiskAsBlob({ Filename: 'T.FIL' }).subscribe(() => {
         expect(component.progress()).toBe(60);
         done();
       });
+    });
+  });
+
+  // ─── downloadReport (private) ─────────────────────────────────────────────
+
+  describe('downloadReport (private)', () => {
+    beforeEach(() => { fixture.detectChanges(); });
+
+    it('calls saveAs with name + .xls extension', () => {
+      const saveAsSpy = spyOn(fileSaver, 'saveAs');
+      const blob = new Blob(['data']);
+      (component as any).downloadReport(blob, 'TRANS1234.FIL', 'MyReport');
+      expect(saveAsSpy).toHaveBeenCalledWith(blob, 'MyReport.xls');
+    });
+
+    it('sets progress to 100 and isCompiling to false', () => {
+      spyOn(fileSaver, 'saveAs');
+      component.isCompiling.set(true);
+      (component as any).downloadReport(new Blob(['d']), 'T.FIL', 'R');
+      expect(component.progress()).toBe(100);
+      expect(component.isCompiling()).toBeFalse();
+    });
+
+    it('shows success toast', () => {
+      spyOn(fileSaver, 'saveAs');
+      (component as any).downloadReport(new Blob(['d']), 'T.FIL', 'R');
+      expect(toastMock.genericToast).toHaveBeenCalledWith('Success', 'Report downloaded successfully', 'success');
     });
   });
 
@@ -1657,8 +1665,8 @@ describe('ReportDataTransferComponent', () => {
       setupModal('Confirm');
       fillValidForm();
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.applyMacro.and.returnValue(of({ FileStream: '' }));
+      rdtServiceMock.reportDataTsfrWithRflag.and.returnValue(of({ Filename: 'T.FIL' }));
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
       component.onCompile();
       onHiddenSubject.next();
       tick();
@@ -1693,8 +1701,8 @@ describe('ReportDataTransferComponent', () => {
       setupModal('Confirm');
       fillValidForm();
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.applyMacro.and.returnValue(of({ FileStream: '' }));
+      rdtServiceMock.reportDataTsfrWithRflag.and.returnValue(of({ Filename: 'T.FIL' }));
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
       accessLogServiceMock.addAuditLog.calls.reset();
       component.onCompile();
       onHiddenSubject.next();
@@ -1730,9 +1738,7 @@ describe('ReportDataTransferComponent', () => {
       fillValidForm();
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
       rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: '' }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
-      rdtServiceMock.downloadFile.and.returnValue(of(new Blob()));
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
       accessLogServiceMock.addAuditLog.calls.reset();
       component.onCompile();
       tick();
@@ -1743,9 +1749,7 @@ describe('ReportDataTransferComponent', () => {
       fillValidForm();
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
       rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: '' }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
-      rdtServiceMock.downloadFile.and.returnValue(of(new Blob()));
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
       let capturedLog: any;
       accessLogServiceMock.setAccessLogAction.and.callFake((_a: any, _b: any, log: any) => ({
         ...log, GenericID: '', EncounterOID: 0, PatientOID: 0, FunctionCode: '', ReportName: '',
@@ -1764,9 +1768,7 @@ describe('ReportDataTransferComponent', () => {
       component.reportForm.patchValue({ indicator: { OID: 0, Name: '' }, startMonth: '01/2024', endMonth: '12/2024' });
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
       rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: '' }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
-      rdtServiceMock.downloadFile.and.returnValue(of(new Blob()));
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
       let capturedLog: any;
       accessLogServiceMock.setAccessLogAction.and.callFake((_a: any, _b: any, log: any) => ({
         ...log, GenericID: '', EncounterOID: 0, PatientOID: 0, FunctionCode: '', ReportName: '',
@@ -1782,9 +1784,7 @@ describe('ReportDataTransferComponent', () => {
       patientMock.getPatient.and.returnValue({ Info: { EncounterOID: 55, PatientOID: 77 } });
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
       rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: '' }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
-      rdtServiceMock.downloadFile.and.returnValue(of(new Blob()));
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
       let capturedLog: any;
       accessLogServiceMock.setAccessLogAction.and.callFake((_a: any, _b: any, log: any) => ({
         ...log, GenericID: '', EncounterOID: 0, PatientOID: 0, FunctionCode: '', ReportName: '',
@@ -1801,9 +1801,7 @@ describe('ReportDataTransferComponent', () => {
       patientMock.getPatient.and.returnValue(null);
       rdtServiceMock.preCheckReport.and.returnValue(of({}));
       rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.fileGetFromDisk.and.returnValue(of({ FileStream: '' }));
-      rdtServiceMock.getExcelFieldInfo.and.returnValue(of(null));
-      rdtServiceMock.downloadFile.and.returnValue(of(new Blob()));
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
       let capturedLog: any;
       accessLogServiceMock.setAccessLogAction.and.callFake((_a: any, _b: any, log: any) => ({
         ...log, GenericID: '', EncounterOID: 0, PatientOID: 0, FunctionCode: '', ReportName: '',
@@ -1813,165 +1811,6 @@ describe('ReportDataTransferComponent', () => {
       tick();
       expect(capturedLog.EncounterOID).toBe(0);
       expect(capturedLog.PatientOID).toBe(0);
-    }));
-  });
-
-  // ─── applyMacro (private) ─────────────────────────────────────────────────
-
-  describe('applyMacro (private)', () => {
-    beforeEach(() => { fixture.detectChanges(); });
-
-    it('throws when tsfResult has no Filename', () => {
-      expect(() => (component as any).applyMacro({}).subscribe()).toThrow();
-    });
-
-    it('calls service.applyMacro with the filename', (done) => {
-      (component as any).applyMacro({ Filename: 'T.FIL' }).subscribe(() => {
-        expect(rdtServiceMock.applyMacro).toHaveBeenCalledWith('T.FIL');
-        done();
-      });
-    });
-
-    it('sets progress to 60 after applyMacro resolves', (done) => {
-      (component as any).applyMacro({ Filename: 'T.FIL' }).subscribe(() => {
-        expect(component.progress()).toBe(60);
-        done();
-      });
-    });
-
-    it('returns fileResult and tsfResult in the emitted value', (done) => {
-      rdtServiceMock.applyMacro.and.returnValue(of({ FileStream: btoa('x') }));
-      (component as any).applyMacro({ Filename: 'T.FIL' }).subscribe((r: any) => {
-        expect(r.tsfResult.Filename).toBe('T.FIL');
-        expect(r.fileResult).toBeDefined();
-        done();
-      });
-    });
-  });
-
-  // ─── performDvnFlow (private, via performCompileFlow with DVN) ────────────
-
-  describe('performDvnFlow (private)', () => {
-    beforeEach(() => {
-      activatedRouteMock.snapshot.paramMap.get.and.returnValue('DVN');
-      fixture.detectChanges();
-    });
-
-    afterEach(() => {
-      activatedRouteMock.snapshot.paramMap.get.and.returnValue('QIND');
-    });
-
-    it('calls applyMacro when DVN flow runs', fakeAsync(() => {
-      component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
-      component.facilitiesArray.clearValidators();
-      component.facilitiesArray.updateValueAndValidity();
-      component.reportForm.patchValue({ indicator: { OID: 1, Name: 'X' }, startMonth: '01/2024', endMonth: '12/2024' });
-      rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.applyMacro.and.returnValue(of({ FileStream: '' }));
-      component.isCompiling.set(true);
-      component.progress.set(0);
-      (component as any).performCompileFlow().subscribe();
-      tick();
-      expect(rdtServiceMock.applyMacro).toHaveBeenCalledWith('T.FIL');
-    }));
-
-    it('shows success toast after DVN binary download', fakeAsync(() => {
-      component.isMacroMode.set(true);
-      component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
-      component.facilitiesArray.clearValidators();
-      component.facilitiesArray.updateValueAndValidity();
-      component.reportForm.patchValue({ indicator: { OID: 1, Name: 'X' }, startMonth: '01/2024', endMonth: '12/2024' });
-      rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.applyMacro.and.returnValue(of({ FileStream: btoa('binary-xls-data'), Name: 'report.xls' }));
-      spyOn(fileSaver, 'saveAs');
-      (component as any).performCompileFlow().subscribe();
-      tick();
-      expect(toastMock.genericToast).toHaveBeenCalledWith('Success', 'Excel file downloaded successfully', 'success');
-    }));
-
-    it('sets progress=100 and isCompiling=false after DVN download', fakeAsync(() => {
-      component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
-      component.facilitiesArray.clearValidators();
-      component.facilitiesArray.updateValueAndValidity();
-      component.reportForm.patchValue({ indicator: { OID: 1, Name: 'X' }, startMonth: '01/2024', endMonth: '12/2024' });
-      rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.applyMacro.and.returnValue(of({ FileStream: btoa('bin'), Name: 'out.xls' }));
-      spyOn(fileSaver, 'saveAs');
-      (component as any).performCompileFlow().subscribe();
-      tick();
-      expect(component.progress()).toBe(100);
-      expect(component.isCompiling()).toBeFalse();
-    }));
-
-    it('calls saveAs with a Blob and the server-provided filename', fakeAsync(() => {
-      component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
-      component.facilitiesArray.clearValidators();
-      component.facilitiesArray.updateValueAndValidity();
-      component.reportForm.patchValue({ indicator: { OID: 1, Name: 'X' }, startMonth: '01/2024', endMonth: '12/2024' });
-      rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.applyMacro.and.returnValue(of({ FileStream: btoa('data'), Name: 'macro_result.xls' }));
-      const saveAsSpy = spyOn(fileSaver, 'saveAs');
-      (component as any).performCompileFlow().subscribe();
-      tick();
-      expect(saveAsSpy).toHaveBeenCalledWith(jasmine.any(Blob), 'macro_result.xls');
-    }));
-
-    it('uses finalmacro.xls as fallback filename when fileResult.Name is absent', fakeAsync(() => {
-      component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
-      component.facilitiesArray.clearValidators();
-      component.facilitiesArray.updateValueAndValidity();
-      component.reportForm.patchValue({ indicator: { OID: 1, Name: 'X' }, startMonth: '01/2024', endMonth: '12/2024' });
-      rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.applyMacro.and.returnValue(of({ FileStream: btoa('bin') }));
-      const saveAsSpy = spyOn(fileSaver, 'saveAs');
-      (component as any).performCompileFlow().subscribe();
-      tick();
-      expect(saveAsSpy).toHaveBeenCalledWith(jasmine.any(Blob), 'finalmacro.xls');
-    }));
-
-    it('uses FileData as fallback when FileStream is absent', fakeAsync(() => {
-      component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
-      component.facilitiesArray.clearValidators();
-      component.facilitiesArray.updateValueAndValidity();
-      component.reportForm.patchValue({ indicator: { OID: 1, Name: 'X' }, startMonth: '01/2024', endMonth: '12/2024' });
-      rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.applyMacro.and.returnValue(of({ FileData: btoa('fallback-data'), Name: 'fallback.xls' }));
-      spyOn(fileSaver, 'saveAs');
-      (component as any).performCompileFlow().subscribe();
-      tick();
-      expect(toastMock.genericToast).toHaveBeenCalledWith('Success', 'Excel file downloaded successfully', 'success');
-    }));
-
-    it('shows error toast when applyMacro returns empty FileStream and no FileData', fakeAsync(() => {
-      component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
-      component.facilitiesArray.clearValidators();
-      component.facilitiesArray.updateValueAndValidity();
-      component.reportForm.patchValue({ indicator: { OID: 1, Name: 'X' }, startMonth: '01/2024', endMonth: '12/2024' });
-      rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.applyMacro.and.returnValue(of({ FileStream: '', Name: 'out.xls' }));
-      (component as any).performCompileFlow().subscribe();
-      tick();
-      expect(toastMock.genericToast).toHaveBeenCalledWith('Error', jasmine.stringContaining('No file data'), 'error');
-    }));
-
-    it('does NOT call fileGetFromDisk in DVN flow', fakeAsync(() => {
-      component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
-      component.facilitiesArray.clearValidators();
-      component.facilitiesArray.updateValueAndValidity();
-      component.reportForm.patchValue({ indicator: { OID: 1, Name: 'X' }, startMonth: '01/2024', endMonth: '12/2024' });
-      rdtServiceMock.preCheckReport.and.returnValue(of({}));
-      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
-      rdtServiceMock.applyMacro.and.returnValue(of({ FileStream: '' }));
-      (component as any).performCompileFlow().subscribe();
-      tick();
-      expect(rdtServiceMock.fileGetFromDisk).not.toHaveBeenCalled();
     }));
   });
 
@@ -2348,6 +2187,233 @@ describe('ReportDataTransferComponent', () => {
       (component as any).processDownloadedFile(new Blob(['test']), 'T.FIL');
       expect(component.progress()).toBe(100);
       expect(component.isCompiling()).toBeFalse();
+    });
+  });
+
+  // ─── Constants usage ──────────────────────────────────────────────────────
+
+  describe('Constants usage in onCompile modal', () => {
+    let showSpy: jasmine.Spy;
+    let onHiddenSubject: Subject<void>;
+    let modalContentMock: { value: string };
+
+    function fillValidForm(): void {
+      component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
+      component.facilitiesArray.clearValidators();
+      component.facilitiesArray.updateValueAndValidity();
+      component.reportForm.patchValue({
+        indicator:  { OID: 42, Name: 'Test Indicator' },
+        startMonth: '01/2024',
+        endMonth:   '12/2024',
+      });
+    }
+
+    function setupModal(value: string): void {
+      onHiddenSubject = new Subject<void>();
+      modalContentMock = { value };
+      showSpy.and.returnValue({
+        onHidden: onHiddenSubject.asObservable(),
+        content:  modalContentMock,
+      });
+    }
+
+    beforeEach(() => {
+      showSpy = spyOn(component['modalService'] as any, 'show').and.callThrough();
+    });
+
+    it('uses DVN_DIALOG_TITLE constant when FunctionCode is DVN', () => {
+      activatedRouteMock.snapshot.paramMap.get.and.returnValue('DVN');
+      fixture.detectChanges();
+      fillValidForm();
+      setupModal('Cancel');
+      component.onCompile();
+      const callArgs = showSpy.calls.mostRecent().args;
+      const config = callArgs[1];
+      expect(config.initialState.title).toBe('Confirm Report Tool Pack Excel download');
+    });
+
+    it('uses STANDARD_DIALOG_TITLE constant when FunctionCode is not DVN', () => {
+      activatedRouteMock.snapshot.paramMap.get.and.returnValue('QIND');
+      fixture.detectChanges();
+      fillValidForm();
+      setupModal('Cancel');
+      component.onCompile();
+      const callArgs = showSpy.calls.mostRecent().args;
+      const config = callArgs[1];
+      expect(config.initialState.title).toBe('Confirm Report Data Transfer');
+    });
+
+    it('uses DVN_WARNING_MESSAGE constant for DVN mode', () => {
+      activatedRouteMock.snapshot.paramMap.get.and.returnValue('DVN');
+      fixture.detectChanges();
+      fillValidForm();
+      setupModal('Cancel');
+      component.onCompile();
+      const callArgs = showSpy.calls.mostRecent().args;
+      const config = callArgs[1];
+      expect(config.initialState.message).toContain('Click here to download Macro');
+      expect(config.initialState.message).toContain('<strong>Yes</strong>');
+      expect(config.initialState.message).toContain('text-align: left');
+    });
+
+    it('uses STANDARD_WARNING_MESSAGE constant for non-DVN mode', () => {
+      activatedRouteMock.snapshot.paramMap.get.and.returnValue('QIND');
+      fixture.detectChanges();
+      fillValidForm();
+      setupModal('Cancel');
+      component.onCompile();
+      const callArgs = showSpy.calls.mostRecent().args;
+      const config = callArgs[1];
+      expect(config.initialState.message).toContain('<strong>Yes</strong>');
+      expect(config.initialState.message).not.toContain('Click here to download Macro');
+      expect(config.initialState.message).toContain('text-align: left');
+    });
+
+    afterEach(() => {
+      activatedRouteMock.snapshot.paramMap.get.and.returnValue('QIND');
+    });
+  });
+
+  // ─── reportDataTsfrWithRflag service method ───────────────────────────────
+
+  describe('reportDataTsfrWithRflag() service method for DVN', () => {
+    function fillValidForm(): void {
+      component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
+      component.facilitiesArray.clearValidators();
+      component.facilitiesArray.updateValueAndValidity();
+      component.reportForm.patchValue({
+        indicator:  { OID: 42, Name: 'DVN Indicator' },
+        startMonth: '01/2024',
+        endMonth:   '12/2024',
+      });
+    }
+
+    beforeEach(() => {
+      activatedRouteMock.snapshot.paramMap.get.and.returnValue('DVN');
+      fixture.detectChanges();
+    });
+
+    afterEach(() => {
+      activatedRouteMock.snapshot.paramMap.get.and.returnValue('QIND');
+    });
+
+    it('calls reportDataTsfrWithRflag when FunctionCode is DVN', fakeAsync(() => {
+      fillValidForm();
+      rdtServiceMock.preCheckReport.and.returnValue(of({}));
+      rdtServiceMock.reportDataTsfrWithRflag.and.returnValue(of({ Filename: 'T.FIL', FilenameNoPath: 'Report' }));
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['data'])));
+      spyOn(fileSaver, 'saveAs');
+      (component as any).performCompileFlow().subscribe();
+      tick();
+      expect(rdtServiceMock.reportDataTsfrWithRflag).toHaveBeenCalled();
+      expect(rdtServiceMock.reportDataTsfr).not.toHaveBeenCalled();
+    }));
+
+    it('does NOT call reportDataTsfrWithRflag when FunctionCode is not DVN', fakeAsync(() => {
+      activatedRouteMock.snapshot.paramMap.get.and.returnValue('QIND');
+      const comp2 = TestBed.createComponent(ReportDataTransferComponent).componentInstance;
+      comp2.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
+      comp2.facilitiesArray.clearValidators();
+      comp2.facilitiesArray.updateValueAndValidity();
+      comp2.reportForm.patchValue({
+        indicator:  { OID: 42, Name: 'Test' },
+        startMonth: '01/2024',
+        endMonth:   '12/2024',
+      });
+      rdtServiceMock.preCheckReport.and.returnValue(of({}));
+      rdtServiceMock.reportDataTsfr.and.returnValue(of({ Filename: 'T.FIL' }));
+      rdtServiceMock.fileGetFromDiskAsBlob.and.returnValue(of(new Blob(['test'])));
+      rdtServiceMock.reportDataTsfrWithRflag.calls.reset();
+      (comp2 as any).performCompileFlow().subscribe();
+      tick();
+      expect(rdtServiceMock.reportDataTsfr).toHaveBeenCalled();
+      expect(rdtServiceMock.reportDataTsfrWithRflag).not.toHaveBeenCalled();
+    }));
+  });
+
+  // ─── Warning message content verification ─────────────────────────────────
+
+  describe('Warning message HTML content', () => {
+    let showSpy: jasmine.Spy;
+
+    function fillValidForm(): void {
+      component.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
+      component.facilitiesArray.clearValidators();
+      component.facilitiesArray.updateValueAndValidity();
+      component.reportForm.patchValue({
+        indicator:  { OID: 42, Name: 'Test' },
+        startMonth: '01/2024',
+        endMonth:   '12/2024',
+      });
+    }
+
+    beforeEach(() => {
+      showSpy = spyOn(component['modalService'] as any, 'show').and.callThrough();
+      fixture.detectChanges();
+    });
+
+    it('DVN warning message contains left-aligned HTML with bold text', () => {
+      activatedRouteMock.snapshot.paramMap.get.and.returnValue('DVN');
+      const comp = TestBed.createComponent(ReportDataTransferComponent).componentInstance;
+      comp.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
+      comp.facilitiesArray.clearValidators();
+      comp.facilitiesArray.updateValueAndValidity();
+      comp.reportForm.patchValue({
+        indicator:  { OID: 42, Name: 'Test' },
+        startMonth: '01/2024',
+        endMonth:   '12/2024',
+      });
+      comp.onCompile();
+      const callArgs = showSpy.calls.mostRecent().args;
+      const message = callArgs[1].initialState.message;
+      expect(message).toContain('style="text-align: left !important;"');
+      expect(message).toContain('<strong>Please note:</strong>');
+      expect(message).toContain('<strong>Yes</strong>');
+      expect(message).toContain('<strong>"Click here to download Macro"</strong>');
+    });
+
+    it('Standard warning message contains left-aligned HTML with bold Yes only', () => {
+      activatedRouteMock.snapshot.paramMap.get.and.returnValue('QIND');
+      fixture.detectChanges();
+      fillValidForm();
+      component.onCompile();
+      const callArgs = showSpy.calls.mostRecent().args;
+      const message = callArgs[1].initialState.message;
+      expect(message).toContain('style="text-align: left !important;"');
+      expect(message).toContain('<strong>Please note:</strong>');
+      expect(message).toContain('<strong>Yes</strong>');
+      expect(message).not.toContain('Click here to download Macro');
+    });
+
+    it('DVN warning message contains line breaks', () => {
+      activatedRouteMock.snapshot.paramMap.get.and.returnValue('DVN');
+      const comp = TestBed.createComponent(ReportDataTransferComponent).componentInstance;
+      comp.reportForm.get('allFacilitiesCheckBox')?.setValue(true);
+      comp.facilitiesArray.clearValidators();
+      comp.facilitiesArray.updateValueAndValidity();
+      comp.reportForm.patchValue({
+        indicator:  { OID: 42, Name: 'Test' },
+        startMonth: '01/2024',
+        endMonth:   '12/2024',
+      });
+      comp.onCompile();
+      const callArgs = showSpy.calls.mostRecent().args;
+      const message = callArgs[1].initialState.message;
+      expect(message).toContain('<br>');
+    });
+
+    it('Standard warning message contains line breaks', () => {
+      activatedRouteMock.snapshot.paramMap.get.and.returnValue('QIND');
+      fixture.detectChanges();
+      fillValidForm();
+      component.onCompile();
+      const callArgs = showSpy.calls.mostRecent().args;
+      const message = callArgs[1].initialState.message;
+      expect(message).toContain('<br>');
+    });
+
+    afterEach(() => {
+      activatedRouteMock.snapshot.paramMap.get.and.returnValue('QIND');
     });
   });
 });

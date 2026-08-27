@@ -108,10 +108,11 @@
   <div class="sidebar-content">
     <div class="sidebar-body">
       <p class="report-name-title">{{ reportName() }}<sympl-tooltip [text]="reportName()"></sympl-tooltip></p>
-      @if ( reportParameters().length || (reportType() === 'ReporTrack Document' && functionList().length > 0) ||
-      (reportType() === 'ReporTrack Group' && groupItemDefinitions().length > 0) ) {
+      @if ( reportParameters().length || crystalQuestions().length || (reportType() === 'ReporTrack Document' &&
+      functionList().length > 0) || (reportType() === 'ReporTrack Group' && groupItemDefinitions().length > 0) ) {
       <cm-report-selection-criteria
         [parameters]="reportParameters()"
+        [questions]="crystalQuestions()"
         [reportType]="reportType()"
         [functionList]="functionList()"
         [hasDocumentSelectionCriteria]="hasDocumentSelectionCriteria()"
@@ -150,9 +151,6 @@
         indicator {{ scheduleType() === 'profile' ? 'profile' : 'graph' }} }
       </h3>
       <div class="d-flex align-items-center gap-2">
-        @if (isMaintenanceEdit()) {
-        <i class="si si-help-circle cursor-pointer help-icon"></i>
-        }
         <i class="si si-x cursor-pointer" (click)="closeSidebar()"></i>
       </div>
     </div>
