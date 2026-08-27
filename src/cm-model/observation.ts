@@ -43,4 +43,5 @@ export interface ObservationStorageEntity extends PillEntity {
   theData: Observation;
   extScreenData: UserFormForm;
   commentSidebarState?: boolean;
+  documentSidebarState?: boolean;
 }

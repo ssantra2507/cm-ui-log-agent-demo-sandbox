@@ -40,7 +40,7 @@
           <span class="text-invalid pt-1">{{ validationError(row?.get('DateRiskEnds'), 'End Date') }}</span>
           }
         </td>
-        @if (!isInquiry) {<td class="quick-menu-align p-2 text-center"><sympl-quick-menu [id]="'contextMenuSelector_Risks' + i" [items]="rowMenuItems" (selected)="onRowMenuSelected($event.detail, 'Risks', i)" [attr.data-testid]="testIds.symplQuickMenu + '-' + ('contextMenuSelector_Risks' + i)"></sympl-quick-menu></td>}
+        @if (!isInquiry) {<td class="quick-menu-align p-2 text-center"><sympl-quick-menu [id]="'contextMenuSelector_Risks' + i" [items]="getRowMenuItems('Risks')" (selected)="onRowMenuSelected($event.detail, 'Risks', i)" [attr.data-testid]="testIds.symplQuickMenu + '-' + ('contextMenuSelector_Risks' + i)"></sympl-quick-menu></td>}
       </tr>
     </ng-template>
     <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="isInquiry ? 3 : 4" class="text-center">No records have been added.</td></tr></ng-template>
@@ -52,7 +52,6 @@
   [theForm]="theForm"
   arrayName="StdDxTests"
   [isInquiry]="isInquiry"
-  title="Std Diagnostic Tests"
   entityLabel="test"
   addButtonText="Add test"
   emptyMessage="No tests have been added."

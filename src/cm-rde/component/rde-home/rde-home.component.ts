@@ -21,12 +21,12 @@ import {
   DictLookupResults,
   DictTerm,
   FocusDefnCriteriaOrigin,
-  MidasAppMode,
   MultipleDictLookupResults,
   PatLUParams,
   PatLUResults,
   RDEEmpLUResults,
   UserFormForms,
+  UserPrivacyProfile,
 } from 'projects/cm-midas-api';
 import { EMRLinkService } from 'src/cm-services/core/emrlink.service';
 import { RdeFormStateParameters, RdeService } from 'src/cm-services/core/rde.service';
@@ -106,6 +106,8 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
   blockLookupByName = false;
   /** flag for disabling number lookup  */
   blockLookupByNumber = false;
+  /** flag for disabling hospital/facility lookup (Employee Health only) */
+  blockLookupByFacility = false;
   /** flag for identifying if form was manually reset via cancel */
   cancelButtonClicked = false;
   /** validation error */
@@ -118,6 +120,8 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
   public facilityName = '';
   /** stores hospital selected value */
   public hospitalName = '';
+  /** User's privacy profile for applying lookup restrictions */
+  private userPrivacyProfile: UserPrivacyProfile;
 
   /**For handling description data  */
   public RDERiskDescription: string = '';
@@ -244,12 +248,15 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     const mUser = this.authenticationService.getUser();
     if (mUser) {
       if (mUser.PrivacyProfile) {
+        // Store privacy profile for later use when form type is selected
+        this.userPrivacyProfile = mUser.PrivacyProfile;
         if (mUser.PrivacyProfile.MinCharsFirstName) {
           this.firstNameMinLength = mUser.PrivacyProfile.MinCharsFirstName;
         }
         if (mUser.PrivacyProfile.MinCharsLastName) {
           this.lastNameMinLength = mUser.PrivacyProfile.MinCharsLastName;
         }
+        // Initial restrictions - will be updated when form type is selected
         this.blockLookupByName = mUser.PrivacyProfile.BlockLookupByName;
         this.blockLookupByNumber = mUser.PrivacyProfile.BlockLookupByNumber;
       }
@@ -283,6 +290,11 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
 
     this.subSink.sink = this.rdeForm.controls.eventDate.valueChanges.subscribe((value) => {
       this.rdeForm.controls.eventDateReadOnly.setValue(value);
+    });
+
+    // Apply privacy restrictions when form type changes (Employee Health vs Risk/Patient Relations)
+    this.subSink.sink = this.rdeForm.controls.formType.valueChanges.subscribe(() => {
+      this.applyPrivacyRestrictions();
     });
 
     // Get list of facilities (for when Facility dictionary entry is drop-down single-select form element)
@@ -479,13 +491,8 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
               this.rdeForm.controls.IDType.setValidators(null);
               this.rdeForm.controls.IDType.setErrors(null);
             }
-            // Remove lookup restrictions on privacy profile for RRDE user if url is passing lookup data
-            if (mUser.Code === 'RRDE') {
-              if (this.emrLinkingService.urlParameters.IDNumber || this.emrLinkingService.urlParameters.LastName) {
-                this.blockLookupByName = false;
-                this.blockLookupByNumber = false;
-              }
-            }
+            // Apply privacy restrictions (handles EMR Linking override internally)
+            this.applyPrivacyRestrictions();
             // Auto complete RDE Form elements
             this.autoCompleteForm();
           }
@@ -528,6 +535,53 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     tempDiv.innerHTML = html;
     return tempDiv.textContent || tempDiv.innerText || '';
   }
+
+  /**
+   * Apply privacy profile lookup restrictions based on the selected form type.
+   * Employee Health forms use BlockEmpLookByName/BlockEmpLookByNumber/BlockEmpLookByFacility,
+   * while Risk and Patient Relations forms use BlockLookupByName/BlockLookupByNumber.
+   * Uses the original user's privacy profile (captured at ngOnInit), not the guest RDE user.
+   */
+  private applyPrivacyRestrictions(): void {
+    if (!this.userPrivacyProfile) {
+      return;
+    }
+
+    const formType = this.rdeForm?.controls?.formType?.value;
+    const mUser = this.authenticationService.getUser();
+
+    if (formType === 'employee-health') {
+      // Employee Health: use employee-specific privacy restrictions
+      this.blockLookupByName = this.userPrivacyProfile.BlockEmpLookByName || false;
+      this.blockLookupByNumber = this.userPrivacyProfile.BlockEmpLookByNumber || false;
+      this.blockLookupByFacility = this.userPrivacyProfile.BlockEmpLookByFacility || false;
+
+      // Disable/enable the Hospital form control based on BlockEmpLookByFacility
+      if (this.blockLookupByFacility) {
+        this.rdeForm.controls.Hospital.disable();
+      } else {
+        this.rdeForm.controls.Hospital.enable();
+      }
+    } else {
+      // Risk and Patient Relations: use patient privacy restrictions
+      this.blockLookupByName = this.userPrivacyProfile.BlockLookupByName || false;
+      this.blockLookupByNumber = this.userPrivacyProfile.BlockLookupByNumber || false;
+      this.blockLookupByFacility = false; // Not applicable for Risk/Patient Relations
+
+      // Hospital field is only used for Employee Health, so always enable it for Risk/Patient Relations
+      this.rdeForm.controls.Hospital.enable();
+    }
+
+    // Override: Remove lookup restrictions for guest RDE users if EMR Linking is passing lookup data
+    // (applies to all form types: RRDE, PRDE, RDEEHE)
+    if (mUser?.Code === 'RRDE' || mUser?.Code === 'PRDE' || mUser?.Code === 'RDEEHE') {
+      if (this.emrLinkingService.urlParameters?.IDNumber || this.emrLinkingService.urlParameters?.LastName) {
+        this.blockLookupByName = false;
+        this.blockLookupByNumber = false;
+      }
+    }
+  }
+
   get generalInstructionsText(): string {
     const siteParams = this.rdeService.siteParameters;
     const formType = this.rdeForm.get('formType')?.value;
@@ -647,11 +701,15 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     this.showFacilityLookup = showForm;
     this.formTitle = this.showFacilityLookup ? 'Form Selected ' : 'Select a Form';
     const formType = this.rdeForm?.controls?.formType?.value;
-    const mUser = this.authenticationService?.getUser();
-    // If the user is non authenticated (RRDE and PRDE) then we need to call this loginRDEForm
-    // Else we can skip this.
-    if (this.showFacilityLookup && (mUser?.Code === MidasAppMode.RRDE || mUser?.Code === MidasAppMode.PRDE)) {
-      this.authenticationService?.loginRDEForm(formType);
+    const mUser = this.authenticationService.getUser();
+
+    // Login with the appropriate guest user code (RRDE, PRDE, or RDEEHE) based on form type
+    // Only call loginRDEForm for guest users (not already-authenticated internal users)
+    if (this.showFacilityLookup) {
+      const isGuestUser = mUser?.Code === 'RRDE' || mUser?.Code === 'PRDE' || mUser?.Code === 'RDEEHE';
+      if (isGuestUser) {
+        this.authenticationService?.loginRDEForm(formType);
+      }
     }
     // Associate Default Employee
     this.addEmployeeToSession();
@@ -771,6 +829,8 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     } else {
       this.forms = this.riskForms;
     }
+    // Re-apply privacy restrictions after form reset (reset() re-enables all controls)
+    this.applyPrivacyRestrictions();
   }
 
   /** Associate appropriate RDE Employee name to Midas User (session object) */
@@ -780,6 +840,16 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
     mUser.Employee.OID = 0;
     mUser.Employee.Name = formType === 'pt-relation' ? 'PTREL,RDE' : 'Risk,RDE';
     this.commonProperties.setMidasUser(mUser);
+  }
+
+  /**
+   * Handle Enter key press in search fields to trigger search
+   */
+  public onSearchFieldKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && this.isSearchEnabled) {
+      event.preventDefault();
+      this.showPatientEncounterLookup();
+    }
   }
 
   /** displays encounter list based on search parameters */
@@ -1039,6 +1109,7 @@ export class RdeHomeComponent extends CleanUpComponent implements OnInit, OnDest
       params.EmployeeName = this.employeeTable.selectedEmployee.Name;
       params.EmployeeCode = this.employeeTable.selectedEmployee.Code;
       params.EmployeeJobTitle = this.employeeTable.selectedEmployee.JobTitle;
+      params.EmployeeDepartment = this.employeeTable.selectedEmployee.Department;
     }
 
     return params;

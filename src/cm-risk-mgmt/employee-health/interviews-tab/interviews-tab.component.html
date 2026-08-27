@@ -3,7 +3,6 @@
   [theForm]="theForm"
   arrayName="Interviews"
   [isInquiry]="isInquiry"
-  title="Interviews"
   entityLabel="interview"
   addButtonText="Add interview"
   emptyMessage="No interviews have been added."
@@ -67,7 +66,7 @@
           }
         </div>
         <div class="form-group col-md-4">
-          <label class="required">Person Interviewed</label>
+          <label>Person Interviewed<span class="req">&nbsp;*</span></label>
           <cm-text
             formControlName="PersonInterviewed"
             [maxlength]="40"

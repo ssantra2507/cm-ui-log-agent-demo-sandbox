@@ -123,6 +123,7 @@ export class ClaimsMgmtComponent
   /** Document-list side panel state. Deliberately separate from the inherited `sidebarEnabled`, which
    *  the Comments panel owns — sharing one flag leaves the other panel's link stale (AB#1711880). */
   public isDocumentSidebarEnabled = false;
+  private lastDocumentStatus = false;
   /** Site param "CLAIMS CLOSED DATE RESETS RESERVES TO 0" — set once by wireSummaryTotals() and read
    * by recalcSummaryTotals() (AB#1722250). */
   private resetReservesOnClose = false;
@@ -309,6 +310,7 @@ export class ClaimsMgmtComponent
   }
 
   ngOnDestroy(): void {
+    this.lastDocumentStatus = this.isDocumentSidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     // Reset the document panel too, or a newly opened form inherits this one's open state (AB#1711880).
     this.sidebarCommentService.setDocumentSidebarStatus(false);
@@ -530,6 +532,7 @@ export class ClaimsMgmtComponent
    * entry code, so an inquiry launch must query with the translated edit code — the same field the
    * count query uses, so count and list can never disagree. */
   public registerForSidebarDocument(): void {
+    const reopenPanel = this.isDocumentSidebarEnabled;
     this.subSink.sink = this.sidebarCommentService
       .getDocumentSidebarStatus()
       .pipe(
@@ -552,6 +555,9 @@ export class ClaimsMgmtComponent
         })
       )
       .subscribe();
+    if (reopenPanel) {
+      this.sidebarCommentService.setDocumentSidebarStatus(true);
+    }
   }
 
   /** Opens/closes the app-wide Document list side panel from the header link (AB#1711880).
@@ -1413,6 +1419,7 @@ export class ClaimsMgmtComponent
           this.patientService.setPatient(this.patient);
         }
         this.isDirty = storedData.isDirty;
+        this.isDocumentSidebarEnabled = storedData.documentSidebarState ?? false;
         this.subSink.sink = timer(0).pipe(take(1)).subscribe(() => this.assignFields(fromStorage));
       }
     } else {
@@ -1461,6 +1468,7 @@ export class ClaimsMgmtComponent
       userfieldsClicked: this.renderedUF,
       isDirty: this.claimsForm.dirty,
       selectedTabIndex: this.selectedTabIndex,
+      documentSidebarState: this.lastDocumentStatus,
     };
   }
 

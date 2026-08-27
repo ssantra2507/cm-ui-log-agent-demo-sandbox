@@ -3,7 +3,6 @@
   [theForm]="theForm"
   arrayName="CommunicableExposures"
   [isInquiry]="isInquiry"
-  title="Communicable Exposures"
   entityLabel="communicable exposure"
   addButtonText="Add communicable exposure"
   emptyMessage="No communicable exposures have been added."
@@ -164,7 +163,7 @@
           <span class="text-invalid pt-1">{{ validationError(row?.get('DateTo'), 'End Date') }}</span>
           }
         </td>
-        @if (!isInquiry) {<td class="quick-menu-align p-2 text-center"><sympl-quick-menu [id]="'contextMenuSelector_EnvironmentalExposures' + i" [items]="rowMenuItems" (selected)="onRowMenuSelected($event.detail, 'EnvironmentalExposures', i)" [attr.data-testid]="testIds.symplQuickMenu + '-' + ('contextMenuSelector_EnvironmentalExposures' + i)"></sympl-quick-menu></td>}
+        @if (!isInquiry) {<td class="quick-menu-align p-2 text-center"><sympl-quick-menu [id]="'contextMenuSelector_EnvironmentalExposures' + i" [items]="getRowMenuItems('EnvironmentalExposures')" (selected)="onRowMenuSelected($event.detail, 'EnvironmentalExposures', i)" [attr.data-testid]="testIds.symplQuickMenu + '-' + ('contextMenuSelector_EnvironmentalExposures' + i)"></sympl-quick-menu></td>}
       </tr>
     </ng-template>
     <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="isInquiry ? 4 : 5" class="text-center">No records have been added.</td></tr></ng-template>

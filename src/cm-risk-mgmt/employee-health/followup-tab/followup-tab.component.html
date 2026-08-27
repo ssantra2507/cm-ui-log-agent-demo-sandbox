@@ -11,7 +11,7 @@
       <tr><th>Follow-up</th><th>Date</th>@if (!isInquiry) {<th>Actions</th>}</tr>
     </ng-template>
     <ng-template pTemplate="body" let-row let-i="rowIndex">
-      <tr [formGroupName]="i">
+      <tr [formGroupName]="i" [class.invalid-row]="row?.invalid">
         <td class="p-2 form-icon-wrapper">
           <cm-text
             formControlName="Followup"
@@ -36,7 +36,7 @@
           <span class="text-invalid pt-1">{{ validationError(row?.get('DateOfFollowup'), 'Date') }}</span>
           }
         </td>
-        @if (!isInquiry) {<td class="quick-menu-align p-2 text-center"><sympl-quick-menu [id]="'contextMenuSelector_Followup' + i" [items]="rowMenuItems" (selected)="onRowMenuSelected($event.detail, 'Followup', i)" [attr.data-testid]="testIds.symplQuickMenu + '-' + ('contextMenuSelector_Followup' + i)"></sympl-quick-menu></td>}
+        @if (!isInquiry) {<td class="quick-menu-align p-2 text-center"><sympl-quick-menu [id]="'contextMenuSelector_Followup' + i" [items]="getRowMenuItems('Followup')" (selected)="onRowMenuSelected($event.detail, 'Followup', i)" [attr.data-testid]="testIds.symplQuickMenu + '-' + ('contextMenuSelector_Followup' + i)"></sympl-quick-menu></td>}
       </tr>
     </ng-template>
     <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="isInquiry ? 2 : 3" class="text-center">No records have been added.</td></tr></ng-template>
