@@ -388,6 +388,7 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
       this.rowExpand(gridLength);
       this.theForm?.markAsTouched();
       this.theForm?.markAsDirty();
+      this.setDefaultMenuItems();
     }, 150);
     this.newRowAdded.emit();
   }
@@ -396,13 +397,17 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
     event?.stopPropagation();
   }
 
-  setDefaultMenuItems() {
+  setDefaultMenuItems(rowIndex?: number) {
+    const isRowInvalid =
+      rowIndex != null && this.theForm?.controls?.[rowIndex]
+        ? this.theForm.controls[rowIndex].invalid
+        : this.theForm?.invalid;
     this.contextMenuList = [
       {
         text: 'Duplicate row',
         icon: 'pi si-copy',
         key: 'Duplicate',
-        disabled: this.isInquiry || this.theForm?.invalid || this.pTableParam?.disableDuplicate ? true : false,
+        disabled: this.isInquiry || isRowInvalid || this.pTableParam?.disableDuplicate ? true : false,
       },
       {
         text: 'Delete',
@@ -478,6 +483,7 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
 
   toggleContext(index) {
     this.currentIndex = index;
+    this.setDefaultMenuItems(index);
     const currentElement = this.elementRef?.nativeElement?.querySelector(
       '#contextMenuSelector_' + this.pTableParam?.id + index
     );
@@ -661,6 +667,7 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
         this.theForm?.markAsTouched();
         this.theForm?.markAsDirty();
         this.theForm?.updateValueAndValidity();
+        this.setDefaultMenuItems();
       }
       if (this.pTableParam.SelectionRequired && !this.theForm?.controls[deletedRow]?.invalid) {
         this.entrySelectedRow = this.pTableParam.SelectionRequired

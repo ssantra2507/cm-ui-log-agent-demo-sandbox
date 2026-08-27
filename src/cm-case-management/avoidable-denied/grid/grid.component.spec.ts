@@ -268,6 +268,12 @@ describe('GridComponent', () => {
         expect(component.isQualityManagementRoute).toBeFalse();
         expect(component.isQualityReviewRoute).toBeFalse();
       });
+
+      it('should set isQualityManagementRoute true when url includes drug-therapy', () => {
+        spyOnProperty(router, 'url', 'get').and.returnValue('/clinicaldatamanagement/drug-therapy');
+        component['updateRouteFlags']();
+        expect(component.isQualityManagementRoute).toBeTrue();
+      });
     });
 
     describe('ngAfterViewInit', () => {
@@ -436,6 +442,46 @@ describe('GridComponent', () => {
         component.ngOnChanges();
         tick(200);
         expect(component.triggerSearch).not.toHaveBeenCalled();
+      }));
+
+      it('should set initialLoadComplete when pagination, not loading, and documentTotalCount > 0', fakeAsync(() => {
+        component.pTableParam.pagination = true;
+        component.pTableParam.isLoading = false;
+        component.pTableParam.documentTotalCount = 10;
+        component.initialLoadComplete = false;
+        component.expandedRowIndex = { ID: -1, Status: false };
+
+        component.ngOnChanges();
+        tick(200);
+
+        expect(component.initialLoadComplete).toBeTrue();
+      }));
+
+      it('should not set initialLoadComplete when already complete', fakeAsync(() => {
+        component.pTableParam.pagination = true;
+        component.pTableParam.isLoading = false;
+        component.pTableParam.documentTotalCount = 10;
+        component.initialLoadComplete = true;
+        component.expandedRowIndex = { ID: -1, Status: false };
+
+        component.ngOnChanges();
+        tick(200);
+
+        // Still true, but the branch was skipped
+        expect(component.initialLoadComplete).toBeTrue();
+      }));
+
+      it('should not set initialLoadComplete when isLoading is true', fakeAsync(() => {
+        component.pTableParam.pagination = true;
+        component.pTableParam.isLoading = true;
+        component.pTableParam.documentTotalCount = 10;
+        component.initialLoadComplete = false;
+        component.expandedRowIndex = { ID: -1, Status: false };
+
+        component.ngOnChanges();
+        tick(200);
+
+        expect(component.initialLoadComplete).toBeFalse();
       }));
     });
 
@@ -1106,6 +1152,35 @@ describe('GridComponent', () => {
         component.setDefaultMenuItems();
         const delItem = component.contextMenuList.find((item: any) => item.key === 'Delete') as any;
         expect(delItem.disabled).toBeFalse();
+      });
+
+      it('should disable Duplicate when disableDuplicate is true on pTableParam', () => {
+        component.isInquiry = false;
+        component.theForm = buildFormArray() as unknown as FormGroup;
+        component.pTableParam.disableDuplicate = true;
+        component.setDefaultMenuItems();
+        const dupItem = component.contextMenuList.find((item: any) => item.key === 'Duplicate') as any;
+        expect(dupItem.disabled).toBeTrue();
+      });
+
+      it('should check specific row validity when rowIndex is provided', () => {
+        const fa = new UntypedFormArray([
+          new UntypedFormGroup({ Name: new UntypedFormControl('valid') }),
+          new UntypedFormGroup({ Name: new UntypedFormControl('', Validators.required) }),
+        ]);
+        fa.at(1).get('Name').setErrors({ required: true });
+        component.theForm = fa as unknown as FormGroup;
+        component.isInquiry = false;
+
+        // Row 0 is valid — Duplicate should be enabled
+        component.setDefaultMenuItems(0);
+        let dupItem = component.contextMenuList.find((item: any) => item.key === 'Duplicate') as any;
+        expect(dupItem.disabled).toBeFalse();
+
+        // Row 1 is invalid — Duplicate should be disabled
+        component.setDefaultMenuItems(1);
+        dupItem = component.contextMenuList.find((item: any) => item.key === 'Duplicate') as any;
+        expect(dupItem.disabled).toBeTrue();
       });
     });
 
