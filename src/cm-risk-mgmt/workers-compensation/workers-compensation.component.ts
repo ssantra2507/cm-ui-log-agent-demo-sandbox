@@ -374,7 +374,14 @@ export class WorkersCompensationComponent
       Name: name,
       SexDobAge: raw.Birthdate ?? '',
       JobTitle: dictName(raw.JobTitle),
-      EmployeeNo: this.workersCompEvent?.EmployeeNo ?? raw.EmployeeNo ?? '',
+      // Form value first, matching legacy (WorkersComp.vb:2724): display normally comes from the
+      // Employee master via loadEmployeeDemographics's patch onto the form. The episode's own
+      // EmployeeNo snapshot (^MIDWCM piece 2) is otherwise write-only (populated at save time, see
+      // loadEmployeeDemographics/buildWorkersComp) — kept here only as a fallback for the brief
+      // window before that patch lands. `||`, not `??`: the snapshot comes back as '' (not null)
+      // whenever it was never captured, so `??` would treat it as a value and win over a still-blank
+      // form control.
+      EmployeeNo: raw.EmployeeNo || this.workersCompEvent?.EmployeeNo || '',
       // Unchanged rule: Employee No. shows unless the site param EMPLOYEE NUMBER DISPLAY? is off. The
       // r1 form always displayed it; the site-param gate stays a follow-up (see task R2-2 status).
       ShowEmployeeNo: true,
@@ -394,24 +401,34 @@ export class WorkersCompensationComponent
     if (!this.employeeOID) {
       return;
     }
-    this.subSink.sink = this.wcService.getEmployee(this.employeeOID).subscribe((employee) => {
-      if (!employee) {
-        return;
-      }
-      this.workersCompForm.patchValue({
-        EmployeeNo: employee.EmployeeNo ?? this.workersCompForm.get('EmployeeNo')?.value ?? '',
-        Birthdate: employee.Birthdate ?? '',
-        JobTitle: employee.JobTitle ?? this.emptyDictEntry,
-        Department: employee.Department ?? this.emptyDictEntry,
-        CostCenter: employee.CostCenter ?? this.emptyDictEntry,
-        Status: employee.Status?.Name ?? '',
-        StatusActive: employee.StatusActive ?? '',
-        DateOfTermination: employee.DateOfTermination ?? '',
+    this.wcService
+      .getEmployee(this.employeeOID)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((employee) => {
+        if (!employee) {
+          return;
+        }
+        const employeeNo = employee.EmployeeNo ?? this.workersCompForm.get('EmployeeNo')?.value ?? '';
+        // afterUserFieldsLoaded's patchValue(this.workersCompEvent) (line ~473) can fire AFTER this call
+        // resolves — the user-fields rules pipeline it waits on (assignFields -> forkJoin of
+        // setupAppVarsWithPromise calls) is typically slower than this plain GET. That patch blindly
+        // overwrites the form from workersCompEvent, so without updating the event here too, it would
+        // stomp this resolved EmployeeNo back to the episode's own (possibly blank) snapshot.
+        this.workersCompEvent.EmployeeNo = employeeNo;
+        this.workersCompForm.patchValue({
+          EmployeeNo: employeeNo,
+          Birthdate: employee.Birthdate ?? '',
+          JobTitle: employee.JobTitle ?? this.emptyDictEntry,
+          Department: employee.Department ?? this.emptyDictEntry,
+          CostCenter: employee.CostCenter ?? this.emptyDictEntry,
+          Status: employee.Status?.Name ?? '',
+          StatusActive: employee.StatusActive ?? '',
+          DateOfTermination: employee.DateOfTermination ?? '',
+        });
+        // The form may be patched before or after afterUserFieldsLoaded's initial pushEmployeeToHeader,
+        // so refresh the header once the demographics land.
+        this.pushEmployeeToHeader();
       });
-      // The form may be patched before or after afterUserFieldsLoaded's initial pushEmployeeToHeader,
-      // so refresh the header once the demographics land.
-      this.pushEmployeeToHeader();
-    });
   }
 
   /** getWorkersCompFromDB loads the WC record for the selected employee + case. workersCompOID is the
