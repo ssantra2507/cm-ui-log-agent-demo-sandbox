@@ -393,9 +393,6 @@ export class CpmsMappingComponent
     this.theForm.markAsDirty();
     this.openItemsService.setItemIsDirty(this.footerItemIndex, true);
     this.mutationVersion.update((v) => v + 1);
-    // Row click originates inside the child term-list, not a bound form control — force the
-    // pill/sort (driven by linkedOIDs()) to re-render immediately, matching loadMapping()'s convention.
-    this.cd?.detectChanges();
   }
 
   onDictionarySearch(event: Event): void {

@@ -1,5 +1,5 @@
 <p-table
-  [value]="sortedTerms"
+  [value]="terms"
   [scrollable]="true"
   scrollHeight="flex"
   styleClass="cpms-term-table"
@@ -20,18 +20,10 @@
       <td class="col-code cell-truncate">{{ row.Code }}</td>
       <td class="cell-truncate" [tooltip]="displayName(row)" container="body">{{ displayName(row) }}</td>
       <td class="col-state">
-        1 - 
         @if (isLinked(row)) {
-          2- 
           <span class="linked-pill">
-            <span class="pill-state pill-state-rest">
-              <sympl-icon name="si-link" class="link-icon"></sympl-icon>
-              Linked
-            </span>
-            <span class="pill-state pill-state-hover">
-              <sympl-icon name="si-rotate-ccw" class="link-icon"></sympl-icon>
-              Unlink
-            </span>
+            <sympl-icon name="si-link" class="link-icon"></sympl-icon>
+            Linked
           </span>
         }
       </td>
