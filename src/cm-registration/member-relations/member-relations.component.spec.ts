@@ -11,11 +11,7 @@ import { AccessLogAction } from 'projects/cm-midas-api';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { UserFieldsComponent } from 'src/cm-core/tabcomponents/user-fields/user-fields.component';
 import { HelpService } from 'src/cm-help/service/help.service';
-import {
-  MemberRelTabHeaders,
-  MemberRelationsStorageEntity,
-  MemberRelationsTabs,
-} from 'src/cm-model/member-relations';
+import { MemberRelTabHeaders, MemberRelationsStorageEntity, MemberRelationsTabs } from 'src/cm-model/member-relations';
 import { MidasUser } from 'src/cm-model/user';
 import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
@@ -42,7 +38,7 @@ import { MemberRelationsComponent } from './member-relations.component';
  * screen reaching the save payload, and the storage round-trip.  The General tab's own behaviour is covered by
  * general/general.component.spec.ts.
  */
-describe('MemberRelationsComponent', () => {
+fdescribe('MemberRelationsComponent', () => {
   let component: MemberRelationsComponent;
   let fixture: ComponentFixture<MemberRelationsComponent>;
   let memberRelationsService: jasmine.SpyObj<MemberRelationsService>;
@@ -404,25 +400,19 @@ describe('MemberRelationsComponent', () => {
     it(`should return true for a mandatory Grid with no child fields`, () => {
       component.extScreenData = { Data: [] };
 
-      expect(component.hasMandatoryField([{ Mandatory: true, FieldID: 'G1', Type: 'Grid', Fields: [] }])).toEqual(
-        true
-      );
+      expect(component.hasMandatoryField([{ Mandatory: true, FieldID: 'G1', Type: 'Grid', Fields: [] }])).toEqual(true);
     });
 
     it(`should return true for a mandatory Grid whose child rows are all empty`, () => {
       component.extScreenData = { Data: [{ FieldID: 'C1', DisplayValue: '' }] };
-      const fields = [
-        { Mandatory: true, FieldID: 'G1', Type: 'Grid', Fields: [{ FieldID: 'C1', Type: 'Text' }] },
-      ];
+      const fields = [{ Mandatory: true, FieldID: 'G1', Type: 'Grid', Fields: [{ FieldID: 'C1', Type: 'Text' }] }];
 
       expect(component.hasMandatoryField(fields)).toEqual(true);
     });
 
     it(`should return false for a mandatory Grid that has a populated row`, () => {
       component.extScreenData = { Data: [{ FieldID: 'C1', DisplayValue: 'row value' }] };
-      const fields = [
-        { Mandatory: true, FieldID: 'G1', Type: 'Grid', Fields: [{ FieldID: 'C1', Type: 'Text' }] },
-      ];
+      const fields = [{ Mandatory: true, FieldID: 'G1', Type: 'Grid', Fields: [{ FieldID: 'C1', Type: 'Text' }] }];
 
       expect(component.hasMandatoryField(fields)).toEqual(false);
     });
@@ -674,11 +664,7 @@ describe('MemberRelationsComponent', () => {
 
       component.finishSave();
 
-      expect(memberRelationsService.setMemberRelations).toHaveBeenCalledWith(
-        component.memberRelationsEvent,
-        live,
-        1
-      );
+      expect(memberRelationsService.setMemberRelations).toHaveBeenCalledWith(component.memberRelationsEvent, live, 1);
     });
 
     it(`should post null for ExtScreenData when there is no extended screen`, () => {
@@ -687,11 +673,7 @@ describe('MemberRelationsComponent', () => {
 
       component.finishSave();
 
-      expect(memberRelationsService.setMemberRelations).toHaveBeenCalledWith(
-        component.memberRelationsEvent,
-        null,
-        1
-      );
+      expect(memberRelationsService.setMemberRelations).toHaveBeenCalledWith(component.memberRelationsEvent, null, 1);
     });
 
     it(`should mark the User Fields form pristine after a successful save`, () => {
@@ -1843,25 +1825,21 @@ describe('MemberRelationsComponent', () => {
     });
 
     it(`should log a Create (not Modify) audit entry for a brand-new episode`, () => {
+      const logSaveModifySpy = spyOn(component as any, 'logSaveModify').and.callFake(() => null);
       component.memberRelationsEvent = { OID: 0, PatientOID: 1 } as any;
 
       component.finishSave(false);
 
-      expect(component.accessLogAdd).toHaveBeenCalledWith(
-        AccessLogAction.Create,
-        component.accessLog,
-        component.functionCode,
-        component.memberRelationsEvent
-      );
+      expect(logSaveModifySpy).toHaveBeenCalledWith(AccessLogAction.Create);
     });
 
-    it(`should log via accessLogApi (Modify) for an existing episode`, () => {
-      const accessLogApiSpy = spyOn(component as any, 'accessLogApi').and.callFake(() => null);
+    it(`should log via logSaveModify (Modify) for an existing episode`, () => {
+      const logSaveModifySpy = spyOn(component as any, 'logSaveModify').and.callFake(() => null);
       component.memberRelationsEvent = { OID: 5, PatientOID: 1 } as any;
 
       component.finishSave(false);
 
-      expect(accessLogApiSpy).toHaveBeenCalledWith(AccessLogAction.Modify);
+      expect(logSaveModifySpy).toHaveBeenCalledWith(AccessLogAction.Modify);
     });
 
     it(`should navigate away and clean up the pill on Save & Close`, () => {

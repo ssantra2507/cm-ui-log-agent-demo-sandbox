@@ -927,16 +927,22 @@ export class MemberRelationsComponent
     }
 
     this.subSink.sink = this.memberRelationsService
-      .setMemberRelations(this.memberRelationsEvent, this.extScreenData?.RootField ? this.extScreenData : null,saveOnly)
+      .setMemberRelations(
+        this.memberRelationsEvent,
+        this.extScreenData?.RootField ? this.extScreenData : null,
+        saveOnly
+      )
       .subscribe(
         (response) => {
           // MemberRelSet returns the new OID; a negative return is a server-side failure, not a success.
           if (response > 0) {
             this.memberRelationsForm.get('OID')?.setValue(response);
             this.memberRelationsEvent.OID = response;
-
+            this.accessLog.EntryLog = true;
             if (this.documentGenerateSelectied !== null) {
-              this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.memberRelationsEvent);
+              // A first save on a new episode logs Create even when document generation is selected - the
+              // Create-vs-Modify decision comes from wasNew, not from which button triggered the save.
+              this.logSaveModify(wasNew ? AccessLogAction.Create : AccessLogAction.Modify);
               if (this.documentGenerateSelectied === 'singleDocument') {
                 this.generateDocumentsComponent.loadSingleDocument();
               } else if (this.documentGenerateSelectied === 'groupDocument') {
@@ -953,11 +959,7 @@ export class MemberRelationsComponent
             }
 
             this.toastService.successToast();
-            if (wasNew) {
-              this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.memberRelationsEvent);
-            } else {
-              this.accessLogApi(AccessLogAction.Modify);
-            }
+            this.logSaveModify(wasNew ? AccessLogAction.Create : AccessLogAction.Modify);
             this.AccessLogSaved = true;
 
             if (saveAndClose) {
@@ -981,9 +983,17 @@ export class MemberRelationsComponent
       );
   }
 
-  private accessLogApi(action, oid = null) {
+  /** Posts the Create/Modify audit entry directly, mirroring Medical History's logSaveModify(): posted straight to
+   * addAuditLog rather than routed through the shared accessLogAdd()/setAccessLogAction() (AccessLogID) path that
+   * the Access-on-load call uses. A Create entry has no existing record to identify yet, so unlike Modify it is
+   * posted without an OID.
+   */
+  private logSaveModify(action: AccessLogAction): void {
     this.accessLog.Action = action;
-    this.accessLog.OID = oid;
+    this.accessLog.DataSaved = true;
+    if (action !== AccessLogAction.Create) {
+      this.accessLog.OID = this.theData?.OID ?? null;
+    }
     this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe();
   }
 
@@ -1186,10 +1196,7 @@ export class MemberRelationsComponent
         const validationFields = this.tabReference?.ByTab[this.activeTabHeading];
         if (validationFields) {
           for (const field of validationFields as string[]) {
-            if (
-              !this.memberRelationsForm.controls[field].disabled &&
-              !this.memberRelationsForm.controls[field].valid
-            ) {
+            if (!this.memberRelationsForm.controls[field].disabled && !this.memberRelationsForm.controls[field].valid) {
               return { invalidTab: this.activeTabHeading };
             }
           }
