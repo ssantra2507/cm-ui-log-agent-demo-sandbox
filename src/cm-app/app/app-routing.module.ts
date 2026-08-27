@@ -65,7 +65,7 @@ export const routes: Routes = [
   {
     path: 'system-management',
     loadChildren: () =>
-      import('src/cm-system-manager/cm-system-manager-routing.module').then((m) => m.systemManagerRoutes),
+      import('src/cm-dictionaries/cm-dictionaries-routing.module').then((m) => m.dictionariesRoutes),
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },
