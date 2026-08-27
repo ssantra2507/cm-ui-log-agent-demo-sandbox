@@ -271,20 +271,28 @@ export class SurgeryComponent
 
   ngAfterViewInit(): void {
     super.ngAfterViewInit(this.surgeryForm, this.surgery);
-    if (this.sidebarEnabled) {
-      this.sidebarCommentService?.setDocumentSidebarStatus(false);
-      setTimeout(() => {
-        this.sidebarCommentService?.setDocumentSidebarStatus(true);
-        this.registerForSidebarDocument({ formOID: null });
-      }, 400);
-    }
-  }
+    private sidebarResetTimer: ReturnType<typeof setTimeout> | null = null;
 
-  ngOnDestroy(): void {
-    this.lastDocumentStatus = this.sidebarEnabled;
-    this.sidebarCommentService.setDocumentSidebarStatus(false);
-    super.ngOnDestroy();
-  }
+    ngAfterViewInit(): void {
+      super.ngAfterViewInit(this.surgeryForm, this.surgery);
+      if (this.sidebarEnabled) {
+        this.sidebarCommentService?.setDocumentSidebarStatus(false);
+        this.sidebarResetTimer = setTimeout(() => {
+          this.sidebarCommentService?.setDocumentSidebarStatus(true);
+          this.registerForSidebarDocument({ formOID: null });
+        }, 400);
+      }
+    }
+
+    ngOnDestroy(): void {
+      if (this.sidebarResetTimer !== null) {
+        clearTimeout(this.sidebarResetTimer);
+        this.sidebarResetTimer = null;
+      }
+      this.lastDocumentStatus = this.sidebarEnabled;
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
+      super.ngOnDestroy();
+    }
 
   /** Footer-pill registration + restore, using the 4-arg Episode pill key/route (Drug Therapy shape). */
   protected override initializePageTracking(): void {
