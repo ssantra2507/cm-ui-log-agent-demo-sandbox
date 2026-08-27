@@ -3,7 +3,7 @@
   <div class="d-flex justify-content-between align-items-center pt-2 pb-1">
     <header class="heading-xsmall">Past History</header>
     @if (!isInquiry) {
-    <sympl-secondary-button size="sm" type="button" text="Add past history" icon="si-plus" (click)="addRow('PastHistory')" [attr.data-testid]="testIds.addPastHistoryBtn"></sympl-secondary-button>
+    <sympl-secondary-button size="sm" type="button" text="Add past history" icon="si-plus" [disabled]="isInquiry || isGridInvalid('PastHistory')" (click)="addRow('PastHistory')" [attr.data-testid]="testIds.addPastHistoryBtn"></sympl-secondary-button>
     }
   </div>
   <p-table [value]="getArray('PastHistory').controls" formArrayName="PastHistory" responsiveLayout="scroll">
@@ -14,7 +14,7 @@
       <tr [formGroupName]="i">
         <td class="p-2 form-icon-wrapper"><cm-dictionary dictionary="EmpHlthPastHistory" formControlName="PastHistory" fieldLabelText="Past History" [readonly]="isInquiry" [attr.data-testid]="testIds.pastHistory + '-' + i"></cm-dictionary></td>
         <td class="p-2 form-icon-wrapper"><cm-dictionary dictionary="EmpHlthRestrictions" formControlName="Restriction" fieldLabelText="Restriction" [readonly]="isInquiry" [attr.data-testid]="testIds.restriction + '-' + i"></cm-dictionary></td>
-        @if (!isInquiry) {<td class="quick-menu-align p-2 text-center"><sympl-quick-menu [id]="'contextMenuSelector_PastHistory' + i" [items]="rowMenuItems" (selected)="onRowMenuSelected($event.detail, 'PastHistory', i)" [attr.data-testid]="testIds.symplQuickMenu + '-' + ('contextMenuSelector_PastHistory' + i)"></sympl-quick-menu></td>}
+        @if (!isInquiry) {<td class="quick-menu-align p-2 text-center"><sympl-quick-menu [id]="'contextMenuSelector_PastHistory' + i" [items]="getRowMenuItems('PastHistory')" (selected)="onRowMenuSelected($event.detail, 'PastHistory', i)" [attr.data-testid]="testIds.symplQuickMenu + '-' + ('contextMenuSelector_PastHistory' + i)"></sympl-quick-menu></td>}
       </tr>
     </ng-template>
     <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="isInquiry ? 2 : 3" class="text-center">No records have been added.</td></tr></ng-template>
@@ -26,7 +26,7 @@
   <div class="d-flex justify-content-between align-items-center pt-2 pb-1">
     <header class="heading-xsmall">Visits</header>
     @if (!isInquiry) {
-    <sympl-secondary-button size="sm" type="button" text="Add visit" icon="si-plus" (click)="addRow('Visits')" [attr.data-testid]="testIds.addVisitBtn"></sympl-secondary-button>
+    <sympl-secondary-button size="sm" type="button" text="Add visit" icon="si-plus" [disabled]="isInquiry || isGridInvalid('Visits')" (click)="addRow('Visits')" [attr.data-testid]="testIds.addVisitBtn"></sympl-secondary-button>
     }
   </div>
   <p-table [value]="getArray('Visits').controls" formArrayName="Visits" responsiveLayout="scroll">
@@ -34,7 +34,7 @@
       <tr><th>Visit</th><th>Date</th><th>Disposition</th>@if (!isInquiry) {<th>Actions</th>}</tr>
     </ng-template>
     <ng-template pTemplate="body" let-row let-i="rowIndex">
-      <tr [formGroupName]="i" [class.invalid-row]="row?.invalid">
+      <tr [formGroupName]="i">
         <td class="p-2 form-icon-wrapper"><cm-dictionary dictionary="EmpHlthVisit" formControlName="Visit" fieldLabelText="Visit" [readonly]="isInquiry" [attr.data-testid]="testIds.visit + '-' + i"></cm-dictionary></td>
         <td class="p-2 form-icon-wrapper">
           <cm-date
