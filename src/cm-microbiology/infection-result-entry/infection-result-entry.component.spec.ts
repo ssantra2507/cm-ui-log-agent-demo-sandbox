@@ -3302,97 +3302,27 @@ describe('InfectionResultEntryComponent', () => {
   });
 
   describe('refreshCurrentResult()', () => {
-    // Verifies the reload follows the SAVED Result ID rather than the OID the form was loaded with —
-    // re-reading the pre-save OID after a Result ID change showed the record as it was before the
-    // rename, so the General tab silently reverted to the old Result ID.
-    it('should re-fetch the record the saved Result ID now points at', () => {
+    // Verifies a resolved OID (the caller — auditSuccessfulSave() — already resolved it via
+    // resolveSavedResultOID(), so it is not re-resolved here) triggers the re-fetch.
+    // logAccess=false: the Create/Modify entry for this Save was already logged by logSaveModify() —
+    // this refetch must not log a second, spurious Access entry.
+    it('should re-fetch the record at the given OID without logging a second Access entry', () => {
       const spy: jasmine.Spy = spyOn(component as never, 'fetchResultWithExtScreen');
-      microbiologyServiceMock.getMicroResultByID.and.returnValue(of(buildResult({ OID: 77, ResultID: 'MR077' })));
-      component.selectedResult.set(buildResult({ OID: 44, ResultID: 'MR077' }));
 
-      component['refreshCurrentResult']();
+      component['refreshCurrentResult'](77);
 
-      expect(microbiologyServiceMock.getMicroResultByID).toHaveBeenCalledOnceWith('MR077');
-      // logAccess=false: the Create/Modify entry for this Save was already logged by
-      // logSaveModify() — this refetch must not log a second, spurious Access entry.
       expect(spy).toHaveBeenCalledOnceWith(77, false, false);
-      expect(component.selectedResult().OID).toBe(77);
-      expect(component.episodeOID).toBe(77);
     });
 
-    // Verifies an unresolvable lookup still reloads the record that is open
-    it('should fall back to the loaded OID when the lookup finds nothing', () => {
-      const spy: jasmine.Spy = spyOn(component as never, 'fetchResultWithExtScreen');
-      microbiologyServiceMock.getMicroResultByID.and.returnValue(of({} as MicrobiologyResults));
-      component.selectedResult.set(buildResult({ OID: 44, ResultID: 'MR044' }));
-
-      component['refreshCurrentResult']();
-
-      expect(spy).toHaveBeenCalledOnceWith(44, false, false);
-    });
-
-    // Verifies the Result ID lookup is global, so a record another encounter claimed must not re-point
-    // this pill (and its document/episode context) at another patient's result
-    it('should ignore a looked-up result that belongs to another encounter', () => {
-      const spy: jasmine.Spy = spyOn(component as never, 'fetchResultWithExtScreen');
-      microbiologyServiceMock.getMicroResultByID.and.returnValue(
-        of(buildResult({ OID: 77, ResultID: 'MR077', EncounterOID: 999 }))
-      );
-      component.selectedResult.set(buildResult({ OID: 44, ResultID: 'MR077' }));
-
-      component['refreshCurrentResult']();
-
-      expect(spy).toHaveBeenCalledOnceWith(44, false, false);
-      expect(component.selectedResult().OID).toBe(44);
-      expect(component.episodeOID).toBe(44);
-    });
-
-    // Verifies a first save (no OID yet) locates the record by its Result ID
-    it('should look the result up by Result ID when there is no OID yet', () => {
-      const spy: jasmine.Spy = spyOn(component as never, 'fetchResultWithExtScreen');
-      microbiologyServiceMock.getMicroResultByID.and.returnValue(of({ OID: 66 }));
-      component.selectedResult.set(buildResult({ OID: 0, ResultID: 'MR066' }));
-
-      component['refreshCurrentResult']();
-
-      expect(microbiologyServiceMock.getMicroResultByID).toHaveBeenCalledOnceWith('MR066');
-      expect(spy).toHaveBeenCalledOnceWith(66, false, false);
-    });
-
-    // Verifies a lookup that finds nothing simply stops loading
-    it('should stop loading when the Result ID lookup finds nothing', () => {
+    // Verifies the no-identity path (resolveSavedResultOID resolved to 0) just clears the loading
+    // state without ever re-fetching — no OID means the save could not be tied to a record.
+    it('should stop loading without re-fetching when the resolved OID is 0', () => {
       const spy = spyOn(component as never, 'fetchResultWithExtScreen');
-      microbiologyServiceMock.getMicroResultByID.and.returnValue(of({}));
-      component.selectedResult.set(buildResult({ OID: 0, ResultID: 'MR066' }));
       component.isLoading = true;
 
-      component['refreshCurrentResult']();
+      component['refreshCurrentResult'](0);
 
       expect(spy).not.toHaveBeenCalled();
-      expect(component.isLoading).toBeFalse();
-    });
-
-    // Verifies a failed lookup stops loading rather than leaving the spinner up
-    it('should stop loading when the Result ID lookup fails', () => {
-      microbiologyServiceMock.getMicroResultByID.and.returnValue(throwError(() => new Error('down')));
-      component.selectedResult.set(buildResult({ OID: 0, ResultID: 'MR066' }));
-      component.isLoading = true;
-
-      component['refreshCurrentResult']();
-
-      expect(component.isLoading).toBeFalse();
-    });
-
-    // Verifies the no-identity path just clears the loading state
-    it('should stop loading when there is neither an OID nor a Result ID', () => {
-      const spy = spyOn(component as never, 'fetchResultWithExtScreen');
-      component.selectedResult.set(buildResult({ OID: 0, ResultID: '' }));
-      component.isLoading = true;
-
-      component['refreshCurrentResult']();
-
-      expect(spy).not.toHaveBeenCalled();
-      expect(microbiologyServiceMock.getMicroResultByID).not.toHaveBeenCalled();
       expect(component.isLoading).toBeFalse();
     });
   });
@@ -5519,11 +5449,84 @@ describe('InfectionResultEntryComponent', () => {
     });
   });
 
-  describe('resolveSavedResultOID() — nullish fallbacks', () => {
+  describe('resolveSavedResultOID()', () => {
     // Exercises `this.selectedResult()?.OID ?? 0` and `(this.selectedResult()?.ResultID ?? '').trim()`
     // when nothing is selected — falls back to OID 0 without ever calling the lookup.
     it('should resolve to 0 without a lookup when nothing is selected', fakeAsync(() => {
       component.selectedResult.set(null);
+      let resolved: number;
+
+      component['resolveSavedResultOID']().subscribe((oid) => (resolved = oid));
+
+      expect(resolved).toBe(0);
+      expect(microbiologyServiceMock.getMicroResultByID).not.toHaveBeenCalled();
+    }));
+
+    // Verifies the resolution follows the SAVED Result ID rather than the OID the form was loaded
+    // with — re-reading the pre-save OID after a Result ID change showed the record as it was
+    // before the rename, so the General tab silently reverted to the old Result ID.
+    it('should resolve to the OID the saved Result ID now points at', fakeAsync(() => {
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of(buildResult({ OID: 77, ResultID: 'MR077' })));
+      component.selectedResult.set(buildResult({ OID: 44, ResultID: 'MR077' }));
+      let resolved: number;
+
+      component['resolveSavedResultOID']().subscribe((oid) => (resolved = oid));
+
+      expect(microbiologyServiceMock.getMicroResultByID).toHaveBeenCalledOnceWith('MR077');
+      expect(resolved).toBe(77);
+    }));
+
+    // Verifies an unresolvable lookup still falls back to the OID already held
+    it('should fall back to the loaded OID when the lookup finds nothing', fakeAsync(() => {
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of({} as MicrobiologyResults));
+      component.selectedResult.set(buildResult({ OID: 44, ResultID: 'MR044' }));
+      let resolved: number;
+
+      component['resolveSavedResultOID']().subscribe((oid) => (resolved = oid));
+
+      expect(resolved).toBe(44);
+    }));
+
+    // Verifies the Result ID lookup is global, so a record another encounter claimed must not
+    // re-point this pill at another patient's result
+    it('should ignore a looked-up result that belongs to another encounter', fakeAsync(() => {
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(
+        of(buildResult({ OID: 77, ResultID: 'MR077', EncounterOID: 999 }))
+      );
+      component.selectedResult.set(buildResult({ OID: 44, ResultID: 'MR077' }));
+      let resolved: number;
+
+      component['resolveSavedResultOID']().subscribe((oid) => (resolved = oid));
+
+      expect(resolved).toBe(44);
+    }));
+
+    // Verifies a first save (no OID yet) locates the record by its Result ID
+    it('should look the result up by Result ID when there is no OID yet', fakeAsync(() => {
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of({ OID: 66 }));
+      component.selectedResult.set(buildResult({ OID: 0, ResultID: 'MR066' }));
+      let resolved: number;
+
+      component['resolveSavedResultOID']().subscribe((oid) => (resolved = oid));
+
+      expect(microbiologyServiceMock.getMicroResultByID).toHaveBeenCalledOnceWith('MR066');
+      expect(resolved).toBe(66);
+    }));
+
+    // Verifies a failed lookup falls back to the OID already held rather than erroring out
+    it('should fall back to the loaded OID when the lookup fails', fakeAsync(() => {
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(throwError(() => new Error('down')));
+      component.selectedResult.set(buildResult({ OID: 44, ResultID: 'MR066' }));
+      let resolved: number;
+
+      component['resolveSavedResultOID']().subscribe((oid) => (resolved = oid));
+
+      expect(resolved).toBe(44);
+    }));
+
+    // Verifies the no-identity path resolves to 0 without ever calling the lookup
+    it('should resolve to 0 without a lookup when there is neither an OID nor a Result ID', fakeAsync(() => {
+      component.selectedResult.set(buildResult({ OID: 0, ResultID: '' }));
       let resolved: number;
 
       component['resolveSavedResultOID']().subscribe((oid) => (resolved = oid));

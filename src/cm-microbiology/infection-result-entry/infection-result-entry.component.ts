@@ -1402,8 +1402,13 @@ export class InfectionResultEntryComponent
     return this.accesslogService.addAuditLog(this.accessLog);
   }
 
-  /** Resolves the OID actually written by Cache before the successful-save audit is posted. */
-  private auditSuccessfulSave(afterAudit: () => void): void {
+  /**
+   * Resolves the OID actually written by Cache before the successful-save audit is posted.
+   * @param afterAudit receives the resolved OID so a caller that needs to reload the record (e.g.
+   *  refreshCurrentResult) does not have to call resolveSavedResultOID()/applySavedResultOID() a
+   *  second time for the same save.
+   */
+  private auditSuccessfulSave(afterAudit: (oid: number) => void): void {
     this.subSink.sink = this.resolveSavedResultOID().subscribe((oid) => {
       this.applySavedResultOID(oid);
 
@@ -1415,9 +1420,9 @@ export class InfectionResultEntryComponent
       }
 
       this.logSaveModify().subscribe({
-        next: () => afterAudit(),
+        next: () => afterAudit(oid),
         // The data save already succeeded. An audit failure must not make the UI behave as if the save failed.
-        error: () => afterAudit(),
+        error: () => afterAudit(oid),
       });
     });
   }
@@ -1434,7 +1439,7 @@ export class InfectionResultEntryComponent
     this.subSink.sink = this.microbiologyService.setMicroResult(formData).subscribe({
       next: (success) => {
         if (success) {
-          this.auditSuccessfulSave(() => {
+          this.auditSuccessfulSave((savedOID) => {
             this.isDirty = false;
 
             // Handle document generation (similar to registration module pattern)
@@ -1492,7 +1497,7 @@ export class InfectionResultEntryComponent
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
           this.microResultForm.markAsPristine();
           this.child?.theForm?.markAsPristine();
-            this.refreshCurrentResult();
+            this.refreshCurrentResult(savedOID);
             return;
           });
           return;
@@ -1516,20 +1521,18 @@ export class InfectionResultEntryComponent
    * episode-selection popup (which loadSelectionGrid triggers whenever the
    * encounter has more than one result) or closing the pill.
    *
-   * The record to re-fetch is resolved from the SAVED Result ID rather than from the OID the form
-   * was loaded with (resolveSavedResultOID) — reloading the pre-save OID after the Result ID had
-   * been changed re-read the record as it was before the rename, so the General tab silently
-   * reverted to the old Result ID and the user was left looking at the old record.
+   * Takes the OID auditSuccessfulSave() already resolved via resolveSavedResultOID() (from the
+   * SAVED Result ID rather than the OID the form was loaded with — reloading the pre-save OID after
+   * the Result ID had been changed re-read the record as it was before the rename, so the General tab
+   * silently reverted to the old Result ID) instead of resolving it again here, which would cost a
+   * second, redundant getMicroResultByID round trip for the exact same lookup on every normal save.
    */
-  private refreshCurrentResult(): void {
-    this.subSink.sink = this.resolveSavedResultOID().subscribe((oid) => {
-      if (!oid) {
-        this.isLoading = false;
-        return;
-      }
-      this.applySavedResultOID(oid);
-      this.fetchResultWithExtScreen(oid, this.isInquiryMode, false);
-    });
+  private refreshCurrentResult(oid: number): void {
+    if (!oid) {
+      this.isLoading = false;
+      return;
+    }
+    this.fetchResultWithExtScreen(oid, this.isInquiryMode, false);
   }
 
   saveAndClose(): void {
