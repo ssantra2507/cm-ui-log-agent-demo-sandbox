@@ -1,3 +1,5 @@
+/* File not used or referenced anywhere Can be removed, residual from consolidation
+Marked for deletion */
 import { Component, Input } from '@angular/core';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
