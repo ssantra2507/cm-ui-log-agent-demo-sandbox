@@ -45,7 +45,7 @@
               text="Find"
               class="find-button"
               aria-label="Find"
-              [disabled]="!searchTerm().trim() || hasSearched()"
+              [disabled]="isFindDisabled()"
               (click)="onSearchIconClick()">
             </sympl-secondary-button>
             <sympl-secondary-button

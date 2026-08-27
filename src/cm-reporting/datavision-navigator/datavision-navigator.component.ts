@@ -77,12 +77,19 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
   searchResults: Array<{ sKey: string; displayText: string }> = [];
   private lastFoundNode: DatavisionNode | null = null;
   hasLoadingError = signal(false);
-  hasSearched = signal(false);
   // Signal to trigger re-render of highlights in tree component
   clearHighlightsTrigger = signal(0);
 
   hasError = computed(() => !this.isLoading() && this.sections().length === 0 && this.hasLoadingError());
   showNoData = computed(() => !this.isLoading() && this.sections().length === 0 && !this.hasLoadingError());
+
+  /**
+   * Find is enabled whenever there is text in the box that has not already been searched.
+   */
+  isFindDisabled = computed(() => {
+    const term = this.searchTerm().trim();
+    return !term || term === this.lastSearchedTerm();
+  });
 
   private pendingScrollPosition: number | null = null;
 
@@ -103,7 +110,6 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
       this.selectedNode.set(null);
       this.lastSearchedTerm.set('');
       this.searchResults = [];
-      this.hasSearched.set(false);
       this.endSearch();
       // Increment trigger signal to force tree component re-render with OnPush detection
       this.clearHighlightsTrigger.update(v => v + 1);
@@ -130,7 +136,6 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
 
     this.clearAllHighlights();
     this.lastSearchedTerm.set(searchValue);
-    this.hasSearched.set(true);
     this.resetSearchState();
     // Increment trigger so tree component re-evaluates highlights
     this.clearHighlightsTrigger.update(v => v + 1);
@@ -156,6 +161,9 @@ export class DatavisionNavigatorComponent extends OpenComponent<DatavisionNaviga
       },
       error: (err) => {
         this.endSearch();
+        // The term was never actually searched, so let Find run it again — otherwise a transient failure
+        // left the button disabled on that text and the box had to be cleared to retry it.
+        this.lastSearchedTerm.set('');
         this.toastService.genericToast('Error', `Search failed: ${err.message}`, 'error');
       }
     });
