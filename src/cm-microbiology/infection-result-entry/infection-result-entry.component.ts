@@ -308,10 +308,13 @@ export class InfectionResultEntryComponent
     // so register it here instead, and only after the status has been raised: `showCommentSidebar` is a
     // BehaviorSubject, so the subscription then replays this `true` rather than the outgoing module's
     // `false`.
-    if (this.sidebarEnabled) {
-      this.sidebarCommentService.setCommentSidebarStatus(true);
+    setTimeout(() => {
+      if (this.sidebarEnabled) {
+        this.sidebarCommentService.setCommentSidebarStatus(true);
+        this.microResultForm?.get('CommentsTab.Comments')?.setValue(this.selectedResult()?.Comments ?? '');
+      }
       this.registerForSidebarComments();
-    }
+    }, 100);
 
     if (this.documentSidebarEnabled) {
       this.sidebarCommentService.setDocumentSidebarStatus(true);
@@ -423,13 +426,6 @@ export class InfectionResultEntryComponent
       LockMessage: current.LockMessage,
     });
     this.theData = this.selectedResult();
-
-    // Keep the User Fields snapshot in sync with the live form so an in-progress
-    // edit (e.g. clearing a mandatory date) survives a full pill destroy/recreate
-    // on home navigation, not just an in-page tab switch.
-    if (this.child) {
-      this.extScreenDataSig.set(this.child.userFieldsData());
-    }
   }
 
   /** Restore component state from pill session storage */
@@ -1351,10 +1347,6 @@ export class InfectionResultEntryComponent
     // The collect/received date and time validators compare against sibling controls, so Angular
     // only re-runs them for the control that changed — the whole form needs revalidating here.
     this.invalidTabAndFields.clear();
-    // Mirrors ModuleComponent.beforeSave(): required fields (e.g. the User Fields date control)
-    // only render their invalid/red-border state once validationDisplayStatus$ is true, so it
-    // must be flipped on save — otherwise an empty required field never shows as invalid.
-    this.rulesService.setValidationDisplayStatus(true);
     this.updateFormValidity(this.microResultForm);
 
     if (this.microResultForm.invalid) {
@@ -1647,7 +1639,11 @@ export class InfectionResultEntryComponent
     return this.microResultForm ? f.CountFiles(this.microResultForm) : 0;
   }
 
-  viewAttachedEpisodes(): void {
+  /**
+   * Shows attached episodes dialog and optionally closes the microbiology form after selection.
+   * @param closeFormAfterSelection - If true, closes the microbiology form after user selects an episode
+   */
+  viewAttachedEpisodes(closeFormAfterSelection: boolean = false): void {
     const result = this.selectedResult();
     if (!result?.AttachedEpisodes?.length) {
       // Legacy InfectionAttached.vb LoadData() refuses to open and warns rather than doing nothing —
@@ -1685,6 +1681,11 @@ export class InfectionResultEntryComponent
       subscription.unsubscribe();
       const episodeOID = modalRef.content?.selectedEpisodeOID;
       if (episodeOID > 0) {
+        // Close the microbiology form and release lock before navigating if requested
+        if (closeFormAfterSelection) {
+          this.cleanupPage(this.theData?.LockID);
+        }
+
         // Route through Navigation (D-7) rather than a raw router.navigate — restores already-open-pill
         // activation and markTraversal()/open-items registration. This does NOT add a lock check: II is
         // IDView, so checkLock is false either way.
@@ -1743,13 +1744,30 @@ export class InfectionResultEntryComponent
     this.proceedToCreateInfection();
   }
 
-  /** Handles the infection episode creation flow after form is saved */
+  /**
+   * Handles the infection episode creation flow after form is saved.
+   * Closes the microbiology form and navigates to infection control.
+   */
   private proceedToCreateInfection(): void {
     const result = this.selectedResult();
+    const isNewForm = !result?.OID || result.OID === 0;
+    const isReviewMode = this.isInquiryMode || this.hostLaunched();
+
+    // Review mode: save form only (don't close), navigate to IC in readonly mode
+    if (isReviewMode) {
+      this.navigateToInfectionEpisode(true, false);
+      return;
+    }
+
+    // New form: save and close form, navigate to IC without showing modal
+    if (isNewForm) {
+      this.navigateToInfectionEpisode(false, true);
+      return;
+    }
+
+    // Existing form: show confirmation modal if attached to episode
     if (result?.AttachImportFlag) {
-      const message = result.AttachImportFlag.includes('A+')
-        ? 'This microbiology result is attached to multiple infection control episodes.<br><br>Continue?'
-        : 'This microbiology result is attached to an infection control episode.<br><br>Continue?';
+      const message = 'The microbiology result is attached to an infection control episode.<br><br>Continue?';
 
       const modalOptions = Utilities.getModalOptions<MessageComponent>(
         {
@@ -1770,28 +1788,58 @@ export class InfectionResultEntryComponent
         subscription.unsubscribe();
         const val = modalRef.content?.value;
         if (val === 'Yes') {
-          this.navigateToNewInfectionEpisode();
+          // Save and close microbiology form, open NEW IC episode in edit mode
+          this.navigateToInfectionEpisode(false, true);
         } else if (val === 'Review') {
-          this.viewAttachedEpisodes();
+          // Save form (don't close yet), open attached episodes selection dialog
+          // Form will close after user selects an episode from the dialog
+          this.viewAttachedEpisodes(true);
         }
-        // 'No' (or dismissed) — abort, stay on the form
+        // 'No' (or dismissed) — abort, stay on the microbiology form
       });
       return;
     }
 
-    this.navigateToNewInfectionEpisode();
+    // Existing form without attachment: save and close form, navigate to IC in edit mode
+    this.navigateToInfectionEpisode(false, true);
   }
 
-  /** Navigates to a blank Infection Control entry screen (EpisodeOID 0) to create a new episode */
-  private navigateToNewInfectionEpisode(): void {
-    this.router.navigate(
-      CMFunctionsTree.InfectionControl.GetRouteParams(
-        CMFunctionsTree.InfectionControl.DefaultRoute,
-        MidasFunctions.IE,
-        this.patient?.Info?.PatientOID || 0,
-        this.patient?.Info?.EncounterOID || 0,
-        0
-      )
+  /**
+   * Navigates to Infection Control entry screen (EpisodeOID 0) to create a new episode.
+   * Optionally closes the microbiology form and releases lock before navigation.
+   * @param readonly - If true, opens in inquiry/readonly mode (II), otherwise in edit mode (IE)
+   * @param closeForm - If true, closes the microbiology form and releases lock before navigating
+   */
+  private navigateToInfectionEpisode(readonly: boolean, closeForm: boolean): void {
+    const functionCode = readonly ? MidasFunctions.II : MidasFunctions.IE;
+
+    // Close the microbiology form and release lock before navigating if requested
+    if (closeForm) {
+      this.cleanupPage(this.theData?.LockID);
+    }
+
+    // Use Navigation class to handle navigation and open items management
+    const nv = new Navigation(
+      this.toastr,
+      this.toastService,
+      this.router,
+      this.authenticationService,
+      this.modalService,
+      this.openItemsService,
+      this.lockingService,
+      this.encounterService
+    );
+
+    nv.navigate(
+      functionCode,
+      this.patient?.Info?.PatientOID || 0,
+      this.patient?.Info?.EncounterOID || 0,
+      0, // EpisodeOID 0 for new infection control episode
+      '',
+      null,
+      null,
+      null,
+      null
     );
   }
 
@@ -1834,6 +1882,15 @@ export class InfectionResultEntryComponent
 
   selectedTabWithInfo(event: { detail?: { name: string } }): void {
     this.activeTabName = event?.detail?.name;
+
+    // Close sidebars when switching between tabs
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+    }
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
+    }
+
     if (this.activeTabName === 'Organisms / Antibiotics') {
       this.hasSelectedOrganismsTab.set(true);
     }

@@ -1,5 +1,5 @@
 @if (theForm) {
-<div class="form-section text-wrap pt-3 ps-3 over-flow-x-hidden criticalcare-basic-info" [formGroup]="theForm">
+<div class="form-section text-wrap pt-3 over-flow-x-hidden criticalcare-basic-info" [formGroup]="theForm">
   <!-- Required-fields helper line (common-layout-pattern.md §7) -->
   <div class="row">
     <div class="col-md-12 basic-info-helper">
@@ -25,6 +25,7 @@
           [id]="'cm_Location'"
           [readonly]="isInquiry"
           [cmclass]="hasError(theForm.get('Location')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.location"
         ></cm-dictionary>
         @if (hasError(theForm.get('Location'))) {
         <span class="d-block text-invalid">{{ validationError(theForm.get('Location'), 'Critical Care Location') }}</span>
@@ -40,6 +41,7 @@
           [readonly]="isInquiry"
           [maxlength]="10"
           [cmclass]="hasError(theForm.get('Room')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.room"
         ></cm-text>
         @if (hasError(theForm.get('Room'))) {
         <span class="d-block text-invalid">{{ validationError(theForm.get('Room'), 'Room') }}</span>
@@ -58,6 +60,7 @@
           [id]="'cm_FromLocation'"
           [readonly]="isInquiry"
           [cmclass]="hasError(theForm.get('FromLocation')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.fromLocation"
         ></cm-dictionary>
         @if (hasError(theForm.get('FromLocation'))) {
         <span class="d-block text-invalid">{{ validationError(theForm.get('FromLocation'), 'From Location') }}</span>
@@ -74,6 +77,7 @@
           [id]="'cm_Specialty'"
           [readonly]="isInquiry"
           [cmclass]="hasError(theForm.get('Specialty')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.specialty"
         ></cm-dictionary>
         @if (hasError(theForm.get('Specialty'))) {
         <span class="d-block text-invalid">{{ validationError(theForm.get('Specialty'), 'Specialty') }}</span>
@@ -95,6 +99,7 @@
           [id]="'cm_Physician'"
           [readonly]="isInquiry"
           [cmclass]="hasError(theForm.get('Physician')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.physician"
         ></cm-dictionary>
         @if (hasError(theForm.get('Physician'))) {
         <span class="d-block text-invalid">{{ validationError(theForm.get('Physician'), 'Physician') }}</span>
@@ -117,6 +122,7 @@
           [readonly]="isInquiry"
           (changed)="onDateChanged()"
           [cmclass]="hasError(theForm.get('DateOfAdmission')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.dateOfAdmission"
         ></cm-date>
         @if (hasError(theForm.get('DateOfAdmission'))) {
         <span class="d-block text-invalid">{{ validationError(theForm.get('DateOfAdmission'), 'Admit Date') }}</span>
@@ -133,6 +139,7 @@
           [readonly]="isInquiry"
           (changed)="onDateChanged()"
           [cmclass]="hasError(theForm.get('DateOfDischarge')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.dateOfDischarge"
         ></cm-date>
         @if (hasError(theForm.get('DateOfDischarge'))) {
         <span class="d-block text-invalid">{{
@@ -145,7 +152,7 @@
            the parent setValue()s this control so getRawValue() carries it (CF-018). -->
       <div class="col-md-4">
         <label for="cm_CriticalCareLOS" class="pb-1">LOS</label>
-        <cm-text id="cm_CriticalCareLOS" formControlName="CriticalCareLOS" [readonly]="true" [maxlength]="5"></cm-text>
+        <cm-text id="cm_CriticalCareLOS" formControlName="CriticalCareLOS" [readonly]="true" [maxlength]="5" [attr.data-testid]="testIds.criticalCareLos"></cm-text>
       </div>
     </div>
   </div>
@@ -164,6 +171,7 @@
           [id]="'cm_CodeStatus'"
           [readonly]="isInquiry"
           [cmclass]="hasError(theForm.get('CodeStatus')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.codeStatus"
         ></cm-dictionary>
         @if (hasError(theForm.get('CodeStatus'))) {
         <span class="d-block text-invalid">{{ validationError(theForm.get('CodeStatus'), 'Code Status') }}</span>
@@ -180,6 +188,7 @@
           [id]="'cm_Disposition'"
           [readonly]="isInquiry"
           [cmclass]="hasError(theForm.get('Disposition')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.disposition"
         ></cm-dictionary>
         @if (hasError(theForm.get('Disposition'))) {
         <span class="d-block text-invalid">{{
@@ -197,6 +206,7 @@
           [readonly]="isInquiry"
           [maxlength]="8"
           [cmclass]="hasError(theForm.get('Acuity')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+          [attr.data-testid]="testIds.acuity"
         ></cm-text>
         @if (hasError(theForm.get('Acuity'))) {
         <span class="d-block text-invalid">{{ validationError(theForm.get('Acuity'), 'Acuity') }}</span>
