@@ -733,6 +733,75 @@ describe('MemberRelationsComponent', () => {
     });
   });
 
+  describe(`getDataToStore - draft referral rows survive the snapshot (Add Department/Agency/Provider bug)`, () => {
+    beforeEach(() => {
+      spyOn(component, 'updateMyFooter').and.callFake(() => null);
+      spyOn(sessionStorage, 'getItem').and.returnValue('{}');
+      component.storageKey = 'testKey';
+    });
+
+    /** The shape cm-app-grid's "Add <tab>" pushes before anything is picked: the key dictionary still holds the
+     * empty entry, so isEmpty() (and therefore cleanUpForm()) would treat the whole row as blank - which used to
+     * mean it, and the expanded-row state pointing at its position, vanished on a pill/tab navigate-away-and-back.
+     */
+    function draftRow(prefix: string, keyField: string) {
+      return component['fb'].group({
+        FieldID: [0],
+        isNew: [true],
+        [keyField]: [component.emptyDictEntry],
+        [`${prefix}Person`]: [''],
+        [`${prefix}DateReferred`]: [''],
+        [`${prefix}DateResponseExpected`]: [''],
+        [`${prefix}DateResponseReceived`]: [''],
+        [`${prefix}Reason`]: [''],
+        [`${prefix}Comments`]: [''],
+        [`${prefix}Action`]: [''],
+        [`${prefix}Disposition`]: [component.emptyDictEntry],
+      });
+    }
+
+    it(`should keep an unpicked "Add Department" row in the stored snapshot rather than dropping it as empty`, () => {
+      (component.referralsArray('DepartmentReferrals') as any).push(draftRow('RefDept', 'RefDepartment'));
+
+      const stored = component['getDataToStore']();
+
+      const rows = (stored.memberRelations as any).DepartmentReferrals;
+      expect(rows.length).toEqual(1);
+      expect(rows[0].FieldID).toEqual(0);
+      expect(rows[0].isNew).toEqual(true);
+    });
+
+    it(`should do the same for an unpicked "Add agency" and "Add provider" row`, () => {
+      (component.referralsArray('AgencyReferrals') as any).push(draftRow('RefAgency', 'RefAgency'));
+      (component.referralsArray('ProviderReferrals') as any).push(draftRow('RefProv', 'RefProvider'));
+
+      const stored = component['getDataToStore']();
+
+      expect((stored.memberRelations as any).AgencyReferrals.length).toEqual(1);
+      expect((stored.memberRelations as any).ProviderReferrals.length).toEqual(1);
+    });
+
+    it(`should still carry a populated row's real edits through the snapshot, not just an empty draft`, () => {
+      const row = draftRow('RefDept', 'RefDepartment');
+      row.patchValue({ RefDepartment: { OID: 7, Name: 'Cardiology', Code: '' }, RefDeptPerson: 'Jane' });
+      (component.referralsArray('DepartmentReferrals') as any).push(row);
+
+      const stored = component['getDataToStore']();
+
+      const stored0 = (stored.memberRelations as any).DepartmentReferrals[0];
+      expect(stored0.RefDepartment).toEqual({ OID: 7, Name: 'Cardiology', Code: '' });
+      expect(stored0.RefDeptPerson).toEqual('Jane');
+    });
+
+    it(`should default a grid referral tab to an empty array when its FormArray is missing`, () => {
+      component.memberRelationsForm.removeControl('DepartmentReferrals');
+
+      const stored = component['getDataToStore']();
+
+      expect((stored.memberRelations as any).DepartmentReferrals).toEqual([]);
+    });
+  });
+
   describe(`initializePageTracking - pill restore`, () => {
     it(`should restore the tab selection and the extended screen from storage`, () => {
       const storedExtScreen = { RootField: { Fields: [] }, Data: [{ FieldID: 'F1', DisplayValue: 'restored' }] };

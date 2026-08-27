@@ -1146,6 +1146,15 @@ export class MemberRelationsComponent
 
   protected getDataToStore() {
     this.buildMemberRelations();
+    // buildMemberRelations() -> cleanUpForm() drops any referral row isEmpty() considers blank - correct for the
+    // save payload (legacy never posts an unpicked row), but wrong for a session snapshot: a row the user just
+    // opened via "Add Department" / "Add agency" / "Add provider" and hasn't populated yet is empty bythat same
+    // check, so it - and the expanded-row state pointing at its position - silently disappeared on a pill/tab
+    // navigate-away-and-back. Restore each cm-app-grid referral tab's array to the form's raw, unfiltered rows so
+    // an in-progress draft row round-trips through storage like any other row.
+    for (const tab of this.gridReferralTabs) {
+      this.memberRelationsEvent[tab.arrayName] = this.referralsArray(tab.arrayName)?.getRawValue() ?? [];
+    }
     // The child owns the live copy of the extended screen once the tab has rendered.
     if (this.child) {
       this.extScreenData = this.child.userFieldsData();
