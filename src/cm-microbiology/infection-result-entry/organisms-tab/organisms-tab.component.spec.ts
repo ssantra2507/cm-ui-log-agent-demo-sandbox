@@ -44,7 +44,7 @@ describe('OrganismsTabComponent', () => {
   let ngZone: NgZone;
 
   /** Drives the shared grid's "add row" channel, which the component subscribes to. */
-  let newRowSubject: Subject<{ pTableId: string }>;
+  let newRowSubject: Subject<{ length: number; pTableId: string }>;
 
   const caseManagementServiceMock = {
     getNewRow: (): unknown => newRowSubject.asObservable(),
@@ -68,7 +68,7 @@ describe('OrganismsTabComponent', () => {
   const organismsArray = (): UntypedFormArray => theForm.get('Organisms') as UntypedFormArray;
 
   beforeEach(async () => {
-    newRowSubject = new Subject<{ pTableId: string }>();
+    newRowSubject = new Subject<{ length: number; pTableId: string }>();
     caseManagementServiceMock.setNewRow.calls.reset();
 
     // CmCoreModule supplies the real cm-dictionary/cm-text value accessors used in the
@@ -292,7 +292,7 @@ describe('OrganismsTabComponent', () => {
     it('should not throw when adding an organism to a form without the array', () => {
       fixture.componentRef.setInput('theForm', fb.group({ Other: [''] }));
 
-      expect(() => component['addNewOrganism']()).not.toThrow();
+      expect(() => newRowSubject.next({ length: 0, pTableId: 'Organisms' })).not.toThrow();
     });
 
     // Verifies an organism row that arrives invalid from the model (e.g. this component was just
@@ -555,7 +555,7 @@ describe('OrganismsTabComponent', () => {
     it('should add an organism row when the organisms grid requests one', () => {
       fixture.detectChanges();
 
-      newRowSubject.next({ pTableId: 'Organisms' });
+      newRowSubject.next({ length: organismsArray().length, pTableId: 'Organisms' });
 
       expect(organismsArray().length).toBe(1);
       expect(organismsArray().at(0).get('isNew')?.value).toBeTrue();
@@ -564,7 +564,7 @@ describe('OrganismsTabComponent', () => {
     // Verifies a new organism row starts with the empty dictionary entry, not null
     it('should initialise a new organism row with an empty dictionary entry', () => {
       fixture.detectChanges();
-      newRowSubject.next({ pTableId: 'Organisms' });
+      newRowSubject.next({ length: organismsArray().length, pTableId: 'Organisms' });
 
       expect(organismsArray().at(0).get('Organism')?.value).toEqual({ OID: 0, Code: '', Name: '' });
     });
@@ -572,7 +572,7 @@ describe('OrganismsTabComponent', () => {
     // Verifies a new organism row is invalid until an organism is chosen (CF-001: col 0 mandatory)
     it('should make a new organism row invalid until an organism is picked', () => {
       fixture.detectChanges();
-      newRowSubject.next({ pTableId: 'Organisms' });
+      newRowSubject.next({ length: organismsArray().length, pTableId: 'Organisms' });
 
       expect(organismsArray().at(0).get('Organism')?.invalid).toBeTrue();
     });
@@ -581,37 +581,20 @@ describe('OrganismsTabComponent', () => {
     it('should assign incrementing FieldIDs to added organism rows', () => {
       fixture.detectChanges();
 
-      newRowSubject.next({ pTableId: 'Organisms' });
-      newRowSubject.next({ pTableId: 'Organisms' });
+      newRowSubject.next({ length: organismsArray().length, pTableId: 'Organisms' });
+      newRowSubject.next({ length: organismsArray().length, pTableId: 'Organisms' });
 
       expect(organismsArray().at(0).get('FieldID')?.value).toBe(0);
       expect(organismsArray().at(1).get('FieldID')?.value).toBe(1);
     });
 
-    // Verifies the `v?.FieldID ?? -1` fallback inside getFieldID()'s high-water-mark scan: a row
-    // without a FieldID value (never produced by buildOrganismGroup/buildSusceptibilityGroup in
-    // normal usage, but defended against here) must not corrupt the max-FieldID calculation.
-    // Exercised directly against a FormArray built without the FieldID control, since normal
-    // component usage never constructs a row lacking it.
-    it('should treat a row with no FieldID as -1 when computing the next FieldID', () => {
-      const arrayWithoutFieldID = fb.array([fb.group({ Organism: [null] })]);
+    // Verifies that the FieldID assigned to a new row comes from the payload's length property
+    it('should use the payload length as the FieldID for a new row', () => {
+      fixture.detectChanges();
 
-      const nextId = component['getFieldID'](arrayWithoutFieldID);
+      newRowSubject.next({ length: 7, pTableId: 'Organisms' });
 
-      expect(nextId).toBe(0);
-    });
-
-    // Verifies the `formArray?.value || []` fallback inside getFieldID(): every real caller already
-    // guards `if (!formArray) return` before reaching getFieldID, and a real FormArray's `.value`
-    // is always an array (even when empty, never null/undefined) — so this fallback cannot occur
-    // through any current call site. Exercised directly with a duck-typed array-like object whose
-    // `.value` is null, to guard the calculation without inventing a fake Angular FormArray.
-    it('should treat a missing FormArray value as an empty list when computing the next FieldID', () => {
-      const arrayLikeWithNullValue = { value: null } as unknown as UntypedFormArray;
-
-      const nextId = component['getFieldID'](arrayLikeWithNullValue);
-
-      expect(nextId).toBe(0);
+      expect(organismsArray().at(0).get('FieldID')?.value).toBe(7);
     });
 
     // Verifies the `index ?? ''` fallback for FieldID inside buildOrganismGroup(): every real call
@@ -640,7 +623,7 @@ describe('OrganismsTabComponent', () => {
       );
       fixture.detectChanges();
 
-      newRowSubject.next({ pTableId: 'Organisms' });
+      newRowSubject.next({ length: organismsArray().length, pTableId: 'Organisms' });
 
       expect(organismsArray().at(2).get('FieldID')?.value).toBe(2);
     });
@@ -652,7 +635,7 @@ describe('OrganismsTabComponent', () => {
       component.dataChanged.subscribe(spy);
       fixture.detectChanges();
 
-      newRowSubject.next({ pTableId: 'Organisms' });
+      newRowSubject.next({ length: organismsArray().length, pTableId: 'Organisms' });
 
       expect(theForm.dirty).toBeTrue();
       expect(theForm.touched).toBeTrue();
@@ -665,7 +648,7 @@ describe('OrganismsTabComponent', () => {
       fixture.detectChanges();
       component.getSelectedRowIndex(0);
 
-      newRowSubject.next({ pTableId: 'Susceptibilities' });
+      newRowSubject.next({ length: component.selectedSusceptibilitiesArray().length, pTableId: 'Susceptibilities' });
 
       const nested = organismsArray().at(0).get('Susceptibilities') as UntypedFormArray;
       expect(nested.length).toBe(1);
@@ -680,7 +663,7 @@ describe('OrganismsTabComponent', () => {
       fixture.detectChanges();
       component.getSelectedRowIndex(0);
 
-      newRowSubject.next({ pTableId: 'Susceptibilities' });
+      newRowSubject.next({ length: component.selectedSusceptibilitiesArray().length, pTableId: 'Susceptibilities' });
 
       const nested = organismsArray().at(0).get('Susceptibilities') as UntypedFormArray;
       expect(nested.at(0).get('LabAntimicrobial')?.invalid).toBeTrue();
@@ -692,7 +675,7 @@ describe('OrganismsTabComponent', () => {
       fixture.detectChanges();
       component.getSelectedRowIndex(0);
 
-      newRowSubject.next({ pTableId: 'Susceptibilities' });
+      newRowSubject.next({ length: component.selectedSusceptibilitiesArray().length, pTableId: 'Susceptibilities' });
 
       const nested = organismsArray().at(0).get('Susceptibilities') as UntypedFormArray;
       expect(nested.at(0).get('ResultValue')?.valid).toBeTrue();
@@ -705,7 +688,7 @@ describe('OrganismsTabComponent', () => {
       fixture.componentRef.setInput('theModel', buildModel([buildOrganism('E coli')]));
       fixture.detectChanges();
 
-      newRowSubject.next({ pTableId: 'Susceptibilities' });
+      newRowSubject.next({ length: component.selectedSusceptibilitiesArray().length, pTableId: 'Susceptibilities' });
 
       const nested = organismsArray().at(0).get('Susceptibilities') as UntypedFormArray;
       expect(nested.length).toBe(0);
@@ -718,14 +701,14 @@ describe('OrganismsTabComponent', () => {
         value: () => null,
       });
 
-      expect(() => newRowSubject.next({ pTableId: 'Susceptibilities' })).not.toThrow();
+      expect(() => newRowSubject.next({ length: 0, pTableId: 'Susceptibilities' })).not.toThrow();
     });
 
     // Verifies an unrelated grid id is ignored by both branches
     it('should ignore an add request from an unrelated grid', () => {
       fixture.detectChanges();
 
-      newRowSubject.next({ pTableId: 'SomeOtherGrid' });
+      newRowSubject.next({ length: 0, pTableId: 'SomeOtherGrid' });
 
       expect(organismsArray().length).toBe(0);
     });
@@ -735,7 +718,7 @@ describe('OrganismsTabComponent', () => {
       fixture.detectChanges();
 
       expect(() =>
-        newRowSubject.next(null as unknown as { pTableId: string }),
+        newRowSubject.next(null as unknown as { length: number; pTableId: string }),
       ).not.toThrow();
       expect(organismsArray().length).toBe(0);
     });
@@ -746,7 +729,7 @@ describe('OrganismsTabComponent', () => {
       fixture.detectChanges();
       fixture.destroy();
 
-      newRowSubject.next({ pTableId: 'Organisms' });
+      newRowSubject.next({ length: organismsArray().length, pTableId: 'Organisms' });
 
       expect(organismsArray().length).toBe(0);
     });
@@ -820,7 +803,7 @@ describe('OrganismsTabComponent', () => {
     // Verifies a real mandatory-organism error yields a message (real helper, not stubbed)
     it('should return a message for an empty mandatory organism control', () => {
       fixture.detectChanges();
-      newRowSubject.next({ pTableId: 'Organisms' });
+      newRowSubject.next({ length: organismsArray().length, pTableId: 'Organisms' });
 
       const control = (organismsArray().at(0) as UntypedFormGroup).get('Organism')!;
 

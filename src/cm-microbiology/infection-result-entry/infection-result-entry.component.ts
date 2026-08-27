@@ -178,10 +178,6 @@ export class InfectionResultEntryComponent
   public saveOnly: number | null;
   /** Flag to indicate infection episode should be created after successful save */
   private createInfectionAfterSave: boolean = false;
-  /** Set immediately before refreshCurrentResult() re-fetches the just-saved record, so the resulting
-   *  onResultLoaded() call does not log a spurious Access entry on top of the Create/Modify entry
-   *  persistResult() already logged for that same Save — matching AB#1706588's Medical History fix. */
-  private suppressAccessLogOnNextLoad: boolean = false;
   /** Guards the saveOrTabDeferGeneric trigger below — mirrors renderedUF in Infection Control so
    * the deferred cm-tab-user-fields build fires exactly once, on first selection of the tab. */
   private renderedUF: boolean = false;
@@ -257,6 +253,24 @@ export class InfectionResultEntryComponent
 
   protected getReactiveForm(): UntypedFormGroup {
     return this.createForm();
+  }
+
+  /**
+   * beforeOnInit() (ModuleComponent) calls loadTheData() then unconditionally calls
+   * assignFields(false) in the same synchronous tick — but loadTheData() here only KICKS OFF an
+   * async fetch (fetchResultWithExtScreen/getNextMicroResultID), so this.theData is still
+   * undefined at that point. Left unguarded, the base onAssignedField(false) would fire
+   * accessLogAdd() with an undefined theData, posting a blank (no patient/facility) Access
+   * entry once per page load — the "Reporting/Other Functions" entries with no data.
+   * Certification and Support Services Entry guard the same base-class call for the same reason.
+   * The real Access entries are logged once data actually arrives: onResultLoaded() (existing
+   * results) or the later assignFields(false) call from loadExtScreenDataForNewResult() (new
+   * results, where this.theData is already populated).
+   */
+  protected onAssignedField(fromStorage?: boolean): void {
+    if (this.theData || fromStorage) {
+      super.onAssignedField(fromStorage);
+    }
   }
 
   async ngOnInit(): Promise<void> {
@@ -986,7 +1000,11 @@ export class InfectionResultEntryComponent
    * Fetches both ExtScreen (structural info) and full result data in parallel,
    * then merges them for the detail view.
    */
-  private fetchResultWithExtScreen(oid: number, inquiryMode: boolean): void {
+  /** @param logAccess false only from refreshCurrentResult()'s post-save re-fetch, where the
+   *  Create/Modify entry for that same Save was already logged by persistResult()/persistResultAndClose()
+   *  — an Access entry here on top of it would be a spurious duplicate for the same "opened this record"
+   *  event, matching AB#1706588's Medical History fix. */
+  private fetchResultWithExtScreen(oid: number, inquiryMode: boolean, logAccess: boolean = true): void {
     if (this._fetchInProgress) {
       return;
     }
@@ -1003,14 +1021,10 @@ export class InfectionResultEntryComponent
       .pipe(finalize(() => (this._fetchInProgress = false)))
       .subscribe({
         next: ({ extScreen, resultsList }) => {
-          this.onResultLoaded(extScreen, resultsList, oid);
+          this.onResultLoaded(extScreen, resultsList, oid, logAccess);
           this.isLoading = false;
         },
         error: () => {
-          // Reset here too: refreshCurrentResult() sets this before calling in, and onResultLoaded() —
-          // its only other consumer — never runs on this path, so a failed reload would otherwise leave
-          // it stuck true and silently skip Access-logging the next, unrelated load.
-          this.suppressAccessLogOnNextLoad = false;
           this.isLoading = false;
           this.spinner.hide();
         },
@@ -1020,7 +1034,8 @@ export class InfectionResultEntryComponent
   private onResultLoaded(
     response: MicrobiologyResultsExtendedScreenTuple,
     resultsList?: MicroResultsList,
-    oid?: number
+    oid?: number,
+    logAccess: boolean = true
   ): void {
     let result = response?.Data;
 
@@ -1059,19 +1074,12 @@ export class InfectionResultEntryComponent
     this.selectedResult.set(result);
     this.theData = result;
 
-    // One-shot: refreshCurrentResult() sets this right before the post-save re-fetch that lands here,
-    // so consume it regardless of whether `result` came back, or it would leak into the next genuine load.
-    const suppressAccessLog = this.suppressAccessLogOnNextLoad;
-    this.suppressAccessLogOnNextLoad = false;
-
-    // This explicit call and the one inside initializeDetailView() (via assignFields ->
-    // onAssignedField) are TWO independent Access-log sources for the same "opened an existing
-    // record" event — both must be skipped on the post-save refresh, once theData carries the
-    // patient/encounter identity patched in above. The Create/Modify entry for that Save was already
-    // logged by persistResult()/persistResultAndClose().
-    if (result && !suppressAccessLog) {
+    if (result && logAccess) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, result);
     }
+
+    // Match Medical History: establish the save state from the record that was loaded.
+    this.formState = result?.OID ? 'Modify' : 'New';
 
     if (!result) {
       this.isLoading = false;
@@ -1233,7 +1241,7 @@ export class InfectionResultEntryComponent
 
     // Each new result must re-evaluate Create-vs-Modify for the access log independently —
     // formState must not carry over from a previously saved result in the same session.
-    this.formState = undefined;
+    this.formState = 'New';
 
     this.theData = newResult;
     this.moduleInitialized.set(true);
@@ -1381,6 +1389,44 @@ export class InfectionResultEntryComponent
     this.rulesService.setclikedsaveformStatus(true);
   }
 
+  /**
+   * Writes the Create/Modify audit only after the Microbiology save has succeeded.
+   * This follows Medical History: the action is based on the pre-save form state,
+   * DataSaved is true, and the saved record OID is attached to the audit entry.
+   */
+  private logSaveModify(): Observable<number> {
+    this.accessLog.Action = this.formState === 'New' ? AccessLogAction.Create : AccessLogAction.Modify;
+    this.accessLog.DataSaved = true;
+    this.accessLog.OID = this.theData?.OID ?? null;
+    this.formState = 'Modify';
+    return this.accesslogService.addAuditLog(this.accessLog);
+  }
+
+  /**
+   * Resolves the OID actually written by Cache before the successful-save audit is posted.
+   * @param afterAudit receives the resolved OID so a caller that needs to reload the record (e.g.
+   *  refreshCurrentResult) does not have to call resolveSavedResultOID()/applySavedResultOID() a
+   *  second time for the same save.
+   */
+  private auditSuccessfulSave(afterAudit: (oid: number) => void): void {
+    this.subSink.sink = this.resolveSavedResultOID().subscribe((oid) => {
+      this.applySavedResultOID(oid);
+
+      if (!this.theData?.PatientOID && this.patientOID) {
+        this.theData.PatientOID = this.patientOID;
+      }
+      if (!this.theData?.EncounterOID && this.encounterOID) {
+        this.theData.EncounterOID = this.encounterOID;
+      }
+
+      this.logSaveModify().subscribe({
+        next: () => afterAudit(oid),
+        // The data save already succeeded. An audit failure must not make the UI behave as if the save failed.
+        error: () => afterAudit(oid),
+      });
+    });
+  }
+
   /** persistResult sends the validated result to the API and handles the post-save flow. */
   private persistResult(): void {
     this.submittedInvalid = false;
@@ -1390,25 +1436,13 @@ export class InfectionResultEntryComponent
     this.sharedDocumentListSave();
     const formData = this.buildSavePayload();
 
-    // Access Log: create a Create entry for the first save of a new result; subsequent saves are
-    // logged as Modify. Mirrors the Certification/Infection Control save flow — theData already
-    // carries PatientOID/EncounterOID (set in initNewResult/onResultLoaded), so the log entry picks
-    // those up automatically via accessLogAdd().
-    if (!this.theData?.PatientOID && this.patientOID) this.theData.PatientOID = this.patientOID;
-    if (!this.theData?.EncounterOID && this.encounterOID) this.theData.EncounterOID = this.encounterOID;
-    if ((this.theData?.OID === 0 || this.theData?.OID === undefined) && this.formState === undefined) {
-      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
-      this.formState = 'Modify';
-    } else {
-      this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
-    }
-
     this.subSink.sink = this.microbiologyService.setMicroResult(formData).subscribe({
       next: (success) => {
         if (success) {
-          this.isDirty = false;
+          this.auditSuccessfulSave((savedOID) => {
+            this.isDirty = false;
 
-          // Handle document generation (similar to registration module pattern)
+            // Handle document generation (similar to registration module pattern)
           if (this.documentGenerateSelected !== null) {
             const documentType = this.documentGenerateSelected;
             this.documentGenerateSelected = null; // Reset before triggering
@@ -1463,7 +1497,9 @@ export class InfectionResultEntryComponent
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
           this.microResultForm.markAsPristine();
           this.child?.theForm?.markAsPristine();
-          this.refreshCurrentResult();
+            this.refreshCurrentResult(savedOID);
+            return;
+          });
           return;
         }
         // success === false: the server refused the save. Nothing on screen changes on this path, so
@@ -1485,26 +1521,18 @@ export class InfectionResultEntryComponent
    * episode-selection popup (which loadSelectionGrid triggers whenever the
    * encounter has more than one result) or closing the pill.
    *
-   * The record to re-fetch is resolved from the SAVED Result ID rather than from the OID the form
-   * was loaded with (resolveSavedResultOID) — reloading the pre-save OID after the Result ID had
-   * been changed re-read the record as it was before the rename, so the General tab silently
-   * reverted to the old Result ID and the user was left looking at the old record.
+   * Takes the OID auditSuccessfulSave() already resolved via resolveSavedResultOID() (from the
+   * SAVED Result ID rather than the OID the form was loaded with — reloading the pre-save OID after
+   * the Result ID had been changed re-read the record as it was before the rename, so the General tab
+   * silently reverted to the old Result ID) instead of resolving it again here, which would cost a
+   * second, redundant getMicroResultByID round trip for the exact same lookup on every normal save.
    */
-  private refreshCurrentResult(): void {
-    // suppressAccessLogOnNextLoad must be set before resolveSavedResultOID() subscribes, since a blank
-    // Result ID resolves synchronously (of(currentOID)) and would otherwise race the flag's own
-    // assignment below it.
-    this.suppressAccessLogOnNextLoad = true;
-
-    this.subSink.sink = this.resolveSavedResultOID().subscribe((oid) => {
-      if (!oid) {
-        this.suppressAccessLogOnNextLoad = false;
-        this.isLoading = false;
-        return;
-      }
-      this.applySavedResultOID(oid);
-      this.fetchResultWithExtScreen(oid, this.isInquiryMode);
-    });
+  private refreshCurrentResult(oid: number): void {
+    if (!oid) {
+      this.isLoading = false;
+      return;
+    }
+    this.fetchResultWithExtScreen(oid, this.isInquiryMode, false);
   }
 
   saveAndClose(): void {
@@ -1541,24 +1569,12 @@ export class InfectionResultEntryComponent
     this.sharedDocumentListSave();
     const formData = this.buildSavePayload();
 
-    // Access Log: create a Create entry for the first save of a new result; subsequent saves are
-    // logged as Modify. Mirrors the Certification/Infection Control save flow — theData already
-    // carries PatientOID/EncounterOID (set in initNewResult/onResultLoaded), so the log entry picks
-    // those up automatically via accessLogAdd().
-    if (!this.theData?.PatientOID && this.patientOID) this.theData.PatientOID = this.patientOID;
-    if (!this.theData?.EncounterOID && this.encounterOID) this.theData.EncounterOID = this.encounterOID;
-    if ((this.theData?.OID === 0 || this.theData?.OID === undefined) && this.formState === undefined) {
-      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
-      this.formState = 'Modify';
-    } else {
-      this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
-    }
-
     this.subSink.sink = this.microbiologyService.setMicroResult(formData).subscribe({
       next: (success) => {
         if (success) {
-          this.isDirty = false;
-          this.toastService.successToast();
+          this.auditSuccessfulSave(() => {
+            this.isDirty = false;
+            this.toastService.successToast();
           // Close the comment sidebar on save & close
           if (this.sidebarEnabled) {
             this.sidebarCommentService.setCommentSidebarStatus(false);
@@ -1571,7 +1587,9 @@ export class InfectionResultEntryComponent
           this.child?.theForm?.markAsPristine();
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
           this.cancelForm(this.theForm, this.theData);
-          this.isLoading = false;
+            this.isLoading = false;
+            return;
+          });
           return;
         }
         // The pill stays open on a refused save — say so rather than leaving the unchanged form up.

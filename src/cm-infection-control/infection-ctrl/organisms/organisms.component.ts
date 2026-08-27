@@ -11,7 +11,6 @@ import {
   input,
   output,
   signal,
-  viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
@@ -229,9 +228,6 @@ export class InfectionOrganismsComponent {
     SelectionRequired: true,
     isExpandInError: true,
   };
-  private readonly organismsGridRef = viewChild<GridComponent>('organismsGridRef');
-  private readonly antimicrobialsGridRef = viewChild<GridComponent>('antimicrobialsGridRef');
-  private readonly isolationsGridRef = viewChild<GridComponent>('isolationsGridRef');
 
   expandedRowIndex = signal<expandRowDetail>(NO_ROW_EXPANDED);
   sensitivitiesExpandedRowIndex = signal<expandRowDetail>(NO_ROW_EXPANDED);
@@ -326,49 +322,21 @@ export class InfectionOrganismsComponent {
       { allowSignalWrites: true }
     );
 
-    // Update menu items on value changes for all grids
-    this.setupGridMenuUpdates();
+    // Track organisms array value changes for computed signals
+    this.setupOrganismsValueTracking();
 
     // Subscribe to grid row additions
     this.setupNewRowSubscription();
   }
 
-  /** Sets up effects to refresh grid context menus on value changes */
-  private setupGridMenuUpdates(): void {
-    // Organisms grid
+  /** Tracks organisms array value changes to invalidate the selectedOrganismName computed */
+  private setupOrganismsValueTracking(): void {
     effect(
       (onCleanup) => {
         const arr = this.organismsArray();
         if (!arr) return;
         const sub = arr.valueChanges.subscribe(() => {
           this.organismsValueVersion.update((v) => v + 1);
-          this.organismsGridRef()?.setDefaultMenuItems();
-        });
-        onCleanup(() => sub.unsubscribe());
-      },
-      { allowSignalWrites: true }
-    );
-
-    // Antimicrobials grid
-    effect(
-      (onCleanup) => {
-        const arr = this.antimicrobialsArray();
-        if (!arr) return;
-        const sub = arr.valueChanges.subscribe(() => {
-          this.antimicrobialsGridRef()?.setDefaultMenuItems();
-        });
-        onCleanup(() => sub.unsubscribe());
-      },
-      { allowSignalWrites: true }
-    );
-
-    // Isolations grid
-    effect(
-      (onCleanup) => {
-        const arr = this.isolationsArray();
-        if (!arr) return;
-        const sub = arr.valueChanges.subscribe(() => {
-          this.isolationsGridRef()?.setDefaultMenuItems();
         });
         onCleanup(() => sub.unsubscribe());
       },
@@ -376,21 +344,38 @@ export class InfectionOrganismsComponent {
     );
   }
 
-  /** Map of table IDs to their add methods for cleaner row addition handling */
-  private readonly addRowHandlers = new Map<string, () => void>([
-    [ORGANISMS_TABLE_ID, () => this.addNewOrganism()],
-    [SENSITIVITIES_TABLE_ID, () => this.addNewSensitivity()],
-    [ANTIMICROBIALS_TABLE_ID, () => this.addNewAntimicrobial()],
-    [ISOLATIONS_TABLE_ID, () => this.addNewIsolation()],
+  /** Map of table IDs to their FormArray + row builder for the grid-driven add pattern */
+  private readonly rowBuilders: Record<string, (data: { isNew: boolean }, fieldId: number) => FormGroup> = {
+    [ORGANISMS_TABLE_ID]: (data, fieldId) => this.buildOrganismGroup(data, fieldId),
+    [SENSITIVITIES_TABLE_ID]: (data, fieldId) => this.buildSensitivityGroup(data, fieldId),
+    [ANTIMICROBIALS_TABLE_ID]: (data, fieldId) => this.buildAntimicrobialGroup(data, fieldId),
+    [ISOLATIONS_TABLE_ID]: (data, fieldId) => this.buildIsolationGroup(data, fieldId),
+  };
+
+  /** Map of table IDs to their FormArray accessor */
+  private readonly formArrayAccessors = new Map<string, () => UntypedFormArray>([
+    [ORGANISMS_TABLE_ID, () => this.organismsArray()],
+    [SENSITIVITIES_TABLE_ID, () => this.selectedSensitivitiesArray()],
+    [ANTIMICROBIALS_TABLE_ID, () => this.antimicrobialsArray()],
+    [ISOLATIONS_TABLE_ID, () => this.isolationsArray()],
   ]);
 
   /** Subscribes to new row events from the case management service */
   private setupNewRowSubscription(): void {
     const newRowSub = this.cmCaseManagementService
       .getNewRow()
-      .subscribe((value: { pTableId: string }) => {
-        const handler = this.addRowHandlers.get(value?.pTableId);
-        handler?.();
+      .subscribe((value: { length: number; pTableId: string }) => {
+        const name = value?.pTableId;
+        const builder = this.rowBuilders[name];
+        const getArray = this.formArrayAccessors.get(name);
+        if (!builder || !getArray) return;
+        const arr = getArray();
+        if (!arr) return;
+        arr.push(builder({ isNew: true }, value?.length));
+        this.markDirty();
+        if (name === SENSITIVITIES_TABLE_ID) {
+          this.onSensitivityChanged();
+        }
       });
     this.destroyRef.onDestroy(() => newRowSub.unsubscribe());
   }
@@ -515,42 +500,6 @@ export class InfectionOrganismsComponent {
   }
 
 
-  private readonly fieldIdHighWaterMarks = new Map<UntypedFormArray, number>();
-
-  private getFieldID(formArray: UntypedFormArray): number {
-    const values: number[] = (formArray?.value || []).map((v: { FieldID?: number }) => v?.FieldID ?? -1);
-    const currentMax = values.length ? Math.max(...values) : -1;
-    const priorHighWaterMark = this.fieldIdHighWaterMarks.get(formArray) ?? -1;
-    const nextId = Math.max(currentMax, priorHighWaterMark) + 1;
-    this.fieldIdHighWaterMarks.set(formArray, nextId);
-    return nextId;
-  }
-
-  private addNewOrganism(): void {
-    this.addNewRow(this.organismsArray(), (fieldId) => this.buildOrganismGroup({ isNew: true }, fieldId));
-  }
-
-  private addNewSensitivity(): void {
-    this.addNewRow(this.selectedSensitivitiesArray(), (fieldId) =>
-      this.buildSensitivityGroup({ isNew: true }, fieldId)
-    );
-    this.onSensitivityChanged();
-  }
-
-  private addNewAntimicrobial(): void {
-    this.addNewRow(this.antimicrobialsArray(), (fieldId) => this.buildAntimicrobialGroup({ isNew: true }, fieldId));
-  }
-
-  private addNewIsolation(): void {
-    this.addNewRow(this.isolationsArray(), (fieldId) => this.buildIsolationGroup({ isNew: true }, fieldId));
-  }
-
-  /** Helper to add a new row to a FormArray */
-  private addNewRow(formArray: UntypedFormArray, buildFn: (fieldId: number) => FormGroup): void {
-    if (!formArray) return;
-    formArray.push(buildFn(this.getFieldID(formArray)));
-    this.markDirty();
-  }
 
   private markDirty(): void {
     this.theForm()?.markAsTouched();
