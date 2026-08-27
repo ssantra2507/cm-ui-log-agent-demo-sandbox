@@ -32,11 +32,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Dictionaries } from 'src/cm-core/classes/dictionaries';
 import { ModalResponseButton } from 'src/cm-core/classes/utilities';
-import {
-  MessageAction,
-  MessageButtonType,
-  MessageIcon,
-} from 'src/cm-core/modal/message/message.component';
+import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { FormHeaderComponent, FormFooterComponent } from 'src/cm-core/layout/public_api';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -85,10 +81,7 @@ import { CpmsMappingStorageEntity, CpmsTreeGroupVM } from './cpms-mapping.model'
   templateUrl: './cpms-mapping.component.html',
   styleUrl: './cpms-mapping.component.scss',
 })
-export class CpmsMappingComponent
-  extends ModuleComponent<CPMSMapper, CpmsMappingStorageEntity>
-  implements OnInit
-{
+export class CpmsMappingComponent extends ModuleComponent<CPMSMapper, CpmsMappingStorageEntity> implements OnInit {
   // Form-specific services via inject() (the base's ~20 services are wired through the constructor
   // super() call, which is structural and unavoidable — mirroring the form-definition ModuleComponent).
   private readonly cpms = inject(CpmsService);
@@ -166,7 +159,10 @@ export class CpmsMappingComponent
   readonly linkedOIDs = computed<Set<number>>(() => {
     this.mutationVersion();
     const term = this.selected()?.term;
-    return new Set((term?.MappedTerms ?? []).map((m) => m.OID));
+    // Coerce to Number: MappedTerms come from getCPMSMapping while the facility rows come from
+    // getDictionary/parseDictionary — the two endpoints can disagree on OID type (string vs number),
+    // and the child's Set.has lookup is strict ===. Without this, initially-linked rows never match.
+    return new Set((term?.MappedTerms ?? []).map((m) => Number(m.OID)));
   });
   readonly linkedCount = computed(() => this.linkedOIDs().size);
 
@@ -233,7 +229,8 @@ export class CpmsMappingComponent
 
   ngOnInit(): void {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
-    this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    // Clear any patient context carried over from a prior page so the patient banner doesn't appear.
+    this.patientService.clearPatient();
 
     // Selection/search dictionary loads, switch-mapped so a late response can't overwrite a newer one.
     this.loadTerms$
@@ -265,7 +262,12 @@ export class CpmsMappingComponent
     this.initializePageTracking();
 
     if (!this.theData) {
+      this.spinner?.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
       this.loadMapping();
+    } else {
+      // Restored from pill storage — no load needed, so ensure spinner is hidden and change detection runs
+      this.spinner?.hide();
+      this.cd?.detectChanges();
     }
   }
 
@@ -285,9 +287,7 @@ export class CpmsMappingComponent
       this.episodeOID
     );
     const pillParams = {
-      Name:
-        this.careManagementFunctions.getFavoriteListDataForItem(this.functionCode)?.DisplayName ??
-        'Comparative Database Dictionary',
+      Name: 'Comparative DB Dictionary',
       Description: '',
       Route: routeArr.join('/'),
       componentKey,
@@ -503,5 +503,46 @@ export class CpmsMappingComponent
 
   private symplValue(event: Event): string {
     return (event as CustomEvent<string>)?.detail ?? '';
+  }
+
+  /** Opens the Help documentation for CPMS Mapping. */
+  loadHelpDocument(): void {
+    if (this.helpTopic) {
+      this.helpService?.navigatetoHelpDoc(this.helpTopic);
+    }
+  }
+
+  /** Override: Modern web flow with Cancel/Open as Read-Only options.
+   * Shows: "The record is open in entry mode by <user> and cannot be edited."
+   * @param formdata the loaded form data carrying LockID/LockMessage
+   */
+  protected override showRecordLockedOnLoadMessage(formdata: CPMSMapper): void {
+    const lockMessage = `${formdata?.LockMessage} Function will be converted to Inquiry Mode.`;
+    if (!lockMessage) {
+      return;
+    }
+
+    const buttons: ModalResponseButton[] = [
+      { text: 'Cancel', value: 'cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+      {
+        text: 'Open as Read-Only',
+        value: 'oaro',
+        buttonType: MessageButtonType.primary,
+        action: MessageAction.save,
+      },
+    ];
+
+    const lockedSubscription = this.openMessage(
+      'Record is Locked',
+      lockMessage,
+      MessageIcon.warning,
+      buttons
+    )?.subscribe(() => {
+      lockedSubscription?.unsubscribe();
+      if (this.messageRef?.content?.value !== 'oaro') {
+        // 'Cancel' navigates away from the locked record and closes the pill
+        this.leavePage(this.theData, this.accessLog);
+      }
+    });
   }
 }

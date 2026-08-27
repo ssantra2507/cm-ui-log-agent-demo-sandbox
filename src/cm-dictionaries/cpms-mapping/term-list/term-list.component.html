@@ -1,9 +1,10 @@
 <p-table
   [value]="terms"
   [scrollable]="true"
-  scrollHeight="360px"
+  scrollHeight="flex"
   styleClass="cpms-term-table"
-  [tableStyle]="{ 'min-width': '100%' }">
+  [tableStyle]="{ 'min-width': '100%' }"
+>
   <ng-template pTemplate="header">
     <tr>
       <th class="col-code">Code</th>
@@ -12,19 +13,17 @@
     </tr>
   </ng-template>
   <ng-template pTemplate="body" let-row>
-    <tr
-      class="term-list-row"
-      [class.linked]="isLinked(row)"
-      [class.inquiry]="isInquiry"
-      (click)="onRowClick(row)">
+    <tr class="term-list-row" [class.linked]="isLinked(row)" [class.inquiry]="isInquiry" (click)="onRowClick(row)">
       <td class="col-code cell-truncate">{{ row.Code }}</td>
       <td class="cell-truncate" [tooltip]="displayName(row)" container="body">{{ displayName(row) }}</td>
       <td class="col-state">
         @if (isLinked(row)) {
-          <span class="linked-pill">
-            <sympl-icon name="si-link" class="link-icon"></sympl-icon>
-            Linked
-          </span>
+        <button type="button" class="linked-toggle" [disabled]="isInquiry" (click)="onToggleClick($event, row)">
+          <sympl-icon name="si-link" class="link-icon link-icon-linked"></sympl-icon>
+          <sympl-icon name="si-unlink" class="link-icon link-icon-unlink"></sympl-icon>
+          <span class="linked-label">Linked</span>
+          <span class="unlink-label">Unlink</span>
+        </button>
         }
       </td>
     </tr>

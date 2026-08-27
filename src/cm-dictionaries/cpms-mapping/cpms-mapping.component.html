@@ -1,0 +1,136 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+
+<div class="two-panel-container">
+    <!-- Header with title and help -->
+    <div class="two-panel-header">
+        <div class="header-title">
+            <h1>Comparative Database Dictionary</h1>
+        </div>
+        <div class="header-actions">
+            <sympl-tertiary-button
+                icon="si-help-circle"
+                text="Help"
+                class="mirror-sympl-tools-menu help-action"
+                aria-label="Open Help Document"
+                (click)="loadHelpDocument()"
+            ></sympl-tertiary-button>
+        </div>
+    </div>
+
+    <!-- Main content area with two panels -->
+    <div class="two-panel-content fixed-right">
+        <!-- Left panel: dictionaries tree -->
+        <div class="left-panel">
+            <div class="tree-container">
+                <!-- TODO -->
+                <div class="shrink-0 px-3 pt-3 pb-2">
+                    <p
+                        class="text-[12px] text-[var(--alloy-alias-color-text-subtle)]"
+                        style="color: var(--alloy-alias-color-text-subtle)"
+                    >
+                        Select a standard term from the tree to link or unlink your facility terms.
+                    </p>
+                </div>
+                <div class="global-search-container">
+                    <div class="search-box-wrapper">
+                        <sympl-search-box
+                            placeholder="Search dictionaries and terms…"
+                            [value]="treeFilter()"
+                            (symplvalue)="onDictionarySearch($event)"
+                            class="global-search-box"
+                        >
+                        </sympl-search-box>
+                        <button type="button" class="fa fa-search form-icon" aria-label="Search"></button>
+                    </div>
+                </div>
+
+                <div class="sections-scrollable-container">
+                    <!-- TODO -->
+                    <div
+                        style="
+                            padding-inline: calc(var(--spacing) * 1);
+                            gap: calc(var(--spacing) * 2);
+                            margin-bottom: calc(var(--spacing) * 1);
+                            align-items: center;
+                            display: flex;
+                            padding-left: 1rem;
+                            padding-top: 1rem;
+                        "
+                    >
+                        <span style="text-transform: uppercase; color: var(--alloy-alias-color-text-subtle)"
+                            >Dictionaries</span
+                        >
+                        <div
+                            style="
+                                height: 1px;
+                                flex: 1;
+                                background-color: var(--alloy-alias-color-border-subtle);
+                                margin-left: 0.5rem;
+                            "
+                        ></div>
+                    </div>
+
+                    <cpms-mapping-tree
+                        [groups]="treeGroups()"
+                        [expandedKeys]="effectiveExpanded()"
+                        [selectedTerm]="selected()?.term ?? null"
+                        (toggleExpand)="onToggleExpand($event)"
+                        (groupSelected)="onGroupSelected()"
+                        (termSelected)="onTermSelected($event)"
+                    >
+                    </cpms-mapping-tree>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right panel: term mapping -->
+        <div class="right-panel">
+            <div class="panel-content">
+                <div class="panel-card-title">Term mapping</div>
+
+                @if (showEmptyState()) {
+                <div class="panel-empty-state">
+                    <div class="empty-state-content">
+                        <p class="empty-state-message">Select a term from the tree to see available mappings.</p>
+                    </div>
+                </div>
+                } @else {
+                <div class="selected-group">{{ selectedGroupName() }}</div>
+                <div class="selected-term-row">
+                    <span class="selected-term">{{ selectedTermName() }}</span>
+                    <span class="panel-badge">{{ linkedCount() }} linked</span>
+                </div>
+
+                <p class="panel-helper-text">Click a row to link or unlink it to this standard term.</p>
+
+                <div class="panel-search">
+                    <div class="search-box-wrapper">
+                        <sympl-search-box placeholder="Search facility terms…" (symplvalue)="onFacilitySearch($event)">
+                        </sympl-search-box>
+                        <button type="button" class="fa fa-search form-icon" aria-label="Search"></button>
+                    </div>
+                </div>
+
+                <div class="term-list-container">
+                    <cpms-term-list
+                        [terms]="facilityTerms()"
+                        [linkedOIDs]="linkedOIDs()"
+                        [isInquiry]="isInquiryMode"
+                        (rowToggled)="toggleLink($event)"
+                    >
+                    </cpms-term-list>
+                </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Footer with form actions -->
+<cm-form-footer
+    [mode]="isInquiryMode ? 'inquiry' : 'edit'"
+    [disabled]="saveClicked"
+    (save)="onSave($event)"
+    (cancelled)="cancelForm(theForm, theData, accessLog)"
+>
+</cm-form-footer>
