@@ -991,9 +991,7 @@ export class MemberRelationsComponent
   private logSaveModify(action: AccessLogAction): void {
     this.accessLog.Action = action;
     this.accessLog.DataSaved = true;
-    if (action !== AccessLogAction.Create) {
-      this.accessLog.OID = this.theData?.OID ?? null;
-    }
+    this.accessLog.OID = this.theData?.OID ?? null;
     this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe();
   }
 
