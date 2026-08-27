@@ -58,7 +58,7 @@
             icon="si-eye"
             text="View Newborn"
             (click)="onViewBaby(row)"
-            [attr.data-testid]="testIds.viewNewbornBtn"
+            [attr.data-testid]="testIds.viewNewbornBtn + '-' + rowIndex"
           ></sympl-tertiary-button>
         </td>
       </tr>
