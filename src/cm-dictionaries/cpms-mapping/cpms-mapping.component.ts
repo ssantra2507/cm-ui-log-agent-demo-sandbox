@@ -32,11 +32,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Dictionaries } from 'src/cm-core/classes/dictionaries';
 import { ModalResponseButton } from 'src/cm-core/classes/utilities';
-import {
-  MessageAction,
-  MessageButtonType,
-  MessageIcon,
-} from 'src/cm-core/modal/message/message.component';
+import { MessageAction, MessageButtonType, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { FormHeaderComponent, FormFooterComponent } from 'src/cm-core/layout/public_api';
 import { HelpService } from 'src/cm-help/service/help.service';
@@ -85,10 +81,7 @@ import { CpmsMappingStorageEntity, CpmsTreeGroupVM } from './cpms-mapping.model'
   templateUrl: './cpms-mapping.component.html',
   styleUrl: './cpms-mapping.component.scss',
 })
-export class CpmsMappingComponent
-  extends ModuleComponent<CPMSMapper, CpmsMappingStorageEntity>
-  implements OnInit
-{
+export class CpmsMappingComponent extends ModuleComponent<CPMSMapper, CpmsMappingStorageEntity> implements OnInit {
   // Form-specific services via inject() (the base's ~20 services are wired through the constructor
   // super() call, which is structural and unavoidable — mirroring the form-definition ModuleComponent).
   private readonly cpms = inject(CpmsService);
@@ -166,7 +159,10 @@ export class CpmsMappingComponent
   readonly linkedOIDs = computed<Set<number>>(() => {
     this.mutationVersion();
     const term = this.selected()?.term;
-    return new Set((term?.MappedTerms ?? []).map((m) => m.OID));
+    // Coerce to Number: MappedTerms come from getCPMSMapping while the facility rows come from
+    // getDictionary/parseDictionary — the two endpoints can disagree on OID type (string vs number),
+    // and the child's Set.has lookup is strict ===. Without this, initially-linked rows never match.
+    return new Set((term?.MappedTerms ?? []).map((m) => Number(m.OID)));
   });
   readonly linkedCount = computed(() => this.linkedOIDs().size);
 
@@ -521,7 +517,7 @@ export class CpmsMappingComponent
    * @param formdata the loaded form data carrying LockID/LockMessage
    */
   protected override showRecordLockedOnLoadMessage(formdata: CPMSMapper): void {
-    const lockMessage =  `${formdata?.LockMessage} Function will be converted to Inquiry Mode.`;
+    const lockMessage = `${formdata?.LockMessage} Function will be converted to Inquiry Mode.`;
     if (!lockMessage) {
       return;
     }
@@ -536,14 +532,17 @@ export class CpmsMappingComponent
       },
     ];
 
-    const lockedSubscription = this.openMessage('Record is Locked', lockMessage, MessageIcon.warning, buttons)?.subscribe(
-      () => {
-        lockedSubscription?.unsubscribe();
-        if (this.messageRef?.content?.value !== 'oaro') {
-          // 'Cancel' navigates away from the locked record and closes the pill
-          this.leavePage(this.theData, this.accessLog);
-        }
+    const lockedSubscription = this.openMessage(
+      'Record is Locked',
+      lockMessage,
+      MessageIcon.warning,
+      buttons
+    )?.subscribe(() => {
+      lockedSubscription?.unsubscribe();
+      if (this.messageRef?.content?.value !== 'oaro') {
+        // 'Cancel' navigates away from the locked record and closes the pill
+        this.leavePage(this.theData, this.accessLog);
       }
-    );
+    });
   }
 }

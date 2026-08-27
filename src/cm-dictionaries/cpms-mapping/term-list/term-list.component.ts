@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  CUSTOM_ELEMENTS_SCHEMA,
-  EventEmitter,
-  Input,
-  Output,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { DictTerm } from 'projects/cm-midas-api';
@@ -38,7 +31,9 @@ export class TermListComponent {
   @Output() rowToggled = new EventEmitter<DictTerm>();
 
   isLinked(row: DictTerm): boolean {
-    return this.linkedOIDs.has(row.OID);
+    // Coerce to Number so a string-vs-number OID mismatch between the mapping graph (parent's
+    // linkedOIDs) and the facility dictionary rows doesn't defeat the strict Set.has lookup.
+    return this.linkedOIDs.has(Number(row.OID));
   }
 
   /** CF-028: strip a composed `... {Synonym}` name down to the synonym for display. */
@@ -51,6 +46,18 @@ export class TermListComponent {
   onRowClick(row: DictTerm): void {
     // CF-014 (third mechanism): the row click is a template handler, not a form control, so
     // theForm.disable() does not reach it — gate on inquiry mode explicitly.
+    if (this.isInquiry) {
+      return;
+    }
+    this.rowToggled.emit(row);
+  }
+
+  /**
+   * The "Linked" toggle button lives inside a clickable row, so stop the event from bubbling to
+   * `onRowClick` — otherwise both handlers fire and the toggle cancels itself out.
+   */
+  onToggleClick(event: MouseEvent, row: DictTerm): void {
+    event.stopPropagation();
     if (this.isInquiry) {
       return;
     }
