@@ -9,7 +9,7 @@
   <div class="container-fluid form-section text-wrap pt-1 px-0 over-flow-x-hidden">
     <!-- Helper text, per the Figma frame: the asterisk legend then the save reminder.  Both are the standard strings
          (constantRDE.asterisksMessage / the certification + avoidable-denied wording), not new copy. -->
-    <p class="required ps-2 pt-2 pb-0 asterisk-text">{{ asterisksMessage }}</p>
+    <p class="required pt-2 pb-0 asterisk-text">{{ asterisksMessage }}</p>
     @if (!isInquiry) {
     <p class="save-reminder pb-2">Edits are not saved until you either "Save" or "Save &amp; close".</p>
     }
@@ -21,7 +21,7 @@
 
     <div class="row">
       <div class="col-lg-4 col-md-12 pe-lg-3 form-icon-wrapper">
-        <label for="datereceived" class="pb-1 ps-2 required">Date Received</label>
+        <label for="datereceived" class="pb-1 required">Date Received</label>
         <cm-date
           formControlName="DateReceived"
           [readonly]="isInquiry"
@@ -37,7 +37,7 @@
         }
       </div>
       <div class="col-lg-4 col-md-12 pe-lg-3 form-icon-wrapper">
-        <label for="dateofevent" class="pb-1 ps-2 required">Event Date</label>
+        <label for="dateofevent" class="pb-1 required">Event Date</label>
         @let eventErr = eventDateError();
         <cm-date
           formControlName="DateOfEvent"
@@ -81,7 +81,7 @@
 
     <div class="row pt-3">
       <div class="col-lg-4 col-md-12 pe-lg-3 form-icon-wrapper">
-        <label for="inpEventNumber" class="pb-1 ps-2 required">Event No.</label>
+        <label for="inpEventNumber" class="pb-1 required">Event No.</label>
         <!-- Server-allocated: the container disables this control once the episode exists, and the save payload
              is built with getRawValue() so the value still round-trips (CF-018). -->
         <cm-text
