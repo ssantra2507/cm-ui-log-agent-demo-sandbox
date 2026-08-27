@@ -1,49 +1,4 @@
 <div class="container-fluid py-3">
-  <!-- Option gate: which review pool to reschedule -->
-  @if (options()?.MissingDataVisible || options()?.CriticalEventVisible) {
-    <div class="swrr-pool-bar">
-      <span class="swrr-pool-label">Reviews to reschedule</span>
-      <div class="form-check form-check-inline">
-        <input
-          class="form-check-input"
-          type="radio"
-          name="reschedulePool"
-          id="poolSelectReviews"
-          [checked]="option() === 'ADD'"
-          (change)="selectOption('ADD')"
-        />
-        <label class="form-check-label" for="poolSelectReviews">Select Reviews</label>
-      </div>
-      @if (options()?.MissingDataVisible) {
-        <div class="form-check form-check-inline">
-          <input
-            class="form-check-input"
-            type="radio"
-            name="reschedulePool"
-            id="poolMissingData"
-            [checked]="option() === 'MD'"
-            [disabled]="!options()?.MissingDataEnabled"
-            (change)="selectOption('MD')"
-          />
-          <label class="form-check-label" for="poolMissingData">Missing Data Scan</label>
-        </div>
-      }
-      @if (options()?.CriticalEventVisible) {
-        <div class="form-check form-check-inline">
-          <input
-            class="form-check-input"
-            type="radio"
-            name="reschedulePool"
-            id="poolInterfaceEvents"
-            [checked]="option() === 'CE'"
-            [disabled]="!options()?.CriticalEventEnabled"
-            (change)="selectOption('CE')"
-          />
-          <label class="form-check-label" for="poolInterfaceEvents">Interface Events</label>
-        </div>
-      }
-    </div>
-  }
 
   <!-- Grid heading + the route to add more reviews -->
   <div class="swrr-header">
