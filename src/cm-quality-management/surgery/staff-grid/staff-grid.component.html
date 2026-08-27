@@ -39,7 +39,7 @@
             [id]="'cm_' + arrayName + 'Name' + index"
             [readonly]="isInquiry"
             [cmclass]="hasError(grid?.get(nameControl)) ? 'form-icon-field-invalid' : 'form-icon-field'"
-            [attr.data-testid]="testIds.name"
+            [attr.data-testid]="testIds.name + '-' + index"
           ></cm-dictionary>
           @if (hasError(grid?.get(nameControl))) {
           <span class="float-start text-invalid pt-0 ps-0 prompt-required-error">{{
@@ -56,7 +56,7 @@
             fieldLabelText="Position"
             [id]="'cm_' + arrayName + 'Position' + index"
             [readonly]="isInquiry"
-            [attr.data-testid]="testIds.position"
+            [attr.data-testid]="testIds.position + '-' + index"
           ></cm-dictionary>
         </div>
       </div>
