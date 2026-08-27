@@ -23,6 +23,7 @@
       helpDocumentKey="CriticalCare_CC"
       (documentList)="documentListToast()"
       (toggleComments)="toggleCommentSidebar()"
+      [attr.data-testid]="testIds.cmFormHeader"
     >
       <cm-app-generate-documents
         toolsMain
@@ -30,6 +31,7 @@
         [moduleInfo]="moduleInfo"
         [GenerateDocument]="isInquiryMode"
         (isFormValid)="validateForm($event)"
+        [attr.data-testid]="testIds.cmAppGenerateDocuments"
       >
       </cm-app-generate-documents>
     </cm-form-header>
@@ -60,6 +62,7 @@
                   [functionCode]="functionCode"
                   [submittedInvalid]="submittedInvalid"
                   (admitOrDischargeChanged)="onAdmitOrDischargeChanged()"
+                  [attr.data-testid]="testIds.cmCcGeneralTab"
                 ></cm-cc-general-tab>
               </div>
             </tab>
@@ -80,6 +83,7 @@
                   [functionCode]="functionCode"
                   [encounterOID]="encounterOID"
                   [submittedInvalid]="submittedInvalid"
+                  [attr.data-testid]="testIds.cmCcConsultantsTab"
                 ></cm-cc-consultants-tab>
               </div>
             </tab>
@@ -103,6 +107,7 @@
                   (monitorRowSelected)="onMonitorRowSelected($event)"
                   (supportsCollapseAttempted)="onSupportsCollapseAttempted()"
                   (monitorsCollapseAttempted)="onMonitorsCollapseAttempted()"
+                  [attr.data-testid]="testIds.cmCcSupportMonitorsTab"
                 ></cm-cc-support-monitors-tab>
               </div>
             </tab>
@@ -126,6 +131,7 @@
                   [isInquiry]="isInquiryMode"
                   [deferRenderUntilSelected]="true"
                   [tabIsSelected]="activeTabHeading === 'User Fields'"
+                  [attr.data-testid]="testIds.cmTabUserFields"
                 ></cm-tab-user-fields>
                 }
               </div>
@@ -149,4 +155,5 @@
   [mode]="isInquiryMode ? 'inquiry' : 'edit'"
   (save)="saveForm($event === true)"
   (cancelled)="onFooterCancel()"
+  [attr.data-testid]="testIds.cmFormFooter"
 ></cm-form-footer>
