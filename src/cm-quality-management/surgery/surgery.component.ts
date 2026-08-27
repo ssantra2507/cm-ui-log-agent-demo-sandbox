@@ -135,6 +135,9 @@ export class SurgeryComponent
 
   /** AccessLog id returned by the last addAuditLog() posted from this form. */
   public surgeryaccesslogID: number;
+  /** snapshot of the document sidebar open/closed state taken in ngOnDestroy, before the service
+   *  call zeroes out sidebarEnabled via the registerForSidebarDocument subscription. */
+  private lastDocumentStatus = false;
 
   constructor(
     protected override authenticationService: AuthenticationService,
@@ -268,9 +271,17 @@ export class SurgeryComponent
 
   ngAfterViewInit(): void {
     super.ngAfterViewInit(this.surgeryForm, this.surgery);
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+      setTimeout(() => {
+        this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        this.registerForSidebarDocument({ formOID: null });
+      }, 400);
+    }
   }
 
   ngOnDestroy(): void {
+    this.lastDocumentStatus = this.sidebarEnabled;
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     super.ngOnDestroy();
   }
@@ -331,6 +342,9 @@ export class SurgeryComponent
         if (storedData.expandedRows) {
           this.customTableSelection = { ...storedData.expandedRows };
           this.cd.markForCheck();
+        }
+        if (storedData.documentSidebarState) {
+          this.sidebarEnabled = true;
         }
         this.updateMyFooter({ componentKey, description: desc });
         this.assignFields(true);
@@ -1194,7 +1208,7 @@ export class SurgeryComponent
       isDirty: this.surgeryForm?.dirty,
       submittedInvalid: this.submittedInvalid,
       accessLogID: this.AccessLogID,
-      documentSidebarState: this.sidebarEnabled,
+      documentSidebarState: this.lastDocumentStatus,
       documentLength: this.documentLength,
       invalidTabAndFields: this.invalidTabAndFields,
       loadedUserFields: this.loadedUserFields,
