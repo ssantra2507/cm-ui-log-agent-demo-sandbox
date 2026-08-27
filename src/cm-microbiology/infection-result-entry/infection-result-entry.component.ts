@@ -1727,7 +1727,7 @@ export class InfectionResultEntryComponent
 
     const modalRef = this.modalService.show(InfectionAttachedDialogComponent, {
       initialState,
-      class: 'modal-md modal-dialog-top',
+      class: 'infection-attached-modal modal-md modal-dialog-top',
     });
 
     // Prefer the per-modal onHidden over the service-level emitter (D-8) — createInfectionEpisode()
@@ -1800,6 +1800,9 @@ export class InfectionResultEntryComponent
   /**
    * Handles the infection episode creation flow after form is saved.
    * Closes the microbiology form and navigates to infection control.
+   *
+   * NOTE: This method is only called after a successful save (from the save success handler),
+   * so the form is guaranteed to be valid and pristine. No validation is needed here.
    */
   private proceedToCreateInfection(): void {
     const result = this.selectedResult();
@@ -1809,37 +1812,6 @@ export class InfectionResultEntryComponent
     // Review mode: save form only (don't close), navigate to IC in readonly mode
     if (isReviewMode) {
       this.navigateToInfectionEpisode(true, false);
-      return;
-    }
-
-    // Validate ALL forms (new and existing) before allowing navigation
-    // Mark all controls as touched so validation errors will display
-    this.microResultForm.markAllAsTouched();
-
-    // Mark user fields as touched if present
-    if (this.child?.theForm) {
-      this.child.theForm.markAllAsTouched();
-    }
-
-    // Validate the form to ensure mandatory fields are filled
-    this.invalidTabAndFields.clear();
-    this.updateFormValidity(this.microResultForm);
-
-    // Validate user fields form validity if present
-    if (this.child?.theForm) {
-      this.updateFormValidity(this.child.theForm);
-    }
-
-    if (this.microResultForm.invalid) {
-      // Show validation errors and stay on the form
-      this.processInvalidSave(MicrobiologyTabs);
-      this.reportInvalidComment();
-      return;
-    }
-
-    // Validate user fields form
-    if (this.child && (!this.child.canSave || this.child.theForm?.invalid)) {
-      this.processInvalidSave(MicrobiologyTabs);
       return;
     }
 

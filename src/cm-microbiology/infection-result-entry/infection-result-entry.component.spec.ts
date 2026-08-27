@@ -3922,6 +3922,76 @@ describe('InfectionResultEntryComponent', () => {
     });
   });
 
+  describe('viewAttachedEpisodesWithSave() — Bug fix: prevent saves in inquiry mode or on pristine forms', () => {
+    // Verifies inquiry mode opens the dialog directly without saving (Bug 1 fix)
+    it('should open the dialog directly when in inquiry mode without saving', () => {
+      const viewSpy = spyOn(component, 'viewAttachedEpisodes');
+      const saveSpy = spyOn(component, 'saveResult');
+      component.isInquiryMode = true;
+      component.microResultForm.markAsDirty();
+      component.selectedResult.set(
+        buildResult({
+          AttachedEpisodes: [{ OID: 100, Date: '01/01/2024', Infection: { Name: 'Test' } }] as never,
+        })
+      );
+
+      component.viewAttachedEpisodesWithSave();
+
+      expect(viewSpy).toHaveBeenCalledOnceWith(false, true);
+      expect(saveSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies pristine form opens the dialog directly without saving (Bug 1 fix)
+    it('should open the dialog directly when form is pristine without saving', () => {
+      const viewSpy = spyOn(component, 'viewAttachedEpisodes');
+      const saveSpy = spyOn(component, 'saveResult');
+      component.isInquiryMode = false;
+      component.microResultForm.markAsPristine();
+      component['isDirty'] = false;
+      component.selectedResult.set(
+        buildResult({
+          AttachedEpisodes: [{ OID: 100, Date: '01/01/2024', Infection: { Name: 'Test' } }] as never,
+        })
+      );
+
+      component.viewAttachedEpisodesWithSave();
+
+      expect(viewSpy).toHaveBeenCalledOnceWith(false, true);
+      expect(saveSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies dirty form in edit mode calls saveResult (expected behavior)
+    it('should call saveResult when form is dirty and not in inquiry mode', () => {
+      const viewSpy = spyOn(component, 'viewAttachedEpisodes');
+      const saveSpy = spyOn(component, 'saveResult');
+      component.isInquiryMode = false;
+      component.microResultForm.markAsDirty();
+      component['isDirty'] = true;
+      component.selectedResult.set(
+        buildResult({
+          AttachedEpisodes: [{ OID: 100, Date: '01/01/2024', Infection: { Name: 'Test' } }] as never,
+        })
+      );
+
+      component.viewAttachedEpisodesWithSave();
+
+      expect(saveSpy).toHaveBeenCalledOnceWith();
+      expect(viewSpy).not.toHaveBeenCalled(); // Dialog opens after save in success handler
+    });
+
+    // Verifies the viewAttachedAfterSave flag is set when saving
+    it('should set viewAttachedAfterSave flag and params when triggering save', () => {
+      spyOn(component, 'saveResult');
+      component.isInquiryMode = false;
+      component.microResultForm.markAsDirty();
+
+      component.viewAttachedEpisodesWithSave();
+
+      expect(component['viewAttachedAfterSave']).toBeTrue();
+      expect(component['viewAttachedParams']).toEqual({ closeForm: false, readonly: true });
+    });
+  });
+
   describe('cancelResult()', () => {
     // Verifies the comment panel survives the cancel click: cm-comment lives inside the shell's
     // `@if (showComments)` block and is what clears the old-comment IsEditMode session entries when
@@ -4225,7 +4295,10 @@ describe('InfectionResultEntryComponent', () => {
     });
   });
 
-  describe('proceedToCreateInfection() — review mode and new form branches', () => {
+  describe('proceedToCreateInfection() — navigation after successful save', () => {
+    // NOTE: This method is only called after a successful save, so the form is guaranteed to be valid.
+    // Validation tests are in saveResult() tests, not here.
+
     // Verifies review mode (inquiry) navigates to IC in readonly mode without closing the form
     it('should navigate to IC in readonly mode when in inquiry mode', () => {
       const navSpy = spyOn(Navigation.prototype, 'navigate');
@@ -4253,17 +4326,14 @@ describe('InfectionResultEntryComponent', () => {
       expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.II, 5, 6, 0, '', null, null, null, null);
     });
 
-    // Verifies a new form (OID 0) closes the form and navigates in edit mode when valid
-    it('should close the form and navigate in edit mode for a new valid result', () => {
+    // Verifies a new form closes the form and navigates in edit mode
+    it('should close the form and navigate in edit mode for a new result', () => {
       const navSpy = spyOn(Navigation.prototype, 'navigate');
       const cleanupSpy = spyOn(component, 'cleanupPage' as never);
       component.isInquiryMode = false;
       component.hostLaunched.set(false);
       component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
       component.selectedResult.set(buildResult({ OID: 0, ResultID: 'MR001' }));
-      // Make form valid
-      component.microResultForm.get('GeneralTab.ResultID').setValue('MR001');
-      component.microResultForm.updateValueAndValidity();
 
       component['proceedToCreateInfection']();
 
@@ -4271,133 +4341,19 @@ describe('InfectionResultEntryComponent', () => {
       expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.IE, 5, 6, 0, '', null, null, null, null);
     });
 
-    // Verifies a new form with invalid mandatory fields shows validation errors and does NOT navigate
-    it('should validate and block navigation for a new result with missing mandatory fields', () => {
-      const navSpy = spyOn(Navigation.prototype, 'navigate');
-      const cleanupSpy = spyOn(component, 'cleanupPage' as never);
-      const processInvalidSpy = spyOn<any>(component, 'processInvalidSave');
-      component.isInquiryMode = false;
-      component.hostLaunched.set(false);
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-      component.selectedResult.set(buildResult({ OID: 0 }));
-      // Make Result ID invalid (required field)
-      component.microResultForm.get('GeneralTab.ResultID').setValue('');
-      component.microResultForm.get('GeneralTab.ResultID').markAsTouched();
-      component.microResultForm.updateValueAndValidity();
-
-      component['proceedToCreateInfection']();
-
-      expect(processInvalidSpy).toHaveBeenCalledWith(MicrobiologyTabs);
-      expect(cleanupSpy).not.toHaveBeenCalled();
-      expect(navSpy).not.toHaveBeenCalled();
-    });
-
-    // Verifies a new pristine form with empty mandatory fields validates and blocks navigation
-    it('should validate pristine new form and block navigation when mandatory fields are empty', () => {
-      const navSpy = spyOn(Navigation.prototype, 'navigate');
-      const processInvalidSpy = spyOn<any>(component, 'processInvalidSave');
-      component.isInquiryMode = false;
-      component.hostLaunched.set(false);
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-      component.selectedResult.set(buildResult({ OID: 0 }));
-      // Form is pristine but has empty mandatory fields
-      component.microResultForm.get('GeneralTab.ResultID').setValue('');
-      component.microResultForm.markAsPristine();
-
-      component['proceedToCreateInfection']();
-
-      expect(processInvalidSpy).toHaveBeenCalledWith(MicrobiologyTabs);
-      expect(navSpy).not.toHaveBeenCalled();
-    });
-
-    // Verifies invalid user fields also block navigation for new forms
-    it('should validate user fields and block navigation for new result when user fields are invalid', () => {
-      const navSpy = spyOn(Navigation.prototype, 'navigate');
-      const processInvalidSpy = spyOn<any>(component, 'processInvalidSave');
-      component.isInquiryMode = false;
-      component.hostLaunched.set(false);
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-      component.selectedResult.set(buildResult({ OID: 0, ResultID: 'MR001' }));
-      // Make main form valid
-      component.microResultForm.get('GeneralTab.ResultID').setValue('MR001');
-      component.microResultForm.updateValueAndValidity();
-      // But user fields form is invalid
-      component.child = {
-        canSave: false,
-        theForm: {
-          invalid: true,
-          markAllAsTouched: () => {},
-          controls: {} // Empty controls object so updateFormValidity doesn't break
-        }
-      } as never;
-
-      component['proceedToCreateInfection']();
-
-      expect(processInvalidSpy).toHaveBeenCalledWith(MicrobiologyTabs);
-      expect(navSpy).not.toHaveBeenCalled();
-    });
-
-    // Verifies an existing form without attachment closes and navigates in edit mode when valid
-    it('should close the form and navigate in edit mode for a valid existing result without attachment', () => {
+    // Verifies an existing form without attachment closes and navigates in edit mode
+    it('should close the form and navigate in edit mode for an existing result without attachment', () => {
       const navSpy = spyOn(Navigation.prototype, 'navigate');
       const cleanupSpy = spyOn(component, 'cleanupPage' as never);
       component.isInquiryMode = false;
       component.hostLaunched.set(false);
       component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
       component.selectedResult.set(buildResult({ OID: 10, ResultID: 'MR010', AttachImportFlag: '' }));
-      // Make form valid
-      component.microResultForm.get('GeneralTab.ResultID').setValue('MR010');
-      component.microResultForm.updateValueAndValidity();
 
       component['proceedToCreateInfection']();
 
       expect(cleanupSpy).toHaveBeenCalledTimes(1);
       expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.IE, 5, 6, 0, '', null, null, null, null);
-    });
-
-    // Verifies an existing form with invalid fields blocks navigation and shows errors
-    it('should validate and block navigation for an existing result with invalid mandatory fields', () => {
-      const navSpy = spyOn(Navigation.prototype, 'navigate');
-      const processInvalidSpy = spyOn<any>(component, 'processInvalidSave');
-      component.isInquiryMode = false;
-      component.hostLaunched.set(false);
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-      component.selectedResult.set(buildResult({ OID: 10, AttachImportFlag: '' }));
-      // Make Result ID invalid (required field)
-      component.microResultForm.get('GeneralTab.ResultID').setValue('');
-      component.microResultForm.updateValueAndValidity();
-
-      component['proceedToCreateInfection']();
-
-      expect(processInvalidSpy).toHaveBeenCalledWith(MicrobiologyTabs);
-      expect(navSpy).not.toHaveBeenCalled();
-    });
-
-    // Verifies an existing form with invalid User Fields blocks navigation
-    it('should validate User Fields and block navigation for existing result with invalid UF', () => {
-      const navSpy = spyOn(Navigation.prototype, 'navigate');
-      const processInvalidSpy = spyOn<any>(component, 'processInvalidSave');
-      component.isInquiryMode = false;
-      component.hostLaunched.set(false);
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-      component.selectedResult.set(buildResult({ OID: 10, ResultID: 'MR010', AttachImportFlag: '' }));
-      // Make main form valid
-      component.microResultForm.get('GeneralTab.ResultID').setValue('MR010');
-      component.microResultForm.updateValueAndValidity();
-      // But user fields form is invalid
-      component.child = {
-        canSave: false,
-        theForm: {
-          invalid: true,
-          markAllAsTouched: () => {},
-          controls: {} // Empty controls object so updateFormValidity doesn't break
-        }
-      } as never;
-
-      component['proceedToCreateInfection']();
-
-      expect(processInvalidSpy).toHaveBeenCalledWith(MicrobiologyTabs);
-      expect(navSpy).not.toHaveBeenCalled();
     });
 
     // Verifies "Review" opens viewAttachedEpisodes WITHOUT closing the form (same as "View attached & imported" button)
