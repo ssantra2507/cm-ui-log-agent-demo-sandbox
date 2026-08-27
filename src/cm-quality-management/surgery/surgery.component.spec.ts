@@ -859,7 +859,10 @@ describe('SurgeryComponent', () => {
     // Verifies empty rows (key-field OID 0) are dropped on a FRESH API load — legacy does not render
     // the server's trailing blank row.
     it('should drop key-field-empty rows on a fresh load', () => {
-      component.surgery.Procedures = [{ Procedure: dictTerm(0) }, { Procedure: dictTerm(21) }] as any;
+      const newSurgery = mockSurgery();
+      newSurgery.Procedures = [{ Procedure: dictTerm(21) }, { Procedure: dictTerm(0) }] as any;
+      component.surgery = newSurgery;
+      component.theData = newSurgery;
 
       (component as any).onAssignedField(false);
 
@@ -1878,7 +1881,7 @@ describe('SurgeryComponent', () => {
     it('should list the violations in the confirm message', async () => {
       const emitter = new Subject<void>();
       const msgSpy = spyOn(component as any, 'openMessage').and.returnValue(emitter.asObservable());
-      (component as any).messageRef = { content: { value: 'Yes' } };
+      (component as any).messageRef = { content: { value: 'Yes' }, hide: jasmine.createSpy('hide') };
 
       // Start the promise (subscribes to emitter), then fire the emission so the callback runs
       // after `sub` is assigned — avoids any synchronous-subscription timing issues.
@@ -1899,7 +1902,7 @@ describe('SurgeryComponent', () => {
     it('should resolve false when the confirm is answered No', async () => {
       const emitter = new Subject<void>();
       spyOn(component as any, 'openMessage').and.returnValue(emitter.asObservable());
-      (component as any).messageRef = { content: { value: 'No' } };
+      (component as any).messageRef = { content: { value: 'No' }, hide: jasmine.createSpy('hide') };
 
       const promise = (component as any).confirmSaveAsEntered(['A.']);
       emitter.next();
