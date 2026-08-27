@@ -40,7 +40,7 @@
             [id]="'cm_' + arrayName + 'Procedure' + index"
             [readonly]="gridReadOnly"
             (changed)="onProcedure(index)"
-            [attr.data-testid]="testIds.procedure"
+            [attr.data-testid]="testIds.procedure + '-' + index"
           ></cm-dictionary>
         </div>
         <div class="form-group col-md-4 form-icon-wrapper">
