@@ -577,8 +577,10 @@
       <div class="row">
         <div class="col-11 ps-0">
           <div class="d-flex align-items-center justify-content-start">
-            <div class="col-auto mw-30 patient-header-data pt-name clip pe-4">{{ employee?.Name }}</div>
-            @if (employee?.SexDobAge) {
+            <div class="col-auto mw-30 patient-header-data pt-name clip" [ngClass]="isEmployeeFieldBlocked(employee?.Name) ? 'private-prefix' : 'pe-4'">
+              {{ isEmployeeFieldBlocked(employee?.Name) ? ' (Name)' : employee?.Name }}
+            </div>
+            @if (employee?.SexDobAge && !isEmployeeFieldBlocked(employee?.SexDobAge)) {
             <div class="col-auto pt-main-details">
               <span class="px-3">&#124;</span>
               <span class="patient-header-label">{{ employee?.SexDobAge }}</span>
@@ -586,12 +588,16 @@
             } @if (employee?.JobTitle) {
             <div class="col-auto pt-main-details clip">
               <span class="px-3">&#124;</span>
-              <span class="patient-header-label">Job Title: {{ employee?.JobTitle }}</span>
+              <span class="patient-header-label" [ngClass]="isEmployeeFieldBlocked(employee?.JobTitle) ? 'private' : ''" [tooltip]="isEmployeeFieldBlocked(employee?.JobTitle) ? 'Private' : ''">
+                Job Title: {{ fieldMarkupText(employee?.JobTitle) }}
+              </span>
             </div>
             } @if (employee?.ShowEmployeeNo && employee?.EmployeeNo) {
             <div class="col pt-main-details clip">
               <span class="px-3">&#124;</span>
-              <span class="patient-header-label">Employee No.: {{ employee?.EmployeeNo }}</span>
+              <span class="patient-header-label" [ngClass]="isEmployeeFieldBlocked(employee?.EmployeeNo) ? 'private' : ''" [tooltip]="isEmployeeFieldBlocked(employee?.EmployeeNo) ? 'Private' : ''">
+                Employee No.: {{ fieldMarkupText(employee?.EmployeeNo) }}
+              </span>
             </div>
             }
           </div>
@@ -613,27 +619,37 @@
           <div class="col-sm-4 ps-0 pe-3">
             <div class="d-flex align-items-center justify-content-start mb-2">
               <div class="col-form-label-span pe-1">Department:</div>
-              <div class="patient-header-data">{{ employee?.Department }}</div>
+              <div class="patient-header-data" [ngClass]="isEmployeeFieldBlocked(employee?.Department) ? 'private' : ''" [tooltip]="isEmployeeFieldBlocked(employee?.Department) ? 'Private' : ''">
+                {{ fieldMarkupText(employee?.Department) }}
+              </div>
             </div>
             <div class="d-flex align-items-center justify-content-start">
               <div class="col-form-label-span pe-1">Active Employment:</div>
-              <div class="patient-header-data">{{ employee?.ActiveEmployment }}</div>
+              <div class="patient-header-data" [ngClass]="isEmployeeFieldBlocked(employee?.ActiveEmployment) ? 'private' : ''" [tooltip]="isEmployeeFieldBlocked(employee?.ActiveEmployment) ? 'Private' : ''">
+                {{ fieldMarkupText(employee?.ActiveEmployment) }}
+              </div>
             </div>
           </div>
           <div class="col-sm-4 ps-0 pe-3">
             <div class="d-flex align-items-center justify-content-start mb-2">
               <div class="col-form-label-span pe-1">Cost Center:</div>
-              <div class="patient-header-data">{{ employee?.CostCenter }}</div>
+              <div class="patient-header-data" [ngClass]="isEmployeeFieldBlocked(employee?.CostCenter) ? 'private' : ''" [tooltip]="isEmployeeFieldBlocked(employee?.CostCenter) ? 'Private' : ''">
+                {{ fieldMarkupText(employee?.CostCenter) }}
+              </div>
             </div>
             <div class="d-flex align-items-center justify-content-start">
               <div class="col-form-label-span pe-1">Termination Date:</div>
-              <div class="patient-header-data">{{ employee?.TerminationDate }}</div>
+              <div class="patient-header-data" [ngClass]="isEmployeeFieldBlocked(employee?.TerminationDate) ? 'private' : ''" [tooltip]="isEmployeeFieldBlocked(employee?.TerminationDate) ? 'Private' : ''">
+                {{ fieldMarkupText(employee?.TerminationDate) }}
+              </div>
             </div>
           </div>
           <div class="col-sm-4 ps-0 pe-3">
             <div class="d-flex align-items-center justify-content-start">
               <div class="col-form-label-span pe-1">Status:</div>
-              <div class="patient-header-data">{{ employee?.Status }}</div>
+              <div class="patient-header-data" [ngClass]="isEmployeeFieldBlocked(employee?.Status) ? 'private' : ''" [tooltip]="isEmployeeFieldBlocked(employee?.Status) ? 'Private' : ''">
+                {{ fieldMarkupText(employee?.Status) }}
+              </div>
             </div>
           </div>
         </div>

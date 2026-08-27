@@ -9,7 +9,6 @@ import { EmployeeHealthEvent } from 'src/cm-model/employee-health';
 import {
   buildEmployeeHealthRow,
   duplicateEmployeeHealthRow,
-  employeeHealthRowMenuItems,
 } from '../employee-health-row-builders';
 import { EhExpandableGridComponent } from '../expandable-grid/eh-expandable-grid.component';
 import { RisksTestsTabTestIds } from './risks-tests-tab.testids';
@@ -33,9 +32,6 @@ export class RisksTestsTabComponent extends MidasTabPushComponent<EmployeeHealth
   /** True while this tab is the active pill. Passed straight through to the StdDxTests grid, which
    *  owns the auto-re-expand-on-arrival behavior itself. */
   @Input() tabIsSelected = false;
-
-  /** Row-action menu shown by `sympl-quick-menu` on every row (see `common-components.md`). */
-  public rowMenuItems = employeeHealthRowMenuItems;
 
   constructor(modalService: BsModalService, cdRef: ChangeDetectorRef, private fb: FormBuilder) {
     super(modalService, cdRef);
