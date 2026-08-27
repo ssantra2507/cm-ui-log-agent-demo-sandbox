@@ -31,6 +31,21 @@ import { GetDefaultAccessLog } from 'src/cm-model/public-api';
 import { GetTabularReportRequest } from 'projects/cm-midas-api/model/getTabularReportRequest';
 import { LoaderComponent } from 'src/cm-app/app/ui/spinner/loader.component';
 
+/** Warning messages and dialog titles for Report Data Transfer */
+const REPORT_DATA_TRANSFER_CONSTANTS = {
+  /** Warning message for DVN (Report Tool Pack) mode */
+  DVN_WARNING_MESSAGE: '<div style="text-align: left !important;"><strong>Please note:</strong><br>Excel will warn you that the file\'s format and extension don\'t match — that\'s expected here, so click <strong>Yes</strong> to open it.<br><br>Then click <strong>"Click here to download Macro"</strong> in the workbook\'s first row to finish setup. The macro can take a few minutes to install, so leave Excel open until it completes.</div>',
+
+  /** Warning message for standard Report Data Transfer mode */
+  STANDARD_WARNING_MESSAGE: '<div style="text-align: left !important;"><strong>Please note:</strong><br>Excel will warn you that the file\'s format and extension don\'t match — that\'s expected here, so click <strong>Yes</strong> to open it.</div>',
+
+  /** Dialog title for DVN mode */
+  DVN_DIALOG_TITLE: 'Confirm Report Tool Pack Excel download',
+
+  /** Dialog title for standard mode */
+  STANDARD_DIALOG_TITLE: 'Confirm Report Data Transfer',
+};
+
 /** Pill-store state for the STANDALONE Report Toolpack route (/reporting/report-data-transfer/:FunctionCode).
  * The embedded Report Data Transfer tab does not use this — the host (Indicator Landing) persists it
  * via IndicatorStorageEntity.reportDataTransferState (see getStateForStorage/applyStoredState). */
@@ -280,50 +295,46 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
     }
 
     const isDvn = this.route.snapshot.paramMap.get('FunctionCode') === 'DVN';
+    const warningMessage = isDvn
+      ? REPORT_DATA_TRANSFER_CONSTANTS.DVN_WARNING_MESSAGE
+      : REPORT_DATA_TRANSFER_CONSTANTS.STANDARD_WARNING_MESSAGE;
 
-    if (isDvn) {
-      const confirmRef = this.modalService.show(
-        MessageComponent,
-        Utilities.getModalOptions<MessageComponent>(
-          {
-            title: 'Confirm Report Tool Pack Excel download',
-            message: 'Compiling downloads the report data, then opens Excel to build the tables and graphs. This usually takes 3–4 minutes. Excel will open and run on its own — please wait until compiling finishes before using it.',
-            icon: MessageIcon.warning,
-            iconDisplay: true,
-            responseButtons: [
-              {
-                text: 'Cancel',
-                value: 'Cancel',
-                buttonType: MessageButtonType.secondary,
-                action: MessageAction.close,
-              },
-              {
-                text: 'Confirm',
-                value: 'Confirm',
-                buttonType: MessageButtonType.primary,
-                action: MessageAction.save,
-              },
-            ],
-          },
-          'message-dialog'
-        )
-      );
+    const confirmRef = this.modalService.show(
+      MessageComponent,
+      Utilities.getModalOptions<MessageComponent>(
+        {
+          title: isDvn ? REPORT_DATA_TRANSFER_CONSTANTS.DVN_DIALOG_TITLE : REPORT_DATA_TRANSFER_CONSTANTS.STANDARD_DIALOG_TITLE,
+          message: warningMessage,
+          icon: MessageIcon.warning,
+          iconDisplay: true,
+          responseButtons: [
+            {
+              text: 'Cancel',
+              value: 'Cancel',
+              buttonType: MessageButtonType.secondary,
+              action: MessageAction.close,
+            },
+            {
+              text: 'Confirm',
+              value: 'Confirm',
+              buttonType: MessageButtonType.primary,
+              action: MessageAction.save,
+            },
+          ],
+        },
+        'message-dialog'
+      )
+    );
 
-      const sub = confirmRef.onHidden.subscribe(() => {
-        sub.unsubscribe();
-        if (confirmRef.content?.value === 'Confirm') {
-           this.logCompileClick();
-          this.isCompiling.set(true);
-          this.progress.set(0);
-          this.subSink.sink = this.performCompileFlow().subscribe();
-        }
-      });
-    } else {
-       this.logCompileClick();
-      this.isCompiling.set(true);
-      this.progress.set(0);
-      this.subSink.sink = this.performCompileFlow().subscribe();
-    }
+    const sub = confirmRef.onHidden.subscribe(() => {
+      sub.unsubscribe();
+      if (confirmRef.content?.value === 'Confirm') {
+        this.logCompileClick();
+        this.isCompiling.set(true);
+        this.progress.set(0);
+        this.subSink.sink = this.performCompileFlow().subscribe();
+      }
+    });
   }
 
   private performCompileFlow(): Observable<unknown> {
@@ -332,37 +343,11 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
 
     return this.service.preCheckReport(request).pipe(
       tap((result: PreCheckResponse) => this.handlePreCheckResponse(result)),
-      switchMap(() => this.service.reportDataTsfr(request)),
+      switchMap(() => isDvn ? this.service.reportDataTsfrWithRflag(request) : this.service.reportDataTsfr(request)),
       tap((result) => this.validateTsfrResponse(result)),
       switchMap((tsfResult) => this.checkReportStatus(tsfResult)),
-      switchMap((tsfResult) =>
-        isDvn
-          ? this.performDvnFlow(tsfResult)
-          : this.performStandardFlow(tsfResult)
-      ),
+      switchMap((tsfResult) => this.performStandardFlow(tsfResult)),
       catchError((error) => this.handleError(error))
-    );
-  }
-  private performDvnFlow(tsfResult: unknown): Observable<unknown> {
-    return this.applyMacro(tsfResult as { Filename?: string }).pipe(
-      tap(({ fileResult }: { fileResult: FileGetFromDiskResponse; tsfResult: { Filename?: string } }) => {
-        this.progress.set(90);
-        const base64 = fileResult.FileStream || fileResult.FileData;
-        if (!base64) {
-          throw new Error('No file data returned from applyMacro');
-        }
-        const binaryString = atob(base64);
-        const bytes = new Uint8Array(binaryString.length);
-        for (let i = 0; i < binaryString.length; i++) {
-          bytes[i] = binaryString.charCodeAt(i);
-        }
-        const blob = new Blob([bytes], { type: 'application/vnd.ms-excel' });
-        const fileName = fileResult.Name || 'finalmacro.xls';
-        saveAs(blob, fileName);
-        this.progress.set(100);
-        this.isCompiling.set(false);
-        this.toastService.genericToast('Success', 'Excel file downloaded successfully', 'success');
-      })
     );
   }
 
@@ -373,71 +358,14 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
   }
 
   private downloadReport(response: Blob, dataFileName: string, name: string): Observable<unknown> {
-    saveAs(response, name +'.xls');
+    const baseName = this.buildLegacyFileBaseName(name);
+    const fileName = `${baseName}.xls`;
+    console.log(`Downloading report as ${fileName} (legacy base name: ${baseName})`);
+    saveAs(response, fileName);
     this.progress.set(100);
     this.isCompiling.set(false);
     this.toastService.genericToast('Success', 'Report downloaded successfully', 'success');
     return of(null);
-  }
-
-  private saveExcelDownload(blob: Blob, dataFileName: string, useDirectFilename = false): void {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const text = e.target?.result as string;
-        const lines = text.split('\n').filter((line) => line.trim());
-        const colHeaderIndex = lines.findIndex((line) => line.includes('\t'));
-        const metaLines = colHeaderIndex > 0 ? lines.slice(0, colHeaderIndex) : [];
-        const tabBlock = colHeaderIndex >= 0 ? lines.slice(colHeaderIndex) : lines;
-
-        let lastTabIndex = -1;
-        for (let i = tabBlock.length - 1; i >= 0; i--) {
-          if (tabBlock[i].includes('\t')) { lastTabIndex = i; break; }
-        }
-        const dataLines = lastTabIndex >= 0 ? tabBlock.slice(0, lastTabIndex + 1) : tabBlock;
-        const footerLines = lastTabIndex >= 0 ? tabBlock.slice(lastTabIndex + 1) : [];
-
-        const colCount = Math.max((dataLines[0] || '').split('\t').length, 7);
-        const blank = () => Object.fromEntries(Array.from({ length: colCount }, (_, i) => [`col${i}`, '']));
-        const metaRow = (line: string) => ({ col0: line.trim(), ...Object.fromEntries(Array.from({ length: colCount - 1 }, (_, i) => [`col${i + 1}`, ''])) });
-        const splitRow = (line: string) => Object.fromEntries(line.split('\t').map((c, i) => [`col${i}`, c.trim()]));
-
-        const excelData = [
-          blank(),
-          ...metaLines.map(metaRow),
-          blank(),
-          ...dataLines.map(splitRow),
-          ...(footerLines.length ? [blank(), ...footerLines.map(metaRow)] : []),
-        ];
-
-        let fileName: string;
-        let sheetName: string;
-        if (useDirectFilename) {
-          // DVN flow: use server-provided name as-is, strip extension for sheet name
-          fileName = dataFileName;
-          const dotIdx = dataFileName.lastIndexOf('.');
-          sheetName = (dotIdx > 0 ? dataFileName.substring(0, dotIdx) : dataFileName).substring(0, 31);
-        } else {
-          const baseName = this.buildLegacyFileBaseName(dataFileName);
-          fileName = `${baseName}.xlsx`;
-          sheetName = baseName.substring(0, 31);
-        }
-
-        Utilities.exportToExcelFile(excelData, fileName, [], undefined, true, sheetName);
-
-        this.progress.set(100);
-        this.isCompiling.set(false);
-        this.toastService.genericToast('Success', 'Excel file downloaded successfully', 'success');
-      } catch (error) {
-        console.error('Error processing Excel file:', error);
-        const fallbackName = useDirectFilename ? dataFileName : `${this.buildLegacyFileBaseName(dataFileName)}.xls`;
-        saveAs(blob, fallbackName);
-        this.progress.set(100);
-        this.isCompiling.set(false);
-        this.toastService.genericToast('Success', 'Excel file downloaded successfully', 'success');
-      }
-    };
-    reader.readAsText(blob, 'windows-1252');
   }
 
   private handlePreCheckResponse(result: PreCheckResponse): void {
@@ -489,58 +417,6 @@ export class ReportDataTransferComponent extends OpenComponent<ReportDataTransfe
       tap(() => this.progress.set(60)),
       map((blob) => ({ blob, filename, name }))
     );
-  }
-  private applyMacro(tsfResult: { Filename?: string }): Observable<{ fileResult: FileGetFromDiskResponse; tsfResult: { Filename?: string } }> {
-    if (!tsfResult.Filename) {
-      throw new Error('No filename available');
-    }
-    return this.service.applyMacro(tsfResult.Filename).pipe(
-      tap(() => this.progress.set(60)),
-      map((fileResult) => ({ fileResult, tsfResult }))
-    );
-  }
-
-  private downloadExcelFile(fileResult: FileGetFromDiskResponse, tsfResult: { Filename?: string }): Observable<{ blob: Blob; dataFileName: string }> {
-    return this.service.getExcelFieldInfo().pipe(
-      catchError(() => of(null)),
-      tap(() => this.progress.set(80)),
-      switchMap(() => {
-        if (fileResult.FileStream || fileResult.FileData) {
-          return this.decodeBase64ToBlob(fileResult, tsfResult);
-        }
-        const filePath = fileResult.OriginalFilename || fileResult.FilePath || fileResult.Name || tsfResult.Filename;
-        const dataFileName = fileResult.Name || tsfResult.Filename || 'Report.xls';
-        return this.service.downloadFile(filePath).pipe(
-          map((blob) => ({ blob, dataFileName }))
-        );
-      })
-    );
-  }
-
-  private decodeBase64ToBlob(fileResult: FileGetFromDiskResponse, tsfResult: { Filename?: string }): Observable<{ blob: Blob; dataFileName: string }> {
-    const base64Data = fileResult.FileStream || fileResult.FileData;
-    const binaryString = atob(base64Data);
-    const bytes = new Uint8Array(binaryString.length);
-    for (let i = 0; i < binaryString.length; i++) {
-      bytes[i] = binaryString.charCodeAt(i);
-    }
-    const blob = new Blob([bytes], { type: 'application/vnd.ms-excel' });
-    const dataFileName = fileResult.Name || tsfResult.Filename || 'Report.xls';
-    return of({ blob, dataFileName });
-  }
-
-  private processDownloadedFile(blob: Blob, dataFileName: string): void {
-    if (this.isMacroMode()) {
-      this.progress.set(90);
-      this.downloadMacroFile();
-      return;
-    }
-
-    // Convert blob to text and parse for Utilities.exportToExcelFile.
-    // The server sends the CPT copyright footer (® = single byte 0xAE) in windows-1252/Latin-1,
-    // not UTF-8 — decoding as UTF-8 turns that lone byte into the replacement character, which
-    // Excel then shows as "?". Read as windows-1252 so ® round-trips correctly.
-    this.saveExcelDownload(blob, dataFileName);
   }
 
   /**
