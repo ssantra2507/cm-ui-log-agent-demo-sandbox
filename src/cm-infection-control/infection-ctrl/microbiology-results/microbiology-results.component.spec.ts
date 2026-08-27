@@ -243,14 +243,14 @@ describe('InfectionMicrobiologyResultsComponent', () => {
       expect(component.rows()).toEqual([]);
     });
 
-    it('should ignore changes that do not touch theModel', () => {
+    it('should rebuild rows when isInquiry changes', () => {
       component.theModel = makeModel([makeResult()]);
 
       component.ngOnChanges({
         isInquiry: { firstChange: false, currentValue: true, previousValue: false, isFirstChange: () => false },
       });
 
-      expect(component.rows()).toEqual([]);
+      expect(component.rows().length).toBe(1);
     });
 
     it('should handle an empty changes object', () => {

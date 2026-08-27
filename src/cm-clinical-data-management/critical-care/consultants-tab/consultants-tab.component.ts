@@ -13,6 +13,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { CriticalCareEvent } from 'src/cm-model/public-api';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { ConsultantsTabTestIds } from './consultants-tab.testids';
 
 /**
  * Critical Care — Consultants / Admit Reasons tab (Tab 2).
@@ -43,6 +44,9 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ConsultantsTabComponent extends MidasTabComponent<CriticalCareEvent> implements OnChanges {
+  readonly testIds: Readonly<Record<string, string>> = ConsultantsTabTestIds;
+
+
   /** encounterOID drives the dictionary lookups' security/context (dictEncounterOID). */
   @Input() encounterOID: number;
 
