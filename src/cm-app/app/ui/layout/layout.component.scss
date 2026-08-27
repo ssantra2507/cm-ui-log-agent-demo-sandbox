@@ -192,7 +192,9 @@ body.no-fixed-header-padding {
 }
 // The Reschedule Review drawer is excluded here: it pins Cancel / Reschedule to the bottom of the
 // panel, so it needs the 5.4rem height above, which ends just over the screen's action footer.
-// At 2.4rem the panel runs past the footer and those buttons are cut off.
+// At 2.4rem the panel runs past the footer and those buttons are cut off. It reaches the footer by
+// reclaiming the strip the sidebar shell reserves instead - see the `.sidenav-section` override in
+// sidebar.component.scss.
 .sidebar-section-visible:has(.reassigned-reviews-template-section) {
   .left-container:has(cm-staff-worklist-reschedule-reviews) + .side-bar {
     height: calc(100dvh - 2.4rem) !important;

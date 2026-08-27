@@ -598,14 +598,17 @@
   }
 }
 
-// ── Comments Template Definition drawer ──────────────────────────────────────
+// ── Drawers that run to the bottom of the page ───────────────────────────────
 
-// The drawer scrolls its own form body, so the sidebar shell must not wrap it in a second
+// These drawers scroll their own form body, so the sidebar shell must not wrap them in a second
 // scrollbar - that outer scroll is what pushed the Cancel / Save row out of the panel.
 // The shared shell also reserves 37px plus an mb-2 gap at the bottom for the favourites /
-// reminder-notes stack; the drawer has no such stack, so it fills the sidebar and ends flush
+// reminder-notes stack; these drawers have no such stack, so they fill the sidebar and end flush
 // with the footer pill bar (.side-bar is already sized to header 48px + pill bar 38px).
-:host:has(.comment-template-defn-section) .sidenav-section {
+// Without this, a drawer's own `height: 100%` measures 100% of the shortened box and stops ~45px
+// above the footer.
+:host:has(.comment-template-defn-section) .sidenav-section,
+:host:has(.reschedule-review-template-section) .sidenav-section {
   overflow: hidden;
   padding-bottom: 0;
   height: 100%;
