@@ -38,7 +38,7 @@ import { MemberRelationsComponent } from './member-relations.component';
  * screen reaching the save payload, and the storage round-trip.  The General tab's own behaviour is covered by
  * general/general.component.spec.ts.
  */
-fdescribe('MemberRelationsComponent', () => {
+describe('MemberRelationsComponent', () => {
   let component: MemberRelationsComponent;
   let fixture: ComponentFixture<MemberRelationsComponent>;
   let memberRelationsService: jasmine.SpyObj<MemberRelationsService>;
