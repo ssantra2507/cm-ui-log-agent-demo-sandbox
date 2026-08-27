@@ -334,9 +334,13 @@ export class InfectionCtrlComponent
    *  `hasOldComments` is right; `showCommentSidebar` is a BehaviorSubject, so setting the status here
    *  and subscribing later still replays this state into the panel. */
   ngAfterViewInit(): void {
-    if (this.sidebarEnabled) {
-      this.sidebarCommentService.setCommentSidebarStatus(true);
-    }
+    setTimeout(() => {
+      if (this.sidebarEnabled) {
+        this.sidebarCommentService.setCommentSidebarStatus(true);
+        this.theForm?.get('Comments')?.setValue(this.theData?.Comments ?? '');
+      }
+      this.registerForSidebarComments();
+    }, 100);
     if (this.documentSidebarEnabled) {
       this.sidebarCommentService.setDocumentSidebarStatus(true);
     }
@@ -1793,6 +1797,15 @@ export class InfectionCtrlComponent
     if (!heading) {
       return;
     }
+
+    // Close sidebars when switching between tabs
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+    }
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
+    }
+
     this.onTabSelect({ heading });
     this.loadUFOnSelect(heading === InfectionControlTabHeaders.UserFields);
   }

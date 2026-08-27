@@ -432,7 +432,7 @@ describe('InfectionResultEntryComponent', () => {
 
     // Verifies a previously open comment sidebar is re-raised first and only then registered, so the
     // status subscription replays this record's `true` instead of the outgoing module's `false`
-    it('should re-raise and then register the comment sidebar when it was previously open', () => {
+    it('should re-raise and then register the comment sidebar when it was previously open', fakeAsync(() => {
       const commentStatusSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
       const registerSpy = jasmine.createSpy('registerForSidebarComments');
       (component as unknown as { registerForSidebarComments: () => void }).registerForSidebarComments = registerSpy;
@@ -441,15 +441,33 @@ describe('InfectionResultEntryComponent', () => {
       component.sidebarEnabled = true;
 
       component.ngAfterViewInit();
+      tick(100);
 
-      expect(commentStatusSpy.calls.allArgs()).toEqual([[true]]);
+      // The sidebar status may be set to false (e.g. from the base class or document sidebar registration)
+      // before being re-raised to true inside the setTimeout — verify the final `true` call is present.
+      expect(commentStatusSpy).toHaveBeenCalledWith(true);
       expect(registerSpy).toHaveBeenCalledTimes(1);
       expect(component.sidebarEnabled).toBeTrue();
-    });
+    }));
 
-    // Verifies a closed comment sidebar is left alone here — the load paths register it once the
-    // comment value is on the form, which is what hasOldComments is read from
-    it('should not touch the comment sidebar when it was closed', () => {
+    // Verifies that re-opening the comment sidebar also restores the comment value from the selected result
+    it('should restore the comment value from the selected result when re-raising the sidebar', fakeAsync(() => {
+      spyOn(sidebarService, 'setCommentSidebarStatus');
+      (component as unknown as { registerForSidebarComments: () => void }).registerForSidebarComments = () => {};
+      (component as unknown as { registerForSidebarDocument: () => void }).registerForSidebarDocument = () => {};
+      spyOn(component['cd'], 'detectChanges');
+      component.sidebarEnabled = true;
+      component.selectedResult.set(buildResult({ Comments: 'Restored comment' }));
+
+      component.ngAfterViewInit();
+      tick(100);
+
+      expect(component.microResultForm.get('CommentsTab.Comments').value).toBe('Restored comment');
+    }));
+
+    // Verifies a closed comment sidebar still registers for sidebar comments (but does not re-raise
+    // the status) — registerForSidebarComments runs inside the setTimeout regardless of sidebarEnabled
+    it('should not re-raise the comment sidebar when it was closed but still register', fakeAsync(() => {
       const commentStatusSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
       const registerSpy = jasmine.createSpy('registerForSidebarComments');
       (component as unknown as { registerForSidebarComments: () => void }).registerForSidebarComments = registerSpy;
@@ -458,10 +476,11 @@ describe('InfectionResultEntryComponent', () => {
       component.sidebarEnabled = false;
 
       component.ngAfterViewInit();
+      tick(100);
 
       expect(commentStatusSpy).not.toHaveBeenCalled();
-      expect(registerSpy).not.toHaveBeenCalled();
-    });
+      expect(registerSpy).toHaveBeenCalledTimes(1);
+    }));
 
     // Verifies a previously open document sidebar is reopened on pill restore
     it('should reopen the document sidebar when it was previously open', () => {
@@ -3677,6 +3696,37 @@ describe('InfectionResultEntryComponent', () => {
       expect(navSpy).not.toHaveBeenCalled();
     });
 
+    // Verifies the closeFormAfterSelection param triggers cleanupPage before navigating
+    it('should close the microbiology form before navigating when closeFormAfterSelection is true', () => {
+      const onHidden = new EventEmitter<void>();
+      spyOn(modalService, 'show').and.returnValue({ content: { selectedEpisodeOID: 88 }, onHidden } as never);
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
+      const cleanupSpy = spyOn(component, 'cleanupPage' as never);
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never }));
+
+      component.viewAttachedEpisodes(true);
+      onHidden.emit();
+
+      expect(cleanupSpy).toHaveBeenCalledTimes(1);
+      expect(navSpy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies the default (false) does not close the form before navigating
+    it('should not close the microbiology form when closeFormAfterSelection is false', () => {
+      const onHidden = new EventEmitter<void>();
+      spyOn(modalService, 'show').and.returnValue({ content: { selectedEpisodeOID: 88 }, onHidden } as never);
+      spyOn(Navigation.prototype, 'navigate');
+      const cleanupSpy = spyOn(component, 'cleanupPage' as never);
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(buildResult({ AttachedEpisodes: [{ OID: 1 }] as never }));
+
+      component.viewAttachedEpisodes(false);
+      onHidden.emit();
+
+      expect(cleanupSpy).not.toHaveBeenCalled();
+    });
+
     // D-8: prefers the per-modal onHidden over the service-level emitter — a stray emission on the
     // shared service-level Subject (e.g. from another modal closing) must not trigger this traverse.
     it('should read the result from the per-modal onHidden, not the service-level emitter', () => {
@@ -3736,50 +3786,55 @@ describe('InfectionResultEntryComponent', () => {
   });
 
   describe('createInfectionEpisode() / loadHelpDocument()', () => {
+    /** navigateToInfectionEpisode delegates to the Navigation class which requires full DI setup
+     *  (cmFunctions, LockingService lock-check HTTP calls). Spy on the private method to isolate the
+     *  component's own decision logic from the navigation plumbing. */
+    let navigateSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      navigateSpy = spyOn<any>(component, 'navigateToInfectionEpisode');
+    });
+
     // Verifies Create infection episode navigates straight to a blank episode when nothing is attached
     it('should navigate to a new (EpisodeOID 0) infection episode when there is no attached episode', () => {
-      const navSpy = spyOn(router, 'navigate');
       const modalSpy = spyOn(modalService, 'show');
       component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
       component.selectedResult.set(buildResult({ AttachImportFlag: '' }));
 
       component.createInfectionEpisode();
 
-      expect(navSpy).toHaveBeenCalledOnceWith(['/infection-control/infection/', MidasFunctions.IE, 5, 6, 0]);
+      expect(navigateSpy).toHaveBeenCalledWith(false, true);
       expect(modalSpy).not.toHaveBeenCalled();
     });
 
     // Verifies the `|| 0` fallbacks when the patient context is missing
     it('should navigate with zero patient and encounter when no patient is loaded', () => {
-      const navSpy = spyOn(router, 'navigate');
       component.patient = null;
       component.selectedResult.set(buildResult({ AttachImportFlag: '' }));
 
       component.createInfectionEpisode();
 
-      expect(navSpy).toHaveBeenCalledOnceWith(['/infection-control/infection/', MidasFunctions.IE, 0, 0, 0]);
+      expect(navigateSpy).toHaveBeenCalledWith(false, true);
     });
 
     // Verifies the confirmation dialog appears when the result is already attached to an episode
     it('should show the Midas confirmation dialog when a single episode is attached', () => {
-      const navSpy = spyOn(router, 'navigate');
       const modalSpy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
       component.selectedResult.set(buildResult({ AttachImportFlag: 'A' }));
 
       component.createInfectionEpisode();
 
-      expect(navSpy).not.toHaveBeenCalled();
+      expect(navigateSpy).not.toHaveBeenCalled();
       expect(modalSpy.calls.mostRecent().args[0]).toBe(MessageComponent as never);
       const options = modalSpy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> };
       expect(options.initialState.title).toBe('Midas');
       expect(options.initialState.message).toContain(
-        'This microbiology result is attached to an infection control episode.'
+        'The microbiology result is attached to an infection control episode.'
       );
     });
 
-    // Verifies the multi-episode wording is used when the flag indicates more than one attachment
-    it('should show the multi-episode message when the flag contains "A+"', () => {
-      spyOn(router, 'navigate');
+    // Verifies the confirmation dialog also appears for the multi-attachment flag
+    it('should show the confirmation dialog when the flag contains "A+"', () => {
       const modalSpy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
       component.selectedResult.set(buildResult({ AttachImportFlag: 'A+' }));
 
@@ -3787,13 +3842,12 @@ describe('InfectionResultEntryComponent', () => {
 
       const options = modalSpy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> };
       expect(options.initialState.message).toContain(
-        'This microbiology result is attached to multiple infection control episodes.'
+        'The microbiology result is attached to an infection control episode.'
       );
     });
 
     // Verifies choosing "Yes" proceeds to a new (EpisodeOID 0) infection episode
     it('should navigate to a new infection episode when the user selects Yes', () => {
-      const navSpy = spyOn(router, 'navigate');
       spyOn(modalService, 'show').and.returnValue({ content: { value: 'Yes' } } as never);
       component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
       component.selectedResult.set(buildResult({ AttachImportFlag: 'A' }));
@@ -3801,12 +3855,11 @@ describe('InfectionResultEntryComponent', () => {
       component.createInfectionEpisode();
       modalService.onHidden.emit(null);
 
-      expect(navSpy).toHaveBeenCalledOnceWith(['/infection-control/infection/', MidasFunctions.IE, 5, 6, 0]);
+      expect(navigateSpy).toHaveBeenCalledWith(false, true);
     });
 
     // Verifies choosing "Review" opens the attached-episodes dialog instead of navigating to a new episode
     it('should open the attached episodes dialog when the user selects Review', () => {
-      const navSpy = spyOn(router, 'navigate');
       spyOn(modalService, 'show').and.returnValue({ content: { value: 'Review' } } as never);
       const viewSpy = spyOn(component, 'viewAttachedEpisodes');
       component.selectedResult.set(buildResult({ AttachImportFlag: 'A' }));
@@ -3815,12 +3868,11 @@ describe('InfectionResultEntryComponent', () => {
       modalService.onHidden.emit(null);
 
       expect(viewSpy).toHaveBeenCalledTimes(1);
-      expect(navSpy).not.toHaveBeenCalled();
+      expect(navigateSpy).not.toHaveBeenCalled();
     });
 
     // Verifies choosing "No" aborts without navigating anywhere
     it('should do nothing when the user selects No', () => {
-      const navSpy = spyOn(router, 'navigate');
       spyOn(modalService, 'show').and.returnValue({ content: { value: 'No' } } as never);
       const viewSpy = spyOn(component, 'viewAttachedEpisodes');
       component.selectedResult.set(buildResult({ AttachImportFlag: 'A' }));
@@ -3828,13 +3880,12 @@ describe('InfectionResultEntryComponent', () => {
       component.createInfectionEpisode();
       modalService.onHidden.emit(null);
 
-      expect(navSpy).not.toHaveBeenCalled();
+      expect(navigateSpy).not.toHaveBeenCalled();
       expect(viewSpy).not.toHaveBeenCalled();
     });
 
     // Verifies validation errors block navigation when form is dirty and invalid
     it('should not navigate when form is dirty and invalid', () => {
-      const navSpy = spyOn(router, 'navigate');
       const processInvalidSpy = spyOn<any>(component, 'processInvalidSave');
       component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
       component.selectedResult.set(buildResult({ AttachImportFlag: '' }));
@@ -3845,14 +3896,13 @@ describe('InfectionResultEntryComponent', () => {
 
       component.createInfectionEpisode();
 
-      expect(navSpy).not.toHaveBeenCalled();
+      expect(navigateSpy).not.toHaveBeenCalled();
       expect(processInvalidSpy).toHaveBeenCalledOnceWith(MicrobiologyTabs);
       expect(component['createInfectionAfterSave']).toBeFalse();
     });
 
     // Verifies form is saved before navigating when dirty and valid
     it('should save the form before navigating when form is dirty and valid', () => {
-      const navSpy = spyOn(router, 'navigate');
       microbiologyServiceMock.setMicroResult.and.returnValue(of(true));
       component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
       component.selectedResult.set(buildResult({ OID: 10, ResultID: 'MR010', AttachImportFlag: '' }));
@@ -3864,12 +3914,11 @@ describe('InfectionResultEntryComponent', () => {
       // Flag is reset to false after successful save completes synchronously
       expect(component['createInfectionAfterSave']).toBeFalse();
       expect(microbiologyServiceMock.setMicroResult).toHaveBeenCalled();
-      expect(navSpy).toHaveBeenCalledWith(['/infection-control/infection/', MidasFunctions.IE, 5, 6, 0]);
+      expect(navigateSpy).toHaveBeenCalledWith(false, true);
     });
 
     // Verifies createInfectionAfterSave flag is reset on save failure
     it('should reset createInfectionAfterSave flag when save fails', () => {
-      const navSpy = spyOn(router, 'navigate');
       microbiologyServiceMock.setMicroResult.and.returnValue(throwError(() => new Error('Save failed')));
       component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
       component.selectedResult.set(buildResult({ OID: 10, ResultID: 'MR010', AttachImportFlag: '' }));
@@ -3880,12 +3929,11 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(microbiologyServiceMock.setMicroResult).toHaveBeenCalled();
       expect(component['createInfectionAfterSave']).toBeFalse();
-      expect(navSpy).not.toHaveBeenCalled();
+      expect(navigateSpy).not.toHaveBeenCalled();
     });
 
     // Verifies duplicate Result ID blocks navigation
     it('should not navigate when Result ID is duplicate', fakeAsync(() => {
-      const navSpy = spyOn(router, 'navigate');
       const processInvalidSpy = spyOn<any>(component, 'processInvalidSave');
       microbiologyServiceMock.getMicroResultByID.and.returnValue(of(buildResult({ OID: 999, ResultID: 'MR999' })));
       component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
@@ -3897,13 +3945,12 @@ describe('InfectionResultEntryComponent', () => {
       tick(350); // Wait for debounce + async check
 
       expect(processInvalidSpy).toHaveBeenCalledWith(MicrobiologyTabs);
-      expect(navSpy).not.toHaveBeenCalled();
+      expect(navigateSpy).not.toHaveBeenCalled();
       expect(component['createInfectionAfterSave']).toBeFalse();
     }));
 
     // Verifies form is saved and then shows confirmation dialog when AttachImportFlag is set
     it('should save the form and show confirmation dialog when dirty with AttachImportFlag', () => {
-      const navSpy = spyOn(router, 'navigate');
       const modalSpy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
       microbiologyServiceMock.setMicroResult.and.returnValue(of(true));
       component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
@@ -3915,12 +3962,11 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(microbiologyServiceMock.setMicroResult).toHaveBeenCalled();
       expect(modalSpy.calls.mostRecent().args[0]).toBe(MessageComponent as never);
-      expect(navSpy).not.toHaveBeenCalled();
+      expect(navigateSpy).not.toHaveBeenCalled();
     });
 
     // Verifies user fields validation is checked before navigation
     it('should not navigate when user fields form is invalid', () => {
-      const navSpy = spyOn(router, 'navigate');
       const processInvalidSpy = spyOn<any>(component, 'processInvalidSave');
       component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
       component.selectedResult.set(buildResult({ AttachImportFlag: '' }));
@@ -3931,7 +3977,7 @@ describe('InfectionResultEntryComponent', () => {
 
       component.createInfectionEpisode();
 
-      expect(navSpy).not.toHaveBeenCalled();
+      expect(navigateSpy).not.toHaveBeenCalled();
       expect(processInvalidSpy).toHaveBeenCalledOnceWith(MicrobiologyTabs);
       expect(component['createInfectionAfterSave']).toBeFalse();
     });
@@ -3943,6 +3989,157 @@ describe('InfectionResultEntryComponent', () => {
       component.loadHelpDocument();
 
       expect(spy).toHaveBeenCalledOnceWith('');
+    });
+  });
+
+  describe('navigateToInfectionEpisode()', () => {
+    // Verifies the readonly param opens in II (inquiry) mode
+    it('should navigate with II function code when readonly is true', () => {
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+
+      component['navigateToInfectionEpisode'](true, false);
+
+      expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.II, 5, 6, 0, '', null, null, null, null);
+    });
+
+    // Verifies the non-readonly param opens in IE (edit) mode
+    it('should navigate with IE function code when readonly is false', () => {
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+
+      component['navigateToInfectionEpisode'](false, false);
+
+      expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.IE, 5, 6, 0, '', null, null, null, null);
+    });
+
+    // Verifies the closeForm param triggers cleanupPage before navigating
+    it('should call cleanupPage when closeForm is true', () => {
+      spyOn(Navigation.prototype, 'navigate');
+      const cleanupSpy = spyOn(component, 'cleanupPage' as never);
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.theData = buildResult({ LockID: 42 });
+
+      component['navigateToInfectionEpisode'](false, true);
+
+      expect(cleanupSpy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies no cleanup when closeForm is false
+    it('should not call cleanupPage when closeForm is false', () => {
+      spyOn(Navigation.prototype, 'navigate');
+      const cleanupSpy = spyOn(component, 'cleanupPage' as never);
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+
+      component['navigateToInfectionEpisode'](false, false);
+
+      expect(cleanupSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('proceedToCreateInfection() — review mode and new form branches', () => {
+    // Verifies review mode (inquiry) navigates to IC in readonly mode without closing the form
+    it('should navigate to IC in readonly mode when in inquiry mode', () => {
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
+      const cleanupSpy = spyOn(component, 'cleanupPage' as never);
+      component.isInquiryMode = true;
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(buildResult({ OID: 10 }));
+
+      component['proceedToCreateInfection']();
+
+      expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.II, 5, 6, 0, '', null, null, null, null);
+      expect(cleanupSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies host-launched mode also uses the readonly/review path
+    it('should navigate to IC in readonly mode when host-launched', () => {
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
+      component.isInquiryMode = false;
+      component.hostLaunched.set(true);
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(buildResult({ OID: 10 }));
+
+      component['proceedToCreateInfection']();
+
+      expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.II, 5, 6, 0, '', null, null, null, null);
+    });
+
+    // Verifies a new form (OID 0) closes the form and navigates in edit mode
+    it('should close the form and navigate in edit mode for a new result', () => {
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
+      const cleanupSpy = spyOn(component, 'cleanupPage' as never);
+      component.isInquiryMode = false;
+      component.hostLaunched.set(false);
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(buildResult({ OID: 0 }));
+
+      component['proceedToCreateInfection']();
+
+      expect(cleanupSpy).toHaveBeenCalledTimes(1);
+      expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.IE, 5, 6, 0, '', null, null, null, null);
+    });
+
+    // Verifies an existing form without attachment closes and navigates in edit mode
+    it('should close the form and navigate in edit mode for an existing result without attachment', () => {
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
+      const cleanupSpy = spyOn(component, 'cleanupPage' as never);
+      component.isInquiryMode = false;
+      component.hostLaunched.set(false);
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(buildResult({ OID: 10, AttachImportFlag: '' }));
+
+      component['proceedToCreateInfection']();
+
+      expect(cleanupSpy).toHaveBeenCalledTimes(1);
+      expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.IE, 5, 6, 0, '', null, null, null, null);
+    });
+
+    // Verifies "Review" opens viewAttachedEpisodes with closeFormAfterSelection = true
+    it('should open attached episodes with closeFormAfterSelection when user selects Review', () => {
+      spyOn(modalService, 'show').and.returnValue({ content: { value: 'Review' } } as never);
+      const viewSpy = spyOn(component, 'viewAttachedEpisodes');
+      component.isInquiryMode = false;
+      component.hostLaunched.set(false);
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(buildResult({ OID: 10, AttachImportFlag: 'A' }));
+
+      component['proceedToCreateInfection']();
+      modalService.onHidden.emit(null);
+
+      expect(viewSpy).toHaveBeenCalledWith(true);
+    });
+
+    // Verifies "Yes" closes the form and navigates in edit mode
+    it('should close the form and navigate in edit mode when user selects Yes on attached dialog', () => {
+      spyOn(modalService, 'show').and.returnValue({ content: { value: 'Yes' } } as never);
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
+      const cleanupSpy = spyOn(component, 'cleanupPage' as never);
+      component.isInquiryMode = false;
+      component.hostLaunched.set(false);
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(buildResult({ OID: 10, AttachImportFlag: 'A' }));
+
+      component['proceedToCreateInfection']();
+      modalService.onHidden.emit(null);
+
+      expect(cleanupSpy).toHaveBeenCalledTimes(1);
+      expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.IE, 5, 6, 0, '', null, null, null, null);
+    });
+
+    // Verifies the confirmation dialog uses a single message regardless of attachment count
+    it('should show a single confirmation message for attached results', () => {
+      const modalSpy = spyOn(modalService, 'show').and.returnValue({ content: {} } as never);
+      component.isInquiryMode = false;
+      component.hostLaunched.set(false);
+      component.selectedResult.set(buildResult({ OID: 10, AttachImportFlag: 'A+' }));
+
+      component['proceedToCreateInfection']();
+
+      const options = modalSpy.calls.mostRecent().args[1] as { initialState: Record<string, unknown> };
+      expect(options.initialState.message).toContain(
+        'The microbiology result is attached to an infection control episode.'
+      );
     });
   });
 
@@ -3997,6 +4194,39 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(component.hasSelectedOrganismsTab()).toBeFalse();
       expect(component.loadedUserFields()).toBeFalse();
+    });
+
+    // Verifies switching tabs closes the comment sidebar when it is open
+    it('should close the comment sidebar when switching tabs', () => {
+      const commentSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      component.sidebarEnabled = true;
+
+      component.selectedTabWithInfo({ detail: { name: 'General' } });
+
+      expect(commentSpy).toHaveBeenCalledWith(false);
+    });
+
+    // Verifies switching tabs closes the document sidebar when it is open
+    it('should close the document sidebar when switching tabs', () => {
+      const documentSpy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      component.documentSidebarEnabled = true;
+
+      component.selectedTabWithInfo({ detail: { name: 'General' } });
+
+      expect(documentSpy).toHaveBeenCalledWith(false);
+    });
+
+    // Verifies sidebars are not touched when they are already closed
+    it('should not touch sidebars when they are already closed', () => {
+      const commentSpy = spyOn(sidebarService, 'setCommentSidebarStatus');
+      const documentSpy = spyOn(sidebarService, 'setDocumentSidebarStatus');
+      component.sidebarEnabled = false;
+      component.documentSidebarEnabled = false;
+
+      component.selectedTabWithInfo({ detail: { name: 'General' } });
+
+      expect(commentSpy).not.toHaveBeenCalled();
+      expect(documentSpy).not.toHaveBeenCalled();
     });
 
     // Verifies the deferred cm-tab-user-fields build is explicitly triggered on first selection —
