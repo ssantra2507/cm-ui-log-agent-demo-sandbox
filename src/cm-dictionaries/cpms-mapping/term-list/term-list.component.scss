@@ -53,30 +53,61 @@
   border-radius: 1rem;
   white-space: nowrap;
   cursor: pointer;
-  // Default: show the "Linked" affordance, hide the "Unlink" affordance.
+
+  // Not linked, at rest: no affordance at all — the bare row is the click target.
+  opacity: 0;
+  visibility: hidden;
+  .link-icon-linked,
+  .linked-label,
   .link-icon-unlink,
   .unlink-label {
     display: none;
   }
 
-  &:hover:not(:disabled) {
-    color: var(--alloy-alias-color-text-default, #3b4655);
-    border-color: var(--alloy-alias-color-border-default, #b3bcc9);
-    background-color: var(--alloy-alias-color-background-light, #f2f6fa);
-    // Hover: swap to the "Unlink" affordance.
-    .link-icon-linked,
-    .linked-label {
-      display: none;
-    }
-    .link-icon-unlink,
-    .unlink-label {
-      display: inline-flex;
-    }
-  }
   &:disabled {
     cursor: default;
-    opacity: 0.6;
   }
+
+  // Linked, at rest: show the "Linked" affordance. (Kept visible even when disabled/inquiry — it's
+  // still true information; only the click is gated. An unlinked, disabled row stays hidden — see
+  // the row-hover rule below, which excludes :disabled.)
+  &.is-linked {
+    opacity: 1;
+    visibility: visible;
+    .link-icon-link,
+    .link-label {
+      display: none;
+    }
+    .link-icon-linked,
+    .linked-label {
+      display: inline-flex;
+    }
+
+    &:disabled {
+      opacity: 0.6;
+    }
+
+    &:hover:not(:disabled) {
+      color: var(--alloy-alias-color-text-default, #3b4655);
+      border-color: var(--alloy-alias-color-border-default, #b3bcc9);
+      background-color: var(--alloy-alias-color-background-light, #f2f6fa);
+      // Hover: swap to the "Unlink" affordance.
+      .link-icon-linked,
+      .linked-label {
+        display: none;
+      }
+      .link-icon-unlink,
+      .unlink-label {
+        display: inline-flex;
+      }
+    }
+  }
+}
+
+// Not linked, row hovered: reveal the "Link" affordance (symmetric with the linked→Unlink hover swap).
+.term-list-row:hover:not(.inquiry) .linked-toggle:not(.is-linked):not(:disabled) {
+  opacity: 1;
+  visibility: visible;
 }
 
 .link-icon {

@@ -1,5 +1,5 @@
 <p-table
-  [value]="terms"
+  [value]="sortedTerms"
   [scrollable]="true"
   scrollHeight="flex"
   styleClass="cpms-term-table"
@@ -17,14 +17,20 @@
       <td class="col-code cell-truncate">{{ row.Code }}</td>
       <td class="cell-truncate" [tooltip]="displayName(row)" container="body">{{ displayName(row) }}</td>
       <td class="col-state">
-        @if (isLinked(row)) {
-        <button type="button" class="linked-toggle" [disabled]="isInquiry" (click)="onToggleClick($event, row)">
+        <button
+          type="button"
+          class="linked-toggle"
+          [class.is-linked]="isLinked(row)"
+          [disabled]="isInquiry"
+          (click)="onToggleClick($event, row)"
+        >
+          <sympl-icon name="si-link" class="link-icon link-icon-link"></sympl-icon>
           <sympl-icon name="si-link" class="link-icon link-icon-linked"></sympl-icon>
           <sympl-icon name="si-unlink" class="link-icon link-icon-unlink"></sympl-icon>
+          <span class="link-label">Link</span>
           <span class="linked-label">Linked</span>
           <span class="unlink-label">Unlink</span>
         </button>
-        }
       </td>
     </tr>
   </ng-template>

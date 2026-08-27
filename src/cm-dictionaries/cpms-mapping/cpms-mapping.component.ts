@@ -378,7 +378,10 @@ export class CpmsMappingComponent extends ModuleComponent<CPMSMapper, CpmsMappin
       return;
     }
     term.MappedTerms = term.MappedTerms ?? [];
-    const i = term.MappedTerms.findIndex((t) => t.OID === row.OID);
+    // Coerce to Number: MappedTerms OIDs (from getCPMSMapping) and the facility dictionary row's OID
+    // (from getDictionary/parseDictionary) can disagree on type (string vs number) — a strict === here
+    // silently misses the match on unlink and pushes a duplicate entry instead of removing it.
+    const i = term.MappedTerms.findIndex((t) => Number(t.OID) === Number(row.OID));
     if (i >= 0) {
       term.MappedTerms.splice(i, 1);
     } else {
