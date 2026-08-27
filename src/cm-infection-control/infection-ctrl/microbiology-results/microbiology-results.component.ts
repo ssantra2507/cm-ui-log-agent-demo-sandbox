@@ -117,7 +117,7 @@ export class InfectionMicrobiologyResultsComponent
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-      if (changes.isInquiry || (changes.theModel && !changes.theModel.firstChange)) {
+      if ((changes.isInquiry && !changes.isInquiry.firstChange) || (changes.theModel && !changes.theModel.firstChange)) {
       this.buildRows();
     }
   }
