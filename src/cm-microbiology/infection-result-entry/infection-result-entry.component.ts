@@ -1687,7 +1687,11 @@ export class InfectionResultEntryComponent
    * This is the method bound to the toolbar button.
    */
   viewAttachedEpisodesWithSave(): void {
-    // Always save before showing attached episodes dialog
+    if (this.isInquiryMode || (!this.microResultForm.dirty && !this.isDirty)) {
+      // Form is clean or read-only — open the dialog directly without saving
+      this.viewAttachedEpisodes(false, true);
+      return;
+    }
     this.viewAttachedAfterSave = true;
     this.viewAttachedParams = { closeForm: false, readonly: true };
     this.saveResult();
