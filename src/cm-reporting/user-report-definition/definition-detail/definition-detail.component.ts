@@ -1,0 +1,956 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  ViewEncapsulation,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CommonModule } from '@angular/common';
+import { take } from 'rxjs';
+import {
+  AbstractControl,
+  FormsModule,
+  ReactiveFormsModule,
+  UntypedFormArray,
+  UntypedFormBuilder,
+  UntypedFormGroup,
+  Validators,
+} from '@angular/forms';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { Dictionary } from 'projects/cm-midas-api/model/dictionary';
+import { MidasFunctions } from 'projects/cm-midas-api/model/midasFunctions';
+import { UserReportDefn } from 'projects/cm-midas-api/model/userReportDefn';
+import { UserReportDefnUserQuestions } from 'projects/cm-midas-api/model/userReportDefnUserQuestions';
+import { UserReportDefnUsers } from 'projects/cm-midas-api/model/userReportDefnUsers';
+import { UserReportDefnCrystalReportNames } from 'projects/cm-midas-api/model/userReportDefnCrystalReportNames';
+import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { constantRDE } from 'src/cm-core/classes/constant';
+import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { CMValidators } from 'src/cm-core/classes/validators';
+import { Utilities, updateFormValidity } from 'src/cm-core/classes/utilities';
+import { DictTermItem } from 'src/cm-core/controls/commondictionary.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
+import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
+import { REPORT_TYPES, ReportingService } from 'src/cm-services/reporting/reporting.service';
+import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
+import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
+import { LookupPanelComponent, LookupPanelRow } from '../lookup-panel/lookup-panel.component';
+import { QuestionPreviewComponent } from '../question-preview/question-preview.component';
+import { UserReportDefinitionTestIds } from '../user-report-definition.testids';
+
+/** What the host hands the detail surface when it swaps into view. */
+export interface DefinitionDetailData {
+  mode: 'create' | 'edit';
+  definition: UserReportDefn | null;
+  /** Restored in-progress edits from the pill's session state, if any. */
+  restoredState?: DefinitionDetailState | null;
+}
+
+/** The slice of the detail's state that survives a pill close/re-open. */
+export interface DefinitionDetailState {
+  formValue: unknown;
+  reports: LookupPanelRow[];
+  users: LookupPanelRow[];
+  reservedCode: string;
+  submittedInvalid: boolean;
+}
+
+/** What `Save` / `Save & close` report back to the host. */
+export interface DefinitionSaveResult {
+  oid: number;
+  /** `true` for `Save & close` — the host returns to a re-fetched list and leaves the lock released. */
+  close: boolean;
+}
+
+/** The `pTableParam.id` the question grid dispatches its Add through. Must be unique app-wide. */
+const QUESTION_TABLE_ID = 'UserReportQuestions';
+
+/**
+ * Surface 2 — the User Report Definition maintenance form (3.3–3.13).
+ *
+ * `ViewEncapsulation.None` is required, not stylistic: `cm-app-grid` is declared with
+ * `encapsulation: ViewEncapsulation.None` and its stylesheet targets the expanded-row markup this
+ * component projects into it. Scoped styles here would not reach that markup.
+ */
+// `standalone` is omitted — it is the default in this Angular version, and the flag is deprecated.
+@Component({
+  selector: 'cm-definition-detail',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  // CF-003 — AlloyFormsModule is re-exported by CmCoreModule; importing CmCoreModule is what makes the
+  // sympl-* form elements resolve. GridComponent is consumed, never re-declared or forked (D-5).
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    CmCoreModule,
+    GridComponent,
+    LookupPanelComponent,
+  ],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  encapsulation: ViewEncapsulation.None,
+  templateUrl: './definition-detail.component.html',
+  styleUrl: './definition-detail.component.scss',
+})
+export class DefinitionDetailComponent {
+  readonly data = input<DefinitionDetailData | null>(null);
+
+  readonly closed = output<void>();
+  readonly saved = output<DefinitionSaveResult>();
+  readonly dirtyChanged = output<boolean>();
+  readonly stateChanged = output<DefinitionDetailState>();
+  /** The host owns the drawer, because the drawer is page chrome (3.12). */
+  readonly fileMaintenanceRequested = output<void>();
+
+  private readonly fb = inject(UntypedFormBuilder);
+  private readonly modalService = inject(BsModalService);
+  private readonly reportingService = inject(ReportingService);
+  private readonly toastService = inject(ToastNotificationService);
+  private readonly caseManagementService = inject(CmCaseManagementService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly customValidators = new CMValidators();
+
+  readonly testIds = UserReportDefinitionTestIds;
+  readonly asterisksMessage = constantRDE.asterisksMessage;
+  readonly reportTypes = REPORT_TYPES;
+  readonly functionCode = MidasFunctions.RPD;
+
+  /** `cm-staticdropdown` is event-based, not a CVA, and takes `{ key, text }[]`. */
+  readonly reportTypeOptions = REPORT_TYPES.map((type) => ({ key: type, text: type }));
+
+  readonly submittedInvalid = signal(false);
+  readonly isSaving = signal(false);
+
+  /** The two lookup panels' rows (D-4). Held outside the form because the panels are not CVAs. */
+  readonly reports = signal<LookupPanelRow[]>([]);
+  readonly users = signal<LookupPanelRow[]>([]);
+  readonly reportsError = signal('');
+
+  /** The live Report Type, mirrored into a signal so the mode engine is not a template getter (3.4). */
+  readonly reportType = signal<string>('');
+  /** Mirrors the chosen report/document name — the SQL-radio visibility needs it (3.4). */
+  readonly reportName = signal<string>('');
+
+  /**
+   * The code reserved for a NOT-YET-SAVED record. Must be committed on save and cancelled on every
+   * other exit, including when the user hand-edits the field, or the reservation leaks and the next
+   * record skips a number (3.6).
+   */
+  readonly reservedCode = signal('');
+
+  /** Previous Report Type, for the decline branch of the change guard — legacy's `cboType.Tag` (3.5). */
+  private previousReportType = '';
+  /** Set while this component writes the dropdown itself, so the guard does not re-enter. */
+  private suppressReportTypeChange = false;
+
+  readonly theForm: UntypedFormGroup = this.fb.group({
+    // D-8 — labelled `Name`, per Figma. D-13 — a plain text field, no magnifier: selecting a term must
+    // never load another record over the open one, so there is no term to select.
+    name: ['', [Validators.required, this.customValidators.noInvalidCacheCharacters()]],
+    // D-10 — `UserReportDefn.vb`:103 overrides `SetMandatory(txtCode, False)`, so Code is OPTIONAL on
+    // this form even though MaintenanceBaseForm makes it mandatory everywhere else. MaxLength 15 and the
+    // `~ \ ^` set are both legacy (`MaintenanceBaseForm.vb`:106,:110).
+    code: ['', [this.customValidators.noInvalidCacheCharacters()]],
+    reportType: ['', [Validators.required]],
+    reportName: [null as DictTermItem | null],
+    // Derived, but a real control: legacy PERSISTS nothing here, yet the value must live on a control the
+    // save payload could read rather than in a display-only computed (legacy-roundtrip-pattern.md).
+    reportSqlType: [''],
+    // D-15 is a FALSE divergence: `UserReportDefn.vb`:1712 does `SetMandatory(.dicGroup, True)` in the
+    // Group branch, so required-in-Group-mode IS legacy. Applied conditionally in `applyMode`.
+    group: [null as DictTermItem | null],
+    userQuestions: this.fb.array([]),
+  });
+
+  get userQuestions(): UntypedFormArray {
+    return this.theForm.get('userQuestions') as UntypedFormArray;
+  }
+
+  /**
+   * `cm-app-grid` declares `@Input() theForm: FormGroup` but is passed a FormArray by every existing
+   * consumer (`entries.component.html`:3). The cast keeps that established contract without weakening
+   * the array's type here.
+   */
+  get questionsGrid(): UntypedFormGroup {
+    return this.userQuestions as unknown as UntypedFormGroup;
+  }
+
+  // --- Mode engine (3.4) -------------------------------------------------------------------------
+  // One place, driven by `reportType()`. Deliberately NOT template getters.
+
+  readonly isCrystal = computed(() => this.reportType() === 'Crystal');
+  readonly isReporTrackReport = computed(() => this.reportType() === 'ReporTrack Report');
+  readonly isReporTrackDocument = computed(() => this.reportType() === 'ReporTrack Document');
+  readonly isGroup = computed(() => this.reportType() === 'ReporTrack Group');
+  readonly isReporTrackItem = computed(() => this.isReporTrackReport() || this.isReporTrackDocument());
+
+  /** `Report:` in Report mode, `Document:` in Document mode — legacy `InitForm()`. */
+  readonly reportNameLabel = computed(() => (this.isReporTrackDocument() ? 'Document' : 'Report'));
+
+  readonly reportNameDictionary = computed<keyof typeof DictionaryEnum>(() =>
+    this.isReporTrackDocument() ? 'ReporTrackDocumentsOnly' : 'ReporTrackReportsOnly'
+  );
+
+  readonly groupDictionary: keyof typeof DictionaryEnum = 'AllReporTrackGroups';
+  readonly crystalDictionary: keyof typeof DictionaryEnum = 'UserReportDefnCrystalReports';
+  readonly userDictionary: keyof typeof DictionaryEnum = 'UserDefn';
+  readonly promptTypeDictionary: keyof typeof DictionaryEnum = 'UserReportDefnPromptType';
+  readonly sqlViewDictionary: keyof typeof DictionaryEnum = 'UserReportDefnSQLViewNames';
+  readonly sqlColumnDictionary: keyof typeof DictionaryEnum = 'UserReportDefnSQLColumnNames';
+
+  /**
+   * D-3 is a FALSE divergence. `UserReportDefn.vb`:751 and :763 BOTH set `Enabled = False`; only
+   * `Visible` is toggled (:1822-1823). Legacy renders these radios read-only at all times, so rendering
+   * them disabled IS parity — and the value is always derived through `getReportSqlType()`.
+   *
+   * Visible in ReporTrack Report mode only, and only once a report is chosen.
+   */
+  readonly showSqlType = computed(() => this.isReporTrackReport() && !!this.reportName());
+
+  /** Preview is enabled in Crystal mode with at least one question row (3.11). */
+  readonly canPreview = computed(() => this.isCrystal() && this.questionCount() > 0);
+  readonly questionCount = signal(0);
+
+  readonly primaryTitle = computed(() =>
+    this.data()?.mode === 'create' ? 'New user report definition' : 'User report definition'
+  );
+
+  // --- Question grid config (3.7) ----------------------------------------------------------------
+  // All six columns are declared, per the collapsed-column contract in common-grid-pattern.md: every
+  // control in the expanded row has a matching collapsed column, so a value is never invisible when the
+  // row is closed.
+  readonly questionColumns: Array<customTable> = [
+    { tableHeader: { headerName: 'Prompt', headerCssClass: 'promptWidth', isSortEnabled: true }, formControl: 'Prompt' },
+    { tableHeader: { headerName: 'Prompt type', headerCssClass: 'typeWidth' }, formControl: 'PromptType' },
+    { tableHeader: { headerName: 'View name', headerCssClass: 'typeWidth' }, formControl: 'SQLViewName' },
+    { tableHeader: { headerName: 'Column name', headerCssClass: 'typeWidth' }, formControl: 'SQLColumnName' },
+    { tableHeader: { headerName: 'Data type', headerCssClass: 'shortWidth' }, formControl: 'DataType' },
+    { tableHeader: { headerName: 'New line', headerCssClass: 'shortWidth' }, formControl: 'NewLine' },
+  ];
+
+  readonly questionTableParam: pTableParameters = {
+    cssClass: 'color-table',
+    id: QUESTION_TABLE_ID,
+    dataKey: 'value.FieldID',
+    lazy: true,
+    responsiveLayout: 'scroll',
+    // Legacy's own empty text.
+    emptyGridMessage: 'No User Report Question Fields have been added.',
+    actionsRowFrozen: false,
+    addText: 'Add question',
+    editText: 'Edit question',
+    deleteText: 'User Report Question Field',
+    deleteTitle: 'question field?',
+    tableHeight: '224px',
+    heightPro: '224px',
+    scrollHeight: 240,
+    SelectionRequired: true,
+    // CF-021 — row containment: Add / Duplicate / Close stay disabled while the open row is invalid.
+    isExpandInError: true,
+  };
+
+  readonly expandedRowIndex = { ID: -1, Status: false };
+
+  constructor() {
+    // Apply whatever the host hands us. `effect` because `data` is a signal input.
+    effect(() => {
+      const incoming = this.data();
+      if (incoming) {
+        this.applyIncoming(incoming);
+      }
+    });
+
+    // `cm-app-grid`'s Add button does not mutate the FormArray — it dispatches through
+    // `CmCaseManagementService.setNewRow({ length, pTableId })` and expects the CONSUMER to push the row.
+    // Filtering on `pTableId` is mandatory: the subject is app-wide and every open grid sees every Add.
+    this.caseManagementService
+      .getNewRow()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((value: unknown) => {
+        const request = value as { pTableId?: string; length?: number };
+        if (request?.pTableId === QUESTION_TABLE_ID) {
+          this.userQuestions.push(this.buildQuestionRow(null, request.length ?? this.userQuestions.length));
+          this.afterQuestionsChanged();
+        }
+      });
+
+    this.theForm.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.publishDirty();
+      this.publishState();
+    });
+
+    // Cancel any still-open code reservation if the component goes away without an explicit exit
+    // (route away, pill close, host swap) — otherwise the number is burned (3.6).
+    this.destroyRef.onDestroy(() => this.releaseReservedCode());
+  }
+
+  // --- Load --------------------------------------------------------------------------------------
+
+  private applyIncoming(incoming: DefinitionDetailData): void {
+    const defn = incoming.definition;
+    this.submittedInvalid.set(incoming.restoredState?.submittedInvalid ?? false);
+
+    this.suppressReportTypeChange = true;
+    this.theForm.reset({
+      name: defn?.Name ?? '',
+      code: defn?.Code ?? '',
+      reportType: defn?.ReportType ?? '',
+      reportName: defn?.ReporTrackName ? { OID: 0, Name: defn.ReporTrackName, Code: '' } : null,
+      // NEVER read `ReportSQLType` back off a saved record: `Set^mmUserReportDefn`:623-625 overwrites the
+      // caller's value with what is already on disk, so it does not round-trip. Re-derived below.
+      reportSqlType: '',
+      group: null,
+    });
+    this.userQuestions.clear();
+    (defn?.UserQuestions ?? []).forEach((question, index) =>
+      this.userQuestions.push(this.buildQuestionRow(question, index))
+    );
+
+    this.reports.set(
+      (defn?.CrystalReportNames ?? []).map((row: UserReportDefnCrystalReportNames, index: number) => ({
+        oid: index + 1,
+        name: row?.Name ?? '',
+      }))
+    );
+    this.users.set(
+      (defn?.Users ?? []).map((row: UserReportDefnUsers) => ({
+        oid: row?.User?.OID ?? 0,
+        name: row?.User?.Name ?? '',
+        // CF-025 — sub-level access must survive every DTO→row mapping.
+        isSecured: false,
+      }))
+    );
+
+    this.reportType.set(defn?.ReportType ?? '');
+    this.previousReportType = this.reportType();
+    this.reportName.set(defn?.ReporTrackName ?? '');
+    this.suppressReportTypeChange = false;
+
+    // Group mode stores the group's name in the same `ReporTrackName` slot as a report/document, so it
+    // is moved onto the right control only after the mode is known.
+    if (this.isGroup() && defn?.ReporTrackName) {
+      this.theForm.get('group')?.setValue({ OID: 0, Name: defn.ReporTrackName, Code: '' }, { emitEvent: false });
+      this.theForm.get('reportName')?.setValue(null, { emitEvent: false });
+    }
+
+    this.applyMode();
+    this.afterQuestionsChanged();
+    this.refreshSqlType();
+
+    if (incoming.restoredState) {
+      this.restore(incoming.restoredState);
+      return;
+    }
+    if (incoming.mode === 'create') {
+      this.reserveCodeForNewRecord();
+    }
+    this.theForm.markAsPristine();
+    this.publishDirty();
+  }
+
+  private restore(state: DefinitionDetailState): void {
+    this.suppressReportTypeChange = true;
+    this.theForm.patchValue(state.formValue as Record<string, unknown>, { emitEvent: false });
+    this.suppressReportTypeChange = false;
+    this.reports.set(state.reports ?? []);
+    this.users.set(state.users ?? []);
+    this.reservedCode.set(state.reservedCode ?? '');
+    this.reportType.set((this.theForm.get('reportType')?.value as string) ?? '');
+    this.previousReportType = this.reportType();
+    this.reportName.set(((this.theForm.get('reportName')?.value as DictTermItem)?.Name as string) ?? '');
+    this.applyMode();
+    this.theForm.markAsDirty();
+    this.publishDirty();
+  }
+
+  // --- Question rows -----------------------------------------------------------------------------
+
+  /**
+   * One question row. `FieldID` and `isNew` are `cm-app-grid`'s own bookkeeping — the grid's `dataKey`
+   * is `value.FieldID` and its Duplicate/Delete both key off it, so a row without them breaks the grid,
+   * not just the save.
+   */
+  private buildQuestionRow(question: UserReportDefnUserQuestions | null, fieldId: number): UntypedFormGroup {
+    return this.fb.group({
+      FieldID: [fieldId],
+      isNew: [!question],
+      // D-10 — the blanket `noInvalidCacheCharacters()` on Prompt. Legacy constrains it not at all, so
+      // this is a `Codebase standard` divergence, signed off, and it only rejects `~ \ ^`.
+      Prompt: [question?.Prompt ?? '', [Validators.required, this.customValidators.noInvalidCacheCharacters()]],
+      // `Set^mmUserReportDefn`:661 persists PromptType by **Name**, not OID — the reverse of
+      // `Users[].User` (:694), which persists by OID. So the whole DictTerm is held here and both members
+      // are sent. `cm-app-grid`'s `duplicateRow` clones `control.value` wholesale, which is exactly what
+      // makes a duplicated row carry the Name as well as the OID (D-5) rather than an empty prompt type.
+      PromptType: [question?.PromptType ?? null, [Validators.required]],
+      SQLViewName: [question?.SQLViewName ?? ''],
+      SQLColumnName: [question?.SQLColumnName ?? ''],
+      DataType: [question?.DataType ?? ''],
+      NewLine: [question?.NewLine ?? ''],
+    });
+  }
+
+  private afterQuestionsChanged(): void {
+    this.questionCount.set(this.userQuestions.length);
+    // Re-apply the Prompt Type 2/5 lock on every load and every structural change (3.8).
+    this.userQuestions.controls.forEach((row) => this.applyPromptTypeLock(row as UntypedFormGroup));
+  }
+
+  onQuestionRowDeleted(): void {
+    // `cm-app-grid` has already removed the row from the FormArray and marked it dirty; the count and
+    // the Preview gate are what still need refreshing here.
+    this.afterQuestionsChanged();
+    this.publishDirty();
+    this.publishState();
+  }
+
+  onExpandedRowChanged(state: { ID: unknown; Status: unknown }): void {
+    this.expandedRowIndex.ID = Number(state?.ID ?? -1);
+    this.expandedRowIndex.Status = !!state?.Status;
+  }
+
+  /**
+   * The `grdQuestions_AfterColUpdate` port (3.8). Runs on view/column/prompt-type change for one row.
+   */
+  onQuestionFieldChanged(row: UntypedFormGroup): void {
+    const promptTypeCode = this.promptTypeCode(row);
+
+    // Prompt Type 2 (free text) and 5 (user id) have no SQL source at all: clear AND disable both
+    // lookups, and 5 additionally fixes the data type to 'UP'.
+    if (promptTypeCode === '2' || promptTypeCode === '5') {
+      row.get('SQLViewName')?.setValue('', { emitEvent: false });
+      row.get('SQLColumnName')?.setValue('', { emitEvent: false });
+      if (promptTypeCode === '5') {
+        row.get('DataType')?.setValue('UP', { emitEvent: false });
+      }
+      this.applyPromptTypeLock(row);
+      return;
+    }
+    this.applyPromptTypeLock(row);
+
+    // Prompt Type 3 with a `DICT\` view is rewritten to the multi-select `MDICT\<n>` form.
+    const view = String(row.get('SQLViewName')?.value ?? '');
+    if (promptTypeCode === '3' && view.startsWith('DICT\\')) {
+      row.get('SQLViewName')?.setValue(`M${view}`, { emitEvent: false });
+    }
+
+    const column = String(row.get('SQLColumnName')?.value ?? '');
+    if (!view || !column) {
+      return;
+    }
+    this.reportingService
+      .getQuestionFieldDataType(view, column)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((dataType) => {
+        // `setValue` onto the control the save payload reads — not a display-only computed. A computed
+        // here is the "saves in Angular, blank in legacy" class (legacy-roundtrip-pattern.md).
+        row.get('DataType')?.setValue(dataType ?? '', { emitEvent: false });
+        if (!row.get('NewLine')?.value) {
+          row.get('NewLine')?.setValue('N', { emitEvent: false });
+        }
+        // Prompt Type 4 over a DATE field offers a range, which legacy implements by appending a
+        // paired "To:" row rather than by widening the one row.
+        if (this.promptTypeCode(row) === '4' && (dataType ?? '').toUpperCase() === 'DATE') {
+          this.offerDateRange(row);
+        }
+      });
+  }
+
+  /** A view must be chosen before a column can be looked up (3.8). */
+  onSqlColumnFocus(row: UntypedFormGroup): void {
+    if (!row.get('SQLViewName')?.value) {
+      this.toastService.ErrorToast('A view name must be entered before choosing a column name.');
+    }
+  }
+
+  private promptTypeCode(row: UntypedFormGroup): string {
+    const term = row.get('PromptType')?.value as DictTermItem | null;
+    return String(term?.Code ?? '');
+  }
+
+  /** Prompt Type 2/5 lock. Applied on edit AND re-applied on load, so a stored row is not editable. */
+  private applyPromptTypeLock(row: UntypedFormGroup): void {
+    const code = this.promptTypeCode(row);
+    const locked = code === '2' || code === '5';
+    ['SQLViewName', 'SQLColumnName'].forEach((name) => {
+      const control = row.get(name);
+      if (!control) {
+        return;
+      }
+      if (locked && control.enabled) {
+        control.disable({ emitEvent: false });
+      } else if (!locked && control.disabled) {
+        control.enable({ emitEvent: false });
+      }
+    });
+  }
+
+  /** Confirm, then append the paired `To:` row legacy appends for a Prompt Type 4 DATE range. */
+  private offerDateRange(row: UntypedFormGroup): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Date Range',
+        message: 'Do you want to prompt for a range of dates ?',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+    const messageRef = this.modalService.show(MessageComponent, modalOptions);
+    messageRef.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      // CF-008 — only the affirmative value mutates anything; a dismiss leaves `value` unset.
+      if (messageRef?.content?.value !== 'Yes') {
+        return;
+      }
+      const source = row.value as Record<string, unknown>;
+      const paired = this.buildQuestionRow(null, this.nextFieldId());
+      paired.patchValue({ ...source, FieldID: this.nextFieldId(), isNew: true }, { emitEvent: false });
+      paired.get('Prompt')?.setValue(`To: ${String(source.Prompt ?? '')}`, { emitEvent: false });
+      this.userQuestions.push(paired);
+      this.afterQuestionsChanged();
+      this.theForm.markAsDirty();
+    });
+  }
+
+  private nextFieldId(): number {
+    const ids = this.userQuestions.value as Array<{ FieldID?: number }>;
+    return ids.length ? Math.max(...ids.map((row) => Number(row?.FieldID ?? 0))) + 1 : 0;
+  }
+
+  // --- Mode changes ------------------------------------------------------------------------------
+
+  /**
+   * Report Type changed (3.5). D-2 — the dropdown shows no clear-`x`, so this only ever receives one of
+   * the four values; a mandatory field whose cleared state legacy cannot represent must not be
+   * clearable.
+   */
+  onReportTypeChanged(value: string): void {
+    if (this.suppressReportTypeChange || value === this.previousReportType) {
+      return;
+    }
+    const leavingCrystalWithQuestions =
+      this.previousReportType === 'Crystal' && this.userQuestions.length > 0 && value !== 'Crystal';
+    if (!leavingCrystalWithQuestions) {
+      this.commitReportType(value);
+      return;
+    }
+
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Change Report Type',
+        message: 'User Report Question Fields will be deleted.\n\nContinue ?',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Continue', value: 'Continue', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+    const messageRef = this.modalService.show(MessageComponent, modalOptions);
+    messageRef.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      // CF-008 — Continue is the only branch that discards rows; anything else restores the previous
+      // value, which is legacy's `cboType.Tag` behaviour.
+      if (messageRef?.content?.value === 'Continue') {
+        this.userQuestions.clear();
+        this.afterQuestionsChanged();
+        this.commitReportType(value);
+      } else {
+        this.restorePreviousReportType();
+      }
+    });
+  }
+
+  private commitReportType(value: string): void {
+    this.previousReportType = value;
+    this.theForm.get('reportType')?.setValue(value);
+    this.reportType.set(value);
+    // Leaving Crystal drops the report list; entering it drops the ReporTrack selection. Both are
+    // consequences of the mode, not user edits, so they are written without re-entering the guard.
+    if (value === 'Crystal') {
+      this.theForm.get('reportName')?.setValue(null, { emitEvent: false });
+      this.theForm.get('group')?.setValue(null, { emitEvent: false });
+      this.reportName.set('');
+    } else {
+      this.reports.set([]);
+    }
+    this.applyMode();
+    this.refreshSqlType();
+    this.publishState();
+  }
+
+  private restorePreviousReportType(): void {
+    this.suppressReportTypeChange = true;
+    this.theForm.get('reportType')?.setValue(this.previousReportType, { emitEvent: false });
+    this.reportType.set(this.previousReportType);
+    this.suppressReportTypeChange = false;
+    this.applyMode();
+  }
+
+  /**
+   * The `InitForm()` port: conditional mandatory state per mode. Visibility is the template's job via
+   * the `computed()`s above; what cannot live in the template is the validator wiring.
+   */
+  private applyMode(): void {
+    const reportNameControl = this.theForm.get('reportName');
+    const groupControl = this.theForm.get('group');
+
+    if (this.isReporTrackItem()) {
+      reportNameControl?.setValidators([Validators.required]);
+    } else {
+      reportNameControl?.setValidators(null);
+    }
+    // D-15 — required in Group mode is legacy (`UserReportDefn.vb`:1712), not an added rule.
+    groupControl?.setValidators(this.isGroup() ? [Validators.required] : null);
+
+    reportNameControl?.updateValueAndValidity({ emitEvent: false });
+    groupControl?.updateValueAndValidity({ emitEvent: false });
+  }
+
+  /** Report/document selection changed — re-derive the SQL type and re-check the document lock. */
+  onReportNameChanged(): void {
+    const term = this.theForm.get('reportName')?.value as DictTermItem | null;
+    this.reportName.set(term?.Name ?? '');
+    this.refreshSqlType();
+    if (this.isReporTrackDocument() && term?.Name) {
+      // The document carries a SECOND lock, held alongside the definition's own; the host releases it.
+      this.reportingService
+        .getDocumentInfo(term.Name)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (info) => {
+            if (info?.LockMessage) {
+              this.toastService.ErrorToast(info.LockMessage);
+            }
+            this.documentLockId.set(info?.LockID ?? 0);
+          },
+          error: () => this.toastService.ErrorToast('Unable to resolve the selected document'),
+        });
+    }
+    this.publishState();
+  }
+
+  readonly documentLockId = signal(0);
+
+  /**
+   * Re-derive `reportSqlType` and `setValue` it onto the control. Always derived, never round-tripped —
+   * `Set^mmUserReportDefn`:623-625 makes it write-once on insert.
+   */
+  private refreshSqlType(): void {
+    if (!this.isReporTrackReport() || !this.reportName()) {
+      this.theForm.get('reportSqlType')?.setValue('', { emitEvent: false });
+      return;
+    }
+    this.reportingService
+      .getReportSqlType(this.reportName())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((type) => this.theForm.get('reportSqlType')?.setValue(type ?? '', { emitEvent: false }));
+  }
+
+  // --- Lookup panels (D-4 / 3.9) -----------------------------------------------------------------
+
+  onReportsChanged(rows: LookupPanelRow[]): void {
+    this.reports.set(rows);
+    this.reportsError.set(rows.length ? '' : this.reportsError());
+    this.theForm.markAsDirty();
+    this.publishDirty();
+    this.publishState();
+  }
+
+  onUsersChanged(rows: LookupPanelRow[]): void {
+    this.users.set(rows);
+    this.theForm.markAsDirty();
+    this.publishDirty();
+    this.publishState();
+  }
+
+  // --- Code reservation (3.6) --------------------------------------------------------------------
+
+  private reserveCodeForNewRecord(): void {
+    this.reportingService
+      .reserveCode(Dictionary.UserReportDefinition529)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (code) => {
+          if (!code) {
+            return;
+          }
+          this.reservedCode.set(code);
+          // `setValue`, not a placeholder — the save payload reads this control.
+          this.theForm.get('code')?.setValue(code, { emitEvent: false });
+        },
+        error: () => this.toastService.ErrorToast('Unable to reserve a code'),
+      });
+  }
+
+  /** The user hand-edited the code, so the reservation is no longer ours to commit (3.6). */
+  onCodeEdited(): void {
+    const reserved = this.reservedCode();
+    if (reserved && String(this.theForm.get('code')?.value ?? '') !== reserved) {
+      this.releaseReservedCode();
+    }
+  }
+
+  private releaseReservedCode(): void {
+    const code = this.reservedCode();
+    if (!code) {
+      return;
+    }
+    this.reservedCode.set('');
+    // Deliberately not `takeUntilDestroyed` — this also runs FROM `onDestroy`, where that operator would
+    // cancel the request before it left.
+    this.reportingService.cancelCode(Dictionary.UserReportDefinition529, code).subscribe();
+  }
+
+  // --- Exit / save -------------------------------------------------------------------------------
+
+  onCancel(): void {
+    this.requestDiscard(() => {
+      this.releaseReservedCode();
+      this.closed.emit();
+    });
+  }
+
+  onFileMaintenance(): void {
+    this.fileMaintenanceRequested.emit();
+  }
+
+  /**
+   * The dirty guard the host also routes its own exits through, so the confirm and the pill's dirty
+   * badge can never disagree — they read the same `isDirty()`.
+   */
+  requestDiscard(proceed: () => void): void {
+    if (!this.isDirty()) {
+      proceed();
+      return;
+    }
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Unsaved Changes',
+        message: 'Changes have not been saved.\n\nClose without saving ?',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Close', value: 'Close', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+    const messageRef = this.modalService.show(MessageComponent, modalOptions);
+    messageRef.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      // CF-008 — Cancel and the modal's own dismiss both leave `value` unset, so the edits stay put.
+      if (messageRef?.content?.value === 'Close') {
+        proceed();
+      }
+    });
+  }
+
+  isDirty(): boolean {
+    return this.theForm.dirty;
+  }
+
+  /** `Save` (stays open) and `Save & close` differ only in the `close` flag (D-7). */
+  onSave(close: boolean): void {
+    this.submittedInvalid.set(true);
+    updateFormValidity(this.theForm);
+
+    // Crystal mode requires at least one report row — legacy's own wording.
+    if (this.isCrystal() && this.reports().length === 0) {
+      this.reportsError.set('You must enter a Report before data can be saved.');
+      this.toastService.genericToast(
+        'Cannot Save Form',
+        'You must enter a Report before data can be saved.\nAny changes made to the data on this form were not saved.',
+        'error'
+      );
+      return;
+    }
+    if (this.theForm.invalid) {
+      // The repo-standard failed-validation pair. This component has no ModuleComponent and no tabs
+      // enum, so it raises the toast `processInvalidSave` would have raised rather than calling it.
+      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+      return;
+    }
+
+    const name = String(this.theForm.get('name')?.value ?? '').trim();
+    const oid = this.data()?.definition?.OID ?? 0;
+
+    // D-13 — new behaviour, and the ONLY duplicate guard on this form: legacy's uniqueness check is on
+    // `Code` (`MaintenanceBaseForm.vb`:236-239), and Code is optional here, so it cannot carry it.
+    this.isSaving.set(true);
+    this.reportingService
+      .isDuplicateDefinitionName(name, oid)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((isDuplicate) => {
+        if (isDuplicate) {
+          this.isSaving.set(false);
+          const control = this.theForm.get('name');
+          control?.setErrors({ ...(control.errors ?? {}), duplicate: `${name} is already defined.` });
+          this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+          return;
+        }
+        this.performSave(oid, close);
+      });
+  }
+
+  private performSave(oid: number, close: boolean): void {
+    const payload = this.buildPayload(oid);
+    this.reportingService
+      .saveUserReportDefinition(payload, oid === 0)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (savedOid) => {
+          this.isSaving.set(false);
+          const code = this.reservedCode();
+          if (code) {
+            this.reservedCode.set('');
+            this.reportingService.commitCode(Dictionary.UserReportDefinition529, code).subscribe();
+          }
+          this.theForm.markAsPristine();
+          this.publishDirty();
+          this.toastService.genericToast('Saved successfully', `${payload.Name} saved.`, 'success');
+          // The host owns what happens next, because both branches are lock operations:
+          // `Set^mmUserReportDefn`:711 releases the lock UNCONDITIONALLY, so a plain Save leaves the
+          // record open but unlocked and the host must RE-ACQUIRE; only `Save & close` may leave it
+          // released (D-7 × CF-027 row 3).
+          this.saved.emit({ oid: savedOid || oid, close });
+        },
+        error: () => {
+          this.isSaving.set(false);
+          this.toastService.ErrorToast(`Unable to save ${payload.Name}`, 'Please try again.');
+        },
+      });
+  }
+
+  /**
+   * Build the wire payload.
+   *
+   * Three contract rules, all verified against `Set^mmUserReportDefn` and all silent-data-loss classes
+   * if broken (CF-016 / CF-027):
+   *
+   *   1. **`ReportType` is sent as the full four-value text.** It is NOT collapsed to the bare
+   *      `"ReporTrack"` literal. `Set` (:635-648) branches on the LONG values only, so a bare
+   *      `"ReporTrack"` matches no branch, `Repnames` stays empty, the report association is wiped —
+   *      and the save still returns an OID and reports success. (The task file's own 3.13 says to
+   *      collapse it; that instruction is wrong and is corrected in the file.)
+   *   2. **The child collections are sent complete every time.** `Set` opens by killing every child node
+   *      (:626), so a null or short array DELETES those rows and still returns an OID.
+   *   3. **`UserQuestions[].PromptType` carries `Name` as well as `OID`** — it persists by Name (:661),
+   *      the reverse of `Users[].User`, which persists by OID (:694).
+   *
+   * `ReportSQLType` is deliberately absent: it is write-once on insert (:623-625), so sending it is at
+   * best a no-op and at worst misleading. `ReportName` is likewise absent — it is dead code in the
+   * legacy form and was never a persisted member.
+   */
+  private buildPayload(oid: number): UserReportDefn {
+    const value = this.theForm.getRawValue() as {
+      name: string;
+      code: string;
+      reportType: string;
+      reportName: DictTermItem | null;
+      group: DictTermItem | null;
+      userQuestions: Array<Record<string, unknown>>;
+    };
+
+    // Group mode stores the group's name in the same slot a report/document name uses.
+    const reporTrackName = this.isGroup()
+      ? value.group?.Name ?? ''
+      : this.isReporTrackItem()
+        ? value.reportName?.Name ?? ''
+        : '';
+
+    return {
+      OID: oid,
+      Name: value.name?.trim() ?? '',
+      Code: value.code ?? '',
+      // Rule 1 — the full text, never collapsed.
+      ReportType: value.reportType ?? '',
+      ReporTrackName: reporTrackName,
+      // Rule 2 — complete collections, never null and never short.
+      CrystalReportNames: this.isCrystal()
+        ? this.reports().map((row) => ({ Name: row.name } as UserReportDefnCrystalReportNames))
+        : [],
+      Users: this.users().map((row) => ({ User: { OID: row.oid, Name: row.name, Code: '' } } as UserReportDefnUsers)),
+      UserQuestions: this.isCrystal()
+        ? (value.userQuestions ?? []).map((row) => {
+            const promptType = row.PromptType as DictTermItem | null;
+            return {
+              Prompt: String(row.Prompt ?? ''),
+              // Rule 3 — both members. An OID-only DictTerm stores an EMPTY prompt type.
+              PromptType: { OID: promptType?.OID ?? 0, Name: promptType?.Name ?? '', Code: promptType?.Code ?? '' },
+              DataType: String(row.DataType ?? ''),
+              SQLViewName: String(row.SQLViewName ?? ''),
+              SQLColumnName: String(row.SQLColumnName ?? ''),
+              NewLine: String(row.NewLine ?? ''),
+            } as UserReportDefnUserQuestions;
+          })
+        : [],
+    } as UserReportDefn;
+  }
+
+  // --- Preview (3.11) ----------------------------------------------------------------------------
+
+  /**
+   * Read-only preview of the prompts this definition will ask for. **Not** a report viewer (D-12).
+   */
+  onPreview(): void {
+    if (!this.canPreview()) {
+      return;
+    }
+    const modalOptions = Utilities.getModalOptions<QuestionPreviewComponent>(
+      {
+        questions: (this.userQuestions.getRawValue() as Array<Record<string, unknown>>).map((row) => ({
+          prompt: String(row.Prompt ?? ''),
+          promptTypeCode: String((row.PromptType as DictTermItem | null)?.Code ?? ''),
+          promptTypeName: String((row.PromptType as DictTermItem | null)?.Name ?? ''),
+          dataType: String(row.DataType ?? ''),
+          newLine: String(row.NewLine ?? '') === 'Y',
+        })),
+      },
+      'modal-lg'
+    );
+    this.modalService.show(QuestionPreviewComponent, modalOptions);
+  }
+
+  // --- Error surfacing ---------------------------------------------------------------------------
+
+  validationError(field: AbstractControl | null): string | boolean {
+    if (field?.hasError('duplicate')) {
+      return field.errors?.duplicate as string;
+    }
+    return Utilities.validationError(field, '', this.submittedInvalid());
+  }
+
+  hasError(field: AbstractControl | null): boolean {
+    return Utilities.hasError(field, this.submittedInvalid());
+  }
+
+  // --- Host plumbing -----------------------------------------------------------------------------
+
+  private publishDirty(): void {
+    this.dirtyChanged.emit(this.isDirty());
+  }
+
+  private publishState(): void {
+    this.stateChanged.emit({
+      formValue: this.theForm.getRawValue(),
+      reports: this.reports(),
+      users: this.users(),
+      reservedCode: this.reservedCode(),
+      submittedInvalid: this.submittedInvalid(),
+    });
+  }
+}

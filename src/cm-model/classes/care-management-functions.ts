@@ -808,6 +808,27 @@ export class CMFunctionsTree {
       return [baseRoute, functionCode];
     },
   };
+  /**
+   * User Report Definition (legacy `SQLReporting/UserReportDefn.vb`, function code `RPD`).
+   *
+   * `FeatureLevel.System` with a function-code-only pill key, exactly like ReporTrackGroupDefinition
+   * above: a report definition has no encounter or patient context. **One route for both surfaces** —
+   * the landing list and the maintenance form swap in place (D-1) — so `GetRouteParams` appends only the
+   * function code and no OID, and the pill key is stable across the swap.
+   */
+  public static UserReportDefinition: CMModuleFunction = {
+    IDEdit: MidasFunctions.RPD,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: 'reporting/user-report-definition/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.RPD],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
   public static StandardReports: CMModuleFunction = {
     IDEdit: MidasFunctions.SR,
     FeatureLevel: FeatureLevel.System,
@@ -1333,6 +1354,14 @@ export class CareManagementFunctions {
       ClickAction: 'openDefaultRouteFunction',
     },
     {
+      // CF-023 — same reason as RTGD above: the Favorites rail's dispatcher resolves a favorite's
+      // ClickAction from THIS list, and its `switch` has no `default:` arm, so a missing entry means the
+      // favorite is silently dropped rather than failing loudly.
+      DisplayName: 'User Report Definition',
+      FunctionCode: MidasFunctions.RPD,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
       DisplayName: 'Navigator',
       FunctionCode: MidasFunctions.DVN,
       ClickAction: 'openDefaultRouteFunction',
@@ -1692,6 +1721,9 @@ export class CareManagementFunctions {
           },
           {
             FunctionCode: MidasFunctions.RTGD,
+          },
+          {
+            FunctionCode: MidasFunctions.RPD,
           },
         ],
       },

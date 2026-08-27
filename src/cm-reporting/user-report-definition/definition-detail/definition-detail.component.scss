@@ -1,0 +1,49 @@
+@import 'src/cm-app/commonmixins.scss';
+
+// ViewEncapsulation.None (see the component's doc comment — `cm-app-grid` requires it), so every
+// selector here is scoped by `.definition-detail` rather than by Angular.
+.definition-detail {
+  .field-label {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+    display: block;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+
+    // Matches the app-wide required-field affordance: the asterisk is drawn by the `.required` rule in
+    // the global stylesheet, which needs the left gutter to sit in.
+    &.required {
+      padding-left: 10px;
+    }
+  }
+
+  // The two derived SQL-type radios sit on one line and are disabled at all times (D-3 is a false
+  // divergence — legacy never enables them).
+  .sql-type-row {
+    display: flex;
+    gap: 1.5rem;
+    align-items: center;
+    padding-top: 0.25rem;
+  }
+
+  .crystal-actions {
+    gap: 0.5rem;
+  }
+
+  // Footer strip. Project convention: Cancel → Save → Save & close, right-aligned, with the summary row
+  // (none on this form) above rather than beside.
+  .footer-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf);
+  }
+}
+
+// Expanded-row container for the question grid. Outside `.definition-detail` because `cm-app-grid`
+// projects the template into its own DOM, not into this component's.
+.expandedContainer {
+  background-color: var(--alloy-alias-color-background-subtle, #f4f6f8);
+  border-radius: 4px;
+}

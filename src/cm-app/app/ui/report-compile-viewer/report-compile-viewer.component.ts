@@ -115,7 +115,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
             return of(null);
           })
         )
-      : this.reporTrackService.apiReporTrackCompileReportPost(compileData).pipe(
+      : this.reporTrackService.apiReporTrackCompilereportPost(compileData).pipe(
           catchError(() => {
             this.showError('Failed to compile report');
             return of(null);
@@ -194,7 +194,7 @@ export class ReportCompileViewerComponent implements OnInit, OnDestroy {
   private retrieveCompiledOutput(): void {
     const result$: Observable<string[] | null> = this.isStandardReport
       ? this.standardReportService.apiStandardReportCompileresultUserIdJobIdGet(this.userId, this.jobID)
-      : this.reporTrackService.apiReporTrackGetCompileReportResultGet(this.userId, this.jobID);
+      : this.reporTrackService.apiReporTrackCompilereportresultUserIdJobIdGet(this.userId, this.jobID);
 
     result$
       .pipe(

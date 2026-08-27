@@ -1,0 +1,40 @@
+<!-- Read-only preview of the run-time prompts (3.11). No submit action: nothing is run (D-12). -->
+<div class="modal-header" [attr.data-testid]="testIds.previewModal">
+  <h4 class="modal-title">Preview</h4>
+  <button
+    type="button"
+    class="btn-close close pull-right"
+    aria-label="Close"
+    [attr.data-testid]="testIds.previewClose"
+    (click)="close()"
+  ></button>
+</div>
+
+<div class="modal-body preview-body">
+  <p class="preview-hint">
+    These are the prompts this report will ask for when it is run. Nothing is submitted from here.
+  </p>
+
+  @if (questions.length === 0) {
+    <p class="preview-empty">No User Report Question Fields have been added.</p>
+  } @else {
+    <div class="preview-fields">
+      @for (question of questions; track $index) {
+        <!-- `NewLine` is the legacy layout flag: a `Y` row starts a fresh line rather than sharing one. -->
+        <div class="preview-field" [class.preview-field-newline]="question.newLine">
+          <label class="field-label">{{ question.prompt }}</label>
+          @if (controlKind(question) === 'date') {
+            <cm-date [readonly]="true" [ngModel]="''" [ngModelOptions]="{ standalone: true }"></cm-date>
+          } @else {
+            <cm-text [readonly]="true" [ngModel]="''" [ngModelOptions]="{ standalone: true }"></cm-text>
+          }
+          <span class="preview-meta">{{ question.promptTypeName }}</span>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<div class="modal-footer">
+  <sympl-primary-button text="Close" size="sm" (click)="close()"></sympl-primary-button>
+</div>

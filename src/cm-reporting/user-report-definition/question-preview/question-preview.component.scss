@@ -1,0 +1,46 @@
+@import 'src/cm-app/commonmixins.scss';
+
+.preview-body {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.preview-hint {
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+  margin-bottom: 1rem;
+}
+
+.preview-empty {
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+}
+
+.preview-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.preview-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 14rem;
+  flex: 1 1 14rem;
+
+  // Legacy `NewLine = Y` starts the prompt on a fresh line instead of sharing one.
+  &.preview-field-newline {
+    flex-basis: 100%;
+  }
+}
+
+.field-label {
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.preview-meta {
+  // 'bodysm' rather than a smaller tier: the Alloy alias tokens this mixin interpolates only exist for
+  // the named tiers, so an invented one silently resolves to nothing.
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+  margin-top: 0.25rem;
+}

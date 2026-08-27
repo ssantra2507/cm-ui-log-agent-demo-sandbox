@@ -717,6 +717,17 @@ export enum DictionaryEnum {
   DocumentGroupFunctions = 'DocumentGroupFunctions',
   UserReportDefnReporTrackQueries = 'UserReportDefnReporTrackQueries',
   AllReporTrackGroups = 'AllReporTrackGroups',
+  // Runtime term sets used by the User Report definition screen (RPD).
+  // Legacy: UserReportDefn.vb — dicPromptType, dicSQLView, dicSQLColumn (question grid),
+  // dicCrystalReport (Crystal report names), dicGroup (documents-only ReporTrack lookup).
+  // Same reason as the RTGD block above: a name left inside the "keep in sync with mmEnum.mac"
+  // comment resolves to `undefined` in `dictionaryList[dictionary]`, so the lookup silently
+  // returns nothing with no error. Values match projects/cm-midas-api/model/dictionary.ts.
+  UserReportDefnPromptType = 'UserReportDefnPromptType',
+  UserReportDefnSQLViewNames = 'UserReportDefnSQLViewNames',
+  UserReportDefnSQLColumnNames = 'UserReportDefnSQLColumnNames',
+  UserReportDefnCrystalReports = 'UserReportDefnCrystalReports',
+  ReporTrackDocumentsOnly = 'ReporTrackDocumentsOnly',
 
   // The following values must be kept in sync with the enums defined in mmEnum.mac and the macro values defined in mmInclude.inc.
   /*
@@ -750,10 +761,6 @@ export enum DictionaryEnum {
   SQLCCCollection
   SQLCCColumn1
   SQLCCColumn2
-  UserReportDefnPromptType
-  UserReportDefnSQLViewNames
-  UserReportDefnSQLColumnNames
-  UserReportDefnCrystalReports
   LetterTemplates
   ExcludedPrivileges
   DGDocuments
@@ -779,7 +786,6 @@ export enum DictionaryEnum {
   ReporTrackGroups
   ReporTrackGroupsByProduct
   ReporTrackReportsOnly
-  ReporTrackDocumentsOnly
   VersionedDictionaries
   DictionaryVersions
   MsgBoardRecipients

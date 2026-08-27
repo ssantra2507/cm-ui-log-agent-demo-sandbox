@@ -1,0 +1,143 @@
+<!-- Crystal File Maintenance drawer contents (D-11, 3.12). Scoped to the Reports folder, so there is no
+     folder tree. The open/closed chrome belongs to the host. -->
+<div class="file-drawer" [attr.data-testid]="testIds.fileDrawer">
+  <div class="drawer-header d-flex justify-content-between align-items-center">
+    <span class="drawer-title">Crystal file maintenance</span>
+    <sympl-tertiary-button
+      icon="si-x"
+      text="Close"
+      size="sm"
+      aria-label="Close file maintenance"
+      [attr.data-testid]="testIds.fileDrawerClose"
+      (click)="onClose()"
+    ></sympl-tertiary-button>
+  </div>
+
+  <div class="drawer-body">
+    <div class="drawer-toolbar d-flex justify-content-between align-items-end">
+      <div class="search-wrapper">
+        <sympl-search-box
+          label="Search by file name"
+          [value]="searchTerm()"
+          [attr.data-testid]="testIds.fileDrawerSearch"
+          (symplvalue)="onSearchChange($event)"
+          (search)="onSearch()"
+          (clear)="onSearchCleared()"
+        ></sympl-search-box>
+      </div>
+      <div class="drawer-actions">
+        <!-- Import is a native picker: the file has to come off the user's disk, and no Alloy control
+             wraps that. The input is hidden and driven by the button. -->
+        <input
+          #fileInput
+          type="file"
+          class="hidden-file-input"
+          accept=".rpt"
+          [attr.data-testid]="testIds.fileDrawerImport"
+          (change)="onFileChosen($event)"
+        />
+        <sympl-secondary-button
+          text="Import"
+          icon="si-upload"
+          size="sm"
+          [attr.disabled]="isBusy() ? '' : null"
+          (click)="fileInput.click()"
+        ></sympl-secondary-button>
+        <sympl-secondary-button
+          text="Export"
+          icon="si-download"
+          size="sm"
+          [attr.disabled]="hasSelection() ? null : ''"
+          [attr.data-testid]="testIds.fileDrawerExport"
+          (click)="onExport()"
+        ></sympl-secondary-button>
+      </div>
+    </div>
+
+    @if (maxReached()) {
+      <!-- The server capped the listing. Saying so is the point: a silently truncated list looks complete
+           and the user narrows nothing. -->
+      <p class="drawer-truncated">
+        Only the first batch of files is shown. Narrow the search to see more.
+      </p>
+    }
+
+    <div class="common-grid">
+      <p-table class="color-table" [value]="rows()">
+        <ng-template pTemplate="header">
+          <tr>
+            <th class="select-col">
+              <sympl-check-box
+                aria-label="Select all files"
+                [attr.checked]="allSelected() ? '' : null"
+                (symplvalue)="toggleAll()"
+              ></sympl-check-box>
+            </th>
+            <th>File</th>
+            <th class="actions-col">Actions</th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-row>
+          <tr [attr.data-testid]="testIds.fileDrawerRow">
+            <td class="select-col">
+              <sympl-check-box
+                [attr.aria-label]="'Select ' + row.name"
+                [attr.checked]="row.selected ? '' : null"
+                (symplvalue)="toggleRow(row)"
+              ></sympl-check-box>
+            </td>
+            <!-- One "file details" cell rather than three columns: name on top, modified date and size
+                 beneath, matching the Figma's row. Both sub-values are pre-formatted by the server. -->
+            <td>
+              @if (row.renameTo !== null) {
+                <div class="rename-row">
+                  <input
+                    type="text"
+                    class="form-control rename-input"
+                    [value]="row.renameTo"
+                    aria-label="New file name"
+                    (input)="onRenameInput(row, $any($event.target).value)"
+                    (keyup.enter)="commitRename(row)"
+                    (keyup.escape)="cancelRename(row)"
+                  />
+                  <sympl-tertiary-button text="Cancel" size="sm" (click)="cancelRename(row)"></sympl-tertiary-button>
+                  <sympl-primary-button text="Save" size="sm" (click)="commitRename(row)"></sympl-primary-button>
+                </div>
+              } @else {
+                <!-- CF-022 — truncation and the tooltip that reveals the full name, on the same element. -->
+                <div
+                  class="file-name text-ellipsis"
+                  [tooltip]="row.name"
+                  container="body"
+                  [adaptivePosition]="false"
+                  triggers="mouseenter:mouseleave"
+                >
+                  {{ row.name }}
+                </div>
+                <div class="file-meta">{{ row.dateModifiedDisplay }} &middot; {{ row.fileSizeDisplay }}</div>
+              }
+            </td>
+            <td class="actions-col">
+              <!-- No `directional-hint` attribute: the property is set in `portalMenu` on the menu that
+                   owns it. -->
+              <sympl-quick-menu
+                [items]="rowMenuItems()"
+                [attr.data-testid]="testIds.fileDrawerRowMenu"
+                (selected)="onRowMenu($event, row)"
+                (menuOpen)="portalMenu($event)"
+                (menuClose)="unportalMenu($event)"
+              ></sympl-quick-menu>
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="3" class="text-center">{{ emptyMessage() }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+</div>
