@@ -1,8 +1,10 @@
-import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
 import { from } from 'linq-to-typescript';
 import { DictionaryObject } from 'src/cm-model/form-definition';
 import {
   CoreService,
+  DictDefn,
   DictDisplayFields,
   Dictionary,
   DictLookupParameters,
@@ -16,6 +18,7 @@ import { iif, map, Observable, of, Subject } from 'rxjs';
 import { CareManagementFunctions } from 'src/cm-model/classes/care-management-functions';
 import { FavoritesService } from 'src/cm-services/public-api';
 import { AuthenticationService } from './authentication.service';
+import { EnvironmentService } from './environment.service';
 import { RdeFormStateParameters } from './rde.service';
 
 /** Injectable declarator for the dictionary service */
@@ -197,6 +200,120 @@ export class DictionaryService {
   public hasAddOrEditPermission(dictNum: Dictionary): Observable<boolean> {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-return
     return this.apiCoreService.hasAddOrEditPermission(dictNum);
+  }
+
+  /*
+   * ---------------------------------------------------------------------------------------------
+   * Dictionary Maintenance (function DE) calls.
+   *
+   * These go through HttpClient rather than `apiCoreService` because the generated client is
+   * produced by `projects/cm-midas-api/build.bat` (swagger-codegen against a running WebAPI) and
+   * must never be hand-edited — the endpoints they call were added to CoreController in the same
+   * change and are not in the client yet. The response *models* (DictMaint, DictDefn, BaseField)
+   * already exist in the generated client and are imported from there, so once the client is
+   * regenerated only the bodies below change; the public surface of this service does not.
+   * ---------------------------------------------------------------------------------------------
+   */
+
+  private environmentService = inject(EnvironmentService);
+  private http = inject(HttpClient);
+
+  private get baseUrl(): string {
+    return this.environmentService?.Config?.ApiUrl ?? '';
+  }
+
+  /** dictMaintGet loads the whole maintenance payload for one dictionary term.
+   *
+   * `Fields[0]` is Code, `Fields[1]` is Description and `Fields[2..]` is the dynamic panel, in
+   * server order — position is what identifies them, not name, so the array order must be preserved
+   * end to end. Pass `oid = 0` to get the field definition for a new term.
+   *
+   * `LockID` / `LockMessage` on the result are the *only* contention signal on this form: it is
+   * FeatureLevel.System, so Navigation resolves lockCheckID to the constant 1 and the pre-navigation
+   * lock check always passes (CF-024).
+   * @param dictionary the dictionary being maintained
+   * @param oid the term OID, or 0 for a new term
+   * @param fileManNo DictDefn.FilemanNum, but only when DictNum is NotDefinedInEnum — otherwise 0
+   */
+  public dictMaintGet(dictionary: Dictionary, oid: number, fileManNo: number = 0): Observable<DictMaint> {
+    const url = `${this.baseUrl}/api/Core/dictionary/maintget/${encodeURIComponent(String(dictionary))}/${encodeURIComponent(String(oid))}`;
+
+    return this.http.get<DictMaint>(url, { params: { fileManNo: String(fileManNo) } });
+  }
+
+  /** getDictionaryDefinitionByOID resolves a DictDefn from the OID the Dictionary Directory picker
+   * returns. Needed before the term list can be shown: Name, FilemanNum, MaximumCodeLength,
+   * InterfaceDictionary and SystemDictionary all come from here.
+   * @param oid the Dictionary Directory OID
+   */
+  public getDictionaryDefinitionByOID(oid: number): Observable<DictDefn> {
+    const url = `${this.baseUrl}/api/Core/dictionary/oid/${encodeURIComponent(String(oid))}`;
+
+    return this.http.get<DictDefn>(url);
+  }
+
+  /** isDictionaryVersioned reports whether the dictionary keeps dated versions of its terms.
+   * Takes the Fileman number, not the Dictionary enum value.
+   * @param fileManNum DictDefn.FilemanNum
+   */
+  public isDictionaryVersioned(fileManNum: number): Observable<boolean> {
+    const url = `${this.baseUrl}/api/Core/dictionary/isversioned/${encodeURIComponent(String(fileManNum))}`;
+
+    return this.http.get<boolean>(url);
+  }
+
+  /** checkDuplicateCode is the **hard** duplicate check. Returns the description of the term already
+   * holding the code, or an empty string when the code is free. Legacy blocks the save and reverts
+   * the field on a hit, so the caller must treat a non-empty result as blocking.
+   *
+   * The code travels as a query value because a dictionary code may legally contain characters that
+   * break a route segment.
+   * @param dictionary the dictionary being maintained
+   * @param currentOID the term being edited (0 for a new term), so it does not collide with itself
+   * @param code the code to test
+   * @param fileManNo DictDefn.FilemanNum when DictNum is NotDefinedInEnum, otherwise 0
+   */
+  public checkDuplicateCode(
+    dictionary: Dictionary,
+    currentOID: number,
+    code: string,
+    fileManNo: number = 0
+  ): Observable<string> {
+    const url = `${this.baseUrl}/api/Core/dictionary/checkduplicatecode/${encodeURIComponent(String(dictionary))}/${encodeURIComponent(String(currentOID))}`;
+
+    return this.http.get<string>(url, { params: { code: code ?? '', fileManNo: String(fileManNo) } });
+  }
+
+  /** checkDuplicateName is the **soft** duplicate check. Returns the code of the term already using
+   * the description, or an empty string. Legacy only warns on a hit (Yes/No, defaulting to No) —
+   * unlike checkDuplicateCode, a hit must not block the save.
+   * @param dictionary the dictionary being maintained
+   * @param currentOID the term being edited (0 for a new term)
+   * @param name the description to test
+   * @param fileManNo DictDefn.FilemanNum when DictNum is NotDefinedInEnum, otherwise 0
+   */
+  public checkDuplicateName(
+    dictionary: Dictionary,
+    currentOID: number,
+    name: string,
+    fileManNo: number = 0
+  ): Observable<string> {
+    const url = `${this.baseUrl}/api/Core/dictionary/checkduplicatename/${encodeURIComponent(String(dictionary))}/${encodeURIComponent(String(currentOID))}`;
+
+    return this.http.get<string>(url, { params: { name: name ?? '', fileManNo: String(fileManNo) } });
+  }
+
+  /** getEmployeeStatusActiveFlag returns 'Y' / 'N' / '' for an employee-status term.
+   *
+   * Only Employees_7 needs it, and only at save time: legacy `FormDataSave` cross-checks the chosen
+   * Status against the Termination Date and asks the user to confirm the mismatch. It lives here
+   * rather than in an employee service because Dictionary Maintenance is its only caller.
+   * @param statusOID the OID held by the Status field's value
+   */
+  public getEmployeeStatusActiveFlag(statusOID: number): Observable<string> {
+    const url = `${this.baseUrl}/api/Employee/statusactiveflag/${encodeURIComponent(String(statusOID))}`;
+
+    return this.http.get<string>(url);
   }
 
   public selectedValuePass(selectedValue) {
