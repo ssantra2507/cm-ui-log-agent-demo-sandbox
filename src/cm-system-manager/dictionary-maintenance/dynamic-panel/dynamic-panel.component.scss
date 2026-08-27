@@ -1,0 +1,66 @@
+/*
+ * Legacy pnlFields is a 640x394 scrollable panel whose label column is sized to the longest label.
+ * The width itself is set inline from the data (see labelWidth) — only the layout lives here.
+ */
+.dict-maint-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 394px;
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+.dict-maint-panel-row {
+  align-items: flex-start;
+  display: flex;
+  gap: 16px;
+
+  /* A Group field is a heading for the rows under it, so it spans instead of pairing off. */
+  &--group {
+    margin-top: 8px;
+  }
+}
+
+.dict-maint-panel-label {
+  flex: 0 0 auto;
+  padding-top: 6px;
+  text-align: right;
+  word-break: break-word;
+}
+
+.dict-maint-panel-control {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dict-maint-radio-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-top: 6px;
+}
+
+.dict-maint-computed,
+.dict-maint-literal {
+  display: inline-block;
+  padding-top: 6px;
+}
+
+.dict-maint-group-heading {
+  display: inline-block;
+  font-weight: 600;
+  padding-top: 6px;
+}
+
+.dict-maint-spacer {
+  display: block;
+  height: 8px;
+}
+
+/* Unsupported field types are meant to be impossible to miss — the save is blocked behind them. */
+.dict-maint-unsupported {
+  display: inline-block;
+  padding-top: 6px;
+}

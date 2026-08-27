@@ -63,6 +63,13 @@ export const routes: Routes = [
     runGuardsAndResolvers: 'pathParamsChange',
   },
   {
+    path: 'system-management',
+    loadChildren: () =>
+      import('src/cm-system-manager/cm-system-manager-routing.module').then((m) => m.systemManagerRoutes),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
+  {
     path: 'preview',
     loadChildren: () => import('src/cm-form-preview/cm-form-preview.module').then((m) => m.CmFormPreviewModule),
   },

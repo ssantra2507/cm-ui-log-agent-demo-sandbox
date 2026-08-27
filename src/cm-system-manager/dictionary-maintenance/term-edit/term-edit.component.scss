@@ -1,0 +1,17 @@
+/*
+ * Screen C page frame. The flex chain (page -> content -> card) is what lets the dynamic panel
+ * scroll inside the card while the header and the footer strip stay put — no viewport calc(), so it
+ * holds at any zoom, same as File Structure Explorer.
+ */
+.term-edit-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.term-edit-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
