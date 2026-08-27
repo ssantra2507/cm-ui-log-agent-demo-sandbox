@@ -54,6 +54,7 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { NeonatalService } from 'src/cm-services/qm/neonatal.service';
+import { NeonatalTestIds } from './neonatal.testids';
 
 /** Router-state channel used to carry the linked mother's Obstetrics OID into the form.
  * CMModuleFunction.GetRouteParams / GetPillKey are fixed positional (functionCode, patientOID,
@@ -90,6 +91,9 @@ export class NeonatalComponent
   extends ModuleComponent<Neonatal, NeonatalStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
+  readonly testIds: Readonly<Record<string, string>> = NeonatalTestIds;
+
+
   // ---------------------------------------------------------------------------
   // Locally-declared state. None of the following live on ModuleComponent -
   // risk-event / certification / quality-management each declare their own.
