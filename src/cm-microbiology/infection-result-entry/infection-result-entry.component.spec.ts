@@ -10,6 +10,7 @@ import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrModule } from 'ngx-toastr';
 import { of, throwError } from 'rxjs';
 import {
+  AccessLogAction,
   AuthService as ApiAuthService,
   CoreService as ApiCoreService,
   HelpService as ApiHelpService,
@@ -493,6 +494,20 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(documentStatusSpy).toHaveBeenCalledWith(true);
     });
+
+    // Verifies the base class's unconditional selectTab(0) is corrected synchronously to the tab the
+    // pill was left on, rather than visibly flashing General before jumping.
+    it('should re-select the restored tab when the initial index is not General', () => {
+      (component as unknown as { registerForSidebarDocument: () => void }).registerForSidebarDocument = () => {};
+      (component as unknown as { registerForSidebarComments: () => void }).registerForSidebarComments = () => {};
+      spyOn(component['cd'], 'detectChanges');
+      const selectTabSpy = spyOn(component, 'selectTab');
+      component.initialActiveTabIndex.set(2);
+
+      component.ngAfterViewInit();
+
+      expect(selectTabSpy).toHaveBeenCalledWith(2);
+    });
   });
 
   describe('ngOnDestroy()', () => {
@@ -527,6 +542,68 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(commentSpy).not.toHaveBeenCalled();
       expect(documentSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies a pill closed via the "remove document details" path (onClosePillRemoveDocDetails
+    // already ran once and set this flag) finishes that cleanup on the way out.
+    it('should finish document-list cleanup when finalCleanUpForDocList is set', () => {
+      const cleanupSpy = spyOn(component, 'onClosePillRemoveDocDetails');
+      component['finalCleanUpForDocList'] = true;
+      component.storageKey = 'storage-key-1';
+
+      component.ngOnDestroy();
+
+      expect(cleanupSpy).toHaveBeenCalledWith('storage-key-1');
+    });
+
+    // Verifies the normal close path (flag never set) skips that extra cleanup
+    it('should not run document-list cleanup when finalCleanUpForDocList is not set', () => {
+      const cleanupSpy = spyOn(component, 'onClosePillRemoveDocDetails');
+      component['finalCleanUpForDocList'] = false;
+
+      component.ngOnDestroy();
+
+      expect(cleanupSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('onAssignedField()', () => {
+    // Verifies beforeOnInit()'s unconditional assignFields(false) call is a no-op before
+    // loadTheData()'s async fetch has actually populated theData — otherwise the base
+    // onAssignedField() would post a blank Access entry with no patient/facility.
+    it('should skip the base implementation when theData has not loaded yet and not from storage', () => {
+      component.theData = undefined;
+      const patchSpy = spyOn(component.theForm, 'patchValue');
+      const accessLogSpy = spyOn(component as any, 'accessLogAdd');
+
+      component['onAssignedField'](false);
+
+      expect(patchSpy).not.toHaveBeenCalled();
+      expect(accessLogSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies the real Access entry still fires once theData has actually arrived
+    // (onResultLoaded() for existing results).
+    it('should run the base implementation once theData has loaded', () => {
+      component.theData = buildResult({ OID: 10 });
+      const patchSpy = spyOn(component.theForm, 'patchValue');
+      const accessLogSpy = spyOn(component as any, 'accessLogAdd');
+
+      component['onAssignedField'](false);
+
+      expect(patchSpy).toHaveBeenCalledWith(component.theData);
+      expect(accessLogSpy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies a restore from session storage always runs the base implementation, even before
+    // theData has loaded, since fromStorage carries its own already-populated data path.
+    it('should run the base implementation when restoring from storage regardless of theData', () => {
+      component.theData = undefined;
+      const patchSpy = spyOn(component.theForm, 'patchValue');
+
+      component['onAssignedField'](true);
+
+      expect(patchSpy).toHaveBeenCalledWith(component.theData);
     });
   });
 
@@ -1782,6 +1859,54 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.selectedResult()?.LockID).toBe(555);
       expect(component.theData?.LockID).toBe(555);
     });
+
+    // Verifies the default (logAccess=true) path logs the "opened this record" Access entry —
+    // the normal load-by-navigation case.
+    it('should log an Access entry by default', () => {
+      spyOn(component as never, 'initializeDetailView');
+      const accessLogSpy = spyOn(component as never, 'accessLogAdd');
+
+      component['onResultLoaded']({ Data: buildResult({ OID: 10 }) } as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(accessLogSpy).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies logAccess=false suppresses the Access entry — used by refreshCurrentResult()'s
+    // post-save re-fetch, where persistResult()/persistResultAndClose() already logged the
+    // Create/Modify entry for that same Save via logSaveModify().
+    it('should not log an Access entry when logAccess is false', () => {
+      spyOn(component as never, 'initializeDetailView');
+      const accessLogSpy = spyOn(component as never, 'accessLogAdd');
+
+      component['onResultLoaded'](
+        { Data: buildResult({ OID: 10 }) } as MicrobiologyResultsExtendedScreenTuple,
+        undefined,
+        undefined,
+        false
+      );
+
+      expect(accessLogSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies formState is derived from the loaded record — Medical History's Create-vs-Modify
+    // approach — so a saved record's later save is correctly audited as Modify.
+    it('should set formState to Modify when the loaded result has an OID', () => {
+      spyOn(component as never, 'initializeDetailView');
+
+      component['onResultLoaded']({ Data: buildResult({ OID: 10 }) } as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(component['formState']).toBe('Modify');
+    });
+
+    // Verifies a record with no OID (theoretical — onResultLoaded is only reached for existing
+    // results) still resolves formState consistently rather than leaving it stale.
+    it('should set formState to New when the loaded result has no OID', () => {
+      spyOn(component as never, 'initializeDetailView');
+
+      component['onResultLoaded']({ Data: { ...buildResult(), OID: 0 } } as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(component['formState']).toBe('New');
+    });
   });
 
   describe('initializeDetailView()', () => {
@@ -1799,6 +1924,26 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(component.moduleInitialized()).toBeTrue();
       expect(component.showDetailView()).toBeTrue();
+    });
+
+    // Verifies episodeOID is adopted from the loaded result
+    it('should adopt the OID of the loaded result as the episode OID', () => {
+      component.selectedResult.set(buildResult({ OID: 55 }));
+
+      component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(component.episodeOID).toBe(55);
+    });
+
+    // Verifies the `|| this.episodeOID` fallback: a result with no OID (e.g. reached this branch
+    // before a save has ever stored one) must not blank out an episode OID already held.
+    it('should keep the existing episode OID when the loaded result has none', () => {
+      component['episodeOID'] = 33;
+      component.selectedResult.set(buildResult({ OID: 0 }));
+
+      component['initializeDetailView']({} as MicrobiologyResultsExtendedScreenTuple);
+
+      expect(component.episodeOID).toBe(33);
     });
 
     // Verifies an interfaced result reveals the Interface Transaction tab
@@ -2413,9 +2558,13 @@ describe('InfectionResultEntryComponent', () => {
       expect(microbiologyServiceMock.setMicroResult).toHaveBeenCalledTimes(1);
     });
 
-    // Verifies an interfaced (read-only) Result ID is never checked
+    // Verifies an interfaced (read-only) Result ID is never checked for uniqueness — the save itself
+    // is refused here so the assertion isolates the pre-save duplicate check from the unrelated
+    // post-save resolveSavedResultOID() lookup (auditSuccessfulSave), which always runs by Result ID
+    // regardless of the field's read-only state.
     it('should not check the Result ID when it is read-only', fakeAsync(() => {
       spyOn(component as never, 'refreshCurrentResult');
+      microbiologyServiceMock.setMicroResult.and.returnValue(of(false));
       component.isInterfaced.set(true);
       component['populateForm']();
       microbiologyServiceMock.getMicroResultByID.calls.reset();
@@ -2522,6 +2671,17 @@ describe('InfectionResultEntryComponent', () => {
       component.moduleInfo = null;
 
       expect(() => component['initNewResult']('MR900')).not.toThrow();
+    });
+
+    // Verifies formState starts at New independently for every new result, rather than carrying
+    // over Modify from a previously saved result opened earlier in the same session — the audit
+    // action (logSaveModify) reads this flag to decide Create vs Modify.
+    it('should set formState to New', () => {
+      component['formState'] = 'Modify';
+
+      component['initNewResult']('MR900');
+
+      expect(component['formState']).toBe('New');
     });
 
     // Verifies the new form opens clean so the unsaved-changes guard stays quiet
@@ -3153,7 +3313,9 @@ describe('InfectionResultEntryComponent', () => {
       component['refreshCurrentResult']();
 
       expect(microbiologyServiceMock.getMicroResultByID).toHaveBeenCalledOnceWith('MR077');
-      expect(spy).toHaveBeenCalledOnceWith(77, false);
+      // logAccess=false: the Create/Modify entry for this Save was already logged by
+      // logSaveModify() — this refetch must not log a second, spurious Access entry.
+      expect(spy).toHaveBeenCalledOnceWith(77, false, false);
       expect(component.selectedResult().OID).toBe(77);
       expect(component.episodeOID).toBe(77);
     });
@@ -3166,7 +3328,7 @@ describe('InfectionResultEntryComponent', () => {
 
       component['refreshCurrentResult']();
 
-      expect(spy).toHaveBeenCalledOnceWith(44, false);
+      expect(spy).toHaveBeenCalledOnceWith(44, false, false);
     });
 
     // Verifies the Result ID lookup is global, so a record another encounter claimed must not re-point
@@ -3180,7 +3342,7 @@ describe('InfectionResultEntryComponent', () => {
 
       component['refreshCurrentResult']();
 
-      expect(spy).toHaveBeenCalledOnceWith(44, false);
+      expect(spy).toHaveBeenCalledOnceWith(44, false, false);
       expect(component.selectedResult().OID).toBe(44);
       expect(component.episodeOID).toBe(44);
     });
@@ -3194,7 +3356,7 @@ describe('InfectionResultEntryComponent', () => {
       component['refreshCurrentResult']();
 
       expect(microbiologyServiceMock.getMicroResultByID).toHaveBeenCalledOnceWith('MR066');
-      expect(spy).toHaveBeenCalledOnceWith(66, false);
+      expect(spy).toHaveBeenCalledOnceWith(66, false, false);
     });
 
     // Verifies a lookup that finds nothing simply stops loading
@@ -3232,6 +3394,90 @@ describe('InfectionResultEntryComponent', () => {
       expect(spy).not.toHaveBeenCalled();
       expect(microbiologyServiceMock.getMicroResultByID).not.toHaveBeenCalled();
       expect(component.isLoading).toBeFalse();
+    });
+  });
+
+  describe('logSaveModify()', () => {
+    // Verifies a brand-new record (formState still 'New', set by initNewResult()) is audited as
+    // Create — mirrors Medical History's Create-vs-Modify approach.
+    it('should log a Create action when formState is New', () => {
+      component['formState'] = 'New';
+      component.theData = buildResult({ OID: 0 });
+
+      component['logSaveModify']();
+
+      expect(accessLogService.addAuditLog).toHaveBeenCalledTimes(1);
+      expect(component.accessLog.Action).toBe(AccessLogAction.Create);
+    });
+
+    // Verifies every subsequent save of the same record is audited as Modify
+    it('should log a Modify action when formState is not New', () => {
+      component['formState'] = 'Modify';
+      component.theData = buildResult({ OID: 10 });
+
+      component['logSaveModify']();
+
+      expect(component.accessLog.Action).toBe(AccessLogAction.Modify);
+    });
+
+    // Verifies the audit entry carries DataSaved=true and the saved record's OID
+    it('should mark the audit entry as saved and carry the record OID', () => {
+      component['formState'] = 'New';
+      component.theData = buildResult({ OID: 42 });
+
+      component['logSaveModify']();
+
+      expect(component.accessLog.DataSaved).toBeTrue();
+      expect(component.accessLog.OID).toBe(42);
+    });
+
+    // Verifies formState flips to Modify after the first save, so a second save on the same
+    // pill (without navigating away) is audited as Modify rather than Create again.
+    it('should flip formState to Modify after logging', () => {
+      component['formState'] = 'New';
+      component.theData = buildResult({ OID: 0 });
+
+      component['logSaveModify']();
+
+      expect(component['formState']).toBe('Modify');
+    });
+  });
+
+  describe('auditSuccessfulSave()', () => {
+    // Verifies the saved-OID resolution runs and is applied before the caller's continuation fires
+    it('should resolve and apply the saved OID before invoking the callback', () => {
+      microbiologyServiceMock.getMicroResultByID.and.returnValue(of(buildResult({ OID: 88, ResultID: 'MR088' })));
+      component.selectedResult.set(buildResult({ OID: 0, ResultID: 'MR088' }));
+      const afterAudit = jasmine.createSpy('afterAudit');
+
+      component['auditSuccessfulSave'](afterAudit);
+
+      expect(component.selectedResult().OID).toBe(88);
+      expect(afterAudit).toHaveBeenCalledTimes(1);
+    });
+
+    // Verifies the same Access Log identity patch that used to run in persistResult() before the
+    // save still backfills PatientOID/EncounterOID — now it runs after the OID is resolved.
+    it('should backfill a missing PatientOID/EncounterOID from the route before auditing', () => {
+      component.theData = { ...buildResult({ ResultID: '' }), PatientOID: undefined, EncounterOID: undefined };
+      const afterAudit = jasmine.createSpy('afterAudit');
+
+      component['auditSuccessfulSave'](afterAudit);
+
+      expect(component.theData.PatientOID).toBe(1);
+      expect(component.theData.EncounterOID).toBe(1);
+    });
+
+    // Verifies an audit-log failure must not block the UI — the data save itself already
+    // succeeded by the time this runs.
+    it('should still invoke the callback when the audit log write fails', () => {
+      component.theData = buildResult({ ResultID: '' });
+      accessLogService.addAuditLog.and.returnValue(throwError(() => new Error('audit down')));
+      const afterAudit = jasmine.createSpy('afterAudit');
+
+      component['auditSuccessfulSave'](afterAudit);
+
+      expect(afterAudit).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -4034,6 +4280,16 @@ describe('InfectionResultEntryComponent', () => {
       component['navigateToInfectionEpisode'](false, false);
 
       expect(cleanupSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies the `|| 0` fallbacks when the patient context is missing
+    it('should navigate with zero patient and encounter when no patient is loaded', () => {
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
+      component.patient = null;
+
+      component['navigateToInfectionEpisode'](false, false);
+
+      expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.IE, 0, 0, 0, '', null, null, null, null);
     });
   });
 
@@ -5054,6 +5310,22 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.hostLaunched()).toBeFalse();
     });
 
+    // Verifies the stored host flag IS restored on a genuine pill switch-back — no fresh `?host=`
+    // on the restore URL, so the stored marker takes over.
+    it('should restore the stored host flag when there is no fresh host query param', () => {
+      routeStub.snapshot.queryParamMap = convertToParamMap({});
+      component.hostLaunched.set(false);
+
+      component['assignDataFromStorage']({
+        theData: buildResult(),
+        extScreenData: null,
+        patient: null,
+        hostLaunched: true,
+      } as never);
+
+      expect(component.hostLaunched()).toBeTrue();
+    });
+
     // Verifies the `else if (storedData.loadedUserFields)` branch marks user fields loaded
     // even when no extended screen data object itself was stored
     it('should mark user fields loaded from the loadedUserFields flag when no extended screen data was stored', () => {
@@ -5218,6 +5490,59 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(component.duplicateResultID()).toBeFalse();
     }));
+
+    // Exercises the `this.selectedResult()?.OID ?? 0` fallback when nothing is selected yet
+    it('should treat the looked-up result as another result when nothing is selected', () => {
+      component.selectedResult.set(null);
+
+      const result = component['isAnotherResult'](buildResult({ OID: 5, ResultID: 'MR900' }), 'MR900');
+
+      expect(result).toBeTrue();
+    });
+
+    // Exercises the `(existing.ResultID ?? '').trim()` fallback when the lookup response has no ResultID
+    it('should not flag a duplicate when the looked-up result has no ResultID', () => {
+      component.selectedResult.set(buildResult({ OID: 1 }));
+
+      const result = component['isAnotherResult']({ OID: 5 } as MicrobiologyResults, 'MR900');
+
+      expect(result).toBeFalse();
+    });
+  });
+
+  describe('currentResultID (private getter)', () => {
+    // Exercises the `(resultID ?? '').trim()` fallback when the control holds a null value
+    it('should return an empty string when the control value is null', () => {
+      component.microResultForm.get('GeneralTab.ResultID').setValue(null);
+
+      expect(component['currentResultID']).toBe('');
+    });
+  });
+
+  describe('resolveSavedResultOID() — nullish fallbacks', () => {
+    // Exercises `this.selectedResult()?.OID ?? 0` and `(this.selectedResult()?.ResultID ?? '').trim()`
+    // when nothing is selected — falls back to OID 0 without ever calling the lookup.
+    it('should resolve to 0 without a lookup when nothing is selected', fakeAsync(() => {
+      component.selectedResult.set(null);
+      let resolved: number;
+
+      component['resolveSavedResultOID']().subscribe((oid) => (resolved = oid));
+
+      expect(resolved).toBe(0);
+      expect(microbiologyServiceMock.getMicroResultByID).not.toHaveBeenCalled();
+    }));
+  });
+
+  describe('logSaveModify() — nullish fallback', () => {
+    // Exercises the `this.theData?.OID ?? null` fallback when theData has not loaded
+    it('should log a null OID when theData is absent', () => {
+      component.theData = undefined;
+      component['formState'] = 'New';
+
+      component['logSaveModify']();
+
+      expect(component.accessLog.OID).toBeNull();
+    });
   });
 
   describe('duplicateResultIDValidator() — defensive optional call', () => {
