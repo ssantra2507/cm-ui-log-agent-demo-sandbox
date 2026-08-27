@@ -37,7 +37,19 @@ export class TermListComponent {
   /** Emits the row (facility DictTerm) whose link state should toggle. */
   @Output() rowToggled = new EventEmitter<DictTerm>();
 
+  /**
+   * Display order: linked rows first, unlinked rows after in their existing dictionary order
+   * (D-19). Re-sorts on every input change — including a toggle, since the parent's mutation
+   * bumps `linkedOIDs` — so the reorder is immediate and never gated on Save. Display-only: it
+   * never touches `MappedTerms` order, which is what actually persists.
+   */
+  get sortedTerms(): DictTerm[] {
+    return [...this.terms].sort((a, b) => Number(this.isLinked(b)) - Number(this.isLinked(a)));
+  }
+
   isLinked(row: DictTerm): boolean {
+    console.log(this.linkedOIDs, row, this.linkedOIDs.has(row.OID));
+    console.log('======')
     return this.linkedOIDs.has(row.OID);
   }
 

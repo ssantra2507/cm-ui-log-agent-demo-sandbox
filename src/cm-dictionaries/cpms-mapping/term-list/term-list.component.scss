@@ -49,6 +49,29 @@
   white-space: nowrap;
 }
 
+// D-18: on hover, the rest-state "Linked" pill swaps to "Unlink" — a hover-previewed affordance,
+// not two independently rendered pills. An unlinked row never gets either span (no pill at all).
+.pill-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.pill-state-hover {
+  display: none;
+}
+
+.term-list-row.linked:hover {
+  .pill-state-rest {
+    display: none;
+  }
+
+  .pill-state-hover {
+    display: inline-flex;
+    color: var(--alloy-alias-color-text-danger, #c0392b);
+  }
+}
+
 .link-icon {
   font-size: 0.875rem;
 }
