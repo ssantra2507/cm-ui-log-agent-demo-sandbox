@@ -96,6 +96,7 @@ export class EmergencyRoomComponent
   public documentGenerateSelected: string = null;
   /** Document List sidebar toggle state */
   public documentSidebarEnabled: boolean = false;
+  private lastDocumentStatus = false;
 
   /** User Fields extended-screen data. */
   public extScreenData: UserFormForm = {};
@@ -225,6 +226,7 @@ export class EmergencyRoomComponent
   }
 
   ngOnDestroy(): void {
+    this.lastDocumentStatus = this.documentSidebarEnabled;
     this.documentSidebarEnabled = false;
     this.sidebarCommentService.setDocumentSidebarStatus(false);
     super.ngOnDestroy();
@@ -397,6 +399,7 @@ export class EmergencyRoomComponent
       hasMandatoryField: this.hasMandatory,
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
+      documentSidebarState: this.lastDocumentStatus,
     };
   }
 
@@ -409,6 +412,7 @@ export class EmergencyRoomComponent
       this.hasMandatory = storedData.hasMandatoryField;
       this.isInvalidUF = storedData.isInvalidUf;
       this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
+      this.documentSidebarEnabled = storedData.documentSidebarState ?? false;
       if (this.extScreenData?.RootField) {
         this.loadedUserFields = true;
       }
@@ -630,6 +634,7 @@ export class EmergencyRoomComponent
 
   /** Registers for the document sidebar status stream and syncs the document list */
   public override registerForSidebarDocument(): void {
+    const reopenPanel = this.documentSidebarEnabled;
     this.subSink.sink = this.sidebarCommentService
       .getDocumentSidebarStatus()
       .pipe(
@@ -650,6 +655,9 @@ export class EmergencyRoomComponent
         })
       )
       .subscribe();
+    if (reopenPanel) {
+      this.sidebarCommentService.setDocumentSidebarStatus(true);
+    }
   }
 
   /** Refreshes the document count badge */

@@ -203,6 +203,7 @@ export class WorkersCompensationComponent
    *  the Comments panel owns — sharing one flag left this form's link dead on the second click
    *  (AB#1711053 issue 1). */
   public isDocumentSidebarEnabled = false;
+  private lastDocumentStatus = false;
   /** Guards the one-time registerForSidebarDocument() call in afterUserFieldsLoaded so it only fires
    *  once even when afterUserFieldsLoaded is re-entered (e.g. from a stored pill restore). */
   private documentSidebarRegistered = false;
@@ -346,6 +347,7 @@ export class WorkersCompensationComponent
   }
 
   ngOnDestroy(): void {
+this.lastDocumentStatus = this.isDocumentSidebarEnabled;
     // Clear the employee context so the shared patient header doesn't carry it into the next form.
     this.patientService.clearEmployee();
     // Reset the document panel, or the next form opened inherits this one's open state (AB#1711053).
@@ -1234,6 +1236,7 @@ export class WorkersCompensationComponent
 
         this.isDirty = storedData.isDirty;
         this.commentBaseline = storedData.commentBaseline ?? null;
+        this.isDocumentSidebarEnabled = storedData.documentSidebarState ?? false;
         this.updateMyFooter({ description: this.employeeName });
         this.subSink.sink = timer(0)
           .pipe(take(1))
@@ -1307,6 +1310,7 @@ export class WorkersCompensationComponent
       isDirty: this.workersCompForm.dirty,
       commentBaseline: this.commentBaseline,
       selectedTabIndex: this.selectedTabIndex,
+      documentSidebarState: this.lastDocumentStatus,
     };
   }
 
@@ -1406,6 +1410,7 @@ export class WorkersCompensationComponent
    * can never disagree. `formOID` must stay null — the shared grid maps it to FocusOID, a Focus study
    * key (see AB#1711880). */
   public registerForSidebarDocument(): void {
+    const reopenPanel = this.isDocumentSidebarEnabled;
     this.subSink.sink = this.sidebarCommentService
       .getDocumentSidebarStatus()
       .pipe(
@@ -1429,6 +1434,9 @@ export class WorkersCompensationComponent
         })
       )
       .subscribe();
+    if (reopenPanel) {
+      this.sidebarCommentService.setDocumentSidebarStatus(true);
+    }
   }
 
   /** Opens/closes the Document list side panel from the top-bar link (AB#1711053 issue 1).

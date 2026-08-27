@@ -958,6 +958,39 @@ describe('ClaimsMgmtComponent', () => {
 
       expect(sidebarCommentsService.setDocumentSidebarStatus).not.toHaveBeenCalled();
     });
+
+    // AB#1736153: a pill-restore leaves isDocumentSidebarEnabled=true before this call. reopenPanel must
+    // be captured from that BEFORE subscribing (the subscribe's synchronous emission of the shared
+    // BehaviorSubject's current value — typically false — would otherwise clobber it), then the panel is
+    // explicitly reopened AFTER the subscription so this component's own tap() pushes fresh details.
+    it('should reopen the panel when isDocumentSidebarEnabled was restored true', () => {
+      sidebarCommentsService.getDocumentSidebarStatus.and.returnValue(of(false));
+      component.isDocumentSidebarEnabled = true;
+
+      component.registerForSidebarDocument();
+
+      expect(sidebarCommentsService.setDocumentSidebarStatus).toHaveBeenCalledWith(true);
+    });
+
+    it('should not reopen the panel when isDocumentSidebarEnabled was not restored', () => {
+      sidebarCommentsService.getDocumentSidebarStatus.and.returnValue(of(false));
+      component.isDocumentSidebarEnabled = false;
+
+      component.registerForSidebarDocument();
+
+      expect(sidebarCommentsService.setDocumentSidebarStatus).not.toHaveBeenCalled();
+    });
+
+    it('should republish setDocumentDetails against the now-hydrated record when reopening', () => {
+      sidebarCommentsService.getDocumentSidebarStatus.and.returnValue(of(true));
+      component.isDocumentSidebarEnabled = true;
+
+      component.registerForSidebarDocument();
+
+      expect(sidebarCommentsService.setDocumentDetails).toHaveBeenCalledWith(
+        jasmine.objectContaining({ episodeOID: component.episodeOID, formOID: null })
+      );
+    });
   });
 
   // verifies duplicateRow/duplicateDetailRow clone a row's raw values directly after the source,
@@ -1555,6 +1588,25 @@ describe('ClaimsMgmtComponent', () => {
     it('ngOnDestroy should delegate to super.ngOnDestroy without throwing', () => {
       expect(() => component.ngOnDestroy()).not.toThrow();
     });
+
+    // AB#1736153: getDataToStore() runs from super.ngOnDestroy(), called at the END of this method, so
+    // the live flag is already reset to false by then. lastDocumentStatus must capture it first.
+    it('ngOnDestroy should snapshot isDocumentSidebarEnabled into lastDocumentStatus before resetting it', () => {
+      component.isDocumentSidebarEnabled = true;
+
+      component.ngOnDestroy();
+
+      expect((component as any).lastDocumentStatus).toEqual(true);
+      expect(component.isDocumentSidebarEnabled).toEqual(false);
+    });
+
+    it('ngOnDestroy should snapshot a closed panel as false when the panel was never opened', () => {
+      component.isDocumentSidebarEnabled = false;
+
+      component.ngOnDestroy();
+
+      expect((component as any).lastDocumentStatus).toEqual(false);
+    });
   });
 
   describe('navigateToUserFieldsTab (invalid-save navigation to the User Fields tab)', () => {
@@ -1678,6 +1730,74 @@ describe('ClaimsMgmtComponent', () => {
       expect(component.encounterOID).toBe(2);
       expect(component.loadedUserFields).toBeTrue();
     });
+
+    // AB#1736153: restores the flag only — reopening the panel here (before the record is hydrated)
+    // is what caused the "panel opens but the list is empty" regression. The actual reopen is deferred
+    // to registerForSidebarDocument(), called later from afterUserFieldsLoaded.
+    it('should restore isDocumentSidebarEnabled from storedData without reopening the panel', () => {
+      const sidebarCommentsService = TestBed.inject(SidebarCommentsService) as any;
+      openItemsService.getItemIndexByProp.and.returnValue(0);
+      spyOn(component, 'getStoredData').and.returnValue({
+        functionCode: 'CMI',
+        isInquiryMode: true,
+        encounterOID: 2,
+        patientOID: 2,
+        episodeOID: 2,
+        claims: { ...baseClaimsEvent },
+        secureOverride: false,
+        secureAbstract: false,
+        nonPatientNameParam: '0',
+        extScreenData: { RootField: {} },
+        invalidTabAndFields: new Map(),
+        userfieldsClicked: true,
+        isDirty: false,
+        patient: null,
+        documentSidebarState: true,
+      } as any);
+      spyOn(component, 'assignFields').and.callFake(() => null);
+
+      component.initializePageTracking({
+        FunctionCode: 'CME',
+        EncounterOID: '1',
+        PatientOID: '1',
+        EpisodeOID: '1',
+        NonPatientNameParam: '0',
+      });
+
+      expect(component.isDocumentSidebarEnabled).toEqual(true);
+      expect(sidebarCommentsService.setDocumentSidebarStatus).not.toHaveBeenCalled();
+    });
+
+    it('should default isDocumentSidebarEnabled to false when storedData has no documentSidebarState', () => {
+      openItemsService.getItemIndexByProp.and.returnValue(0);
+      spyOn(component, 'getStoredData').and.returnValue({
+        functionCode: 'CMI',
+        isInquiryMode: true,
+        encounterOID: 2,
+        patientOID: 2,
+        episodeOID: 2,
+        claims: { ...baseClaimsEvent },
+        secureOverride: false,
+        secureAbstract: false,
+        nonPatientNameParam: '0',
+        extScreenData: { RootField: {} },
+        invalidTabAndFields: new Map(),
+        userfieldsClicked: true,
+        isDirty: false,
+        patient: null,
+      } as any);
+      spyOn(component, 'assignFields').and.callFake(() => null);
+
+      component.initializePageTracking({
+        FunctionCode: 'CME',
+        EncounterOID: '1',
+        PatientOID: '1',
+        EpisodeOID: '1',
+        NonPatientNameParam: '0',
+      });
+
+      expect(component.isDocumentSidebarEnabled).toEqual(false);
+    });
   });
 
   describe('getDataToStore (pill session-storage snapshot)', () => {
@@ -1705,6 +1825,26 @@ describe('ClaimsMgmtComponent', () => {
       const result = component['getDataToStore']();
 
       expect(result.extScreenData).toBe(uf as any);
+    });
+
+    // AB#1736153: persists the ngOnDestroy snapshot, not the live (already-reset) flag.
+    it('should persist documentSidebarState from lastDocumentStatus, not the live flag', () => {
+      spyOn(component as any, 'buildClaims').and.callFake(() => null);
+      (component as any).lastDocumentStatus = true;
+      component.isDocumentSidebarEnabled = false;
+
+      const result = component['getDataToStore']();
+
+      expect(result.documentSidebarState).toEqual(true);
+    });
+
+    it('should persist documentSidebarState as false when the panel was closed on destroy', () => {
+      spyOn(component as any, 'buildClaims').and.callFake(() => null);
+      (component as any).lastDocumentStatus = false;
+
+      const result = component['getDataToStore']();
+
+      expect(result.documentSidebarState).toEqual(false);
     });
   });
 
