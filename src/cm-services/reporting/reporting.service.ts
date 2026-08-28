@@ -504,8 +504,11 @@ export class ReportingService {
       return of(false);
     }
     return this.reporTrackService.userReportDefnSQLViewOIDGet(view).pipe(
+      // `!== 0`, NOT `> 0`: legacy says so in as many words — "iViewOID can be negative (for a view) or
+      // positive (for a table)" (`UserReportDefn.vb`:1494). A `> 0` guard silently drops every VIEW and
+      // leaves the column lookup empty for exactly the case the screen is named after.
       switchMap((viewOID: number) =>
-        viewOID > 0 ? this.reporTrackService.userReportDefnColumnLoad(viewOID) : of(false)
+        viewOID ? this.reporTrackService.userReportDefnColumnLoad(viewOID) : of(false)
       ),
       catchError(() => of(false))
     );

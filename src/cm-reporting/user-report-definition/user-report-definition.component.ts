@@ -91,7 +91,11 @@ export interface UserReportDefinitionPillState extends PillEntity {
 // `standalone` is omitted — it is the default in this Angular version, and the flag is deprecated.
 @Component({
   selector: 'cm-app-user-report-definition',
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  // Also not OnPush, for the same reason as `DefinitionDetailComponent` — see the note on that component's
+  // decorator. This host sits BETWEEN the root and the grid, so leaving it OnPush would strand the grid's
+  // delayed row publish even with the child on default change detection: a clean OnPush view skips its whole
+  // subtree, so the child never gets checked either.
+  changeDetection: ChangeDetectionStrategy.Default,
   imports: [
     CommonModule,
     CmCoreModule,

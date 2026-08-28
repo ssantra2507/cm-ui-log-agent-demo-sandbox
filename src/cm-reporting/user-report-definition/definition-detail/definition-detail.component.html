@@ -230,9 +230,11 @@
         <div class="row">
           <div class="form-group col-md-6 form-icon-wrapper">
             <label class="field-label required">Prompt</label>
+            <!-- MaxLength 35 is the legacy grid column's own (`UserReportDefn.resx`, `grdQuestions.ColumnProperties`
+                 col 0 — `Edit … 35`), not the 60 the header Name field uses. -->
             <cm-text
               formControlName="Prompt"
-              [maxlength]="60"
+              [maxlength]="35"
               [id]="'cm_Prompt' + index"
               [cmclass]="grid?.get('Prompt')?.invalid ? 'form-icon-field-invalid' : 'form-icon-field'"
             ></cm-text>
@@ -288,14 +290,29 @@
           </div>
         </div>
         <div class="row">
-          <!-- Derived from the view+column pair; disabled, not merely read-only (CF-019). -->
+          <!-- Both of these are DERIVED and READ-ONLY in legacy — `grdQuestions.ColumnProperties` marks cols 4
+               and 5 read-only where col 0 (Prompt) is not, and the only writers in `UserReportDefn.vb` are
+               `grdQuestions_AfterColUpdate` (:1196-1258) and the date-range branch. MaxLengths are the legacy
+               column's own: 15 and 10. -->
           <div class="form-group col-md-6 form-icon-wrapper">
             <label class="field-label">Data Type</label>
-            <cm-text formControlName="DataType" [readonly]="true" [id]="'cm_DataType' + index"></cm-text>
+            <cm-text
+              formControlName="DataType"
+              [maxlength]="15"
+              [readonly]="true"
+              [id]="'cm_DataType' + index"
+            ></cm-text>
           </div>
           <div class="form-group col-md-6 form-icon-wrapper">
+            <!-- The stored value is the WORD `New Line` / `Same Line` (`UserReportDefn.vb`:1432 compares
+                 `NewLine = "New Line"`), never `Y`/`N` — hence maxlength 10, not 1. -->
             <label class="field-label">New Line</label>
-            <cm-text formControlName="NewLine" [maxlength]="1" [id]="'cm_NewLine' + index"></cm-text>
+            <cm-text
+              formControlName="NewLine"
+              [maxlength]="10"
+              [readonly]="true"
+              [id]="'cm_NewLine' + index"
+            ></cm-text>
           </div>
         </div>
       </div>

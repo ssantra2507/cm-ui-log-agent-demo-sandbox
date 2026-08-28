@@ -80,6 +80,14 @@ export interface DefinitionSaveResult {
 const QUESTION_TABLE_ID = 'UserReportQuestions';
 
 /**
+ * The two literals the `NewLine` member actually stores. Not `Y`/`N`: legacy writes the words
+ * (`UserReportDefn.vb`:1205, :1235-1236) and reads them back by string comparison (`:1432`), so a flag
+ * here saves a value legacy resolves to `False` for every row.
+ */
+const NEW_LINE = 'New Line';
+const SAME_LINE = 'Same Line';
+
+/**
  * Surface 2 — the User Report Definition maintenance form (3.3–3.13).
  *
  * `ViewEncapsulation.None` is required, not stylistic: `cm-app-grid` is declared with
@@ -89,7 +97,14 @@ const QUESTION_TABLE_ID = 'UserReportQuestions';
 // `standalone` is omitted — it is the default in this Angular version, and the flag is deprecated.
 @Component({
   selector: 'cm-definition-detail',
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  // NOT OnPush, and that is a requirement of `cm-app-grid`, not a preference. The grid publishes the array
+  // its `p-table` renders from a bare timer — `ngOnChanges` → `of({}).pipe(delay(100))` →
+  // `formArray$ = this.formArray` (`avoidable-denied/grid/grid.component.ts`:167-177). A timer callback marks
+  // no view dirty, so under an OnPush ancestor Angular skips this whole subtree on the tick that follows and
+  // the question rows are loaded but never rendered — until an unrelated DOM event (the grid's own
+  // `@HostListener('document:mouseup')`) marks the ancestors dirty, i.e. "click anywhere and they appear".
+  // All eight other consumers of this grid are default change detection for the same reason.
+  changeDetection: ChangeDetectionStrategy.Default,
   // CF-003 — AlloyFormsModule is re-exported by CmCoreModule; importing CmCoreModule is what makes the
   // sympl-* form elements resolve. GridComponent is consumed, never re-declared or forked (D-5).
   imports: [
@@ -320,7 +335,9 @@ export class DefinitionDetailComponent {
       name: defn?.Name ?? '',
       code: defn?.Code ?? '',
       reportType: defn?.ReportType ?? '',
-      reportName: defn?.ReporTrackName ? { OID: 0, Name: defn.ReporTrackName, Code: '' } : null,
+      // Same DictTermItem rule as the grid's SQL fields: the name is all the record stores, and an `OID: 0`
+      // term is blanked by the control as a partial — so seed a term with NO OID, not a zero one.
+      reportName: DefinitionDetailComponent.toTerm(defn?.ReporTrackName),
       // NEVER read `ReportSQLType` back off a saved record: `Set^mmUserReportDefn`:623-625 overwrites the
       // caller's value with what is already on disk, so it does not round-trip. Re-derived below.
       reportSqlType: '',
@@ -358,7 +375,9 @@ export class DefinitionDetailComponent {
     // Group mode stores the group's name in the same `ReporTrackName` slot as a report/document, so it
     // is moved onto the right control only after the mode is known.
     if (this.isGroup() && defn?.ReporTrackName) {
-      this.theForm.get('group')?.setValue({ OID: 0, Name: defn.ReporTrackName, Code: '' }, { emitEvent: false });
+      this.theForm
+        .get('group')
+        ?.setValue(DefinitionDetailComponent.toTerm(defn.ReporTrackName), { emitEvent: false });
       this.theForm.get('reportName')?.setValue(null, { emitEvent: false });
     }
 
@@ -411,11 +430,33 @@ export class DefinitionDetailComponent {
       // are sent. `cm-app-grid`'s `duplicateRow` clones `control.value` wholesale, which is exactly what
       // makes a duplicated row carry the Name as well as the OID (D-5) rather than an empty prompt type.
       PromptType: [question?.PromptType ?? null, [Validators.required]],
-      SQLViewName: [question?.SQLViewName ?? ''],
-      SQLColumnName: [question?.SQLColumnName ?? ''],
+      // These two are `cm-dictionary` controls, so their value must be a DictTermItem, NOT the bare name
+      // string the DTO carries — `DictionaryComponent.value` reads `val.Name` to decide what to display and
+      // renders NOTHING for a string, which is why a saved row showed its values in the collapsed summary
+      // (the grid cell falls back to `value` itself) but an EMPTY editor when expanded.
+      SQLViewName: [DefinitionDetailComponent.toTerm(question?.SQLViewName)],
+      SQLColumnName: [DefinitionDetailComponent.toTerm(question?.SQLColumnName)],
       DataType: [question?.DataType ?? ''],
       NewLine: [question?.NewLine ?? ''],
     });
+  }
+
+  /**
+   * A persisted SQL view/column name as a DictTermItem the dictionary control can display.
+   *
+   * **Deliberately no `OID`.** Legacy stores only the text and resolves the OID lazily, on demand, via
+   * `UserReportDefnSQLViewOIDGet` (`UserReportDefn.vb`:1493-1500) — `CellOIDValue = 0` on a loaded row is
+   * legacy's own "not resolved yet". An OID of `0` here would be worse than absent: the control's setter
+   * blanks any `OID === 0` object outright as a partial (`dictionary.component.ts`:132-134), which is the
+   * same empty field by another route.
+   */
+  private static toTerm(name: string | null | undefined): DictTermItem | null {
+    return name ? ({ Name: name, Code: '' } as DictTermItem) : null;
+  }
+
+  /** The display/persisted text behind a dictionary-backed grid control. */
+  private static termName(value: unknown): string {
+    return String((value as DictTermItem | null)?.Name ?? '');
   }
 
   private afterQuestionsChanged(): void {
@@ -443,11 +484,16 @@ export class DefinitionDetailComponent {
   onQuestionFieldChanged(row: UntypedFormGroup): void {
     const promptTypeCode = this.promptTypeCode(row);
 
+    // Legacy blanks the Data Type FIRST, unconditionally (`:1196`), and only re-derives it when both the
+    // view and the column are present — so a cleared view leaves no stale type behind.
+    row.get('DataType')?.setValue('', { emitEvent: false });
+
     // Prompt Type 2 (free text) and 5 (user id) have no SQL source at all: clear AND disable both
     // lookups, and 5 additionally fixes the data type to 'UP'.
     if (promptTypeCode === '2' || promptTypeCode === '5') {
-      row.get('SQLViewName')?.setValue('', { emitEvent: false });
-      row.get('SQLColumnName')?.setValue('', { emitEvent: false });
+      // `null`, not `''` — these hold DictTermItems, and the control's own "cleared" value is a null term.
+      row.get('SQLViewName')?.setValue(null, { emitEvent: false });
+      row.get('SQLColumnName')?.setValue(null, { emitEvent: false });
       if (promptTypeCode === '5') {
         row.get('DataType')?.setValue('UP', { emitEvent: false });
       }
@@ -456,13 +502,8 @@ export class DefinitionDetailComponent {
     }
     this.applyPromptTypeLock(row);
 
-    // Prompt Type 3 with a `DICT\` view is rewritten to the multi-select `MDICT\<n>` form.
-    const view = String(row.get('SQLViewName')?.value ?? '');
-    if (promptTypeCode === '3' && view.startsWith('DICT\\')) {
-      row.get('SQLViewName')?.setValue(`M${view}`, { emitEvent: false });
-    }
-
-    const column = String(row.get('SQLColumnName')?.value ?? '');
+    const view = DefinitionDetailComponent.termName(row.get('SQLViewName')?.value);
+    const column = DefinitionDetailComponent.termName(row.get('SQLColumnName')?.value);
     if (!view || !column) {
       return;
     }
@@ -472,23 +513,43 @@ export class DefinitionDetailComponent {
       .subscribe((dataType) => {
         // `setValue` onto the control the save payload reads — not a display-only computed. A computed
         // here is the "saves in Angular, blank in legacy" class (legacy-roundtrip-pattern.md).
-        row.get('DataType')?.setValue(dataType ?? '', { emitEvent: false });
+        let resolved = dataType ?? '';
+        // Prompt Type 3 (list box) over a dictionary-backed field is rewritten to the multi-select
+        // `MDICT\<n>` form. The rewrite target is the **DATA TYPE**, not the view name: legacy reads the
+        // type into `sTag` (`:1202`) and writes `"MDICT\" & dictnum` back to `CellText(4, …)` — column 4
+        // is Data Type (`:1244-1258`). Rewriting the view name instead corrupts the view reference and
+        // never produces a multi-select prompt.
+        if (this.promptTypeCode(row) === '3' && resolved.includes('DICT\\')) {
+          resolved = `MDICT\\${resolved.split('\\')[1] ?? ''}`;
+        }
+        row.get('DataType')?.setValue(resolved, { emitEvent: false });
+        // The stored New Line value is the WORD, not a flag (`:1205`, and `:1432` reads it back by
+        // comparing against `"New Line"`).
         if (!row.get('NewLine')?.value) {
-          row.get('NewLine')?.setValue('N', { emitEvent: false });
+          row.get('NewLine')?.setValue(NEW_LINE, { emitEvent: false });
         }
         // Prompt Type 4 over a DATE field offers a range, which legacy implements by appending a
         // paired "To:" row rather than by widening the one row.
-        if (this.promptTypeCode(row) === '4' && (dataType ?? '').toUpperCase() === 'DATE') {
+        if (this.promptTypeCode(row) === '4' && resolved.toUpperCase() === 'DATE') {
           this.offerDateRange(row);
         }
       });
   }
 
-  /** A view must be chosen before a column can be looked up (3.8). */
+  /**
+   * A view must be chosen before a column can be looked up (3.8) — and, once one has been, the column
+   * dictionary has to be BUILT before it can return anything. That is legacy
+   * `grdQuestions_BeforeDictionaryLookup` (`UserReportDefn.vb`:1484-1500): resolve the view's OID, then
+   * `UserReportDefnColumnLoad` it into the session. Without this the SQL Column Name lookup is silently
+   * empty for every row — most visibly on a loaded row, whose view term carries no OID at all.
+   */
   onSqlColumnFocus(row: UntypedFormGroup): void {
-    if (!row.get('SQLViewName')?.value) {
+    const view = DefinitionDetailComponent.termName(row.get('SQLViewName')?.value);
+    if (!view) {
       this.toastService.ErrorToast('A view name must be entered before choosing a column name.');
+      return;
     }
+    this.reportingService.primeSqlColumns(view).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
   }
 
   private promptTypeCode(row: UntypedFormGroup): string {
@@ -533,10 +594,13 @@ export class DefinitionDetailComponent {
       if (messageRef?.content?.value !== 'Yes') {
         return;
       }
-      const source = row.value as Record<string, unknown>;
+      const source = row.getRawValue() as Record<string, unknown>;
       const paired = this.buildQuestionRow(null, this.nextFieldId());
       paired.patchValue({ ...source, FieldID: this.nextFieldId(), isNew: true }, { emitEvent: false });
       paired.get('Prompt')?.setValue(`To: ${String(source.Prompt ?? '')}`, { emitEvent: false });
+      // Legacy puts the SECOND date on a new line and moves the first onto the same line (`:1234-1236`).
+      paired.get('NewLine')?.setValue(NEW_LINE, { emitEvent: false });
+      row.get('NewLine')?.setValue(SAME_LINE, { emitEvent: false });
       this.userQuestions.push(paired);
       this.afterQuestionsChanged();
       this.theForm.markAsDirty();
@@ -1018,8 +1082,10 @@ export class DefinitionDetailComponent {
               // Rule 3 — both members. An OID-only DictTerm stores an EMPTY prompt type.
               PromptType: { OID: promptType?.OID ?? 0, Name: promptType?.Name ?? '', Code: promptType?.Code ?? '' },
               DataType: String(row.DataType ?? ''),
-              SQLViewName: String(row.SQLViewName ?? ''),
-              SQLColumnName: String(row.SQLColumnName ?? ''),
+              // The wire members are the bare NAMES; the controls hold DictTermItems so the dictionary can
+              // render them, so unwrap here rather than stringifying an object into the payload.
+              SQLViewName: DefinitionDetailComponent.termName(row.SQLViewName),
+              SQLColumnName: DefinitionDetailComponent.termName(row.SQLColumnName),
               NewLine: String(row.NewLine ?? ''),
             } as UserReportDefnUserQuestions;
           })
@@ -1043,7 +1109,7 @@ export class DefinitionDetailComponent {
           promptTypeCode: String((row.PromptType as DictTermItem | null)?.Code ?? ''),
           promptTypeName: String((row.PromptType as DictTermItem | null)?.Name ?? ''),
           dataType: String(row.DataType ?? ''),
-          newLine: String(row.NewLine ?? '') === 'Y',
+          newLine: String(row.NewLine ?? '') === NEW_LINE,
         })),
       },
       'modal-lg'
