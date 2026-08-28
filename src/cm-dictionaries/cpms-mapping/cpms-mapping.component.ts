@@ -238,7 +238,15 @@ export class CpmsMappingComponent extends ModuleComponent<CPMSMapper, CpmsMappin
         switchMap(({ dictNum, search }) =>
           dictNum
             ? this.dictionaryService
-                .getDictionary(dictNum, { ShowDeactivatedTerms: true, SearchColumn: search ?? '', PageSize: 200 }, true)
+                // The typed query goes in `Input`; `SearchColumn` selects the column(s) to match on
+                // ('Both' = Code + Description, the two columns the term list shows). Passing the query
+                // text as `SearchColumn` (its former value) sent a bogus column name, so the server
+                // never filtered and the right-pane search failed to scope the list.
+                .getDictionary(
+                  dictNum,
+                  { ShowDeactivatedTerms: true, Input: search ?? '', SearchColumn: 'Both', PageSize: 200 },
+                  true
+                )
                 .pipe(
                   map((res) => Dictionaries.parseDictionary(res)),
                   catchError(() => of([] as DictTerm[]))
@@ -510,7 +518,7 @@ export class CpmsMappingComponent extends ModuleComponent<CPMSMapper, CpmsMappin
 
   /** Opens the Help documentation for CPMS Mapping. */
   loadHelpDocument(): void {
-    if (this.helpTopic) {
+    if ((this.helpTopic?.length ?? 0) > 0) {
       this.helpService?.navigatetoHelpDoc(this.helpTopic);
     }
   }
