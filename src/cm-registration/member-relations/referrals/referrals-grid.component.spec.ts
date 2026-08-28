@@ -1,14 +1,23 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { Subject } from 'rxjs';
 import { MemberRelationsReferralsGridComponent } from './referrals-grid.component';
 import { MemberRelReferralTab } from '../member-relations.component';
 import { expandRowDetail } from 'src/cm-case-management/cm-case-management';
+import { MessageComponent } from 'src/cm-core/modal/message/message.component';
 
 describe('MemberRelationsReferralsGridComponent', () => {
   let component: MemberRelationsReferralsGridComponent;
   let fixture: ComponentFixture<MemberRelationsReferralsGridComponent>;
   let fb: UntypedFormBuilder;
+  let modalService: jasmine.SpyObj<BsModalService>;
+
+  /** A fake BsModalRef whose onHidden the test fires manually, standing in for the user clicking OK/Cancel. */
+  function fakeModalRef(value = ''): { onHidden: Subject<void>; content: { value: string } } {
+    return { onHidden: new Subject<void>(), content: { value } };
+  }
 
   /** The descriptor every referral tab is driven from - mirrors the Department entry in member-relations.component.ts. */
   const referralTab: MemberRelReferralTab = {
@@ -97,9 +106,12 @@ describe('MemberRelationsReferralsGridComponent', () => {
   }
 
   beforeEach(async () => {
+    modalService = jasmine.createSpyObj('BsModalService', ['show']);
+
     await TestBed.configureTestingModule({
       imports: [MemberRelationsReferralsGridComponent],
       schemas: [NO_ERRORS_SCHEMA],
+      providers: [{ provide: BsModalService, useValue: modalService }],
     }).compileComponents();
 
     fb = new UntypedFormBuilder();
@@ -107,6 +119,10 @@ describe('MemberRelationsReferralsGridComponent', () => {
     component = fixture.componentInstance;
     component.referralTab = referralTab;
     component.theForm = fb.array([]);
+    // BsModalService is providedIn: 'platform', which the TestBed providers override above does not reliably
+    // shadow (the platform injector sits above the testing module's root injector) - assigning directly is the
+    // only way to guarantee the component calls our spy rather than the real singleton.
+    (component as unknown as { modalService: BsModalService }).modalService = modalService;
   });
 
   afterEach(() => {
@@ -837,6 +853,268 @@ describe('MemberRelationsReferralsGridComponent', () => {
       const field = null;
 
       expect(component.hasError(field)).toBe(false);
+    });
+  });
+
+  // AB#1739138 - clearing a referral row's key field (Department/Agency/Provider) while a detail field still
+  // holds data should warn, exactly like legacy, instead of silently letting the row save in an inconsistent state.
+  describe('clear-key warning (ngDoCheck / watchKeyField / confirmClearRow)', () => {
+    it('should ignore a key-field emission that arrives while a restore is already in progress', () => {
+      // restoreKeyField() writes with emitEvent:false specifically so this can't happen in real usage, but the
+      // subscribe callback still guards against it defensively - this proves the guard itself, independent of
+      // FormControl's emitEvent contract.
+      const row = buildRow({
+        RefDepartment: { OID: 5, Code: 'CARD', Name: 'Cardiology' },
+        RefDeptPerson: 'John Doe',
+      });
+      component.theForm = fb.array([row]);
+      component.ngDoCheck();
+      (component as unknown as { restoringKey: WeakSet<UntypedFormGroup> }).restoringKey.add(row);
+
+      row.get('RefDepartment').setValue({ OID: 0, Code: '', Name: '' }, { emitEvent: true });
+
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should not prompt when the key is cleared but no detail field has data', () => {
+      const row = buildRow({ RefDepartment: { OID: 5, Code: 'CARD', Name: 'Cardiology' } });
+      component.theForm = fb.array([row]);
+      component.ngDoCheck();
+
+      row.get('RefDepartment').setValue({ OID: 0, Code: '', Name: '' });
+
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should not prompt when the key field receives a real selection', () => {
+      const row = buildRow({ RefDepartment: { OID: 0, Code: '', Name: '' } });
+      component.theForm = fb.array([row]);
+      component.ngDoCheck();
+
+      row.get('RefDepartment').setValue({ OID: 7, Code: 'RAD', Name: 'Radiology' });
+
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should show the confirm modal when the key is cleared while a detail field still has data', () => {
+      const row = buildRow({
+        RefDepartment: { OID: 5, Code: 'CARD', Name: 'Cardiology' },
+        RefDeptPerson: 'John Doe',
+      });
+      component.theForm = fb.array([row]);
+      modalService.show.and.returnValue(fakeModalRef() as never);
+      component.ngDoCheck();
+
+      row.get('RefDepartment').setValue({ OID: 0, Code: '', Name: '' });
+
+      expect(modalService.show).toHaveBeenCalledTimes(1);
+      expect(modalService.show).toHaveBeenCalledWith(MessageComponent, jasmine.anything());
+    });
+
+    it('should treat a selected disposition dictionary value as detail data', () => {
+      const row = buildRow({
+        RefDepartment: { OID: 5, Code: 'CARD', Name: 'Cardiology' },
+        RefDeptDisposition: { OID: 3, Code: 'RES', Name: 'Resolved' },
+      });
+      component.theForm = fb.array([row]);
+      modalService.show.and.returnValue(fakeModalRef() as never);
+      component.ngDoCheck();
+
+      row.get('RefDepartment').setValue({ OID: 0, Code: '', Name: '' });
+
+      expect(modalService.show).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not treat an unselected (empty) disposition value as detail data', () => {
+      const row = buildRow({
+        RefDepartment: { OID: 5, Code: 'CARD', Name: 'Cardiology' },
+        RefDeptDisposition: { OID: 0, Code: '', Name: '' },
+      });
+      component.theForm = fb.array([row]);
+      component.ngDoCheck();
+
+      row.get('RefDepartment').setValue({ OID: 0, Code: '', Name: '' });
+
+      expect(modalService.show).not.toHaveBeenCalled();
+    });
+
+    it("should word the message with the Department tab's own entity noun", () => {
+      const row = buildRow({
+        RefDepartment: { OID: 5, Code: 'CARD', Name: 'Cardiology' },
+        RefDeptPerson: 'John Doe',
+      });
+      component.theForm = fb.array([row]);
+      modalService.show.and.returnValue(fakeModalRef() as never);
+      component.ngDoCheck();
+
+      row.get('RefDepartment').setValue({ OID: 0, Code: '', Name: '' });
+
+      const options = modalService.show.calls.mostRecent().args[1] as {
+        initialState: { title: string; message: string };
+      };
+      expect(options.initialState.title).toBe('Update Will Remove Existing Data');
+      expect(options.initialState.message).toBe(
+        'Removing the Department will clear all details entered for this record. Do you want to continue?'
+      );
+    });
+
+    it("should word the message with the Agency tab's own entity noun", () => {
+      component.referralTab = agencyReferralTab;
+      const row = fb.group({ RefAgency: [{ OID: 5, Name: 'Test Agency' }], RefAgencyPerson: ['John Doe'] });
+      component.theForm = fb.array([row]);
+      modalService.show.and.returnValue(fakeModalRef() as never);
+      component.ngDoCheck();
+
+      row.get('RefAgency').setValue({ OID: 0, Name: '' });
+
+      const options = modalService.show.calls.mostRecent().args[1] as { initialState: { message: string } };
+      expect(options.initialState.message).toBe(
+        'Removing the Agency will clear all details entered for this record. Do you want to continue?'
+      );
+    });
+
+    it("should word the message with the Provider tab's own entity noun", () => {
+      component.referralTab = providerReferralTab;
+      const row = fb.group({ RefProvider: [{ OID: 10, Name: 'Dr. Smith' }], RefProvPerson: ['Jane Roe'] });
+      component.theForm = fb.array([row]);
+      modalService.show.and.returnValue(fakeModalRef() as never);
+      component.ngDoCheck();
+
+      row.get('RefProvider').setValue({ OID: 0, Name: '' });
+
+      const options = modalService.show.calls.mostRecent().args[1] as { initialState: { message: string } };
+      expect(options.initialState.message).toBe(
+        'Removing the Provider will clear all details entered for this record. Do you want to continue?'
+      );
+    });
+
+    it('should clear every detail field on the row once the user confirms (OK)', () => {
+      const row = buildRow({
+        RefDepartment: { OID: 5, Code: 'CARD', Name: 'Cardiology' },
+        RefDeptPerson: 'John Doe',
+        RefDeptDateReferred: '01/01/2026',
+        RefDeptReason: 'Referral reason',
+        RefDeptDateResponseExpected: '01/08/2026',
+        RefDeptDateResponseReceived: '01/09/2026',
+        RefDeptAction: 'Followed up',
+        RefDeptComments: 'Some comments',
+        RefDeptDisposition: { OID: 3, Code: 'RES', Name: 'Resolved' },
+      });
+      component.theForm = fb.array([row]);
+      const ref = fakeModalRef('OK');
+      modalService.show.and.returnValue(ref as never);
+      component.ngDoCheck();
+
+      row.get('RefDepartment').setValue({ OID: 0, Code: '', Name: '' });
+      ref.onHidden.next();
+
+      expect(row.get('RefDeptPerson').value).toBe('');
+      expect(row.get('RefDeptDateReferred').value).toBe('');
+      expect(row.get('RefDeptReason').value).toBe('');
+      expect(row.get('RefDeptDateResponseExpected').value).toBe('');
+      expect(row.get('RefDeptDateResponseReceived').value).toBe('');
+      expect(row.get('RefDeptAction').value).toBe('');
+      expect(row.get('RefDeptComments').value).toBe('');
+      expect(row.get('RefDeptDisposition').value).toEqual({ OID: 0, Code: '', Name: '' });
+      // The key itself stays cleared - only Cancel restores it.
+      expect(row.get('RefDepartment').value).toEqual({ OID: 0, Code: '', Name: '' });
+    });
+
+    it('should restore the key field to its last populated value when the user cancels', () => {
+      const previousKey = { OID: 5, Code: 'CARD', Name: 'Cardiology' };
+      const row = buildRow({ RefDepartment: previousKey, RefDeptPerson: 'John Doe' });
+      component.theForm = fb.array([row]);
+      const ref = fakeModalRef('Cancel');
+      modalService.show.and.returnValue(ref as never);
+      component.ngDoCheck();
+
+      row.get('RefDepartment').setValue({ OID: 0, Code: '', Name: '' });
+      ref.onHidden.next();
+
+      expect(row.get('RefDepartment').value).toEqual(previousKey);
+      // Cancel keeps the row's data untouched.
+      expect(row.get('RefDeptPerson').value).toBe('John Doe');
+    });
+
+    it('should not re-open the modal when restoring the key field after Cancel', () => {
+      const previousKey = { OID: 5, Code: 'CARD', Name: 'Cardiology' };
+      const row = buildRow({ RefDepartment: previousKey, RefDeptPerson: 'John Doe' });
+      component.theForm = fb.array([row]);
+      const ref = fakeModalRef('Cancel');
+      modalService.show.and.returnValue(ref as never);
+      component.ngDoCheck();
+
+      row.get('RefDepartment').setValue({ OID: 0, Code: '', Name: '' });
+      ref.onHidden.next();
+
+      // restoreKeyField() writes with emitEvent:false, so it must not loop back into another confirm prompt.
+      expect(modalService.show).toHaveBeenCalledTimes(1);
+    });
+
+    it('should treat the value restored after a prior Cancel as the new baseline for the next clear', () => {
+      const row = buildRow({
+        RefDepartment: { OID: 0, Code: '', Name: '' },
+        RefDeptPerson: 'John Doe',
+      });
+      component.theForm = fb.array([row]);
+      component.ngDoCheck();
+
+      // A real selection becomes the new "last known good" value.
+      row.get('RefDepartment').setValue({ OID: 9, Code: 'ER', Name: 'Emergency' });
+
+      const ref = fakeModalRef('Cancel');
+      modalService.show.and.returnValue(ref as never);
+      row.get('RefDepartment').setValue({ OID: 0, Code: '', Name: '' });
+      ref.onHidden.next();
+
+      expect(row.get('RefDepartment').value).toEqual({ OID: 9, Code: 'ER', Name: 'Emergency' });
+    });
+
+    it('should not re-wire a row already guarded by an earlier ngDoCheck pass', () => {
+      const row = buildRow({
+        RefDepartment: { OID: 5, Code: 'CARD', Name: 'Cardiology' },
+        RefDeptPerson: 'John Doe',
+      });
+      component.theForm = fb.array([row]);
+      modalService.show.and.returnValue(fakeModalRef() as never);
+
+      component.ngDoCheck();
+      component.ngDoCheck();
+      component.ngDoCheck();
+
+      row.get('RefDepartment').setValue({ OID: 0, Code: '', Name: '' });
+
+      expect(modalService.show).toHaveBeenCalledTimes(1);
+    });
+
+    it('should wire a newly-added row on a later ngDoCheck pass without re-wiring the first', () => {
+      const firstRow = buildRow({
+        RefDepartment: { OID: 5, Code: 'CARD', Name: 'Cardiology' },
+        RefDeptPerson: 'John Doe',
+      });
+      component.theForm = fb.array([firstRow]);
+      modalService.show.and.returnValue(fakeModalRef() as never);
+      component.ngDoCheck();
+
+      const secondRow = buildRow({
+        RefDepartment: { OID: 6, Code: 'ONC', Name: 'Oncology' },
+        RefDeptPerson: 'Jane Roe',
+      });
+      component.theForm.push(secondRow);
+      component.ngDoCheck();
+
+      firstRow.get('RefDepartment').setValue({ OID: 0, Code: '', Name: '' });
+      secondRow.get('RefDepartment').setValue({ OID: 0, Code: '', Name: '' });
+
+      expect(modalService.show).toHaveBeenCalledTimes(2);
+    });
+
+    it("should ignore rows without the referral tab's key field", () => {
+      const malformedRow = fb.group({ SomeOtherField: [''] });
+      component.theForm = fb.array([malformedRow]);
+
+      expect(() => component.ngDoCheck()).not.toThrow();
+      expect(modalService.show).not.toHaveBeenCalled();
     });
   });
 });
