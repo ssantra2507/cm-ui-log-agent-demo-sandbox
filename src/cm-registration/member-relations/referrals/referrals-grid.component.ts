@@ -92,7 +92,7 @@ export class MemberRelationsReferralsGridComponent implements OnInit, DoCheck {
   /** Rows already wired with the key-field-clear guard, so ngDoCheck's scan re-wires each row at most once. */
   private readonly guardedRows = new WeakSet<UntypedFormGroup>();
   /** The last value the key field held while it was actually populated - restored on Cancel. */
-  private readonly lastKnownKeyValue = new Map<UntypedFormGroup, unknown>();
+  private readonly lastKnownKeyValue = new WeakMap<UntypedFormGroup, unknown>();
   /** Set while restoreKeyField() is writing the key control back, so that write does not loop into the same
    * valueChanges handler that triggered the restore.
    */
