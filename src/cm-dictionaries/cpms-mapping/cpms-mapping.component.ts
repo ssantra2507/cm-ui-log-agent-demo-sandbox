@@ -519,7 +519,6 @@ export class CpmsMappingComponent extends ModuleComponent<CPMSMapper, CpmsMappin
   /** Opens the Help documentation for CPMS Mapping. */
   loadHelpDocument(): void {
     if ((this.helpTopic?.length ?? 0) > 0) {
-      debugger;
       this.helpService?.navigatetoHelpDoc(this.helpTopic);
     }
   }
