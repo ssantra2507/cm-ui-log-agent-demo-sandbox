@@ -63,14 +63,17 @@ export class HelpService extends CleanUpComponent {
   public navigatetoHelpDoc(topic: string): void {
     if (topic) {
       this.getTopicMapID(topic).subscribe((response) => {
-        if (response) {
-          let anchor = document.getElementById('h_link') as HTMLAnchorElement;
-          if (anchor) {
-            anchor.href = this.sanitizer.sanitize(SecurityContext.URL, `${this.helpDocBaseURL}#cshid=${response}`);
-            setTimeout(() => {
-              anchor.click();
-            });
-          }
+        let anchor = document.getElementById('h_link') as HTMLAnchorElement;
+        if (anchor) {
+          anchor.href = this.sanitizer.sanitize(
+            SecurityContext.URL,
+            response
+              ? `${this.helpDocBaseURL}#cshid=${response}`
+              : this.helpDocBaseURL
+          );
+          setTimeout(() => {
+            anchor.click();
+          });
         }
       });
     } else {

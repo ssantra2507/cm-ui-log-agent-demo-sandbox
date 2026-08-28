@@ -21,6 +21,8 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import {
   AccessLog,
   AccessLogAction,
+  EmployeeService,
+  MidasAppMode,
   RDEReturnValue,
   RDESaveButtonDisplay,
   UserFormField,
@@ -35,6 +37,7 @@ import {
   AccessLogService,
   AuthenticationService,
   CoreService,
+  EmployeeHeaderDetail,
   LockingService,
   PatientService,
 } from 'src/cm-services/public-api';
@@ -96,6 +99,16 @@ export class FormEntryComponent
   facilityOIDParam: number;
   /** workID URL Parameter */
   workIDParam: number;
+  /** employeeOID URL Parameter */
+  employeeOIDParam: number;
+  /** employee name from state parameters */
+  employeeName: string;
+  /** employee number from state parameters */
+  employeeCode: string;
+  /** employee job title from state parameters */
+  employeeJobTitle: string;
+  /** employee department from state parameters */
+  employeeDepartment: string;
   /** formName URL Parameter */
   formName: string;
   /**  searchType URL Parameter */
@@ -203,7 +216,8 @@ export class FormEntryComponent
     public modalService: BsModalService,
     protected fb: UntypedFormBuilder,
     private typeAh: TypeaheadService,
-    protected toastService: ToastNotificationService
+    protected toastService: ToastNotificationService,
+    private employeeService: EmployeeService
   ) {
     super();
     // app-footer-rde events
@@ -264,15 +278,18 @@ export class FormEntryComponent
         (err) => console.log(err)
       );
     }
+    // Employee header will be set in getForm() callback after form data loads
+    // For Employee Health forms, pass employeeOID as patientOID
+    const entityOID = this.employeeOIDParam || this.patientOIDParam;
     this.getForm(
       this.formOIDParam,
-      this.patientOIDParam,
+      entityOID,
       this.encOIDParam,
       this.eventDateParam,
       this.facilityOIDParam,
       this.workIDParam
     );
-    this.setAccessLogID(this.formOIDParam, this.patientOIDParam, this.encOIDParam);
+    this.setAccessLogID(this.formOIDParam, entityOID, this.encOIDParam);
     this.rdeService.rdeFormName = this.formName;
     this.rdeService.showFormHeader(true);
   }
@@ -309,6 +326,11 @@ export class FormEntryComponent
       this.eventDateParam = stateParameters.EventDate;
       this.facilityOIDParam = stateParameters.FacilityOID;
       this.workIDParam = stateParameters.WorkOID;
+      this.employeeOIDParam = stateParameters.EmployeeOID;
+      this.employeeName = stateParameters.EmployeeName;
+      this.employeeCode = stateParameters.EmployeeCode;
+      this.employeeJobTitle = stateParameters.EmployeeJobTitle;
+      this.employeeDepartment = stateParameters.EmployeeDepartment;
       this.formName = stateParameters.FormName;
       this.formOrigin = stateParameters.FormOrigin;
       this.searchType = stateParameters.SearchType;
@@ -398,6 +420,65 @@ export class FormEntryComponent
       if (!this.lockId) {
         this.lockId = response.LockID;
       }
+      // Set employee header and EmployeeOID after form data loads (for Employee Health forms)
+      if (this.employeeOIDParam && this.employeeName) {
+        const mUser = this.authenticationService.getUser();
+        // Only RDEEHE (Employee Health guest) is allowed to call getEmployee API for guest users
+        // RRDE (Risk guest) and PRDE (Patient Relations guest) are blocked
+        // If user is undefined or has no Code, treat as restricted (login not complete yet)
+        const canCallEmployeeAPI = mUser?.Code &&
+          (mUser.Code === MidasAppMode.RDEEHE ||
+           (mUser.Code !== MidasAppMode.RRDE &&
+            mUser.Code !== MidasAppMode.PRDE &&
+            mUser.Code !== MidasAppMode.FOCUSRDE));
+
+        // Use basic lookup details if API access not allowed
+        if (!canCallEmployeeAPI) {
+          const employeeDetail: EmployeeHeaderDetail = {
+            Name: this.employeeName,
+            JobTitle: this.employeeJobTitle,
+            EmployeeNo: this.employeeCode,
+            ShowEmployeeNo: true,
+            Department: this.employeeDepartment,
+          };
+          this.patientService.setEmployee(employeeDetail);
+        } else {
+          // RDEEHE guest users and authenticated users: fetch full employee details from API
+          this.subSink.sink = this.employeeService.getEmployee(this.employeeOIDParam).subscribe(
+            (employeeInfo) => {
+              const employeeDetail: EmployeeHeaderDetail = {
+                Name: this.employeeName,
+                SexDobAge: employeeInfo?.Birthdate
+                  ? employeeInfo.Birthdate + ' (' + this.patientService.calculateMidasAge(new Date().toISOString(), employeeInfo.Birthdate) + ')'
+                  : undefined,
+                JobTitle: this.employeeJobTitle,
+                EmployeeNo: this.employeeCode,
+                ShowEmployeeNo: true,
+                Department: this.employeeDepartment,
+                ActiveEmployment: employeeInfo?.StatusActive,
+                CostCenter: employeeInfo?.CostCenter?.Name,
+                TerminationDate: employeeInfo?.DateOfTermination,
+                Status: employeeInfo?.Status?.Name,
+              };
+              this.patientService.setEmployee(employeeDetail);
+            },
+            (err) => {
+              console.error('Failed to fetch employee details. Falling back to basic details. Status:', err?.status);
+              // Fallback to basic details if API call fails
+              const employeeDetail: EmployeeHeaderDetail = {
+                Name: this.employeeName,
+                JobTitle: this.employeeJobTitle,
+                EmployeeNo: this.employeeCode,
+                ShowEmployeeNo: true,
+                Department: this.employeeDepartment,
+              };
+              this.patientService.setEmployee(employeeDetail);
+            }
+          );
+        }
+        // Set EmployeeOID on the form data so it's included in the save
+        this.extScreenData.EmployeeOID = this.employeeOIDParam;
+      }
       this.filterDataSet = [];
       // The below code is applicable for a form which is of Risk Type and has the fields Event Type and Event Parameters
       this.eventTypeField = this.getRiskTypeAndParamFields(response?.RootField?.Fields, 'RiskEventTypes_8');
@@ -451,7 +532,13 @@ export class FormEntryComponent
     }
     if (!rdeMandatoryError && this?.child?.theForm?.valid && userFieldRulesPassed) {
       updateFormValidity(this.child.theForm);
+      // Preserve EmployeeOID before replacing extScreenData
+      const employeeOID = this.extScreenData.EmployeeOID;
       this.extScreenData = this.child.userFieldsData();
+      // Restore EmployeeOID if it was set (for Employee Health forms)
+      if (employeeOID) {
+        this.extScreenData.EmployeeOID = employeeOID;
+      }
       // EMR Linking Update for original source (US 294628, TLB)
       if (this.rdeService.originalSource === 'EMR') {
         this.extScreenData.EMRFlag = true;

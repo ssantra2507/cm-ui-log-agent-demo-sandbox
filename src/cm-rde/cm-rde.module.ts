@@ -10,6 +10,7 @@ import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { TableModule } from 'primeng/table';
 import { DropdownModule } from 'primeng/dropdown';
 import { RdeEncounterComponentComponent } from './component/rde-encounter-component/rde-encounter-component.component';
+import { RdeEmployeeComponentComponent } from './component/rde-employee-component/rde-employee-component.component';
 import { FormEntryComponent } from './component/form-entry/form-entry.component';
 import { RdeTimeoutComponent } from './component/rde-timeout/rde-timeout.component';
 import { RdeRoutingModule } from './rde-routing.module';
@@ -18,7 +19,13 @@ import { RdeHomeComponent } from './component/rde-home/rde-home.component';
  * Ng module
  */
 @NgModule({
-  declarations: [RdeHomeComponent, RdeEncounterComponentComponent, FormEntryComponent, RdeTimeoutComponent],
+  declarations: [
+    RdeHomeComponent,
+    RdeEncounterComponentComponent,
+    RdeEmployeeComponentComponent,
+    FormEntryComponent,
+    RdeTimeoutComponent,
+  ],
   imports: [
     CommonModule,
     FormsModule,

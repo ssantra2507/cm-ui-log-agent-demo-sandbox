@@ -1,0 +1,163 @@
+/**
+ * Shared form styling for Risk Management forms with outer-level scroll and Alloy tabs.
+ *
+ * This pattern removes sticky/scrollable tabs and enables scroll at the component root level,
+ * allowing tab content to grow naturally and the entire form to scroll as one cohesive unit.
+ *
+ * Used by: Claims Management, Workers' Compensation, Employee Health
+ *
+ * ## Why !important is used
+ *
+ * During the migration from legacy tabs to Alloy tabs (sympl-tabs), some legacy CSS still applies
+ * height constraints and overflow rules that conflict with the outer-scroll pattern. Alloy's own
+ * styles and the legacy form layout rules have high specificity and are applied globally, so
+ * !important is necessary to override them and ensure:
+ *   - Tab panels grow naturally with content (no fixed heights)
+ *   - Scroll happens at the component root level, not at individual tab panels
+ *   - The form can extend beyond viewport height without being clipped
+ *
+ * Without !important, the legacy height/overflow rules would take precedence and prevent the
+ * outer-scroll behavior from working correctly.
+ *
+ * Usage:
+ *   1. Import this file in your component's .scss: @use 'src/cm-app/form-outer-scroll' as form-scroll;
+ *   2. Apply the mixin: @include form-scroll.form-with-outer-scroll('your-component-selector');
+ *   3. Add the .alloy-tabs-auto-height class to your <sympl-tabs> element in the template
+ *   4. Add the .fixed-footer-bar class to your footer action strip
+ */
+
+/**
+ * Main mixin for forms with outer scroll pattern.
+ *
+ * @param {string} $component-selector - The component selector (e.g., 'cm-claims-mgmt', 'cm-workers-comp')
+ */
+@mixin form-with-outer-scroll($component-selector) {
+  // ============================================================================
+  // Height constraint removal - allow content to grow naturally
+  // ============================================================================
+
+  .form-container {
+    // Remove ALL height constraints so content can grow naturally
+    &.container-fluid {
+      height: auto !important;
+    }
+
+    .row {
+      height: auto !important;
+      min-height: 100%;
+    }
+
+    .form-area {
+      padding: 0 1rem;
+      height: auto !important;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    // Override fill-available so the form can grow beyond viewport height
+    &.fill-available,
+    &.container-fluid.fill-available {
+      height: auto !important;
+      max-height: none !important;
+      min-height: 0;
+    }
+  }
+
+  // ============================================================================
+  // Outer scroll pattern - scroll at component root level
+  // ============================================================================
+
+  // Remove individual tab scroll - scroll happens at the outer container level
+  // Remove height constraints so content can grow naturally
+  .form-section-nonmodal,
+  .form-section-nonmodal-expanded {
+    overflow: visible;
+    height: auto !important;
+    min-height: 0;
+    padding-bottom: 2rem;
+  }
+
+  // Output these selectors at root level, not nested
+  @at-root {
+    // Scroll happens at the component root level (the div with patientdetails classes)
+    // Add bottom padding to prevent content from being hidden behind the fixed footer
+    // Add bottom margin to visually shorten scrollbar (creates gap from footer)
+    #{$component-selector} > .patientdetails-collapsed,
+    #{$component-selector} > .patientdetails-expanded {
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding-bottom: 2rem; // Space for the fixed footer (adjust based on footer height)
+      margin-bottom: 3.5rem; // Shortens scrollbar visually - creates separation from footer
+    }
+
+    // Override parent flex constraints so content can grow
+    #{$component-selector} .flex-grow-1 {
+      flex-grow: 0 !important;
+      flex-shrink: 0 !important;
+    }
+  }
+
+  // ============================================================================
+  // Common form elements
+  // ============================================================================
+
+  .form-header {
+    font-size: 1.1rem;
+    font-weight: 600;
+    padding: 0.5rem 0;
+  }
+
+  .form-section {
+    padding-top: 0.5rem;
+  }
+
+  .grid-section {
+    padding-top: 0.75rem;
+  }
+
+  label .req {
+    color: var(--alloy-alias-color-status-critical-strong, #9e2e08);
+  }
+
+  .accordion-border {
+    border-radius: 0.25rem;
+    border: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  }
+}
+
+/**
+ * Alloy tabs styling for auto-height panels (no sticky tabs, content grows naturally).
+ * Apply this class directly to your <sympl-tabs> element in the template.
+ */
+.alloy-tabs-auto-height {
+  ::ng-deep .sympl-tabs__header {
+    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
+    display: inline-flex;
+  }
+
+  // Ensure tab panels can grow with content
+  ::ng-deep .sympl-tabs__panels {
+    height: auto !important;
+    overflow: visible;
+  }
+
+  ::ng-deep sympl-tab {
+    height: auto !important;
+  }
+}
+
+/**
+ * Fixed footer action strip styling.
+ * Apply this class to your footer action bar in the template.
+ *
+ * Matches Avoidable/Denied Days pattern: pin the actions to the bottom as a full-width
+ * band with a top divider + background fill so Cancel / Save / Save & Close read as
+ * one footer strip instead of floating buttons.
+ */
+.fixed-footer-bar {
+  &.lower-button-bar.global-actions {
+    background: var(--alloy-alias-color-background-default);
+    border-top: 0.063rem solid var(--alloy-alias-color-border-subtle);
+  }
+}

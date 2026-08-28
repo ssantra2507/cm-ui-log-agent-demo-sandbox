@@ -1,3 +1,19 @@
+@use 'src/cm-app/commonmixins' as *;
+
+.non-patient-form {
+  .nonpatient-section {
+    padding-top: 0.75rem;
+    padding-bottom: 0.25rem;
+
+    .nonpatient-section-title {
+      @include typography-content(headingsm, --alloy-alias-color-text-strong);
+      border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #dee2e6);
+      padding-bottom: 0.25rem;
+      margin-bottom: 0.5rem;
+    }
+  }
+}
+
 @media only screen and (min-device-width: 768px) and (max-device-width: 1024px) and (orientation: portrait) {
   .ipad-pl-12 {
     padding-left: .75rem !important;
