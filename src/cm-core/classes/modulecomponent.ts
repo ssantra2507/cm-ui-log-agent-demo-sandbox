@@ -529,7 +529,7 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
   }
 
   sharedDocumentListSave() {
-    const documentListArray = this.theForm.get('documentList') as UntypedFormArray;
+    const documentListArray = this.theForm?.get('documentList') as UntypedFormArray;
     if (documentListArray?.length > 0) {
       const documentData: ReporTrackDocumentListItem[] = documentListArray.controls
         .map((control) => {
