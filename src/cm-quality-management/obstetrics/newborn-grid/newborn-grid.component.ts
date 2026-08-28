@@ -4,6 +4,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Obstetrics, ObstetricsChild } from 'projects/cm-midas-api';
+import { NewbornGridTestIds } from './newborn-grid.testids';
 
 /**
  * Read-only newborn roll-up (legacy grdNewborns, forced read-only at OB.vb:1372 on EVERY load path — D-4).
@@ -20,6 +21,9 @@ import { Obstetrics, ObstetricsChild } from 'projects/cm-midas-api';
   encapsulation: ViewEncapsulation.None,
 })
 export class NewbornGridComponent extends MidasTabComponent<Obstetrics> {
+  readonly testIds: Readonly<Record<string, string>> = NewbornGridTestIds;
+
+
   /** Add Newborn → Add-Baby → Neonatal flow (does NOT add a row here — D-4). */
   @Output() addNewborn = new EventEmitter<void>();
   /** View Baby → traverse to the selected newborn's Neonatal record, mode-matched (CF-026). */

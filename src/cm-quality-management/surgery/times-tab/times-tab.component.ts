@@ -3,6 +3,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Surgery } from 'projects/cm-midas-api';
+import { TimesTabTestIds } from './times-tab.testids';
 
 /**
  * Surgery Times tab (legacy tpTimes) — three timing triples (Patient In/Out, Anesthesia Start/Stop,
@@ -23,6 +24,9 @@ import { Surgery } from 'projects/cm-midas-api';
   encapsulation: ViewEncapsulation.None,
 })
 export class TimesTabComponent extends MidasTabComponent<Surgery> {
+  readonly testIds: Readonly<Record<string, string>> = TimesTabTestIds;
+
+
   /** a time field changed — the parent recomputes the elapsed values and re-scores NNIS. */
   @Output() timeChanged = new EventEmitter<void>();
 

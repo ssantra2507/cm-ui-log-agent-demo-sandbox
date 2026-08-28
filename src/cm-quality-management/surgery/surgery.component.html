@@ -14,12 +14,14 @@
       [showHelp]="true"
       helpDocumentKey="QualityManagement_Surgery"
       (documentList)="documentListToast()"
+      [attr.data-testid]="testIds.cmFormHeader"
     >
       <cm-app-generate-documents
         toolsMain
         [Inquiry]="isInquiryMode"
         [moduleInfo]="moduleInfo"
         (isFormValid)="validateForm($event)"
+        [attr.data-testid]="testIds.cmAppGenerateDocuments"
       ></cm-app-generate-documents>
     </cm-form-header>
 
@@ -48,6 +50,7 @@
                   (surgeonChanged)="onSurgeonChanged()"
                   (nnisInputChanged)="onNnisInputChanged()"
                   (procedureChanged)="onProcedureChanged($event)"
+                  [attr.data-testid]="testIds.cmSurgeryGeneralTab"
                 ></cm-surgery-general-tab>
               </div>
             </tab>
@@ -68,6 +71,7 @@
                   [submittedInvalid]="submittedInvalid"
                   [functionCode]="functionCode"
                   (timeChanged)="onTimeChanged()"
+                  [attr.data-testid]="testIds.cmSurgeryTimesTab"
                 ></cm-surgery-times-tab>
               </div>
             </tab>
@@ -88,6 +92,7 @@
                   [submittedInvalid]="submittedInvalid"
                   [functionCode]="functionCode"
                   [customTableSelection]="customTableSelection"
+                  [attr.data-testid]="testIds.cmSurgeryStaffTab"
                 ></cm-surgery-staff-tab>
               </div>
             </tab>
@@ -108,6 +113,7 @@
                   [isInquiry]="isInquiryMode"
                   [deferRenderUntilSelected]="true"
                   [tabIsSelected]="activeTabHeading === 'User Fields'"
+                  [attr.data-testid]="testIds.cmTabUserFields"
                 ></cm-tab-user-fields>
               </div>
               }
@@ -125,4 +131,5 @@
   [mode]="isInquiryMode ? 'inquiry' : 'edit'"
   (save)="saveForm($event === true)"
   (cancelled)="cancelForm(surgeryForm, theData, accessLog)"
+  [attr.data-testid]="testIds.cmFormFooter"
 ></cm-form-footer>
