@@ -669,6 +669,34 @@ describe('InfectionResultEntryComponent', () => {
       expect(stored.patient).toBe(component.patient);
     });
 
+    // Verifies an in-progress, unsaved User Fields edit is captured before the pill is torn down —
+    // regression coverage for a bug where navigating home and back reverted User Fields edits because
+    // buildData() never pulled the live value off the child UserFieldsComponent's own form before the
+    // stale extScreenDataSig snapshot (set only when the record was first loaded) got written to session
+    // storage on ngOnDestroy.
+    it('should pull the live User Fields edit off the child component into extScreenDataSig', () => {
+      component.extScreenDataSig.set({ FormOID: 7, Data: [{ FieldID: 'F1', DisplayValue: 'Original' }] } as never);
+      const editedExtScreen = { FormOID: 7, Data: [{ FieldID: 'F1', DisplayValue: 'Edited' }] };
+      component.child = { userFieldsData: () => editedExtScreen } as never;
+
+      const stored = component['getDataToStore']() as { extScreenData: unknown };
+
+      expect(stored.extScreenData).toBe(editedExtScreen);
+      expect(component.extScreenDataSig()).toBe(editedExtScreen);
+    });
+
+    // Verifies the merge tolerates no User Fields child having been rendered yet (e.g. a result with
+    // no ExtScreenID, or navigating away before the tab's content ever mounted)
+    it('should leave extScreenDataSig untouched when there is no child User Fields component', () => {
+      const original = { FormOID: 7 };
+      component.extScreenDataSig.set(original as never);
+      component.child = undefined;
+
+      const stored = component['getDataToStore']() as { extScreenData: unknown };
+
+      expect(stored.extScreenData).toBe(original as never);
+    });
+
     // Verifies unsaved General-tab edits survive the round trip through buildData()
     it('should carry unsaved General tab edits into the stored result', () => {
       component.microResultForm.get('GeneralTab').patchValue({
@@ -5297,31 +5325,37 @@ describe('InfectionResultEntryComponent', () => {
       expect(component['renderedUF']).toBeTrue();
     });
 
-    // Verifies a restored pill that had already visited User Fields re-triggers the generic defer
-    // once, via the storedRenderedUf branch, instead of the first-visit branch
-    it('should trigger the generic defer via storedRenderedUf on a restored pill', () => {
+    // Verifies a restored pill that had already visited User Fields consumes storedRenderedUf as
+    // bookkeeping ONLY — it must NOT re-emit into saveOrTabDeferGeneric. UserFieldsComponent's own
+    // ngOnInit() already runs an unconditional finishInit() using the formRawData bound at creation
+    // time (the restored/edited extScreenDataSig snapshot); emitting `true` here as well raced that
+    // natural init via UserFieldsComponent's `tabUFLoadedForModule && !UFloadedReady` branch (which has
+    // no guard on GenericUF/UFLoadedForModule), triggering a premature second finishInit that clobbered
+    // the just-restored edits back to stale values.
+    it('should consume storedRenderedUf without re-emitting on a restored pill', () => {
       const spy = spyOn(uiControlService.saveOrTabDeferGeneric, 'next');
       component['renderedUF'] = true;
       component['storedRenderedUf'] = true;
 
       component['loadUFOnSelect'](true);
 
-      expect(spy).toHaveBeenCalledWith(true);
+      expect(spy).not.toHaveBeenCalled();
       expect(component['storedRenderedUf']).toBeFalse();
     });
 
     // Verifies the actual restore path: a pill destroyed and recreated on home navigation gets a
     // brand-new component instance, so renderedUF is always false here — only storedRenderedUf (restored
     // from session storage) tells loadUFOnSelect this tab was already visited. Must still take the
-    // storedRenderedUf branch, not the first-visit one, or the restored User Fields edits are discarded.
-    it('should trigger the generic defer via storedRenderedUf even when renderedUF is still false', () => {
+    // storedRenderedUf branch (bookkeeping only, no re-emit), not the first-visit one, or a second,
+    // spurious "first-ever render" signal would be sent for a tab that was already rendered before.
+    it('should consume storedRenderedUf without re-emitting even when renderedUF is still false', () => {
       const spy = spyOn(uiControlService.saveOrTabDeferGeneric, 'next');
       component['renderedUF'] = false;
       component['storedRenderedUf'] = true;
 
       component['loadUFOnSelect'](true);
 
-      expect(spy).toHaveBeenCalledWith(true);
+      expect(spy).not.toHaveBeenCalled();
       expect(component['storedRenderedUf']).toBeFalse();
       expect(component['renderedUF']).toBeTrue();
     });

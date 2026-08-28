@@ -444,6 +444,13 @@ export class InfectionResultEntryComponent
       LockMessage: current.LockMessage,
     });
     this.theData = this.selectedResult();
+
+    // Keep the User Fields snapshot in sync with the live form so an in-progress
+    // edit (e.g. clearing a mandatory date) survives a full pill destroy/recreate
+    // on home navigation, not just an in-page tab switch.
+    if (this.child) {
+      this.extScreenDataSig.set(this.child.userFieldsData());
+    }
   }
 
   /** Restore component state from pill session storage */
@@ -1360,6 +1367,10 @@ export class InfectionResultEntryComponent
     // The collect/received date and time validators compare against sibling controls, so Angular
     // only re-runs them for the control that changed — the whole form needs revalidating here.
     this.invalidTabAndFields.clear();
+    // Mirrors ModuleComponent.beforeSave(): required fields (e.g. the User Fields date control)
+    // only render their invalid/red-border state once validationDisplayStatus$ is true, so it
+    // must be flipped on save — otherwise an empty required field never shows as invalid.
+    this.rulesService.setValidationDisplayStatus(true);
     this.updateFormValidity(this.microResultForm);
 
     if (this.microResultForm.invalid) {
@@ -2004,17 +2015,24 @@ export class InfectionResultEntryComponent
     this.loadUFOnSelect(this.activeTabName === 'User Fields');
   }
 
-  /** loadUFOnSelect defers rendering cm-tab-user-fields until the tab is actually clicked. */
+  /** loadUFOnSelect defers rendering cm-tab-user-fields until the tab is actually clicked.
+   *
+   * Deliberately does NOT re-emit saveOrTabDeferGeneric on a restored pill (storedRenderedUf branch
+   * removed): UserFieldsComponent's own ngOnInit() already runs an unconditional getFields()/finishInit()
+   * pass using whatever formRawData is bound at creation time — which, on a restored pill, is already the
+   * edited snapshot restored into extScreenDataSig by assignDataFromStorage(). Emitting `true` here as well
+   * raced that natural init: UserFieldsComponent's combineLatest handler treats `tabUFLoadedForModule &&
+   * !UFloadedReady` as "run finishInit(false) now" with NO check on whether GenericUF/UFLoadedForModule is
+   * even engaged, so it fired a second, premature finishInit alongside the async one already in flight and
+   * clobbered the just-restored edits back to stale values. Just consume the flag as bookkeeping so a
+   * later navigate-away still reports the right userfieldsClicked state. */
   private loadUFOnSelect(e?: boolean): void {
-    // storedRenderedUf must be checked before renderedUF: on a pill restored from session storage
-    // (full destroy/recreate on home navigation), renderedUF is always false on the fresh instance —
-    // checking it first would always take the "first-ever render" branch below and never re-trigger the
-    // restore-aware one, silently discarding the User Fields edits carried over in extScreenDataSig.
     if (e && this.storedRenderedUf) {
-      this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
       this.storedRenderedUf = false;
       this.renderedUF = true;
-    } else if (e && !this.renderedUF) {
+      return;
+    }
+    if (e && !this.renderedUF) {
       this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
       this.renderedUF = true;
     }
