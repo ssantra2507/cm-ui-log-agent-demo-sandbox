@@ -136,35 +136,58 @@
     </div>
   }
 
-  <!-- The two lookup panels sit SIDE BY SIDE, per Figma — Report on the left (Crystal mode only),
-       User/Role on the right in every mode. D-4 — bordered lookup panels, not MGrid-style editable grids.
+  <!-- The two lookup lists sit SIDE BY SIDE, per Figma — Report on the left (Crystal mode only), User/Role
+       on the right in every mode. D-4 — a bordered frame around a stack of dictionary rows, not an
+       MGrid-style editable grid.
+       Both are `cm-dictionarymultr`, the repo's MULTI-SELECT dictionary control, and that is the point:
+       legacy renders each of these as a one-column MGrid whose only cell is a dictionary lookup, and this
+       control is that shape — a stack of typeahead rows, each with clear-X, magnifier and a row-actions
+       menu (insert/cut/copy/paste/delete) — whose trailing empty row opens the lookup modal in
+       `selectionMode: 'multiple'` (`dictionarymultr.component.ts`:639), so several reports or users are
+       checked and added in ONE pass instead of one term per trip through the modal. It registers its own
+       FormArray into `theForm` under `fgName`, which is why the enclosing `[formGroup]` on the root div is
+       load-bearing here.
        Crystal File Maintenance and Preview are NOT here: the Figma puts both in the page header next to
        Help, and the header belongs to the host (3.12), so they are wired there. -->
   <div class="row">
     @if (isCrystal()) {
       <div class="col-md-6 mb-3">
-        <cm-lookup-panel
-          title="Report"
-          [dictionary]="crystalDictionary"
-          [functionCode]="functionCode"
-          [rows]="reports()"
-          [required]="true"
-          [errorMessage]="reportsError()"
-          [testId]="testIds.detailReportsPanel"
-          (rowsChanged)="onReportsChanged($event)"
-        ></cm-lookup-panel>
+        <label class="field-label required">Report</label>
+        <div class="multiline-frame" [attr.data-testid]="testIds.detailReportsPanel">
+          <cm-dictionarymultr
+            fgName="crystalReports"
+            [dictionary]="crystalDictionary"
+            lookuptitle="Report"
+            fieldLabelText="Report"
+            [functionCode]="functionCode"
+            [dictDisplayFields]="lookupDisplayFields"
+            [templateItem]="reportTemplate"
+            [parentArray]="reportsParentArray"
+            [applyInvalidClass]="!!reportsError()"
+            (changed)="onReportsChanged($event)"
+          ></cm-dictionarymultr>
+        </div>
+        @if (reportsError()) {
+          <span class="text-invalid pt-1 d-block mt-1">{{ reportsError() }}</span>
+        }
       </div>
     }
     <div class="col-md-6 mb-3">
       <!-- D-9 — captioned `User/Role`, per Figma (legacy's grid caption is `User`). -->
-      <cm-lookup-panel
-        title="User/Role"
-        [dictionary]="userDictionary"
-        [functionCode]="functionCode"
-        [rows]="users()"
-        [testId]="testIds.detailUsersPanel"
-        (rowsChanged)="onUsersChanged($event)"
-      ></cm-lookup-panel>
+      <label class="field-label">User/Role</label>
+      <div class="multiline-frame" [attr.data-testid]="testIds.detailUsersPanel">
+        <cm-dictionarymultr
+          fgName="users"
+          [dictionary]="userDictionary"
+          lookuptitle="User/Role"
+          fieldLabelText="User/Role"
+          [functionCode]="functionCode"
+          [dictDisplayFields]="lookupDisplayFields"
+          [templateItem]="userTemplate"
+          [parentArray]="usersParentArray"
+          (changed)="onUsersChanged($event)"
+        ></cm-dictionarymultr>
+      </div>
     </div>
   </div>
 

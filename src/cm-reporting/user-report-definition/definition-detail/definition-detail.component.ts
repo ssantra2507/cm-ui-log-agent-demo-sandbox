@@ -25,6 +25,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { DictDisplayFields } from 'projects/cm-midas-api';
 import { Dictionary } from 'projects/cm-midas-api/model/dictionary';
 import { MidasFunctions } from 'projects/cm-midas-api/model/midasFunctions';
 import { UserReportDefn } from 'projects/cm-midas-api/model/userReportDefn';
@@ -48,9 +49,20 @@ import { REPORT_TYPES, ReportingService } from 'src/cm-services/reporting/report
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
-import { LookupPanelComponent, LookupPanelRow } from '../lookup-panel/lookup-panel.component';
 import { QuestionPreviewComponent } from '../question-preview/question-preview.component';
 import { UserReportDefinitionTestIds } from '../user-report-definition.testids';
+
+/**
+ * One chosen row in the Report or User/Role list.
+ *
+ * `isSecured` is carried even though neither list renders it today: CF-025 is about the flag surviving
+ * *every* DTO→row mapping, and a row type that drops the field is exactly where it stops surviving.
+ */
+export interface DefinitionListRow {
+  oid: number;
+  name: string;
+  isSecured?: boolean;
+}
 
 /** What the host hands the detail surface when it swaps into view. */
 export interface DefinitionDetailData {
@@ -63,8 +75,8 @@ export interface DefinitionDetailData {
 /** The slice of the detail's state that survives a pill close/re-open. */
 export interface DefinitionDetailState {
   formValue: unknown;
-  reports: LookupPanelRow[];
-  users: LookupPanelRow[];
+  reports: DefinitionListRow[];
+  users: DefinitionListRow[];
   reservedCode: string;
   submittedInvalid: boolean;
 }
@@ -107,14 +119,7 @@ const SAME_LINE = 'Same Line';
   changeDetection: ChangeDetectionStrategy.Default,
   // CF-003 — AlloyFormsModule is re-exported by CmCoreModule; importing CmCoreModule is what makes the
   // sympl-* form elements resolve. GridComponent is consumed, never re-declared or forked (D-5).
-  imports: [
-    CommonModule,
-    FormsModule,
-    ReactiveFormsModule,
-    CmCoreModule,
-    GridComponent,
-    LookupPanelComponent,
-  ],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, CmCoreModule, GridComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   templateUrl: './definition-detail.component.html',
@@ -147,10 +152,41 @@ export class DefinitionDetailComponent {
   readonly submittedInvalid = signal(false);
   readonly isSaving = signal(false);
 
-  /** The two lookup panels' rows (D-4). Held outside the form because the panels are not CVAs. */
-  readonly reports = signal<LookupPanelRow[]>([]);
-  readonly users = signal<LookupPanelRow[]>([]);
+  /**
+   * The two lists' chosen rows (D-4), flattened out of the `cm-dictionarymultr` form arrays. Kept as
+   * signals because the save payload, the Crystal "at least one report" gate and the pill's restored
+   * state all read them, and none of those wants the control's trailing empty row.
+   */
+  readonly reports = signal<DefinitionListRow[]>([]);
+  readonly users = signal<DefinitionListRow[]>([]);
   readonly reportsError = signal('');
+
+  /**
+   * `cm-dictionarymultr`'s two required inputs, per list.
+   *
+   * `templateItem` is the empty row shape and its FIRST key is the control's dictionary key — the
+   * control derives `dictKeyValue` from `Object.keys(templateItem)[0]` and the display control from that
+   * key plus `dictDisplaySuffix` (default `Name`), so `{ User: [''], UserName: '' }` means the term lives
+   * on `User` and its text on `UserName`. For the user list that is exactly the wire shape
+   * (`UserReportDefnUsers.User`), so `defn.Users` can be handed over untouched.
+   */
+  readonly reportTemplate = { Report: [''], ReportName: '' };
+  readonly userTemplate = { User: [''], UserName: '' };
+
+  /**
+   * `parentArray` is read in the control's `ngOnChanges`, so these are assigned ONLY on load / restore /
+   * mode change — never from `(changed)`. Feeding the control back its own output would rebuild the form
+   * array under the user's cursor on every keystroke.
+   */
+  reportsParentArray: Array<Record<string, unknown>> = [];
+  usersParentArray: Array<Record<string, unknown>> = [];
+
+  /**
+   * The Cache `DisplayFields` set both lookups ask for. Named apart from the control's own
+   * `displayFields` input (which is the local field-name array used to compose the input text) because
+   * they are different things.
+   */
+  readonly lookupDisplayFields = DictDisplayFields.Name;
 
   /** The live Report Type, mirrored into a signal so the mode engine is not a template getter (3.4). */
   readonly reportType = signal<string>('');
@@ -348,6 +384,14 @@ export class DefinitionDetailComponent {
       this.userQuestions.push(this.buildQuestionRow(question, index))
     );
 
+    // A saved Crystal report row carries only its NAME (`Set^mmUserReportDefn` stores the file name), so
+    // the term is built with no OID — the same rule as the grid's SQL fields, and for the same reason: an
+    // `OID: 0` object is blanked as a partial by the dictionary control.
+    this.reportsParentArray = (defn?.CrystalReportNames ?? []).map(
+      (row: UserReportDefnCrystalReportNames) => ({ Report: DefinitionDetailComponent.toTerm(row?.Name) })
+    );
+    // `UserReportDefnUsers` IS the control's row shape (`{ User: DictTerm }`), so this is a pass-through.
+    this.usersParentArray = (defn?.Users ?? []).map((row: UserReportDefnUsers) => ({ User: row?.User ?? null }));
     this.reports.set(
       (defn?.CrystalReportNames ?? []).map((row: UserReportDefnCrystalReportNames, index: number) => ({
         oid: index + 1,
@@ -402,6 +446,14 @@ export class DefinitionDetailComponent {
     this.suppressReportTypeChange = false;
     this.reports.set(state.reports ?? []);
     this.users.set(state.users ?? []);
+    // Re-seed the controls from the restored rows, not from `state.formValue`: the two form arrays belong
+    // to `cm-dictionarymultr`, which rebuilds them from `parentArray` and would overwrite a patch anyway.
+    this.reportsParentArray = this.reports().map((row) => ({
+      Report: DefinitionDetailComponent.toTerm(row.name),
+    }));
+    this.usersParentArray = this.users().map((row) => ({
+      User: { OID: row.oid, Name: row.name, Code: '' } as DictTermItem,
+    }));
     this.reservedCode.set(state.reservedCode ?? '');
     this.reportType.set((this.theForm.get('reportType')?.value as string) ?? '');
     this.previousReportType = this.reportType();
@@ -668,6 +720,9 @@ export class DefinitionDetailComponent {
       this.reportName.set('');
     } else {
       this.reports.set([]);
+      // The control is destroyed with the Crystal block, so its array has to be re-seeded empty for the
+      // next time Crystal is chosen — otherwise the old reports come back with the mode.
+      this.reportsParentArray = [];
     }
     this.applyMode();
     this.refreshSqlType();
@@ -742,21 +797,36 @@ export class DefinitionDetailComponent {
       .subscribe((type) => this.theForm.get('reportSqlType')?.setValue(type ?? '', { emitEvent: false }));
   }
 
-  // --- Lookup panels (D-4 / 3.9) -----------------------------------------------------------------
+  // --- Lookup lists (D-4 / 3.9) ------------------------------------------------------------------
 
-  onReportsChanged(rows: LookupPanelRow[]): void {
-    this.reports.set(rows);
-    this.reportsError.set(rows.length ? '' : this.reportsError());
-    this.theForm.markAsDirty();
+  /**
+   * `cm-dictionarymultr` emits its whole form-array value — including the trailing empty row it always
+   * keeps, and including rows the user cleared, whose term is the empty string. `toListRows` is what
+   * drops both, so the payload and the Crystal gate only ever see real selections.
+   *
+   * Deliberately no `markAsDirty()` here: the control marks its own form array dirty on every edit, and
+   * this also fires on load (the initial `buildControl` → `fillLastItem`), where marking the form dirty
+   * would pop the unsaved-changes guard on a record nobody has touched.
+   */
+  onReportsChanged(value: unknown): void {
+    this.reports.set(DefinitionDetailComponent.toListRows(value, 'Report'));
+    this.reportsError.set(this.reports().length ? '' : this.reportsError());
     this.publishDirty();
     this.publishState();
   }
 
-  onUsersChanged(rows: LookupPanelRow[]): void {
-    this.users.set(rows);
-    this.theForm.markAsDirty();
+  onUsersChanged(value: unknown): void {
+    this.users.set(DefinitionDetailComponent.toListRows(value, 'User'));
     this.publishDirty();
     this.publishState();
+  }
+
+  /** Flatten one `cm-dictionarymultr` array value into the chosen rows, dropping empty/cleared ones. */
+  private static toListRows(value: unknown, key: string): DefinitionListRow[] {
+    return ((value ?? []) as Array<Record<string, DictTermItem | string>>)
+      .map((row) => row?.[key] as DictTermItem | null)
+      .filter((term) => !!term?.Name)
+      .map((term) => ({ oid: Number(term.OID ?? 0), name: term.Name, isSecured: false }));
   }
 
   // --- Name entry: duplicate check + code assignment ---------------------------------------------

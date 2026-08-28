@@ -31,8 +31,6 @@ import { closePillEventData, OpenitemsService } from 'src/cm-services/app/openit
 import { ReportingService, UserReportDefnRow } from 'src/cm-services/reporting/reporting.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
-import { AuthenticationService } from 'src/cm-services/core/authentication.service';
-import { MenuService } from 'src/cm-services/core/menu.service';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { DefinitionListComponent } from './definition-list/definition-list.component';
 import {
@@ -117,10 +115,6 @@ export class UserReportDefinitionComponent
   private toastService = inject(ToastNotificationService);
   private helpService = inject(HelpService);
   private patientService = inject(PatientService);
-  private authenticationService = inject(AuthenticationService);
-  // The same dispatcher the mega menu and the Favorites rail use, so the cross-form traverse goes through
-  // one code path (pill reuse, `FeatureLevel.System` lock check, development-status gating).
-  private menuService = inject(MenuService);
   // `OpenComponent` carries no spinner member (unlike `ModuleComponent`), so the service is injected here.
   private spinner = inject(NgxSpinnerService);
   // Every subscribe below happens in `ngOnInit` or an event handler — outside the injection context the
@@ -140,16 +134,6 @@ export class UserReportDefinitionComponent
 
   readonly detailData = signal<DefinitionDetailData | null>(null);
   readonly drawerOpen = signal(false);
-
-  /**
-   * Cross-connection to User Report Processing (`GRPT`) — the screen that RUNS the definitions maintained
-   * here (CF-026, return leg of the pair; the outbound leg is the `Report definitions` button on that
-   * screen's header).
-   *
-   * Gated on the **target's** function code: someone allowed to maintain definitions is not necessarily
-   * allowed to run reports, and an affordance into a screen the user cannot open is the defect.
-   */
-  readonly canOpenReportProcessing = signal(false);
 
   /**
    * The live detail surface, when one is showing.
@@ -191,9 +175,6 @@ export class UserReportDefinitionComponent
     // resets the header's expansion state (CF-030).
     this.patientService.clearPatient();
     this.patientService.clearNonPatient();
-    this.canOpenReportProcessing.set(
-      this.authenticationService.hasFunctionOrWorklistFunctionSecurity(MidasFunctions.GRPT, true, false, false, false)
-    );
     this.initializePill();
 
     // Legacy `FormDataLoad` builds the ReporTrack report/document and Crystal lookup sets before the form
@@ -541,36 +522,6 @@ export class UserReportDefinitionComponent
   onDrawerClosed(): void {
     this.drawerOpen.set(false);
     this.reportingService.primeCrystalReports().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
-  }
-
-  // --- Cross-connection: User Report Processing (GRPT) ------------------------------------------
-
-  /**
-   * Traverse to the screen that runs these definitions (CF-026).
-   *
-   * **Save-before-traverse gate.** Unlike the outbound leg, this one can leave unsaved edits behind, so it
-   * is routed through the detail surface's own dirty confirm — the same modal Cancel uses, so the two can
-   * never disagree. Proceeding releases the record lock: the pill survives the traverse
-   * (`markTraversal()`), but holding a lock on a form the user has navigated away from would block every
-   * other session and the legacy client.
-   */
-  onOpenReportProcessing(): void {
-    const detail = this.detail();
-    if (detail) {
-      detail.requestDiscard(() => this.traverseToReportProcessing());
-      return;
-    }
-    this.traverseToReportProcessing();
-  }
-
-  private traverseToReportProcessing(): void {
-    this.releaseLock();
-    this.markTraversal();
-    this.menuService.openDefaultRouteFunction({
-      DisplayName: 'Reports',
-      FunctionCode: MidasFunctions.GRPT,
-      ClickAction: 'openDefaultRouteFunction',
-    });
   }
 
   // --- Help / lock / storage --------------------------------------------------------------------

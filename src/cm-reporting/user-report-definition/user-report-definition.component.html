@@ -11,17 +11,9 @@
         <div class="d-flex justify-content-between align-items-center">
           <div class="form-header page-title">User Report Definition</div>
           <div class="d-flex align-items-center">
-            <!-- Cross-connection to User Report Processing (GRPT), CF-026 — the screen that RUNS these
-                 definitions. Rendered only when the user can open the target. -->
-            @if (canOpenReportProcessing()) {
-              <sympl-tertiary-button
-                icon="si-play-circle"
-                text="Reports"
-                class="mirror-sympl-tools-menu -mx-1"
-                aria-label="Open User Report Processing"
-                (click)="onOpenReportProcessing()"
-              ></sympl-tertiary-button>
-            }
+            <!-- No `Reports` traverse button here, by instruction. The CF-026 cross-connection to User
+                 Report Processing (GRPT) survives one-directionally: that screen's header still carries the
+                 `Report definitions` button INTO here. -->
             <!-- Crystal File Maintenance and Preview live in the PAGE HEADER, per Figma, not inline in the
                  form. Their visibility differs and the difference is deliberate: file maintenance manages
                  the `.rpt` folder, which is not scoped to one definition, so it shows on BOTH surfaces;
