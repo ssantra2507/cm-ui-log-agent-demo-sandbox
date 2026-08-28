@@ -1,17 +1,28 @@
 import {
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
+  DoCheck,
   EventEmitter,
+  inject,
   Input,
   OnInit,
   Output,
   ViewEncapsulation,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
+import { BsModalService } from 'ngx-bootstrap/modal';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { customTable, expandRowDetail, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
 import { MemberRelReferralTab } from '../member-relations.component';
 
 /** A referral tab of Member Relations rendered on cm-app-grid.
@@ -45,7 +56,7 @@ import { MemberRelReferralTab } from '../member-relations.component';
   templateUrl: './referrals-grid.component.html',
   styleUrl: './referrals-grid.component.scss',
 })
-export class MemberRelationsReferralsGridComponent implements OnInit {
+export class MemberRelationsReferralsGridComponent implements OnInit, DoCheck {
   /** The referral FormArray itself (not the whole form) - cm-app-grid consumes the array directly. */
   @Input() theForm: UntypedFormArray;
   /** The tab descriptor from the parent, so the control names are declared exactly once.
@@ -71,8 +82,129 @@ export class MemberRelationsReferralsGridComponent implements OnInit {
   public tableData: Array<customTable> = [];
   public tableParam: pTableParameters;
 
+  private readonly modalService = inject(BsModalService);
+  private readonly destroyRef = inject(DestroyRef);
+  /** The unselected cm-dictionary shape (mirrors ModuleComponent.emptyDictEntry, which this standalone grid has no
+   * access to - it does not extend that base class).
+   */
+  private static readonly EMPTY_DICT_ENTRY = { OID: 0, Code: '', Name: '' };
+
+  /** Rows already wired with the key-field-clear guard, so ngDoCheck's scan re-wires each row at most once. */
+  private readonly guardedRows = new WeakSet<UntypedFormGroup>();
+  /** The last value the key field held while it was actually populated - restored on Cancel. */
+  private readonly lastKnownKeyValue = new Map<UntypedFormGroup, unknown>();
+  /** Set while restoreKeyField() is writing the key control back, so that write does not loop into the same
+   * valueChanges handler that triggered the restore.
+   */
+  private readonly restoringKey = new WeakSet<UntypedFormGroup>();
+
   ngOnInit(): void {
     this.initialConfig();
+  }
+
+  /** Wires the "clearing the key while detail fields still hold data" warning onto every row in the FormArray.
+   * Runs every change-detection cycle rather than off a template event: rows are pushed into theForm by reference
+   * (the parent's addNewReferralRow()), which does not fire ngOnChanges, and the row's FormGroup is only ever
+   * exposed to this component through the #referralRow template context, not through a TS-side hook.
+   */
+  ngDoCheck(): void {
+    this.theForm?.controls?.forEach((control) => {
+      const row = control as UntypedFormGroup;
+      if (!this.guardedRows.has(row)) {
+        this.guardedRows.add(row);
+        this.watchKeyField(row);
+      }
+    });
+  }
+
+  /** Subscribes one row's key field (Department / Agency / Provider) for the clear-with-data warning. */
+  private watchKeyField(row: UntypedFormGroup): void {
+    const keyControl = row.get(this.referralTab?.keyFieldName);
+    if (!keyControl) return;
+    this.lastKnownKeyValue.set(row, keyControl.value);
+    keyControl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value: { OID?: number }) => {
+      if (this.restoringKey.has(row)) return;
+      if (value?.OID) {
+        this.lastKnownKeyValue.set(row, value);
+        return;
+      }
+      if (this.rowHasDetailData(row)) {
+        this.confirmClearRow(row);
+      } else {
+        this.lastKnownKeyValue.set(row, value);
+      }
+    });
+  }
+
+  /** True when any of the row's eight detail controls still holds a value. */
+  private rowHasDetailData(row: UntypedFormGroup): boolean {
+    const f = this.referralTab.fieldNames;
+    const detailFieldNames = [
+      f.person,
+      f.dateReferred,
+      f.reason,
+      f.dateResponseExpected,
+      f.dateResponseReceived,
+      f.action,
+      f.comments,
+      f.disposition,
+    ];
+    return detailFieldNames.some((name) => {
+      const value = row.get(name)?.value;
+      if (value === null || value === undefined || value === '') return false;
+      if (typeof value === 'object') return !!(value as { OID?: number })?.OID;
+      return true;
+    });
+  }
+
+  /** Legacy's "Update Will Remove Existing Data" prompt (mirrors the Manual Entry tab's confirmClearDataEntry()):
+   * OK clears the row's detail fields, Cancel/dismiss restores the key field to its last populated value.
+   */
+  private confirmClearRow(row: UntypedFormGroup): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Update Will Remove Existing Data',
+        message: `Removing the ${this.referralTab?.keyColumnHeader} will clear all details entered for this record. Do you want to continue?`,
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+    const messageRef = this.modalService.show(MessageComponent, modalOptions);
+    const subscription = messageRef.onHidden?.subscribe(() => {
+      if (messageRef.content?.value === 'OK') {
+        this.clearRowDetails(row);
+        this.lastKnownKeyValue.set(row, row.get(this.referralTab.keyFieldName)?.value);
+      } else {
+        this.restoreKeyField(row);
+      }
+      subscription?.unsubscribe();
+    });
+  }
+
+  /** Restores the key field to the last value it held while populated, without re-triggering the guard. */
+  private restoreKeyField(row: UntypedFormGroup): void {
+    this.restoringKey.add(row);
+    row.get(this.referralTab.keyFieldName)?.setValue(this.lastKnownKeyValue.get(row), { emitEvent: false });
+    this.restoringKey.delete(row);
+  }
+
+  /** Blanks every detail control on the row - the same eight controls rowHasDetailData() inspects. */
+  private clearRowDetails(row: UntypedFormGroup): void {
+    const f = this.referralTab.fieldNames;
+    row.get(f.person)?.setValue('', { emitEvent: false });
+    row.get(f.dateReferred)?.setValue('', { emitEvent: false });
+    row.get(f.reason)?.setValue('', { emitEvent: false });
+    row.get(f.dateResponseExpected)?.setValue('', { emitEvent: false });
+    row.get(f.dateResponseReceived)?.setValue('', { emitEvent: false });
+    row.get(f.action)?.setValue('', { emitEvent: false });
+    row.get(f.comments)?.setValue('', { emitEvent: false });
+    row
+      .get(f.disposition)
+      ?.setValue({ ...MemberRelationsReferralsGridComponent.EMPTY_DICT_ENTRY }, { emitEvent: false });
   }
 
   /** Read-only for either reason: inquiry mode, or a privacy profile that grants view-only on the tab. */
