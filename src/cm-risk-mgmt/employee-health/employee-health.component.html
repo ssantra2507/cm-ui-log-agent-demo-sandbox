@@ -1,0 +1,289 @@
+<ngx-spinner [fullScreen]="true" type="ball-clip-rotate" size="medium"></ngx-spinner>
+<div
+  class="d-flex flex-column scrollbar fill-available"
+  [ngClass]="patientService.expanded ? 'patientdetails-expanded' : 'patientdetails-collapsed'"
+>
+  <div class="flex-grow-1 d-flex flex-column">
+    <!-- top button bar -->
+    <cm-risk-mgmt-header
+      title="Employee Health"
+      [isInquiry]="isInquiryMode"
+      helpKey="RiskManagement_EmplHealth"
+      [attachmentCount]="CountFiles()"
+      [documentLength]="documentLength"
+      [moduleInfo]="moduleInfo"
+      [showDocumentList]="true"
+      [showComments]="true"
+      [showDeleteButton]="showDeleteButton"
+      (attachFilesClick)="AttachFiles()"
+      (validateFormEmitter)="validateForm($event)"
+      (documentListToastEmitter)="documentListToast()"
+      (deleteEntryClick)="deleteEntry()"
+      (commentsSidebarClick)="toggleCommentSidebar()"
+      [attr.data-testid]="testIds.employeeHealth"
+    ></cm-risk-mgmt-header>
+
+    <!-- main form pane -->
+    <div #mainform class="container-fluid no-padding fill-available alloybody form-background employee-health-form" [(appSelectFirstInvalid)]="focusInvalidField"
+      [delay]="100">
+      <div class="row h-100">
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+        <div class="col-lg-11 col-md-11 col-sm-12 col-xs-12 bg-white form-area accordion-border">
+          <!-- r2: the read-only employee header is now rendered by the shared app-wide patheader
+               ribbon (fed via patientService.setEmployee) — no in-form header child. -->
+
+          <div class="pt-4 alloy-tabs-auto-height">
+            <sympl-tabs
+              has-separator="false"
+              active-index="3"
+              has-extended-separator="false"
+              #cmAlloyTabs
+              (selectedTabWithInfo)="onTabSelect($event)"
+              [attr.data-testid]="testIds.cmAlloyTabs"
+            >
+              <!-- Medical -->
+              <sympl-tab
+                [name]="TabHeaders.Medical"
+                disabled="false"
+                [selected]="selectedTabIndex === 1"
+                [icon]="isTabValid('Medical') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab + '-' + (TabHeaders.Medical)"
+              >
+                @defer (when selectedTabIndex === 1) {
+                <div
+                  class="container-fluid"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                >
+                  <cm-eh-medical-tab
+                    [theForm]="employeeHealthForm"
+                    [functionCode]="functionCode"
+                    [submittedInvalid]="submittedInvalid"
+                    [isInquiry]="isInquiryMode"
+                    [secureComments]="secureImmunizationComments"
+                    [secureOverride]="secureOverride"
+                    [tabIsSelected]="selectedTabIndex === 1"
+                    [attr.data-testid]="testIds.cmEhMedicalTab"
+                  ></cm-eh-medical-tab>
+                </div>
+                }
+              </sympl-tab>
+
+              <!-- History -->
+              <sympl-tab
+                [name]="TabHeaders.History"
+                disabled="false"
+                [selected]="selectedTabIndex === 2"
+                [icon]="isTabValid('History') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab2 + '-' + (TabHeaders.History)"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                >
+                  <cm-eh-history-tab
+                    [theForm]="employeeHealthForm"
+                    [submittedInvalid]="submittedInvalid"
+                    [isInquiry]="isInquiryMode"
+                    [attr.data-testid]="testIds.cmEhHistoryTab"
+                  ></cm-eh-history-tab>
+                </div>
+              </sympl-tab>
+
+              <!-- Risks/Tests -->
+              <sympl-tab
+                [name]="TabHeaders.RisksTests"
+                disabled="false"
+                [selected]="selectedTabIndex === 3"
+                [icon]="isTabValid('RisksTests') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab3 + '-' + (TabHeaders.RisksTests)"
+              >
+                @defer (when selectedTabIndex === 3) {
+                <div
+                  class="container-fluid"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                >
+                  <cm-eh-risks-tests-tab
+                    [theForm]="employeeHealthForm"
+                    [submittedInvalid]="submittedInvalid"
+                    [isInquiry]="isInquiryMode"
+                    [secureComments]="secureStdDxTestComments"
+                    [secureOverride]="secureOverride"
+                    [tabIsSelected]="selectedTabIndex === 3"
+                    [attr.data-testid]="testIds.cmEhRisksTestsTab"
+                  ></cm-eh-risks-tests-tab>
+                </div>
+                }
+              </sympl-tab>
+
+              <!-- Injuries (default-selected) -->
+              <sympl-tab
+                [name]="TabHeaders.Injuries"
+                disabled="false"
+                [selected]="selectedTabIndex === 4"
+                [icon]="isTabValid('Injuries') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab4 + '-' + (TabHeaders.Injuries)"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                >
+                  <cm-eh-injuries-tab
+                    [theForm]="employeeHealthForm"
+                    [submittedInvalid]="submittedInvalid"
+                    [isInquiry]="isInquiryMode"
+                    [secureComments]="secureInjuryComments"
+                    [secureOverride]="secureOverride"
+                    [tabIsSelected]="selectedTabIndex === 4"
+                    [attr.data-testid]="testIds.cmEhInjuriesTab"
+                  ></cm-eh-injuries-tab>
+                </div>
+              </sympl-tab>
+
+              <!-- Exposures -->
+              <sympl-tab
+                [name]="TabHeaders.Exposures"
+                disabled="false"
+                [selected]="selectedTabIndex === 5"
+                [icon]="isTabValid('Exposures') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab5 + '-' + (TabHeaders.Exposures)"
+              >
+                @defer (when selectedTabIndex === 5) {
+                <div
+                  class="container-fluid"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                >
+                  <cm-eh-exposures-tab
+                    [theForm]="employeeHealthForm"
+                    [submittedInvalid]="submittedInvalid"
+                    [isInquiry]="isInquiryMode"
+                    [secureComments]="secureExposureComments"
+                    [secureOverride]="secureOverride"
+                    [tabIsSelected]="selectedTabIndex === 5"
+                    [attr.data-testid]="testIds.cmEhExposuresTab"
+                  ></cm-eh-exposures-tab>
+                </div>
+                }
+              </sympl-tab>
+
+              <!-- Follow-up -->
+              <sympl-tab
+                [name]="TabHeaders.Followup"
+                disabled="false"
+                [selected]="selectedTabIndex === 6"
+                [icon]="isTabValid('Followup') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab6 + '-' + (TabHeaders.Followup)"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                >
+                  <cm-eh-followup-tab
+                    [theForm]="employeeHealthForm"
+                    [submittedInvalid]="submittedInvalid"
+                    [isInquiry]="isInquiryMode"
+                    [attr.data-testid]="testIds.cmEhFollowupTab"
+                  ></cm-eh-followup-tab>
+                </div>
+              </sympl-tab>
+
+              <!-- Interviews -->
+              <sympl-tab
+                [name]="TabHeaders.Interviews"
+                disabled="false"
+                [selected]="selectedTabIndex === 7"
+                [icon]="isTabValid('Interviews') ? '' : 'si-alert-triangle'"
+                [attr.data-testid]="testIds.symplTab7 + '-' + (TabHeaders.Interviews)"
+              >
+                <div
+                  class="container-fluid"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                >
+                  <cm-eh-interviews-tab
+                    [theForm]="employeeHealthForm"
+                    [submittedInvalid]="submittedInvalid"
+                    [isInquiry]="isInquiryMode"
+                    [secureComments]="secureInterviewNotes"
+                    [secureOverride]="secureOverride"
+                    [tabIsSelected]="selectedTabIndex === 7"
+                    [attr.data-testid]="testIds.cmEhInterviewsTab"
+                  ></cm-eh-interviews-tab>
+                </div>
+              </sympl-tab>
+
+              <!-- User Fields -->
+              <sympl-tab
+                [name]="TabHeaders.UserFields"
+                disabled="false"
+                [selected]="selectedTabIndex === 8"
+                [icon]="!isTabValid('UserFields') || isInvalidUF ? 'si-alert-triangle' : ''"
+                [attr.data-testid]="testIds.symplTab8 + '-' + (TabHeaders.UserFields)"
+              >
+                <div
+                  class="container-fluid userfields-tab-overflow"
+                  [ngClass]="patientService.expanded ? 'form-section-nonmodal-expanded' : 'form-section-nonmodal'"
+                >
+                  @if (loadedUserFields) {
+                  <cm-tab-user-fields
+                    [formRawData]="extScreenData"
+                    [isInquiry]="isInquiryMode"
+                    [deferRenderUntilSelected]="true"
+                    [tabIsSelected]="selectedTabIndex === 8"
+                    [attr.data-testid]="testIds.cmTabUserFields"
+                  ></cm-tab-user-fields>
+                  }
+                </div>
+              </sympl-tab>
+            </sympl-tabs>
+          </div>
+        </div>
+        <div class="col d-sm-none d-xs-none d-md-flex"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- bottom bar (Cancel -> Save -> Save & close -> Delete) -->
+<div class="container-fluid bottom-buttons lower-button-bar global-actions fixed-footer-bar">
+  <div class="row mx-0 pb-1">
+    <div class="col d-sm-none d-xs-none d-md-flex"></div>
+    <div
+      class="col-lg-11 col-md-11 col-sm-12 col-xs-12 lower-btn-row form-lower-button-row bottom-buttons padding-right pe-0"
+    >
+      <div class="button-section lower-btn-section d-flex float-end">
+        <sympl-tertiary-button
+          type="button"
+          text="Cancel"
+          class="text-nowrap button-pad"
+          [hidden]="functionCode === 'EMHI'"
+          (click)="cancelForm(employeeHealthForm, employeeHealthEvent, accessLog)"
+          [attr.data-testid]="testIds.cancelBtn"
+        ></sympl-tertiary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Save"
+          class="text-nowrap button-pad"
+          [hidden]="functionCode === 'EMHI'"
+          (click)="saveForm(false)"
+          [attr.data-testid]="testIds.saveBtn"
+        ></sympl-secondary-button>
+        <sympl-primary-button
+          type="button"
+          text="Save & close"
+          class="text-nowrap"
+          [hidden]="functionCode === 'EMHI'"
+          (click)="saveForm(true)"
+          [attr.data-testid]="testIds.saveCloseBtn"
+        ></sympl-primary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Close"
+          class="text-nowrap"
+          [hidden]="functionCode !== 'EMHI' || !isInquiryMode"
+          (click)="cancelForm(employeeHealthForm, employeeHealthEvent, accessLog)"
+          [attr.data-testid]="testIds.closeBtn"
+        ></sympl-secondary-button>
+      </div>
+    </div>
+    <div class="col d-sm-none d-xs-none d-md-flex p-0"></div>
+  </div>
+</div>

@@ -63,7 +63,10 @@
         <!-- Cards -->
         <div class="col-md-7 text-start ps-3 d-flex mb-2 pb-2">
           @if (this.rdeService?.siteParameters?.RDERiskScreenActive) {
-          <div class="riskcontainer me-4" [ngClass]="isRiskCardSelected ? 'card-clicked' : ''">
+          <div
+            class="riskcontainer me-4"
+            [ngClass]="{ 'card-clicked': isRiskCardSelected, 'three-cards-visible': allThreeCardsVisible }"
+          >
             <sympl-card
               clickable="true"
               (click)="setFormType('risk')"
@@ -85,7 +88,10 @@
             </sympl-card>
           </div>
           } @if (this.rdeService?.siteParameters?.RDEPatRelScreenActive) {
-          <div class="riskcontainer me-4" [ngClass]="isPatientRelationsCardSelected ? 'card-clicked' : ''">
+          <div
+            class="riskcontainer me-4"
+            [ngClass]="{ 'card-clicked': isPatientRelationsCardSelected, 'three-cards-visible': allThreeCardsVisible }"
+          >
             <sympl-card
               clickable="true"
               (click)="setFormType('pt-relation')"
@@ -110,6 +116,35 @@
               </sympl-card-actions>
             </sympl-card>
           </div>
+          } @if (this.rdeService?.siteParameters?.RDEEmployeeScreenActive) {
+          <div
+            class="riskcontainer me-4"
+            [ngClass]="{ 'card-clicked': isEmployeeHealthCardSelected, 'three-cards-visible': allThreeCardsVisible }"
+          >
+            <sympl-card
+              clickable="true"
+              (click)="setFormType('employee-health')"
+              full-width="true"
+              full-height="true"
+              [ariaSelected]="isEmployeeHealthCardSelected ? true : false"
+              aria-label="Select Employee Health form"
+            >
+              <sympl-card-header>Employee Health</sympl-card-header>
+              <sympl-card-content [ngStyle]="RDEEmployeeHealthDescription?.length > 300 ? { 'overflow-y': 'auto' } : {}">
+                {{ RDEEmployeeHealthDescription }}
+              </sympl-card-content>
+              <sympl-card-actions aria-label="Select Employee Health form">
+                <sympl-card-action-link>
+                  @if(isEmployeeHealthCardSelected) {<sympl-icon
+                    name="si-check"
+                    size="sm"
+                    container="body"
+                  ></sympl-icon>
+                  <span class="align-icon pl-1">Selected</span> }@else { Select }</sympl-card-action-link
+                >
+              </sympl-card-actions>
+            </sympl-card>
+          </div>
           }
         </div>
       </div>
@@ -120,11 +155,17 @@
           <div class="pt-name p-2 pt-1 ps-3 container-width">Select a Risk form</div>
           } @if(rdeForm.controls.formType.value === 'pt-relation' ){
           <div class="pt-name p-2 pt-1 ps-3 container-width">Select a Patient Relations form</div>
+          } @if(rdeForm.controls.formType.value === 'employee-health' ){
+          <div class="pt-name p-2 pt-1 ps-3 container-width">Select an Employee Health form</div>
           } @if(showFacilityLookup && rdeForm.controls.formType.value === 'risk' ){
           <div class="pt-name ps-3 pt-1 ms-4 p-2 container-width">Enter the details of the selected Risk form</div>
           } @if(showFacilityLookup && rdeForm.controls.formType.value === 'pt-relation' ){
           <div class="pt-name ps-3 pt-1 ms-4 p-2 container-width">
             Enter the details of the selected Patient Relations form
+          </div>
+          } @if(showFacilityLookup && rdeForm.controls.formType.value === 'employee-health' ){
+          <div class="pt-name ps-3 pt-1 ms-4 p-2 container-width">
+            Enter the details of the selected Employee Health form
           </div>
           }
         </div>
@@ -171,11 +212,13 @@
           </p-listbox>
         </div>
         }
-        <!-- Facility Lookup Screen -->
+        <!-- Facility/Hospital Lookup Screen -->
         <div
           class="sympl-col-5 text-start pl-4"
           [ngClass]="{ 'd-block': showFacilityLookup, 'd-none': !showFacilityLookup }"
         >
+          <!-- Risk/Patient Relations: Facility (required) -->
+          @if (isRiskOrPatientRelations) {
           <div class="sympl-grid">
             <div [ngClass]="isIOSDevice() === true ? 'sympl-col-7' : 'sympl-col-4'">
               <label for="Facility" class="ipad-label" data-placement="bottom"> Facility </label>
@@ -193,13 +236,11 @@
               [ngClass]="isIOSDevice() === true ? 'sympl-col-7 pt-2 w-100' : 'sympl-col-5'"
               placement="top"
             >
-              @if (facilityIsDictionary) {
               <cm-dictionary
                 formControlName="Facility"
                 dictionary="Facilities"
                 [cmclass]="'form-icon-field'"
               ></cm-dictionary>
-              }
             </div>
             } @if (!facilityIsDictionary) {
             <div
@@ -213,13 +254,12 @@
               [adaptivePosition]="false"
               placement="top"
             >
-              @if (!facilityIsDictionary) {
               <ng-select placeholder=" " [items]="parsedFacilities" bindLabel="Name" formControlName="Facility">
               </ng-select>
-              }
             </div>
             }
           </div>
+          }
           <div class="sympl-grid mt-0">
             <div [ngClass]="isIOSDevice() === true ? 'sympl-col-7' : 'sympl-col-4'">
               <label for="eventDate" class="ipad-event-date-label" data-placement="bottom"> Event Date </label>
@@ -240,6 +280,8 @@
               }
             </div>
           </div>
+          <!-- Affected Individual - only for Risk and Patient Relations -->
+          @if (isRiskOrPatientRelations) {
           <div class="sympl-grid mt-0">
             <div [ngClass]="isIOSDevice() === true ? 'sympl-col-7' : 'sympl-col-4 pt-0'">
               <label for="entryType" class="ipad-label" data-placement="bottom"> Affected Individual </label>
@@ -282,6 +324,7 @@
               </div>
             </div>
           </div>
+          }
           <!-- General Instructions Text Area Field -->
           @if (generalInstructionsText) {
           <div class="sympl-grid mt-0">
@@ -321,12 +364,20 @@
                   ></sympl-secondary-button>
                   <sympl-primary-button
                     type="submit"
-                    text="{{ rdeForm?.controls?.entryType?.value === 'nonpatient' ? 'Launch Form' : 'Next' }}"
+                    text="{{
+                      isEmployeeHealthForm
+                        ? 'Next'
+                        : rdeForm?.controls?.entryType?.value === 'nonpatient'
+                        ? 'Launch Form'
+                        : 'Next'
+                    }}"
                     class="mx-2 text-nowrap button-pad float-end"
                     [disabled]="
-                      rdeForm?.controls?.Facility?.errors ||
-                      rdeForm?.controls?.eventDate?.errors ||
-                      !rdeForm?.controls?.entryType?.value
+                      isEmployeeHealthForm
+                        ? rdeForm?.controls?.eventDate?.errors
+                        : rdeForm?.controls?.Facility?.errors ||
+                          rdeForm?.controls?.eventDate?.errors ||
+                          !rdeForm?.controls?.entryType?.value
                     "
                     (click)="submitFormNavigation()"
                   ></sympl-primary-button>
@@ -340,16 +391,31 @@
   </div>
   <div [style.display]="showPatientLookup ? 'block' : 'none'" class="form-encounter-details">
     <div class="first-row ipad-input-ml">
+      <!-- Show Facility for Risk/Patient Relations or Hospital for Employee Health -->
+      @if (isRiskOrPatientRelations) {
       <div class="form-item item-facility lg-d">
         <label for="FacilityName" class="search-label padd-top-label">Facility</label>
         <div class="search-textbox ipad-facility-w col-xl-3 ps-0">
           <cm-text formControlName="FacilityName" [readonly]="true"></cm-text>
         </div>
       </div>
+      } @if (isEmployeeHealthForm) {
+      <div class="form-item item-facility lg-d">
+        <label for="Hospital" class="search-label padd-top-label">Hospital</label>
+        <div class="form-icon-wrapper search-textbox ipad-facility-w col-xl-3 ps-0">
+          <cm-dictionary
+            formControlName="Hospital"
+            dictionary="Hospital"
+            [functionCode]="'RDEEHE'"
+            [maxResults]="50"
+          ></cm-dictionary>
+        </div>
+      </div>
+      }
       <div class="form-item item-edate lg-d mt-10">
         <label for="eventDateReadOnly" class="search-label padd-top-label">Event Date</label>
         <div class="search-textbox ipad-event-w input-width col-xl-3 ps-0">
-          <cm-date formControlName="eventDateReadOnly" [readonly]="this.rdeService.originalSource === 'EMR'"></cm-date>
+          <cm-date formControlName="eventDateReadOnly" [readonly]="isEmployeeHealthForm || rdeService.originalSource === 'EMR'"></cm-date>
         </div>
       </div>
     </div>
@@ -361,7 +427,7 @@
         <div class="radio-item radio-lg d-flex">
           <label
             class="radiohidedefault ipad-radio-label-spacing ipad-name-spacing ps-0 d-flex align-items-center"
-            [ngClass]="{ 'radio-disable': blockLookupByName }"
+            [ngClass]="{ 'radio-disable': (isRiskOrPatientRelations || isEmployeeHealthForm) && blockLookupByName }"
             for="nameSearchType"
           >
             <input
@@ -372,13 +438,13 @@
               value="nameSearch"
               label="Name"
               formControlName="searchType"
-              [attr.disabled]="blockLookupByName ? '' : null"
+              [attr.disabled]="(isRiskOrPatientRelations || isEmployeeHealthForm) && blockLookupByName ? '' : null"
             />
             <span class="pl-2 search-label ipad-alignment">Name</span>
           </label>
           <label
             class="radiohidedefault radio-ml ipad-radio-label-spacing ipad-number-spacing ps-0 d-flex align-items-center"
-            [ngClass]="{ 'radio-disable': blockLookupByNumber }"
+            [ngClass]="{ 'radio-disable': (isRiskOrPatientRelations || isEmployeeHealthForm) && blockLookupByNumber }"
             for="numberSearchType"
           >
             <input
@@ -389,7 +455,7 @@
               value="numberSearch"
               label="Number"
               formControlName="searchType"
-              [attr.disabled]="blockLookupByNumber ? '' : null"
+              [attr.disabled]="(isRiskOrPatientRelations || isEmployeeHealthForm) && blockLookupByNumber ? '' : null"
             />
             <span class="pl-2 search-label ipad-alignment">Number</span>
           </label>
@@ -408,12 +474,12 @@
             >Last Name</label
           >
           <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
-            <cm-text formControlName="LastName"></cm-text>
+            <cm-text formControlName="LastName" (keydown)="onSearchFieldKeydown($event)"></cm-text>
           </div>
           @if (rdeForm?.controls?.LastName?.errors?.required && rdeForm?.controls?.FirstName?.touched) {
-          <div class="text-invalid pt-1 ipad-ml-1">Last Name is required.</div>
+          <div class="text-invalid p-1 ipad-ml-1">Last Name is required.</div>
           } @if (rdeForm?.controls?.LastName?.errors?.minlength) {
-          <div class="text-invalid pt-1 ipad-ml-1">
+          <div class="text-invalid p-1 ipad-ml-1">
             Last Name must be at least {{ lastNameMinLength }} characters long.
           </div>
           }
@@ -429,12 +495,12 @@
             >First Name</label
           >
           <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
-            <cm-text formControlName="FirstName"></cm-text>
+            <cm-text formControlName="FirstName" (keydown)="onSearchFieldKeydown($event)"></cm-text>
           </div>
           @if (rdeForm?.controls?.FirstName?.errors?.required && rdeForm?.controls?.LastName?.touched) {
-          <div class="text-invalid pt-1 ipad-ml-1">First Name is required.</div>
+          <div class="text-invalid p-1 ipad-ml-1">First Name is required.</div>
           } @if (rdeForm?.controls?.FirstName?.errors?.minlength) {
-          <div class="text-invalid pt-1 ipad-ml-3">
+          <div class="text-invalid p-1 ipad-ml-3">
             First Name must be at least {{ firstNameMinLength }} characters long.
           </div>
           }
@@ -442,13 +508,29 @@
       </div>
       } @if (rdeForm?.controls?.searchType?.value === 'numberSearch') {
       <div class="search-input item-search">
+        <!-- Employee Health: Show "Employee Number" field only -->
+        @if (isEmployeeHealthForm) {
+        <div class="form-item search-number lg-d mt-10">
+          <label for="IDNumber" class="rde-required ipad-label-left search-label ipad-label-bottom"
+            >Employee Number</label
+          >
+          <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
+            <cm-text formControlName="IDNumber" (keydown)="onSearchFieldKeydown($event)"></cm-text>
+          </div>
+          @if (rdeForm?.controls?.IDNumber?.errors?.required && rdeForm?.controls?.IDNumber?.touched) {
+          <div class="text-invalid p-1 ipad-ml-1">Employee Number is required.</div>
+          }
+        </div>
+        }
+        <!-- Risk/Patient Relations: Show "ID Number" and "ID Type" fields -->
+        @if (isRiskOrPatientRelations) {
         <div class="form-item search-number lg-d mt-10">
           <label for="IDNumber" class="rde-required ipad-label-left search-label ipad-label-bottom">ID Number</label>
           <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
-            <cm-text formControlName="IDNumber"></cm-text>
+            <cm-text formControlName="IDNumber" (keydown)="onSearchFieldKeydown($event)"></cm-text>
           </div>
           @if (rdeForm?.controls?.IDNumber?.errors?.required && rdeForm?.controls?.IDNumber?.touched) {
-          <div class="text-invalid pt-1 ipad-ml-1">ID Number is required.</div>
+          <div class="text-invalid p-1 ipad-ml-1">ID Number is required.</div>
           }
         </div>
         <div class="form-item search-number lg-d mt-10">
@@ -461,9 +543,10 @@
             ></cm-dictionary>
           </div>
           @if (rdeForm?.controls?.IDType?.errors?.required && rdeForm?.controls?.IDNumber?.touched) {
-          <div class="text-invalid pt-1 ipad-ml-1">ID Type is required.</div>
+          <div class="text-invalid p-1 ipad-ml-1">ID Type is required.</div>
           }
         </div>
+        }
       </div>
       }
     </div>
@@ -480,17 +563,26 @@
           text="Search"
           class="m-2 text-nowrap button-pad ipad-next-button"
           (click)="showPatientEncounterLookup()"
-          [disabled]="!rdeForm?.valid || !rdeForm?.value?.searchType"
+          [disabled]="!isSearchEnabled"
         ></sympl-primary-button>
       </div>
     </div>
     @if (showEncounterTable) {
     <div class="form-row row ipad-form-mb">
+      @if (isRiskOrPatientRelations) {
       <lib-rde-encounter-component
         #encounterTable
         [patientResults]="patientResults"
         class="w-100"
       ></lib-rde-encounter-component>
+      }
+      @if (isEmployeeHealthForm) {
+      <lib-rde-employee-component
+        #employeeTable
+        [employeeResults]="employeeResults"
+        class="w-100"
+      ></lib-rde-employee-component>
+      }
       <div class="col"></div>
       <div [ngClass]="isIOSDevice() ? 'col-11' : 'col-8'">
         <div class="row mt-2 mb-2 mx-0">
@@ -505,7 +597,7 @@
               type="submit"
               text="Launch Form"
               class="m-2 me-0 text-nowrap button-pad ipad-next-button"
-              [disabled]="this.encounterTable === undefined || this.encounterTable?.selectedEncounter === null"
+              [disabled]="isEmployeeHealthForm ? (this.employeeTable === undefined || this.employeeTable?.selectedEmployee === null) : (this.encounterTable === undefined || this.encounterTable?.selectedEncounter === null)"
               (click)="launchForm()"
             ></sympl-primary-button>
           </div>

@@ -295,7 +295,9 @@ export class PtExplorerComponent
   /** Gets selected tree node into view */
   scrollSelection() {
     setTimeout(() => {
-      const classElement = document.querySelectorAll('.p-highlight');
+      // Scope to the tree — an auto-selected <p-table> row also matches .p-highlight, and passing one to
+      // handleSelection() would tint a table row's ancestors instead of the tree node.
+      const classElement = document.querySelectorAll('.pt-explorer-tree .p-highlight');
       const uiTreeElement = document.querySelectorAll('.p-tree-container');
       if (classElement.length > 0) {
         this.handleSelection(classElement[0]);
@@ -341,14 +343,11 @@ export class PtExplorerComponent
               this.columnDefs = this.buildColumns(response.ColumnHeaders, response.ColumnWidths);
               if (response.Records) {
                 this.records = this.buildRows(response.Records, response.ColumnHeaders);
+                // Each response is authoritative for the selection. Clear first so a record left over
+                // from an earlier response (several fetches can be in flight for this panel) can't
+                // linger as a selection that no longer exists in `records`.
+                this.selectedRecord = null;
                 for (const eachRecord of this.records) {
-                  // Select Encounter record
-                  if (
-                    this.functioncode === CMFunctionsTree.Encounter.IDEdit ||
-                    this.functioncode === CMFunctionsTree.Encounter.IDView
-                  ) {
-                    this.selectedRecord = eachRecord;
-                  }
                   // Select Risk record
                   if (
                     eachRecord.episodeOID === this.episodeOID &&
@@ -362,6 +361,14 @@ export class PtExplorerComponent
                     eachRecord.episodeOID === this.episodeOID &&
                     (this.functioncode === CMFunctionsTree.PatientRelations.IDEdit ||
                       this.functioncode === CMFunctionsTree.PatientRelations.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
+                  // Select Claims Management record
+                  if (
+                    eachRecord.episodeOID === this.episodeOID &&
+                    (this.functioncode === CMFunctionsTree.ClaimsManagement.IDEdit ||
+                      this.functioncode === CMFunctionsTree.ClaimsManagement.IDView)
                   ) {
                     this.selectedRecord = eachRecord;
                   }
@@ -447,6 +454,14 @@ export class PtExplorerComponent
                     this.selectedRecord = eachRecord;
                   }
                 }
+                // Legacy parity: PatExplorer.vb LoadEpisodes() (:570-573) selects the first row
+                // unconditionally once the list is loaded, with no function-code test. The blocks above
+                // only refine that default for modules that can pinpoint a specific record, so fall back
+                // to row 0 whenever none of them matched — that keeps the panel from rendering with no
+                // selection at all for any function the chain doesn't enumerate.
+                if (!this.selectedRecord && this.records.length > 0) {
+                  this.selectedRecord = this.records[0];
+                }
                 if (this.selectedEncounter) {
                   if (
                     ['MIDRSK(', 'MIDCR(', 'DISCHARGE'].indexOf(this.selectedEncounter.Global) >= 0 ||
@@ -509,13 +524,20 @@ export class PtExplorerComponent
           }
 
           // Get Encounters for right side table.
+          // Skipped when we arrived on a specific encounter (fromPatHeader): in that case an encounter or
+          // module node below is selected and fetches that node's own details. This call lists EVERY
+          // encounter for the patient, so leaving it in place raced the node fetch on the shared
+          // `records`/`selectedRecord` — the panel would end up showing the full encounter list (and a row
+          // selected from it) instead of the arrived-on encounter. Legacy has no equivalent eager call:
+          // PatExplorer.vb populates the list only from tvwPatEnc_AfterSelect (:750), i.e. per selected node.
           if (
             eachNode.ListOfEncounterOIDs &&
             this.functioncode &&
             !(
               this.functioncode === CMFunctionsTree.Registration.IDEdit ||
               this.functioncode === CMFunctionsTree.Registration.IDView
-            )
+            ) &&
+            !(this.fromPatHeader && this.encounterOID)
           ) {
             this.getPtExplorerDetails(
               this.patientOID,
@@ -535,25 +557,41 @@ export class PtExplorerComponent
             treeNode.expanded = true;
             for (const eachChild of eachNode.Nodes) {
               let childTreeNode = eachChild as TreeNode;
-              // Select Encounter
-              if (
-                eachChild.EncounterOID === this.encounterOID &&
-                (this.functioncode === CMFunctionsTree.Encounter.IDEdit ||
-                  this.functioncode === CMFunctionsTree.Encounter.IDView)
-              ) {
+              // Select the encounter we arrived on.
+              // Legacy parity: PatExplorer.vb LoadTreeView() (:427-429) selects the encounter node on
+              // `nodeEncLevel.EncounterOID = miTraverseEncOID` alone — no function-code test. miTraverseEncOID
+              // is set for a traverse from ANY form, including the patient-header "E" button (:281). Gating
+              // this on Encounter (EE/EI) meant arriving from any other module selected no node at all, so
+              // the tree showed no highlight and the right panel fell through to listing every encounter.
+              // A matching grandchild (module) node found below still overrides this, so the encounter node
+              // acts as the default and the specific function node wins when there is one.
+              if (eachChild.EncounterOID === this.encounterOID) {
                 this.selectedEncounter = eachChild;
                 this.selectedNode = childTreeNode;
                 this.heighLightNodeSelection();
-                setTimeout(() => {
-                  this.getPtExplorerDetails(
-                    eachChild.PatientOID,
-                    eachChild.EncounterOID,
-                    eachChild.Level,
-                    eachChild.Global
-                  );
-                }, 100);
-
                 this.isLegacyOnly = false;
+
+                // Only fetch this encounter's own details when no module node below it will claim the
+                // selection. Both fetches target the same `records`/`selectedRecord`, so firing both would
+                // race on the response and the panel would show whichever HTTP call happened to land last.
+                const hasModuleNode = (eachChild.Nodes ?? []).some((grandChild) =>
+                  this.isSelectedGrandChild(
+                    grandChild.Description,
+                    this.functioncode,
+                    this.encounterOID,
+                    grandChild.EncounterOID
+                  )
+                );
+                if (!hasModuleNode) {
+                  setTimeout(() => {
+                    this.getPtExplorerDetails(
+                      eachChild.PatientOID,
+                      eachChild.EncounterOID,
+                      eachChild.Level,
+                      eachChild.Global
+                    );
+                  }, 100);
+                }
               }
 
               // Expand the corresponding encounter.
@@ -610,6 +648,12 @@ export class PtExplorerComponent
       this.loading = false;
       this.formattedData = formattedParentNode;
       this.dataTree = this.formattedData as TreeNode[];
+      // The auto-select branches above run while building the tree, i.e. before dataTree is assigned and
+      // <p-tree> has rendered, so their heighLightNodeSelection() call finds no .p-highlight yet.
+      // Re-apply once the tree exists so the auto-selected node is actually tinted.
+      if (this.selectedNode) {
+        this.heighLightNodeSelection();
+      }
     } else {
       this.loading = false;
     }
@@ -617,7 +661,9 @@ export class PtExplorerComponent
 
   heighLightNodeSelection() {
     setTimeout(() => {
-      const classElement = document.querySelectorAll('.p-highlight');
+      // Scope to the tree: <p-table> rows also carry .p-highlight, and a selected row must not steal
+      // the tint intended for the tree node.
+      const classElement = document.querySelectorAll('.pt-explorer-tree .p-highlight');
       if (classElement.length > 0) {
         classElement[0].parentElement.style.backgroundColor = 'transparent';
         classElement[0].setAttribute('style', 'background-color:var(--alloy-comp-color-table-background-light)');
@@ -636,6 +682,12 @@ export class PtExplorerComponent
         label === 'Patient Relations' &&
         (functioncode === CMFunctionsTree.PatientRelations.IDEdit ||
           functioncode === CMFunctionsTree.PatientRelations.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'Claims Management' &&
+        (functioncode === CMFunctionsTree.ClaimsManagement.IDEdit ||
+          functioncode === CMFunctionsTree.ClaimsManagement.IDView)
       ) {
         return true;
       } else if (
@@ -686,6 +738,16 @@ export class PtExplorerComponent
         label === 'HCM Support' &&
         (functioncode === CMFunctionsTree.SupportServices.IDEdit ||
           functioncode === CMFunctionsTree.SupportServices.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'Emergency Room' &&
+        (functioncode === CMFunctionsTree.EmergencyRoom.IDEdit || functioncode === CMFunctionsTree.EmergencyRoom.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'Observation' &&
+        (functioncode === CMFunctionsTree.Observation.IDEdit || functioncode === CMFunctionsTree.Observation.IDView)
       ) {
         return true;
       } else if (

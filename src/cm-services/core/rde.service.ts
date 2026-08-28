@@ -3,8 +3,10 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { SelectItem } from 'primeng/api';
 import {
   CoreService as ApiCoreService,
+  EmployeeService,
   FileDictTerm,
   FocusCriteriaDefnRDEMandatoryFields,
+  RDEEmpLUResults,
   RDEFormInfo,
   RDEParameters,
   RDEService,
@@ -36,6 +38,11 @@ export interface RdeFormStateParameters {
   RiskForms: SelectItem[];
   FormOID?: number;
   LockID?: number;
+  EmployeeOID?: number;
+  EmployeeName?: string;
+  EmployeeCode?: string;
+  EmployeeJobTitle?: string;
+  EmployeeDepartment?: string;
 }
 
 /** injectable definition, provided in root */
@@ -136,6 +143,7 @@ export class RdeService {
     TimeoutFocusStudyWebApp: 1200,
     RDERiskDescription: '',
     RDEPatrelDescription: '',
+    RDEEmployeeHealthDescription: '',
     RDEGeneralInstructions: '',
   };
   /** mode for service (RDE or Focus (Unauthenticated)) */
@@ -176,7 +184,8 @@ export class RdeService {
     public modalService: BsModalService,
     private apiCoreService: ApiCoreService,
     private apiRdeService: RDEService,
-    private sessionStorage: SessionStorageService
+    private sessionStorage: SessionStorageService,
+    private apiEmployeeService: EmployeeService
   ) {
     this.loadSiteParameters();
     const rdeFormParams = this.sessionStorage.getItemAsValue<RdeFormStateParameters>('RdeFormParams');
@@ -213,20 +222,29 @@ export class RdeService {
         this.siteParameters.RDERiskScreenActive = formOptions.RDERiskScreen;
         this.siteParameters.RDEPatRelScreenActive = formOptions.RDEPatrelScreen;
         this.siteParameters.RDEEmployeeScreenActive = formOptions.RDEEmployeeScreen;
-        if (this.siteParameters.RDERiskScreenActive || this.siteParameters.RDEPatRelScreenActive) {
+        if (
+          this.siteParameters.RDERiskScreenActive ||
+          this.siteParameters.RDEPatRelScreenActive ||
+          this.siteParameters.RDEEmployeeScreenActive
+        ) {
           this.rdeAccess = true;
         }
         // Identify single form types, if applicable
-        if (this.siteParameters.RDERiskScreenActive && !this.siteParameters.RDEPatRelScreenActive) {
+        if (this.siteParameters.RDERiskScreenActive && !this.siteParameters.RDEPatRelScreenActive && !this.siteParameters.RDEEmployeeScreenActive) {
           this.singleFormType = 'risk';
           this.singleFormTypeDisplayText = 'Risk Events';
         }
-        if (!this.siteParameters.RDERiskScreenActive && this.siteParameters.RDEPatRelScreenActive) {
+        if (!this.siteParameters.RDERiskScreenActive && this.siteParameters.RDEPatRelScreenActive && !this.siteParameters.RDEEmployeeScreenActive) {
           this.singleFormType = 'pt-relation';
           this.singleFormTypeDisplayText = 'Patient Relations Events';
         }
+        if (!this.siteParameters.RDERiskScreenActive && !this.siteParameters.RDEPatRelScreenActive && this.siteParameters.RDEEmployeeScreenActive) {
+          this.singleFormType = 'employee-health';
+          this.singleFormTypeDisplayText = 'Employee Health Events';
+        }
         this.siteParameters.RDERiskDescription = formOptions?.RDERiskDescription || '';
         this.siteParameters.RDEPatrelDescription = formOptions?.RDEPatrelDescription || '';
+        this.siteParameters.RDEEmployeeHealthDescription = formOptions?.RDEEmployeeHealthDescription || '';
       }
     });
     // individual site parameters (RDE)
@@ -463,5 +481,38 @@ export class RdeService {
       filterName,
       filterParam,
     });
+  }
+
+  /**
+   * RDE Employee lookup by name
+   * @param facilityOID - Hospital OID for Employee Health (0 if no hospital selected)
+   * @param lastName - Employee last name (empty string if not provided)
+   * @param firstName - Employee first name (empty string if not provided)
+   * @returns Observable<RDEEmpLUResults>
+   */
+  public rdeEmployeeLookupByName(
+    facilityOID: number,
+    lastName: string,
+    firstName: string
+  ): Observable<RDEEmpLUResults> {
+    // Convert empty/null/undefined strings to undefined to exclude them from query parameters
+    const lastNameParam = lastName?.trim() ? lastName : undefined;
+    const firstNameParam = firstName?.trim() ? firstName : undefined;
+    return this.apiEmployeeService.getEmployeeByName(facilityOID, undefined, lastNameParam, firstNameParam);
+  }
+
+  /**
+   * RDE Employee lookup by number
+   * @param facilityOID - Hospital OID for Employee Health (0 if no hospital selected)
+   * @param empNo - Employee number/code
+   * @returns Observable<RDEEmpLUResults>
+   */
+  public rdeEmployeeLookupByNumber(
+    facilityOID: number,
+    empNo: string
+  ): Observable<RDEEmpLUResults> {
+    // Convert empty/null/undefined string to undefined to exclude from query parameters
+    const empNoParam = empNo?.trim() ? empNo : undefined;
+    return this.apiEmployeeService.getEmployeeByNumber(facilityOID, empNoParam, undefined);
   }
 }

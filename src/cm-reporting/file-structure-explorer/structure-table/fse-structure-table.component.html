@@ -1,0 +1,85 @@
+<!-- Every row is rendered and collapsed descendants are hidden with a class, not filtered out of
+     `[value]`: D-16 drops the Print button, so Ctrl+P is the only print path and the print stylesheet
+     has to be able to un-hide them. `[scrollable]`/`scrollHeight` are deliberately absent — the page
+     already scrolls in `.scrollbar`, and a flex scroll viewport inside it clipped the listing. -->
+<p-table [value]="rows">
+  <ng-template pTemplate="header">
+    <tr class="fse-header-row">
+      <th class="fse-header-cell fse-col-object" scope="col">ReporTrack Object Name</th>
+      <th class="fse-header-cell fse-col-sql" scope="col">SQL Object Name</th>
+    </tr>
+  </ng-template>
+
+  <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+    <tr class="fse-data-row" [class.fse-row-hidden]="isHidden(row)">
+      <!-- The row separator starts at the indent, so it lives on .fse-cell-inner rather than the
+           cell itself, and the leading indent gutter stays unruled (design 436:5090). -->
+      <td class="fse-cell fse-col-object">
+        <div class="fse-cell-inner" [style.margin-left.px]="indentPx(row)">
+          @if (row.HasIndentMarker) {
+          <!-- Legacy's `^I ` marker (:339-342): the prefix is stripped from the name and a literal `I`
+               is drawn in the indent gutter. The server keeps the flag, so it is rendered rather than
+               silently dropped. -->
+          <span class="fse-indent-marker" aria-hidden="true">I</span>
+          } @if (row.IsClass && hasChildren(row, rowIndex)) {
+          <!-- A bare glyph, per the design. `sympl-icon-button` draws button chrome (fill + inset
+               border) around it, which the frames do not have; the repo twisty idiom is a plain
+               clickable host wrapping `sympl-icon` (cf. referrals.component.html:246-249).
+               Only shown when the class actually has children — legacy behavior. -->
+          <button
+            type="button"
+            class="fse-chevron"
+            [attr.aria-label]="(isCollapsed(row) ? 'Expand ' : 'Collapse ') + row.ReporTrackObjectName"
+            [attr.aria-expanded]="!isCollapsed(row)"
+            (click)="toggleClass(row)"
+            [attr.data-testid]="testIds.button + '-' + rowIndex"
+          >
+            <sympl-icon [name]="isCollapsed(row) ? 'si-chevron-right si-sm' : 'si-chevron-down si-sm'"></sympl-icon>
+          </button>
+          } @else {
+          <span class="fse-chevron-spacer"></span>
+          } @if (row.IsPointer) {
+          <span
+            class="fse-pointer-link"
+            role="link"
+            tabindex="0"
+            [class.fse-bold]="row.IsClass"
+            [tooltip]="row.PointerTooltip || row.ReporTrackObjectName"
+            container="body"
+            [adaptivePosition]="false"
+            triggers="mouseenter:mouseleave"
+            (click)="onPointerClick(row)"
+            (keydown.enter)="onPointerClick(row)"
+            (keydown.space)="$event.preventDefault(); onPointerClick(row)"
+            >{{ row.ReporTrackObjectName }}</span
+          >
+          } @else {
+          <span
+            class="fse-object-name"
+            [class.fse-bold]="row.IsClass"
+            [tooltip]="row.ReporTrackObjectName"
+            container="body"
+            [adaptivePosition]="false"
+            triggers="mouseenter:mouseleave"
+            >{{ row.ReporTrackObjectName }}</span
+          >
+          }
+        </div>
+      </td>
+
+      <td class="fse-cell fse-col-sql">
+        <div class="fse-cell-inner">
+          <span
+            class="fse-sql-name"
+            [class.fse-bold]="row.IsClass"
+            [tooltip]="row.SqlObjectName"
+            container="body"
+            [adaptivePosition]="false"
+            triggers="mouseenter:mouseleave"
+            >{{ row.SqlObjectName }}</span
+          >
+        </div>
+      </td>
+    </tr>
+  </ng-template>
+</p-table>

@@ -17,10 +17,14 @@ import { CustomHttpUrlEncodingCodec }                        from '../encoder';
 
 import { Observable }                                        from 'rxjs';
 
+import { ClaimsManagementExtendedScreenTuple } from '../model/claimsManagementExtendedScreenTuple';
+import { EmployeeHealthExtendedScreenTuple } from '../model/employeeHealthExtendedScreenTuple';
 import { NonPatientDeleteModules } from '../model/nonPatientDeleteModules';
 import { PatientRelationsExtendedScreenTuple } from '../model/patientRelationsExtendedScreenTuple';
 import { RiskManagementExtendedScreenTuple } from '../model/riskManagementExtendedScreenTuple';
 import { RiskQMLink } from '../model/riskQMLink';
+import { WorkersCompInfo } from '../model/workersCompInfo';
+import { WorkersCompensationExtendedScreenTuple } from '../model/workersCompensationExtendedScreenTuple';
 
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
 import { Configuration }                                     from '../configuration';
@@ -197,6 +201,277 @@ export class RiskService {
         return this.httpClient.request<string>('post',`${this.basePath}/api/Risk/patientepisodedelete/${encodeURIComponent(String(patientID))}/${encodeURIComponent(String(encounterID))}`,
             {
                 params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param encounterOID 
+     * @param episodeOID 
+     * @param nonPatientName 
+     * @param inquiryMode 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getClaimsManagement(encounterOID: number, episodeOID: number, nonPatientName?: string, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<ClaimsManagementExtendedScreenTuple>;
+    public getClaimsManagement(encounterOID: number, episodeOID: number, nonPatientName?: string, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<ClaimsManagementExtendedScreenTuple>>;
+    public getClaimsManagement(encounterOID: number, episodeOID: number, nonPatientName?: string, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<ClaimsManagementExtendedScreenTuple>>;
+    public getClaimsManagement(encounterOID: number, episodeOID: number, nonPatientName?: string, inquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (encounterOID === null || encounterOID === undefined) {
+            throw new Error('Required parameter encounterOID was null or undefined when calling getClaimsManagement.');
+        }
+
+        if (episodeOID === null || episodeOID === undefined) {
+            throw new Error('Required parameter episodeOID was null or undefined when calling getClaimsManagement.');
+        }
+
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (nonPatientName !== undefined && nonPatientName !== null) {
+            queryParameters = queryParameters.set('nonPatientName', <any>nonPatientName);
+        }
+        if (inquiryMode !== undefined && inquiryMode !== null) {
+            queryParameters = queryParameters.set('inquiryMode', <any>inquiryMode);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<ClaimsManagementExtendedScreenTuple>('get',`${this.basePath}/api/Risk/claims/${encodeURIComponent(String(encounterOID))}/${encodeURIComponent(String(episodeOID))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param episodeOID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getClaimsManagementClaimNumber(episodeOID: number, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public getClaimsManagementClaimNumber(episodeOID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public getClaimsManagementClaimNumber(episodeOID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public getClaimsManagementClaimNumber(episodeOID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (episodeOID === null || episodeOID === undefined) {
+            throw new Error('Required parameter episodeOID was null or undefined when calling getClaimsManagementClaimNumber.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<string>('get',`${this.basePath}/api/Risk/claims/number/${encodeURIComponent(String(episodeOID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param claimDate 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getClaimsManagementNextNumber(claimDate?: string, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public getClaimsManagementNextNumber(claimDate?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public getClaimsManagementNextNumber(claimDate?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public getClaimsManagementNextNumber(claimDate?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+        if (claimDate !== undefined && claimDate !== null) {
+            headers = headers.set('claimDate', String(claimDate));
+        }
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<string>('post',`${this.basePath}/api/Risk/claims/nextnumber`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param employeeOID 
+     * @param employeeHealthOID 
+     * @param inquiryMode 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getEmployeeHealth(employeeOID: number, employeeHealthOID: number, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<EmployeeHealthExtendedScreenTuple>;
+    public getEmployeeHealth(employeeOID: number, employeeHealthOID: number, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<EmployeeHealthExtendedScreenTuple>>;
+    public getEmployeeHealth(employeeOID: number, employeeHealthOID: number, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<EmployeeHealthExtendedScreenTuple>>;
+    public getEmployeeHealth(employeeOID: number, employeeHealthOID: number, inquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (employeeOID === null || employeeOID === undefined) {
+            throw new Error('Required parameter employeeOID was null or undefined when calling getEmployeeHealth.');
+        }
+
+        if (employeeHealthOID === null || employeeHealthOID === undefined) {
+            throw new Error('Required parameter employeeHealthOID was null or undefined when calling getEmployeeHealth.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (inquiryMode !== undefined && inquiryMode !== null) {
+            queryParameters = queryParameters.set('inquiryMode', <any>inquiryMode);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<EmployeeHealthExtendedScreenTuple>('get',`${this.basePath}/api/Risk/employeehealth/${encodeURIComponent(String(employeeOID))}/${encodeURIComponent(String(employeeHealthOID))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param employeeOID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getEmployeeHealthOID(employeeOID: number, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public getEmployeeHealthOID(employeeOID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public getEmployeeHealthOID(employeeOID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public getEmployeeHealthOID(employeeOID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (employeeOID === null || employeeOID === undefined) {
+            throw new Error('Required parameter employeeOID was null or undefined when calling getEmployeeHealthOID.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<number>('get',`${this.basePath}/api/Risk/employeehealthoid/${encodeURIComponent(String(employeeOID))}`,
+            {
                 withCredentials: this.configuration.withCredentials,
                 headers: headers,
                 observe: observe,
@@ -489,6 +764,310 @@ export class RiskService {
     /**
      * 
      * 
+     * @param injuryDate 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getWorkersCompIncidentNumber(injuryDate?: string, observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public getWorkersCompIncidentNumber(injuryDate?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public getWorkersCompIncidentNumber(injuryDate?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public getWorkersCompIncidentNumber(injuryDate?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+        if (injuryDate !== undefined && injuryDate !== null) {
+            headers = headers.set('injuryDate', String(injuryDate));
+        }
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<string>('post',`${this.basePath}/api/Risk/workerscompincno`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Hand-added for the employeehealthincno controller action; regenerate from Swagger once shipped.
+     *
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getEmployeeHealthIncidentNumber(observe?: 'body', reportProgress?: boolean): Observable<string>;
+    public getEmployeeHealthIncidentNumber(observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<string>>;
+    public getEmployeeHealthIncidentNumber(observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<string>>;
+    public getEmployeeHealthIncidentNumber(observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<string>('post',`${this.basePath}/api/Risk/employeehealthincno`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     *
+     *
+     * @param injuryNumber
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getWorkersCompInfo(injuryNumber?: string, observe?: 'body', reportProgress?: boolean): Observable<WorkersCompInfo>;
+    public getWorkersCompInfo(injuryNumber?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<WorkersCompInfo>>;
+    public getWorkersCompInfo(injuryNumber?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<WorkersCompInfo>>;
+    public getWorkersCompInfo(injuryNumber?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+        if (injuryNumber !== undefined && injuryNumber !== null) {
+            headers = headers.set('injuryNumber', String(injuryNumber));
+        }
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<WorkersCompInfo>('get',`${this.basePath}/api/Risk/workerscompinfo`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param employeeOID 
+     * @param workersCompOID 
+     * @param inquiryMode 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public getWorkersCompensation(employeeOID: number, workersCompOID: number, inquiryMode?: boolean, observe?: 'body', reportProgress?: boolean): Observable<WorkersCompensationExtendedScreenTuple>;
+    public getWorkersCompensation(employeeOID: number, workersCompOID: number, inquiryMode?: boolean, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<WorkersCompensationExtendedScreenTuple>>;
+    public getWorkersCompensation(employeeOID: number, workersCompOID: number, inquiryMode?: boolean, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<WorkersCompensationExtendedScreenTuple>>;
+    public getWorkersCompensation(employeeOID: number, workersCompOID: number, inquiryMode?: boolean, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (employeeOID === null || employeeOID === undefined) {
+            throw new Error('Required parameter employeeOID was null or undefined when calling getWorkersCompensation.');
+        }
+
+        if (workersCompOID === null || workersCompOID === undefined) {
+            throw new Error('Required parameter workersCompOID was null or undefined when calling getWorkersCompensation.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (inquiryMode !== undefined && inquiryMode !== null) {
+            queryParameters = queryParameters.set('inquiryMode', <any>inquiryMode);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<WorkersCompensationExtendedScreenTuple>('get',`${this.basePath}/api/Risk/workerscomp/${encodeURIComponent(String(employeeOID))}/${encodeURIComponent(String(workersCompOID))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param episodeOID 
+     * @param claimNumber 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public isClaimsManagementClaimNumberUnique(episodeOID: number, claimNumber?: string, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public isClaimsManagementClaimNumberUnique(episodeOID: number, claimNumber?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public isClaimsManagementClaimNumberUnique(episodeOID: number, claimNumber?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public isClaimsManagementClaimNumberUnique(episodeOID: number, claimNumber?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (episodeOID === null || episodeOID === undefined) {
+            throw new Error('Required parameter episodeOID was null or undefined when calling isClaimsManagementClaimNumberUnique.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (claimNumber !== undefined && claimNumber !== null) {
+            queryParameters = queryParameters.set('claimNumber', <any>claimNumber);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<boolean>('get',`${this.basePath}/api/Risk/claims/unique/${encodeURIComponent(String(episodeOID))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param episodeOID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public isClaimsManagementSameAsLastUpdated(episodeOID: number, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public isClaimsManagementSameAsLastUpdated(episodeOID: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public isClaimsManagementSameAsLastUpdated(episodeOID: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public isClaimsManagementSameAsLastUpdated(episodeOID: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (episodeOID === null || episodeOID === undefined) {
+            throw new Error('Required parameter episodeOID was null or undefined when calling isClaimsManagementSameAsLastUpdated.');
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<boolean>('get',`${this.basePath}/api/Risk/claims/sameaslastupdated/${encodeURIComponent(String(episodeOID))}`,
+            {
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
      * @param episodeOID 
      * @param incidentNumber 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
@@ -601,6 +1180,226 @@ export class RiskService {
     /**
      * 
      * 
+     * @param workersCompOID 
+     * @param injuryNumber 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public isWorkersCompIncidentUnique(workersCompOID: number, injuryNumber?: string, observe?: 'body', reportProgress?: boolean): Observable<boolean>;
+    public isWorkersCompIncidentUnique(workersCompOID: number, injuryNumber?: string, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<boolean>>;
+    public isWorkersCompIncidentUnique(workersCompOID: number, injuryNumber?: string, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<boolean>>;
+    public isWorkersCompIncidentUnique(workersCompOID: number, injuryNumber?: string, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (workersCompOID === null || workersCompOID === undefined) {
+            throw new Error('Required parameter workersCompOID was null or undefined when calling isWorkersCompIncidentUnique.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (injuryNumber !== undefined && injuryNumber !== null) {
+            queryParameters = queryParameters.set('injuryNumber', <any>injuryNumber);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<boolean>('get',`${this.basePath}/api/Risk/workerscompincunique/${encodeURIComponent(String(workersCompOID))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public setClaimsManagement(body?: ClaimsManagementExtendedScreenTuple, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public setClaimsManagement(body?: ClaimsManagementExtendedScreenTuple, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public setClaimsManagement(body?: ClaimsManagementExtendedScreenTuple, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public setClaimsManagement(body?: ClaimsManagementExtendedScreenTuple, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<number>('post',`${this.basePath}/api/Risk/claims`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param episodeOID 
+     * @param workersCompOID 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public setClaimsManagementWorkersComp(episodeOID: number, workersCompOID?: number, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public setClaimsManagementWorkersComp(episodeOID: number, workersCompOID?: number, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public setClaimsManagementWorkersComp(episodeOID: number, workersCompOID?: number, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public setClaimsManagementWorkersComp(episodeOID: number, workersCompOID?: number, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+        if (episodeOID === null || episodeOID === undefined) {
+            throw new Error('Required parameter episodeOID was null or undefined when calling setClaimsManagementWorkersComp.');
+        }
+
+
+        let queryParameters = new HttpParams({encoder: new CustomHttpUrlEncodingCodec()});
+        if (workersCompOID !== undefined && workersCompOID !== null) {
+            queryParameters = queryParameters.set('workersCompOID', <any>workersCompOID);
+        }
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+        ];
+
+        return this.httpClient.request<number>('post',`${this.basePath}/api/Risk/claims/workerscomp/${encodeURIComponent(String(episodeOID))}`,
+            {
+                params: queryParameters,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public setEmployeeHealth(body?: EmployeeHealthExtendedScreenTuple, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public setEmployeeHealth(body?: EmployeeHealthExtendedScreenTuple, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public setEmployeeHealth(body?: EmployeeHealthExtendedScreenTuple, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public setEmployeeHealth(body?: EmployeeHealthExtendedScreenTuple, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<number>('post',`${this.basePath}/api/Risk/employeehealth`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
      * @param body 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
@@ -696,6 +1495,60 @@ export class RiskService {
         }
 
         return this.httpClient.request<number>('post',`${this.basePath}/api/Risk/SetRiskManagement`,
+            {
+                body: body,
+                withCredentials: this.configuration.withCredentials,
+                headers: headers,
+                observe: observe,
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * 
+     * 
+     * @param body 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     */
+    public setWorkersCompensation(body?: WorkersCompensationExtendedScreenTuple, observe?: 'body', reportProgress?: boolean): Observable<number>;
+    public setWorkersCompensation(body?: WorkersCompensationExtendedScreenTuple, observe?: 'response', reportProgress?: boolean): Observable<HttpResponse<number>>;
+    public setWorkersCompensation(body?: WorkersCompensationExtendedScreenTuple, observe?: 'events', reportProgress?: boolean): Observable<HttpEvent<number>>;
+    public setWorkersCompensation(body?: WorkersCompensationExtendedScreenTuple, observe: any = 'body', reportProgress: boolean = false ): Observable<any> {
+
+
+        let headers = this.defaultHeaders;
+
+        // authentication (Bearer) required
+        if (this.configuration.apiKeys && this.configuration.apiKeys["Authorization"]) {
+            headers = headers.set('Authorization', this.configuration.apiKeys["Authorization"]);
+        }
+
+        // to determine the Accept header
+        let httpHeaderAccepts: string[] = [
+            'text/plain',
+            'application/json',
+            'text/json'
+        ];
+        const httpHeaderAcceptSelected: string | undefined = this.configuration.selectHeaderAccept(httpHeaderAccepts);
+        if (httpHeaderAcceptSelected != undefined) {
+            headers = headers.set('Accept', httpHeaderAcceptSelected);
+        }
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json-patch+json',
+            'application/json',
+            'text/json',
+            'application/_*+json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected != undefined) {
+            headers = headers.set('Content-Type', httpContentTypeSelected);
+        }
+
+        return this.httpClient.request<number>('post',`${this.basePath}/api/Risk/workerscomp`,
             {
                 body: body,
                 withCredentials: this.configuration.withCredentials,
