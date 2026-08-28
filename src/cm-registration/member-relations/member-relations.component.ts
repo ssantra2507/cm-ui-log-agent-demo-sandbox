@@ -288,6 +288,19 @@ export class MemberRelationsComponent
     ProviderReferrals: { ID: -1, Status: false },
   };
 
+  /** Whether the user had already touched the currently-expanded row on each grid referral tab before leaving,
+   * keyed by arrayName. afterUserFieldsLoaded() rebuilds every referral row as a pristine, untouched control and
+   * patchValue() does not restore touched/dirty - referrals-grid.component.ts's hasError() gates its inline error
+   * text on touched/dirty/submittedInvalid, so a row already flagged invalid (e.g. "~^\" in Person For, or an
+   * invalid date) silently stopped showing its errors on a pill/tab navigate-away-and-back even though the still-
+   * invalid value itself round-tripped correctly. Captured/restored the same way referralsExpandedRows is.
+   */
+  public referralsTouchedRows: Record<string, boolean> = {
+    DepartmentReferrals: false,
+    AgencyReferrals: false,
+    ProviderReferrals: false,
+  };
+
   public sidebarEnabled = false;
   private hasOldComments = false;
   public lastCommentStatus = false;
@@ -760,6 +773,19 @@ export class MemberRelationsComponent
 
     this.setFormStatus();
 
+    // Re-mark the restored row's controls touched when the user had already interacted with it before leaving -
+    // buildReferralGroup() above rebuilds every row pristine, and setFormStatus() just above unconditionally
+    // marks the whole form untouched when it is not dirty, so this has to run after it or it would be wiped
+    // straight back out. An already-flagged inline error (e.g. "~^\" in Person For, or an invalid date) silently
+    // stopped showing even though the still-invalid value itself round-tripped correctly -
+    // referrals-grid.component.ts's hasError() gates on touched/dirty/submittedInvalid.
+    for (const tab of this.gridReferralTabs) {
+      const rowIndex = this.referralsExpandedRows[tab.arrayName]?.ID ?? -1;
+      if (this.referralsTouchedRows[tab.arrayName] && rowIndex >= 0) {
+        this.referralsArray(tab.arrayName)?.at?.(rowIndex)?.markAllAsTouched();
+      }
+    }
+
     // when the Event Number changes, call the async validation routine.
     this.eventNoSubscription = this.memberRelationsForm.get('EventNo').valueChanges.subscribe((val: string) => {
       if (this.eventNoCached !== val) {
@@ -1107,6 +1133,7 @@ export class MemberRelationsComponent
             ID: -1,
             Status: false,
           };
+          this.referralsTouchedRows[tab.arrayName] = storedData.referralsTouchedRows?.[tab.arrayName] ?? false;
         }
         this.invalidTabAndFields = storedData.invalidTabAndFields;
         // The GET is not re-issued on a pill restore, so the extended screen and its mandatory-field verdicts have
@@ -1157,12 +1184,18 @@ export class MemberRelationsComponent
     this.buildMemberRelations();
     // buildMemberRelations() -> cleanUpForm() drops any referral row isEmpty() considers blank - correct for the
     // save payload (legacy never posts an unpicked row), but wrong for a session snapshot: a row the user just
-    // opened via "Add Department" / "Add agency" / "Add provider" and hasn't populated yet is empty bythat same
+    // opened via "Add Department" / "Add agency" / "Add provider" and hasn't populated yet is empty by that same
     // check, so it - and the expanded-row state pointing at its position - silently disappeared on a pill/tab
     // navigate-away-and-back. Restore each cm-app-grid referral tab's array to the form's raw, unfiltered rows so
     // an in-progress draft row round-trips through storage like any other row.
     for (const tab of this.gridReferralTabs) {
       this.memberRelationsEvent[tab.arrayName] = this.referralsArray(tab.arrayName)?.getRawValue() ?? [];
+      // Capture whether the currently-expanded row was touched, before afterUserFieldsLoaded() rebuilds it pristine
+      // on the way back in - see referralsTouchedRows above for why this has to round-trip separately from the
+      // row's value.
+      const expandedID = this.referralsExpandedRows[tab.arrayName]?.ID ?? -1;
+      this.referralsTouchedRows[tab.arrayName] =
+        expandedID >= 0 && !!this.referralsArray(tab.arrayName)?.at?.(expandedID)?.touched;
     }
     // The child owns the live copy of the extended screen once the tab has rendered.
     if (this.child) {
@@ -1189,6 +1222,7 @@ export class MemberRelationsComponent
       submittedInvalid: this.submittedInvalid,
       accessLogID: this.AccessLogID,
       referralsExpandedRows: this.referralsExpandedRows,
+      referralsTouchedRows: this.referralsTouchedRows,
       invalidTabAndFields: this.invalidTabAndFields,
       commentSidebarState: this.lastCommentStatus,
       documentSidebarState: this.lastDocumentStatus,
