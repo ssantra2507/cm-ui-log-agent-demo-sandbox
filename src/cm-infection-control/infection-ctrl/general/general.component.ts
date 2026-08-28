@@ -6,11 +6,9 @@ import {
   OnDestroy,
   OnInit,
   computed,
-  effect,
   inject,
   input,
   output,
-  viewChild,
 } from '@angular/core';
 import { AbstractControl, ReactiveFormsModule, UntypedFormArray, UntypedFormGroup } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
@@ -48,8 +46,6 @@ export class InfectionGeneralComponent extends MidasTabComponent<InfectionContro
    * ViewChild references for grids. Used to call `setDefaultMenuItems()` on value changes,
    * which refreshes the context menu's "Duplicate row" enabled/disabled state.
    */
-  private readonly agencyGridRef = viewChild<GridComponent>('agencyGridRef');
-  private readonly treatmentGridRef = viewChild<GridComponent>('treatmentGridRef');
 
   /** column + parameter definitions for the Agency grid */
   public agencyTable: Array<customTable> = [];
@@ -74,7 +70,6 @@ export class InfectionGeneralComponent extends MidasTabComponent<InfectionContro
   /** Construct current instance. */
   constructor() {
     super(inject(BsModalService));
-    this.setupGridMenuUpdates();
     this.agencyTable = [
       {
         tableHeader: { headerName: 'Agency', headerCssClass: 'col-6', isMandatory: true },
@@ -198,32 +193,4 @@ export class InfectionGeneralComponent extends MidasTabComponent<InfectionContro
     this.cdRef.detectChanges();
   }
 
-  /** Sets up effects to refresh grid context menus on value changes */
-  private setupGridMenuUpdates(): void {
-    // Agency grid
-    effect(
-      (onCleanup) => {
-        const arr = this.agencyForm;
-        if (!arr) return;
-        const sub = arr.valueChanges.subscribe(() => {
-          this.agencyGridRef()?.setDefaultMenuItems();
-        });
-        onCleanup(() => sub.unsubscribe());
-      },
-      { allowSignalWrites: true }
-    );
-
-    // Treatment grid
-    effect(
-      (onCleanup) => {
-        const arr = this.treatmentForm;
-        if (!arr) return;
-        const sub = arr.valueChanges.subscribe(() => {
-          this.treatmentGridRef()?.setDefaultMenuItems();
-        });
-        onCleanup(() => sub.unsubscribe());
-      },
-      { allowSignalWrites: true }
-    );
-  }
 }

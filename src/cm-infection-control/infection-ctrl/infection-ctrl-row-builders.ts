@@ -80,7 +80,12 @@ export class InfectionCtrlRowBuilders {
       // `Results` is a hidden dictionary link (DictTerm), not free text — it carries the OID of the
       // microbiology result row this organism was imported from. Never validate it as a string.
       Results: [data?.Results || EMPTY_DICT_ENTRY],
-      Sensitivities: this.fb.array([]),
+      // Seeded from `data.Sensitivities` (e.g. a microbiology import's Lab Antimicrobial rows,
+      // InfectionCtrl.vb:3457-3468) rather than always starting empty — organisms.component.ts's own
+      // populateOrganisms() rebuilds this per row from theModel the same way once the form reloads, but
+      // a row pushed directly onto the live FormArray (addOrganismFromMicroResult) has no other chance
+      // to carry its sensitivities across.
+      Sensitivities: this.fb.array((data?.Sensitivities || []).map((s, i: number) => this.Sensitivities(s, i))),
     });
   }
 

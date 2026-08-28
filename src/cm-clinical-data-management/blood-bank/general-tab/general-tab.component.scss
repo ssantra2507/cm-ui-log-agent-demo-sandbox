@@ -11,6 +11,11 @@
   padding-bottom: 1rem;
 }
 
+// module-form.scss's shared `.form-area` adds a border; this screen doesn't want one.
+.form-area {
+  border: none !important;
+}
+
 // Section separators. Per design NO block on this tab is boxed — Components, More Data Entry,
 // Test Results, Review & Disposition and Final Outcome are divided by hairline rules only.
 //

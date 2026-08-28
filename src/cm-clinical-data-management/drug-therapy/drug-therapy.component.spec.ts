@@ -207,7 +207,9 @@ describe('DrugTherapyComponent', () => {
       'setCommonCodes',
       'cleanupSecureCommentsFrom',
       'getEpisodes',
+      'documentCMDocListSet',
     ]);
+    mockCoreService.documentCMDocListSet.and.returnValue(of(0));
     mockCoreService.getSecureComment.and.returnValue(of({ Secured: false }));
     mockCoreService.getEpisodes.and.returnValue(of({ Episodes: [{ OID: 11 }] }));
     mockCoreService.countOfDocument = signal(false);
@@ -648,9 +650,22 @@ describe('DrugTherapyComponent', () => {
       expect(component.cancelForm).not.toHaveBeenCalled();
     });
 
-    it('should build the storage key', () => {
+    it('should build the storage key the document-list sidebar uses', () => {
       component.ngOnInit();
-      expect(component.storageKey).toBe('DTE_200_100_10');
+      // Must match document-list.component.ts:269-271 — see the comment on the assignment.
+      expect(component.storageKey).toBe('docList_200_100_10');
+    });
+
+    it('should never hand the sidebar a null documentList when the panel is already open', () => {
+      // getDocumentSidebarStatus is a BehaviorSubject: a panel left open on the previous page emits true
+      // synchronously from ngOnInit, so the documentList control has to exist by then.
+      mockSidebarCommentService.getDocumentSidebarStatus.and.returnValue(of(true));
+      component.ngOnInit();
+      expect(mockSidebarCommentService.setDocumentDetails).toHaveBeenCalled();
+      const details = mockSidebarCommentService.setDocumentDetails.calls.mostRecent().args[0] as any;
+      expect(details.documentList).toBe(component.drugTherapyForm.get('documentList'));
+      expect(details.documentList).toBeTruthy();
+      expect(details.episodeOID).toBe(10);
     });
   });
 
@@ -738,6 +753,15 @@ describe('DrugTherapyComponent', () => {
     it('should not throw when there is no lockId subscription', () => {
       component.lockIdSubscription = undefined;
       expect(() => component.ngOnDestroy()).not.toThrow();
+    });
+
+    it('should close the document panel so the layout releases the sidebar width', () => {
+      // Both statuses are shared BehaviorSubjects owned by the persistent layout — leaving the document one
+      // true kept the narrow 'left-container-document' width after navigating away.
+      component.sidebarEnabled = true;
+      component.ngOnDestroy();
+      expect(mockSidebarCommentService.setDocumentSidebarStatus).toHaveBeenCalledWith(false);
+      expect(component.sidebarEnabled).toBeFalse();
     });
   });
 
@@ -1223,6 +1247,118 @@ describe('DrugTherapyComponent', () => {
       const payload = mockQMService.setDrugTherapy.calls.mostRecent().args[0];
       expect(payload.Data).toBeTruthy();
       expect(mockQMService.setDrugTherapy).toHaveBeenCalled();
+    });
+
+    it('should persist document-list attachments through their own endpoint', () => {
+      const fb = new UntypedFormBuilder();
+      (component as any).theForm = component.drugTherapyForm;
+      component.drugTherapyForm.addControl(
+        'documentList',
+        fb.array([
+          fb.group({
+            DocumentOID: [77],
+            DocumentComment: [''],
+            Files: fb.array([fb.group({ File: [{ OID: 900, Name: 'letter.pdf' }] })]),
+          }),
+        ])
+      );
+      component.drugTherapyForm.get('documentList.0.Files')?.markAllAsTouched();
+
+      (component as any).finishSave();
+
+      expect(mockCoreService.documentCMDocListSet).toHaveBeenCalled();
+      const item = mockCoreService.documentCMDocListSet.calls.mostRecent().args[0] as any;
+      expect(item.DocumentOID).toBe(77);
+      expect(item.Files).toEqual([{ File: { Name: 'letter.pdf', OID: 900 } }]);
+    });
+
+    it('should post a document once, with the files the form holds, not the cached snapshot', () => {
+      // The snapshot is only rewritten when the panel closes or pages, so files attached with the panel
+      // open live in the FormArray while the snapshot still lists the shorter set. Posting both raced,
+      // and when the snapshot landed last the server kept the files the user had just replaced.
+      const fb = new UntypedFormBuilder();
+      component.storageKey = 'docList_200_100_10';
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(
+        JSON.stringify({ '77': { DocumentComment: '', Files: [{ File: { OID: 900, Name: 'letter.pdf' } }] } })
+      );
+      (component as any).theForm = component.drugTherapyForm;
+      component.drugTherapyForm.addControl(
+        'documentList',
+        fb.array([
+          fb.group({
+            DocumentOID: [77],
+            DocumentComment: [''],
+            Files: fb.array([
+              fb.group({ File: [{ OID: 900, Name: 'letter.pdf' }] }),
+              fb.group({ File: [{ OID: 901, Name: 'scan.jpg' }] }),
+            ]),
+          }),
+        ])
+      );
+      component.drugTherapyForm.get('documentList.0.Files')?.markAllAsTouched();
+
+      (component as any).finishSave();
+
+      expect(mockCoreService.documentCMDocListSet).toHaveBeenCalledTimes(1);
+      const item = mockCoreService.documentCMDocListSet.calls.mostRecent().args[0] as any;
+      expect(item.Files).toEqual([
+        { File: { Name: 'letter.pdf', OID: 900 } },
+        { File: { Name: 'scan.jpg', OID: 901 } },
+      ]);
+    });
+
+    it('should still post a cached document the form has no row for', () => {
+      // Documents on the list's other pages only exist in the snapshot — the FormArray holds one page.
+      const fb = new UntypedFormBuilder();
+      component.storageKey = 'docList_200_100_10';
+      (sessionStorage.getItem as jasmine.Spy).and.returnValue(
+        JSON.stringify({ '88': { DocumentComment: 'page two', Files: [] }, invalidPage: 2 })
+      );
+      (component as any).theForm = component.drugTherapyForm;
+      component.drugTherapyForm.addControl('documentList', fb.array([]));
+
+      (component as any).finishSave();
+
+      // invalidPage is document-list's own bookkeeping, not a document — one post, for 88.
+      expect(mockCoreService.documentCMDocListSet).toHaveBeenCalledTimes(1);
+      const item = mockCoreService.documentCMDocListSet.calls.mostRecent().args[0] as any;
+      expect(item.DocumentOID).toBe('88');
+    });
+
+    it('should keep the attachment post alive when Save & close tears the component down', () => {
+      // subSink dies with the component (modulecomponent.ts ngOnDestroy), so a link request registered
+      // there is aborted by the navigation Save & close performs — the attachment is never stored.
+      const fb = new UntypedFormBuilder();
+      const linkPost = new Subject<number>();
+      mockCoreService.documentCMDocListSet.and.returnValue(linkPost.asObservable());
+      (component as any).theForm = component.drugTherapyForm;
+      component.drugTherapyForm.addControl(
+        'documentList',
+        fb.array([
+          fb.group({
+            DocumentOID: [77],
+            DocumentComment: [''],
+            Files: fb.array([fb.group({ File: [{ OID: 900, Name: 'letter.pdf' }] })]),
+          }),
+        ])
+      );
+      component.drugTherapyForm.get('documentList.0.Files')?.markAllAsTouched();
+
+      (component as any).finishSave();
+      component.ngOnDestroy();
+
+      expect(linkPost.observed).toBeTrue();
+      linkPost.complete();
+    });
+
+    it('should keep the sidebar documentList out of the DrugTherapy payload', () => {
+      const fb = new UntypedFormBuilder();
+      component.drugTherapyForm.addControl('documentList', fb.array([fb.group({ DocumentOID: [77] })]));
+
+      (component as any).finishSave();
+
+      const payload = mockQMService.setDrugTherapy.calls.mostRecent().args[0];
+      expect((payload.Data as Record<string, unknown>).documentList).toBeUndefined();
     });
 
     it('should stamp OID with the episode OID', () => {

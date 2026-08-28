@@ -5,6 +5,7 @@ import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Surgery } from 'projects/cm-midas-api';
 import { surgeryGridStateManagement } from 'src/cm-model/quality-management';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { StaffTabTestIds } from './staff-tab.testids';
 
 /**
  * Surgery Staff tab (legacy tpStaff) — hosts the shared staff grid TWICE:
@@ -20,6 +21,9 @@ import { CmCaseManagementService } from 'src/cm-case-management/cm-case-manageme
   encapsulation: ViewEncapsulation.None,
 })
 export class StaffTabComponent extends MidasTabComponent<Surgery> {
+  readonly testIds: Readonly<Record<string, string>> = StaffTabTestIds;
+
+
   /** expanded-row state for both staff grids — passed down from surgery component. */
   @Input() customTableSelection: surgeryGridStateManagement;
 

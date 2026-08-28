@@ -11,7 +11,6 @@ import {
   input,
   output,
   signal,
-  viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
@@ -66,7 +65,6 @@ export class OrganismsTabComponent {
    * method is public, re-invoke it here on every Organisms value change instead of touching the
    * shared grid component.
    */
-  private readonly organismsGridRef = viewChild<GridComponent>('organismsGridRef');
 
   /** Table config for the Organism grid (master) */
   readonly tableData: Array<customTable> = [
@@ -180,20 +178,24 @@ export class OrganismsTabComponent {
         if (!arr) return;
         const sub = arr.valueChanges.subscribe(() => {
           this.organismsValueVersion.update((v) => v + 1);
-          this.organismsGridRef()?.setDefaultMenuItems();
         });
         onCleanup(() => sub.unsubscribe());
       },
       { allowSignalWrites: true }
     );
 
-    const newRowSub = this.cmCaseManagementService.getNewRow().subscribe((value: { pTableId: string }) => {
-      if (value?.pTableId === ORGANISMS_TABLE_ID) {
-        this.addNewOrganism();
-      } else if (value?.pTableId === SUSCEPTIBILITIES_TABLE_ID) {
-        this.addNewSusceptibility();
-      }
-    });
+    const newRowSub = this.cmCaseManagementService
+      .getNewRow()
+      .subscribe((value: { length: number; pTableId: string }) => {
+        const name = value?.pTableId;
+        const builder = this.rowBuilders[name];
+        const getArray = this.formArrayAccessors.get(name);
+        if (!builder || !getArray) return;
+        const arr = getArray();
+        if (!arr) return;
+        arr.push(builder({ isNew: true }, value?.length));
+        this.markDirty();
+      });
     this.destroyRef.onDestroy(() => newRowSub.unsubscribe());
   }
 
@@ -259,38 +261,17 @@ export class OrganismsTabComponent {
     return this.organismsArray()?.at(index) as UntypedFormGroup;
   }
 
-  /**
-   * PrimeNG's `dataKey="value.FieldID"` grids track expanded rows in an internal map keyed by
-   * FieldID that never gets pruned when a row is deleted. If a freshly-added row reuses a FieldID
-   * (e.g. `Math.max(...) + 1` resets to 0 once the array is empty), the grid sees a stale
-   * "already expanded" entry for that key and collapses the new row instead of expanding it. This
-   * high-water mark — kept per FormArray instance, surviving deletes — guarantees FieldIDs are
-   * never reused within the array's lifetime.
-   */
-  private readonly fieldIdHighWaterMarks = new Map<UntypedFormArray, number>();
+  /** Map of table IDs to their FormArray + row builder for the grid-driven add pattern */
+  private readonly rowBuilders: Record<string, (data: { isNew: boolean }, fieldId: number) => FormGroup> = {
+    [ORGANISMS_TABLE_ID]: (data, fieldId) => this.buildOrganismGroup(data, fieldId),
+    [SUSCEPTIBILITIES_TABLE_ID]: (data, fieldId) => this.buildSusceptibilityGroup(data, fieldId),
+  };
 
-  private getFieldID(formArray: UntypedFormArray): number {
-    const values: number[] = (formArray?.value || []).map((v: { FieldID?: number }) => v?.FieldID ?? -1);
-    const currentMax = values.length ? Math.max(...values) : -1;
-    const priorHighWaterMark = this.fieldIdHighWaterMarks.get(formArray) ?? -1;
-    const nextId = Math.max(currentMax, priorHighWaterMark) + 1;
-    this.fieldIdHighWaterMarks.set(formArray, nextId);
-    return nextId;
-  }
-
-  private addNewOrganism(): void {
-    const formArray = this.organismsArray();
-    if (!formArray) return;
-    formArray.push(this.buildOrganismGroup({ isNew: true }, this.getFieldID(formArray)));
-    this.markDirty();
-  }
-
-  private addNewSusceptibility(): void {
-    const susceptibilities = this.selectedSusceptibilitiesArray();
-    if (!susceptibilities) return;
-    susceptibilities.push(this.buildSusceptibilityGroup({ isNew: true }, this.getFieldID(susceptibilities)));
-    this.markDirty();
-  }
+  /** Map of table IDs to their FormArray accessor */
+  private readonly formArrayAccessors = new Map<string, () => UntypedFormArray>([
+    [ORGANISMS_TABLE_ID, () => this.organismsArray()],
+    [SUSCEPTIBILITIES_TABLE_ID, () => this.selectedSusceptibilitiesArray()],
+  ]);
 
   private markDirty(): void {
     this.theForm()?.markAsTouched();

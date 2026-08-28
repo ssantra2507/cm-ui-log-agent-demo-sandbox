@@ -1542,12 +1542,18 @@ export class CareManagementFunctions {
     // null otherwise, and getUserFavoriteObject then silently drops the favourite while the mega menu
     // keeps working (CF-023). CI's LookupOptions.ReadOnly is the unconditional signal that survives every
     // patientlookup branch and forces the read-only route.
+    // AB#1739323: Critical Care carries no SpecialIDPrompt in the legacy function definition, so legacy
+    // hides the spec-number field outright (PatientLookup.vb:2353-2361) and Standard mode shows Facility
+    // unconditionally (PatientLookup.vb:2990-2992). The modal defaults both the other way, so both flags
+    // are required to match legacy. Same pair Blood Bank needed (AB#1728745, line ~1524).
     {
       DisplayName: 'Critical Care Entry',
       FunctionCode: MidasFunctions.CE,
       ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
       },
     },
     {
@@ -1557,6 +1563,8 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
         FormLevel: 'Encounter',
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
       },
     },
     {
