@@ -54,6 +54,7 @@ import {
   PatientService,
 } from 'src/cm-services/public-api';
 import { NeonatalService } from 'src/cm-services/qm/neonatal.service';
+import { NeonatalTestIds } from './neonatal.testids';
 
 /** Router-state channel used to carry the linked mother's Obstetrics OID into the form.
  * CMModuleFunction.GetRouteParams / GetPillKey are fixed positional (functionCode, patientOID,
@@ -90,6 +91,9 @@ export class NeonatalComponent
   extends ModuleComponent<Neonatal, NeonatalStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
+  readonly testIds: Readonly<Record<string, string>> = NeonatalTestIds;
+
+
   // ---------------------------------------------------------------------------
   // Locally-declared state. None of the following live on ModuleComponent -
   // risk-event / certification / quality-management each declare their own.
@@ -431,6 +435,14 @@ export class NeonatalComponent
       .subscribe({
         next: (response) => {
           this.theData = response?.Data ?? { OID: 0 };
+          // The load-time Access access-log entry (onAssignedField -> accessLogAdd) reads
+          // PatientOID/EncounterOID straight off theData with no fallback, and the server cannot
+          // resolve the patient name without them. NeonatalGet does not always echo these keys back
+          // on the loaded record (unlike OBGet, which is why Obstetrics logs the name and Neonatal
+          // did not), so backfill them from the route keys navigation always provides - for existing
+          // records too, not just the new-record fallback.
+          this.theData.PatientOID = this.theData.PatientOID || this.patientOID;
+          this.theData.EncounterOID = this.theData.EncounterOID || this.encounterOID;
           this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.theData?.ExtScreenID}`;
           this.registerForSidebarDocument({ formOID: null, extID: this.theData?.ExtScreenID });
 
@@ -948,6 +960,12 @@ export class NeonatalComponent
     // whether to unlock ^MIDNEO.
     this.saveOnly = !saveAndClose || this.documentGenerateSelected ? 1 : 0;
     const payload = this.getPayload();
+
+    // Log against the populated payload, not the stale `theData`. On a brand-new record `theData`
+    // is `{ OID: 0 }` (getNeonatalFromDB) and carries no PatientOID/EncounterOID, so accessLogAdd
+    // posts the audit entry with PatientOID undefined and the server cannot resolve the patient
+    // name (mirrors Obstetrics.finishSave, which assigns `this.theData = raw` before logUpdates()).
+    this.theData = payload;
 
     const loggedAction = this.logUpdates();
 

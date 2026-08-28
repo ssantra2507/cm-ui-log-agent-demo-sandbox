@@ -12,6 +12,7 @@ import { ComponentLoaderFactory } from 'ngx-bootstrap/component-loader';
 import { PositioningService } from 'ngx-bootstrap/positioning';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
+import { delay } from 'rxjs/operators';
 
 import { AccessLogAction } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -1146,6 +1147,9 @@ describe('SurgeryComponent', () => {
 
     // Verifies the guard skips the server call and BLANKS the score when the Surgery elapsed is empty.
     it('should blank the score and skip the call when the elapsed time is empty', async () => {
+      // drain the fire-and-forget score onAssignedField queued in beforeEach, so its late setValue('2')
+      // cannot overwrite the blank we assert below.
+      await Promise.resolve();
       component.proceduresArray.at(0).get('NnisRiskFactor').setValue('3');
       component.surgeryForm.get('SurgTime').setValue('');
 
@@ -2146,6 +2150,7 @@ describe('SurgeryComponent', () => {
     it('should supply the Surgery field-to-tab map', () => {
       const refs = (component as any).getTabReferences();
 
+      // SurgeryTabs.General === 0 (falsy), so assert the mapping is DEFINED, not merely truthy.
       expect(refs.ByField).toBeTruthy();
       expect(refs.ByField.DateOfSurgery).toBeDefined();
       expect(refs.ByField.SurgStartTime).toBeDefined();

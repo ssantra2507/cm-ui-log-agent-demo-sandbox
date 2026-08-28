@@ -3922,6 +3922,76 @@ describe('InfectionResultEntryComponent', () => {
     });
   });
 
+  describe('viewAttachedEpisodesWithSave() — Bug fix: prevent saves in inquiry mode or on pristine forms', () => {
+    // Verifies inquiry mode opens the dialog directly without saving (Bug 1 fix)
+    it('should open the dialog directly when in inquiry mode without saving', () => {
+      const viewSpy = spyOn(component, 'viewAttachedEpisodes');
+      const saveSpy = spyOn(component, 'saveResult');
+      component.isInquiryMode = true;
+      component.microResultForm.markAsDirty();
+      component.selectedResult.set(
+        buildResult({
+          AttachedEpisodes: [{ OID: 100, Date: '01/01/2024', Infection: { Name: 'Test' } }] as never,
+        })
+      );
+
+      component.viewAttachedEpisodesWithSave();
+
+      expect(viewSpy).toHaveBeenCalledOnceWith(false, true);
+      expect(saveSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies pristine form opens the dialog directly without saving (Bug 1 fix)
+    it('should open the dialog directly when form is pristine without saving', () => {
+      const viewSpy = spyOn(component, 'viewAttachedEpisodes');
+      const saveSpy = spyOn(component, 'saveResult');
+      component.isInquiryMode = false;
+      component.microResultForm.markAsPristine();
+      component['isDirty'] = false;
+      component.selectedResult.set(
+        buildResult({
+          AttachedEpisodes: [{ OID: 100, Date: '01/01/2024', Infection: { Name: 'Test' } }] as never,
+        })
+      );
+
+      component.viewAttachedEpisodesWithSave();
+
+      expect(viewSpy).toHaveBeenCalledOnceWith(false, true);
+      expect(saveSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies dirty form in edit mode calls saveResult (expected behavior)
+    it('should call saveResult when form is dirty and not in inquiry mode', () => {
+      const viewSpy = spyOn(component, 'viewAttachedEpisodes');
+      const saveSpy = spyOn(component, 'saveResult');
+      component.isInquiryMode = false;
+      component.microResultForm.markAsDirty();
+      component['isDirty'] = true;
+      component.selectedResult.set(
+        buildResult({
+          AttachedEpisodes: [{ OID: 100, Date: '01/01/2024', Infection: { Name: 'Test' } }] as never,
+        })
+      );
+
+      component.viewAttachedEpisodesWithSave();
+
+      expect(saveSpy).toHaveBeenCalledOnceWith();
+      expect(viewSpy).not.toHaveBeenCalled(); // Dialog opens after save in success handler
+    });
+
+    // Verifies the viewAttachedAfterSave flag is set when saving
+    it('should set viewAttachedAfterSave flag and params when triggering save', () => {
+      spyOn(component, 'saveResult');
+      component.isInquiryMode = false;
+      component.microResultForm.markAsDirty();
+
+      component.viewAttachedEpisodesWithSave();
+
+      expect(component['viewAttachedAfterSave']).toBeTrue();
+      expect(component['viewAttachedParams']).toEqual({ closeForm: false, readonly: true });
+    });
+  });
+
   describe('cancelResult()', () => {
     // Verifies the comment panel survives the cancel click: cm-comment lives inside the shell's
     // `@if (showComments)` block and is what clears the old-comment IsEditMode session entries when
@@ -4022,16 +4092,18 @@ describe('InfectionResultEntryComponent', () => {
       );
     });
 
-    // Verifies choosing "Yes" proceeds to a new (EpisodeOID 0) infection episode
-    it('should navigate to a new infection episode when the user selects Yes', () => {
+    // Verifies choosing "Yes" navigates to the attached infection control episode (matching legacy behavior)
+    it('should navigate to the attached infection episode when the user selects Yes', () => {
       spyOn(modalService, 'show').and.returnValue({ content: { value: 'Yes' } } as never);
+      const navigateAttachedSpy = spyOn<any>(component, 'navigateToAttachedEpisode');
       component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
       component.selectedResult.set(buildResult({ AttachImportFlag: 'A' }));
 
       component.createInfectionEpisode();
       modalService.onHidden.emit(null);
 
-      expect(navigateSpy).toHaveBeenCalledWith(false, true);
+      expect(navigateAttachedSpy).toHaveBeenCalledWith(true);
+      expect(navigateSpy).not.toHaveBeenCalled();
     });
 
     // Verifies choosing "Review" opens the attached-episodes dialog instead of navigating to a new episode
@@ -4223,7 +4295,10 @@ describe('InfectionResultEntryComponent', () => {
     });
   });
 
-  describe('proceedToCreateInfection() — review mode and new form branches', () => {
+  describe('proceedToCreateInfection() — navigation after successful save', () => {
+    // NOTE: This method is only called after a successful save, so the form is guaranteed to be valid.
+    // Validation tests are in saveResult() tests, not here.
+
     // Verifies review mode (inquiry) navigates to IC in readonly mode without closing the form
     it('should navigate to IC in readonly mode when in inquiry mode', () => {
       const navSpy = spyOn(Navigation.prototype, 'navigate');
@@ -4251,14 +4326,14 @@ describe('InfectionResultEntryComponent', () => {
       expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.II, 5, 6, 0, '', null, null, null, null);
     });
 
-    // Verifies a new form (OID 0) closes the form and navigates in edit mode
+    // Verifies a new form closes the form and navigates in edit mode
     it('should close the form and navigate in edit mode for a new result', () => {
       const navSpy = spyOn(Navigation.prototype, 'navigate');
       const cleanupSpy = spyOn(component, 'cleanupPage' as never);
       component.isInquiryMode = false;
       component.hostLaunched.set(false);
       component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-      component.selectedResult.set(buildResult({ OID: 0 }));
+      component.selectedResult.set(buildResult({ OID: 0, ResultID: 'MR001' }));
 
       component['proceedToCreateInfection']();
 
@@ -4273,7 +4348,7 @@ describe('InfectionResultEntryComponent', () => {
       component.isInquiryMode = false;
       component.hostLaunched.set(false);
       component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-      component.selectedResult.set(buildResult({ OID: 10, AttachImportFlag: '' }));
+      component.selectedResult.set(buildResult({ OID: 10, ResultID: 'MR010', AttachImportFlag: '' }));
 
       component['proceedToCreateInfection']();
 
@@ -4281,8 +4356,8 @@ describe('InfectionResultEntryComponent', () => {
       expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.IE, 5, 6, 0, '', null, null, null, null);
     });
 
-    // Verifies "Review" opens viewAttachedEpisodes with closeFormAfterSelection = true
-    it('should open attached episodes with closeFormAfterSelection when user selects Review', () => {
+    // Verifies "Review" opens viewAttachedEpisodes WITHOUT closing the form (same as "View attached & imported" button)
+    it('should open attached episodes without closing form when user selects Review', () => {
       spyOn(modalService, 'show').and.returnValue({ content: { value: 'Review' } } as never);
       const viewSpy = spyOn(component, 'viewAttachedEpisodes');
       component.isInquiryMode = false;
@@ -4293,14 +4368,13 @@ describe('InfectionResultEntryComponent', () => {
       component['proceedToCreateInfection']();
       modalService.onHidden.emit(null);
 
-      expect(viewSpy).toHaveBeenCalledWith(true);
+      expect(viewSpy).toHaveBeenCalledWith(false); // closeFormAfterSelection = false
     });
 
-    // Verifies "Yes" closes the form and navigates in edit mode
-    it('should close the form and navigate in edit mode when user selects Yes on attached dialog', () => {
+    // Verifies "Yes" navigates to attached episode (matching legacy behavior)
+    it('should navigate to attached episode when user selects Yes on attached dialog', () => {
       spyOn(modalService, 'show').and.returnValue({ content: { value: 'Yes' } } as never);
-      const navSpy = spyOn(Navigation.prototype, 'navigate');
-      const cleanupSpy = spyOn(component, 'cleanupPage' as never);
+      const navigateAttachedSpy = spyOn<any>(component, 'navigateToAttachedEpisode');
       component.isInquiryMode = false;
       component.hostLaunched.set(false);
       component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
@@ -4309,8 +4383,7 @@ describe('InfectionResultEntryComponent', () => {
       component['proceedToCreateInfection']();
       modalService.onHidden.emit(null);
 
-      expect(cleanupSpy).toHaveBeenCalledTimes(1);
-      expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.IE, 5, 6, 0, '', null, null, null, null);
+      expect(navigateAttachedSpy).toHaveBeenCalledWith(true);
     });
 
     // Verifies the confirmation dialog uses a single message regardless of attachment count
@@ -4326,6 +4399,99 @@ describe('InfectionResultEntryComponent', () => {
       expect(options.initialState.message).toContain(
         'The microbiology result is attached to an infection control episode.'
       );
+    });
+  });
+
+  describe('navigateToAttachedEpisode()', () => {
+    // Verifies navigation to single attached episode directly in edit mode
+    it('should navigate directly to a single attached episode in edit mode', () => {
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
+      const cleanupSpy = spyOn(component, 'cleanupPage' as never);
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(
+        buildResult({
+          AttachedEpisodes: [{ OID: 100, Date: '01/01/2024', Infection: { Name: 'Test' } }] as never,
+        })
+      );
+
+      component['navigateToAttachedEpisode'](true);
+
+      expect(cleanupSpy).toHaveBeenCalledTimes(1);
+      expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.IE, 5, 6, 100, '', null, null, null, null);
+    });
+
+    // Verifies navigation without closing form when closeForm = false
+    it('should not close the form when closeForm is false', () => {
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
+      const cleanupSpy = spyOn(component, 'cleanupPage' as never);
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(
+        buildResult({
+          AttachedEpisodes: [{ OID: 100, Date: '01/01/2024', Infection: { Name: 'Test' } }] as never,
+        })
+      );
+
+      component['navigateToAttachedEpisode'](false);
+
+      expect(cleanupSpy).not.toHaveBeenCalled();
+      expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.IE, 5, 6, 100, '', null, null, null, null);
+    });
+
+    // Verifies showing selection dialog for multiple attached episodes
+    it('should show selection dialog for multiple attached episodes', () => {
+      const viewSpy = spyOn(component, 'viewAttachedEpisodes');
+      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
+      component.selectedResult.set(
+        buildResult({
+          AttachedEpisodes: [
+            { OID: 100, Date: '01/01/2024', Infection: { Name: 'Test1' } },
+            { OID: 101, Date: '01/02/2024', Infection: { Name: 'Test2' } },
+          ] as never,
+        })
+      );
+
+      component['navigateToAttachedEpisode'](true);
+
+      expect(viewSpy).toHaveBeenCalledOnceWith(true, false); // closeForm=true, readonly=false (edit mode)
+    });
+
+    // Verifies early return when no attached episodes
+    it('should return early when there are no attached episodes', () => {
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
+      const viewSpy = spyOn(component, 'viewAttachedEpisodes');
+      component.selectedResult.set(buildResult({ AttachedEpisodes: [] }));
+
+      component['navigateToAttachedEpisode'](true);
+
+      expect(navSpy).not.toHaveBeenCalled();
+      expect(viewSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies handling null attached episodes
+    it('should return early when AttachedEpisodes is null', () => {
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
+      const viewSpy = spyOn(component, 'viewAttachedEpisodes');
+      component.selectedResult.set(buildResult({ AttachedEpisodes: null }));
+
+      component['navigateToAttachedEpisode'](true);
+
+      expect(navSpy).not.toHaveBeenCalled();
+      expect(viewSpy).not.toHaveBeenCalled();
+    });
+
+    // Verifies fallback to zero when patient context is missing
+    it('should navigate with zero patient/encounter OIDs when patient is null', () => {
+      const navSpy = spyOn(Navigation.prototype, 'navigate');
+      component.patient = null;
+      component.selectedResult.set(
+        buildResult({
+          AttachedEpisodes: [{ OID: 100, Date: '01/01/2024', Infection: { Name: 'Test' } }] as never,
+        })
+      );
+
+      component['navigateToAttachedEpisode'](false);
+
+      expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.IE, 0, 0, 100, '', null, null, null, null);
     });
   });
 
@@ -5584,10 +5750,9 @@ describe('InfectionResultEntryComponent', () => {
       spyOn(component['cd'], 'detectChanges');
     });
 
-    // Verifies assignFields(true) is re-run once the real ExtScreenID is known, for an existing result.
-    // fromStorage=true here: onResultLoaded() already logs the Access entry for opening the record, so
-    // passing true suppresses onAssignedField()'s own would-be-duplicate Access log entry (see the
-    // initializeDetailView() comment above its assignFields(true) call).
+    // Verifies assignFields is re-run once the real ExtScreenID is known, for an existing result.
+    // fromStorage=true here: onResultLoaded() already logs the Access entry for this same "opened an
+    // existing record" event, so passing true suppresses a duplicate Access audit entry.
     it('should re-run assignFields when the extended screen data arrives for an existing result', () => {
       const spy = spyOn(component, 'assignFields');
       component.selectedResult.set(buildResult());

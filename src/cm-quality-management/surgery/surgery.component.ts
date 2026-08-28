@@ -53,6 +53,7 @@ import { CmCaseManagementService } from 'src/cm-case-management/cm-case-manageme
 import { SurgeryService } from 'src/cm-services/qm/surgery.service';
 
 import { SurgeryRowBuilders } from './surgery-row-builders';
+import { SurgeryTestIds } from './surgery.testids';
 
 /**
  * Surgery (SE / SI) parent container — QM per-episode surgical-case entry (legacy Quality/Surgery.vb).
@@ -81,6 +82,9 @@ export class SurgeryComponent
   extends ModuleComponent<Surgery, SurgeryStorageEntity>
   implements OnInit, AfterViewInit, OnDestroy
 {
+  readonly testIds: Readonly<Record<string, string>> = SurgeryTestIds;
+
+
   /** the single reactive form for the surgical case (parent owns the FormGroup incl. four FormArrays). */
   public surgeryForm: UntypedFormGroup;
   /** the loaded surgery record (also assigned to base `theData`). */
@@ -269,30 +273,28 @@ export class SurgeryComponent
     this.initializePageTracking();
   }
 
+  private sidebarResetTimer: ReturnType<typeof setTimeout> | null = null;
+
   ngAfterViewInit(): void {
     super.ngAfterViewInit(this.surgeryForm, this.surgery);
-    private sidebarResetTimer: ReturnType<typeof setTimeout> | null = null;
-
-    ngAfterViewInit(): void {
-      super.ngAfterViewInit(this.surgeryForm, this.surgery);
-      if (this.sidebarEnabled) {
-        this.sidebarCommentService?.setDocumentSidebarStatus(false);
-        this.sidebarResetTimer = setTimeout(() => {
-          this.sidebarCommentService?.setDocumentSidebarStatus(true);
-          this.registerForSidebarDocument({ formOID: null });
-        }, 400);
-      }
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService?.setDocumentSidebarStatus(false);
+      this.sidebarResetTimer = setTimeout(() => {
+        this.sidebarCommentService?.setDocumentSidebarStatus(true);
+        this.registerForSidebarDocument({ formOID: null });
+      }, 400);
     }
+  }
 
-    ngOnDestroy(): void {
-      if (this.sidebarResetTimer !== null) {
-        clearTimeout(this.sidebarResetTimer);
-        this.sidebarResetTimer = null;
-      }
-      this.lastDocumentStatus = this.sidebarEnabled;
-      this.sidebarCommentService.setDocumentSidebarStatus(false);
-      super.ngOnDestroy();
+  ngOnDestroy(): void {
+    if (this.sidebarResetTimer !== null) {
+      clearTimeout(this.sidebarResetTimer);
+      this.sidebarResetTimer = null;
     }
+    this.lastDocumentStatus = this.sidebarEnabled;
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    super.ngOnDestroy();
+  }
 
   /** Footer-pill registration + restore, using the 4-arg Episode pill key/route (Drug Therapy shape). */
   protected override initializePageTracking(): void {
