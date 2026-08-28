@@ -173,30 +173,26 @@
         </div>
       </div>
 
-      <!-- Disposition sits in its own bordered box, per the Figma frames. -->
+      <!-- Disposition: aligned with the fields above, no bordered box. -->
       <div class="row pt-2">
-        <div class="col-12">
-          <div class="disposition-box p-2">
-            <div class="form-group col-12 form-icon-wrapper mb-0">
-              <label class="pb-1">Disposition</label>
-              <cm-dictionary
-                [name]="referralTab?.fieldNames?.disposition"
-                dictionary="MemRelDisposition"
-                [formControlName]="referralTab?.fieldNames?.disposition"
-                [readonly]="readOnly || !hasKeySelected(grid)"
-                container="body"
-                fieldLabelText="Disposition"
-                [cmclass]="
-                  hasError(grid?.get(referralTab?.fieldNames?.disposition)) ? 'form-icon-field-invalid' : 'form-icon-field'
-                "
-              ></cm-dictionary>
-              @if (hasError(grid?.get(referralTab?.fieldNames?.disposition))) {
-              <span class="d-block hasTexError text-invalid">{{
-                validationError(grid?.get(referralTab?.fieldNames?.disposition), 'Disposition')
-              }}</span>
-              }
-            </div>
-          </div>
+        <div class="form-group col-12 form-icon-wrapper">
+          <label class="pb-1">Disposition</label>
+          <cm-dictionary
+            [name]="referralTab?.fieldNames?.disposition"
+            dictionary="MemRelDisposition"
+            [formControlName]="referralTab?.fieldNames?.disposition"
+            [readonly]="readOnly || !hasKeySelected(grid)"
+            container="body"
+            fieldLabelText="Disposition"
+            [cmclass]="
+              hasError(grid?.get(referralTab?.fieldNames?.disposition)) ? 'form-icon-field-invalid' : 'form-icon-field'
+            "
+          ></cm-dictionary>
+          @if (hasError(grid?.get(referralTab?.fieldNames?.disposition))) {
+          <span class="d-block hasTexError text-invalid">{{
+            validationError(grid?.get(referralTab?.fieldNames?.disposition), 'Disposition')
+          }}</span>
+          }
         </div>
       </div>
     </div>

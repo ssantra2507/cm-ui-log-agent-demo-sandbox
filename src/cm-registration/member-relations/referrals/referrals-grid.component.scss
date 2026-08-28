@@ -37,11 +37,6 @@
   background-color: var(--alloy-comp-color-table-background-light);
 }
 
-/* Disposition sits in its own bordered box on the Figma frames. */
-.disposition-box {
-  border: 0.063rem solid var(--alloy-alias-color-border-subtle);
-  border-radius: 0.125rem;
-}
 
 // !important matches the medical-history-grid.scss pattern — PrimeNG sets table-layout on
 // .p-datatable-table itself, so without !important our rule loses the cascade.

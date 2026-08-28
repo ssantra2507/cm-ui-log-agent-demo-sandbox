@@ -730,12 +730,21 @@ export class MemberRelationsComponent
     // exist gives Angular a new object reference to detect, triggering ngOnChanges on the grid
     // at the point the rows are actually there to be expanded.  This only matters on a pill restore
     // (Status true), but spreading unconditionally is harmless.
+    //
+    // Single spread: collect all refreshed entries first, then write once.
+    // The old per-iteration spread replaced the entire referralsExpandedRows object on every pass,
+    // giving the Department tab's entry N new references (one per loop iteration).  Angular fired
+    // ngOnChanges N times on the Department grid, re-initialising cm-comment each time and causing
+    // it to load stale OldComment session entries — producing a spurious "Add Comment" label on
+    // pill restore.
+    const refreshed: Record<string, expandRowDetail> = {};
     for (const tab of this.gridReferralTabs) {
       const stored = this.referralsExpandedRows[tab.arrayName];
       if (stored) {
-        this.referralsExpandedRows = { ...this.referralsExpandedRows, [tab.arrayName]: { ...stored } };
+        refreshed[tab.arrayName] = { ...stored };
       }
     }
+    this.referralsExpandedRows = { ...this.referralsExpandedRows, ...refreshed };
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { documentList, ...eventCopy } = this.memberRelationsEvent as MemberRelationsEvent & {
