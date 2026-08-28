@@ -59,3 +59,21 @@
   border: 0.063rem solid var(--alloy-comp-color-table-border-default);
   border-radius: 0.25rem;
 }
+
+// Visually disable "+ Add entry" while a just-added row still has an empty mandatory field
+// (canAddRow() in the .ts). NOT done via cm-app-grid's own `[enableAddBtn]`/`[disabled]` inputs: that
+// grid's `ngOnChanges` reruns a 100ms-delayed `rowExpand()` restore dance on ANY input change, so a
+// boolean flipping on every keystroke re-triggered that dance and collapsed the row mid-edit (see
+// onAddRow's comment in the .ts for the full story). `[class.grid-add-disabled]` is a plain DOM class
+// binding, not an @Input, so it never reaches the grid's ngOnChanges — purely cosmetic here; the actual
+// block already happens in onAddRow(). `#addBtn` is shared/non-unique across grid instances (the shared
+// template hardcodes it), so this must be scoped through the ancestor class on THIS specific
+// `<cm-app-grid>` host, not a bare `#addBtn` rule.
+:host ::ng-deep .grid-add-disabled {
+  cursor: not-allowed;
+}
+
+:host ::ng-deep .grid-add-disabled #addBtn {
+  opacity: 0.5;
+  pointer-events: none;
+}

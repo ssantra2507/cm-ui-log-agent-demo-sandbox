@@ -281,10 +281,56 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
     this.isAccordionExpanded[key] = !this.isAccordionExpanded[key];
   }
 
+  /**
+   * Index of the row blocking a further Add on this grid — the first row flagged `isNew` (pushed this
+   * session, not loaded from the server) that is still invalid — or -1 if none.
+   *
+   * NOT `hasError`-based: that suppresses a lone `required` error until the field is touched or a Save
+   * attempt fails, so a row added and left blank never actually blocked a second Add click. NOT the
+   * grid's own `disableAddOnInvalid` (left `false` in initGridConfigs) either: gating on
+   * `theForm?.invalid` for the WHOLE array would also catch pre-existing loaded rows that are
+   * legitimately invalid (e.g. a mandatory column added after the record was saved under an earlier
+   * schema), flagging a record no single new entry can fix. Scoping to `isNew` rows and their raw
+   * validity catches exactly the entry just added, not a historical one.
+   */
+  public blockingRowIndex(array: UntypedFormArray): number {
+    return (array?.controls ?? []).findIndex(
+      (row) => (row as UntypedFormGroup)?.get('isNew')?.value === true && row.invalid
+    );
+  }
+
+  /** Whether Add should be enabled for a given grid — exposed for the spec/hint text; the actual
+   * Add-click guard lives in onAddRow (see its comment for why this is NOT wired to `[enableAddBtn]`). */
+  public canAddRow(array: UntypedFormArray): boolean {
+    return this.blockingRowIndex(array) === -1;
+  }
+
+  /** Surface the still-incomplete row's errors instead of adding another one. markAllAsTouched() is
+   * what flips `hasError()` back on for a lone `required` error before any Save attempt (see the
+   * override above) — without it the row would refuse the click but show no red box. */
+  private revealBlockingRow(array: UntypedFormArray, index: number, selectorPrefix: string): void {
+    (array?.at(index) as UntypedFormGroup)?.markAllAsTouched();
+    this.detectChanges();
+    this.revealNewRow(`${selectorPrefix}${index}`);
+  }
+
   /* -------- Add-row (shared grid → service → here) -------- */
+  /**
+   * `[enableAddBtn]` is intentionally left static `true` in the template — cm-app-grid's own
+   * `ngOnChanges` reruns its 100ms-delayed `rowExpand()` restore dance on ANY input change, not only
+   * on the inputs that dance actually cares about. Wiring `canAddRow(...)` straight into
+   * `[enableAddBtn]` made that boolean flip the instant a mandatory field emptied/filled, and each flip
+   * re-triggered `rowExpand()` — which collapsed the row the user was mid-edit on. Guarding here, before
+   * the push, blocks the same action without ever touching the grid's inputs.
+   */
   private onAddRow(pTableId: string, length: number): void {
     switch (pTableId) {
       case 'BloodComponents': {
+        const blockingIndex = this.blockingRowIndex(this.components);
+        if (blockingIndex > -1) {
+          this.revealBlockingRow(this.components, blockingIndex, '#cm_Component');
+          break;
+        }
         this.components?.push(buildComponentRow(this.fb, this.cv, undefined, length));
         const newIndex = this.components.length - 1;
         this.onComponentRowSelected(newIndex);
@@ -295,6 +341,11 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
         break;
       }
       case 'BloodReactions': {
+        const blockingIndex = this.blockingRowIndex(this.reactions);
+        if (blockingIndex > -1) {
+          this.revealBlockingRow(this.reactions, blockingIndex, '#cm_Reaction');
+          break;
+        }
         this.reactions?.push(buildReactionRow(this.fb, this.cv, undefined, length));
         const newIndex = this.reactions.length - 1;
         this.onReactionRowSelected(newIndex);
@@ -304,6 +355,11 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
         break;
       }
       case 'BloodReviews': {
+        const blockingIndex = this.blockingRowIndex(this.reviews);
+        if (blockingIndex > -1) {
+          this.revealBlockingRow(this.reviews, blockingIndex, '#cm_DateOfReview');
+          break;
+        }
         this.reviews?.push(buildReviewRow(this.fb, this.cv, undefined, length));
         const newIndex = this.reviews.length - 1;
         this.onReviewRowSelected(newIndex);
@@ -313,6 +369,11 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
         break;
       }
       case 'BloodTests': {
+        const blockingIndex = this.blockingRowIndex(this.tests);
+        if (blockingIndex > -1) {
+          this.revealBlockingRow(this.tests, blockingIndex, '#cm_DateOfTest');
+          break;
+        }
         this.tests?.push(buildTestRow(this.fb, this.cv, undefined, length));
         const newIndex = this.tests.length - 1;
         this.onTestRowSelected(newIndex);
@@ -426,8 +487,9 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
       deleteTitle: 'component?',
       SelectionRequired: true,
       isExpandInError: true,
-      // Component is mandatory — without this, adding the first empty row invalidates the whole
-      // array and permanently disables Add (blood-bank.component.ts:292-293's stated intent).
+      // Component is mandatory — this gate only sees `theForm?.invalid` for the WHOLE array, which
+      // would permanently disable Add over a pre-existing invalid row. Add is instead guarded in
+      // onAddRow (see its comment for why that's NOT wired through `[enableAddBtn]`).
       disableAddOnInvalid: false,
     };
 
