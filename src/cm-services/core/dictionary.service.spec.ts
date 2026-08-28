@@ -634,4 +634,32 @@ describe('DictionaryService', () => {
       expect(result[0].Code).toBe(MidasFunctions.GIND);
     });
   });
+
+  // ─── getFavoriteSearchAliases ────────────────────────────────────────────────
+  describe('getFavoriteSearchAliases', () => {
+    it('should return the alias when the term prefixes the display name but not the legacy name', () => {
+      const result = service.getFavoriteSearchAliases('Report Group');
+      expect(result.length).toBe(1);
+      expect(result[0].code).toBe(MidasFunctions.RTGD);
+      expect(result[0].legacyName).toBe('ReporTrack Group Definition');
+    });
+
+    it('should be case and whitespace insensitive', () => {
+      expect(service.getFavoriteSearchAliases('  report group definition  ').length).toBe(1);
+    });
+
+    it('should return nothing when the term already prefixes the legacy name', () => {
+      // 'Report' prefixes 'ReporTrack...' too, so the Cache lookup already finds the row.
+      expect(service.getFavoriteSearchAliases('Report')).toEqual([]);
+    });
+
+    it('should return nothing for an ordinary term', () => {
+      expect(service.getFavoriteSearchAliases('Quality')).toEqual([]);
+    });
+
+    it('should return nothing for an empty or missing term', () => {
+      expect(service.getFavoriteSearchAliases('')).toEqual([]);
+      expect(service.getFavoriteSearchAliases(null)).toEqual([]);
+    });
+  });
 });

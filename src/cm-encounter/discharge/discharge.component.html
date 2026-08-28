@@ -12,6 +12,7 @@
                 (isFormValid)="validateForm($event)"
                 [moduleInfo]="moduleInfo"
                 [GenerateDocument]="!isInquiryMode"
+                [attr.data-testid]="testIds.cmAppGenerateDocuments"
               >
               </cm-app-generate-documents>
               <sympl-tertiary-button
@@ -21,6 +22,7 @@
                 class="mirror-sympl-tools-menu"
                 (click)="documentListToast()"
                 [GenerateDocument]="!isInquiryMode"
+                [attr.data-testid]="testIds.symplTertiaryButton"
               >
               </sympl-tertiary-button>
               <sympl-tertiary-button
@@ -28,6 +30,7 @@
                 text="Help"
                 class="mirror-sympl-tools-menu"
                 (click)="loadHelpDocument()"
+                [attr.data-testid]="testIds.helpBtn"
               >
               </sympl-tertiary-button>
             </div>
@@ -65,6 +68,7 @@
                     [diagnosesTemplate]="formObject.Diagnoses"
                     [isGeneralTabBtnClicked]="generalTabBtnClicked"
                     (viewMoreLessDiagnosesBtnClicked)="viewMoreLessDiagnosesBtnClicked($event)"
+                    [attr.data-testid]="testIds.cmEncounterDischargeGeneral"
                   ></cm-encounter-discharge-general>
                   }
                 </div>
@@ -93,6 +97,7 @@
                     (viewMoreLessProceduresBtnClicked)="viewMoreLessProceduresBtnClicked($event)"
                     [isProcedureDependentGridExpanded]="isProcedureDependentGridExpanded"
                     (proceduresDependentGridClicked)="proceduresDependentGridClicked($event)"
+                    [attr.data-testid]="testIds.cmEncounterDischargeProcedures"
                   ></cm-encounter-discharge-procedures>
                   }
                 </div>
@@ -118,6 +123,7 @@
                     [chargesTemplate]="formObject.CostCenters"
                     [isChangesTabBtnClicked]="changesTabBtnClicked"
                     (viewMoreLessChangesBtnClicked)="viewMoreLessChangesBtnClicked($event)"
+                    [attr.data-testid]="testIds.cmEncounterDischargeChanges"
                   ></cm-encounter-discharge-changes>
                   }
                 </div>
@@ -140,6 +146,7 @@
                     [submittedInvalid]="submittedInvalid"
                     [currentDRGOID]="currentDRGOID"
                     [APRMDC]="APRMDC"
+                    [attr.data-testid]="testIds.cmEncounterDischargeSeverity"
                   ></cm-encounter-discharge-severity>
                   }
                 </div>
@@ -171,6 +178,7 @@
               [hidden]="isInquiryMode"
               (click)="saveForm(true)"
               [disabled]="isLoading"
+              [attr.data-testid]="testIds.saveCloseBtn"
             ></sympl-primary-button>
             <sympl-secondary-button
               type="button"
@@ -179,6 +187,7 @@
               [hidden]="isInquiryMode"
               (click)="saveForm(false)"
               [disabled]="isLoading"
+              [attr.data-testid]="testIds.saveBtn"
             ></sympl-secondary-button>
             <sympl-tertiary-button
               type="button"
@@ -186,6 +195,7 @@
               class="text-nowrap button-pad float-end"
               [hidden]="isInquiryMode"
               (click)="cancelForm(theForm, theData, accessLog)"
+              [attr.data-testid]="testIds.cancelBtn"
             ></sympl-tertiary-button>
             <sympl-secondary-button
               type="button"
@@ -193,6 +203,7 @@
               class="text-nowrap button-pad float-end"
               [hidden]="!isInquiryMode"
               (click)="cancelForm(theForm, theData, accessLog)"
+              [attr.data-testid]="testIds.closeBtn"
             ></sympl-secondary-button>
           </div>
         </div>

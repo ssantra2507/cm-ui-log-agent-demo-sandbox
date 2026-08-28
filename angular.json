@@ -187,7 +187,14 @@
             "main": "src/cm-app/test.ts",
             "codeCoverage": true,
             "polyfills": ["zone.js"],
-            "include": [ "**/*.spec.ts" ],
+            "include": [
+              "./**/*.spec.ts",
+              "../cm-risk-mgmt/**/*.spec.ts",
+              "../cm-reporting/file-structure-explorer/**/*.spec.ts",
+              "../cm-services/risk-mgmt/**/*.spec.ts",
+              "../cm-services/claims-mgmt/**/*.spec.ts",
+              "../cm-services/reporting/file-structure-explorer.service.spec.ts"  
+            ],
             "tsConfig": "tsconfig.spec.json",
             "karmaConfig": "karma.conf.js",
             "assets": ["src/cm-app/assets"],

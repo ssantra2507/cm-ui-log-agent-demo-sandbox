@@ -1,0 +1,44 @@
+<!-- Follow-up -->
+<form [formGroup]="theForm">
+  <div class="d-flex justify-content-between align-items-center pt-2 pb-1">
+    <header class="heading-xsmall">Follow-up</header>
+    @if (!isInquiry) {
+    <sympl-secondary-button size="sm" type="button" text="Add follow-up" icon="si-plus" [disabled]="isInquiry || isGridInvalid('Followup')" (click)="addRow('Followup')" [attr.data-testid]="testIds.addFollowUpBtn"></sympl-secondary-button>
+    }
+  </div>
+  <p-table [value]="getArray('Followup').controls" formArrayName="Followup" responsiveLayout="scroll">
+    <ng-template pTemplate="header">
+      <tr><th>Follow-up</th><th>Date</th>@if (!isInquiry) {<th>Actions</th>}</tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-row let-i="rowIndex">
+      <tr [formGroupName]="i">
+        <td class="p-2 form-icon-wrapper">
+          <cm-text
+            formControlName="Followup"
+            [maxlength]="75"
+            [readonly]="isInquiry"
+            [cmclass]="hasError(row?.get('Followup')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.followup + '-' + i"
+          ></cm-text>
+          @if (hasError(row?.get('Followup'))) {
+          <span class="text-invalid pt-1">{{ validationError(row?.get('Followup'), 'Follow-up') }}</span>
+          }
+        </td>
+        <td class="p-2 form-icon-wrapper">
+          <cm-date
+            formControlName="DateOfFollowup"
+            [readonly]="isInquiry"
+            [currentDateError]="validationError(row?.get('DateOfFollowup'), 'Date')"
+            [cmclass]="hasError(row?.get('DateOfFollowup')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="testIds.dateOfFollowup + '-' + i"
+          ></cm-date>
+          @if (hasError(row?.get('DateOfFollowup'))) {
+          <span class="text-invalid pt-1">{{ validationError(row?.get('DateOfFollowup'), 'Date') }}</span>
+          }
+        </td>
+        @if (!isInquiry) {<td class="quick-menu-align p-2 text-center"><sympl-quick-menu [id]="'contextMenuSelector_Followup' + i" [items]="getRowMenuItems('Followup')" (selected)="onRowMenuSelected($event.detail, 'Followup', i)" [attr.data-testid]="testIds.symplQuickMenu + '-' + ('contextMenuSelector_Followup' + i)"></sympl-quick-menu></td>}
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="isInquiry ? 2 : 3" class="text-center">No records have been added.</td></tr></ng-template>
+  </p-table>
+</form>

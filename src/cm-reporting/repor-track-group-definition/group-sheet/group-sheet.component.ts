@@ -18,19 +18,21 @@ import {
   AbstractControl,
   FormsModule,
   ReactiveFormsModule,
+  UntypedFormArray,
   UntypedFormBuilder,
+  UntypedFormControl,
   UntypedFormGroup,
   Validators,
 } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { DictDisplayFields, MidasFunctions } from 'projects/cm-midas-api';
+import { DictDisplayFields, DictTerm, MidasFunctions } from 'projects/cm-midas-api';
 import { DictFilter } from 'projects/cm-midas-api/model/dictFilter';
 import { DictSearchIndices } from 'projects/cm-midas-api/model/dictSearchIndices';
 import { ReporTrackGroupItem } from 'projects/cm-midas-api/model/reporTrackGroupItem';
 import { ReporTrackGroupItemList } from 'projects/cm-midas-api/model/reporTrackGroupItemList';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { constantRDE } from 'src/cm-core/classes/constant';
-import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { DictionaryConfigs, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities, updateFormValidity } from 'src/cm-core/classes/utilities';
 import { DictTermItem } from 'src/cm-core/controls/commondictionary.component';
@@ -43,7 +45,6 @@ import {
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ReportingService } from 'src/cm-services/reporting/reporting.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { DocumentListComponent } from './document-list/document-list.component';
 
 /** What the parent hands the Sheet when it opens. */
 export interface GroupSheetData {
@@ -73,6 +74,12 @@ export interface GroupSheetState {
   /** Preserved so a restored Sheet still shows the errors the user had already triggered. */
   submittedInvalid: boolean;
   documentsError: string;
+  /**
+   * The duplicate-Name message, carried across the round-trip for the same reason `documentsError` is
+   * (AB#1735799). It cannot be re-derived on restore — the check is a server call keyed off a blur that
+   * the restore does not replay — so a message not carried here is a message silently lost.
+   */
+  nameDuplicateError: string;
   /** Whether the user had unsaved edits, so the restored pill keeps its dirty badge. */
   isDirty: boolean;
 }
@@ -89,7 +96,7 @@ export interface GroupSheetState {
 @Component({
   selector: 'cm-group-sheet',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, CmCoreModule, DocumentListComponent],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, CmCoreModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './group-sheet.component.html',
   styleUrl: './group-sheet.component.scss',
@@ -272,11 +279,28 @@ export class GroupSheetComponent {
   readonly mode = signal<'create' | 'edit'>('create');
   /** Resolved function code for the chosen Function term (legacy `msFuncCode`). */
   readonly functionCode = signal('');
-  readonly documents = signal<ReporTrackGroupItem[]>([]);
+  /**
+   * Document rows as last seeded (load, Function/Focus clear, or pill restore) — feeds
+   * `cm-dictionarymultr`'s `[parentArray]`. Not re-derived on every edit: that control only rebuilds its
+   * FormArray when this reference changes, so a fresh array per keystroke would blow away the row being typed.
+   */
+  readonly documentsSeed = signal<{ Document: DictTerm; DocumentName: string }[]>([]);
+  /** `templateItem` for `cm-dictionarymultr` — the empty-row shape it requires. */
+  readonly documentTemplate = { Document: [''], DocumentName: '' };
   readonly submittedInvalid = signal(false);
   readonly isSaving = signal(false);
   /** Set when the collection rule fails, so the message is surfaced rather than swallowed. */
   readonly documentsError = signal('');
+  /**
+   * The duplicate-Name message from `onNameBlur` (AB#1735799).
+   *
+   * A signal, NOT `control.setErrors({ duplicate })`. The error is produced by a server call, not by a
+   * validator, so `updateFormValidity` — which is `updateValueAndValidity()` per control
+   * (`utilities.ts`:1405-1420) and therefore recomputes `errors` from the registered validators alone —
+   * erased it on the very click that needed it. Holding it here is what `documentsError` above already
+   * does for the collection rule, which is why THAT message survived Save and this one did not.
+   */
+  readonly nameDuplicateError = signal('');
 
   readonly theForm: UntypedFormGroup = this.formBuilder.group({
     // D-9 (Codebase standard): legacy wrote dicName straight to Cache with no character restriction.
@@ -285,6 +309,9 @@ export class GroupSheetComponent {
     groupName: ['', [this.customValidators.noInvalidCacheCharacters()]],
     functionTerm: [null],
     focusTerm: [null],
+    // `cm-dictionarymultr` reapplies this control's own validator on every rebuild, so the duplicate
+    // check survives reseeds. Keyed 'Document', matching `documentTemplate`'s dict-key field.
+    documents: this.formBuilder.array([], this.customValidators.noDuplicateValidator('Document')),
   });
 
   /** Focus is revealed only for the five Focus-type function codes (legacy `dicFunction_Validated`:450). */
@@ -333,6 +360,61 @@ export class GroupSheetComponent {
   readonly documentDictionary = computed<keyof typeof DictionaryEnum>(() =>
     this.functionCode() ? 'CareManagementDocuments' : 'UserReportDefnReporTrackQueries'
   );
+
+  /** Legacy's `ReporTrackNameTracer` display set (`ReporTrackGroupDefn.vb`:241) — Name plus Tracer. */
+  readonly documentDisplayFields = DictDisplayFields.ReporTrackNameTracer;
+  /**
+   * AB#1722260 — the search-icon modal has no `MaxToReturn` of its own, so it fell back to the
+   * environment's `Config.DictLookupMaxToReturn` (1000 on CMQA5), truncating the list well short of
+   * legacy's full data. Overriding via this input reaches both the modal and the inline typeahead.
+   */
+  readonly documentMaxToReturn = DictionaryConfigs.MaxToReturn;
+
+  /** `ReporTrackGroupItem[]` → `cm-dictionarymultr`'s row shape, for seeding `documentsSeed`. */
+  private toDocumentControlRows(items: ReporTrackGroupItem[]): { Document: DictTerm; DocumentName: string }[] {
+    return items.map((item) => ({
+      Document: { OID: item.ReportOID, Name: item.ReportName, Code: '' } as DictTerm,
+      DocumentName: item.ReportName,
+    }));
+  }
+
+  /**
+   * Writes `rows` onto the live `documents` FormArray immediately, so `currentDocumentRows()` is correct
+   * the instant this returns — `documentsSeed.set(...)` alone only reaches the control on the next change
+   * detection pass (when `cm-dictionarymultr` sees `[parentArray]` change and rebuilds), which is too late
+   * for a `publishState()` called synchronously right after a seed/clear. `cm-dictionarymultr`'s own
+   * rebuild later replaces this array wholesale from the same `documentsSeed` value — harmless, since it
+   * reproduces the same rows.
+   */
+  private syncDocumentsFormArray(rows: { Document: DictTerm; DocumentName: string }[]): void {
+    const fa = this.theForm.get('documents') as UntypedFormArray;
+    if (!fa) {
+      return;
+    }
+    fa.clear({ emitEvent: false });
+    for (const row of rows) {
+      fa.push(
+        new UntypedFormGroup({
+          Document: new UntypedFormControl(row.Document),
+          DocumentName: new UntypedFormControl(row.DocumentName),
+        }),
+        { emitEvent: false }
+      );
+    }
+  }
+
+  /** Live rows read off `theForm`'s `documents` FormArray. CF-016 — filtered by a real OID, never a fixed size. */
+  private currentDocumentRows(): ReporTrackGroupItem[] {
+    const fa = this.theForm.get('documents') as UntypedFormArray;
+    const value = (fa?.value ?? []) as { Document?: DictTerm; DocumentName?: string }[];
+    return value
+      .filter((row) => Number(row?.Document?.OID))
+      .map((row) => ({
+        ReportName: row.Document.Name,
+        ReportOID: Number(row.Document.OID),
+        FunctionCode: (this.functionCode() || '') as MidasFunctions,
+      }));
+  }
 
   /**
    * The `data()` object already seeded, so a re-run of the seeding effect cannot re-seed it.
@@ -442,9 +524,10 @@ export class GroupSheetComponent {
       functionTerm: (this.theForm.get('functionTerm')?.value as DictTermItem) ?? null,
       focusTerm: (this.theForm.get('focusTerm')?.value as DictTermItem) ?? null,
       functionCode: this.functionCode(),
-      documents: this.documents().map((row) => ({ ...row })),
+      documents: this.currentDocumentRows(),
       submittedInvalid: this.submittedInvalid(),
       documentsError: this.documentsError(),
+      nameDuplicateError: this.nameDuplicateError(),
       isDirty: this.isDirty(),
     };
   }
@@ -468,12 +551,17 @@ export class GroupSheetComponent {
     this.mode.set(incoming.mode);
     this.submittedInvalid.set(false);
     this.documentsError.set('');
+    // A fresh seed is a different record: the previous group's duplicate message must not carry over.
+    // A pill restore re-asserts its own further down, in `applyRestoredState`.
+    this.nameDuplicateError.set('');
 
     const group = incoming.group;
     const items = group?.Items ?? [];
     // CF-016 — patch the collection from the saved count, never from a fixed-size template, or a
     // group with more rows than the template silently loses the overflow.
-    this.documents.set(items.map((item) => ({ ...item })));
+    const documentRows = this.toDocumentControlRows(items);
+    this.documentsSeed.set(documentRows);
+    this.syncDocumentsFormArray(documentRows);
 
     // The list row and DocumentGroupGet both carry FunctionName; the code comes off the first item
     // (legacy `dicName_Validated`:284 reads itm.FunctionCode, not a second server call).
@@ -534,7 +622,9 @@ export class GroupSheetComponent {
    */
   private applyRestoredState(state: GroupSheetState): void {
     this.functionCode.set(state.functionCode ?? '');
-    this.documents.set((state.documents ?? []).map((row) => ({ ...row })));
+    const documentRows = this.toDocumentControlRows(state.documents ?? []);
+    this.documentsSeed.set(documentRows);
+    this.syncDocumentsFormArray(documentRows);
     this.patchWithoutDictionaryEvents({
       groupName: state.groupName ?? '',
       functionTerm: state.functionTerm ?? null,
@@ -543,6 +633,7 @@ export class GroupSheetComponent {
     this.syncSelectedNames();
     this.submittedInvalid.set(state.submittedInvalid ?? false);
     this.documentsError.set(state.documentsError ?? '');
+    this.nameDuplicateError.set(state.nameDuplicateError ?? '');
     // The restored values ARE the new baseline, so the dirty state cannot be re-derived from them — it is
     // carried across the round-trip in `state.isDirty` and re-asserted here.
     this.captureBaseline();
@@ -574,6 +665,10 @@ export class GroupSheetComponent {
       name?.setValidators([this.customValidators.noInvalidCacheCharacters()]);
     }
     name?.updateValueAndValidity({ emitEvent: false });
+    // AB#1732687 — Function is NOT mandatory in either mode. Legacy designer default
+    // (`ReporTrackGroupDefn.designer.vb:203` `SetMandatory(dicFunction, False)`) is never overridden
+    // to True anywhere in `ReporTrackGroupDefn.vb`; a prior fix (AB#1722062) wrongly added a required
+    // validator here, citing `btnAddNew_Click:222`, which is actually `SetMandatory(dicName, True)`.
   }
 
   /** Pull the Function / Focus display names off the controls into the signals the caption reads. */
@@ -595,22 +690,44 @@ export class GroupSheetComponent {
     }
     const name = (this.theForm.get('groupName')?.value as string)?.trim();
     if (!name) {
+      // An emptied Name is a `required` failure, not a duplicate one — drop the stale message, or it
+      // would outlive the value it was about (the signal now survives Save and a pill restore).
+      this.setNameDuplicateError('');
       return;
     }
     this.reportingService
       .isDuplicateGroupName(name)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((isDuplicate) => {
-        const control = this.theForm.get('groupName');
-        if (isDuplicate) {
-          control?.setErrors({ ...(control.errors ?? {}), duplicate: `${name} group is already defined.` });
-        } else if (control?.hasError('duplicate')) {
-          // Clear only the duplicate key — a concurrent noInvalidCacheCharacters error must survive.
-          const rest = { ...(control.errors ?? {}) };
-          delete rest.duplicate;
-          control.setErrors(Object.keys(rest).length ? rest : null);
+        const current = (this.theForm.get('groupName')?.value as string)?.trim();
+        if (current !== name) {
+          return;
         }
+        this.setNameDuplicateError(isDuplicate ? `${name} group is already defined.` : '');
       });
+  }
+
+  /**
+   * Single writer for `nameDuplicateError`, so the message can never change without the parent's stored
+   * copy changing with it.
+   *
+   * The parent's cached state is refreshed explicitly, for the reason `onDocumentsChanged` publishes: the
+   * message is a signal, not part of `theForm`, so the form's own `valueChanges` subscription cannot see
+   * this mutation, and `getDataToStore` falls back to the cache when the child view is already detached.
+   *
+   * Deliberately `stateChanged` alone and NOT the full `publishState()`: a duplicate-Name message does not
+   * change `isDirty()`, so re-emitting `dirtyChanged` here would push an unchanged flag back through
+   * `openItemsService.setItemIsDirty` on a path that previously never emitted at all — widening the blast
+   * radius of a display fix for no gain. `onSheetStateChanged` is a plain field assignment and is inert.
+   */
+  private setNameDuplicateError(message: string): void {
+    if (this.nameDuplicateError() === message) {
+      return;
+    }
+    this.nameDuplicateError.set(message);
+    if (!this.seeding) {
+      this.stateChanged.emit(this.getStateForStorage());
+    }
   }
 
   /**
@@ -626,9 +743,14 @@ export class GroupSheetComponent {
     if (this.suppressFunctionChange || incomingName === this.knownFunctionName) {
       return;
     }
+    // AB#1722062: capture the name currently on screen BEFORE overwriting it. The Cancel path's
+    // restorePreviousFunction() runs from an async onHidden handler — by then knownFunctionName already
+    // holds the incoming (new) value, so it can't be used as the "previous" source. Capturing it here,
+    // synchronously, is the only safe window.
+    const nameBeforeChange = this.knownFunctionName;
     this.knownFunctionName = incomingName;
     this.syncSelectedNames();
-    if (this.documents().length === 0) {
+    if (this.currentDocumentRows().length === 0) {
       this.resolveFunctionAndReload();
       return;
     }
@@ -652,14 +774,20 @@ export class GroupSheetComponent {
       if (messageRef?.content?.value === 'Continue') {
         this.resolveFunctionAndReload();
       } else {
-        this.restorePreviousFunction();
+        this.restorePreviousFunction(nameBeforeChange);
       }
     });
   }
 
-  /** Put the Function control back to what the loaded group / current code implies. */
-  private restorePreviousFunction(): void {
-    const previousName = this.data()?.group?.FunctionName ?? '';
+  /**
+   * Put the Function control back to what was on screen before the change dialog appeared.
+   *
+   * AB#1722062: the parameter is the name captured synchronously in onFunctionChanged() before
+   * knownFunctionName was overwritten. Reading this.data()?.group?.FunctionName instead was wrong:
+   * in create mode group is null (previousName always ''), and in edit mode it only holds the
+   * original loaded value, not a function the user had chosen in the current session.
+   */
+  private restorePreviousFunction(previousName: string): void {
     // Suppressed for the same reason as applyIncoming, and here it is not cosmetic: restoring the term
     // is itself a value change, so an unsuppressed write would emit `changed`, re-enter
     // onFunctionChanged, and re-open the confirm the user just cancelled.
@@ -680,7 +808,8 @@ export class GroupSheetComponent {
    * set behind it is stale).
    */
   private resolveFunctionAndReload(): void {
-    this.documents.set([]);
+    this.documentsSeed.set([]);
+    this.syncDocumentsFormArray([]);
     this.documentsError.set('');
     // Clearing Focus is a consequence of the Function change, not a Focus edit — an unsuppressed write
     // would re-enter onFocusChanged and rebuild the document term set against the function code we are
@@ -723,7 +852,8 @@ export class GroupSheetComponent {
     }
     this.knownFocusOID = incomingOID;
     this.syncSelectedNames();
-    this.documents.set([]);
+    this.documentsSeed.set([]);
+    this.syncDocumentsFormArray([]);
     this.documentsError.set('');
     this.refreshDocumentLookup();
     // Clearing the collection is a state change `theForm.valueChanges` cannot see.
@@ -741,26 +871,42 @@ export class GroupSheetComponent {
   /** `FilterParameter` for the Focus dictionary (legacy `SetFocusFilterParameter`:377). */
   readonly focusFilterParameter = computed(() => ReportingService.focusFilterParameter(this.functionCode()));
 
-  onDocumentsChanged(rows: ReporTrackGroupItem[]): void {
-    this.documents.set(rows);
-    if (rows.length > 0) {
+  /** `cm-dictionarymultr` (changed) — clears the collection error once a row exists, publishes state. */
+  onDocumentsChanged(): void {
+    // `documents` lives on `theForm`, so its own `valueChanges` subscription has already published this
+    // same mutation before `cm-dictionarymultr` gets to emitting `(changed)` — publish again here only
+    // when clearing the error is itself a further change `valueChanges` cannot see (documentsError is a
+    // separate signal, not part of the form).
+    if (this.currentDocumentRows().length > 0 && this.documentsError()) {
       this.documentsError.set('');
+      this.publishState();
     }
-    // The collection is not part of `theForm`, so its `valueChanges` never fires for a document
-    // add/remove. Publish explicitly or the pill badge misses a documents-only edit.
-    this.publishState();
   }
 
   /** Error text for a control, surfaced in the template. */
   validationError(field: AbstractControl | null): string | boolean {
-    if (field?.hasError('duplicate')) {
-      return field.errors?.duplicate as string;
-    }
     return Utilities.validationError(field, '', this.submittedInvalid());
   }
 
   hasError(field: AbstractControl | null): boolean {
     return Utilities.hasError(field, this.submittedInvalid());
+  }
+
+  /**
+   * Name-field error state — the control's own validators OR the duplicate check (AB#1735799).
+   *
+   * Two accessors rather than the generic pair above because the duplicate message lives outside the
+   * control (see `nameDuplicateError`), so `Utilities.hasError` / `validationError` cannot see it.
+   * Plain methods, not `computed()`: a computed reading `theForm.get(...)` caches its first result and
+   * never recomputes, since a control is not a signal — the same trap documented on `selectedFunctionName`.
+   */
+  nameHasError(): boolean {
+    return !!this.nameDuplicateError() || this.hasError(this.theForm.get('groupName'));
+  }
+
+  /** Duplicate wins: legacy raises it before anything else can proceed (`dicName_Validating`:362-365). */
+  nameError(): string | boolean {
+    return this.nameDuplicateError() || this.validationError(this.theForm.get('groupName'));
   }
 
   onCancel(): void {
@@ -811,7 +957,7 @@ export class GroupSheetComponent {
 
   private documentsDirty(): boolean {
     const original = this.data()?.group?.Items ?? [];
-    const current = this.documents();
+    const current = this.currentDocumentRows();
     if (original.length !== current.length) {
       return true;
     }
@@ -827,26 +973,64 @@ export class GroupSheetComponent {
     updateFormValidity(this.theForm);
 
     // Legacy `ReportItemsBuildFromGrid`:92 — mandatory check first, then the collection rule.
-    const rows = this.documents().filter((row) => !!row.ReportName && !!row.ReportOID);
+    const rows = this.currentDocumentRows();
     if (rows.length === 0) {
       this.documentsError.set('At least one document must be chosen for the group.');
     } else {
       this.documentsError.set('');
     }
 
-    if (this.theForm.invalid || this.documentsError()) {
-      // The repo-standard failed-validation toast is the two-line pair `processInvalidSave` raises
-      // (`modulecomponent.ts`:1648) — matched by focus-entry:672, rde-parameter-lookup:129 and others.
-      // `ErrorToast(primary)` leaves `secondaryText` undefined (`toast-notification.service.ts`:29-31),
-      // which renders as a single header line and does not match any other screen's save-blocked toast.
-      // This Sheet cannot call `processInvalidSave` — no ModuleComponent, no tabs enum — so it raises the
-      // same toast directly. See `common-validator-pattern.md` §4.
-      this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
-      // Republish so the badge reflects the errors now surfaced on the restored/blocked form.
-      this.publishState();
+    if (this.theForm.invalid || this.documentsError() || this.nameDuplicateError()) {
+      this.raiseInvalidSaveToast();
       return;
     }
 
+    // Legacy `dicName_Validating`:362-365 sets `e.Cancel = True`, so a duplicate name can never reach the
+    // save at all. The blur check alone cannot give that guarantee here: clicking Create DOES fire
+    // `focusout`, but its server response is still in flight when this runs, so the gate above sees no
+    // message yet. Re-verify before committing. Create mode only — an existing group keeps its own name,
+    // which is read-only (`nameReadOnly`) and would match itself.
+    if (this.mode() !== 'create') {
+      this.commitSave();
+      return;
+    }
+
+    const nameToCheck = (this.theForm.get('groupName')?.value as string)?.trim() ?? '';
+    // No spinner for this hop — `isSaving` disables the Create button, which is all that needs blocking,
+    // and `commitSave` raises the page mask the moment the real save is issued.
+    this.isSaving.set(true);
+    this.reportingService
+      .isDuplicateGroupName(nameToCheck)
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((isDuplicate) => {
+        this.isSaving.set(false);
+        if (isDuplicate) {
+          this.setNameDuplicateError(`${nameToCheck} group is already defined.`);
+          this.raiseInvalidSaveToast();
+          return;
+        }
+        this.setNameDuplicateError('');
+        this.commitSave();
+      });
+  }
+
+  /**
+   * The repo-standard failed-validation toast — the two-line pair `processInvalidSave` raises
+   * (`modulecomponent.ts`:1648), matched by focus-entry:672, rde-parameter-lookup:129 and others.
+   * `ErrorToast(primary)` leaves `secondaryText` undefined (`toast-notification.service.ts`:29-31), which
+   * renders as a single header line and does not match any other screen's save-blocked toast. This Sheet
+   * cannot call `processInvalidSave` — no ModuleComponent, no tabs enum — so it raises the same toast
+   * directly. See `common-validator-pattern.md` §4.
+   */
+  private raiseInvalidSaveToast(): void {
+    this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+    // Republish so the badge reflects the errors now surfaced on the restored/blocked form.
+    this.publishState();
+  }
+
+  /** Build the payload and issue the save. Reached only once every gate in `saveForm` has passed. */
+  private commitSave(): void {
+    const rows = this.currentDocumentRows();
     const groupName = (this.theForm.get('groupName')?.value as string)?.trim() ?? '';
     const functionTerm = this.theForm.get('functionTerm')?.value as DictTermItem;
     const focusTerm = this.theForm.get('focusTerm')?.value as DictTermItem;

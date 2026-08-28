@@ -2,15 +2,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { UntypedFormArray, UntypedFormControl, UntypedFormGroup } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, Subject, throwError } from 'rxjs';
 import { ReporTrackGroupItemList } from 'projects/cm-midas-api/model/reporTrackGroupItemList';
+import { ReporTrackGroupItem } from 'projects/cm-midas-api/model/reporTrackGroupItem';
 import { CoreService } from 'projects/cm-midas-api/api/core.service';
 import { ReportingService } from 'src/cm-services/reporting/reporting.service';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
+import { DictionaryConfigs } from 'src/cm-core/classes/dictionaries';
 import { GroupSheetComponent, GroupSheetData } from './group-sheet.component';
-import { DocumentListComponent } from './document-list/document-list.component';
 
 describe('GroupSheetComponent', () => {
   let component: GroupSheetComponent;
@@ -44,6 +46,27 @@ describe('GroupSheetComponent', () => {
     return hidden;
   };
 
+  /**
+   * Push a row straight onto the live `documents` FormArray, in `cm-dictionarymultr`'s own row shape
+   * (`{ Document: DictTerm, DocumentName: string }`) — the same shape `buildControl()` would produce.
+   * Bypasses the real control entirely so these tests don't depend on its typeahead/modal internals,
+   * mirroring how Function/Focus are driven directly through `theForm.get('functionTerm')` rather than
+   * through the rendered `cm-dictionary`.
+   */
+  const pushDocumentRow = (row: { ReportName: string; ReportOID: number }) => {
+    const fa = component.theForm.get('documents') as UntypedFormArray;
+    fa.push(
+      new UntypedFormGroup({
+        Document: new UntypedFormControl({ OID: row.ReportOID, Name: row.ReportName, Code: '' }),
+        DocumentName: new UntypedFormControl(row.ReportName),
+      })
+    );
+  };
+
+  /** Reads the live document rows the same way the component does — `currentDocumentRows()` is private. */
+  const currentRows = (): ReporTrackGroupItem[] =>
+    (component as unknown as { currentDocumentRows(): ReporTrackGroupItem[] }).currentDocumentRows();
+
   beforeEach(async () => {
     mockReportingService = jasmine.createSpyObj('ReportingService', [
       'isDuplicateGroupName',
@@ -59,7 +82,7 @@ describe('GroupSheetComponent', () => {
     mockReportingService.saveDocumentGroup.and.returnValue(of(true));
 
     await TestBed.configureTestingModule({
-      // cm-dictionary pulls DictionaryService -> CoreService -> HttpClient through CmCoreModule.
+      // cm-dictionary / cm-dictionarymultr pull DictionaryService -> CoreService -> HttpClient through CmCoreModule.
       imports: [GroupSheetComponent, HttpClientTestingModule],
       schemas: [NO_ERRORS_SCHEMA],
       providers: [
@@ -70,9 +93,7 @@ describe('GroupSheetComponent', () => {
         { provide: CoreService, useValue: { dictionaryLookup: () => of({}) } },
         { provide: DictionaryService, useValue: {} },
       ],
-    })
-      .overrideComponent(GroupSheetComponent, { remove: { imports: [DocumentListComponent] } })
-      .compileComponents();
+    }).compileComponents();
 
     fixture = TestBed.createComponent(GroupSheetComponent);
     component = fixture.componentInstance;
@@ -90,7 +111,7 @@ describe('GroupSheetComponent', () => {
     it('should start empty with a Create button', () => {
       expect(component.mode()).toBe('create');
       expect(component.primaryButtonText()).toBe('Create');
-      expect(component.documents()).toEqual([]);
+      expect(currentRows()).toEqual([]);
       expect(component.theForm.get('groupName')?.value).toBe('');
     });
 
@@ -102,32 +123,74 @@ describe('GroupSheetComponent', () => {
       expect(component.theForm.get('groupName')?.hasError('required')).toBeTrue();
     });
 
+    // AB#1732687 — Function must never be mandatory, in either mode (legacy never sets it so).
+    it('should NOT make the Function mandatory', () => {
+      expect(component.theForm.get('functionTerm')?.hasError('required')).toBeFalse();
+      expect(component.theForm.get('functionTerm')?.valid).toBeTrue();
+    });
+
     // D-9 — codebase standard for Cache-bound free text.
     it('should reject invalid Cache characters in the Name', () => {
       component.theForm.get('groupName')?.setValue('Bad^Name');
       expect(component.theForm.get('groupName')?.hasError('invalidCacheCharacters')).toBeTrue();
     });
 
+    /**
+     * AB#1735799 — the message is held in the `nameDuplicateError` SIGNAL, not in the control's `errors`.
+     * A validator-keyed error was erased by `updateFormValidity` on the very Save click that needed it
+     * (see the dedicated describe below), so the assertion is deliberately on the signal + the two
+     * name-specific accessors, and NOT on `errors.duplicate`.
+     */
     it('should reject a duplicate name on blur with the legacy message', () => {
       mockReportingService.isDuplicateGroupName.and.returnValue(of(true));
       component.theForm.get('groupName')?.setValue('Alpha Group');
       component.onNameBlur();
-      expect(component.theForm.get('groupName')?.errors?.duplicate).toBe('Alpha Group group is already defined.');
-      expect(component.validationError(component.theForm.get('groupName'))).toBe(
-        'Alpha Group group is already defined.'
-      );
+      expect(component.nameDuplicateError()).toBe('Alpha Group group is already defined.');
+      expect(component.nameHasError()).toBeTrue();
+      expect(component.nameError()).toBe('Alpha Group group is already defined.');
     });
 
-    it('should clear only the duplicate error when the name becomes unique', () => {
+    // The duplicate message and a concurrent validator error are now independent stores, so clearing one
+    // cannot touch the other — the case the old `delete rest.duplicate` dance existed to protect.
+    it('should clear only the duplicate message when the name becomes unique', () => {
       component.theForm.get('groupName')?.setValue('Bad^Name');
-      component.theForm.get('groupName')?.setErrors({ invalidCacheCharacters: '^', duplicate: 'x' });
+      component.nameDuplicateError.set('x group is already defined.');
       mockReportingService.isDuplicateGroupName.and.returnValue(of(false));
       component.onNameBlur();
-      expect(component.theForm.get('groupName')?.hasError('duplicate')).toBeFalse();
+      expect(component.nameDuplicateError()).toBe('');
       expect(component.theForm.get('groupName')?.hasError('invalidCacheCharacters')).toBeTrue();
     });
 
     it('should not check for duplicates when the name is blank', () => {
+      component.onNameBlur();
+      expect(mockReportingService.isDuplicateGroupName).not.toHaveBeenCalled();
+    });
+
+    // A message about a name the user has since deleted must not outlive the value it was about.
+    it('should drop a stale duplicate message when the name is emptied', () => {
+      component.nameDuplicateError.set('Alpha Group group is already defined.');
+      component.theForm.get('groupName')?.setValue('   ');
+      component.onNameBlur();
+      expect(mockReportingService.isDuplicateGroupName).not.toHaveBeenCalled();
+      expect(component.nameDuplicateError()).toBe('');
+    });
+
+    it('should ignore a stale duplicate response for a name the field no longer holds', () => {
+      const response = new Subject<boolean>();
+      mockReportingService.isDuplicateGroupName.and.returnValue(response.asObservable());
+      component.theForm.get('groupName')?.setValue('Alpha Group');
+      component.onNameBlur(); // focusout, fired while the value is still 'Alpha Group'
+      component.theForm.get('groupName')?.setValue('');
+      component.onNameBlur(); // cleared, fired once the value is actually empty
+      expect(component.nameDuplicateError()).toBe('');
+      response.next(true); // the stale focusout response arrives after the clear
+      expect(component.nameDuplicateError()).toBe('');
+    });
+
+    // Edit mode keeps its own (read-only) name, which would always match itself.
+    it('should not check for duplicates in edit mode', () => {
+      setData({ mode: 'edit', group: existingGroup });
+      mockReportingService.isDuplicateGroupName.calls.reset();
       component.onNameBlur();
       expect(mockReportingService.isDuplicateGroupName).not.toHaveBeenCalled();
     });
@@ -138,14 +201,27 @@ describe('GroupSheetComponent', () => {
 
     // CF-016 — the collection grows to the saved count.
     it('should patch every saved document row', () => {
-      expect(component.documents().length).toBe(2);
-      expect(component.documents().map((r) => r.ReportOID)).toEqual([11, 12]);
+      expect(currentRows().length).toBe(2);
+      expect(currentRows().map((r) => r.ReportOID)).toEqual([11, 12]);
+    });
+
+    // AB#1733726/1721696 — seeded rows feed cm-dictionarymultr's [parentArray], in its own row shape.
+    it('should seed documentsSeed in the {Document, DocumentName} shape cm-dictionarymultr expects', () => {
+      expect(component.documentsSeed()).toEqual([
+        { Document: { OID: 11, Name: 'Doc One', Code: '' } as never, DocumentName: 'Doc One' },
+        { Document: { OID: 12, Name: 'Doc Two', Code: '' } as never, DocumentName: 'Doc Two' },
+      ]);
     });
 
     it('should seed name, function and function code', () => {
       expect(component.theForm.get('groupName')?.value).toBe('Alpha Group');
       expect(component.theForm.get('functionTerm')?.value?.Name).toBe('Risk Entry');
       expect(component.functionCode()).toBe('RE');
+    });
+
+    // AB#1732687 — Function stays optional once a group is opened too, not just on create.
+    it('should NOT make the Function mandatory in edit mode', () => {
+      expect(component.theForm.get('functionTerm')?.hasError('required')).toBeFalse();
     });
 
     /**
@@ -169,12 +245,12 @@ describe('GroupSheetComponent', () => {
 
     it('should not re-seed when the same data() object is re-emitted', () => {
       const sameData = component.data();
-      component.documents.set([]);
+      (component.theForm.get('documents') as UntypedFormArray).clear();
       // Re-emitting the SAME data() reference (not a fresh literal) must not re-trigger the seed —
       // seededFrom compares identity, since the parent hands a fresh object per open.
       fixture.componentRef.setInput('data', sameData);
       fixture.detectChanges();
-      expect(component.documents()).toEqual([]);
+      expect(currentRows()).toEqual([]);
     });
 
     it('should leave functionTerm null when the group has no FunctionName', () => {
@@ -250,12 +326,16 @@ describe('GroupSheetComponent', () => {
     });
 
     it('should clear the rows after a confirmed change', () => {
-      component.documents.set([{ ReportName: 'Doc One', ReportOID: 11 }]);
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
       const hidden = modalRefWith('Continue');
       component.theForm.get('functionTerm')?.setValue({ OID: 0, Name: 'Risk Entry', Code: '' });
       component.onFunctionChanged();
       hidden.next(null);
-      expect(component.documents()).toEqual([]);
+      // documentsSeed clearing is a signal write — it only reaches the live FormArray (which
+      // cm-dictionarymultr owns) on the next change-detection pass.
+      fixture.detectChanges();
+      expect(currentRows()).toEqual([]);
+      expect(component.documentsSeed()).toEqual([]);
       expect(mockReportingService.getFunctionCode).toHaveBeenCalled();
     });
 
@@ -267,7 +347,7 @@ describe('GroupSheetComponent', () => {
       component.theForm.get('functionTerm')?.setValue({ OID: 0, Name: 'Something Else', Code: '' });
       component.onFunctionChanged();
       hidden.next(null);
-      expect(component.documents().length).toBe(2);
+      expect(currentRows().length).toBe(2);
       expect(component.theForm.get('functionTerm')?.value?.Name).toBe('Risk Entry');
     });
 
@@ -288,7 +368,7 @@ describe('GroupSheetComponent', () => {
     });
 
     it('should restore to null when cancelling and the loaded group had no FunctionName', () => {
-      component.documents.set([{ ReportName: 'Doc One', ReportOID: 11 }]);
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
       const hidden = modalRefWith('Cancel');
       component.theForm.get('functionTerm')?.setValue({ OID: 0, Name: 'Risk Entry', Code: '' });
       component.onFunctionChanged();
@@ -322,10 +402,13 @@ describe('GroupSheetComponent', () => {
 
     it('should rebuild the lookup scoped to the Focus and clear the rows', () => {
       component.functionCode.set('FEE');
-      component.documents.set([{ ReportName: 'Doc One', ReportOID: 11 }]);
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
       component.theForm.get('focusTerm')?.setValue({ OID: 55, Name: 'Falls', Code: '' });
       component.onFocusChanged();
-      expect(component.documents()).toEqual([]);
+      // Same signal-to-FormArray propagation timing as the Function-change case above.
+      fixture.detectChanges();
+      expect(currentRows()).toEqual([]);
+      expect(component.documentsSeed()).toEqual([]);
       expect(mockReportingService.setCareManagementDocsLookup).toHaveBeenCalledWith('FEE', 'Falls', 55);
     });
 
@@ -344,7 +427,7 @@ describe('GroupSheetComponent', () => {
     });
   });
 
-  describe('document section title and dictionary', () => {
+  describe('document section title, dictionary and lookup size (AB#1722260)', () => {
     beforeEach(() => setData({ mode: 'create', group: null }));
 
     it('should default to the ReporTrack caption with no function', () => {
@@ -381,6 +464,12 @@ describe('GroupSheetComponent', () => {
       component.onFocusChanged();
       expect(component.documentSectionTitle()).toBe('Falls Documents');
     });
+
+    // AB#1722260 — the search-icon modal has no MaxToReturn of its own and fell back to the app-wide
+    // 1000-row default; this override (fed to cm-dictionarymultr's [maxToReturn]) is what fixes it.
+    it('should override MaxToReturn with the repo-wide "return everything" constant', () => {
+      expect(component.documentMaxToReturn).toBe(DictionaryConfigs.MaxToReturn);
+    });
   });
 
   describe('save', () => {
@@ -401,19 +490,27 @@ describe('GroupSheetComponent', () => {
     });
 
     it('should block a save with no name and mark the form submitted', () => {
-      component.documents.set([{ ReportName: 'Doc One', ReportOID: 11 }]);
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
       component.saveForm();
       expect(component.submittedInvalid()).toBeTrue();
       expect(mockReportingService.saveDocumentGroup).not.toHaveBeenCalled();
       expect(component.validationError(component.theForm.get('groupName'))).toBe('Required');
     });
 
+    // AB#1732687 — a group with no Function must still save when a name and at least one document exist.
+    it('should NOT block a save for a missing Function', () => {
+      component.theForm.get('groupName')?.setValue('New Group');
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      component.saveForm();
+      expect(component.theForm.get('functionTerm')?.hasError('required')).toBeFalse();
+      expect(mockReportingService.saveDocumentGroup).toHaveBeenCalled();
+      expect(mockToastService.genericToast).not.toHaveBeenCalledWith('Cannot Save Form', jasmine.anything(), 'error');
+    });
+
     it('should drop rows with no resolved OID', () => {
       component.theForm.get('groupName')?.setValue('New Group');
-      component.documents.set([
-        { ReportName: 'Doc One', ReportOID: 11 },
-        { ReportName: 'Ghost', ReportOID: 0 },
-      ]);
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      pushDocumentRow({ ReportName: 'Ghost', ReportOID: 0 });
       component.saveForm();
       const payload = mockReportingService.saveDocumentGroup.calls.mostRecent().args[0];
       expect(payload.Items?.length).toBe(1);
@@ -427,10 +524,8 @@ describe('GroupSheetComponent', () => {
       component.theForm.get('groupName')?.setValue('  New Group  ');
       component.theForm.get('functionTerm')?.setValue({ OID: 0, Name: 'Risk Entry', Code: '' });
       component.functionCode.set('RE');
-      component.documents.set([
-        { ReportName: 'Doc One', ReportOID: 11 },
-        { ReportName: 'Doc Two', ReportOID: 12 },
-      ]);
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      pushDocumentRow({ ReportName: 'Doc Two', ReportOID: 12 });
       component.saveForm();
       const [payload, isNew] = mockReportingService.saveDocumentGroup.calls.mostRecent().args;
       expect(isNew).toBeTrue();
@@ -449,7 +544,7 @@ describe('GroupSheetComponent', () => {
       component.theForm.get('groupName')?.setValue('Focus Group');
       component.functionCode.set('FEE');
       component.theForm.get('focusTerm')?.setValue({ OID: 55, Name: 'Falls', Code: '' });
-      component.documents.set([{ ReportName: 'Doc One', ReportOID: 11 }]);
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
       component.saveForm();
       const payload = mockReportingService.saveDocumentGroup.calls.mostRecent().args[0];
       expect(payload.FocusName).toBe('Falls');
@@ -462,7 +557,7 @@ describe('GroupSheetComponent', () => {
       component.theForm.get('groupName')?.setValue('New Group');
       component.functionCode.set('RE');
       component.theForm.get('focusTerm')?.setValue({ OID: 55, Name: 'Falls', Code: '' });
-      component.documents.set([{ ReportName: 'Doc One', ReportOID: 11 }]);
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
       component.saveForm();
       const payload = mockReportingService.saveDocumentGroup.calls.mostRecent().args[0];
       expect(payload.FocusName).toBe('');
@@ -473,7 +568,7 @@ describe('GroupSheetComponent', () => {
       const spy = jasmine.createSpy('saved');
       component.saved.subscribe(spy);
       component.theForm.get('groupName')?.setValue('New Group');
-      component.documents.set([{ ReportName: 'Doc One', ReportOID: 11 }]);
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
       component.saveForm();
       expect(spy).toHaveBeenCalled();
     });
@@ -483,7 +578,7 @@ describe('GroupSheetComponent', () => {
       const spy = jasmine.createSpy('saved');
       component.saved.subscribe(spy);
       component.theForm.get('groupName')?.setValue('New Group');
-      component.documents.set([{ ReportName: 'Doc One', ReportOID: 11 }]);
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
       component.saveForm();
       expect(spy).not.toHaveBeenCalled();
       // A second line so a server refusal is not a single-line toast either (AB#1722252 issue 4).
@@ -497,7 +592,7 @@ describe('GroupSheetComponent', () => {
     it('should clear the saving flag after an error', () => {
       mockReportingService.saveDocumentGroup.and.returnValue(throwError(() => new Error('boom')));
       component.theForm.get('groupName')?.setValue('New Group');
-      component.documents.set([{ ReportName: 'Doc One', ReportOID: 11 }]);
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
       component.saveForm();
       expect(component.isSaving()).toBeFalse();
       expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Unable to save New Group', 'Please try again.');
@@ -508,6 +603,225 @@ describe('GroupSheetComponent', () => {
       fixture.detectChanges();
       component.saveForm();
       expect(mockReportingService.saveDocumentGroup.calls.mostRecent().args[1]).toBeFalse();
+    });
+
+    /**
+     * AB#1735799 — the duplicate message is a save gate in its own right, alongside `theForm.invalid` and
+     * `documentsError`. Legacy `dicName_Validating`:362-365 cancels the event so a duplicate can never
+     * reach the save at all.
+     */
+    it('should block a save while a duplicate-name message is showing', () => {
+      component.theForm.get('groupName')?.setValue('New Group');
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      component.nameDuplicateError.set('New Group group is already defined.');
+      component.saveForm();
+      expect(mockReportingService.saveDocumentGroup).not.toHaveBeenCalled();
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Cannot Save Form',
+        'One or more problems found',
+        'error'
+      );
+      // The message must survive the click that was blocked by it — this is the bug in one assertion:
+      // `updateFormValidity` runs first in saveForm and would have erased a validator-keyed error.
+      expect(component.nameDuplicateError()).toBe('New Group group is already defined.');
+      expect(component.nameHasError()).toBeTrue();
+    });
+
+    /**
+     * The blur check alone cannot guarantee the gate above: clicking Create does fire `focusout`, but its
+     * response is still in flight when `saveForm` runs, so the gate sees no message yet. Create mode
+     * therefore re-verifies before committing.
+     */
+    it('should re-check for a duplicate before committing a create, and refuse when it is one', () => {
+      component.theForm.get('groupName')?.setValue('  New Group  ');
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      mockReportingService.isDuplicateGroupName.and.returnValue(of(true));
+      component.saveForm();
+      // Trimmed, matching what the payload would have carried.
+      expect(mockReportingService.isDuplicateGroupName).toHaveBeenCalledWith('New Group');
+      expect(mockReportingService.saveDocumentGroup).not.toHaveBeenCalled();
+      expect(component.nameDuplicateError()).toBe('New Group group is already defined.');
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Cannot Save Form',
+        'One or more problems found',
+        'error'
+      );
+      // The button must come back — the save never started.
+      expect(component.isSaving()).toBeFalse();
+    });
+
+    it('should commit the create when the re-check comes back unique', () => {
+      component.theForm.get('groupName')?.setValue('New Group');
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      mockReportingService.isDuplicateGroupName.and.returnValue(of(false));
+      component.saveForm();
+      expect(mockReportingService.isDuplicateGroupName).toHaveBeenCalledWith('New Group');
+      expect(mockReportingService.saveDocumentGroup).toHaveBeenCalled();
+      expect(component.nameDuplicateError()).toBe('');
+      expect(component.isSaving()).toBeFalse();
+    });
+
+    // An existing group keeps its own read-only name, which would always match itself.
+    it('should skip the pre-save re-check in edit mode', () => {
+      fixture.componentRef.setInput('data', { mode: 'edit', group: existingGroup });
+      fixture.detectChanges();
+      mockReportingService.isDuplicateGroupName.calls.reset();
+      component.saveForm();
+      expect(mockReportingService.isDuplicateGroupName).not.toHaveBeenCalled();
+      expect(mockReportingService.saveDocumentGroup).toHaveBeenCalled();
+    });
+  });
+
+  /**
+   * AB#1735799 — the inline duplicate-Name error is retained across a Save click and a pill restore.
+   *
+   * Root cause covered here: the message used to be `control.setErrors({ duplicate })`, and `saveForm`
+   * opens with `updateFormValidity(theForm)`, which is `updateValueAndValidity()` per control and so
+   * recomputes `errors` from the registered validators alone — erasing a server-produced error on the
+   * one click that had to show it.
+   */
+  describe('duplicate-name message store (AB#1735799)', () => {
+    beforeEach(() => setData({ mode: 'create', group: null }));
+
+    it('should not write the duplicate message into the control errors', () => {
+      mockReportingService.isDuplicateGroupName.and.returnValue(of(true));
+      component.theForm.get('groupName')?.setValue('Alpha Group');
+      component.onNameBlur();
+      expect(component.theForm.get('groupName')?.hasError('duplicate')).toBeFalse();
+      expect(component.nameDuplicateError()).toBe('Alpha Group group is already defined.');
+    });
+
+    // The regression itself: a validator recompute must not be able to reach the message.
+    it('should survive updateFormValidity', () => {
+      mockReportingService.isDuplicateGroupName.and.returnValue(of(true));
+      component.theForm.get('groupName')?.setValue('Alpha Group');
+      component.onNameBlur();
+      component.theForm.get('groupName')?.updateValueAndValidity();
+      expect(component.nameDuplicateError()).toBe('Alpha Group group is already defined.');
+      expect(component.nameError()).toBe('Alpha Group group is already defined.');
+    });
+
+    describe('nameHasError / nameError', () => {
+      it('should be clean with no duplicate and a valid control', () => {
+        component.theForm.get('groupName')?.setValue('Fine Name');
+        expect(component.nameHasError()).toBeFalse();
+        expect(component.nameError()).toBeFalsy();
+      });
+
+      // Falls through to the generic accessors when there is no duplicate message.
+      it('should report the control validator error when no duplicate message is set', () => {
+        component.submittedInvalid.set(true);
+        component.theForm.get('groupName')?.setValue('');
+        expect(component.nameHasError()).toBeTrue();
+        expect(component.nameError()).toBe('Required');
+      });
+
+      // Legacy raises the duplicate before anything else can proceed.
+      it('should let the duplicate message win over a concurrent control error', () => {
+        component.submittedInvalid.set(true);
+        component.theForm.get('groupName')?.setValue('Bad^Name');
+        component.nameDuplicateError.set('Bad^Name group is already defined.');
+        expect(component.nameHasError()).toBeTrue();
+        expect(component.nameError()).toBe('Bad^Name group is already defined.');
+      });
+
+      // Not a computed(): a form control is not a signal, so a computed would cache its first read.
+      it('should re-evaluate on every call rather than caching the first result', () => {
+        component.submittedInvalid.set(true);
+        component.theForm.get('groupName')?.setValue('');
+        expect(component.nameHasError()).toBeTrue();
+        component.theForm.get('groupName')?.setValue('Fine Name');
+        expect(component.nameHasError()).toBeFalse();
+      });
+    });
+
+    describe('publication', () => {
+      // Single writer: the parent's stored copy can never lag behind the message on screen.
+      it('should push the message up through stateChanged', () => {
+        const pushed = jasmine.createSpy('stateChanged');
+        component.stateChanged.subscribe(pushed);
+        mockReportingService.isDuplicateGroupName.and.returnValue(of(true));
+        component.theForm.get('groupName')?.setValue('Alpha Group');
+        component.onNameBlur();
+        expect(pushed.calls.mostRecent().args[0].nameDuplicateError).toBe('Alpha Group group is already defined.');
+      });
+
+      /**
+       * Deliberately `stateChanged` alone: a duplicate message does not change `isDirty()`, so re-emitting
+       * `dirtyChanged` would push an unchanged flag through `setItemIsDirty` on a path that never emitted
+       * at all before.
+       */
+      it('should not emit dirtyChanged for a message change', () => {
+        const dirty = jasmine.createSpy('dirtyChanged');
+        component.theForm.get('groupName')?.setValue('Alpha Group');
+        component.dirtyChanged.subscribe(dirty);
+        mockReportingService.isDuplicateGroupName.and.returnValue(of(true));
+        component.onNameBlur();
+        expect(dirty).not.toHaveBeenCalled();
+      });
+
+      it('should not re-publish when the message is unchanged', () => {
+        mockReportingService.isDuplicateGroupName.and.returnValue(of(true));
+        component.theForm.get('groupName')?.setValue('Alpha Group');
+        component.onNameBlur();
+        const pushed = jasmine.createSpy('stateChanged');
+        component.stateChanged.subscribe(pushed);
+        component.onNameBlur();
+        expect(pushed).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('round-trip', () => {
+      it('should carry the message in the stored state', () => {
+        component.nameDuplicateError.set('Alpha Group group is already defined.');
+        expect(component.getStateForStorage().nameDuplicateError).toBe('Alpha Group group is already defined.');
+      });
+
+      // It cannot be re-derived on restore: the check is a server call keyed off a blur nothing replays.
+      it('should re-apply the message from a restored state', () => {
+        setData({
+          mode: 'create',
+          group: null,
+          restoredState: {
+            groupName: 'Alpha Group',
+            functionTerm: null,
+            focusTerm: null,
+            functionCode: '',
+            documents: [],
+            submittedInvalid: true,
+            documentsError: '',
+            nameDuplicateError: 'Alpha Group group is already defined.',
+            isDirty: true,
+          },
+        });
+        expect(component.nameDuplicateError()).toBe('Alpha Group group is already defined.');
+        expect(component.nameHasError()).toBeTrue();
+      });
+
+      it('should default the message to empty when a restored state omits it', () => {
+        setData({
+          mode: 'create',
+          group: null,
+          restoredState: {
+            groupName: 'Alpha Group',
+            functionTerm: null,
+            focusTerm: null,
+            functionCode: '',
+            documents: [],
+            submittedInvalid: false,
+            documentsError: '',
+            isDirty: false,
+          } as never,
+        });
+        expect(component.nameDuplicateError()).toBe('');
+      });
+
+      // A fresh seed is a different record — the previous group's message must not carry over.
+      it('should clear the message on a fresh seed', () => {
+        component.nameDuplicateError.set('Alpha Group group is already defined.');
+        setData({ mode: 'edit', group: existingGroup });
+        expect(component.nameDuplicateError()).toBe('');
+      });
     });
   });
 
@@ -544,7 +858,7 @@ describe('GroupSheetComponent', () => {
     });
 
     it('should confirm when only the document rows changed', () => {
-      component.documents.set([{ ReportName: 'Doc One', ReportOID: 11 }]);
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
       const hidden = modalRefWith('Close');
       component.onCancel();
       hidden.next(null);
@@ -552,20 +866,112 @@ describe('GroupSheetComponent', () => {
     });
   });
 
-  describe('document rows', () => {
+  describe('document rows (AB#1733726 / AB#1721696 — cm-dictionarymultr FormArray)', () => {
     beforeEach(() => setData({ mode: 'create', group: null }));
+
+    // Regression guard for the FormBuilder shorthand bug: `documents: [array, validator]` inside
+    // `.group({...})` built a plain FormControl whose *value* was the FormArray object, not an array —
+    // `currentDocumentRows()` then threw "filter is not a function" the first time it ran.
+    it('should build "documents" as a real FormArray, not a FormControl wrapping one', () => {
+      expect(component.theForm.get('documents')).toBeInstanceOf(UntypedFormArray);
+      expect(Array.isArray(component.theForm.get('documents')?.value)).toBeTrue();
+    });
 
     it('should take the child rows and clear the collection error', () => {
       component.documentsError.set('At least one document must be chosen for the group.');
-      component.onDocumentsChanged([{ ReportName: 'Doc One', ReportOID: 11 }]);
-      expect(component.documents().length).toBe(1);
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      component.onDocumentsChanged();
+      expect(currentRows().length).toBe(1);
       expect(component.documentsError()).toBe('');
     });
 
     it('should keep the error when the rows go empty', () => {
       component.documentsError.set('At least one document must be chosen for the group.');
-      component.onDocumentsChanged([]);
+      component.onDocumentsChanged();
       expect(component.documentsError()).not.toBe('');
+    });
+
+    // CF-016 — cm-dictionarymultr always keeps one empty trailing row; it must never count as a document.
+    it('should filter out the template/empty row', () => {
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      const fa = component.theForm.get('documents') as UntypedFormArray;
+      fa.push(new UntypedFormGroup({ Document: new UntypedFormControl(['']), DocumentName: new UntypedFormControl('') }));
+      expect(currentRows().length).toBe(1);
+    });
+
+    it('should filter out a row with a zero OID', () => {
+      const fa = component.theForm.get('documents') as UntypedFormArray;
+      fa.push(
+        new UntypedFormGroup({
+          Document: new UntypedFormControl({ OID: 0, Name: 'No OID', Code: '' }),
+          DocumentName: new UntypedFormControl('No OID'),
+        })
+      );
+      expect(currentRows()).toEqual([]);
+    });
+
+    it('should stamp the current functionCode onto every live row', () => {
+      component.functionCode.set('RE');
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      expect(currentRows()[0].FunctionCode).toBe('RE' as never);
+    });
+
+    // The FormArray-level validator cm-dictionarymultr reapplies on every rebuild (buildControl()
+    // reads the control's own validator before replacing it) — keyed 'Document' to match documentTemplate.
+    it('should flag duplicate documents on the FormArray', () => {
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      expect(component.theForm.get('documents')?.hasError('duplicates')).toBeTrue();
+    });
+
+    it('should NOT flag distinct documents as duplicates', () => {
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      pushDocumentRow({ ReportName: 'Doc Two', ReportOID: 12 });
+      expect(component.theForm.get('documents')?.hasError('duplicates')).toBeFalse();
+    });
+
+    // PR review — documentsSeed.set([]) alone only reaches the FormArray on the next change-detection
+    // pass; syncDocumentsFormArray() makes the clear immediate, so a publishState() called synchronously
+    // right after (no fixture.detectChanges() in between) must already see zero rows.
+    it('should clear the live FormArray synchronously on a Function change, with no change detection in between', () => {
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      const hidden = modalRefWith('Continue');
+      component.theForm.get('functionTerm')?.setValue({ OID: 0, Name: 'Risk Entry', Code: '' });
+      component.onFunctionChanged();
+      hidden.next(null);
+      expect(currentRows()).toEqual([]);
+    });
+
+    it('should clear the live FormArray synchronously on a Focus change, with no change detection in between', () => {
+      component.functionCode.set('FEE');
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      component.theForm.get('focusTerm')?.setValue({ OID: 55, Name: 'Falls', Code: '' });
+      component.onFocusChanged();
+      expect(currentRows()).toEqual([]);
+    });
+
+    // PR review — documents live inside theForm, so theForm.valueChanges already publishes on every
+    // FormArray mutation; onDocumentsChanged() must not publish a second time for the same edit.
+    it('should not double-publish stateChanged for a single document add', () => {
+      const pushed = jasmine.createSpy('stateChanged');
+      component.stateChanged.subscribe(pushed);
+      pushed.calls.reset();
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      component.onDocumentsChanged();
+      expect(pushed.calls.count()).toBe(1);
+    });
+
+    // The one case onDocumentsChanged() must still publish itself: clearing a stale collection error is
+    // a signal-only change theForm.valueChanges cannot see.
+    it('should publish exactly once more when clearing a stale collection error', () => {
+      component.documentsError.set('At least one document must be chosen for the group.');
+      const pushed = jasmine.createSpy('stateChanged');
+      component.stateChanged.subscribe(pushed);
+      pushed.calls.reset();
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      component.onDocumentsChanged();
+      expect(pushed.calls.count()).toBe(2);
+      expect(pushed.calls.mostRecent().args[0].documentsError).toBe('');
     });
   });
 
@@ -624,7 +1030,8 @@ describe('GroupSheetComponent', () => {
     // The document collection is outside `theForm`, so `valueChanges` cannot see it — the handler
     // publishes explicitly or a documents-only edit never lights the badge.
     it('should report dirty when documents are added', () => {
-      component.onDocumentsChanged([{ ReportName: 'Doc One', ReportOID: 11 }]);
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      component.onDocumentsChanged();
       expect(dirty).toHaveBeenCalledWith(true);
     });
 
@@ -651,8 +1058,10 @@ describe('GroupSheetComponent', () => {
       dirty.calls.reset();
       setData({ mode: 'edit', group: existingGroup });
       expect(component.theForm.dirty).toBeFalse();
-      expect(dirty).toHaveBeenCalledWith(false);
-      expect(dirty).not.toHaveBeenCalledWith(true);
+      // cm-dictionarymultr's own buildControl() rebuild can push a transient true mid-seed (its
+      // multi-step FormArray patch fires theForm.valueChanges before every row lands) — synchronous
+      // within the same change-detection pass, so the badge settles on the last emission, checked here.
+      expect(dirty.calls.mostRecent().args[0]).toBeFalse();
     });
 
     // The double seed is the real path a row click takes, so it gets its own assertion.
@@ -661,13 +1070,13 @@ describe('GroupSheetComponent', () => {
       dirty.calls.reset();
       setData({ mode: 'edit', group: existingGroup });
       expect(component.theForm.dirty).toBeFalse();
-      expect(dirty).not.toHaveBeenCalledWith(true);
+      expect(dirty.calls.mostRecent().args[0]).toBeFalse();
     });
 
     it('should clear the dirty flag after a successful save', () => {
       component.theForm.get('groupName')?.setValue('New Group');
       component.theForm.get('groupName')?.markAsDirty();
-      component.documents.set([{ ReportName: 'Doc One', ReportOID: 11 }]);
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
       dirty.calls.reset();
       component.saveForm();
       expect(dirty).toHaveBeenCalledWith(false);
@@ -688,7 +1097,7 @@ describe('GroupSheetComponent', () => {
       component.theForm.get('groupName')?.setValue('New Group');
       component.theForm.get('functionTerm')?.setValue({ OID: 0, Name: 'Risk Entry', Code: '' });
       component.functionCode.set('RE');
-      component.documents.set([{ ReportName: 'Doc One', ReportOID: 11 }]);
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
       component.submittedInvalid.set(true);
       const state = component.getStateForStorage();
       expect(state.groupName).toBe('New Group');
@@ -696,15 +1105,6 @@ describe('GroupSheetComponent', () => {
       expect(state.functionCode).toBe('RE');
       expect(state.documents.length).toBe(1);
       expect(state.submittedInvalid).toBeTrue();
-    });
-
-    // Deep-copied, or a later edit to the live collection would mutate the persisted snapshot.
-    it('should copy the document rows rather than share the live references', () => {
-      const row = { ReportName: 'Doc One', ReportOID: 11 };
-      component.documents.set([row]);
-      const state = component.getStateForStorage();
-      expect(state.documents[0]).not.toBe(row);
-      expect(state.documents[0]).toEqual(row);
     });
 
     it('should push state up whenever a form field changes', () => {
@@ -718,7 +1118,8 @@ describe('GroupSheetComponent', () => {
     it('should push state up when documents change', () => {
       const pushed = jasmine.createSpy('stateChanged');
       component.stateChanged.subscribe(pushed);
-      component.onDocumentsChanged([{ ReportName: 'Doc One', ReportOID: 11 }]);
+      pushDocumentRow({ ReportName: 'Doc One', ReportOID: 11 });
+      component.onDocumentsChanged();
       expect(pushed.calls.mostRecent().args[0].documents.length).toBe(1);
     });
 
@@ -735,12 +1136,39 @@ describe('GroupSheetComponent', () => {
           documents: [{ ReportName: 'Doc One', ReportOID: 11 }],
           submittedInvalid: true,
           documentsError: 'At least one document must be chosen for the group.',
+          nameDuplicateError: '',
           isDirty: true,
         },
       });
-      expect(component.documents().length).toBe(1);
+      expect(currentRows().length).toBe(1);
+      expect(component.documentsSeed()).toEqual([
+        { Document: { OID: 11, Name: 'Doc One', Code: '' } as never, DocumentName: 'Doc One' },
+      ]);
       expect(component.functionCode()).toBe('RE');
       expect(component.submittedInvalid()).toBeTrue();
+      // NOT asserting documentsError here: the restored row set is non-empty, and cm-dictionarymultr's
+      // own rebuild fires (changed) -> onDocumentsChanged(), which correctly clears a stale collection
+      // error once a row exists. The restored fixture pairs a row with the error message purely to
+      // exercise both restore paths together; see the next test for the error surviving alone.
+    });
+
+    it('should keep a restored collection error when the restored documents are actually empty', () => {
+      setData({
+        mode: 'edit',
+        group: existingGroup,
+        restoredState: {
+          groupName: 'Alpha Group',
+          functionTerm: { OID: 0, Name: 'Risk Entry', Code: '' },
+          focusTerm: null,
+          functionCode: 'RE',
+          documents: [],
+          submittedInvalid: true,
+          documentsError: 'At least one document must be chosen for the group.',
+          nameDuplicateError: '',
+          isDirty: true,
+        },
+      });
+      expect(currentRows()).toEqual([]);
       expect(component.documentsError()).toBe('At least one document must be chosen for the group.');
     });
 
@@ -764,6 +1192,7 @@ describe('GroupSheetComponent', () => {
           documents: [],
           submittedInvalid: false,
           documentsError: '',
+          nameDuplicateError: '',
           isDirty: true,
         },
       });
@@ -786,13 +1215,14 @@ describe('GroupSheetComponent', () => {
           documents: existingGroup.Items ?? [],
           submittedInvalid: false,
           documentsError: '',
+          nameDuplicateError: '',
           isDirty: false,
         },
       });
       // Asserted through the published flag rather than `theForm.dirty`: the control flag is not the
-      // authority here (see `isDirty` in the component) — the persisted `isDirty` is.
-      expect(dirty).toHaveBeenCalledWith(false);
-      expect(dirty).not.toHaveBeenCalledWith(true);
+      // authority here (see `isDirty` in the component) — the persisted `isDirty` is. Last emission wins
+      // over any transient true from cm-dictionarymultr's own multi-step rebuild — see the comment above.
+      expect(dirty.calls.mostRecent().args[0]).toBeFalse();
     });
 
     // A restore that clears the Function must not leave a stale resolved code behind.
@@ -808,17 +1238,19 @@ describe('GroupSheetComponent', () => {
           documents: [],
           submittedInvalid: false,
           documentsError: '',
+          nameDuplicateError: '',
           isDirty: false,
         },
       });
       expect(component.theForm.get('groupName')?.value).toBe('');
       expect(component.functionCode()).toBe('');
-      expect(component.documents()).toEqual([]);
+      expect(currentRows()).toEqual([]);
+      expect(component.documentsSeed()).toEqual([]);
     });
 
     it('should seed normally when no restored state is supplied', () => {
       setData({ mode: 'edit', group: existingGroup });
-      expect(component.documents().length).toBe(2);
+      expect(currentRows().length).toBe(2);
       expect(component.theForm.dirty).toBeFalse();
     });
   });

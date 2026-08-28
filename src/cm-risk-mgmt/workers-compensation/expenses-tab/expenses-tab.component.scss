@@ -1,0 +1,18 @@
+.summary-fields-row {
+  border-top: 1px solid var(--alloy-comp-color-table-border-default);
+}
+
+// Empty-state placeholder table shown when no expense is selected (Expense Details section) — mirrors
+// the shared cm-eh-expandable-grid's column widths for the chevron/actions columns so the header row
+// lines up when a row is later selected. The grid chrome itself lives in
+// ../../employee-health/expandable-grid/eh-expandable-grid.component.scss.
+.wc-accordion-table {
+  .first-width {
+    width: 3rem;
+  }
+
+  .grid-actions-col {
+    width: 3rem;
+    text-align: center;
+  }
+}

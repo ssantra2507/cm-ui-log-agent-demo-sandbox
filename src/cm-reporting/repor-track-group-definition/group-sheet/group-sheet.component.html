@@ -41,11 +41,16 @@
             formControlName="groupName"
             [maxlength]="60"
             placeholder="Enter a group name"
-            [cmclass]="hasError(theForm.get('groupName')) ? 'form-icon-field-invalid' : ''"
+            [cmclass]="nameHasError() ? 'form-icon-field-invalid' : ''"
             (focusout)="onNameBlur()"
+            (cleared)="onNameBlur()"
           ></cm-text>
-          @if (hasError(theForm.get('groupName'))) {
-            <span class="text-invalid pt-1 d-block mt-1">{{ validationError(theForm.get('groupName')) }}</span>
+          <!-- AB#1735799: `nameHasError`/`nameError` rather than the generic `hasError`/`validationError`
+               pair the other fields use, because the duplicate-Name message is held in a signal outside
+               the control (see `nameDuplicateError` in the .ts) — the generic accessors read only the
+               control's own `errors`, which `updateFormValidity` recomputes from the validators alone. -->
+          @if (nameHasError()) {
+            <span class="text-invalid pt-1 d-block mt-1">{{ nameError() }}</span>
           }
         }
       </div>
@@ -67,6 +72,9 @@
           [dictDisplayFields]="functionDisplayFields"
           (changed)="onFunctionChanged()"
         ></cm-dictionary>
+        @if (hasError(theForm.get('functionTerm'))) {
+          <span class="text-invalid pt-1 d-block mt-1">{{ validationError(theForm.get('functionTerm')) }}</span>
+        }
       </div>
 
       <!-- Focus, only for the five Focus-type function codes. -->
@@ -90,16 +98,30 @@
 
       <sympl-separator type="horizontal"></sympl-separator>
 
-      <!-- Document rows. -->
-      <div class="mt-3">
-        <cm-document-list
-          [title]="documentSectionTitle()"
-          [dictionary]="documentDictionary()"
-          [functionCode]="functionCode()"
-          [rows]="documents()"
-          [errorMessage]="documentsError()"
-          (rowsChanged)="onDocumentsChanged($event)"
-        ></cm-document-list>
+      <!-- Document rows — cm-dictionarymultr, the app's shared multi-select dictionary control
+           (AB#1733726 / AB#1721696): per-row typeahead search plus a magnifying-glass bulk-add modal. -->
+      <div class="mt-3 form-icon-wrapper">
+        <div class="border-rounded multiline-frame documents-frame">
+          <label class="field-label required">{{ documentSectionTitle() }}</label>
+          <cm-dictionarymultr
+            [dictionary]="documentDictionary()"
+            fgName="documents"
+            [templateItem]="documentTemplate"
+            [parentArray]="documentsSeed()"
+            [lookuptitle]="documentSectionTitle()"
+            [fieldLabelText]="documentSectionTitle()"
+            [dictDisplayFields]="documentDisplayFields"
+            [functionCode]="rtgdFunctionCode"
+            [maxToReturn]="documentMaxToReturn"
+            (changed)="onDocumentsChanged()"
+          ></cm-dictionarymultr>
+        </div>
+        @if (documentsError()) {
+          <span class="text-invalid pt-1 d-block mt-1">{{ documentsError() }}</span>
+        }
+        @if (theForm.get('documents')?.hasError('duplicates')) {
+          <span class="text-invalid pt-1 d-block mt-1">Duplicate entries found.</span>
+        }
       </div>
     </div>
 

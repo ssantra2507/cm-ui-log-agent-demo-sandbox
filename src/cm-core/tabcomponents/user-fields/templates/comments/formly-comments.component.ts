@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, OnInit } from '@angular/core';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { GridCommentComponent } from 'src/cm-core/modal/gridcomment/gridcomment.component';
@@ -34,12 +34,14 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
    * @param authenticationService is the authentication service
    * @param modalService is the modal service
    * @param rulesService Instance of Rules Service
+   * @param elRef ElementRef for scoping DOM queries to this component (AB#1706527)
    */
   constructor(
     private authenticationService: AuthenticationService,
     public modalService: BsModalService,
     public rulesService: RulesService,
-    private uiControlService: UIControlComponentService
+    private uiControlService: UIControlComponentService,
+    private elRef: ElementRef
   ) {
     super();
   }
@@ -52,7 +54,11 @@ export class FormlyCommentsComponent extends FormlyBaseComponent implements OnIn
 
     if (this.field?.data?.field?.FieldHeight) {
       this.subSink.sink = timer(10).subscribe(() => {
-        const textarea = document?.querySelector('textarea');
+        // AB#1706527: Scope the textarea query to this component's host element instead of the entire document.
+        // The global document.querySelector('textarea') was hitting the first textarea in the DOM (e.g., the
+        // Injury/Illness Description field) instead of this User Fields comment control, causing a phantom
+        // duplicate textarea to appear when switching tabs.
+        const textarea = this.elRef.nativeElement.querySelector('textarea');
         textarea?.setAttribute(
           'style',
           'height: ' +

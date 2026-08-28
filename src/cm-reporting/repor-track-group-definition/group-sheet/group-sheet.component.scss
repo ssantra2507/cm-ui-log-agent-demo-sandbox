@@ -132,3 +132,28 @@
     cursor: pointer;
   }
 }
+
+.documents-frame {
+  height: 11.5rem;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+  // .multiline-frame's padding-left/right is !important
+  padding-left: 0.75rem !important;
+  padding-right: 0.5rem !important;
+}
+
+// Keep clear-X in flex flow via visibility, not display, so row width stays stable.
+::ng-deep .form-icon-mult-x {
+  display: inline-block !important;
+  right: 2.125rem !important; // keep gap from search icon below
+}
+
+::ng-deep .form-icon-mult-x[hidden] {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+// Match search icon's gap from field border to the single cm-dictionary field
+::ng-deep .form-icon-mult-select {
+  right: 1.75rem;
+}
