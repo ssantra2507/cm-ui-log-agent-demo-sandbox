@@ -4120,18 +4120,17 @@ describe('InfectionResultEntryComponent', () => {
       );
     });
 
-    // Verifies choosing "Yes" navigates to the attached infection control episode (matching legacy behavior)
-    it('should navigate to the attached infection episode when the user selects Yes', () => {
+    // Verifies choosing "Yes" always creates a brand-new episode (legacy always sets EpisodeOID to 0
+    // here, InfectionResult.vb:1137 — never reuses an already-attached episode)
+    it('should navigate to a new infection episode when the user selects Yes', () => {
       spyOn(modalService, 'show').and.returnValue({ content: { value: 'Yes' } } as never);
-      const navigateAttachedSpy = spyOn<any>(component, 'navigateToAttachedEpisode');
       component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
       component.selectedResult.set(buildResult({ AttachImportFlag: 'A' }));
 
       component.createInfectionEpisode();
       modalService.onHidden.emit(null);
 
-      expect(navigateAttachedSpy).toHaveBeenCalledWith(true);
-      expect(navigateSpy).not.toHaveBeenCalled();
+      expect(navigateSpy).toHaveBeenCalledWith(false, true);
     });
 
     // Verifies choosing "Review" opens the attached-episodes dialog instead of navigating to a new episode
