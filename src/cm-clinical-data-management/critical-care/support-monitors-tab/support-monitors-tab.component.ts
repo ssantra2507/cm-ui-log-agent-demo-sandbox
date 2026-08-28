@@ -251,10 +251,61 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
       : `Entries ${rows.join(', ')} have unresolved errors`;
   }
 
+  /**
+   * Index of the row blocking a further Add — the first row flagged `isNew` (pushed this session, not
+   * loaded from the server) that is still invalid — or -1 if none.
+   *
+   * Deliberately NOT `invalidRowNumbers`/`hasError`-based: those suppress a lone `required` error until
+   * the field is touched or a Save attempt has failed, so a row added and immediately left blank was
+   * never actually caught. NOT `theForm?.invalid` for the whole array either (the grid's own
+   * `disableAddOnInvalid`, left `false` in initGridConfigs): a pre-existing loaded row can be
+   * legitimately invalid forever — e.g. `SupportEndDate`/`MonitorEndDate` is blank because that field
+   * was optional under legacy and only required going forward (D-9) — and that would flag a record no
+   * single new entry can fix. Scoping to `isNew` rows and their raw validity catches exactly the entry
+   * just added, not a historical one.
+   */
+  public blockingRowIndex(array: UntypedFormArray): number {
+    return (array?.controls ?? []).findIndex(
+      (row) => (row as UntypedFormGroup)?.get('isNew')?.value === true && row.invalid
+    );
+  }
+
+  /** Whether Add entry should be enabled for this grid — exposed for the spec/hint text; the actual
+   * Add-click guard lives in onAddRow (see its comment for why this is NOT wired to `[enableAddBtn]`). */
+  public canAddRow(array: UntypedFormArray): boolean {
+    return this.blockingRowIndex(array) === -1;
+  }
+
+  /**
+   * Surface the still-incomplete row's errors instead of adding another one, so the blocked click has a
+   * visible reason instead of silently doing nothing.
+   *
+   * markAllAsTouched() is what flips `hasError()` back on for a lone `required` error before any Save
+   * attempt (see the override above) — without it the row would refuse the click but show no red box.
+   */
+  private revealBlockingRow(array: UntypedFormArray, index: number, selectorPrefix: string): void {
+    (array?.at(index) as UntypedFormGroup)?.markAllAsTouched();
+    this.detectChanges();
+    this.revealNewRow(`${selectorPrefix}${index}`);
+  }
+
   /* -------- Add row (shared grid -> service -> here) -------- */
+  /**
+   * `[enableAddBtn]` is intentionally left static `true` in the template — cm-app-grid's own
+   * `ngOnChanges` reruns its 100ms-delayed `rowExpand()` restore dance on ANY input change, not only
+   * on the inputs that dance actually cares about. Wiring `canAddRow(...)` straight into
+   * `[enableAddBtn]` made that boolean flip the instant a mandatory field emptied/filled, and each flip
+   * re-triggered `rowExpand()` — which collapsed the row the user was mid-edit on. Guarding here, before
+   * the push, blocks the same action without ever touching the grid's inputs.
+   */
   private onAddRow(pTableId: string, length: number): void {
     switch (pTableId) {
-      case 'CriticalCareSupports':
+      case 'CriticalCareSupports': {
+        const blockingIndex = this.blockingRowIndex(this.supports);
+        if (blockingIndex > -1) {
+          this.revealBlockingRow(this.supports, blockingIndex, '#cm_Support');
+          break;
+        }
         this.supports?.push(buildSupportRow(this.fb, this.cv, undefined, length));
         this.selectedSupportIndex = this.supports.length - 1;
         this.pendingSupportAddIndex = this.selectedSupportIndex;
@@ -262,7 +313,13 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
         this.detectChanges();
         this.revealNewRow(`#cm_Support${this.selectedSupportIndex}`);
         break;
-      case 'CriticalCareMonitors':
+      }
+      case 'CriticalCareMonitors': {
+        const blockingIndex = this.blockingRowIndex(this.monitors);
+        if (blockingIndex > -1) {
+          this.revealBlockingRow(this.monitors, blockingIndex, '#cm_Monitor');
+          break;
+        }
         this.monitors?.push(buildMonitorRow(this.fb, this.cv, undefined, length));
         this.selectedMonitorIndex = this.monitors.length - 1;
         this.pendingMonitorAddIndex = this.selectedMonitorIndex;
@@ -270,6 +327,7 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
         this.detectChanges();
         this.revealNewRow(`#cm_Monitor${this.selectedMonitorIndex}`);
         break;
+      }
     }
   }
 
@@ -372,12 +430,13 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
       SelectionRequired: true,
       // An already-invalid row RE-EXPANDS rather than hiding its error behind a summary row.
       isExpandInError: true,
-      // Two mandatory columns (three under D-9) mean a fresh row is invalid the instant it is added, so
-      // `true` would permanently disable Add after the first row — it only sees `theForm?.invalid`, with
-      // no touched/submitted gate. Add is instead disabled from the template via `[enableAddBtn]`, bound
-      // to `invalidRowNumbers`, which (like `hasError`) only counts errors that have been surfaced
-      // (`submittedInvalid`), so it blocks Add once a row has known, visible errors without ever
-      // permanently locking it out over an untouched new row.
+      // Two mandatory columns (three under D-9) mean a fresh row is invalid the instant it is added, and
+      // this gate only sees `theForm?.invalid` for the WHOLE array — a pre-existing loaded row can stay
+      // legitimately invalid forever (e.g. End Date was optional under legacy), which would permanently
+      // disable Add for a record no single new entry can fix. Add is instead guarded in onAddRow (see
+      // its comment), which refuses the push and surfaces the blocking row's errors instead of relying
+      // on either this flag or `[enableAddBtn]` (binding that dynamically re-triggers the grid's own
+      // ngOnChanges restore dance and collapses the row mid-edit — see onAddRow).
       disableAddOnInvalid: false,
       // Deliberately NOT set (unlike an earlier revision): it marks a COLLAPSED row red purely from
       // `grid?.invalid`, with no touched/submitted gate. A brand-new row is invalid from construction

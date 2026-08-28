@@ -586,39 +586,44 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
     });
   });
 
-  // The template gates each grid's Add button with `[enableAddBtn]="!invalidRowNumbers(<array>).length"`
-  // rather than the grid's own `disableAddOnInvalid` (left `false` — see initGridConfigs), because that
-  // gate only sees `theForm?.invalid`, which is unconditionally true for a fresh, unsubmitted row and
-  // would permanently lock Add out after the very first entry. Asserting the boolean here pins the exact
-  // expression the template relies on.
-  describe('Add button gating (enableAddBtn = !invalidRowNumbers(array).length)', () => {
+  // canAddRow/blockingRowIndex back the Add-click guard in onAddRow (see that describe block below) —
+  // NOT `[enableAddBtn]`. Binding either straight into `[enableAddBtn]` was tried and reverted: cm-app-
+  // grid's own `ngOnChanges` reruns its 100ms-delayed `rowExpand()` restore dance on ANY input change,
+  // so a boolean that flips the instant a mandatory field empties/fills re-triggered that dance and
+  // collapsed the row mid-edit. NOT `invalidRowNumbers`/`hasError` either: those hide a lone `required`
+  // error until the field is touched or a Save attempt fails — too late to stop the user stacking
+  // several blank rows. `canAddRow`/`blockingRowIndex` use the row's RAW validity, scoped to rows
+  // flagged `isNew`, so they catch the instant a mandatory field is empty without permanently locking
+  // out a pre-existing row whose data predates D-9.
+  describe('canAddRow / blockingRowIndex', () => {
     it('should keep Add enabled with no rows', () => {
-      expect(component.invalidRowNumbers(component.supports).length).toBe(0);
+      expect(component.canAddRow(component.supports)).toBeTrue();
+      expect(component.blockingRowIndex(component.supports)).toBe(-1);
     });
 
-    it('should keep Add enabled for a brand-new, unsubmitted invalid row', () => {
+    it('should disable Add for a brand-new, unsubmitted, untouched invalid row', () => {
       component.supports.push(buildSupportRow(fb, cv));
-      expect(component.invalidRowNumbers(component.supports).length).toBe(0);
+      expect(component.canAddRow(component.supports)).toBeFalse();
+      expect(component.blockingRowIndex(component.supports)).toBe(0);
     });
 
-    it('should disable Add once a row has surfaced, unresolved errors', () => {
-      component.submittedInvalid = true;
-      component.supports.push(buildSupportRow(fb, cv));
-      expect(component.invalidRowNumbers(component.supports).length).toBeGreaterThan(0);
-    });
-
-    it('should re-enable Add once the offending row is fixed', () => {
-      component.submittedInvalid = true;
+    it('should re-enable Add once the offending new row is filled in', () => {
       component.supports.push(validSupportRow());
-      expect(component.invalidRowNumbers(component.supports).length).toBe(0);
+      expect(component.canAddRow(component.supports)).toBeTrue();
+    });
+
+    it('should not lock Add out over a pre-existing (non-isNew) invalid row', () => {
+      const legacyRow = buildSupportRow(fb, cv);
+      legacyRow.get('isNew').setValue(false);
+      component.supports.push(legacyRow);
+      expect(component.canAddRow(component.supports)).toBeTrue();
     });
 
     it('should gate the Monitors grid independently of Supports', () => {
-      component.submittedInvalid = true;
       component.supports.push(validSupportRow());
       component.monitors.push(buildMonitorRow(fb, cv));
-      expect(component.invalidRowNumbers(component.supports).length).toBe(0);
-      expect(component.invalidRowNumbers(component.monitors).length).toBeGreaterThan(0);
+      expect(component.canAddRow(component.supports)).toBeTrue();
+      expect(component.canAddRow(component.monitors)).toBeFalse();
     });
   });
 
@@ -764,6 +769,47 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
       newRow$.next({ length: 0, pTableId: 'CriticalCareMonitors' });
       expect(component['pendingMonitorAddIndex']).toBe(0);
     });
+
+    // The Add-click guard (blockingRowIndex), exercised through the same public stream rather than
+    // `[enableAddBtn]` — see the comment on canAddRow/blockingRowIndex above for why.
+    it('should refuse to push a second Supports row while the first is still incomplete', fakeAsync(() => {
+      newRow$.next({ length: 0, pTableId: 'CriticalCareSupports' }); // first row: blank, invalid
+      tick(250);
+      newRow$.next({ length: 1, pTableId: 'CriticalCareSupports' }); // second click while blocked
+      tick(250);
+      expect(component.supports.length).toBe(1);
+    }));
+
+    it('should mark the blocking Supports row touched so its errors surface, instead of adding another', fakeAsync(() => {
+      newRow$.next({ length: 0, pTableId: 'CriticalCareSupports' });
+      tick(250);
+      newRow$.next({ length: 1, pTableId: 'CriticalCareSupports' });
+      tick(250);
+      expect(component.supports.at(0).get('Support').touched).toBeTrue();
+    }));
+
+    it('should refuse to push a second Monitors row while the first is still incomplete', fakeAsync(() => {
+      newRow$.next({ length: 0, pTableId: 'CriticalCareMonitors' });
+      tick(250);
+      newRow$.next({ length: 1, pTableId: 'CriticalCareMonitors' });
+      tick(250);
+      expect(component.monitors.length).toBe(1);
+    }));
+
+    it('should allow adding a Supports row once the blocking one is fixed', fakeAsync(() => {
+      component.supports.push(validSupportRow());
+      newRow$.next({ length: 1, pTableId: 'CriticalCareSupports' });
+      tick(250);
+      expect(component.supports.length).toBe(2);
+    }));
+
+    it('should not disturb the Monitors grid while Supports is blocked (CF-017)', fakeAsync(() => {
+      newRow$.next({ length: 0, pTableId: 'CriticalCareSupports' });
+      tick(250);
+      newRow$.next({ length: 0, pTableId: 'CriticalCareMonitors' });
+      tick(250);
+      expect(component.monitors.length).toBe(1);
+    }));
   });
 
   // ===========================================================================
