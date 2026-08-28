@@ -9,6 +9,7 @@ import {
   input,
   output,
   signal,
+  untracked,
   ViewEncapsulation,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -111,8 +112,6 @@ export class DefinitionDetailComponent {
   readonly saved = output<DefinitionSaveResult>();
   readonly dirtyChanged = output<boolean>();
   readonly stateChanged = output<DefinitionDetailState>();
-  /** The host owns the drawer, because the drawer is page chrome (3.12). */
-  readonly fileMaintenanceRequested = output<void>();
 
   private readonly fb = inject(UntypedFormBuilder);
   private readonly modalService = inject(BsModalService);
@@ -152,6 +151,13 @@ export class DefinitionDetailComponent {
 
   /** Previous Report Type, for the decline branch of the change guard — legacy's `cboType.Tag` (3.5). */
   private previousReportType = '';
+  /**
+   * The Name the duplicate check last ran against — legacy's `msDescText` (`MaintenanceBaseForm.vb`:390).
+   * Without it, tabbing back through an unchanged Name re-asks a question already answered.
+   */
+  private lastCheckedName = '';
+  /** The Name the user explicitly said "add this term also" for; legacy ALLOWS the duplicate once asked. */
+  private acceptedDuplicateName = '';
   /** Set while this component writes the dropdown itself, so the guard does not re-enter. */
   private suppressReportTypeChange = false;
 
@@ -233,11 +239,11 @@ export class DefinitionDetailComponent {
   // row is closed.
   readonly questionColumns: Array<customTable> = [
     { tableHeader: { headerName: 'Prompt', headerCssClass: 'promptWidth', isSortEnabled: true }, formControl: 'Prompt' },
-    { tableHeader: { headerName: 'Prompt type', headerCssClass: 'typeWidth' }, formControl: 'PromptType' },
-    { tableHeader: { headerName: 'View name', headerCssClass: 'typeWidth' }, formControl: 'SQLViewName' },
-    { tableHeader: { headerName: 'Column name', headerCssClass: 'typeWidth' }, formControl: 'SQLColumnName' },
-    { tableHeader: { headerName: 'Data type', headerCssClass: 'shortWidth' }, formControl: 'DataType' },
-    { tableHeader: { headerName: 'New line', headerCssClass: 'shortWidth' }, formControl: 'NewLine' },
+    { tableHeader: { headerName: 'Type', headerCssClass: 'typeWidth' }, formControl: 'PromptType' },
+    { tableHeader: { headerName: 'SQL View Name', headerCssClass: 'typeWidth' }, formControl: 'SQLViewName' },
+    { tableHeader: { headerName: 'SQL Column Name', headerCssClass: 'typeWidth' }, formControl: 'SQLColumnName' },
+    { tableHeader: { headerName: 'Data Type', headerCssClass: 'shortWidth' }, formControl: 'DataType' },
+    { tableHeader: { headerName: 'New Line', headerCssClass: 'shortWidth' }, formControl: 'NewLine' },
   ];
 
   readonly questionTableParam: pTableParameters = {
@@ -249,8 +255,9 @@ export class DefinitionDetailComponent {
     // Legacy's own empty text.
     emptyGridMessage: 'No User Report Question Fields have been added.',
     actionsRowFrozen: false,
-    addText: 'Add question',
-    editText: 'Edit question',
+    // `Add entry`, per Figma — the same caption the Avoidable/Denied grid this is modelled on uses.
+    addText: 'Add entry',
+    editText: 'Edit entry',
     deleteText: 'User Report Question Field',
     deleteTitle: 'question field?',
     tableHeight: '224px',
@@ -265,10 +272,16 @@ export class DefinitionDetailComponent {
 
   constructor() {
     // Apply whatever the host hands us. `effect` because `data` is a signal input.
+    //
+    // `untracked` is load-bearing, not defensive: `applyIncoming` READS signals it also WRITES
+    // (`reportType()` via `isGroup()`), so without it the effect re-registers `reportType` as its own
+    // dependency and every mode change re-runs the whole load — resetting the form, hiding the mode
+    // section that was just selected and burning a second reserved code. `data()` is the ONLY dependency
+    // this effect may have.
     effect(() => {
       const incoming = this.data();
       if (incoming) {
-        this.applyIncoming(incoming);
+        untracked(() => this.applyIncoming(incoming));
       }
     });
 
@@ -335,6 +348,10 @@ export class DefinitionDetailComponent {
 
     this.reportType.set(defn?.ReportType ?? '');
     this.previousReportType = this.reportType();
+    // A loaded record's own Name is not a "new" entry, so it must not trigger the duplicate prompt the
+    // first time the user tabs through the field.
+    this.lastCheckedName = (defn?.Name ?? '').trim();
+    this.acceptedDuplicateName = '';
     this.reportName.set(defn?.ReporTrackName ?? '');
     this.suppressReportTypeChange = false;
 
@@ -353,9 +370,9 @@ export class DefinitionDetailComponent {
       this.restore(incoming.restoredState);
       return;
     }
-    if (incoming.mode === 'create') {
-      this.reserveCodeForNewRecord();
-    }
+    // NO code reservation here. Legacy assigns the auto code in `dicDesc_Validated`
+    // (`MaintenanceBaseForm.vb`:470-476) — i.e. only once a Name exists — so opening New and walking away
+    // must not burn a number. `onNameEntered` owns it.
     this.theForm.markAsPristine();
     this.publishDirty();
   }
@@ -678,7 +695,108 @@ export class DefinitionDetailComponent {
     this.publishState();
   }
 
+  // --- Name entry: duplicate check + code assignment ---------------------------------------------
+
+  /**
+   * The `dicDesc_Validating` / `dicDesc_Validated` port (`MaintenanceBaseForm.vb`:363-496).
+   *
+   * Legacy does three things when focus leaves the Name field, in this order, and all three are here:
+   *   1. an all-blanks entry is blanked outright (`:365-372`);
+   *   2. a CHANGED, non-empty name is checked for a duplicate and, if there is one, the user is asked
+   *      *"This term already exists. / Add this term also?"* — **No restores the previous text** (empty on a
+   *      new record, so the field clears), **Yes lets the duplicate stand** (`:390-405`);
+   *   3. only then, on a new record with an empty Code, is the auto code assigned (`:470-476`).
+   */
+  onNameEntered(): void {
+    const control = this.theForm.get('name');
+    const name = String(control?.value ?? '').trim();
+
+    if (!name) {
+      // Entered all blanks — legacy empties the field rather than storing whitespace.
+      if (control?.value) {
+        control.setValue('', { emitEvent: false });
+      }
+      this.lastCheckedName = '';
+      this.acceptedDuplicateName = '';
+      return;
+    }
+
+    // Legacy's `msDescText` guard: an unchanged name is not re-checked, so tabbing back through the field
+    // does not re-ask a question the user already answered.
+    if (name === this.lastCheckedName) {
+      this.assignCodeIfNeeded();
+      return;
+    }
+    this.lastCheckedName = name;
+    this.acceptedDuplicateName = '';
+
+    const oid = this.data()?.definition?.OID ?? 0;
+    this.reportingService
+      .isDuplicateDefinitionName(name, oid)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((isDuplicate) => {
+        if (!isDuplicate) {
+          this.assignCodeIfNeeded();
+          return;
+        }
+        this.confirmDuplicateName(
+          () => {
+            this.acceptedDuplicateName = name;
+            this.assignCodeIfNeeded();
+          },
+          () => this.clearName()
+        );
+      });
+  }
+
+  /**
+   * *"This term already exists. / Add this term also?"* — legacy's exact wording and its Yes-default
+   * (`Utilities.vb`:929-932). Shared by the field-level check and the save-time safety net so the two can
+   * never ask differently. CF-008 — only the affirmative value proceeds; a dismiss is a No.
+   */
+  private confirmDuplicateName(onYes: () => void, onNo: () => void): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Duplicate Name',
+        message: 'This term already exists.\n\nAdd this term also?',
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+          { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+    const messageRef = this.modalService.show(MessageComponent, modalOptions);
+    messageRef.onHidden?.pipe(take(1), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (messageRef?.content?.value === 'Yes') {
+        onYes();
+      } else {
+        onNo();
+      }
+    });
+  }
+
+  /** The No branch: legacy restores the previous text, which on a new record means an empty field. */
+  private clearName(): void {
+    this.theForm.get('name')?.setValue('', { emitEvent: false });
+    this.lastCheckedName = '';
+    this.acceptedDuplicateName = '';
+    this.publishState();
+  }
+
   // --- Code reservation (3.6) --------------------------------------------------------------------
+
+  /** Legacy assigns the auto code only for a NEW record whose Code is still empty (`:470-476`). */
+  private assignCodeIfNeeded(): void {
+    if (this.data()?.mode !== 'create' || (this.data()?.definition?.OID ?? 0) !== 0) {
+      return;
+    }
+    if (this.reservedCode() || String(this.theForm.get('code')?.value ?? '')) {
+      return;
+    }
+    this.reserveCodeForNewRecord();
+  }
 
   private reserveCodeForNewRecord(): void {
     this.reportingService
@@ -723,10 +841,6 @@ export class DefinitionDetailComponent {
       this.releaseReservedCode();
       this.closed.emit();
     });
-  }
-
-  onFileMaintenance(): void {
-    this.fileMaintenanceRequested.emit();
   }
 
   /**
@@ -788,21 +902,33 @@ export class DefinitionDetailComponent {
     const name = String(this.theForm.get('name')?.value ?? '').trim();
     const oid = this.data()?.definition?.OID ?? 0;
 
-    // D-13 — new behaviour, and the ONLY duplicate guard on this form: legacy's uniqueness check is on
-    // `Code` (`MaintenanceBaseForm.vb`:236-239), and Code is optional here, so it cannot carry it.
+    // Save-time safety net for the field-level check in `onNameEntered` — a name can reach Save unchecked
+    // (paste + click Save without ever leaving the field). It ASKS rather than blocks: legacy permits a
+    // duplicate name once the user has confirmed it (`Utilities.vb`:920-935), so a hard block here would
+    // make the Yes answer unhonourable.
     this.isSaving.set(true);
     this.reportingService
       .isDuplicateDefinitionName(name, oid)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((isDuplicate) => {
-        if (isDuplicate) {
-          this.isSaving.set(false);
-          const control = this.theForm.get('name');
-          control?.setErrors({ ...(control.errors ?? {}), duplicate: `${name} is already defined.` });
-          this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+        if (!isDuplicate || this.acceptedDuplicateName === name) {
+          this.performSave(oid, close);
           return;
         }
-        this.performSave(oid, close);
+        this.isSaving.set(false);
+        this.confirmDuplicateName(
+          () => {
+            this.acceptedDuplicateName = name;
+            this.lastCheckedName = name;
+            this.isSaving.set(true);
+            this.performSave(oid, close);
+          },
+          () => {
+            // No — the name is gone, so there is nothing to save. Surface the now-empty mandatory field.
+            this.clearName();
+            this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
+          }
+        );
       });
   }
 
@@ -928,9 +1054,6 @@ export class DefinitionDetailComponent {
   // --- Error surfacing ---------------------------------------------------------------------------
 
   validationError(field: AbstractControl | null): string | boolean {
-    if (field?.hasError('duplicate')) {
-      return field.errors?.duplicate as string;
-    }
     return Utilities.validationError(field, '', this.submittedInvalid());
   }
 

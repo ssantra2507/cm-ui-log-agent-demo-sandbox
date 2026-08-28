@@ -22,6 +22,31 @@
                 (click)="onOpenReportProcessing()"
               ></sympl-tertiary-button>
             }
+            <!-- Crystal File Maintenance and Preview live in the PAGE HEADER, per Figma, not inline in the
+                 form. Their visibility differs and the difference is deliberate: file maintenance manages
+                 the `.rpt` folder, which is not scoped to one definition, so it shows on BOTH surfaces;
+                 Preview renders the open definition's question rows, so it is Crystal-mode only. That state
+                 is read straight off the child's own signals, keeping one mode engine (3.4) rather than
+                 mirroring it up here. -->
+            <sympl-tertiary-button
+              icon="si-folder"
+              text="Crystal File Maintenance"
+              class="mirror-sympl-tools-menu -mx-1"
+              aria-label="Open Crystal File Maintenance"
+              [attr.data-testid]="testIds.detailFileMaintenance"
+              (click)="onFileMaintenanceRequested()"
+            ></sympl-tertiary-button>
+            @if (viewMode() === 'detail' && detail()?.isCrystal()) {
+              <sympl-tertiary-button
+                icon="si-eye"
+                text="Preview"
+                class="mirror-sympl-tools-menu -mx-1"
+                aria-label="Preview question fields"
+                [attr.disabled]="detail()?.canPreview() ? null : ''"
+                [attr.data-testid]="testIds.detailPreview"
+                (click)="onPreview()"
+              ></sympl-tertiary-button>
+            }
             <sympl-tertiary-button
               icon="si-help-circle"
               text="Help"
@@ -58,7 +83,6 @@
               (saved)="onDetailSaved($event)"
               (dirtyChanged)="onDetailDirtyChanged($event)"
               (stateChanged)="onDetailStateChanged($event)"
-              (fileMaintenanceRequested)="onFileMaintenanceRequested()"
             ></cm-definition-detail>
           </div>
         }

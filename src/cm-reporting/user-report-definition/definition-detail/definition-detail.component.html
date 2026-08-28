@@ -14,6 +14,7 @@
         [maxlength]="60"
         [attr.data-testid]="testIds.detailName"
         [cmclass]="hasError(theForm.get('name')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+        (focusout)="onNameEntered()"
       ></cm-text>
       @if (hasError(theForm.get('name'))) {
         <span class="text-invalid pt-1 d-block mt-1">{{ validationError(theForm.get('name')) }}</span>
@@ -135,13 +136,15 @@
     </div>
   }
 
-  <!-- Crystal mode: the report-file list, the question grid and the Preview / File Maintenance actions. -->
-  @if (isCrystal()) {
-    <div class="row">
+  <!-- The two lookup panels sit SIDE BY SIDE, per Figma — Report on the left (Crystal mode only),
+       User/Role on the right in every mode. D-4 — bordered lookup panels, not MGrid-style editable grids.
+       Crystal File Maintenance and Preview are NOT here: the Figma puts both in the page header next to
+       Help, and the header belongs to the host (3.12), so they are wired there. -->
+  <div class="row">
+    @if (isCrystal()) {
       <div class="col-md-6 mb-3">
-        <!-- D-4 — the Figma's side-by-side bordered lookup panels, not MGrid-style editable grids. -->
         <cm-lookup-panel
-          title="Reports"
+          title="Report"
           [dictionary]="crystalDictionary"
           [functionCode]="functionCode"
           [rows]="reports()"
@@ -151,28 +154,25 @@
           (rowsChanged)="onReportsChanged($event)"
         ></cm-lookup-panel>
       </div>
-      <div class="col-md-6 mb-3 d-flex align-items-end justify-content-end crystal-actions">
-        <sympl-secondary-button
-          text="File maintenance"
-          icon="si-folder"
-          size="sm"
-          [attr.data-testid]="testIds.detailFileMaintenance"
-          (click)="onFileMaintenance()"
-        ></sympl-secondary-button>
-        <sympl-secondary-button
-          text="Preview"
-          icon="si-eye"
-          size="sm"
-          [attr.disabled]="canPreview() ? null : ''"
-          [attr.data-testid]="testIds.detailPreview"
-          (click)="onPreview()"
-        ></sympl-secondary-button>
-      </div>
+    }
+    <div class="col-md-6 mb-3">
+      <!-- D-9 — captioned `User/Role`, per Figma (legacy's grid caption is `User`). -->
+      <cm-lookup-panel
+        title="User/Role"
+        [dictionary]="userDictionary"
+        [functionCode]="functionCode"
+        [rows]="users()"
+        [testId]="testIds.detailUsersPanel"
+        (rowsChanged)="onUsersChanged($event)"
+      ></cm-lookup-panel>
     </div>
+  </div>
 
+  <!-- Question fields come LAST, after User/Role, per Figma. -->
+  @if (isCrystal()) {
     <div class="row">
       <div class="col-12 mb-3" [attr.data-testid]="testIds.detailQuestionsGrid">
-        <label class="field-label">Question fields</label>
+        <label class="field-label">User Report Question Fields</label>
         <!-- D-5 — the Function → Avoidable/Denied "Add Entry" pattern, CONSUMED not forked:
              `cm-app-grid` with `[enableAddBtn]` + `[expandedRowTemplateRef]`
              (`avoidable-denied/entries/entries.component.html`:1-13). The grid owns Add (dispatched via
@@ -193,19 +193,6 @@
       </div>
     </div>
   }
-
-  <div class="row">
-    <div class="col-md-6 mb-3">
-      <cm-lookup-panel
-        title="Users"
-        [dictionary]="userDictionary"
-        [functionCode]="functionCode"
-        [rows]="users()"
-        [testId]="testIds.detailUsersPanel"
-        (rowsChanged)="onUsersChanged($event)"
-      ></cm-lookup-panel>
-    </div>
-  </div>
 
   <!-- Footer strip. D-7 — all three buttons, in the project's fixed order: Cancel → Save → Save & close.
        D-6 — no Delete here; Delete lives only in the list row kebab. -->
@@ -254,7 +241,7 @@
             }
           </div>
           <div class="form-group col-md-6 form-icon-wrapper">
-            <label class="field-label required">Prompt type</label>
+            <label class="field-label required">Type</label>
             <cm-dictionary
               formControlName="PromptType"
               [dictionary]="promptTypeDictionary"
@@ -273,12 +260,12 @@
         </div>
         <div class="row">
           <div class="form-group col-md-6 form-icon-wrapper">
-            <label class="field-label">View name</label>
+            <label class="field-label">SQL View Name</label>
             <cm-dictionary
               formControlName="SQLViewName"
               [dictionary]="sqlViewDictionary"
-              lookuptitle="View name"
-              fieldLabelText="View name"
+              lookuptitle="SQL View Name"
+              fieldLabelText="SQL View Name"
               container="body"
               [functionCode]="functionCode"
               [id]="'cm_SQLViewName' + index"
@@ -286,12 +273,12 @@
             ></cm-dictionary>
           </div>
           <div class="form-group col-md-6 form-icon-wrapper">
-            <label class="field-label">Column name</label>
+            <label class="field-label">SQL Column Name</label>
             <cm-dictionary
               formControlName="SQLColumnName"
               [dictionary]="sqlColumnDictionary"
-              lookuptitle="Column name"
-              fieldLabelText="Column name"
+              lookuptitle="SQL Column Name"
+              fieldLabelText="SQL Column Name"
               container="body"
               [functionCode]="functionCode"
               [id]="'cm_SQLColumnName' + index"
@@ -303,11 +290,11 @@
         <div class="row">
           <!-- Derived from the view+column pair; disabled, not merely read-only (CF-019). -->
           <div class="form-group col-md-6 form-icon-wrapper">
-            <label class="field-label">Data type</label>
+            <label class="field-label">Data Type</label>
             <cm-text formControlName="DataType" [readonly]="true" [id]="'cm_DataType' + index"></cm-text>
           </div>
           <div class="form-group col-md-6 form-icon-wrapper">
-            <label class="field-label">New line</label>
+            <label class="field-label">New Line</label>
             <cm-text formControlName="NewLine" [maxlength]="1" [id]="'cm_NewLine' + index"></cm-text>
           </div>
         </div>

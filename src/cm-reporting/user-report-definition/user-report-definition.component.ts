@@ -147,8 +147,15 @@ export class UserReportDefinitionComponent
    */
   readonly canOpenReportProcessing = signal(false);
 
-  /** The live detail surface, when one is showing — used to route a traverse through its dirty guard. */
-  private readonly detail = viewChild(DefinitionDetailComponent);
+  /**
+   * The live detail surface, when one is showing.
+   *
+   * Used to route a traverse through its dirty guard, and read by the header's Crystal File Maintenance /
+   * Preview buttons — those are page-header actions per Figma but Crystal-mode actions in behaviour, so the
+   * header reads the child's own `isCrystal()` / `canPreview()` signals rather than duplicating the mode
+   * engine here. `protected` because the template reads it.
+   */
+  protected readonly detail = viewChild(DefinitionDetailComponent);
 
   /**
    * Latest detail state, pushed up by `stateChanged`.
@@ -509,6 +516,15 @@ export class UserReportDefinitionComponent
 
   onFileMaintenanceRequested(): void {
     this.drawerOpen.set(true);
+  }
+
+  /**
+   * Header `Preview` (3.11). Delegated to the detail surface, which owns the question rows the modal
+   * renders — and which re-checks `canPreview()` itself, so a click on a stale-disabled button is a no-op
+   * rather than an empty modal.
+   */
+  onPreview(): void {
+    this.detail()?.onPreview();
   }
 
   /**
