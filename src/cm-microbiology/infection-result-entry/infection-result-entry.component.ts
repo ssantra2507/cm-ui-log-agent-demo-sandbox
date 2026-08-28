@@ -1842,12 +1842,17 @@ export class InfectionResultEntryComponent
 
   /** loadUFOnSelect defers rendering cm-tab-user-fields until the tab is actually clicked. */
   private loadUFOnSelect(e?: boolean): void {
-    if (e && !this.renderedUF) {
-      this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
-      this.renderedUF = true;
-    } else if (e && this.storedRenderedUf) {
+    // storedRenderedUf must be checked before renderedUF: on a pill restored from session storage
+    // (full destroy/recreate on home navigation), renderedUF is always false on the fresh instance —
+    // checking it first would always take the "first-ever render" branch below and never re-trigger the
+    // restore-aware one, silently discarding the User Fields edits carried over in extScreenDataSig.
+    if (e && this.storedRenderedUf) {
       this.uiControlComponentService.saveOrTabDeferGeneric.next(true);
       this.storedRenderedUf = false;
+      this.renderedUF = true;
+    } else if (e && !this.renderedUF) {
+      this.uiControlComponentService.saveOrTabDeferGeneric.next(false);
+      this.renderedUF = true;
     }
   }
   toggleCommentSidebar(): void {

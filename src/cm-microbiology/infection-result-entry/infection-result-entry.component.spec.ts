@@ -4728,6 +4728,22 @@ describe('InfectionResultEntryComponent', () => {
       expect(component['storedRenderedUf']).toBeFalse();
     });
 
+    // Verifies the actual restore path: a pill destroyed and recreated on home navigation gets a
+    // brand-new component instance, so renderedUF is always false here — only storedRenderedUf (restored
+    // from session storage) tells loadUFOnSelect this tab was already visited. Must still take the
+    // storedRenderedUf branch, not the first-visit one, or the restored User Fields edits are discarded.
+    it('should trigger the generic defer via storedRenderedUf even when renderedUF is still false', () => {
+      const spy = spyOn(uiControlService.saveOrTabDeferGeneric, 'next');
+      component['renderedUF'] = false;
+      component['storedRenderedUf'] = true;
+
+      component['loadUFOnSelect'](true);
+
+      expect(spy).toHaveBeenCalledWith(true);
+      expect(component['storedRenderedUf']).toBeFalse();
+      expect(component['renderedUF']).toBeTrue();
+    });
+
     // Verifies selecting a different tab (e falsy) does nothing
     it('should do nothing when the tab selected is not User Fields', () => {
       const spy = spyOn(uiControlService.saveOrTabDeferGeneric, 'next');
