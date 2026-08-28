@@ -292,6 +292,31 @@ describe('MemberRelationsReferralsGridComponent', () => {
       expect(component.tableParam.SelectionRequired).toBe(true);
     });
 
+    it('should set tooltipOnBody so long department names show a body-level tooltip', () => {
+      component.ngOnInit();
+
+      expect(component.tableParam.tooltipOnBody).toBe(true);
+    });
+
+    it('should assign key-col to the Department column for table-layout: fixed ellipsis', () => {
+      component.ngOnInit();
+
+      expect(component.tableData[0].tableHeader.headerCssClass).toBe('key-col');
+    });
+
+    it('should assign person-col to the Person For column', () => {
+      component.ngOnInit();
+
+      expect(component.tableData[1].tableHeader.headerCssClass).toBe('person-col');
+    });
+
+    it('should assign date-col to both date columns', () => {
+      component.ngOnInit();
+
+      expect(component.tableData[2].tableHeader.headerCssClass).toBe('date-col');
+      expect(component.tableData[3].tableHeader.headerCssClass).toBe('date-col');
+    });
+
     it('should initialize tableData before tableParam', () => {
       const initSpy = spyOn<any>(component, 'initialConfig').and.callThrough();
 
