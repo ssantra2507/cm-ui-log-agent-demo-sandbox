@@ -551,11 +551,15 @@ describe('InfectionCtrlRowBuilders', () => {
       expect((sensitivities as UntypedFormArray).length).toBe(0);
     });
 
-    it('should ignore Sensitivities supplied in data', () => {
-      // The builder always starts the child array empty; the host pushes Sensitivities rows itself.
+    it('should seed Sensitivities from data', () => {
+      // A row pushed directly onto the live FormArray (addOrganismFromMicroResult) has no other chance
+      // to carry its Lab Antimicrobial/Sensitivity rows across — InfectionCtrl.vb:3457-3468 copies these
+      // onto the organism at the same time it is added, so the builder must seed them here too.
       const row = builders.Organisms({ Sensitivities: [{ LabAntimicrobial: DICT }] });
 
-      expect((row.get('Sensitivities') as UntypedFormArray).length).toBe(0);
+      const sensitivities = row.get('Sensitivities') as UntypedFormArray;
+      expect(sensitivities.length).toBe(1);
+      expect(sensitivities.at(0).get('LabAntimicrobial').value).toEqual(DICT);
     });
 
     it('should give each row its own Sensitivities array', () => {

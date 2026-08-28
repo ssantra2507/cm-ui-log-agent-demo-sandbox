@@ -4333,11 +4333,22 @@ describe('InfectionResultEntryComponent', () => {
       const cleanupSpy = spyOn(component, 'cleanupPage' as never);
       component.isInquiryMode = true;
       component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-      component.selectedResult.set(buildResult({ OID: 10 }));
+      const result = buildResult({ OID: 10 });
+      component.selectedResult.set(result);
 
       component['proceedToCreateInfection']();
 
-      expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.II, 5, 6, 0, '', null, null, null, null);
+      expect(navSpy).toHaveBeenCalledOnceWith(
+        MidasFunctions.II,
+        5,
+        6,
+        0,
+        '',
+        null,
+        null,
+        { fromMicrobiology: true, microResult: result },
+        null
+      );
       expect(cleanupSpy).not.toHaveBeenCalled();
     });
 
@@ -4347,11 +4358,22 @@ describe('InfectionResultEntryComponent', () => {
       component.isInquiryMode = false;
       component.hostLaunched.set(true);
       component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-      component.selectedResult.set(buildResult({ OID: 10 }));
+      const result = buildResult({ OID: 10 });
+      component.selectedResult.set(result);
 
       component['proceedToCreateInfection']();
 
-      expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.II, 5, 6, 0, '', null, null, null, null);
+      expect(navSpy).toHaveBeenCalledOnceWith(
+        MidasFunctions.II,
+        5,
+        6,
+        0,
+        '',
+        null,
+        null,
+        { fromMicrobiology: true, microResult: result },
+        null
+      );
     });
 
     // Verifies a new form closes the form and navigates in edit mode
@@ -4376,12 +4398,23 @@ describe('InfectionResultEntryComponent', () => {
       component.isInquiryMode = false;
       component.hostLaunched.set(false);
       component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-      component.selectedResult.set(buildResult({ OID: 10, ResultID: 'MR010', AttachImportFlag: '' }));
+      const result = buildResult({ OID: 10, ResultID: 'MR010', AttachImportFlag: '' });
+      component.selectedResult.set(result);
 
       component['proceedToCreateInfection']();
 
       expect(cleanupSpy).toHaveBeenCalledTimes(1);
-      expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.IE, 5, 6, 0, '', null, null, null, null);
+      expect(navSpy).toHaveBeenCalledOnceWith(
+        MidasFunctions.IE,
+        5,
+        6,
+        0,
+        '',
+        null,
+        null,
+        { fromMicrobiology: true, microResult: result },
+        null
+      );
     });
 
     // Verifies "Review" opens viewAttachedEpisodes WITHOUT closing the form (same as "View attached & imported" button)
@@ -4399,10 +4432,11 @@ describe('InfectionResultEntryComponent', () => {
       expect(viewSpy).toHaveBeenCalledWith(false); // closeFormAfterSelection = false
     });
 
-    // Verifies "Yes" navigates to attached episode (matching legacy behavior)
-    it('should navigate to attached episode when user selects Yes on attached dialog', () => {
+    // Verifies "Yes" always creates a brand-new episode (legacy always sets EpisodeOID to 0 here,
+    // InfectionResult.vb:1137 — never reuses an already-attached episode)
+    it('should navigate to a new IC episode when user selects Yes on attached dialog', () => {
       spyOn(modalService, 'show').and.returnValue({ content: { value: 'Yes' } } as never);
-      const navigateAttachedSpy = spyOn<any>(component, 'navigateToAttachedEpisode');
+      const navigateSpy = spyOn<any>(component, 'navigateToInfectionEpisode');
       component.isInquiryMode = false;
       component.hostLaunched.set(false);
       component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
@@ -4411,7 +4445,7 @@ describe('InfectionResultEntryComponent', () => {
       component['proceedToCreateInfection']();
       modalService.onHidden.emit(null);
 
-      expect(navigateAttachedSpy).toHaveBeenCalledWith(true);
+      expect(navigateSpy).toHaveBeenCalledWith(false, true);
     });
 
     // Verifies the confirmation dialog uses a single message regardless of attachment count
@@ -4427,99 +4461,6 @@ describe('InfectionResultEntryComponent', () => {
       expect(options.initialState.message).toContain(
         'The microbiology result is attached to an infection control episode.'
       );
-    });
-  });
-
-  describe('navigateToAttachedEpisode()', () => {
-    // Verifies navigation to single attached episode directly in edit mode
-    it('should navigate directly to a single attached episode in edit mode', () => {
-      const navSpy = spyOn(Navigation.prototype, 'navigate');
-      const cleanupSpy = spyOn(component, 'cleanupPage' as never);
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-      component.selectedResult.set(
-        buildResult({
-          AttachedEpisodes: [{ OID: 100, Date: '01/01/2024', Infection: { Name: 'Test' } }] as never,
-        })
-      );
-
-      component['navigateToAttachedEpisode'](true);
-
-      expect(cleanupSpy).toHaveBeenCalledTimes(1);
-      expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.IE, 5, 6, 100, '', null, null, null, null);
-    });
-
-    // Verifies navigation without closing form when closeForm = false
-    it('should not close the form when closeForm is false', () => {
-      const navSpy = spyOn(Navigation.prototype, 'navigate');
-      const cleanupSpy = spyOn(component, 'cleanupPage' as never);
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-      component.selectedResult.set(
-        buildResult({
-          AttachedEpisodes: [{ OID: 100, Date: '01/01/2024', Infection: { Name: 'Test' } }] as never,
-        })
-      );
-
-      component['navigateToAttachedEpisode'](false);
-
-      expect(cleanupSpy).not.toHaveBeenCalled();
-      expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.IE, 5, 6, 100, '', null, null, null, null);
-    });
-
-    // Verifies showing selection dialog for multiple attached episodes
-    it('should show selection dialog for multiple attached episodes', () => {
-      const viewSpy = spyOn(component, 'viewAttachedEpisodes');
-      component.patient = { Info: { PatientOID: 5, EncounterOID: 6 } } as never;
-      component.selectedResult.set(
-        buildResult({
-          AttachedEpisodes: [
-            { OID: 100, Date: '01/01/2024', Infection: { Name: 'Test1' } },
-            { OID: 101, Date: '01/02/2024', Infection: { Name: 'Test2' } },
-          ] as never,
-        })
-      );
-
-      component['navigateToAttachedEpisode'](true);
-
-      expect(viewSpy).toHaveBeenCalledOnceWith(true, false); // closeForm=true, readonly=false (edit mode)
-    });
-
-    // Verifies early return when no attached episodes
-    it('should return early when there are no attached episodes', () => {
-      const navSpy = spyOn(Navigation.prototype, 'navigate');
-      const viewSpy = spyOn(component, 'viewAttachedEpisodes');
-      component.selectedResult.set(buildResult({ AttachedEpisodes: [] }));
-
-      component['navigateToAttachedEpisode'](true);
-
-      expect(navSpy).not.toHaveBeenCalled();
-      expect(viewSpy).not.toHaveBeenCalled();
-    });
-
-    // Verifies handling null attached episodes
-    it('should return early when AttachedEpisodes is null', () => {
-      const navSpy = spyOn(Navigation.prototype, 'navigate');
-      const viewSpy = spyOn(component, 'viewAttachedEpisodes');
-      component.selectedResult.set(buildResult({ AttachedEpisodes: null }));
-
-      component['navigateToAttachedEpisode'](true);
-
-      expect(navSpy).not.toHaveBeenCalled();
-      expect(viewSpy).not.toHaveBeenCalled();
-    });
-
-    // Verifies fallback to zero when patient context is missing
-    it('should navigate with zero patient/encounter OIDs when patient is null', () => {
-      const navSpy = spyOn(Navigation.prototype, 'navigate');
-      component.patient = null;
-      component.selectedResult.set(
-        buildResult({
-          AttachedEpisodes: [{ OID: 100, Date: '01/01/2024', Infection: { Name: 'Test' } }] as never,
-        })
-      );
-
-      component['navigateToAttachedEpisode'](false);
-
-      expect(navSpy).toHaveBeenCalledOnceWith(MidasFunctions.IE, 0, 0, 100, '', null, null, null, null);
     });
   });
 
