@@ -194,7 +194,10 @@
               "../cm-services/claims-mgmt/**/*.spec.ts",
               "../cm-infection-control/**/*.spec.ts",
               "../cm-microbiology/**/*.spec.ts",
-              "../cm-services/microbiology/**/*.spec.ts"
+              "../cm-services/microbiology/**/*.spec.ts",
+              "../cm-quality-management/obstetrics/**/*.spec.ts",
+              "../cm-quality-management/neonatal/**/*.spec.ts",
+              "../cm-quality-management/surgery/**/*.spec.ts"
             ],
             "tsConfig": "tsconfig.spec.json",
             "karmaConfig": "karma.conf.js",

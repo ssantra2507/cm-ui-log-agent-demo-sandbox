@@ -657,6 +657,10 @@ export class InfectionCtrlComponent
 
     this.applySurgeryEntryModel();
     this.setFormStatus();
+    // Access Log: establish the save state from the record that was loaded.
+    // Existing records are Modify; a new/unsaved record is New.
+    this.formState = this.theData?.OID ? 'Modify' : 'New';
+
     // Register the side panel here (not in ngAfterViewInit): the Comments control has just been patched,
     // which is what hasOldComments is read from. Re-entry is a no-op (commentsSidebarRegistered).
     this.registerForSidebarComments();
@@ -1248,26 +1252,8 @@ export class InfectionCtrlComponent
 
       this.buildData();
 
-      if (
-        (this.theData?.OID === 0 || this.theData?.OID === undefined) &&
-        this.formState === undefined
-      ) {
-        this.accessLogAdd(
-          AccessLogAction.Create,
-          this.accessLog,
-          this.functionCode,
-          this.theData
-        );
-        this.formState = 'Modify';
-      } else {
-        this.accessLogAdd(
-          AccessLogAction.Modify,
-          this.accessLog,
-          this.functionCode,
-          this.theData
-        );
-      }
-
+      // Access Log: Create/Modify is written only after the database save succeeds.
+      // Do not audit a save attempt that the server rejects.
       this.finishSave(saveAndClose);
       return;
     }
@@ -1321,10 +1307,22 @@ export class InfectionCtrlComponent
           // Legacy stamps the new OID back onto the form's episode identity.
           this.theData.OID = response;
           this.episodeOID = response;
+
+          // Access Log: audit only after the save has succeeded and the real OID is known.
+          this.accessLog.Action = this.formState === 'New' ? AccessLogAction.Create : AccessLogAction.Modify;
+          this.accessLog.DataSaved = true;
+          this.accessLog.OID = this.theData?.OID ?? null;
+          this.AccessLogSaved = true;
+          this.formState = 'Modify';
+          this.accesslogService.addAuditLog(this.accessLog).subscribe({
+            error: () => {
+              // The data save succeeded; an audit failure must not make the save appear to fail.
+            },
+          });
+
           // A brand-new episode was saved under OID 0 — re-key the document panel's session state off
           // the real OID so closing the pill purges it (and so the panel is not left on the OID 0 key).
           this.setDocumentStorageKey();
-          this.AccessLogSaved = true;
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
           this.theForm?.markAsPristine();
           this.child?.theForm?.markAsPristine();
