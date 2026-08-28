@@ -64,8 +64,11 @@
 // block already happens in onAddRow(). `#addBtn` is shared/non-unique across grid instances (the shared
 // template hardcodes it), so this must be scoped through the ancestor class on THIS specific
 // `<cm-app-grid>` host, not a bare `#addBtn` rule.
+:host ::ng-deep .grid-add-disabled {
+  cursor: not-allowed;
+}
+
 :host ::ng-deep .grid-add-disabled #addBtn {
   opacity: 0.5;
   pointer-events: none;
-  cursor: not-allowed;
 }
