@@ -43,6 +43,7 @@ import { HelpService } from 'src/cm-help/service/help.service';
 import {
   CommentTemplatePromptRow,
   CommentTemplateSidebarDetails,
+  FacilityAssignmentSidebarDetails,
   SidebarCommentsService,
   SysRuleFunctionRow,
   SysRuleFunctionsSidebarDetails,
@@ -181,6 +182,34 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public rescheduleReviewForm: FormGroup;
   public rulesForm: FormGroup;
 
+  // ── Facility Assignment drawer ──────────────────────────────────────────────
+  //
+  // Presentation only. The Assignment Definition tab owns the facility list, the dropdown options and
+  // any save; this drawer renders the pushed `facilityAssignmentDetails` and reports every edit through
+  // requestFacilityAssignmentUpdate.
+
+  public showFacilityAssignment: boolean = false;
+  public facilityAssignmentDetails: FacilityAssignmentSidebarDetails | null = null;
+
+  /** How the open facility splits its work: on one encounter field, or on two. */
+  public facilityAssignBy: number = 1;
+
+  /** Dictionary number of the field assigned on first, null when none is chosen. */
+  public facilityFirstAssignment: number | null = null;
+
+  public facilitySecondAssignment: number | null = null;
+
+  public readonly facilityAssignByOptions: { key: number; text: string }[] = [
+    { key: 1, text: 'Single Encounter Field' },
+    { key: 2, text: 'Two Encounter Fields' },
+  ];
+
+  /**
+   * Height of an open assignment dropdown, in pixels. Below Alloy's 300px default so the panel fits
+   * under the field inside the drawer instead of being cut off by it.
+   */
+  public readonly facilityAssignmentMenuHeight = 180;
+
   public showWorkAssignment: boolean = false;
   public workAssignmentDetails: WorkAssignmentSidebarDetails | null = null;
 
@@ -300,6 +329,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.registerSidebarDocument();
     this.registerSidebarDashboards();
     this.registerSidebarAssignmentRules();
+    this.registerSidebarFacilityAssignment();
     this.registerSidebarWorkAssignment();
     this.registerSidebarCommentTemplate();
     this.registerSidebarRescheduleDetails();
@@ -984,6 +1014,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       .getAssignmentRulesSidebarStatus()
       .pipe(
         tap((status: boolean) => {
+          // Collapsed on close for the same reason as the Facility Assignment drawer: both are opened
+          // from the Assignment Definition tab, which force-opens the sidebar container.
+          if (!status && this.showAssignmentRules) {
+            this.authenticationService?.setSideBarState(false, false);
+          }
           this.showAssignmentRules = status;
           this.toggleSidebarVisibility(status);
         }),
@@ -1247,6 +1282,157 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       this.sidebarState = false;
     }
     this.sidebarCommentStatus.setAssignmentRulesSidebarStatus(false);
+  }
+
+  // ── Facility Assignment drawer ──────────────────────────────────────────────
+
+  public registerSidebarFacilityAssignment(): void {
+    this.subSink.sink = this.sidebarCommentStatus
+      .getFacilityAssignmentSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          // The drawer force-opens the sidebar container, so collapse it again on every close path —
+          // otherwise the Favorites section shows through underneath. Guarded on the drawer having
+          // been open, so the initial `false` does not close a sidebar the user opened themselves.
+          if (!status && this.showFacilityAssignment) {
+            this.authenticationService?.setSideBarState(false, false);
+          }
+          if (!status) {
+            // Nothing of the facility just closed is kept, so the next open cannot show its fields under
+            // another facility's name while that facility's own details are still on their way in.
+            this.facilityAssignmentDetails = null;
+            this.facilityAssignBy = 1;
+            this.facilityFirstAssignment = null;
+            this.facilitySecondAssignment = null;
+          }
+          this.showFacilityAssignment = status;
+          this.toggleSidebarVisibility(status);
+        }),
+        switchMap((status: boolean) =>
+          status
+            ? this.sidebarCommentStatus.getFacilityAssignmentDetails()
+            : (EMPTY as Observable<FacilityAssignmentSidebarDetails | null>)
+        ),
+        tap((details) => {
+          // Copied out rather than read straight off `details`, so editing a field cannot write back
+          // into the object the tab published.
+          this.facilityAssignmentDetails = details;
+          this.facilityAssignBy = details?.numberOfAssignVars === 2 ? 2 : 1;
+          this.facilityFirstAssignment = details?.firstAssignment ?? null;
+          this.facilitySecondAssignment = details?.secondAssignment ?? null;
+        })
+      )
+      .subscribe();
+  }
+
+  /** Encounter fields the first dropdown offers, as the Assignment Definition tab read them. */
+  get facilityAssignmentOptions(): ISymplDropdownOption[] {
+    return (this.facilityAssignmentDetails?.assignmentOptions ?? []) as ISymplDropdownOption[];
+  }
+
+  /**
+   * What the second dropdown offers: the same fields less the one already assigned on first, so a
+   * facility cannot be set to split its work on one field twice.
+   */
+  get facilitySecondAssignmentOptions(): ISymplDropdownOption[] {
+    const first = Number(this.facilityFirstAssignment) || 0;
+    return this.facilityAssignmentOptions.filter((option) => Number(option.key) !== first);
+  }
+
+  /**
+   * Identity of the facility the drawer is editing, for the `@for` block both dropdowns sit in.
+   *
+   * Moving the drawer to another facility rebuilds them rather than rewriting `value` on the elements the
+   * previous facility left behind. sympl-dropdown emits `symplvalue` from its `value` watcher, so a
+   * reused element hands the incoming facility's values back as if they had been picked, and anything it
+   * still holds of the outgoing one is reported against the facility that replaced it.
+   */
+  get facilityAssignmentKey(): string[] {
+    return [String(this.facilityAssignmentDetails?.facilityOID ?? '')];
+  }
+
+  /**
+   * Identity of that list, for the `@for` block the second dropdown sits in.
+   *
+   * sympl-dropdown copies `options` as it renders and only watches `value`, so handing a live element a
+   * newly filtered list does nothing at all. Keying the block on the excluded field rebuilds the element
+   * whenever the first assignment changes, which is the only way the shorter list reaches the DOM.
+   */
+  get facilitySecondAssignmentOptionsKey(): string[] {
+    return [String(this.facilityFirstAssignment ?? '')];
+  }
+
+  /**
+   * Assigning on two encounter fields needs both of them: a first field on its own has nothing to pair
+   * with, so the Assignment Definition tab holds Save back until the second is chosen.
+   */
+  get facilityAssignmentSecondRequired(): boolean {
+    return this.facilityAssignBy === 2 && !this.facilitySecondAssignment;
+  }
+
+  /**
+   * The same field cannot be used twice. Now that the first field is kept out of the second dropdown
+   * this is not reachable by picking, so it stands as a guard on a pair pushed in already colliding.
+   */
+  get facilityAssignmentDuplicate(): boolean {
+    return (
+      this.facilityAssignBy === 2 &&
+      !!this.facilityFirstAssignment &&
+      this.facilityFirstAssignment === this.facilitySecondAssignment
+    );
+  }
+
+  onFacilityAssignByChange(count: number): void {
+    this.facilityAssignBy = count === 2 ? 2 : 1;
+    if (this.facilityAssignBy === 1) {
+      // Dropping back to one field would otherwise leave a stale second value in the payload.
+      this.facilitySecondAssignment = null;
+    }
+    this.publishFacilityAssignment();
+  }
+
+  onFacilityAssignmentFieldChange(level: 1 | 2, selected: string | number | null): void {
+    // Clearing the dropdown sends a nullish key, which falls through to null.
+    const value = Number(selected) || null;
+    // sympl-dropdown emits from its `value` watcher, so a value Angular wrote to the element arrives back
+    // here as if it had been picked. Nothing has changed in that case, so it goes no further: the tab
+    // would otherwise take the drawer merely opening as an edit to the facility.
+    if (value === (level === 1 ? this.facilityFirstAssignment : this.facilitySecondAssignment)) {
+      return;
+    }
+    if (level === 1) {
+      this.facilityFirstAssignment = value;
+      // The field just taken on first is no longer offered on second, so a second already sitting on it
+      // is dropped rather than left showing a choice its own list no longer has.
+      if (value && this.facilitySecondAssignment === value) {
+        this.facilitySecondAssignment = null;
+      }
+    } else {
+      this.facilitySecondAssignment = value;
+    }
+    this.publishFacilityAssignment();
+  }
+
+  /** Hands the drawer's values to the Assignment Definition tab, which owns the facility list. */
+  private publishFacilityAssignment(): void {
+    if (!this.facilityAssignmentDetails) {
+      return;
+    }
+    this.sidebarCommentStatus.requestFacilityAssignmentUpdate({
+      index: this.facilityAssignmentDetails.index,
+      numberOfAssignVars: this.facilityAssignBy,
+      firstAssignment: this.facilityFirstAssignment,
+      secondAssignment: this.facilityAssignBy === 2 ? this.facilitySecondAssignment : null,
+    });
+  }
+
+  closeFacilityAssignment(): void {
+    const popOutElem = this.document.body?.querySelector('.side-bar-popout');
+    if (popOutElem) {
+      this.renderer?.removeClass(popOutElem, 'side-bar-popout');
+      this.sidebarState = false;
+    }
+    this.sidebarCommentStatus.setFacilityAssignmentSidebarStatus(false);
   }
 
   // ── Work Assignment drawer ──────────────────────────────────────────────────

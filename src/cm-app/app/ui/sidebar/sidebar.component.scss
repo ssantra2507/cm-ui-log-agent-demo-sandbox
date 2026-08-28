@@ -598,6 +598,99 @@
   }
 }
 
+// ── Facility Assignment drawer ───────────────────────────────────────────────
+// The fields mirror the shared assignment configuration card, so a facility's assignment reads the
+// same whether it is set once for the site or facility by facility.
+.facility-assignment-template-section {
+  height: 100%;
+  overflow: hidden;
+
+  .side-bar-wrapper {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  // The heading stays put; everything below it is the drawer's scrolling body.
+  .close-btn,
+  .review-heading-border {
+    flex: 0 0 auto;
+  }
+
+  .facility-assignment-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    // Takes the rest of the drawer rather than only the height of the two or three fields in it, so the
+    // panel runs to the bottom of the sidebar. min-height: 0 is what lets it shrink below its content
+    // height - a column flex item keeps min-height: auto otherwise, so its own overflow never engages
+    // and the wrapper's overflow: hidden just clips the fields off the bottom with no way to reach them.
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    // The dropdowns are the last thing in the body and the body is now a clipping box, so this reserves
+    // an open option list's height below them, as `.sac-form` does on the shared card. Keep it at or
+    // above `facilityAssignmentMenuHeight`.
+    padding: 1rem 1.25rem 12rem 0.5rem;
+  }
+
+  .facility-assignment-group-label {
+    margin: 0 0 0.5rem 0;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--alloy-alias-color-text-default);
+  }
+
+  .facility-assignment-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  // The label is the flex row itself, so the control and its text centre against each other without
+  // reaching into a shared component's internal layout. `accent-color` keeps the radios on brand.
+  .facility-assignment-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    cursor: pointer;
+  }
+
+  .facility-assignment-radio {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--alloy-alias-color-text-primary-default);
+    cursor: pointer;
+  }
+
+  .facility-assignment-option-text {
+    font-size: 0.8125rem;
+    color: var(--alloy-alias-color-text-default);
+  }
+
+  .facility-assignment-error {
+    font-size: 0.75rem;
+    color: var(--alloy-alias-color-text-danger-default, #b3261e);
+  }
+
+  // Alloy hardcodes the option panel's direction to bottom-start and then lets Floating UI flip it, so
+  // in a drawer this narrow it lands above the field and over the heading. Pinning it below the field
+  // keeps it where the design puts it; `!important` is doing real work, because Floating UI rewrites
+  // `top` and `left` inline on every reposition and an inline declaration beats a plain rule.
+  .facility-assignment-field ::ng-deep .sympl-dropdown {
+    position: relative;
+  }
+
+  .facility-assignment-field ::ng-deep .sympl-callout {
+    top: 100% !important;
+    left: 0 !important;
+  }
+}
+
 // ── Drawers that run to the bottom of the page ───────────────────────────────
 
 // These drawers scroll their own form body, so the sidebar shell must not wrap them in a second
@@ -608,6 +701,7 @@
 // Without this, a drawer's own `height: 100%` measures 100% of the shortened box and stops ~45px
 // above the footer.
 :host:has(.comment-template-defn-section) .sidenav-section,
+:host:has(.facility-assignment-template-section) .sidenav-section,
 :host:has(.reschedule-review-template-section) .sidenav-section {
   overflow: hidden;
   padding-bottom: 0;
@@ -1299,8 +1393,24 @@
     overflow: hidden;
   }
 
+  // The heading and the per-step navigation stay put; only the list below them scrolls.
+  .close-btn,
+  .review-heading-border,
+  .wa-section-head,
+  .wa-back,
+  .wa-subheading,
+  .wa-rule-heading,
+  .rule-card-empty {
+    flex: 0 0 auto;
+  }
+
   .wa-card-list {
-    flex: 1;
+    flex: 1 1 auto;
+    // min-height: 0 is what lets the list shrink below its content height. Without it a column flex
+    // item keeps min-height: auto, so the list grows past the wrapper, its own overflow never
+    // engages, and the wrapper's overflow: hidden simply clips the cards off the bottom of the
+    // drawer with no scrollbar to reach them.
+    min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
   }

@@ -109,6 +109,7 @@ describe('SidebarComponent', () => {
   const commentTemplateDetailsSubject = new Subject<any>();
   const commentTemplateSaveSubject = new Subject<any>();
   const commentTemplateCodeAssignedSubject = new Subject<string>();
+  const facilityAssignmentSidebarStatusSubject = new BehaviorSubject<boolean>(false);
 
   const sidebarCommentsServiceMock = {
     getCommentSidebarStatus: jasmine.createSpy('getCommentSidebarStatus').and.returnValue(commentSidebarStatusSubject.asObservable()),
@@ -157,6 +158,10 @@ describe('SidebarComponent', () => {
     requestCommentTemplateSave: jasmine.createSpy('requestCommentTemplateSave'),
     commentTemplateCodeAssigned$: commentTemplateCodeAssignedSubject.asObservable(),
     requestCommentTemplateCode: jasmine.createSpy('requestCommentTemplateCode'),
+    getFacilityAssignmentSidebarStatus: jasmine.createSpy('getFacilityAssignmentSidebarStatus').and.returnValue(facilityAssignmentSidebarStatusSubject.asObservable()),
+    setFacilityAssignmentSidebarStatus: jasmine.createSpy('setFacilityAssignmentSidebarStatus'),
+    getFacilityAssignmentDetails: jasmine.createSpy('getFacilityAssignmentDetails').and.returnValue(EMPTY),
+    requestFacilityAssignmentUpdate: jasmine.createSpy('requestFacilityAssignmentUpdate'),
     doclistComments: doclistCommentsSubject,
     adjustCommentSectionHeight: jasmine.createSpy('adjustCommentSectionHeight').and.returnValue({
       hostElem: null, elemHeight: 100, elemWidth: 200,

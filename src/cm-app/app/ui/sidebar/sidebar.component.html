@@ -14,6 +14,7 @@
       showDashboards ||
       showDocument ||
       showAssignmentRules ||
+      showFacilityAssignment ||
       showWorkAssignment ||
       showCommentTemplate ||
       showRescheduleDetails ||
@@ -51,6 +52,7 @@
       showDashboards ||
       showDocument ||
       showAssignmentRules ||
+      showFacilityAssignment ||
       showWorkAssignment ||
       showCommentTemplate ||
       showRescheduleDetails ||
@@ -101,6 +103,7 @@
       showDashboards ||
       showDocument ||
       showAssignmentRules ||
+      showFacilityAssignment ||
       showWorkAssignment ||
       showCommentTemplate ||
       showRescheduleDetails ||
@@ -183,6 +186,7 @@
       showDashboards ||
       showDocument ||
       showAssignmentRules ||
+      showFacilityAssignment ||
       showWorkAssignment ||
       showCommentTemplate ||
       showRescheduleDetails ||
@@ -234,7 +238,7 @@
   </div>
 
   <!-- Notifications section-->
-  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument && !showReassignedReviews && !showAssignmentRules && !showWorkAssignment && !showCommentTemplate && !showRescheduleDetails && !showRescheduleReview) {
+  @if (checkNotificationsEnabled() && !checkRSSFeedEnabled() && !showComments && !showDashboards && !showDocument && !showReassignedReviews && !showAssignmentRules && !showFacilityAssignment && !showWorkAssignment && !showCommentTemplate && !showRescheduleDetails && !showRescheduleReview) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -269,7 +273,7 @@
   }
 
   <!-- RSS Feed section-->
-  @if (checkRSSFeedEnabled() && !showDashboards && !showAssignmentRules && !showWorkAssignment && !showCommentTemplate && !showRescheduleReview) {
+  @if (checkRSSFeedEnabled() && !showDashboards && !showAssignmentRules && !showFacilityAssignment && !showWorkAssignment && !showCommentTemplate && !showRescheduleReview) {
   <div class="sidenav-item mt-0">
     <div>
       <div class="card-body my-1">
@@ -670,6 +674,124 @@
             </div>
           }
         </div>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Facility Assignment section-->
+  @if (showFacilityAssignment) {
+  <div class="comments-template-section facility-assignment-template-section">
+    <div class="popout-overlay modal-backdrop" (click)="closeFacilityAssignment()"></div>
+    <div id="side-bar-section" class="side-bar-wrapper container pe-0" [ngClass]="!sidebarState ? 'pt-2' : ''">
+      @if (sidebarState) {
+      <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
+        <sympl-icon
+          name="si-x"
+          class="col-auto"
+          size="md"
+          aria-label="Close"
+          (click)="closeFacilityAssignment()"
+        ></sympl-icon>
+      </div>
+      }
+      <div class="row ms-1 me-3 mb-1 review-heading-border d-flex align-items-center">
+        <div class="col px-0 pb-1">
+          <div class="body-lg--bold mb-0 review-comments">Facility Assignment</div>
+          @if (facilityAssignmentDetails?.facilityName) {
+            <div class="assignment-subtitle">{{ facilityAssignmentDetails.facilityName }}</div>
+          }
+        </div>
+        <div class="col-auto pe-0 pb-1 popout-section">
+          <sympl-tertiary-button
+            type="button"
+            icon="si-arrow-up-right"
+            aria-label="Popout"
+            text="Pop out"
+            (click)="popOutCommentSection()"
+          ></sympl-tertiary-button>
+          <sympl-tertiary-button
+            type="button"
+            icon="si-x"
+            aria-label="close"
+            (click)="closeFacilityAssignment()"
+          ></sympl-tertiary-button>
+        </div>
+      </div>
+
+      <!-- Native radios rather than sympl-radio-group, and the same field layout as the shared
+           assignment configuration card: the two edit the same values, so they read the same way. -->
+      <div class="facility-assignment-body">
+        <div class="facility-assignment-group">
+          <p class="facility-assignment-group-label">Assign Staff By</p>
+          <div class="facility-assignment-options">
+            @for (option of facilityAssignByOptions; track option.key) {
+              <label class="facility-assignment-option">
+                <input
+                  type="radio"
+                  class="facility-assignment-radio"
+                  name="facilityAssignBy"
+                  [value]="option.key"
+                  [checked]="facilityAssignBy === option.key"
+                  (change)="onFacilityAssignByChange(option.key)"
+                />
+                <span class="facility-assignment-option-text">{{ option.text }}</span>
+              </label>
+            }
+          </div>
+        </div>
+
+        <!-- Held back until the option list is in hand: sympl-dropdown builds its list from `options`
+             as it renders, and an element created with nothing to show stays empty.
+
+             Keyed on the open facility, so moving the drawer between rows builds both dropdowns fresh
+             instead of writing the new facility's values onto the previous one's elements. See
+             `facilityAssignmentKey`. -->
+        @if (facilityAssignmentOptions.length) {
+          @for (facilityKey of facilityAssignmentKey; track facilityKey) {
+            <div class="facility-assignment-field">
+              <sympl-dropdown
+                id="FacilityFirstAssignment"
+                label="First Assignment"
+                [options]="facilityAssignmentOptions"
+                [value]="facilityFirstAssignment"
+                [searchable]="true"
+                [showClear]="true"
+                [maxHeight]="facilityAssignmentMenuHeight"
+                (symplvalue)="onFacilityAssignmentFieldChange(1, $event.detail)"
+              ></sympl-dropdown>
+            </div>
+
+            @if (facilityAssignBy === 2) {
+              <!-- The field assigned on first is left out of this list, and the block is keyed on it so
+                   the element is rebuilt when it changes: sympl-dropdown copies `options` as it renders
+                   and only watches `value`, so a live element never picks up a re-filtered list. See
+                   `facilitySecondAssignmentOptionsKey`. -->
+              @for (optionsKey of facilitySecondAssignmentOptionsKey; track optionsKey) {
+                <div class="facility-assignment-field">
+                  <sympl-dropdown
+                    id="FacilitySecondAssignment"
+                    label="Second Assignment"
+                    [options]="facilitySecondAssignmentOptions"
+                    [value]="facilitySecondAssignment"
+                    [searchable]="true"
+                    [showClear]="true"
+                    [maxHeight]="facilityAssignmentMenuHeight"
+                    (symplvalue)="onFacilityAssignmentFieldChange(2, $event.detail)"
+                  ></sympl-dropdown>
+                </div>
+              }
+            }
+          }
+        }
+
+        @if (facilityAssignmentSecondRequired) {
+          <div class="facility-assignment-error">Second Assignment is required when assigning on two encounter fields.</div>
+        }
+
+        @if (facilityAssignmentDuplicate) {
+          <div class="facility-assignment-error">The two assignment fields have to be different.</div>
+        }
       </div>
     </div>
   </div>
