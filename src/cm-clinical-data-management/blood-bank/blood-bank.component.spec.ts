@@ -834,6 +834,49 @@ describe('BloodBankComponent', () => {
       expect(component.reviewsExpandedRow).toEqual({ ID: -1, Status: false });
     });
 
+    // AB#1738914's invalid-row half. `isExpandInError` opens an invalid row through a shared-grid path
+    // that reports nothing back, so there is never anything to persist — the expansion is re-DERIVED from
+    // form validity on the restore path instead, mirroring Microbiology's organisms tab
+    // (organisms-tab.component.ts populateOrganisms). Doing it here left the shared cm-app-grid untouched.
+    it('should re-derive the expanded row from the first invalid Components row', () => {
+      const invalid = {
+        ...mockBlood,
+        Components: [{ ...mockBlood.Components[0], Component: null }],
+      };
+      (component as any).assignDataFromStorage({ theData: invalid, expandedRowIndex: 0 } as any);
+      expect(component.componentsExpandedRow).toEqual({ ID: 0, Status: true });
+      expect(component.selectedComponentIndex).toBe(0);
+    });
+
+    // A component group reports invalid when any NESTED row is, so the offending nested row has to be
+    // opened too — otherwise the user lands on a component whose error is hidden one level down.
+    it('should also open the offending nested row inside the invalid component', () => {
+      const invalid = {
+        ...mockBlood,
+        Components: [
+          {
+            ...mockBlood.Components[0],
+            Reactions: [{ ...mockBlood.Components[0].Reactions[0], Reaction: null }],
+          },
+        ],
+      };
+      (component as any).assignDataFromStorage({ theData: invalid, expandedRowIndex: 0 } as any);
+      expect(component.componentsExpandedRow).toEqual({ ID: 0, Status: true });
+      expect(component.reactionsExpandedRow).toEqual({ ID: 0, Status: true });
+    });
+
+    // Only overrides when a row IS invalid: an all-valid record keeps whatever the pill restored, so a
+    // valid-row expansion is never clobbered (and a plain record is never auto-expanded).
+    it('should leave the restored expansion alone when every row is valid', () => {
+      (component as any).assignDataFromStorage({
+        theData: { ...mockBlood },
+        expandedRowIndex: 0,
+        componentsExpandedRow: { ID: 0, Status: true },
+      } as any);
+      expect(component.componentsExpandedRow).toEqual({ ID: 0, Status: true });
+      expect(component.reactionsExpandedRow).toEqual({ ID: -1, Status: false });
+    });
+
     it('should default every expanded row to collapsed before any interaction', () => {
       expect(component.componentsExpandedRow).toEqual({ ID: -1, Status: false });
       expect(component.reactionsExpandedRow).toEqual({ ID: -1, Status: false });

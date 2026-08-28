@@ -143,6 +143,12 @@ export class BloodBankComponent
   public secureComponentComments = false;
   public secureReviewComments = false;
 
+  /** Index of the currently active `<tab>`, kept in step with `formTabs` so it can be persisted to the
+   * pill and reapplied via `selectTab()` in ngAfterViewInit — this module's ngx-bootstrap `<tabset>` has
+   * no `[active]` binding, so a pill revisit (which destroys/recreates this whole component) would
+   * otherwise always land back on the first tab regardless of where the user actually was. */
+  public activeTabIndex = 0;
+
   @ViewChild('formTabs') formTabs;
 
   /** Needed to complete the generate-documents handshake after a save (see handleSaveResponse). */
@@ -222,6 +228,15 @@ export class BloodBankComponent
   }
 
   ngAfterViewInit(): void {
+    // Restore the tab the user was on before this pill was recreated. `formTabs` is already resolved by
+    // this lifecycle hook, so no setTimeout is needed here (unlike the sidebar registration below).
+    if (this.activeTabIndex) {
+      this.selectTab(this.activeTabIndex);
+      // OnPush: selectTab mutates the tabset's directive state after this view was checked, so without an
+      // explicit pass the headers/panes keep rendering the first tab. The base ngAfterViewInit does the
+      // same thing right after its own selectTab(0) call.
+      this.cd.detectChanges();
+    }
     // Deferred like avoidable-denied.component.ts:270-277 — the comment sidebar's `showTemplateSelection`
     // path measures the sidebar panel's rendered dimensions synchronously once its dictionary lookup
     // resolves (comment.component.ts:417-427). Registering before the view has laid out lets that
@@ -922,6 +937,21 @@ export class BloodBankComponent
     this.componentsExpandedRow = status ?? { ID: -1, Status: false };
   }
 
+  /** Keeps `activeTabIndex` in step with the base class's `activeTabHeading` so the active tab can be
+   * persisted to the pill and restored via `selectTab()` on the next visit (see ngAfterViewInit).
+   *
+   * The index comes from the emitted `TabDirective` itself, NOT from `getActiveTabIndex()`: ngx-bootstrap's
+   * `active` setter emits `selectTab` BEFORE it deactivates the sibling tabs, so at this point the
+   * PREVIOUSLY active tab still reports `active === true`. `getActiveTabIndex()` returns the first such
+   * match and would hand back the old (usually lower) index — leaving this permanently at 0. */
+  public onTabSelect(event): void {
+    super.onTabSelect(event);
+    const index = this.formTabs?.tabs?.indexOf(event) ?? -1;
+    if (index > -1) {
+      this.activeTabIndex = index;
+    }
+  }
+
   /** Same, for each of the three child grids. */
   public onReactionExpandedRowChanged(status: { ID: number; Status: boolean }): void {
     this.reactionsExpandedRow = status ?? { ID: -1, Status: false };
@@ -988,6 +1018,7 @@ export class BloodBankComponent
       reactionsExpandedRow: this.reactionsExpandedRow,
       testsExpandedRow: this.testsExpandedRow,
       reviewsExpandedRow: this.reviewsExpandedRow,
+      activeTabIndex: this.activeTabIndex,
       functionCode: this.functionCode,
       isInquiryMode: this.isInquiryMode,
       encounterOID: this.encounterOID,
@@ -1007,6 +1038,43 @@ export class BloodBankComponent
     } as BloodBankStorageEntity;
   }
 
+  /**
+   * Re-point the Components grid (and the three grids nested in the open component) at their first
+   * INVALID row, after a pill restore has rebuilt the FormArrays.
+   *
+   * The restored `*ExpandedRow` values cover a row the user left open and VALID — that expansion reaches
+   * this component through the grid's own emission and is persisted. They do NOT cover a row left open
+   * and INVALID: `isExpandInError` (general-tab.component.ts) opens such a row through a shared-grid
+   * path that reports nothing back, so there was never anything to persist and the rebuilt grid came
+   * back collapsed on the offending row.
+   *
+   * Derived here rather than fixed in the shared grid, mirroring Microbiology's organisms tab
+   * (organisms-tab.component.ts populateOrganisms) — which is why that module, on the same
+   * `isExpandInError` chrome, never showed this bug and never needed a change to cm-app-grid.
+   *
+   * Only overrides when a row IS invalid, so a restored valid-row expansion is never clobbered.
+   */
+  private deriveExpandedRowsFromInvalid(): void {
+    const firstInvalidRow = (array: UntypedFormArray): number =>
+      (array?.controls ?? []).findIndex((row) => row.invalid);
+
+    const componentRow = firstInvalidRow(this.components);
+    if (componentRow < 0) return;
+    this.componentsExpandedRow = { ID: componentRow, Status: true };
+    this.selectedComponentIndex = componentRow;
+
+    // A component group is invalid when any of its own controls OR any nested row is — so walk into the
+    // open row and open the offending nested row too, or the user lands on a component whose error is
+    // hidden one level down.
+    const openComponent = this.components?.at(componentRow) as UntypedFormGroup;
+    const reactionRow = firstInvalidRow(openComponent?.get('Reactions') as UntypedFormArray);
+    if (reactionRow >= 0) this.reactionsExpandedRow = { ID: reactionRow, Status: true };
+    const testRow = firstInvalidRow(openComponent?.get('Tests') as UntypedFormArray);
+    if (testRow >= 0) this.testsExpandedRow = { ID: testRow, Status: true };
+    const reviewRow = firstInvalidRow(openComponent?.get('Reviews') as UntypedFormArray);
+    if (reviewRow >= 0) this.reviewsExpandedRow = { ID: reviewRow, Status: true };
+  }
+
   protected assignDataFromStorage(storedData: BloodBankStorageEntity): void {
     if (storedData) {
       this.theData = storedData.theData;
@@ -1018,6 +1086,7 @@ export class BloodBankComponent
       this.reactionsExpandedRow = storedData.reactionsExpandedRow ?? { ID: -1, Status: false };
       this.testsExpandedRow = storedData.testsExpandedRow ?? { ID: -1, Status: false };
       this.reviewsExpandedRow = storedData.reviewsExpandedRow ?? { ID: -1, Status: false };
+      this.activeTabIndex = storedData.activeTabIndex ?? 0;
       this.secureOverride = storedData.secureOverride;
       this.secureAbstract = storedData.secureAbstract;
       this.secureAction = storedData.secureAction;
@@ -1044,6 +1113,7 @@ export class BloodBankComponent
     }
     this.hasOldComments = storedData?.hasOldComments ?? !!this.theData?.EpisodeComments;
     this.growComponentArrays(this.theData?.Components);
+    this.deriveExpandedRowsFromInvalid();
     // AFTER growComponentArrays, never before: pushing an enabled FormGroup into a disabled FormArray
     // re-enables the array (a group is DISABLED only while *all* its children are), so disabling first
     // would be undone row by row. Same reason applyInquiryMode() runs post-grow on the fresh-load path.

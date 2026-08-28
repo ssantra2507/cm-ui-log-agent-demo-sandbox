@@ -49,6 +49,27 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
     return row;
   };
 
+  /**
+   * A blank (therefore invalid) row whose controls are TOUCHED, i.e. one that was already on screen when
+   * a Save attempt ran `theForm.markAllAsTouched()`.
+   *
+   * The overridden `hasError()` suppresses a LONE `required` error while a control is still untouched and
+   * pristine, so that a row added AFTER a failed save does not show red instantly. That suppression is
+   * intentional, which means the invalid-row hint / Add gate only counts rows the user (or a Save) has
+   * actually touched — these helpers produce exactly that state.
+   */
+  const touchedInvalidSupportRow = (): UntypedFormGroup => {
+    const row = buildSupportRow(fb, cv);
+    row.markAllAsTouched();
+    return row;
+  };
+
+  const touchedInvalidMonitorRow = (): UntypedFormGroup => {
+    const row = buildMonitorRow(fb, cv);
+    row.markAllAsTouched();
+    return row;
+  };
+
   beforeEach(async () => {
     fb = new UntypedFormBuilder();
     cv = new CMValidators();
@@ -345,12 +366,16 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
   // Row selection
   // ===========================================================================
   describe('onSupportRowSelected', () => {
-    it('should store the index, sync the expanded-row ID, emit and repaint', () => {
+    // Deliberately does NOT touch supportsExpandedRow: this also runs on the grid's own
+    // lifecycle-restore emission, and writing the expanded row here would clobber the value the parent
+    // just restored from the pill. onSupportExpansionChanged owns that field.
+    it('should store the index, emit and repaint without touching the expanded row', () => {
       const spy = jasmine.createSpy('supportRowSelected');
       component.supportRowSelected.subscribe(spy);
+      const originalRow = component.supportsExpandedRow;
       component.onSupportRowSelected(3);
       expect(component.selectedSupportIndex).toBe(3);
-      expect(component.supportsExpandedRow.ID).toBe(3);
+      expect(component.supportsExpandedRow).toBe(originalRow);
       expect(spy).toHaveBeenCalledWith(3);
       expect(component.detectChanges).toHaveBeenCalled();
     });
@@ -411,12 +436,13 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
   });
 
   describe('onMonitorRowSelected', () => {
-    it('should store the index, sync the expanded-row ID, emit and repaint', () => {
+    it('should store the index, emit and repaint without touching the expanded row', () => {
       const spy = jasmine.createSpy('monitorRowSelected');
       component.monitorRowSelected.subscribe(spy);
+      const originalRow = component.monitorsExpandedRow;
       component.onMonitorRowSelected(2);
       expect(component.selectedMonitorIndex).toBe(2);
-      expect(component.monitorsExpandedRow.ID).toBe(2);
+      expect(component.monitorsExpandedRow).toBe(originalRow);
       expect(spy).toHaveBeenCalledWith(2);
       expect(component.detectChanges).toHaveBeenCalled();
     });
@@ -452,7 +478,11 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
   });
 
   // ===========================================================================
-  // Expansion changes — the MUTATE-IN-PLACE contract (CF-021)
+  // Expansion changes — the report-to-parent contract (CF-021)
+  //
+  // The bound object is REPLACED, not mutated in place, and the new value is emitted upward: the parent
+  // owns supports/monitorsExpandedRow and persists it to the pill (AB#1738914). Mutating in place left
+  // the parent with nothing to persist, so a pill switch always rebuilt the grid collapsed.
   // ===========================================================================
   describe('onSupportExpansionChanged', () => {
     it('should record Status and index from the detail', () => {
@@ -489,12 +519,17 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
       expect(component.supportsExpandedRow.ID).toBe(3);
     });
 
-    // CF-021: MUTATED IN PLACE, never reassigned. A new object reference would re-fire the grid's
-    // ngOnChanges and re-run rowExpand, reopening or closing a row behind the user's back.
-    it('should MUTATE the bound object rather than replacing the reference (CF-021)', () => {
+    // The reference is replaced and reported upward, so the parent can persist it. The new reference is
+    // safe: the grid's ngOnChanges restore path calls rowExpand(index, true, Status) and only toggles
+    // when the row's current state differs from Status, so re-emitting the row it just reported is a
+    // no-op rather than a collapse behind the user's back.
+    it('should REPLACE the bound object and report it to the parent (AB#1738914)', () => {
       const originalRef = component.supportsExpandedRow;
+      const spy = jasmine.createSpy('supportsExpandedRowChanged');
+      component.supportsExpandedRowChanged.subscribe(spy);
       component.onSupportExpansionChanged({ ID: 4, Status: true } as expandRowDetail);
-      expect(component.supportsExpandedRow).toBe(originalRef);
+      expect(component.supportsExpandedRow).not.toBe(originalRef);
+      expect(spy).toHaveBeenCalledWith({ ID: 4, Status: true });
     });
   });
 
@@ -513,10 +548,13 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
       expect(component.monitorsExpandedRow.ID).toBe(0);
     });
 
-    it('should MUTATE the bound object rather than replacing the reference (CF-021)', () => {
+    it('should REPLACE the bound object and report it to the parent (AB#1738914)', () => {
       const originalRef = component.monitorsExpandedRow;
+      const spy = jasmine.createSpy('monitorsExpandedRowChanged');
+      component.monitorsExpandedRowChanged.subscribe(spy);
       component.onMonitorExpansionChanged({ ID: 1, Status: true } as expandRowDetail);
-      expect(component.monitorsExpandedRow).toBe(originalRef);
+      expect(component.monitorsExpandedRow).not.toBe(originalRef);
+      expect(spy).toHaveBeenCalledWith({ ID: 1, Status: true });
     });
   });
 
@@ -545,20 +583,20 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
 
     // 1-BASED, because the numbers are shown to the user.
     it('should return 1-based row numbers for invalid rows', () => {
-      component.supports.push(buildSupportRow(fb, cv)); // brand-new row: invalid
+      component.supports.push(touchedInvalidSupportRow());
       expect(component.invalidRowNumbers(component.supports)).toEqual([1]);
     });
 
     it('should list only the invalid rows out of a mixed set, in order', () => {
-      component.supports.push(buildSupportRow(fb, cv)); // invalid  -> 1
-      component.supports.push(validSupportRow()); //        valid    -> -
-      component.supports.push(buildSupportRow(fb, cv)); // invalid  -> 3
+      component.supports.push(touchedInvalidSupportRow()); // invalid -> 1
+      component.supports.push(validSupportRow()); //          valid   -> -
+      component.supports.push(touchedInvalidSupportRow()); // invalid -> 3
       expect(component.invalidRowNumbers(component.supports)).toEqual([1, 3]);
     });
 
     it('should list every row when all are invalid', () => {
-      component.supports.push(buildSupportRow(fb, cv));
-      component.supports.push(buildSupportRow(fb, cv));
+      component.supports.push(touchedInvalidSupportRow());
+      component.supports.push(touchedInvalidSupportRow());
       expect(component.invalidRowNumbers(component.supports)).toEqual([1, 2]);
     });
 
@@ -572,7 +610,7 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
     });
 
     it('should work on the Monitors array too', () => {
-      component.monitors.push(buildMonitorRow(fb, cv));
+      component.monitors.push(touchedInvalidMonitorRow());
       component.monitors.push(validMonitorRow());
       expect(component.invalidRowNumbers(component.monitors)).toEqual([1]);
     });
@@ -603,7 +641,7 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
 
     it('should disable Add once a row has surfaced, unresolved errors', () => {
       component.submittedInvalid = true;
-      component.supports.push(buildSupportRow(fb, cv));
+      component.supports.push(touchedInvalidSupportRow());
       expect(component.invalidRowNumbers(component.supports).length).toBeGreaterThan(0);
     });
 
@@ -616,7 +654,7 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
     it('should gate the Monitors grid independently of Supports', () => {
       component.submittedInvalid = true;
       component.supports.push(validSupportRow());
-      component.monitors.push(buildMonitorRow(fb, cv));
+      component.monitors.push(touchedInvalidMonitorRow());
       expect(component.invalidRowNumbers(component.supports).length).toBe(0);
       expect(component.invalidRowNumbers(component.monitors).length).toBeGreaterThan(0);
     });
@@ -641,26 +679,26 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
     // Singular wording for exactly one offending row.
     it('should use singular wording for a single invalid row', () => {
       component.supports.push(validSupportRow());
-      component.supports.push(buildSupportRow(fb, cv));
+      component.supports.push(touchedInvalidSupportRow());
       expect(component.invalidRowHint(component.supports)).toBe('Entry 2 has unresolved errors');
     });
 
     // Plural wording, comma-joined — names the rows so a COLLAPSED invalid row still has a stated cause.
     it('should use plural wording and list every offending row', () => {
-      component.supports.push(buildSupportRow(fb, cv));
+      component.supports.push(touchedInvalidSupportRow());
       component.supports.push(validSupportRow());
-      component.supports.push(buildSupportRow(fb, cv));
+      component.supports.push(touchedInvalidSupportRow());
       expect(component.invalidRowHint(component.supports)).toBe('Entries 1, 3 have unresolved errors');
     });
 
     it('should use plural wording for two adjacent invalid rows', () => {
-      component.supports.push(buildSupportRow(fb, cv));
-      component.supports.push(buildSupportRow(fb, cv));
+      component.supports.push(touchedInvalidSupportRow());
+      component.supports.push(touchedInvalidSupportRow());
       expect(component.invalidRowHint(component.supports)).toBe('Entries 1, 2 have unresolved errors');
     });
 
     it('should work on the Monitors array too', () => {
-      component.monitors.push(buildMonitorRow(fb, cv));
+      component.monitors.push(touchedInvalidMonitorRow());
       expect(component.invalidRowHint(component.monitors)).toBe('Entry 1 has unresolved errors');
     });
   });
