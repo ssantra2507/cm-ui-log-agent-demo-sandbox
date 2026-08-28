@@ -6,6 +6,7 @@ import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Surgery } from 'projects/cm-midas-api';
 import { customTable, expandRowDetail, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
+import { StaffGridTestIds } from './staff-grid.testids';
 
 /**
  * Shared, editable staff grid — used TWICE on the Surgery Staff tab (Other Surgical Team Members over
@@ -27,6 +28,9 @@ import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid
   encapsulation: ViewEncapsulation.None,
 })
 export class StaffGridComponent extends MidasTabComponent<Surgery> {
+  readonly testIds: Readonly<Record<string, string>> = StaffGridTestIds;
+
+
   /** the form-array name on the parent form (`SurgTeam` or `HospSupport`). */
   @Input() arrayName: string;
   /** section title (design-supplied). */

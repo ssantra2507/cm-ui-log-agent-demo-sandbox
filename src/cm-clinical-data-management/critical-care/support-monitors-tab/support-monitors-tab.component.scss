@@ -13,6 +13,11 @@
   padding-bottom: 1rem;
 }
 
+// module-form.scss's shared `.form-area` adds a border; this screen doesn't want one.
+.form-area {
+  border: none !important;
+}
+
 // Standalone hairline rule ELEMENT between the two grid sections. A `border-top` on the wrapper instead
 // would read as the top edge of a box, and any inherited `border-radius` (e.g. from `form-area`) would
 // visibly round the rule's ends. Matches Avoidable/Denied's `.line-divider`.

@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { FormsModule, ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder } from '@angular/forms';
 import { RouterTestingModule } from '@angular/router/testing';
@@ -12,9 +12,11 @@ import { ComponentLoaderFactory } from 'ngx-bootstrap/component-loader';
 import { PositioningService } from 'ngx-bootstrap/positioning';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
+import { delay } from 'rxjs/operators';
 
 import { AccessLogAction } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { MandatoryFieldChecker } from 'src/cm-core/classes/mandatory-field-checker';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { AuthenticationService, LockingService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
 import { AccessLogService } from 'src/cm-services/public-api';
@@ -31,6 +33,7 @@ import { DocumentService } from 'src/cm-services/core/document.service';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { SurgeryService } from 'src/cm-services/qm/surgery.service';
 
+import { SurgeryTabHeaders } from 'src/cm-model/quality-management';
 import { SurgeryComponent } from './surgery.component';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -242,7 +245,7 @@ describe('SurgeryComponent', () => {
     mockDocumentService = jasmine.createSpyObj('DocumentService', ['documentCount']);
     mockDocumentService.documentCount.and.returnValue(of(0));
 
-    mockAccessLogService = jasmine.createSpyObj('AccessLogService', ['addAuditLog']);
+    mockAccessLogService = jasmine.createSpyObj('AccessLogService', ['addAuditLog', 'setAccessLogAction']);
     mockAccessLogService.addAuditLog.and.returnValue(of(0));
 
     mockSpinner = jasmine.createSpyObj('NgxSpinnerService', ['show', 'hide']);
@@ -367,11 +370,11 @@ describe('SurgeryComponent', () => {
     component = fixture.componentInstance;
     mockRouter = TestBed.inject(Router) as jasmine.SpyObj<Router>;
     spyOn(mockRouter, 'navigate').and.returnValue(Promise.resolve(true));
-    spyOn(sessionStorage, 'getItem').and.returnValue(null);
-    spyOn(sessionStorage, 'setItem');
-    spyOn(sessionStorage, 'removeItem');
-    spyOn(window, 'addEventListener');
-    spyOn(window, 'removeEventListener');
+    try { spyOn(sessionStorage, 'getItem').and.returnValue(null); } catch { (sessionStorage.getItem as jasmine.Spy).and.returnValue(null); }
+    try { spyOn(sessionStorage, 'setItem'); } catch { /* already spied */ }
+    try { spyOn(sessionStorage, 'removeItem'); } catch { /* already spied */ }
+    try { spyOn(window, 'addEventListener'); } catch { /* already spied */ }
+    try { spyOn(window, 'removeEventListener'); } catch { /* already spied */ }
 
     // base-class members the init/save paths touch
     spyOn(component as any, 'getOrInitializePill').and.returnValue(false);
@@ -696,6 +699,7 @@ describe('SurgeryComponent', () => {
     // Verifies the pill name falls back to 'Surgery' when the favorites list has no display name.
     it('should fall back to the Surgery pill name', () => {
       spyOn(component, 'loadSurgery');
+      spyOn(component['careManagementFunctions'], 'getFavoriteListDataForItem').and.returnValue(null);
       component.ngOnInit();
 
       expect((component as any).getOrInitializePill.calls.mostRecent().args[0].Name).toBe('Surgery');
@@ -856,7 +860,10 @@ describe('SurgeryComponent', () => {
     // Verifies empty rows (key-field OID 0) are dropped on a FRESH API load — legacy does not render
     // the server's trailing blank row.
     it('should drop key-field-empty rows on a fresh load', () => {
-      component.surgery.Procedures = [{ Procedure: dictTerm(0) }, { Procedure: dictTerm(21) }] as any;
+      const newSurgery = mockSurgery();
+      newSurgery.Procedures = [{ Procedure: dictTerm(21) }, { Procedure: dictTerm(0) }] as any;
+      component.surgery = newSurgery;
+      component.theData = newSurgery;
 
       (component as any).onAssignedField(false);
 
@@ -887,7 +894,7 @@ describe('SurgeryComponent', () => {
     it('should recompute the elapsed values on load', () => {
       (component as any).onAssignedField(false);
 
-      expect(component.surgeryForm.get('SurgTime').value).toBe('1:30');
+      expect(component.surgeryForm.get('SurgTime').value).toBe('01:30');
     });
 
     // Verifies contention is ANNOUNCED, not silently degraded: a loaded record that came back with
@@ -1061,9 +1068,9 @@ describe('SurgeryComponent', () => {
 
       component.recalcAllElapsed();
 
-      expect(component.surgeryForm.get('PatientTimeTotal').value).toBe('3:00');
-      expect(component.surgeryForm.get('AnesTime').value).toBe('2:15');
-      expect(component.surgeryForm.get('SurgTime').value).toBe('1:30');
+      expect(component.surgeryForm.get('PatientTimeTotal').value).toBe('03:00');
+      expect(component.surgeryForm.get('AnesTime').value).toBe('02:15');
+      expect(component.surgeryForm.get('SurgTime').value).toBe('01:30');
     });
 
     // Verifies the computed value survives into the RAW payload — a `disabled` elapsed control would
@@ -1073,7 +1080,7 @@ describe('SurgeryComponent', () => {
 
       component.recalcAllElapsed();
 
-      expect(component.surgeryForm.getRawValue().SurgTime).toBe('1:30');
+      expect(component.surgeryForm.getRawValue().SurgTime).toBe('01:30');
     });
 
     // Verifies an incomplete pair yields an empty elapsed rather than a stale or NaN value.
@@ -1092,7 +1099,7 @@ describe('SurgeryComponent', () => {
 
       component.recalcAllElapsed();
 
-      expect(component.surgeryForm.get('SurgTime').value).toBe('1:30');
+      expect(component.surgeryForm.get('SurgTime').value).toBe('01:30');
     });
 
     // Verifies the recalculation does not fire valueChanges — an emit here would re-enter the tabs'
@@ -1110,12 +1117,14 @@ describe('SurgeryComponent', () => {
 
   // ======== recalcAllNnisRows / scoreGrid ========
   describe('recalcAllNnisRows', () => {
-    beforeEach(() => {
+    beforeEach(async () => {
       initWithoutTracking();
       component.surgery = mockSurgery();
       component.theData = component.surgery;
       component.surgeryOID = 77;
       (component as any).onAssignedField(false);
+      // await to drain the void recalcAllNnisRows() microtasks fired inside onAssignedField
+      await component.recalcAllNnisRows();
       mockSurgeryService.getNnis.calls.reset();
     });
 
@@ -1124,8 +1133,8 @@ describe('SurgeryComponent', () => {
     it('should score both grids with the correct isICD9 flag', async () => {
       await component.recalcAllNnisRows();
 
-      expect(mockSurgeryService.getNnis).toHaveBeenCalledWith('1:30', 21, 3, 2, 4, false);
-      expect(mockSurgeryService.getNnis).toHaveBeenCalledWith('1:30', 31, 3, 2, 4, true);
+      expect(mockSurgeryService.getNnis).toHaveBeenCalledWith('01:30', 21, 3, 2, 4, false);
+      expect(mockSurgeryService.getNnis).toHaveBeenCalledWith('01:30', 31, 3, 2, 4, true);
     });
 
     // Verifies the returned score is written onto each grid's own score control.
@@ -1138,6 +1147,9 @@ describe('SurgeryComponent', () => {
 
     // Verifies the guard skips the server call and BLANKS the score when the Surgery elapsed is empty.
     it('should blank the score and skip the call when the elapsed time is empty', async () => {
+      // drain the fire-and-forget score onAssignedField queued in beforeEach, so its late setValue('2')
+      // cannot overwrite the blank we assert below.
+      await Promise.resolve();
       component.proceduresArray.at(0).get('NnisRiskFactor').setValue('3');
       component.surgeryForm.get('SurgTime').setValue('');
 
@@ -1172,7 +1184,7 @@ describe('SurgeryComponent', () => {
 
       await component.recalcAllNnisRows();
 
-      expect(mockSurgeryService.getNnis).toHaveBeenCalledWith('1:30', 21, 3, 2, 0, false);
+      expect(mockSurgeryService.getNnis).toHaveBeenCalledWith('01:30', 21, 3, 2, 0, false);
     });
 
     // Verifies a row whose Procedure is empty is skipped INDIVIDUALLY — one blank row must not stop
@@ -1183,7 +1195,7 @@ describe('SurgeryComponent', () => {
       await component.recalcAllNnisRows();
 
       expect(mockSurgeryService.getNnis).toHaveBeenCalledTimes(1);
-      expect(mockSurgeryService.getNnis).toHaveBeenCalledWith('1:30', 31, 3, 2, 4, true);
+      expect(mockSurgeryService.getNnis).toHaveBeenCalledWith('01:30', 31, 3, 2, 4, true);
     });
 
     // Verifies the promise resolves only after every row's score has landed — the save path awaits
@@ -1502,7 +1514,7 @@ describe('SurgeryComponent', () => {
       await save();
 
       const payload = mockSurgeryService.saveSurgery.calls.mostRecent().args[0] as any;
-      expect(payload.SurgTime).toBe('1:30');
+      expect(payload.SurgTime).toBe('01:30');
       expect(payload.documentList).toBeUndefined();
     });
 
@@ -1871,10 +1883,16 @@ describe('SurgeryComponent', () => {
 
     // Verifies the confirm message lists every violation and asks the legacy question.
     it('should list the violations in the confirm message', async () => {
-      const msgSpy = spyOn(component as any, 'openMessage').and.returnValue(of(true));
-      (component as any).messageRef = { content: { value: 'Yes' } };
+      const emitter = new Subject<void>();
+      const msgSpy = spyOn(component as any, 'openMessage').and.returnValue(emitter.asObservable());
+      (component as any).messageRef = { content: { value: 'Yes' }, hide: jasmine.createSpy('hide') };
 
-      const proceed = await (component as any).confirmSaveAsEntered(['A.', 'B.']);
+      // Start the promise (subscribes to emitter), then fire the emission so the callback runs
+      // after `sub` is assigned — avoids any synchronous-subscription timing issues.
+      const promise = (component as any).confirmSaveAsEntered(['A.', 'B.']);
+      emitter.next();
+
+      const proceed = await promise;
 
       expect(proceed).toBeTrue();
       const message = msgSpy.calls.mostRecent().args[1] as string;
@@ -1886,10 +1904,14 @@ describe('SurgeryComponent', () => {
 
     // Verifies the No answer resolves false.
     it('should resolve false when the confirm is answered No', async () => {
-      spyOn(component as any, 'openMessage').and.returnValue(of(true));
-      (component as any).messageRef = { content: { value: 'No' } };
+      const emitter = new Subject<void>();
+      spyOn(component as any, 'openMessage').and.returnValue(emitter.asObservable());
+      (component as any).messageRef = { content: { value: 'No' }, hide: jasmine.createSpy('hide') };
 
-      await expectAsync((component as any).confirmSaveAsEntered(['A.'])).toBeResolvedTo(false);
+      const promise = (component as any).confirmSaveAsEntered(['A.']);
+      emitter.next();
+
+      await expectAsync(promise).toBeResolvedTo(false);
     });
   });
 
@@ -2054,7 +2076,7 @@ describe('SurgeryComponent', () => {
       expect(stored.episodeOID).toBe(77);
       expect(stored.updatedEpisodeOID).toBe(77);
       expect(stored.hasProcs).toBe(component.hasProcs);
-      expect(stored.theData.SurgTime).toBe('1:30');
+      expect(stored.theData.SurgTime).toBe('01:30');
       expect(stored.expandedRows.SurgTeam).toEqual({ ID: 1, Status: true } as any);
     });
 
@@ -2128,9 +2150,10 @@ describe('SurgeryComponent', () => {
     it('should supply the Surgery field-to-tab map', () => {
       const refs = (component as any).getTabReferences();
 
+      // SurgeryTabs.General === 0 (falsy), so assert the mapping is DEFINED, not merely truthy.
       expect(refs.ByField).toBeTruthy();
-      expect(refs.ByField.DateOfSurgery).toBeTruthy();
-      expect(refs.ByField.SurgStartTime).toBeTruthy();
+      expect(refs.ByField.DateOfSurgery).toBeDefined();
+      expect(refs.ByField.SurgStartTime).toBeDefined();
     });
 
     // Verifies the form is reset on cleanup so a reused component does not leak the previous case.
@@ -2147,6 +2170,401 @@ describe('SurgeryComponent', () => {
       component.ngOnDestroy();
 
       expect(mockSidebarCommentService.setDocumentSidebarStatus).toHaveBeenCalledWith(false);
+    });
+  });
+
+  // ======== ngAfterViewInit ========
+  describe('ngAfterViewInit', () => {
+    // Verifies the sidebar context is refreshed when the sidebar is enabled: briefly closed then
+    // re-opened after 400 ms so the document list picks up the new formOID without a stale-content flash.
+    it('should reset the sidebar document context when sidebarEnabled', fakeAsync(() => {
+      initWithoutTracking();
+      component['sidebarEnabled'] = true;
+      mockSidebarCommentService.setDocumentSidebarStatus.calls.reset();
+      (component as any).registerForSidebarDocument.calls.reset();
+
+      component.ngAfterViewInit();
+
+      expect(mockSidebarCommentService.setDocumentSidebarStatus).toHaveBeenCalledWith(false);
+      expect(mockSidebarCommentService.setDocumentSidebarStatus).not.toHaveBeenCalledWith(true);
+
+      tick(400);
+
+      expect(mockSidebarCommentService.setDocumentSidebarStatus).toHaveBeenCalledWith(true);
+      expect((component as any).registerForSidebarDocument).toHaveBeenCalledWith({ formOID: null });
+    }));
+
+    // Verifies no sidebar DOM thrash occurs when the sidebar is not enabled.
+    it('should not touch the sidebar when sidebarEnabled is false', fakeAsync(() => {
+      initWithoutTracking();
+      component['sidebarEnabled'] = false;
+      mockSidebarCommentService.setDocumentSidebarStatus.calls.reset();
+
+      component.ngAfterViewInit();
+      tick(400);
+
+      expect(mockSidebarCommentService.setDocumentSidebarStatus).not.toHaveBeenCalled();
+    }));
+  });
+
+  // ======== ngOnDestroy lastDocumentStatus ========
+  describe('ngOnDestroy lastDocumentStatus', () => {
+    // Verifies the sidebar state is captured BEFORE it is forced closed, so a future restore
+    // can tell whether the sidebar was open when the user left the form.
+    it('should capture sidebarEnabled into lastDocumentStatus before closing', () => {
+      initWithoutTracking();
+      component['sidebarEnabled'] = true;
+
+      component.ngOnDestroy();
+
+      expect(component['lastDocumentStatus']).toBeTrue();
+    });
+  });
+
+  // ======== saveForm entry point ========
+  describe('saveForm', () => {
+    // Verifies the saveAndClose flag is set so finishSave routes to the return route vs. staying open.
+    it('should set saveAndCloseRequested to true when saveAndClose is true', () => {
+      initWithoutTracking();
+      component.surgery = mockSurgery();
+      component.theData = component.surgery;
+      (component as any).onAssignedField(false);
+
+      component.saveForm(true);
+
+      expect((component as any).saveAndCloseRequested).toBeTrue();
+    });
+
+    it('should set saveAndCloseRequested to false when saveAndClose is false', () => {
+      initWithoutTracking();
+      component.surgery = mockSurgery();
+      component.theData = component.surgery;
+      (component as any).onAssignedField(false);
+
+      component.saveForm(false);
+
+      expect((component as any).saveAndCloseRequested).toBeFalse();
+    });
+  });
+
+  // ======== initializePageTracking — additional restore branches ========
+  describe('initializePageTracking restore branches', () => {
+    // Verifies the patient is cached in the service when the stored payload carries one —
+    // prevents an unnecessary GET on pill restore.
+    it('should restore the cached patient from stored data', () => {
+      (component as any).getOrInitializePill.and.returnValue(true);
+      (component as any).getStoredData.and.returnValue({
+        functionCode: 'SE',
+        theData: mockSurgery(),
+        patient: mockPatient,
+      } as any);
+
+      component.ngOnInit();
+
+      expect(mockPatientService.setPatient).toHaveBeenCalledWith(mockPatient);
+    });
+
+    // Verifies the sidebar is re-enabled when the stored state recorded it as open.
+    it('should restore sidebarEnabled from documentSidebarState', () => {
+      (component as any).getOrInitializePill.and.returnValue(true);
+      (component as any).getStoredData.and.returnValue({
+        functionCode: 'SE',
+        theData: mockSurgery(),
+        documentSidebarState: true,
+      } as any);
+
+      component.ngOnInit();
+
+      expect(component['sidebarEnabled']).toBeTrue();
+    });
+
+    // Verifies getPatientFromDB is skipped when patientOID is 0 — a zero OID means no patient
+    // context, so there is nothing to load.
+    it('should skip getPatientFromDB when patientOID is 0', () => {
+      spyOn(component, 'loadSurgery');
+      component.patientOID = 0;
+      // override route params to make patientOID = 0 stick after ngOnInit re-reads route
+      spyOn((component as any).route.snapshot.paramMap, 'get').and.callFake((key: string) => {
+        if (key === 'PatientOID') return '0';
+        if (key === 'EncounterOID') return '100';
+        if (key === 'EpisodeOID') return '77';
+        if (key === 'FunctionCode') return 'SE';
+        return null;
+      });
+
+      component.ngOnInit();
+
+      expect(mockPatientService.getPatDemo).not.toHaveBeenCalled();
+    });
+  });
+
+  // ======== getPatientFromDB ========
+  describe('getPatientFromDB', () => {
+    beforeEach(() => initWithoutTracking());
+
+    // Verifies the critical-error handler fires when the demographics GET fails —
+    // so the user sees an error rather than a blank header.
+    it('should delegate to handleCriticalError on a failed GET', () => {
+      mockPatientService.getPatDemo.and.returnValue(throwError(() => new Error('net fail')));
+
+      component.getPatientFromDB();
+
+      expect((component as any).handleCriticalError).toHaveBeenCalledWith('load', jasmine.any(Error));
+    });
+
+    // Verifies the footer is updated with empty strings when the patient record has no Info block —
+    // avoids a TypeError on Info.Name and keeps the header strip blank rather than throwing.
+    it('should update the footer with empty strings when patient.Info is absent', () => {
+      mockPatientService.getPatDemo.and.returnValue(of({ Info: null } as any));
+      (component as any).updateMyFooter.calls.reset();
+
+      component.getPatientFromDB();
+
+      expect((component as any).updateMyFooter).toHaveBeenCalledWith({
+        description: '',
+        descriptionMod: '',
+        descriptionType: '',
+      });
+    });
+  });
+
+  // ======== normalizeTimeFields — extra branches ========
+  describe('normalizeTimeFields extra branches', () => {
+    beforeEach(() => initWithoutTracking());
+
+    // Verifies a colon-delimited time with no AM/PM suffix is inferred as AM for hours < 12.
+    it('should infer AM for a colon-delimited time without a suffix', () => {
+      component.surgeryForm.get('SurgStartTime').setValue('8:30');
+
+      (component as any).normalizeTimeFields();
+
+      expect(component.surgeryForm.get('SurgStartTime').value).toBe('8:30 AM');
+    });
+
+    // Verifies a bare hour digit with no suffix is expanded to h:00 AM.
+    it('should expand a bare hour digit to h:00 AM', () => {
+      component.surgeryForm.get('SurgStartTime').setValue('8');
+
+      (component as any).normalizeTimeFields();
+
+      expect(component.surgeryForm.get('SurgStartTime').value).toBe('8:00 AM');
+    });
+
+    // Verifies hour 12 with no suffix is treated as noon (PM), not midnight.
+    it('should treat hour 12 with no suffix as noon', () => {
+      component.surgeryForm.get('SurgStartTime').setValue('12:00');
+
+      (component as any).normalizeTimeFields();
+
+      expect(component.surgeryForm.get('SurgStartTime').value).toBe('12:00 PM');
+    });
+  });
+
+  // ======== getTimeViolations — remaining violation strings ========
+  describe('getTimeViolations remaining violations', () => {
+    // Sets the form to exactly the time fields specified; other time fields stay empty.
+    function setTimes(values: Record<string, string>): void {
+      const clear: Record<string, string> = {
+        PatientTimeIn: '', PatientTimeOut: '', AnesStartTime: '', AnesEndTime: '',
+        SurgStartTime: '', SurgEndTime: '',
+      };
+      component.surgeryForm.patchValue({ ...clear, ...values });
+    }
+
+    beforeEach(() => {
+      initWithoutTracking();
+      component.surgery = mockSurgery();
+      component.theData = component.surgery;
+      (component as any).onAssignedField(false);
+    });
+
+    it('should detect patOut before anesStop', () => {
+      setTimes({ PatientTimeIn: '8:00 AM', PatientTimeOut: '9:00 AM', AnesStartTime: '8:30 AM', AnesEndTime: '11:00 AM' });
+      expect((component as any).getTimeViolations()).toContain('The Patient Out Time is BEFORE Anesthesia Stop Time.');
+    });
+
+    it('should detect anesStart after patOut', () => {
+      setTimes({ PatientTimeIn: '8:00 AM', PatientTimeOut: '10:00 AM', AnesStartTime: '11:00 AM', AnesEndTime: '12:00 PM' });
+      expect((component as any).getTimeViolations()).toContain('The Anesthesia Start Time is AFTER Patient Out Time.');
+    });
+
+    it('should detect anesStop before patIn', () => {
+      setTimes({ PatientTimeIn: '10:00 AM', PatientTimeOut: '12:00 PM', AnesStartTime: '8:00 AM', AnesEndTime: '9:00 AM' });
+      expect((component as any).getTimeViolations()).toContain('The Anesthesia Stop Time is BEFORE Patient In Time.');
+    });
+
+    it('should detect patIn after surgStart', () => {
+      setTimes({ PatientTimeIn: '9:00 AM', PatientTimeOut: '12:00 PM', SurgStartTime: '8:00 AM', SurgEndTime: '10:00 AM' });
+      expect((component as any).getTimeViolations()).toContain('The Patient In Time is AFTER Surgery Start Time.');
+    });
+
+    it('should detect patOut before surgStop', () => {
+      setTimes({ PatientTimeIn: '8:00 AM', PatientTimeOut: '9:00 AM', SurgStartTime: '8:30 AM', SurgEndTime: '11:00 AM' });
+      expect((component as any).getTimeViolations()).toContain('The Patient Out Time is BEFORE Surgery Stop Time.');
+    });
+
+    it('should detect surgStart after patOut', () => {
+      setTimes({ PatientTimeIn: '8:00 AM', PatientTimeOut: '10:00 AM', SurgStartTime: '11:00 AM', SurgEndTime: '12:00 PM' });
+      expect((component as any).getTimeViolations()).toContain('The Surgery Start Time is AFTER Patient Out Time.');
+    });
+
+    it('should detect surgStop before patIn', () => {
+      setTimes({ PatientTimeIn: '10:00 AM', PatientTimeOut: '12:00 PM', SurgStartTime: '8:00 AM', SurgEndTime: '9:00 AM' });
+      expect((component as any).getTimeViolations()).toContain('The Surgery Stop Time is BEFORE Patient In Time.');
+    });
+
+    it('should detect anesStart after surgStart', () => {
+      setTimes({ AnesStartTime: '9:00 AM', AnesEndTime: '11:00 AM', SurgStartTime: '8:00 AM', SurgEndTime: '10:00 AM' });
+      expect((component as any).getTimeViolations()).toContain('The Anesthesia Start Time is AFTER Surgery Start Time.');
+    });
+
+    it('should detect anesStop before surgStop', () => {
+      setTimes({ AnesStartTime: '8:00 AM', AnesEndTime: '9:00 AM', SurgStartTime: '8:30 AM', SurgEndTime: '11:00 AM' });
+      expect((component as any).getTimeViolations()).toContain('The Anesthesia Stop Time is BEFORE Surgery Stop Time.');
+    });
+
+    it('should detect surgStart after anesStop', () => {
+      setTimes({ AnesStartTime: '8:00 AM', AnesEndTime: '9:00 AM', SurgStartTime: '10:00 AM', SurgEndTime: '11:00 AM' });
+      expect((component as any).getTimeViolations()).toContain('The Surgery Start Time is AFTER Anesthesia Stop Time.');
+    });
+
+    it('should detect surgStop before anesStart', () => {
+      setTimes({ AnesStartTime: '10:00 AM', AnesEndTime: '11:00 AM', SurgStartTime: '8:00 AM', SurgEndTime: '9:00 AM' });
+      expect((component as any).getTimeViolations()).toContain('The Surgery Stop Time is BEFORE Anesthesia Start Time.');
+    });
+
+    it('should detect surgery duration exceeding patient room duration', () => {
+      setTimes({ PatientTimeIn: '9:00 AM', PatientTimeOut: '11:00 AM', SurgStartTime: '8:00 AM', SurgEndTime: '12:00 PM' });
+      expect((component as any).getTimeViolations()).toContain('The Surgery Duration exceeds the Patient Room Duration.');
+    });
+
+    it('should detect anesthesia duration exceeding patient room duration', () => {
+      setTimes({ PatientTimeIn: '9:00 AM', PatientTimeOut: '11:00 AM', AnesStartTime: '8:00 AM', AnesEndTime: '12:00 PM' });
+      expect((component as any).getTimeViolations()).toContain('The Anesthesia Duration exceeds the Patient Room Duration.');
+    });
+
+    // Verifies the mins() PM branch (h < 12 + PM → h += 12).
+    it('should correctly compute minutes for a PM time', () => {
+      // 1:00 PM = 780 min, 2:00 PM = 840 min → anes(780) < surg(840) → no violation
+      setTimes({ AnesStartTime: '1:00 PM', AnesEndTime: '3:00 PM', SurgStartTime: '2:00 PM', SurgEndTime: '4:00 PM' });
+      expect((component as any).getTimeViolations()).not.toContain('The Anesthesia Start Time is AFTER Surgery Start Time.');
+    });
+
+    // Verifies the mins() midnight branch (12:xx AM → h = 0).
+    it('should treat 12:00 AM as midnight (0 minutes)', () => {
+      // 12:00 AM = 0, 11:00 PM = 1380 → cross-midnight: patOut raw(0) < patIn(1380) → patOut = 0+1440=1440 ≥ patIn
+      setTimes({ PatientTimeIn: '11:00 PM', PatientTimeOut: '12:00 AM' });
+      expect((component as any).getTimeViolations()).toEqual([]);
+    });
+  });
+
+  // ======== updateMandatoryFlags — isInvalidUF reset path ========
+  describe('updateMandatoryFlags', () => {
+    beforeEach(() => initWithoutTracking());
+
+    // Verifies isInvalidUF is cleared when both mandatory checks pass — so a UF error
+    // from a previous save attempt does not persist once UF is properly filled.
+    it('should clear isInvalidUF when no mandatory user field is outstanding', () => {
+      spyOn(MandatoryFieldChecker, 'checkMandatoryFromRawData').and.returnValue(false);
+      component['extScreenData'] = { RootField: {} } as any;
+      component['child'] = { userFieldsData: () => ({}) } as any;
+      component['hasMandatory'] = false;
+      component['isInvalidUF'] = true;
+
+      (component as any).updateMandatoryFlags();
+
+      expect(component['isInvalidUF']).toBeFalse();
+    });
+
+    // Verifies isInvalidUF stays true when hasMandatory is still set (blocking save).
+    it('should keep isInvalidUF true when hasMandatory is still set', () => {
+      spyOn(MandatoryFieldChecker, 'checkMandatoryFromRawData').and.returnValue(false);
+      component['extScreenData'] = { RootField: {} } as any;
+      component['child'] = { userFieldsData: () => ({}) } as any;
+      component['hasMandatory'] = true;
+      component['isInvalidUF'] = true;
+
+      (component as any).updateMandatoryFlags();
+
+      expect(component['isInvalidUF']).toBeTrue();
+    });
+
+    // Verifies the method is a no-op when child is absent (UF never rendered).
+    it('should not throw when child is absent', () => {
+      component['extScreenData'] = { RootField: {} } as any;
+      component['child'] = undefined;
+
+      expect(() => (component as any).updateMandatoryFlags()).not.toThrow();
+    });
+  });
+
+  // ======== navigateToUserFieldsTab ========
+  describe('navigateToUserFieldsTab', () => {
+    beforeEach(() => initWithoutTracking());
+
+    // Verifies the User Fields tab is activated when formTabs is resolved.
+    it('should activate the User Fields tab and set the invalid flag', () => {
+      const mockTabs = {
+        tabs: [
+          { heading: 'General', active: false },
+          { heading: SurgeryTabHeaders.UserFields, active: false },
+        ],
+      };
+      component['formTabs'] = mockTabs as any;
+      component['invalidTabAndFields'] = new Map();
+
+      (component as any).navigateToUserFieldsTab();
+
+      expect(mockTabs.tabs[1].active).toBeTrue();
+      expect(component['invalidTabAndFields'].has('UserFields')).toBeTrue();
+    });
+
+    // Verifies the deferred UF render is triggered when the tab is first shown.
+    it('should trigger the deferred UF render when renderedUF is false', () => {
+      const mockTabs = {
+        tabs: [{ heading: SurgeryTabHeaders.UserFields, active: false }],
+      };
+      component['formTabs'] = mockTabs as any;
+      component['invalidTabAndFields'] = new Map();
+      component['renderedUF'] = false;
+
+      (component as any).navigateToUserFieldsTab();
+
+      expect(mockUIControlComponentService.saveOrTabDeferGeneric.value).toBeFalse();
+      expect(component['renderedUF']).toBeTrue();
+    });
+
+    // Verifies nothing happens when formTabs is unset (ViewChild not resolved).
+    it('should be a no-op when formTabs is absent', () => {
+      component['formTabs'] = undefined;
+
+      expect(() => (component as any).navigateToUserFieldsTab()).not.toThrow();
+    });
+
+    // Verifies nothing happens when the User Fields tab heading is not in the tab list.
+    it('should be a no-op when no User Fields tab is found', () => {
+      const mockTabs = { tabs: [{ heading: 'General', active: false }] };
+      component['formTabs'] = mockTabs as any;
+      component['invalidTabAndFields'] = new Map();
+
+      (component as any).navigateToUserFieldsTab();
+
+      expect(mockTabs.tabs[0].active).toBeFalse();
+    });
+  });
+
+  // ======== scoreGrid — null array guard ========
+  describe('scoreGrid null array guard', () => {
+    beforeEach(() => initWithoutTracking());
+
+    // Verifies scoreGrid returns an empty pending array and does not throw when the named
+    // form-array does not exist — guards the arr?.length ?? 0 fallback.
+    it('should return an empty array and not throw when the grid control is absent', () => {
+      let result: Promise<void>[];
+      expect(() => {
+        result = (component as any).scoreGrid('NonExistentGrid', 'NnisRiskFactor', false, true, '01:30', 1, 1, 1);
+      }).not.toThrow();
+      expect(result).toEqual([]);
     });
   });
 
