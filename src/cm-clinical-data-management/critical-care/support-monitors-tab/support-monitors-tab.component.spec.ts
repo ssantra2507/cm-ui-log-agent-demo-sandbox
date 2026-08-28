@@ -407,32 +407,9 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
       expect(component.monitorsExpandedRow.ID).toBe(0);
     });
 
-    // Local workaround for cm-app-grid's isExpandInError branch, which never reports Status back via
-    // getExpandedRowIndexFromStore (unlike the plain-expand branch). selectedRowIndex fires right after
-    // that branch's real toggle, so once the emitted index matches the row we just added, it's safe to
-    // mark it expanded ourselves rather than leaving Status stale for the grid's next restore call.
-    it('should mark the row expanded when the emitted index matches the pending add', () => {
-      component['pendingSupportAddIndex'] = 2;
-      component.onSupportRowSelected(2);
-      expect(component.supportsExpandedRow.Status).toBeTrue();
-      expect(component['pendingSupportAddIndex']).toBeNull();
-    });
-
-    // A plain click or the grid's own unrelated restore-echo carries no pending add — Status must be
-    // left untouched rather than being forced true for a row that was never added.
-    it('should NOT mark the row expanded when there is no matching pending add', () => {
-      component.supportsExpandedRow.Status = false;
-      component.onSupportRowSelected(2);
-      expect(component.supportsExpandedRow.Status).toBeFalse();
-    });
-
-    it('should NOT clear or mark Status when the emitted index does not match the pending add', () => {
-      component['pendingSupportAddIndex'] = 5;
-      component.supportsExpandedRow.Status = false;
-      component.onSupportRowSelected(2);
-      expect(component.supportsExpandedRow.Status).toBeFalse();
-      expect(component['pendingSupportAddIndex']).toBe(5);
-    });
+    // The pending-add tracking mechanism was removed when row selection was simplified. Row expansion
+    // state is now managed through onSupportExpansionChanged, which receives status directly from the
+    // grid and reports it to the parent for persistence — no intermediate tracking needed.
   });
 
   describe('onMonitorRowSelected', () => {
@@ -463,17 +440,10 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
       expect(component.supportsExpandedRow.ID).toBe(0);
     });
 
-    it('should mark the row expanded when the emitted index matches the pending add', () => {
-      component['pendingMonitorAddIndex'] = 1;
+    it('should not touch the expanded row (managed by onMonitorExpansionChanged)', () => {
+      const originalStatus = component.monitorsExpandedRow.Status;
       component.onMonitorRowSelected(1);
-      expect(component.monitorsExpandedRow.Status).toBeTrue();
-      expect(component['pendingMonitorAddIndex']).toBeNull();
-    });
-
-    it('should NOT mark the row expanded when there is no matching pending add', () => {
-      component.monitorsExpandedRow.Status = false;
-      component.onMonitorRowSelected(1);
-      expect(component.monitorsExpandedRow.Status).toBeFalse();
+      expect(component.monitorsExpandedRow.Status).toBe(originalStatus);
     });
   });
 
@@ -789,18 +759,6 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
       newRow$.next({ length: 0, pTableId: 'CriticalCareSupports' });
       expect(component.supports.at(0).invalid).toBeTrue();
       expect(component.supportsTableParam.disableAddOnInvalid).toBeFalse();
-    });
-
-    // Records the new row's index so onSupportRowSelected/onMonitorRowSelected can recognise the grid's
-    // own confirmation (via selectedRowIndex) that it auto-expanded this exact row.
-    it('should record the new row as the pending Supports add', () => {
-      newRow$.next({ length: 0, pTableId: 'CriticalCareSupports' });
-      expect(component['pendingSupportAddIndex']).toBe(0);
-    });
-
-    it('should record the new row as the pending Monitors add', () => {
-      newRow$.next({ length: 0, pTableId: 'CriticalCareMonitors' });
-      expect(component['pendingMonitorAddIndex']).toBe(0);
     });
   });
 

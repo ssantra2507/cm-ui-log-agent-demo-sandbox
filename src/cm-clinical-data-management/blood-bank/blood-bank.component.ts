@@ -230,7 +230,8 @@ export class BloodBankComponent
   ngAfterViewInit(): void {
     // Restore the tab the user was on before this pill was recreated. `formTabs` is already resolved by
     // this lifecycle hook, so no setTimeout is needed here (unlike the sidebar registration below).
-    if (this.activeTabIndex) {
+    // Check for null/undefined explicitly: `activeTabIndex` can legitimately be 0 (first tab).
+    if (this.activeTabIndex != null) {
       this.selectTab(this.activeTabIndex);
       // OnPush: selectTab mutates the tabset's directive state after this view was checked, so without an
       // explicit pass the headers/panes keep rendering the first tab. The base ngAfterViewInit does the
