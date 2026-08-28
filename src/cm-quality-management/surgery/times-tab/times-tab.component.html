@@ -17,6 +17,7 @@
           id="cm_PatientTimeIn"
           [readonly]="isInquiry"
           (changed)="onTimeChanged()"
+          [attr.data-testid]="testIds.patientTimeIn"
         ></cm-time>
         @if( theForm?.get('PatientTimeIn' ).invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
@@ -31,6 +32,7 @@
           id="cm_PatientTimeOut"
           [readonly]="isInquiry"
           (changed)="onTimeChanged()"
+          [attr.data-testid]="testIds.patientTimeOut"
         ></cm-time>
           @if( theForm?.get('PatientTimeOut' ).invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
@@ -40,7 +42,7 @@
       </div>
       <div class="form-group col-md-4 form-icon-wrapper">
         <label class="pb-1" for="cm_PatientTimeTotal">Elapsed</label>
-        <cm-text formControlName="PatientTimeTotal" id="cm_PatientTimeTotal" [readonly]="true"></cm-text>
+        <cm-text formControlName="PatientTimeTotal" id="cm_PatientTimeTotal" [readonly]="true" [attr.data-testid]="testIds.patientTimeTotal"></cm-text>
       </div>
     </div>
   </div>
@@ -56,6 +58,7 @@
           id="cm_AnesStartTime"
           [readonly]="isInquiry"
           (changed)="onTimeChanged()"
+          [attr.data-testid]="testIds.anesStartTime"
         ></cm-time>
                @if( theForm?.get('AnesStartTime' ).invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
@@ -70,6 +73,7 @@
           id="cm_AnesEndTime"
           [readonly]="isInquiry"
           (changed)="onTimeChanged()"
+          [attr.data-testid]="testIds.anesEndTime"
         ></cm-time>
                @if( theForm?.get('AnesEndTime' ).invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
@@ -79,7 +83,7 @@
       </div>
       <div class="form-group col-md-4 form-icon-wrapper">
         <label class="pb-1" for="cm_AnesTime">Elapsed</label>
-        <cm-text formControlName="AnesTime" id="cm_AnesTime" [readonly]="true"></cm-text>
+        <cm-text formControlName="AnesTime" id="cm_AnesTime" [readonly]="true" [attr.data-testid]="testIds.anesTime"></cm-text>
       </div>
     </div>
   </div>
@@ -95,6 +99,7 @@
           id="cm_SurgStartTime"
           [readonly]="isInquiry"
           (changed)="onTimeChanged()"
+          [attr.data-testid]="testIds.surgStartTime"
         ></cm-time>
                @if( theForm?.get('SurgStartTime' ).invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
@@ -109,6 +114,7 @@
           id="cm_SurgEndTime"
           [readonly]="isInquiry"
           (changed)="onTimeChanged()"
+          [attr.data-testid]="testIds.surgEndTime"
         ></cm-time>
                @if( theForm?.get('SurgEndTime' ).invalid){
         <span class="text-invalid pt-0 ps-0 prompt-required-error position-absolute">{{
@@ -118,7 +124,7 @@
       </div>
       <div class="form-group col-md-4 form-icon-wrapper">
         <label class="pb-1" for="cm_SurgTime">Elapsed</label>
-        <cm-text formControlName="SurgTime" id="cm_SurgTime" [readonly]="true"></cm-text>
+        <cm-text formControlName="SurgTime" id="cm_SurgTime" [readonly]="true" [attr.data-testid]="testIds.surgTime"></cm-text>
       </div>
     </div>
   </div>

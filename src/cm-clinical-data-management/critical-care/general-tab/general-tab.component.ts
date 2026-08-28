@@ -6,6 +6,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { CriticalCareEvent } from 'src/cm-model/public-api';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
+import { GeneralTabTestIds } from './general-tab.testids';
 
 /**
  * Critical Care — General tab (Tab 1).
@@ -28,6 +29,9 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class GeneralTabComponent extends MidasTabComponent<CriticalCareEvent> {
+  readonly testIds: Readonly<Record<string, string>> = GeneralTabTestIds;
+
+
   /**
    * Emitted when Admit Date or Discharge Date changes. The parent owns both the LOS recompute (CF-018)
    * and the cross-revalidation of the other date: the two dates carry CONTROL-level ordering validators

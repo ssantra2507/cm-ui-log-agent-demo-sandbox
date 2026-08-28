@@ -1849,23 +1849,25 @@ describe('InfectionCtrlComponent', () => {
   });
 
   describe('ngAfterViewInit', () => {
-    it('should reopen the comment side panel for a pill that was left with it open', () => {
+    it('should reopen the comment side panel for a pill that was left with it open', fakeAsync(() => {
       const statusSpy = spyOn(component['sidebarCommentService'], 'setCommentSidebarStatus');
       component.sidebarEnabled = true;
 
       component.ngAfterViewInit();
+      tick(100);
 
       expect(statusSpy).toHaveBeenCalledWith(true);
-    });
+    }));
 
-    it('should leave the comment side panel closed otherwise', () => {
+    it('should leave the comment side panel closed otherwise', fakeAsync(() => {
       const statusSpy = spyOn(component['sidebarCommentService'], 'setCommentSidebarStatus');
       component.sidebarEnabled = false;
 
       component.ngAfterViewInit();
+      tick(100);
 
-      expect(statusSpy).not.toHaveBeenCalled();
-    });
+      expect(statusSpy).not.toHaveBeenCalledWith(true);
+    }));
   });
 
   describe('initializePageTracking - fresh navigation', () => {

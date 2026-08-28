@@ -53,6 +53,7 @@ import { CmCaseManagementService } from 'src/cm-case-management/cm-case-manageme
 import { SurgeryService } from 'src/cm-services/qm/surgery.service';
 
 import { SurgeryRowBuilders } from './surgery-row-builders';
+import { SurgeryTestIds } from './surgery.testids';
 
 /**
  * Surgery (SE / SI) parent container — QM per-episode surgical-case entry (legacy Quality/Surgery.vb).
@@ -81,6 +82,9 @@ export class SurgeryComponent
   extends ModuleComponent<Surgery, SurgeryStorageEntity>
   implements OnInit, AfterViewInit, OnDestroy
 {
+  readonly testIds: Readonly<Record<string, string>> = SurgeryTestIds;
+
+
   /** the single reactive form for the surgical case (parent owns the FormGroup incl. four FormArrays). */
   public surgeryForm: UntypedFormGroup;
   /** the loaded surgery record (also assigned to base `theData`). */

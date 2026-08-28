@@ -178,10 +178,10 @@ export class InfectionResultEntryComponent
   public saveOnly: number | null;
   /** Flag to indicate infection episode should be created after successful save */
   private createInfectionAfterSave: boolean = false;
-  /** Set immediately before refreshCurrentResult() re-fetches the just-saved record, so the resulting
-   *  onResultLoaded() call does not log a spurious Access entry on top of the Create/Modify entry
-   *  persistResult() already logged for that same Save — matching AB#1706588's Medical History fix. */
-  private suppressAccessLogOnNextLoad: boolean = false;
+  /** Flag to indicate attached episodes dialog should be shown after successful save */
+  private viewAttachedAfterSave: boolean = false;
+  /** Parameters to pass to viewAttachedEpisodes after save */
+  private viewAttachedParams: { closeForm: boolean; readonly: boolean } = { closeForm: false, readonly: true };
   /** Guards the saveOrTabDeferGeneric trigger below — mirrors renderedUF in Infection Control so
    * the deferred cm-tab-user-fields build fires exactly once, on first selection of the tab. */
   private renderedUF: boolean = false;
@@ -259,6 +259,24 @@ export class InfectionResultEntryComponent
     return this.createForm();
   }
 
+  /**
+   * beforeOnInit() (ModuleComponent) calls loadTheData() then unconditionally calls
+   * assignFields(false) in the same synchronous tick — but loadTheData() here only KICKS OFF an
+   * async fetch (fetchResultWithExtScreen/getNextMicroResultID), so this.theData is still
+   * undefined at that point. Left unguarded, the base onAssignedField(false) would fire
+   * accessLogAdd() with an undefined theData, posting a blank (no patient/facility) Access
+   * entry once per page load — the "Reporting/Other Functions" entries with no data.
+   * Certification and Support Services Entry guard the same base-class call for the same reason.
+   * The real Access entries are logged once data actually arrives: onResultLoaded() (existing
+   * results) or the later assignFields(false) call from loadExtScreenDataForNewResult() (new
+   * results, where this.theData is already populated).
+   */
+  protected onAssignedField(fromStorage?: boolean): void {
+    if (this.theData || fromStorage) {
+      super.onAssignedField(fromStorage);
+    }
+  }
+
   async ngOnInit(): Promise<void> {
     this.isInquiryMode = this.route.snapshot.paramMap.get('FunctionCode') === MidasFunctions.MICI;
     this.hostLaunched.set(!!this.route.snapshot.queryParamMap.get('host'));
@@ -308,10 +326,13 @@ export class InfectionResultEntryComponent
     // so register it here instead, and only after the status has been raised: `showCommentSidebar` is a
     // BehaviorSubject, so the subscription then replays this `true` rather than the outgoing module's
     // `false`.
-    if (this.sidebarEnabled) {
-      this.sidebarCommentService.setCommentSidebarStatus(true);
+    setTimeout(() => {
+      if (this.sidebarEnabled) {
+        this.sidebarCommentService.setCommentSidebarStatus(true);
+        this.microResultForm?.get('CommentsTab.Comments')?.setValue(this.selectedResult()?.Comments ?? '');
+      }
       this.registerForSidebarComments();
-    }
+    }, 100);
 
     if (this.documentSidebarEnabled) {
       this.sidebarCommentService.setDocumentSidebarStatus(true);
@@ -423,13 +444,6 @@ export class InfectionResultEntryComponent
       LockMessage: current.LockMessage,
     });
     this.theData = this.selectedResult();
-
-    // Keep the User Fields snapshot in sync with the live form so an in-progress
-    // edit (e.g. clearing a mandatory date) survives a full pill destroy/recreate
-    // on home navigation, not just an in-page tab switch.
-    if (this.child) {
-      this.extScreenDataSig.set(this.child.userFieldsData());
-    }
   }
 
   /** Restore component state from pill session storage */
@@ -825,6 +839,7 @@ export class InfectionResultEntryComponent
         this.isLoading = false;
         this.documentGenerateSelected = null;
         this.createInfectionAfterSave = false;
+        this.viewAttachedAfterSave = false;
         this.processInvalidSave(MicrobiologyTabs);
         return;
       }
@@ -990,7 +1005,11 @@ export class InfectionResultEntryComponent
    * Fetches both ExtScreen (structural info) and full result data in parallel,
    * then merges them for the detail view.
    */
-  private fetchResultWithExtScreen(oid: number, inquiryMode: boolean): void {
+  /** @param logAccess false only from refreshCurrentResult()'s post-save re-fetch, where the
+   *  Create/Modify entry for that same Save was already logged by persistResult()/persistResultAndClose()
+   *  — an Access entry here on top of it would be a spurious duplicate for the same "opened this record"
+   *  event, matching AB#1706588's Medical History fix. */
+  private fetchResultWithExtScreen(oid: number, inquiryMode: boolean, logAccess: boolean = true): void {
     if (this._fetchInProgress) {
       return;
     }
@@ -1007,14 +1026,10 @@ export class InfectionResultEntryComponent
       .pipe(finalize(() => (this._fetchInProgress = false)))
       .subscribe({
         next: ({ extScreen, resultsList }) => {
-          this.onResultLoaded(extScreen, resultsList, oid);
+          this.onResultLoaded(extScreen, resultsList, oid, logAccess);
           this.isLoading = false;
         },
         error: () => {
-          // Reset here too: refreshCurrentResult() sets this before calling in, and onResultLoaded() —
-          // its only other consumer — never runs on this path, so a failed reload would otherwise leave
-          // it stuck true and silently skip Access-logging the next, unrelated load.
-          this.suppressAccessLogOnNextLoad = false;
           this.isLoading = false;
           this.spinner.hide();
         },
@@ -1024,7 +1039,8 @@ export class InfectionResultEntryComponent
   private onResultLoaded(
     response: MicrobiologyResultsExtendedScreenTuple,
     resultsList?: MicroResultsList,
-    oid?: number
+    oid?: number,
+    logAccess: boolean = true
   ): void {
     let result = response?.Data;
 
@@ -1063,19 +1079,12 @@ export class InfectionResultEntryComponent
     this.selectedResult.set(result);
     this.theData = result;
 
-    // One-shot: refreshCurrentResult() sets this right before the post-save re-fetch that lands here,
-    // so consume it regardless of whether `result` came back, or it would leak into the next genuine load.
-    const suppressAccessLog = this.suppressAccessLogOnNextLoad;
-    this.suppressAccessLogOnNextLoad = false;
-
-    // This explicit call and the one inside initializeDetailView() (via assignFields ->
-    // onAssignedField) are TWO independent Access-log sources for the same "opened an existing
-    // record" event — both must be skipped on the post-save refresh, once theData carries the
-    // patient/encounter identity patched in above. The Create/Modify entry for that Save was already
-    // logged by persistResult()/persistResultAndClose().
-    if (result && !suppressAccessLog) {
+    if (result && logAccess) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, result);
     }
+
+    // Match Medical History: establish the save state from the record that was loaded.
+    this.formState = result?.OID ? 'Modify' : 'New';
 
     if (!result) {
       this.isLoading = false;
@@ -1237,7 +1246,7 @@ export class InfectionResultEntryComponent
 
     // Each new result must re-evaluate Create-vs-Modify for the access log independently —
     // formState must not carry over from a previously saved result in the same session.
-    this.formState = undefined;
+    this.formState = 'New';
 
     this.theData = newResult;
     this.moduleInitialized.set(true);
@@ -1351,10 +1360,6 @@ export class InfectionResultEntryComponent
     // The collect/received date and time validators compare against sibling controls, so Angular
     // only re-runs them for the control that changed — the whole form needs revalidating here.
     this.invalidTabAndFields.clear();
-    // Mirrors ModuleComponent.beforeSave(): required fields (e.g. the User Fields date control)
-    // only render their invalid/red-border state once validationDisplayStatus$ is true, so it
-    // must be flipped on save — otherwise an empty required field never shows as invalid.
-    this.rulesService.setValidationDisplayStatus(true);
     this.updateFormValidity(this.microResultForm);
 
     if (this.microResultForm.invalid) {
@@ -1362,6 +1367,7 @@ export class InfectionResultEntryComponent
       this.reportInvalidComment();
       this.documentGenerateSelected = null; // Reset on validation failure
       this.createInfectionAfterSave = false; // Reset on validation failure
+      this.viewAttachedAfterSave = false; // Reset on validation failure
       return;
     }
 
@@ -1370,6 +1376,7 @@ export class InfectionResultEntryComponent
       this.processInvalidSave(MicrobiologyTabs);
       this.documentGenerateSelected = null; // Reset on validation failure
       this.createInfectionAfterSave = false; // Reset on validation failure
+      this.viewAttachedAfterSave = false; // Reset on validation failure
       return;
     }
 
@@ -1389,6 +1396,44 @@ export class InfectionResultEntryComponent
     this.rulesService.setclikedsaveformStatus(true);
   }
 
+  /**
+   * Writes the Create/Modify audit only after the Microbiology save has succeeded.
+   * This follows Medical History: the action is based on the pre-save form state,
+   * DataSaved is true, and the saved record OID is attached to the audit entry.
+   */
+  private logSaveModify(): Observable<number> {
+    this.accessLog.Action = this.formState === 'New' ? AccessLogAction.Create : AccessLogAction.Modify;
+    this.accessLog.DataSaved = true;
+    this.accessLog.OID = this.theData?.OID ?? null;
+    this.formState = 'Modify';
+    return this.accesslogService.addAuditLog(this.accessLog);
+  }
+
+  /**
+   * Resolves the OID actually written by Cache before the successful-save audit is posted.
+   * @param afterAudit receives the resolved OID so a caller that needs to reload the record (e.g.
+   *  refreshCurrentResult) does not have to call resolveSavedResultOID()/applySavedResultOID() a
+   *  second time for the same save.
+   */
+  private auditSuccessfulSave(afterAudit: (oid: number) => void): void {
+    this.subSink.sink = this.resolveSavedResultOID().subscribe((oid) => {
+      this.applySavedResultOID(oid);
+
+      if (!this.theData?.PatientOID && this.patientOID) {
+        this.theData.PatientOID = this.patientOID;
+      }
+      if (!this.theData?.EncounterOID && this.encounterOID) {
+        this.theData.EncounterOID = this.encounterOID;
+      }
+
+      this.logSaveModify().subscribe({
+        next: () => afterAudit(oid),
+        // The data save already succeeded. An audit failure must not make the UI behave as if the save failed.
+        error: () => afterAudit(oid),
+      });
+    });
+  }
+
   /** persistResult sends the validated result to the API and handles the post-save flow. */
   private persistResult(): void {
     this.submittedInvalid = false;
@@ -1398,25 +1443,13 @@ export class InfectionResultEntryComponent
     this.sharedDocumentListSave();
     const formData = this.buildSavePayload();
 
-    // Access Log: create a Create entry for the first save of a new result; subsequent saves are
-    // logged as Modify. Mirrors the Certification/Infection Control save flow — theData already
-    // carries PatientOID/EncounterOID (set in initNewResult/onResultLoaded), so the log entry picks
-    // those up automatically via accessLogAdd().
-    if (!this.theData?.PatientOID && this.patientOID) this.theData.PatientOID = this.patientOID;
-    if (!this.theData?.EncounterOID && this.encounterOID) this.theData.EncounterOID = this.encounterOID;
-    if ((this.theData?.OID === 0 || this.theData?.OID === undefined) && this.formState === undefined) {
-      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
-      this.formState = 'Modify';
-    } else {
-      this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
-    }
-
     this.subSink.sink = this.microbiologyService.setMicroResult(formData).subscribe({
       next: (success) => {
         if (success) {
-          this.isDirty = false;
+          this.auditSuccessfulSave((savedOID) => {
+            this.isDirty = false;
 
-          // Handle document generation (similar to registration module pattern)
+            // Handle document generation (similar to registration module pattern)
           if (this.documentGenerateSelected !== null) {
             const documentType = this.documentGenerateSelected;
             this.documentGenerateSelected = null; // Reset before triggering
@@ -1461,6 +1494,22 @@ export class InfectionResultEntryComponent
             return;
           }
 
+          // Handle view attached episodes after save
+          if (this.viewAttachedAfterSave) {
+            this.viewAttachedAfterSave = false; // Reset flag
+            this.toastService.successToast();
+            this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
+            this.microResultForm.markAsPristine();
+            this.child?.theForm?.markAsPristine();
+            this.subSink.sink = this.resolveSavedResultOID().subscribe((oid) => {
+              this.applySavedResultOID(oid);
+              this.isLoading = false;
+              // Show attached episodes dialog with stored parameters
+              this.viewAttachedEpisodes(this.viewAttachedParams.closeForm, this.viewAttachedParams.readonly);
+            });
+            return;
+          }
+
           // Normal save flow (no document generation or infection episode creation)
           this.toastService.successToast();
           // Close the document sidebar on save
@@ -1471,7 +1520,9 @@ export class InfectionResultEntryComponent
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
           this.microResultForm.markAsPristine();
           this.child?.theForm?.markAsPristine();
-          this.refreshCurrentResult();
+            this.refreshCurrentResult(savedOID);
+            return;
+          });
           return;
         }
         // success === false: the server refused the save. Nothing on screen changes on this path, so
@@ -1483,6 +1534,7 @@ export class InfectionResultEntryComponent
       error: () => {
         this.documentGenerateSelected = null; // Reset on error
         this.createInfectionAfterSave = false; // Reset on error
+        this.viewAttachedAfterSave = false; // Reset on error
         this.isLoading = false;
       },
     });
@@ -1493,26 +1545,18 @@ export class InfectionResultEntryComponent
    * episode-selection popup (which loadSelectionGrid triggers whenever the
    * encounter has more than one result) or closing the pill.
    *
-   * The record to re-fetch is resolved from the SAVED Result ID rather than from the OID the form
-   * was loaded with (resolveSavedResultOID) — reloading the pre-save OID after the Result ID had
-   * been changed re-read the record as it was before the rename, so the General tab silently
-   * reverted to the old Result ID and the user was left looking at the old record.
+   * Takes the OID auditSuccessfulSave() already resolved via resolveSavedResultOID() (from the
+   * SAVED Result ID rather than the OID the form was loaded with — reloading the pre-save OID after
+   * the Result ID had been changed re-read the record as it was before the rename, so the General tab
+   * silently reverted to the old Result ID) instead of resolving it again here, which would cost a
+   * second, redundant getMicroResultByID round trip for the exact same lookup on every normal save.
    */
-  private refreshCurrentResult(): void {
-    // suppressAccessLogOnNextLoad must be set before resolveSavedResultOID() subscribes, since a blank
-    // Result ID resolves synchronously (of(currentOID)) and would otherwise race the flag's own
-    // assignment below it.
-    this.suppressAccessLogOnNextLoad = true;
-
-    this.subSink.sink = this.resolveSavedResultOID().subscribe((oid) => {
-      if (!oid) {
-        this.suppressAccessLogOnNextLoad = false;
-        this.isLoading = false;
-        return;
-      }
-      this.applySavedResultOID(oid);
-      this.fetchResultWithExtScreen(oid, this.isInquiryMode);
-    });
+  private refreshCurrentResult(oid: number): void {
+    if (!oid) {
+      this.isLoading = false;
+      return;
+    }
+    this.fetchResultWithExtScreen(oid, this.isInquiryMode, false);
   }
 
   saveAndClose(): void {
@@ -1549,24 +1593,12 @@ export class InfectionResultEntryComponent
     this.sharedDocumentListSave();
     const formData = this.buildSavePayload();
 
-    // Access Log: create a Create entry for the first save of a new result; subsequent saves are
-    // logged as Modify. Mirrors the Certification/Infection Control save flow — theData already
-    // carries PatientOID/EncounterOID (set in initNewResult/onResultLoaded), so the log entry picks
-    // those up automatically via accessLogAdd().
-    if (!this.theData?.PatientOID && this.patientOID) this.theData.PatientOID = this.patientOID;
-    if (!this.theData?.EncounterOID && this.encounterOID) this.theData.EncounterOID = this.encounterOID;
-    if ((this.theData?.OID === 0 || this.theData?.OID === undefined) && this.formState === undefined) {
-      this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
-      this.formState = 'Modify';
-    } else {
-      this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.theData);
-    }
-
     this.subSink.sink = this.microbiologyService.setMicroResult(formData).subscribe({
       next: (success) => {
         if (success) {
-          this.isDirty = false;
-          this.toastService.successToast();
+          this.auditSuccessfulSave(() => {
+            this.isDirty = false;
+            this.toastService.successToast();
           // Close the comment sidebar on save & close
           if (this.sidebarEnabled) {
             this.sidebarCommentService.setCommentSidebarStatus(false);
@@ -1579,7 +1611,9 @@ export class InfectionResultEntryComponent
           this.child?.theForm?.markAsPristine();
           this.openItemsService?.setItemIsDirty(this.footerItemIndex, false);
           this.cancelForm(this.theForm, this.theData);
-          this.isLoading = false;
+            this.isLoading = false;
+            return;
+          });
           return;
         }
         // The pill stays open on a refused save — say so rather than leaving the unchanged form up.
@@ -1595,6 +1629,7 @@ export class InfectionResultEntryComponent
   private reportFailedSave(): void {
     this.documentGenerateSelected = null;
     this.createInfectionAfterSave = false;
+    this.viewAttachedAfterSave = false;
     this.isLoading = false;
     this.toastService.ErrorToast('Unable to save the form', 'There was a problem with the save. Data was not saved.');
   }
@@ -1647,7 +1682,27 @@ export class InfectionResultEntryComponent
     return this.microResultForm ? f.CountFiles(this.microResultForm) : 0;
   }
 
-  viewAttachedEpisodes(): void {
+  /**
+   * Wrapper method for viewing attached episodes that saves the form first if dirty.
+   * This is the method bound to the toolbar button.
+   */
+  viewAttachedEpisodesWithSave(): void {
+    if (this.isInquiryMode || (!this.microResultForm.dirty && !this.isDirty)) {
+      // Form is clean or read-only — open the dialog directly without saving
+      this.viewAttachedEpisodes(false, true);
+      return;
+    }
+    this.viewAttachedAfterSave = true;
+    this.viewAttachedParams = { closeForm: false, readonly: true };
+    this.saveResult();
+  }
+
+  /**
+   * Shows attached episodes dialog and optionally closes the microbiology form after selection.
+   * @param closeFormAfterSelection - If true, closes the microbiology form after user selects an episode
+   * @param readonly - If true, opens in inquiry mode (II), otherwise in edit mode (IE). Defaults to true.
+   */
+  viewAttachedEpisodes(closeFormAfterSelection: boolean = false, readonly: boolean = true): void {
     const result = this.selectedResult();
     if (!result?.AttachedEpisodes?.length) {
       // Legacy InfectionAttached.vb LoadData() refuses to open and warns rather than doing nothing —
@@ -1672,7 +1727,7 @@ export class InfectionResultEntryComponent
 
     const modalRef = this.modalService.show(InfectionAttachedDialogComponent, {
       initialState,
-      class: 'modal-md',
+      class: 'infection-attached-modal modal-md modal-dialog-top',
     });
 
     // Prefer the per-modal onHidden over the service-level emitter (D-8) — createInfectionEpisode()
@@ -1685,9 +1740,14 @@ export class InfectionResultEntryComponent
       subscription.unsubscribe();
       const episodeOID = modalRef.content?.selectedEpisodeOID;
       if (episodeOID > 0) {
+        // Close the microbiology form and release lock before navigating if requested
+        if (closeFormAfterSelection) {
+          this.cleanupPage(this.theData?.LockID);
+        }
+
         // Route through Navigation (D-7) rather than a raw router.navigate — restores already-open-pill
-        // activation and markTraversal()/open-items registration. This does NOT add a lock check: II is
-        // IDView, so checkLock is false either way.
+        // activation and markTraversal()/open-items registration.
+        const functionCode = readonly ? MidasFunctions.II : MidasFunctions.IE;
         const nv = new Navigation(
           this.toastr,
           this.toastService,
@@ -1699,7 +1759,7 @@ export class InfectionResultEntryComponent
           this.encounterService
         );
         nv.navigate(
-          MidasFunctions.II,
+          functionCode,
           this.patient?.Info?.PatientOID || 0,
           this.patient?.Info?.EncounterOID || 0,
           episodeOID,
@@ -1730,26 +1790,40 @@ export class InfectionResultEntryComponent
   }
 
   createInfectionEpisode(): void {
-    // If form is dirty, validate and save first before navigating
-    if (this.microResultForm.dirty || this.isDirty) {
-      // Set flag to create infection episode after successful save
-      this.createInfectionAfterSave = true;
-      // Reuse existing save validation and persistence logic
-      this.saveResult();
+    // Always validate and save before creating infection episode
+    // Set flag to create infection episode after successful save
+    this.createInfectionAfterSave = true;
+    // Reuse existing save validation and persistence logic
+    this.saveResult();
+  }
+
+  /**
+   * Handles the infection episode creation flow after form is saved.
+   * Closes the microbiology form and navigates to infection control.
+   *
+   * NOTE: This method is only called after a successful save (from the save success handler),
+   * so the form is guaranteed to be valid and pristine. No validation is needed here.
+   */
+  private proceedToCreateInfection(): void {
+    const result = this.selectedResult();
+    const isNewForm = !result?.OID || result.OID === 0;
+    const isReviewMode = this.isInquiryMode || this.hostLaunched();
+
+    // Review mode: save form only (don't close), navigate to IC in readonly mode
+    if (isReviewMode) {
+      this.navigateToInfectionEpisode(true, false);
       return;
     }
 
-    // Form is pristine — proceed with navigation checks
-    this.proceedToCreateInfection();
-  }
+    // New form: navigate to new IC episode
+    if (isNewForm) {
+      this.navigateToInfectionEpisode(false, true);
+      return;
+    }
 
-  /** Handles the infection episode creation flow after form is saved */
-  private proceedToCreateInfection(): void {
-    const result = this.selectedResult();
+    // Existing form: show confirmation modal if attached to episode
     if (result?.AttachImportFlag) {
-      const message = result.AttachImportFlag.includes('A+')
-        ? 'This microbiology result is attached to multiple infection control episodes.<br><br>Continue?'
-        : 'This microbiology result is attached to an infection control episode.<br><br>Continue?';
+      const message = 'The microbiology result is attached to an infection control episode.<br><br>Continue?';
 
       const modalOptions = Utilities.getModalOptions<MessageComponent>(
         {
@@ -1770,29 +1844,110 @@ export class InfectionResultEntryComponent
         subscription.unsubscribe();
         const val = modalRef.content?.value;
         if (val === 'Yes') {
-          this.navigateToNewInfectionEpisode();
+          // Save and close microbiology form, open attached IC episode in edit mode
+          // If single episode, navigate directly; if multiple, show selection dialog
+          this.navigateToAttachedEpisode(true);
         } else if (val === 'Review') {
-          this.viewAttachedEpisodes();
+          // Open attached episodes selection dialog, keep microbiology form open
+          // Same behavior as "View attached & imported" button
+          this.viewAttachedEpisodes(false);
         }
-        // 'No' (or dismissed) — abort, stay on the form
+        // 'No' (or dismissed) — abort, stay on the microbiology form
       });
       return;
     }
 
-    this.navigateToNewInfectionEpisode();
+    // Existing form without attachment: save and close form, navigate to IC in edit mode
+    this.navigateToInfectionEpisode(false, true);
   }
 
-  /** Navigates to a blank Infection Control entry screen (EpisodeOID 0) to create a new episode */
-  private navigateToNewInfectionEpisode(): void {
-    this.router.navigate(
-      CMFunctionsTree.InfectionControl.GetRouteParams(
-        CMFunctionsTree.InfectionControl.DefaultRoute,
-        MidasFunctions.IE,
+  /**
+   * Navigates to Infection Control entry screen (EpisodeOID 0) to create a new episode.
+   * Optionally closes the microbiology form and releases lock before navigation.
+   * @param readonly - If true, opens in inquiry/readonly mode (II), otherwise in edit mode (IE)
+   * @param closeForm - If true, closes the microbiology form and releases lock before navigating
+   */
+  private navigateToInfectionEpisode(readonly: boolean, closeForm: boolean): void {
+    const functionCode = readonly ? MidasFunctions.II : MidasFunctions.IE;
+
+    // Close the microbiology form and release lock before navigating if requested
+    if (closeForm) {
+      this.cleanupPage(this.theData?.LockID);
+    }
+
+    // Use Navigation class to handle navigation and open items management
+    const nv = new Navigation(
+      this.toastr,
+      this.toastService,
+      this.router,
+      this.authenticationService,
+      this.modalService,
+      this.openItemsService,
+      this.lockingService,
+      this.encounterService
+    );
+
+    nv.navigate(
+      functionCode,
+      this.patient?.Info?.PatientOID || 0,
+      this.patient?.Info?.EncounterOID || 0,
+      0, // EpisodeOID 0 for new infection control episode
+      '',
+      null,
+      null,
+      null,
+      null
+    );
+  }
+
+  /**
+   * Navigates to an attached infection control episode. Matches legacy behavior:
+   * if there's a single attached episode, opens it directly; if multiple, shows selection dialog.
+   * @param closeForm - If true, closes the microbiology form and releases lock before navigating
+   */
+  private navigateToAttachedEpisode(closeForm: boolean): void {
+    const result = this.selectedResult();
+    const attachedEpisodes = result?.AttachedEpisodes ?? [];
+
+    if (attachedEpisodes.length === 0) {
+      // No attached episodes - this shouldn't happen as the button logic should prevent it
+      return;
+    }
+
+    if (attachedEpisodes.length === 1) {
+      // Single attached episode: navigate directly to it in edit mode (IE)
+      const episodeOID = attachedEpisodes[0].OID;
+
+      if (closeForm) {
+        this.cleanupPage(this.theData?.LockID);
+      }
+
+      const nv = new Navigation(
+        this.toastr,
+        this.toastService,
+        this.router,
+        this.authenticationService,
+        this.modalService,
+        this.openItemsService,
+        this.lockingService,
+        this.encounterService
+      );
+
+      nv.navigate(
+        MidasFunctions.IE, // Edit mode
         this.patient?.Info?.PatientOID || 0,
         this.patient?.Info?.EncounterOID || 0,
-        0
-      )
-    );
+        episodeOID,
+        '',
+        null,
+        null,
+        null,
+        null
+      );
+    } else {
+      // Multiple attached episodes: show selection dialog, navigate in edit mode (IE)
+      this.viewAttachedEpisodes(closeForm, false); // false = not readonly (edit mode)
+    }
   }
 
   /** Opens the same Online Help page as the Help icon in the application header */
@@ -1834,6 +1989,15 @@ export class InfectionResultEntryComponent
 
   selectedTabWithInfo(event: { detail?: { name: string } }): void {
     this.activeTabName = event?.detail?.name;
+
+    // Close sidebars when switching between tabs
+    if (this.sidebarEnabled) {
+      this.sidebarCommentService.setCommentSidebarStatus(false);
+    }
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
+    }
+
     if (this.activeTabName === 'Organisms / Antibiotics') {
       this.hasSelectedOrganismsTab.set(true);
     }

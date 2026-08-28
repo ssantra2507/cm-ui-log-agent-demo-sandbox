@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  Input,
   OnChanges,
   OnDestroy,
   OnInit,
@@ -88,6 +89,8 @@ export class InfectionMicrobiologyResultsComponent
   /** identity needed to build the `More…` route (F2) — the host already holds both */
   public readonly encounterOID = input(0);
   public readonly patientOID = input(0);
+  /** Inquiry mode flag - explicitly declared to override inherited property from MidasTabComponent */
+  @Input() override isInquiry: boolean = false;
 
   /** Host-owned mutations this tab cannot perform itself: Organisms / Diagnostics / CultSource /
    *  CultureSite / DateOfOnset live in sibling tab groups of the host's `theForm` (F5 Import; F4
@@ -114,7 +117,7 @@ export class InfectionMicrobiologyResultsComponent
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes.theModel && !changes.theModel.firstChange) {
+      if ((changes.isInquiry && !changes.isInquiry.firstChange) || (changes.theModel && !changes.theModel.firstChange)) {
       this.buildRows();
     }
   }
@@ -133,7 +136,7 @@ export class InfectionMicrobiologyResultsComponent
 
   private buildRow(result: InfectionControlResult): MicroResultRowVM {
     const group = this.fb.group<MicroResultAttachForm>({
-      Attached: this.fb.control(!!result.Attached),
+      Attached: this.fb.control({ value: !!result.Attached, disabled: this.isInquiry }),
     });
     this.subSink.sink = group.controls.Attached.valueChanges.subscribe((value) =>
       this.onAttachChange(result, value, group)

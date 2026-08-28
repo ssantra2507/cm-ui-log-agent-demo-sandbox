@@ -12,6 +12,7 @@ import { ComponentLoaderFactory } from 'ngx-bootstrap/component-loader';
 import { PositioningService } from 'ngx-bootstrap/positioning';
 import { NgIdleKeepaliveModule } from '@ng-idle/keepalive';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
+import { delay } from 'rxjs/operators';
 
 import { AccessLogAction } from 'projects/cm-midas-api';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -367,11 +368,17 @@ describe('SurgeryComponent', () => {
     component = fixture.componentInstance;
     mockRouter = TestBed.inject(Router) as jasmine.SpyObj<Router>;
     spyOn(mockRouter, 'navigate').and.returnValue(Promise.resolve(true));
-    spyOn(sessionStorage, 'getItem').and.returnValue(null);
-    spyOn(sessionStorage, 'setItem');
-    spyOn(sessionStorage, 'removeItem');
-    spyOn(window, 'addEventListener');
-    spyOn(window, 'removeEventListener');
+    // sessionStorage/window are global objects that TestBed.resetTestingModule() does not
+    // recreate, so a second configure() in the same spec (e.g. the inquiry-mode block
+    // re-running as 'SI') would re-spy them and throw "already spied upon". Guard on the
+    // first global spy so we only install them once per spec.
+    if (!jasmine.isSpy(sessionStorage.getItem)) {
+      spyOn(sessionStorage, 'getItem').and.returnValue(null);
+      spyOn(sessionStorage, 'setItem');
+      spyOn(sessionStorage, 'removeItem');
+      spyOn(window, 'addEventListener');
+      spyOn(window, 'removeEventListener');
+    }
 
     // base-class members the init/save paths touch
     spyOn(component as any, 'getOrInitializePill').and.returnValue(false);
@@ -696,6 +703,8 @@ describe('SurgeryComponent', () => {
     // Verifies the pill name falls back to 'Surgery' when the favorites list has no display name.
     it('should fall back to the Surgery pill name', () => {
       spyOn(component, 'loadSurgery');
+      // no favorites entry ⇒ no DisplayName, so the `?? 'Surgery'` fallback is exercised.
+      spyOn((component as any).careManagementFunctions, 'getFavoriteListDataForItem').and.returnValue(null);
       component.ngOnInit();
 
       expect((component as any).getOrInitializePill.calls.mostRecent().args[0].Name).toBe('Surgery');
@@ -856,7 +865,9 @@ describe('SurgeryComponent', () => {
     // Verifies empty rows (key-field OID 0) are dropped on a FRESH API load — legacy does not render
     // the server's trailing blank row.
     it('should drop key-field-empty rows on a fresh load', () => {
-      component.surgery.Procedures = [{ Procedure: dictTerm(0) }, { Procedure: dictTerm(21) }] as any;
+      // the server appends the blank row LAST (the comment above: its "trailing blank row"); since
+      // patchValue refills the surviving FormArray rows by index, the real (OID 21) row must be first.
+      component.surgery.Procedures = [{ Procedure: dictTerm(21) }, { Procedure: dictTerm(0) }] as any;
 
       (component as any).onAssignedField(false);
 
@@ -887,7 +898,7 @@ describe('SurgeryComponent', () => {
     it('should recompute the elapsed values on load', () => {
       (component as any).onAssignedField(false);
 
-      expect(component.surgeryForm.get('SurgTime').value).toBe('1:30');
+      expect(component.surgeryForm.get('SurgTime').value).toBe('01:30');
     });
 
     // Verifies contention is ANNOUNCED, not silently degraded: a loaded record that came back with
@@ -1061,9 +1072,9 @@ describe('SurgeryComponent', () => {
 
       component.recalcAllElapsed();
 
-      expect(component.surgeryForm.get('PatientTimeTotal').value).toBe('3:00');
-      expect(component.surgeryForm.get('AnesTime').value).toBe('2:15');
-      expect(component.surgeryForm.get('SurgTime').value).toBe('1:30');
+      expect(component.surgeryForm.get('PatientTimeTotal').value).toBe('03:00');
+      expect(component.surgeryForm.get('AnesTime').value).toBe('02:15');
+      expect(component.surgeryForm.get('SurgTime').value).toBe('01:30');
     });
 
     // Verifies the computed value survives into the RAW payload — a `disabled` elapsed control would
@@ -1073,7 +1084,7 @@ describe('SurgeryComponent', () => {
 
       component.recalcAllElapsed();
 
-      expect(component.surgeryForm.getRawValue().SurgTime).toBe('1:30');
+      expect(component.surgeryForm.getRawValue().SurgTime).toBe('01:30');
     });
 
     // Verifies an incomplete pair yields an empty elapsed rather than a stale or NaN value.
@@ -1092,7 +1103,7 @@ describe('SurgeryComponent', () => {
 
       component.recalcAllElapsed();
 
-      expect(component.surgeryForm.get('SurgTime').value).toBe('1:30');
+      expect(component.surgeryForm.get('SurgTime').value).toBe('01:30');
     });
 
     // Verifies the recalculation does not fire valueChanges — an emit here would re-enter the tabs'
@@ -1124,8 +1135,8 @@ describe('SurgeryComponent', () => {
     it('should score both grids with the correct isICD9 flag', async () => {
       await component.recalcAllNnisRows();
 
-      expect(mockSurgeryService.getNnis).toHaveBeenCalledWith('1:30', 21, 3, 2, 4, false);
-      expect(mockSurgeryService.getNnis).toHaveBeenCalledWith('1:30', 31, 3, 2, 4, true);
+      expect(mockSurgeryService.getNnis).toHaveBeenCalledWith('01:30', 21, 3, 2, 4, false);
+      expect(mockSurgeryService.getNnis).toHaveBeenCalledWith('01:30', 31, 3, 2, 4, true);
     });
 
     // Verifies the returned score is written onto each grid's own score control.
@@ -1138,6 +1149,9 @@ describe('SurgeryComponent', () => {
 
     // Verifies the guard skips the server call and BLANKS the score when the Surgery elapsed is empty.
     it('should blank the score and skip the call when the elapsed time is empty', async () => {
+      // drain the fire-and-forget score onAssignedField queued in beforeEach, so its late setValue('2')
+      // cannot overwrite the blank we assert below.
+      await Promise.resolve();
       component.proceduresArray.at(0).get('NnisRiskFactor').setValue('3');
       component.surgeryForm.get('SurgTime').setValue('');
 
@@ -1172,7 +1186,7 @@ describe('SurgeryComponent', () => {
 
       await component.recalcAllNnisRows();
 
-      expect(mockSurgeryService.getNnis).toHaveBeenCalledWith('1:30', 21, 3, 2, 0, false);
+      expect(mockSurgeryService.getNnis).toHaveBeenCalledWith('01:30', 21, 3, 2, 0, false);
     });
 
     // Verifies a row whose Procedure is empty is skipped INDIVIDUALLY — one blank row must not stop
@@ -1183,7 +1197,7 @@ describe('SurgeryComponent', () => {
       await component.recalcAllNnisRows();
 
       expect(mockSurgeryService.getNnis).toHaveBeenCalledTimes(1);
-      expect(mockSurgeryService.getNnis).toHaveBeenCalledWith('1:30', 31, 3, 2, 4, true);
+      expect(mockSurgeryService.getNnis).toHaveBeenCalledWith('01:30', 31, 3, 2, 4, true);
     });
 
     // Verifies the promise resolves only after every row's score has landed — the save path awaits
@@ -1502,7 +1516,7 @@ describe('SurgeryComponent', () => {
       await save();
 
       const payload = mockSurgeryService.saveSurgery.calls.mostRecent().args[0] as any;
-      expect(payload.SurgTime).toBe('1:30');
+      expect(payload.SurgTime).toBe('01:30');
       expect(payload.documentList).toBeUndefined();
     });
 
@@ -1871,8 +1885,10 @@ describe('SurgeryComponent', () => {
 
     // Verifies the confirm message lists every violation and asks the legacy question.
     it('should list the violations in the confirm message', async () => {
-      const msgSpy = spyOn(component as any, 'openMessage').and.returnValue(of(true));
-      (component as any).messageRef = { content: { value: 'Yes' } };
+      // emit asynchronously so confirmSaveAsEntered's `const sub` is assigned before the subscribe
+      // callback runs (a synchronous of(true) would hit the callback's sub.unsubscribe() in the TDZ).
+      const msgSpy = spyOn(component as any, 'openMessage').and.returnValue(of(true).pipe(delay(0)));
+      (component as any).messageRef = { content: { value: 'Yes' }, hide: jasmine.createSpy('hide') };
 
       const proceed = await (component as any).confirmSaveAsEntered(['A.', 'B.']);
 
@@ -1886,8 +1902,9 @@ describe('SurgeryComponent', () => {
 
     // Verifies the No answer resolves false.
     it('should resolve false when the confirm is answered No', async () => {
-      spyOn(component as any, 'openMessage').and.returnValue(of(true));
-      (component as any).messageRef = { content: { value: 'No' } };
+      // async emit — see the sibling test: a synchronous stream trips the callback's TDZ on `sub`.
+      spyOn(component as any, 'openMessage').and.returnValue(of(true).pipe(delay(0)));
+      (component as any).messageRef = { content: { value: 'No' }, hide: jasmine.createSpy('hide') };
 
       await expectAsync((component as any).confirmSaveAsEntered(['A.'])).toBeResolvedTo(false);
     });
@@ -2054,7 +2071,7 @@ describe('SurgeryComponent', () => {
       expect(stored.episodeOID).toBe(77);
       expect(stored.updatedEpisodeOID).toBe(77);
       expect(stored.hasProcs).toBe(component.hasProcs);
-      expect(stored.theData.SurgTime).toBe('1:30');
+      expect(stored.theData.SurgTime).toBe('01:30');
       expect(stored.expandedRows.SurgTeam).toEqual({ ID: 1, Status: true } as any);
     });
 
@@ -2128,9 +2145,10 @@ describe('SurgeryComponent', () => {
     it('should supply the Surgery field-to-tab map', () => {
       const refs = (component as any).getTabReferences();
 
+      // SurgeryTabs.General === 0 (falsy), so assert the mapping is DEFINED, not merely truthy.
       expect(refs.ByField).toBeTruthy();
-      expect(refs.ByField.DateOfSurgery).toBeTruthy();
-      expect(refs.ByField.SurgStartTime).toBeTruthy();
+      expect(refs.ByField.DateOfSurgery).toBeDefined();
+      expect(refs.ByField.SurgStartTime).toBeDefined();
     });
 
     // Verifies the form is reset on cleanup so a reused component does not leak the previous case.

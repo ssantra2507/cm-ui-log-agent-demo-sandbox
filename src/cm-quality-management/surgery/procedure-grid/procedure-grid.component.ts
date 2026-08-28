@@ -7,6 +7,7 @@ import { Surgery } from 'projects/cm-midas-api';
 import { customTable, expandRowDetail, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
+import { ProcedureGridTestIds } from './procedure-grid.testids';
 
 /**
  * Shared, editable procedure grid — used TWICE on the Surgery General tab (Surgery Procedures and
@@ -30,6 +31,9 @@ import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid
   encapsulation: ViewEncapsulation.None,
 })
 export class ProcedureGridComponent extends MidasTabComponent<Surgery> {
+  readonly testIds: Readonly<Record<string, string>> = ProcedureGridTestIds;
+
+
   /** the form-array name on the parent form (`Procedures` or `EncounterProcedures`). */
   @Input() arrayName: string;
   /** first-column caption — `Surgery` (D-3, design) or `Procedure` (legacy) per instance. */

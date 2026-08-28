@@ -5,6 +5,7 @@ import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Surgery } from 'projects/cm-midas-api';
 import { surgeryGridStateManagement } from 'src/cm-model/quality-management';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
+import { GeneralTabTestIds } from './general-tab.testids';
 
 /**
  * Surgery General tab (legacy tpGeneral) — case identity, the responsible clinicians and the two
@@ -22,6 +23,9 @@ import { CmCaseManagementService } from 'src/cm-case-management/cm-case-manageme
   encapsulation: ViewEncapsulation.None,
 })
 export class GeneralTabComponent extends MidasTabComponent<Surgery> {
+  readonly testIds: Readonly<Record<string, string>> = GeneralTabTestIds;
+
+
   /** the Encounter Procedures grid is read-only + Add disabled when bHasProcs is false (D-13); this is
    *  SEPARATE from inquiry mode (CF-014). */
   @Input() encounterProcsReadOnly = false;
