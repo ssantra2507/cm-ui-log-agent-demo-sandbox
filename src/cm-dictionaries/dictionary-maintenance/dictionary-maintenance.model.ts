@@ -27,21 +27,101 @@ export const DICT_MAINT_DISPLAY_OPTIONS = [
   { key: '2', text: 'All' },
 ];
 
-/** One row of the Screen A dictionary list (the MidsDictDirectory_0 lookup). */
+/** Legacy `cboDisplayOptions` indices, named so the template never repeats the bare number. */
+export const DISPLAY_OPTION_ACTIVE = 0;
+export const DISPLAY_OPTION_DEACTIVATED = 1;
+export const DISPLAY_OPTION_ALL = 2;
+
+/**
+ * Screen B's status filter buttons, in the order the design shows them (ALL / ACTIVE / DEACTIVATED).
+ *
+ * The order on screen is **not** the legacy index order, which is why `index` is carried explicitly:
+ * ALL is index 2, not index 0. Deriving the index from the button position is the bug this replaces.
+ */
+export const DICT_MAINT_STATUS_FILTERS: { label: string; index: number; testId: string }[] = [
+  { label: 'ALL', index: DISPLAY_OPTION_ALL, testId: 'all' },
+  { label: 'ACTIVE', index: DISPLAY_OPTION_ACTIVE, testId: 'active' },
+  { label: 'DEACTIVATED', index: DISPLAY_OPTION_DEACTIVATED, testId: 'deactivated' },
+];
+
+/** Screen B's client-side page size — the design's "1–10 of N". */
+export const TERM_PAGE_SIZE = 10;
+
+/**
+ * The batch size Screen B's lookup asks for.
+ *
+ * Deliberately equal to `MaxToReturn`, so the whole result set arrives in one response. That is what
+ * lets Screen B show a real total ("of 2 pages") and sort across every row instead of only the ten on
+ * screen — the streaming WorkID contract Screen A uses reports no total. The server still caps the
+ * result at `MaxToReturn`, so this widens the batch, not the amount of data the server will return.
+ */
+export const TERM_FETCH_PAGE_SIZE = 9999;
+
+/** Screen A's client-side page size — the same ten-per-page the term grid uses. */
+export const DICTIONARY_PAGE_SIZE = 10;
+
+/**
+ * The batch size Screen A's directory lookup asks for.
+ *
+ * Equal to `MaxToReturn` for the same reason `TERM_FETCH_PAGE_SIZE` is: the whole result set in one
+ * response is what lets the paginator show a real total and the header sort cover every dictionary
+ * rather than only the visible page. The directory is a bounded list (a few hundred rows), so this
+ * costs one response, and the server's own `MaxToReturn` cap still applies.
+ */
+export const DICTIONARY_FETCH_PAGE_SIZE = 9999;
+
+/**
+ * One row of the Screen A dictionary list (the MidsDictDirectory_0 lookup).
+ *
+ * Only `dictCode` and `dictName` come from the server. The directory lookup returns exactly two
+ * columns — headed "Description", which holds the dictionary's *name*, and "Code" — so `description`
+ * and `category` exist because the design's grid shows those columns, not because there is an
+ * endpoint behind them. See `buildDictionaryRows`.
+ */
 export interface DictionaryListRow {
   OID: number;
-  Code: string;
-  Name: string;
+  dictCode: string;
+  dictName: string;
+  description: string;
+  category: string;
 }
+
+/** One column of Screen A's named grid. `field` is a DictionaryListRow property. */
+export interface DictionaryGridColumn {
+  header: string;
+  field: 'dictCode' | 'dictName' | 'description' | 'category';
+  width: string;
+  /**
+   * False for the columns the directory lookup does not supply. A sort arrow over a column of
+   * dashes advertises an interaction that cannot change the order of anything.
+   */
+  sortable: boolean;
+}
+
+/**
+ * Screen A's grid, in the order the design fixes it: Code / Dictionary name / Description /
+ * Category. The template appends Actions, which is not a data column and so is not listed here.
+ */
+export const DICTIONARY_GRID_COLUMNS: DictionaryGridColumn[] = [
+  { header: 'Code', field: 'dictCode', width: '10%', sortable: true },
+  { header: 'Dictionary name', field: 'dictName', width: '25%', sortable: true },
+  { header: 'Description', field: 'description', width: '35%', sortable: false },
+  { header: 'Category', field: 'category', width: '15%', sortable: false },
+];
 
 /**
  * One row of the Screen B term list. `cells` is positional and parallel to the lookup's
  * ColumnHeaders — the column set is server-driven per dictionary, so nothing here is named.
+ * Extended with structured fields for the modern table design.
  */
 export interface TermListRow {
   OID: number;
   cells: string[];
   isActive: boolean;
+  // Structured fields for new table design
+  termCode?: string;
+  termName?: string;
+  lastModified?: string;
 }
 
 /** Pill/session state. Restoring these five puts the user back on the screen they left. */
