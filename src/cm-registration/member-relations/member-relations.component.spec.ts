@@ -296,6 +296,77 @@ describe('MemberRelationsComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  describe('afterUserFieldsLoaded — single-spread referralsExpandedRows fix', () => {
+    beforeEach(() => {
+      // Seed stored expanded-row state for all three referral grids.
+      component.referralsExpandedRows = {
+        DepartmentReferrals: { ID: 1, Status: true },
+        AgencyReferrals:     { ID: 2, Status: false },
+        ProviderReferrals:   { ID: -1, Status: false },
+      };
+      // Ensure the event carries empty referral arrays so the grow-loop is a no-op.
+      component.memberRelationsEvent = {
+        ...component.memberRelationsEvent,
+        DepartmentReferrals: [],
+        AgencyReferrals: [],
+        ProviderReferrals: [],
+        fixedRowReferrals: [],
+      } as any;
+      // Suppress side-effects (model build, patchValue) that are not under test here.
+      spyOn<any>(component, 'setMemberRelations').and.stub();
+    });
+
+    it('should produce a new referralsExpandedRows object reference after loading', () => {
+      const originalRef = component.referralsExpandedRows;
+
+      component['afterUserFieldsLoaded']();
+
+      expect(component.referralsExpandedRows).not.toBe(originalRef);
+    });
+
+    it('should give each tab entry a new object reference so Angular detects the change', () => {
+      const origDept     = component.referralsExpandedRows['DepartmentReferrals'];
+      const origAgency   = component.referralsExpandedRows['AgencyReferrals'];
+      const origProvider = component.referralsExpandedRows['ProviderReferrals'];
+
+      component['afterUserFieldsLoaded']();
+
+      expect(component.referralsExpandedRows['DepartmentReferrals']).not.toBe(origDept);
+      expect(component.referralsExpandedRows['AgencyReferrals']).not.toBe(origAgency);
+      expect(component.referralsExpandedRows['ProviderReferrals']).not.toBe(origProvider);
+    });
+
+    it('should preserve the stored ID and Status values after spreading', () => {
+      component['afterUserFieldsLoaded']();
+
+      expect(component.referralsExpandedRows['DepartmentReferrals']).toEqual({ ID: 1, Status: true });
+      expect(component.referralsExpandedRows['AgencyReferrals']).toEqual({ ID: 2, Status: false });
+      expect(component.referralsExpandedRows['ProviderReferrals']).toEqual({ ID: -1, Status: false });
+    });
+
+    it('should include all three tab entries in the final object', () => {
+      component['afterUserFieldsLoaded']();
+
+      expect(component.referralsExpandedRows['DepartmentReferrals']).toBeDefined();
+      expect(component.referralsExpandedRows['AgencyReferrals']).toBeDefined();
+      expect(component.referralsExpandedRows['ProviderReferrals']).toBeDefined();
+    });
+
+    it('should write referralsExpandedRows exactly once (single spread, not N per-iteration spreads)', () => {
+      let writeCount = 0;
+      const original = component.referralsExpandedRows;
+      Object.defineProperty(component, 'referralsExpandedRows', {
+        get: () => original,
+        set: () => { writeCount++; },
+        configurable: true,
+      });
+
+      component['afterUserFieldsLoaded']();
+
+      expect(writeCount).toBe(1);
+    });
+  });
+
   it('should declare six tabs, with User Fields last', () => {
     expect(component.TAB_LENGTH).toEqual(6);
     expect(MemberRelationsTabs.UserFields).toEqual(5);
