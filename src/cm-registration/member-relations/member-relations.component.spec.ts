@@ -800,6 +800,38 @@ describe('MemberRelationsComponent', () => {
 
       expect((stored.memberRelations as any).DepartmentReferrals).toEqual([]);
     });
+
+    it(`should capture that the currently-expanded row was touched, for a pill restore to re-apply`, () => {
+      const row = draftRow('RefDept', 'RefDepartment');
+      (component.referralsArray('DepartmentReferrals') as any).push(row);
+      component.referralsExpandedRows.DepartmentReferrals = { ID: 0, Status: true };
+      row.get('RefDeptPerson').markAsTouched();
+
+      const stored = component['getDataToStore']();
+
+      expect(component.referralsTouchedRows.DepartmentReferrals).toEqual(true);
+      expect(stored.referralsTouchedRows.DepartmentReferrals).toEqual(true);
+    });
+
+    it(`should not report a row touched when no row is expanded on that tab`, () => {
+      const row = draftRow('RefDept', 'RefDepartment');
+      (component.referralsArray('DepartmentReferrals') as any).push(row);
+      component.referralsExpandedRows.DepartmentReferrals = { ID: -1, Status: false };
+      row.get('RefDeptPerson').markAsTouched();
+
+      component['getDataToStore']();
+
+      expect(component.referralsTouchedRows.DepartmentReferrals).toEqual(false);
+    });
+
+    it(`should not report a row touched when the expanded row was never interacted with`, () => {
+      (component.referralsArray('DepartmentReferrals') as any).push(draftRow('RefDept', 'RefDepartment'));
+      component.referralsExpandedRows.DepartmentReferrals = { ID: 0, Status: true };
+
+      component['getDataToStore']();
+
+      expect(component.referralsTouchedRows.DepartmentReferrals).toEqual(false);
+    });
   });
 
   describe(`initializePageTracking - pill restore`, () => {
@@ -847,6 +879,23 @@ describe('MemberRelationsComponent', () => {
 
       expect(component.selectedTabIndex).toEqual(1);
       expect(component.extScreenData).toEqual({});
+    });
+
+    it(`should restore referralsTouchedRows from storage, defaulting a tab storage has none for`, () => {
+      spyOn(component, 'getOrInitializePill').and.returnValue(true);
+      spyOn(component, 'getStoredData').and.returnValue({
+        functionCode: 'MRELE',
+        invalidTabAndFields: new Map(),
+        referralsExpandedRows: { DepartmentReferrals: { ID: 0, Status: true } },
+        referralsTouchedRows: { DepartmentReferrals: true },
+      } as unknown as MemberRelationsStorageEntity);
+      spyOn(component, 'updateMyFooter').and.callFake(() => null);
+      spyOn(component, 'assignFields').and.callFake(() => null);
+
+      component.initializePageTracking({ FunctionCode: 'MRELE', PatientOID: '1', EpisodeOID: '1' });
+
+      expect(component.referralsTouchedRows.DepartmentReferrals).toEqual(true);
+      expect(component.referralsTouchedRows.AgencyReferrals).toEqual(false);
     });
   });
 
@@ -1081,6 +1130,28 @@ describe('MemberRelationsComponent', () => {
       expect(component.referralsExpandedRows.DepartmentReferrals).not.toBe(beforeInner);
       expect(component.referralsExpandedRows.DepartmentReferrals).toEqual({ ID: 0, Status: true });
       expect(component.referralsExpandedRows as unknown).not.toBe(before as unknown);
+    });
+
+    it(`should re-mark the restored expanded row's controls touched when it was touched before leaving`, () => {
+      component.memberRelationsEvent = { OID: 5, PatientOID: 1, DepartmentReferrals: [{ RefDeptPerson: 'A' }] } as any;
+      component.referralsExpandedRows.DepartmentReferrals = { ID: 0, Status: true };
+      component.referralsTouchedRows.DepartmentReferrals = true;
+
+      component['afterUserFieldsLoaded']();
+
+      const row = component.referralsArray('DepartmentReferrals').at(0);
+      expect(row.touched).toEqual(true);
+      expect(row.get('RefDeptPerson').touched).toEqual(true);
+    });
+
+    it(`should leave the restored row untouched when it was never touched before leaving`, () => {
+      component.memberRelationsEvent = { OID: 5, PatientOID: 1, DepartmentReferrals: [{ RefDeptPerson: 'A' }] } as any;
+      component.referralsExpandedRows.DepartmentReferrals = { ID: 0, Status: true };
+      component.referralsTouchedRows.DepartmentReferrals = false;
+
+      component['afterUserFieldsLoaded']();
+
+      expect(component.referralsArray('DepartmentReferrals').at(0).touched).toEqual(false);
     });
 
     it(`should disable EventNo once the episode already exists`, () => {

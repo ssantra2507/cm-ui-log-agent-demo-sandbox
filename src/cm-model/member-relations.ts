@@ -104,6 +104,11 @@ export interface MemberRelationsStorageEntity extends PillEntity {
    * each tab independently.  This is now every referral tab; there is no per-tab expand flag left.
    */
   referralsExpandedRows: Record<string, expandRowDetail>;
+  /** Whether the currently-expanded row on each grid referral tab was touched before the pill was left, so a
+   * restore can re-mark it touched and surface its inline errors again - see referralsTouchedRows on the
+   * component for why this can't just be derived from the row's value.
+   */
+  referralsTouchedRows?: Record<string, boolean>;
   documentSidebarState?: boolean;
   /** The extended screen (User Fields) as last edited.  Stored so a pill restore does not lose unsaved User
    * Field edits - the GET is not re-issued on restore.
