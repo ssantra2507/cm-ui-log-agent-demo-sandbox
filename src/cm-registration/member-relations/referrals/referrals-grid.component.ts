@@ -174,7 +174,7 @@ export class MemberRelationsReferralsGridComponent implements OnInit, DoCheck {
       'message-dialog'
     );
     const messageRef = this.modalService.show(MessageComponent, modalOptions);
-    const subscription = messageRef.onHidden?.subscribe(() => {
+    const subscription = messageRef.onHidden?.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       if (messageRef.content?.value === 'OK') {
         this.clearRowDetails(row);
         this.lastKnownKeyValue.set(row, row.get(this.referralTab.keyFieldName)?.value);
