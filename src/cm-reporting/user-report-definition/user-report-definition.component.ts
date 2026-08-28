@@ -32,6 +32,7 @@ import { ReportingService, UserReportDefnRow } from 'src/cm-services/reporting/r
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { HelpService } from 'src/cm-help/service/help.service';
+import { FormFooterComponent, FormFooterTestIds } from 'src/cm-core/layout/form-footer/form-footer.component';
 import { DefinitionListComponent } from './definition-list/definition-list.component';
 import {
   DefinitionDetailComponent,
@@ -101,6 +102,7 @@ export interface UserReportDefinitionPillState extends PillEntity {
     DefinitionListComponent,
     DefinitionDetailComponent,
     CrystalFileMaintenanceComponent,
+    FormFooterComponent,
   ],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './user-report-definition.component.html',
@@ -123,6 +125,12 @@ export class UserReportDefinitionComponent
 
   readonly testIds = UserReportDefinitionTestIds;
 
+  readonly footerTestIds: FormFooterTestIds = {
+    cancel: UserReportDefinitionTestIds.footerCancel,
+    save: UserReportDefinitionTestIds.footerSave,
+    saveClose: UserReportDefinitionTestIds.footerSaveClose,
+  };
+
   /** Function code this screen was launched under — always `RPD`, but read from the route. */
   readonly functionCode = signal<string>(MidasFunctions.RPD);
 
@@ -138,7 +146,7 @@ export class UserReportDefinitionComponent
   /**
    * The live detail surface, when one is showing.
    *
-   * Used to route a traverse through its dirty guard, and read by the header's Crystal File Maintenance /
+   * Read by the footer (`onSave` / `onCancel` / `isSaving`) and by the header's Crystal File Maintenance /
    * Preview buttons — those are page-header actions per Figma but Crystal-mode actions in behaviour, so the
    * header reads the child's own `isCrystal()` / `canPreview()` signals rather than duplicating the mode
    * engine here. `protected` because the template reads it.
@@ -157,6 +165,15 @@ export class UserReportDefinitionComponent
 
   /** The record lock currently held, or 0. */
   private lockId = 0;
+
+  /**
+   * True once something has been written that the list is showing stale — a save or a delete.
+   *
+   * Cancel writes nothing, so returning to the list must NOT re-fetch: the rows on screen are already
+   * server truth, and a reload there is a round-trip and a spinner for no change. A plain `Save` that
+   * leaves the form open DOES make the list stale, so the flag is what makes the later Cancel reload.
+   */
+  private listStale = false;
 
   constructor(
     protected openItemsService: OpenitemsService,
@@ -433,6 +450,11 @@ export class UserReportDefinitionComponent
     this.returnToList();
   }
 
+  /** `cm-form-footer` emits `true` for Save & close, `null`/`false` for plain Save. */
+  onFooterSave(closeAfterSave: boolean | null): void {
+    this.detail()?.onSave(closeAfterSave === true);
+  }
+
   private returnToList(): void {
     this.viewMode.set('list');
     this.detailData.set(null);
@@ -442,7 +464,12 @@ export class UserReportDefinitionComponent
     // Nothing is pending once the form is gone, so the pill's badge comes off with it — otherwise it
     // would outlive the form that justified it.
     this.onDetailDirtyChanged(false);
-    this.loadDefinitions();
+    // Re-fetch only when a write actually happened. `loadDefinitions` raises the overlay spinner, so an
+    // unconditional reload masks the screen on a Cancel that changed nothing.
+    if (this.listStale) {
+      this.listStale = false;
+      this.loadDefinitions();
+    }
   }
 
   /**
@@ -454,6 +481,8 @@ export class UserReportDefinitionComponent
    */
   onDetailSaved(result: DefinitionSaveResult): void {
     this.lockId = 0;
+    // A record was written, so the list behind this form no longer matches the server.
+    this.listStale = true;
 
     if (result.close) {
       // `Save & close` is the one path allowed to leave the record unlocked.

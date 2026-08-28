@@ -71,6 +71,7 @@
           <div class="px-3 py-3">
             <cm-definition-detail
               [data]="detailData()"
+              [existingRows]="rows()"
               (closed)="onDetailClosed()"
               (saved)="onDetailSaved($event)"
               (dirtyChanged)="onDetailDirtyChanged($event)"
@@ -79,6 +80,20 @@
           </div>
         }
       </div>
+
+      <!-- D-7 — Cancel → Save → Save & close. D-6 — no Delete (list row kebab only).
+           Shared `cm-form-footer`, the sanctioned replacement for the per-module `cm-app-footer` copies.
+           Sits after `.form-area`, not inside it: Figma puts the strip on the page background with a divider
+           above, directly below the white card. Drives the child via its public `onSave` / `onCancel`. -->
+      @if (viewMode() === 'detail') {
+        <cm-form-footer
+          mode="edit"
+          [disabled]="detail()?.isSaving() ?? false"
+          [testIds]="footerTestIds"
+          (save)="onFooterSave($event)"
+          (cancelled)="detail()?.onCancel()"
+        ></cm-form-footer>
+      }
     </div>
   </div>
 

@@ -14,7 +14,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { take } from 'rxjs';
+import { Observable, of, take } from 'rxjs';
 import {
   AbstractControl,
   FormsModule,
@@ -34,7 +34,7 @@ import { UserReportDefnUsers } from 'projects/cm-midas-api/model/userReportDefnU
 import { UserReportDefnCrystalReportNames } from 'projects/cm-midas-api/model/userReportDefnCrystalReportNames';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { constantRDE } from 'src/cm-core/classes/constant';
-import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
+import { DictionaryConfigs, DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { Utilities, updateFormValidity } from 'src/cm-core/classes/utilities';
 import { DictTermItem } from 'src/cm-core/controls/commondictionary.component';
@@ -45,24 +45,12 @@ import {
   MessageIcon,
 } from 'src/cm-core/modal/message/message.component';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
-import { REPORT_TYPES, ReportingService } from 'src/cm-services/reporting/reporting.service';
+import { REPORT_TYPES, ReportingService, UserReportDefnRow } from 'src/cm-services/reporting/reporting.service';
 import { customTable, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { QuestionPreviewComponent } from '../question-preview/question-preview.component';
 import { UserReportDefinitionTestIds } from '../user-report-definition.testids';
-
-/**
- * One chosen row in the Report or User/Role list.
- *
- * `isSecured` is carried even though neither list renders it today: CF-025 is about the flag surviving
- * *every* DTO→row mapping, and a row type that drops the field is exactly where it stops surviving.
- */
-export interface DefinitionListRow {
-  oid: number;
-  name: string;
-  isSecured?: boolean;
-}
 
 /** What the host hands the detail surface when it swaps into view. */
 export interface DefinitionDetailData {
@@ -72,11 +60,31 @@ export interface DefinitionDetailData {
   restoredState?: DefinitionDetailState | null;
 }
 
+/**
+ * One `cm-dictionarymultr` row. The first key is the control's dictionary key (`templateItem`'s first
+ * member); the `<key>Name` sibling is the text the typeahead input displays and is written by the control
+ * itself, so it is carried here rather than recomputed.
+ */
+export interface CrystalReportRow {
+  Report: DictTermItem | string;
+  ReportName: string;
+}
+
+export interface UserRow {
+  User: DictTermItem | string;
+  UserName: string;
+}
+
 /** The slice of the detail's state that survives a pill close/re-open. */
 export interface DefinitionDetailState {
   formValue: unknown;
-  reports: DefinitionListRow[];
-  users: DefinitionListRow[];
+  /**
+   * Held OUTSIDE `formValue` even though both are now FormArrays on `theForm`: `patchValue` cannot grow a
+   * FormArray, so a restore that only patched the form value would silently drop every row. They are
+   * re-seeded through `reportsSeed` / `usersSeed`, which is what rebuilds the controls.
+   */
+  reports: CrystalReportRow[];
+  users: UserRow[];
   reservedCode: string;
   submittedInvalid: boolean;
 }
@@ -128,6 +136,14 @@ const SAME_LINE = 'Same Line';
 export class DefinitionDetailComponent {
   readonly data = input<DefinitionDetailData | null>(null);
 
+  /**
+   * The landing list's rows, so the duplicate-Name check costs no round-trip: the host already fetched the
+   * whole set (`getUserReportDefinitions` sends `PageSize: 9999`), and `isDuplicateDefinitionName` would
+   * fetch it a second time. Empty when the list was never loaded (pill restore straight onto the form) —
+   * `checkDuplicateName` falls back to the server there.
+   */
+  readonly existingRows = input<UserReportDefnRow[]>([]);
+
   readonly closed = output<void>();
   readonly saved = output<DefinitionSaveResult>();
   readonly dirtyChanged = output<boolean>();
@@ -153,40 +169,26 @@ export class DefinitionDetailComponent {
   readonly isSaving = signal(false);
 
   /**
-   * The two lists' chosen rows (D-4), flattened out of the `cm-dictionarymultr` form arrays. Kept as
-   * signals because the save payload, the Crystal "at least one report" gate and the pill's restored
-   * state all read them, and none of those wants the control's trailing empty row.
+   * Seeds for the two `cm-dictionarymultr` frames. The control rebuilds its FormArray from `parentArray`
+   * in its own `ngOnChanges`, so a *new array reference* is what loads rows — mutating in place does not.
    */
-  readonly reports = signal<DefinitionListRow[]>([]);
-  readonly users = signal<DefinitionListRow[]>([]);
+  readonly reportsSeed = signal<CrystalReportRow[]>([]);
+  readonly usersSeed = signal<UserRow[]>([]);
   readonly reportsError = signal('');
 
-  /**
-   * `cm-dictionarymultr`'s two required inputs, per list.
-   *
-   * `templateItem` is the empty row shape and its FIRST key is the control's dictionary key — the
-   * control derives `dictKeyValue` from `Object.keys(templateItem)[0]` and the display control from that
-   * key plus `dictDisplaySuffix` (default `Name`), so `{ User: [''], UserName: '' }` means the term lives
-   * on `User` and its text on `UserName`. For the user list that is exactly the wire shape
-   * (`UserReportDefnUsers.User`), so `defn.Users` can be handed over untouched.
-   */
+  /** `cm-dictionarymultr` contract: `templateItem`'s FIRST key is the dictionary key. */
   readonly reportTemplate = { Report: [''], ReportName: '' };
   readonly userTemplate = { User: [''], UserName: '' };
 
-  /**
-   * `parentArray` is read in the control's `ngOnChanges`, so these are assigned ONLY on load / restore /
-   * mode change — never from `(changed)`. Feeding the control back its own output would rebuild the form
-   * array under the user's cursor on every keystroke.
-   */
-  reportsParentArray: Array<Record<string, unknown>> = [];
-  usersParentArray: Array<Record<string, unknown>> = [];
+  readonly lookupDisplayFields = DictDisplayFields.Name;
 
   /**
-   * The Cache `DisplayFields` set both lookups ask for. Named apart from the control's own
-   * `displayFields` input (which is the local field-name array used to compose the input text) because
-   * they are different things.
+   * The typeahead path always sends `DictionaryConfigs.MaxToReturn`
+   * (`commondictionary.component.ts`:548), but the magnifier MODAL only gets one when this input is set
+   * (:515-518) — so without it the Report/Document lookups were capped at the server default and the list
+   * looked incomplete. Same fix, same constant as the sibling Group Definition sheet.
    */
-  readonly lookupDisplayFields = DictDisplayFields.Name;
+  readonly dictionaryMaxToReturn = DictionaryConfigs.MaxToReturn;
 
   /** The live Report Type, mirrored into a signal so the mode engine is not a template getter (3.4). */
   readonly reportType = signal<string>('');
@@ -228,6 +230,13 @@ export class DefinitionDetailComponent {
     // D-15 is a FALSE divergence: `UserReportDefn.vb`:1712 does `SetMandatory(.dicGroup, True)` in the
     // Group branch, so required-in-Group-mode IS legacy. Applied conditionally in `applyMode`.
     group: [null as DictTermItem | null],
+    // The two multi-select collections are now REAL controls on the form, because that is
+    // `cm-dictionarymultr`'s contract: it deletes and re-registers `controls[fgName]` with its own
+    // FormArray, carrying over whatever validator was declared here. Declaring them keeps the
+    // duplicate validators, and the collections join `theForm.dirty` / `valueChanges` instead of needing
+    // a manual `markAsDirty()` on every edit.
+    crystalReports: this.fb.array([], this.customValidators.noDuplicateValidator('Report')),
+    users: this.fb.array([], this.customValidators.noDuplicateValidator('User')),
     userQuestions: this.fb.array([]),
   });
 
@@ -269,12 +278,30 @@ export class DefinitionDetailComponent {
 
   /**
    * D-3 is a FALSE divergence. `UserReportDefn.vb`:751 and :763 BOTH set `Enabled = False`; only
-   * `Visible` is toggled (:1822-1823). Legacy renders these radios read-only at all times, so rendering
-   * them disabled IS parity — and the value is always derived through `getReportSqlType()`.
+   * `Visible` is toggled (:1822-1823). Nothing here is ever selectable, so it renders as read-only text
+   * rather than two permanently disabled radios.
    *
-   * Visible in ReporTrack Report mode only, and only once a report is chosen.
+   * `:1821` — Report OR Document, and only once one is chosen.
    */
-  readonly showSqlType = computed(() => this.isReporTrackReport() && !!this.reportName());
+  readonly showSqlType = computed(() => this.isReporTrackItem() && !!this.reportName());
+
+  /**
+   * Derived `ReportSQLType`. A signal because `refreshSqlType` writes the control with `emitEvent: false`.
+   * `null` = not derived yet; `''` is a real answer (`GetRptType` returns nothing for a custom report).
+   */
+  private readonly sqlType = signal<string | null>(null);
+
+  /**
+   * `UserReportDefn.vb`:1828 — `"KB"` is KBSQL, EVERY other value including empty is CSQL. Captions are the
+   * legacy radios' own (`:756`, `:768`).
+   */
+  readonly sqlTypeLabel = computed(() => {
+    const type = this.sqlType();
+    if (type === null) {
+      return '';
+    }
+    return type === 'KB' ? 'KBSQL' : 'CSQL';
+  });
 
   /** Preview is enabled in Crystal mode with at least one question row (3.11). */
   readonly canPreview = computed(() => this.isCrystal() && this.questionCount() > 0);
@@ -379,31 +406,32 @@ export class DefinitionDetailComponent {
       reportSqlType: '',
       group: null,
     });
+    // Cleared with the control; `refreshSqlType` re-derives it.
+    this.sqlType.set(null);
     this.userQuestions.clear();
     (defn?.UserQuestions ?? []).forEach((question, index) =>
       this.userQuestions.push(this.buildQuestionRow(question, index))
     );
 
-    // A saved Crystal report row carries only its NAME (`Set^mmUserReportDefn` stores the file name), so
-    // the term is built with no OID — the same rule as the grid's SQL fields, and for the same reason: an
-    // `OID: 0` object is blanked as a partial by the dictionary control.
-    this.reportsParentArray = (defn?.CrystalReportNames ?? []).map(
-      (row: UserReportDefnCrystalReportNames) => ({ Report: DefinitionDetailComponent.toTerm(row?.Name) })
-    );
-    // `UserReportDefnUsers` IS the control's row shape (`{ User: DictTerm }`), so this is a pass-through.
-    this.usersParentArray = (defn?.Users ?? []).map((row: UserReportDefnUsers) => ({ User: row?.User ?? null }));
-    this.reports.set(
-      (defn?.CrystalReportNames ?? []).map((row: UserReportDefnCrystalReportNames, index: number) => ({
-        oid: index + 1,
-        name: row?.Name ?? '',
+    // Crystal report names persist as bare TEXT, so the seeded term deliberately carries NO `OID` — the
+    // same rule as `toTerm` below: an `OID: 0` object is blanked by the dictionary control as a partial.
+    this.reportsSeed.set(
+      (defn?.CrystalReportNames ?? []).map((row: UserReportDefnCrystalReportNames) => ({
+        Report: DefinitionDetailComponent.toTerm(row?.Name) ?? '',
+        ReportName: row?.Name ?? '',
       }))
     );
-    this.users.set(
+    this.usersSeed.set(
       (defn?.Users ?? []).map((row: UserReportDefnUsers) => ({
-        oid: row?.User?.OID ?? 0,
-        name: row?.User?.Name ?? '',
-        // CF-025 — sub-level access must survive every DTO→row mapping.
-        isSecured: false,
+        // Users persist by OID (`Set^mmUserReportDefn`:694), so the real term — OID included — is seeded.
+        User: {
+          OID: row?.User?.OID ?? 0,
+          Name: row?.User?.Name ?? '',
+          Code: row?.User?.Code ?? '',
+          // CF-025 — sub-level access must survive every DTO→row mapping.
+          IsSecured: false,
+        } as unknown as DictTermItem,
+        UserName: row?.User?.Name ?? '',
       }))
     );
 
@@ -444,16 +472,8 @@ export class DefinitionDetailComponent {
     this.suppressReportTypeChange = true;
     this.theForm.patchValue(state.formValue as Record<string, unknown>, { emitEvent: false });
     this.suppressReportTypeChange = false;
-    this.reports.set(state.reports ?? []);
-    this.users.set(state.users ?? []);
-    // Re-seed the controls from the restored rows, not from `state.formValue`: the two form arrays belong
-    // to `cm-dictionarymultr`, which rebuilds them from `parentArray` and would overwrite a patch anyway.
-    this.reportsParentArray = this.reports().map((row) => ({
-      Report: DefinitionDetailComponent.toTerm(row.name),
-    }));
-    this.usersParentArray = this.users().map((row) => ({
-      User: { OID: row.oid, Name: row.name, Code: '' } as DictTermItem,
-    }));
+    this.reportsSeed.set(state.reports ?? []);
+    this.usersSeed.set(state.users ?? []);
     this.reservedCode.set(state.reservedCode ?? '');
     this.reportType.set((this.theForm.get('reportType')?.value as string) ?? '');
     this.previousReportType = this.reportType();
@@ -712,18 +732,16 @@ export class DefinitionDetailComponent {
     this.previousReportType = value;
     this.theForm.get('reportType')?.setValue(value);
     this.reportType.set(value);
-    // Leaving Crystal drops the report list; entering it drops the ReporTrack selection. Both are
-    // consequences of the mode, not user edits, so they are written without re-entering the guard.
-    if (value === 'Crystal') {
-      this.theForm.get('reportName')?.setValue(null, { emitEvent: false });
-      this.theForm.get('group')?.setValue(null, { emitEvent: false });
-      this.reportName.set('');
-    } else {
-      this.reports.set([]);
-      // The control is destroyed with the Crystal block, so its array has to be re-seeded empty for the
-      // next time Crystal is chosen — otherwise the old reports come back with the mode.
-      this.reportsParentArray = [];
-    }
+    // `InitForm()` blanks all three on EVERY type change, not just entering Crystal (`UserReportDefn.vb`
+    // :1670, :1693, :1699, :1715, :1722). Report↔Document matters most: different dictionaries, so a
+    // carried-over value can no longer be looked up. Mode fallout, so written without re-entering the guard.
+    this.theForm.get('reportName')?.setValue(null, { emitEvent: false });
+    this.theForm.get('group')?.setValue(null, { emitEvent: false });
+    this.reportName.set('');
+    // Live array as well as the seed — the seed only lands next change detection, and the payload reads the array.
+    this.reportsSeed.set([]);
+    (this.theForm.get('crystalReports') as UntypedFormArray | null)?.clear();
+    this.reportsError.set('');
     this.applyMode();
     this.refreshSqlType();
     this.publishState();
@@ -787,46 +805,55 @@ export class DefinitionDetailComponent {
    * `Set^mmUserReportDefn`:623-625 makes it write-once on insert.
    */
   private refreshSqlType(): void {
-    if (!this.isReporTrackReport() || !this.reportName()) {
+    if (!this.isReporTrackItem() || !this.reportName()) {
       this.theForm.get('reportSqlType')?.setValue('', { emitEvent: false });
+      this.sqlType.set(null);
       return;
     }
     this.reportingService
       .getReportSqlType(this.reportName())
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((type) => this.theForm.get('reportSqlType')?.setValue(type ?? '', { emitEvent: false }));
+      .subscribe((type) => {
+        this.theForm.get('reportSqlType')?.setValue(type ?? '', { emitEvent: false });
+        this.sqlType.set(type ?? '');
+      });
   }
 
-  // --- Lookup lists (D-4 / 3.9) ------------------------------------------------------------------
+  // --- Multi-select collections (3.9) ------------------------------------------------------------
 
   /**
-   * `cm-dictionarymultr` emits its whole form-array value — including the trailing empty row it always
-   * keeps, and including rows the user cleared, whose term is the empty string. `toListRows` is what
-   * drops both, so the payload and the Crystal gate only ever see real selections.
+   * Live rows off one of the two `cm-dictionarymultr` FormArrays.
    *
-   * Deliberately no `markAsDirty()` here: the control marks its own form array dirty on every edit, and
-   * this also fires on load (the initial `buildControl` → `fillLastItem`), where marking the form dirty
-   * would pop the unsaved-changes guard on a record nobody has touched.
+   * CF-016 — filtered on a REAL value, never on a fixed length. The control always keeps one trailing
+   * empty row (`fillLastItem`), so a length-based read sends a blank row to the server.
    */
-  onReportsChanged(value: unknown): void {
-    this.reports.set(DefinitionDetailComponent.toListRows(value, 'Report'));
-    this.reportsError.set(this.reports().length ? '' : this.reportsError());
-    this.publishDirty();
+  private currentRows<T>(fgName: string): T[] {
+    const fa = this.theForm.get(fgName) as UntypedFormArray | null;
+    const key = fgName === 'users' ? 'User' : 'Report';
+    return ((fa?.value ?? []) as Array<Record<string, unknown>>).filter(
+      (row) => !!(row?.[key] as DictTermItem | null)?.Name
+    ) as T[];
+  }
+
+  private currentReportRows(): CrystalReportRow[] {
+    return this.currentRows<CrystalReportRow>('crystalReports');
+  }
+
+  private currentUserRows(): UserRow[] {
+    return this.currentRows<UserRow>('users');
+  }
+
+  onReportsChanged(): void {
+    // The array lives on `theForm`, so `valueChanges` has already published dirty and state. Only the
+    // collection-level error still needs clearing — it is held in a signal `valueChanges` cannot see.
+    if (this.currentReportRows().length > 0 && this.reportsError()) {
+      this.reportsError.set('');
+    }
     this.publishState();
   }
 
-  onUsersChanged(value: unknown): void {
-    this.users.set(DefinitionDetailComponent.toListRows(value, 'User'));
-    this.publishDirty();
+  onUsersChanged(): void {
     this.publishState();
-  }
-
-  /** Flatten one `cm-dictionarymultr` array value into the chosen rows, dropping empty/cleared ones. */
-  private static toListRows(value: unknown, key: string): DefinitionListRow[] {
-    return ((value ?? []) as Array<Record<string, DictTermItem | string>>)
-      .map((row) => row?.[key] as DictTermItem | null)
-      .filter((term) => !!term?.Name)
-      .map((term) => ({ oid: Number(term.OID ?? 0), name: term.Name, isSecured: false }));
   }
 
   // --- Name entry: duplicate check + code assignment ---------------------------------------------
@@ -841,6 +868,23 @@ export class DefinitionDetailComponent {
    *      new record, so the field clears), **Yes lets the duplicate stand** (`:390-405`);
    *   3. only then, on a new record with an empty Code, is the auto code assigned (`:470-476`).
    */
+  /**
+   * Is `name` already taken by another record?
+   *
+   * Answered from the list rows the host already holds — same comparison as
+   * `ReportingService.isDuplicateDefinitionName` (trimmed, case-insensitive, own OID excluded), but with no
+   * `UserReportDefnList` round-trip. Falls back to the service when there are no rows, so the check is
+   * never silently skipped.
+   */
+  private checkDuplicateName(name: string, oid: number): Observable<boolean> {
+    const rows = this.existingRows();
+    if (!rows.length) {
+      return this.reportingService.isDuplicateDefinitionName(name, oid);
+    }
+    const candidate = name.trim().toLowerCase();
+    return of(rows.some((row) => row.oid !== oid && (row.name ?? '').trim().toLowerCase() === candidate));
+  }
+
   onNameEntered(): void {
     const control = this.theForm.get('name');
     const name = String(control?.value ?? '').trim();
@@ -865,8 +909,7 @@ export class DefinitionDetailComponent {
     this.acceptedDuplicateName = '';
 
     const oid = this.data()?.definition?.OID ?? 0;
-    this.reportingService
-      .isDuplicateDefinitionName(name, oid)
+    this.checkDuplicateName(name, oid)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((isDuplicate) => {
         if (!isDuplicate) {
@@ -1017,7 +1060,7 @@ export class DefinitionDetailComponent {
     updateFormValidity(this.theForm);
 
     // Crystal mode requires at least one report row — legacy's own wording.
-    if (this.isCrystal() && this.reports().length === 0) {
+    if (this.isCrystal() && this.currentReportRows().length === 0) {
       this.reportsError.set('You must enter a Report before data can be saved.');
       this.toastService.genericToast(
         'Cannot Save Form',
@@ -1036,13 +1079,13 @@ export class DefinitionDetailComponent {
     const name = String(this.theForm.get('name')?.value ?? '').trim();
     const oid = this.data()?.definition?.OID ?? 0;
 
-    // Save-time safety net for the field-level check in `onNameEntered` — a name can reach Save unchecked
-    // (paste + click Save without ever leaving the field). It ASKS rather than blocks: legacy permits a
-    // duplicate name once the user has confirmed it (`Utilities.vb`:920-935), so a hard block here would
-    // make the Yes answer unhonourable.
+    // Safety net for the field-level check in `onNameEntered` — a name can reach Save unchecked (paste +
+    // click Save without ever leaving the field). It ASKS rather than blocks: legacy permits a duplicate
+    // name once the user has confirmed it (`Utilities.vb`:920-935), so a hard block here would make the
+    // Yes answer unhonourable. `checkDuplicateName` answers from the list rows, so this no longer delays
+    // `UserReportDefnSet` behind a `UserReportDefnList` round-trip.
     this.isSaving.set(true);
-    this.reportingService
-      .isDuplicateDefinitionName(name, oid)
+    this.checkDuplicateName(name, oid)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((isDuplicate) => {
         if (!isDuplicate || this.acceptedDuplicateName === name) {
@@ -1141,9 +1184,16 @@ export class DefinitionDetailComponent {
       ReporTrackName: reporTrackName,
       // Rule 2 — complete collections, never null and never short.
       CrystalReportNames: this.isCrystal()
-        ? this.reports().map((row) => ({ Name: row.name } as UserReportDefnCrystalReportNames))
+        ? this.currentReportRows().map(
+            (row) => ({ Name: (row.Report as DictTermItem)?.Name ?? '' } as UserReportDefnCrystalReportNames)
+          )
         : [],
-      Users: this.users().map((row) => ({ User: { OID: row.oid, Name: row.name, Code: '' } } as UserReportDefnUsers)),
+      Users: this.currentUserRows().map((row) => {
+        const term = row.User as DictTermItem;
+        return {
+          User: { OID: Number(term?.OID ?? 0), Name: term?.Name ?? '', Code: term?.Code ?? '' },
+        } as UserReportDefnUsers;
+      }),
       UserQuestions: this.isCrystal()
         ? (value.userQuestions ?? []).map((row) => {
             const promptType = row.PromptType as DictTermItem | null;
@@ -1206,8 +1256,8 @@ export class DefinitionDetailComponent {
   private publishState(): void {
     this.stateChanged.emit({
       formValue: this.theForm.getRawValue(),
-      reports: this.reports(),
-      users: this.users(),
+      reports: this.currentReportRows(),
+      users: this.currentUserRows(),
       reservedCode: this.reservedCode(),
       submittedInvalid: this.submittedInvalid(),
     });

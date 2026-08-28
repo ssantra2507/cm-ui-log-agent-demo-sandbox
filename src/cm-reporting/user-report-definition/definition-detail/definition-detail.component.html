@@ -44,9 +44,14 @@
          no `formControlName`. `MaxLength = 2` (`UserReportDefn.vb`:137) is vestigial on a DropDownList
          and is deliberately not applied. -->
     <div class="col-md-3 mb-3">
+      <!-- The label is OURS, not `sympl-dropdown`'s. `labelName` puts the caption inside the Alloy
+           control, where the asterisk can only be a trailing plain-text `*` and the label sits on a
+           different baseline from the `.field-label` the Name/Code fields use — so the field looked
+           misaligned in its own row. An external `.field-label.required` draws the asterisk FIRST and in
+           the critical colour (`cm-core/styles/controls.scss`:12) and shares the two neighbours' metrics. -->
+      <label class="field-label required" for="rpd-report-type">Report Type</label>
       <cm-staticdropdown
         Id="rpd-report-type"
-        labelName="Report Type *"
         [optionList]="reportTypeOptions"
         [value]="reportType()"
         [attr.data-testid]="testIds.detailReportType"
@@ -73,6 +78,7 @@
           [fieldLabelText]="reportNameLabel()"
           container="body"
           [functionCode]="functionCode"
+          [maxToReturn]="dictionaryMaxToReturn"
           [attr.data-testid]="testIds.detailReportName"
           [cmclass]="hasError(theForm.get('reportName')) ? 'form-icon-field-invalid' : 'form-icon-field'"
           (changed)="onReportNameChanged()"
@@ -88,25 +94,12 @@
            never round-tripped. -->
       @if (showSqlType()) {
         <div class="col-md-6 mb-3">
-          <label class="field-label">SQL type</label>
-          <div class="sql-type-row">
-            <sympl-radio-button
-              label="Knowledge Base SQL"
-              name="rpd-sql-type"
-              value="KBSQL"
-              disabled
-              [attr.checked]="theForm.get('reportSqlType')?.value === 'KBSQL' ? '' : null"
-              [attr.data-testid]="testIds.detailSqlTypeKb"
-            ></sympl-radio-button>
-            <sympl-radio-button
-              label="Custom SQL"
-              name="rpd-sql-type"
-              value="CSQL"
-              disabled
-              [attr.checked]="theForm.get('reportSqlType')?.value === 'CSQL' ? '' : null"
-              [attr.data-testid]="testIds.detailSqlTypeC"
-            ></sympl-radio-button>
-          </div>
+          <!-- Legacy caption `SQL Type:` (`UserReportDefn.vb`:779); colon dropped per app convention. -->
+          <label class="field-label">SQL Type</label>
+          <!-- Read-only text, not the two disabled radios: legacy never enables them, so there is nothing to
+               pick. Same `.readonly-value` treatment as the Group Definition sheet's Name in edit mode
+               (`group-sheet.component.html`:38). -->
+          <div class="readonly-value" [attr.data-testid]="testIds.detailSqlType">{{ sqlTypeLabel() }}</div>
         </div>
       }
     </div>
@@ -126,6 +119,7 @@
           fieldLabelText="Group Name"
           container="body"
           [functionCode]="functionCode"
+          [maxToReturn]="dictionaryMaxToReturn"
           [attr.data-testid]="testIds.detailGroup"
           [cmclass]="hasError(theForm.get('group')) ? 'form-icon-field-invalid' : 'form-icon-field'"
         ></cm-dictionary>
@@ -136,58 +130,65 @@
     </div>
   }
 
-  <!-- The two lookup lists sit SIDE BY SIDE, per Figma — Report on the left (Crystal mode only), User/Role
-       on the right in every mode. D-4 — a bordered frame around a stack of dictionary rows, not an
-       MGrid-style editable grid.
-       Both are `cm-dictionarymultr`, the repo's MULTI-SELECT dictionary control, and that is the point:
-       legacy renders each of these as a one-column MGrid whose only cell is a dictionary lookup, and this
-       control is that shape — a stack of typeahead rows, each with clear-X, magnifier and a row-actions
-       menu (insert/cut/copy/paste/delete) — whose trailing empty row opens the lookup modal in
-       `selectionMode: 'multiple'` (`dictionarymultr.component.ts`:639), so several reports or users are
-       checked and added in ONE pass instead of one term per trip through the modal. It registers its own
-       FormArray into `theForm` under `fgName`, which is why the enclosing `[formGroup]` on the root div is
-       load-bearing here.
-       Crystal File Maintenance and Preview are NOT here: the Figma puts both in the page header next to
-       Help, and the header belongs to the host (3.12), so they are wired there. -->
+  <!-- The two multi-select frames sit SIDE BY SIDE, per Figma — Report on the left (Crystal mode only),
+       User/Role on the right in every mode. Crystal File Maintenance and Preview are NOT here: the Figma
+       puts both in the page header next to Help, and the header belongs to the host (3.12).
+
+       `cm-dictionarymultr` — the app's shared multi-select dictionary control — is used rather than a
+       screen-local panel, matching the sibling ReporTrack Group Definition sheet
+       (`repor-track-group-definition/group-sheet/group-sheet.component.html`:106). It gives per-row
+       typeahead, the magnifying-glass bulk-add modal, the row-actions menu, and the scrolling
+       `.multiline-frame` box (`styles.scss`:623 — `overflow: auto`) these two lists were missing.
+       `[maxToReturn]` is what makes the lookup modal return the full set: the typeahead path already
+       sends `DictionaryConfigs.MaxToReturn`, but the MODAL path only sends one when this input is set
+       (`commondictionary.component.ts`:515-518), so without it the Report list was silently truncated. -->
   <div class="row">
     @if (isCrystal()) {
-      <div class="col-md-6 mb-3">
-        <label class="field-label required">Report</label>
-        <div class="multiline-frame" [attr.data-testid]="testIds.detailReportsPanel">
+      <div class="col-md-6 mb-3 form-icon-wrapper" [attr.data-testid]="testIds.detailReportsPanel">
+        <div class="border-rounded multiline-frame lookup-frame">
+          <label class="field-label required">Report</label>
           <cm-dictionarymultr
-            fgName="crystalReports"
             [dictionary]="crystalDictionary"
+            fgName="crystalReports"
+            [templateItem]="reportTemplate"
+            [parentArray]="reportsSeed()"
             lookuptitle="Report"
             fieldLabelText="Report"
-            [functionCode]="functionCode"
             [dictDisplayFields]="lookupDisplayFields"
-            [templateItem]="reportTemplate"
-            [parentArray]="reportsParentArray"
+            [functionCode]="functionCode"
+            [maxToReturn]="dictionaryMaxToReturn"
             [applyInvalidClass]="!!reportsError()"
-            (changed)="onReportsChanged($event)"
+            (changed)="onReportsChanged()"
           ></cm-dictionarymultr>
         </div>
         @if (reportsError()) {
           <span class="text-invalid pt-1 d-block mt-1">{{ reportsError() }}</span>
         }
+        @if (theForm.get('crystalReports')?.hasError('duplicates')) {
+          <span class="text-invalid pt-1 d-block mt-1">Duplicate entries found.</span>
+        }
       </div>
     }
-    <div class="col-md-6 mb-3">
+    <div class="col-md-6 mb-3 form-icon-wrapper" [attr.data-testid]="testIds.detailUsersPanel">
       <!-- D-9 — captioned `User/Role`, per Figma (legacy's grid caption is `User`). -->
-      <label class="field-label">User/Role</label>
-      <div class="multiline-frame" [attr.data-testid]="testIds.detailUsersPanel">
+      <div class="border-rounded multiline-frame lookup-frame">
+        <label class="field-label">User/Role</label>
         <cm-dictionarymultr
-          fgName="users"
           [dictionary]="userDictionary"
+          fgName="users"
+          [templateItem]="userTemplate"
+          [parentArray]="usersSeed()"
           lookuptitle="User/Role"
           fieldLabelText="User/Role"
-          [functionCode]="functionCode"
           [dictDisplayFields]="lookupDisplayFields"
-          [templateItem]="userTemplate"
-          [parentArray]="usersParentArray"
-          (changed)="onUsersChanged($event)"
+          [functionCode]="functionCode"
+          [maxToReturn]="dictionaryMaxToReturn"
+          (changed)="onUsersChanged()"
         ></cm-dictionarymultr>
       </div>
+      @if (theForm.get('users')?.hasError('duplicates')) {
+        <span class="text-invalid pt-1 d-block mt-1">Duplicate entries found.</span>
+      }
     </div>
   </div>
 
@@ -217,30 +218,8 @@
     </div>
   }
 
-  <!-- Footer strip. D-7 — all three buttons, in the project's fixed order: Cancel → Save → Save & close.
-       D-6 — no Delete here; Delete lives only in the list row kebab. -->
-  <div class="footer-actions">
-    <sympl-tertiary-button
-      text="Cancel"
-      size="sm"
-      [attr.data-testid]="testIds.footerCancel"
-      (click)="onCancel()"
-    ></sympl-tertiary-button>
-    <sympl-secondary-button
-      text="Save"
-      size="sm"
-      [attr.disabled]="isSaving() ? '' : null"
-      [attr.data-testid]="testIds.footerSave"
-      (click)="onSave(false)"
-    ></sympl-secondary-button>
-    <sympl-primary-button
-      text="Save &amp; close"
-      size="sm"
-      [attr.disabled]="isSaving() ? '' : null"
-      [attr.data-testid]="testIds.footerSaveClose"
-      (click)="onSave(true)"
-    ></sympl-primary-button>
-  </div>
+  <!-- Footer lives in the HOST template: Figma puts the action bar outside the white `.form-area` card.
+       Host drives this component via its public `onSave` / `onCancel`. -->
 </div>
 
 <!-- The question grid's expanded row. All six controls, matching the six declared collapsed columns
@@ -293,6 +272,7 @@
               fieldLabelText="SQL View Name"
               container="body"
               [functionCode]="functionCode"
+              [maxToReturn]="dictionaryMaxToReturn"
               [id]="'cm_SQLViewName' + index"
               (changed)="onQuestionFieldChanged(grid)"
             ></cm-dictionary>
@@ -306,6 +286,7 @@
               fieldLabelText="SQL Column Name"
               container="body"
               [functionCode]="functionCode"
+              [maxToReturn]="dictionaryMaxToReturn"
               [id]="'cm_SQLColumnName' + index"
               (focusin)="onSqlColumnFocus(grid)"
               (changed)="onQuestionFieldChanged(grid)"

@@ -58,6 +58,22 @@
   padding: 1.5rem 3.5rem 0;
 }
 
+// Footer flows directly below `.form-area`, inside the scrolling container. Its own markup is
+// `position-absolute` and layout.component.scss:142 gives `.global-actions` `width: 100vw` — both for the
+// full-height module pages it was extracted from, where the strip is pinned to the viewport bottom.
+// Neutralised here rather than by forking the component. Background stays transparent so the strip shows
+// the page grey, per Figma; `.bottom-buttons` (footer scss:15) draws the divider above it.
+cm-form-footer {
+  display: block;
+  // Cancel the container's 3.5rem side gutters so the divider runs edge to edge, as in Figma.
+  margin: 0 -3.5rem 1.5rem;
+
+  ::ng-deep .global-actions.position-absolute {
+    position: static !important;
+    width: 100%;
+  }
+}
+
 .form-area {
   display: flex;
   flex-direction: column;

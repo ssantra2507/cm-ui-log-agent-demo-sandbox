@@ -16,24 +16,34 @@
     }
   }
 
-  // The two derived SQL-type radios sit on one line and are disabled at all times (D-3 is a false
-  // divergence — legacy never enables them).
-  .sql-type-row {
-    display: flex;
-    gap: 1.5rem;
-    align-items: center;
-    padding-top: 0.25rem;
+  // Derived SQL type — read-only text, never selectable (D-3). Matches `group-sheet.component.scss`:109.
+  .readonly-value {
+    @include typography-content('bodysm', --alloy-alias-color-text-default);
+    padding: 0.25rem 0 0 0;
+    word-break: break-word;
   }
 
-  // Footer strip. Project convention: Cancel → Save → Save & close, right-aligned, with the summary row
-  // (none on this form) above rather than beside.
-  .footer-actions {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.75rem 0;
-    border-top: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf);
+  // The two multi-select frames. `.multiline-frame` (styles.scss:623) is what gives them their scrolling
+  // box — `overflow: auto` over a fixed height — so a long Report or User/Role list scrolls inside the
+  // frame instead of growing the form. Height matches the sibling Group Definition sheet's document frame.
+  .lookup-frame {
+    height: 11.5rem;
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+    // .multiline-frame's padding-left/right is !important
+    padding-left: 0.75rem !important;
+    padding-right: 0.5rem !important;
+  }
+
+  // Keep the multi-select clear-X in the flex flow via visibility rather than display, so a row's width
+  // does not jump as focus moves between rows. Same treatment as the Group Definition sheet.
+  .form-icon-mult-x {
+    display: inline-block !important;
+    right: 2.125rem !important; // keep a gap from the search icon beside it
+
+    &[hidden] {
+      visibility: hidden;
+    }
   }
 }
 

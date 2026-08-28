@@ -2,7 +2,7 @@
      Help button belong to the host, which owns the list ⇄ detail swap (D-1). Chrome mirrors 17.15's
      repor-track-group-definition.component.html so the two Reporting list pages read identically. -->
 <div class="px-3 py-3" [attr.data-testid]="testIds.page">
-  <div class="d-flex justify-content-between align-items-center pb-3 list-toolbar">
+  <div class="d-flex justify-content-between pb-3 list-toolbar">
     <!-- "Search by name" is a label above the box, not a placeholder. Alloy's own `show-icon` action
          button only focuses the input (renderActionButton in sympl-search-box), so the search trigger is
          an overlaid button, mirroring 17.15's list. `search` already fires on Enter, so there is no
