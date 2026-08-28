@@ -8,6 +8,7 @@ import {
   CoreService,
   DictDisplayFields,
   DictFilter,
+  DictSearchIndices,
 } from 'projects/cm-midas-api';
 import { ExtendedFormlyFieldConfig } from 'src/cm-services/core/rules.service';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
@@ -874,6 +875,7 @@ export class ParameterProcessorService {
         filter: DictFilter.ProviderLookupBoth,
         filterParameter: '^~~^N',
         requestDisplayFields: DictDisplayFields.ProviderLookup,
+        searchIndices: DictSearchIndices.Name,
       };
       config.props = { ...config.props, ...providerLookup };
       config.templateOptions = { ...config.templateOptions, ...providerLookup };
