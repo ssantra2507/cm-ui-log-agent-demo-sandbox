@@ -771,7 +771,7 @@ export class MemberRelationsComponent
     // stopped showing even though the still-invalid value itself round-tripped correctly -
     // referrals-grid.component.ts's hasError() gates on touched/dirty/submittedInvalid.
     for (const tab of this.gridReferralTabs) {
-      const rowIndex = this.referralsExpandedRows[tab.arrayName]?.ID;
+      const rowIndex = this.referralsExpandedRows[tab.arrayName]?.ID ?? -1;
       if (this.referralsTouchedRows[tab.arrayName] && rowIndex >= 0) {
         this.referralsArray(tab.arrayName)?.at?.(rowIndex)?.markAllAsTouched();
       }
@@ -1184,7 +1184,7 @@ export class MemberRelationsComponent
       // Capture whether the currently-expanded row was touched, before afterUserFieldsLoaded() rebuilds it pristine
       // on the way back in - see referralsTouchedRows above for why this has to round-trip separately from the
       // row's value.
-      const expandedID = this.referralsExpandedRows[tab.arrayName]?.ID;
+      const expandedID = this.referralsExpandedRows[tab.arrayName]?.ID ?? -1;
       this.referralsTouchedRows[tab.arrayName] =
         expandedID >= 0 && !!this.referralsArray(tab.arrayName)?.at?.(expandedID)?.touched;
     }
