@@ -9,6 +9,12 @@
   flex-direction: column;
 }
 
+.tree-empty-message {
+  padding: 0.75rem 1rem;
+  color: var(--alloy-alias-color-text-subtle, #5b6b7b);
+  font-size: 0.875rem;
+}
+
 .group-row,
 .term-row {
   display: flex;
