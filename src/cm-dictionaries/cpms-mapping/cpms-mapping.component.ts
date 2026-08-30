@@ -53,7 +53,7 @@ import {
 
 import { MappingTreeComponent } from './mapping-tree/mapping-tree.component';
 import { TermListComponent } from './term-list/term-list.component';
-import { CpmsMappingStorageEntity, CpmsTreeGroupVM } from './cpms-mapping.model';
+import { CpmsMappingStorageEntity, CpmsTreeGroupVM, toDisplayTitleCase } from './cpms-mapping.model';
 
 /**
  * Comparative Database Dictionary / CPMS Mapping (function code CDBM). Facility-wide singleton: the
@@ -120,13 +120,13 @@ export class CpmsMappingComponent extends ModuleComponent<CPMSMapper, CpmsMappin
     const vms = g.Groups.map((group, index) => {
       const terms = (group.StandardTerms ?? []).map((st) => ({
         term: st,
-        name: st.Term?.Name ?? '',
+        name: toDisplayTitleCase(st.Term?.Name ?? ''),
         linkCount: st.MappedTerms?.length ?? 0,
       }));
       return {
         group,
         index,
-        name: group.DictName ?? '',
+        name: toDisplayTitleCase(group.DictName ?? ''),
         mappedCount: terms.filter((t) => t.linkCount > 0).length,
         totalCount: terms.length,
         terms,
@@ -153,8 +153,8 @@ export class CpmsMappingComponent extends ModuleComponent<CPMSMapper, CpmsMappin
     return this.expandedGroups();
   });
 
-  readonly selectedGroupName = computed(() => this.selected()?.group?.DictName ?? '');
-  readonly selectedTermName = computed(() => this.selected()?.term?.Term?.Name ?? '');
+  readonly selectedGroupName = computed(() => toDisplayTitleCase(this.selected()?.group?.DictName ?? ''));
+  readonly selectedTermName = computed(() => toDisplayTitleCase(this.selected()?.term?.Term?.Name ?? ''));
   readonly showEmptyState = computed(() => this.selected() === null);
   readonly linkedOIDs = computed<Set<number>>(() => {
     this.mutationVersion();
