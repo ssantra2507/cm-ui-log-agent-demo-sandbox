@@ -1211,6 +1211,11 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         accessLog.GenericID = theData?.ClaimNo;
         accessLog.NonPatientName = null;
         accessLog.IncorrectPatientOID = 0;
+        // AB#1735896: a non-patient claim has no encounter, so the generic default above
+        // (theData?.EncounterOID || theData?.OID) falls through to the claim's own record OID.
+        // Force it to 0 in that case; a patient claim's real EncounterOID is already truthy
+        // and passes through unchanged.
+        accessLog.EncounterOID = theData?.EncounterOID || 0;
         break;
       case MidasFunctions.EMHE:
       case MidasFunctions.EMHI:
