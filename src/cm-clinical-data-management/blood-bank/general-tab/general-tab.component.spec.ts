@@ -12,6 +12,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { of, Subject, throwError } from 'rxjs';
 
 import { GeneralTabComponent } from './general-tab.component';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { QMService } from 'src/cm-services/public-api';
@@ -376,13 +377,13 @@ describe('GeneralTabComponent', () => {
   describe('canAddRow / blockingRowIndex', () => {
     it('should keep Add enabled with no rows', () => {
       expect(component.canAddRow(new UntypedFormArray([]))).toBeTrue();
-      expect(component.blockingRowIndex(new UntypedFormArray([]))).toBe(-1);
+      expect(Utilities.blockingRowIndex(new UntypedFormArray([]))).toBe(-1);
     });
 
     it('should disable Add for a brand-new, unsubmitted, untouched invalid row', () => {
       const array = new UntypedFormArray([buildComponentRow(fb, cv)]);
       expect(component.canAddRow(array)).toBeFalse();
-      expect(component.blockingRowIndex(array)).toBe(0);
+      expect(Utilities.blockingRowIndex(array)).toBe(0);
     });
 
     it('should re-enable Add once the offending new row is filled in', () => {
@@ -401,7 +402,7 @@ describe('GeneralTabComponent', () => {
 
     it('should return true for a null array', () => {
       expect(component.canAddRow(null)).toBeTrue();
-      expect(component.blockingRowIndex(null)).toBe(-1);
+      expect(Utilities.blockingRowIndex(null)).toBe(-1);
     });
   });
 

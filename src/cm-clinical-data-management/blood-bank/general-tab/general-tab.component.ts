@@ -6,6 +6,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { delay, of, take } from 'rxjs';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
@@ -281,28 +282,12 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
     this.isAccordionExpanded[key] = !this.isAccordionExpanded[key];
   }
 
-  /**
-   * Index of the row blocking a further Add on this grid — the first row flagged `isNew` (pushed this
-   * session, not loaded from the server) that is still invalid — or -1 if none.
-   *
-   * NOT `hasError`-based: that suppresses a lone `required` error until the field is touched or a Save
-   * attempt fails, so a row added and left blank never actually blocked a second Add click. NOT the
-   * grid's own `disableAddOnInvalid` (left `false` in initGridConfigs) either: gating on
-   * `theForm?.invalid` for the WHOLE array would also catch pre-existing loaded rows that are
-   * legitimately invalid (e.g. a mandatory column added after the record was saved under an earlier
-   * schema), flagging a record no single new entry can fix. Scoping to `isNew` rows and their raw
-   * validity catches exactly the entry just added, not a historical one.
-   */
-  public blockingRowIndex(array: UntypedFormArray): number {
-    return (array?.controls ?? []).findIndex(
-      (row) => (row as UntypedFormGroup)?.get('isNew')?.value === true && row.invalid
-    );
-  }
-
   /** Whether Add should be enabled for a given grid — exposed for the spec/hint text; the actual
-   * Add-click guard lives in onAddRow (see its comment for why this is NOT wired to `[enableAddBtn]`). */
+   * Add-click guard lives in onAddRow (see its comment for why this is NOT wired to `[enableAddBtn]`).
+   * `blockingRowIndex` (the first still-invalid `isNew` row, or -1) lives on `Utilities` — see its
+   * doc comment there for why it's scoped to `isNew` rows rather than `hasError`/whole-array checks. */
   public canAddRow(array: UntypedFormArray): boolean {
-    return this.blockingRowIndex(array) === -1;
+    return Utilities.blockingRowIndex(array) === -1;
   }
 
   /** Surface the still-incomplete row's errors instead of adding another one. markAllAsTouched() is
@@ -326,7 +311,7 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
   private onAddRow(pTableId: string, length: number): void {
     switch (pTableId) {
       case 'BloodComponents': {
-        const blockingIndex = this.blockingRowIndex(this.components);
+        const blockingIndex = Utilities.blockingRowIndex(this.components);
         if (blockingIndex > -1) {
           this.revealBlockingRow(this.components, blockingIndex, '#cm_Component');
           break;
@@ -341,7 +326,7 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
         break;
       }
       case 'BloodReactions': {
-        const blockingIndex = this.blockingRowIndex(this.reactions);
+        const blockingIndex = Utilities.blockingRowIndex(this.reactions);
         if (blockingIndex > -1) {
           this.revealBlockingRow(this.reactions, blockingIndex, '#cm_Reaction');
           break;
@@ -355,7 +340,7 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
         break;
       }
       case 'BloodReviews': {
-        const blockingIndex = this.blockingRowIndex(this.reviews);
+        const blockingIndex = Utilities.blockingRowIndex(this.reviews);
         if (blockingIndex > -1) {
           this.revealBlockingRow(this.reviews, blockingIndex, '#cm_DateOfReview');
           break;
@@ -369,7 +354,7 @@ export class GeneralTabComponent extends MidasTabPushComponent<BloodBankEvent> i
         break;
       }
       case 'BloodTests': {
-        const blockingIndex = this.blockingRowIndex(this.tests);
+        const blockingIndex = Utilities.blockingRowIndex(this.tests);
         if (blockingIndex > -1) {
           this.revealBlockingRow(this.tests, blockingIndex, '#cm_DateOfTest');
           break;

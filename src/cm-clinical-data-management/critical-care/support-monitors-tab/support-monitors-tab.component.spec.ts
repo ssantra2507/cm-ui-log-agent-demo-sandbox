@@ -5,6 +5,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { Subject } from 'rxjs';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { expandRowDetail } from 'src/cm-case-management/cm-case-management';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { buildMonitorRow, buildSupportRow } from '../critical-care-row-builders';
@@ -606,13 +607,13 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
   describe('canAddRow / blockingRowIndex', () => {
     it('should keep Add enabled with no rows', () => {
       expect(component.canAddRow(component.supports)).toBeTrue();
-      expect(component.blockingRowIndex(component.supports)).toBe(-1);
+      expect(Utilities.blockingRowIndex(component.supports)).toBe(-1);
     });
 
     it('should disable Add for a brand-new, unsubmitted, untouched invalid row', () => {
       component.supports.push(buildSupportRow(fb, cv));
       expect(component.canAddRow(component.supports)).toBeFalse();
-      expect(component.blockingRowIndex(component.supports)).toBe(0);
+      expect(Utilities.blockingRowIndex(component.supports)).toBe(0);
     });
 
     it('should disable Add once a row has surfaced, unresolved errors', () => {

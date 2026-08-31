@@ -17,6 +17,7 @@ import { customTable, expandRowDetail, pTableParameters } from 'src/cm-case-mana
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
@@ -234,29 +235,12 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
       : `Entries ${rows.join(', ')} have unresolved errors`;
   }
 
-  /**
-   * Index of the row blocking a further Add — the first row flagged `isNew` (pushed this session, not
-   * loaded from the server) that is still invalid — or -1 if none.
-   *
-   * Deliberately NOT `invalidRowNumbers`/`hasError`-based: those suppress a lone `required` error until
-   * the field is touched or a Save attempt has failed, so a row added and immediately left blank was
-   * never actually caught. NOT `theForm?.invalid` for the whole array either (the grid's own
-   * `disableAddOnInvalid`, left `false` in initGridConfigs): a pre-existing loaded row can be
-   * legitimately invalid forever — e.g. `SupportEndDate`/`MonitorEndDate` is blank because that field
-   * was optional under legacy and only required going forward (D-9) — and that would flag a record no
-   * single new entry can fix. Scoping to `isNew` rows and their raw validity catches exactly the entry
-   * just added, not a historical one.
-   */
-  public blockingRowIndex(array: UntypedFormArray): number {
-    return (array?.controls ?? []).findIndex(
-      (row) => (row as UntypedFormGroup)?.get('isNew')?.value === true && row.invalid
-    );
-  }
-
   /** Whether Add entry should be enabled for this grid — exposed for the spec/hint text; the actual
-   * Add-click guard lives in onAddRow (see its comment for why this is NOT wired to `[enableAddBtn]`). */
+   * Add-click guard lives in onAddRow (see its comment for why this is NOT wired to `[enableAddBtn]`).
+   * `blockingRowIndex` (the first still-invalid `isNew` row, or -1) lives on `Utilities` — see its
+   * doc comment there for why it's scoped to `isNew` rows rather than `hasError`/whole-array checks. */
   public canAddRow(array: UntypedFormArray): boolean {
-    return this.blockingRowIndex(array) === -1;
+    return Utilities.blockingRowIndex(array) === -1;
   }
 
   /**
@@ -284,7 +268,7 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
   private onAddRow(pTableId: string, length: number): void {
     switch (pTableId) {
       case 'CriticalCareSupports': {
-        const blockingIndex = this.blockingRowIndex(this.supports);
+        const blockingIndex = Utilities.blockingRowIndex(this.supports);
         if (blockingIndex > -1) {
           this.revealBlockingRow(this.supports, blockingIndex, '#cm_Support');
           break;
@@ -297,7 +281,7 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
         break;
       }
       case 'CriticalCareMonitors': {
-        const blockingIndex = this.blockingRowIndex(this.monitors);
+        const blockingIndex = Utilities.blockingRowIndex(this.monitors);
         if (blockingIndex > -1) {
           this.revealBlockingRow(this.monitors, blockingIndex, '#cm_Monitor');
           break;
