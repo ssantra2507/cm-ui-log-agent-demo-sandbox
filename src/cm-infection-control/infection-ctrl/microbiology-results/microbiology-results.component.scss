@@ -1,5 +1,17 @@
 @use 'src/cm-app/commonmixins' as *;
 
+.microbiology-results-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+
+  p-table {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
+
 .heading-xsmall-grid {
   @include typography-content('headingxs', --alloy-alias-color-text-default);
 }
