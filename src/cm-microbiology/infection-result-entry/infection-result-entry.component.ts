@@ -1294,6 +1294,20 @@ export class InfectionResultEntryComponent
           this.extScreenData = response.ExtScreenData;
           this.loadedUserFields.set(true);
 
+          // GetMicroResult(oid=0) hands back a temp, session-scoped ExtScreenID (the "dummy"
+          // MicrobiologyResults DTO in response.Data) that the User Fields values just got saved
+          // under (see buildSavePayload()). Unlike onResultLoaded() for an existing record, nothing
+          // else stamps it onto selectedResult()/theData — so it must happen here, or the save
+          // payload posts the new record with ExtScreenID blank, the server never persists a
+          // permanent key for it, and every future GetMicroResult(oid=<newOID>) mints a fresh,
+          // unrelated temp ExtScreenID that finds none of the just-saved User Fields data.
+          const current = this.selectedResult();
+          const newExtScreenID = response.Data?.ExtScreenID;
+          if (current && newExtScreenID) {
+            this.selectedResult.set({ ...current, ExtScreenID: newExtScreenID });
+            this.theData = this.selectedResult();
+          }
+
           // Same re-run as initializeDetailView() above — a new result's ExtScreenID only arrives
           // here, asynchronously, after beforeOnInit()'s premature assignFields(false) call already
           // ran against undefined data.
