@@ -136,6 +136,12 @@ export class CriticalCareComponent
   public selectedSupportIndex = 0;
   public selectedMonitorIndex = 0;
 
+  /** The `[expandedRowIndex]` each grid is bound to via cm-cc-support-monitors-tab's matching
+   * @Input(). Owned here (not the child) so it survives a pill switch, which destroys and recreates
+   * the whole tab — mirrors Blood Bank's componentsExpandedRow (blood-bank.component.ts). */
+  public supportsExpandedRow: { ID: number; Status: boolean } = { ID: 0, Status: false };
+  public monitorsExpandedRow: { ID: number; Status: boolean } = { ID: 0, Status: false };
+
   /** User Fields validation state.
    *  - `isInvalidUF` drives the UF tab's invalid highlight (bound in the template);
    *  - `hasMandatoryUserFields` is the RULE-driven mandatory flag (an OnLoadChange rule marking a field
@@ -172,6 +178,12 @@ export class CriticalCareComponent
 
   /** Tab enum exposed for the template's isTabValid() calls — preferred over string literals. */
   public CriticalCareTabs = CriticalCareTabs;
+
+  /** Index of the currently active `<tab>`, kept in step with `formTabs` so it can be persisted to the
+   * pill and reapplied via `selectTab()` in ngAfterViewInit — this module's ngx-bootstrap `<tabset>` has
+   * no `[active]` binding, so a pill revisit (which destroys/recreates this whole component) would
+   * otherwise always land back on the first tab regardless of where the user actually was. */
+  public activeTabIndex = 0;
 
   @ViewChild('formTabs') formTabs;
 
@@ -251,6 +263,16 @@ export class CriticalCareComponent
   }
 
   ngAfterViewInit(): void {
+    // Restore the tab the user was on before this pill was recreated. `formTabs` is already resolved by
+    // this lifecycle hook, so no setTimeout is needed here (unlike the sidebar registration below).
+    // Check for null/undefined explicitly: `activeTabIndex` can legitimately be 0 (first tab).
+    if (this.activeTabIndex != null) {
+      this.selectTab(this.activeTabIndex);
+      // OnPush: selectTab mutates the tabset's directive state after this view was checked, so without an
+      // explicit pass the headers/panes keep rendering the first tab. The base ngAfterViewInit does the
+      // same thing right after its own selectTab(0) call.
+      this.cd.detectChanges();
+    }
     // Deferred like Blood Bank / avoidable-denied: the comment sidebar's panel measures its rendered
     // dimensions synchronously once opened, so registering before the view has laid out makes the
     // textarea render with zero size on first load.
@@ -258,6 +280,21 @@ export class CriticalCareComponent
       this.registerForSidebarDocument();
       this.registerForSidebarComments();
     }, 100);
+  }
+
+  /** Keeps `activeTabIndex` in step with the base class's `activeTabHeading` so the active tab can be
+   * persisted to the pill and restored via `selectTab()` on the next visit (see ngAfterViewInit).
+   *
+   * The index comes from the emitted `TabDirective` itself, NOT from `getActiveTabIndex()`: ngx-bootstrap's
+   * `active` setter emits `selectTab` BEFORE it deactivates the sibling tabs, so at this point the
+   * PREVIOUSLY active tab still reports `active === true`. `getActiveTabIndex()` returns the first such
+   * match and would hand back the old (usually lower) index — leaving this permanently at 0. */
+  public onTabSelect(event): void {
+    super.onTabSelect(event);
+    const index = this.formTabs?.tabs?.indexOf(event) ?? -1;
+    if (index > -1) {
+      this.activeTabIndex = index;
+    }
   }
 
   ngOnDestroy(): void {
@@ -1122,6 +1159,16 @@ export class CriticalCareComponent
     this.selectedMonitorIndex = index ?? 0;
   }
 
+  /** The child reports its own genuine expand/collapse here (not on plain row selection) so it can be
+   * persisted to the pill — mirrors Blood Bank's onComponentExpandedRowChanged. */
+  public onSupportsExpandedRowChanged(status: { ID: number; Status: boolean }): void {
+    this.supportsExpandedRow = status ?? { ID: 0, Status: false };
+  }
+
+  public onMonitorsExpandedRowChanged(status: { ID: number; Status: boolean }): void {
+    this.monitorsExpandedRow = status ?? { ID: 0, Status: false };
+  }
+
   /**
    * A collapse / duplicate / row-swap was refused because the open row is invalid.
    *
@@ -1212,6 +1259,9 @@ export class CriticalCareComponent
       updatedEpisodeOID: this.updatedEpisodeOID,
       expandedSupportRowIndex: this.selectedSupportIndex,
       expandedMonitorRowIndex: this.selectedMonitorIndex,
+      supportsExpandedRow: this.supportsExpandedRow,
+      monitorsExpandedRow: this.monitorsExpandedRow,
+      activeTabIndex: this.activeTabIndex,
       functionCode: this.functionCode,
       isInquiryMode: this.isInquiryMode,
       encounterOID: this.encounterOID,
@@ -1232,6 +1282,40 @@ export class CriticalCareComponent
     } as CriticalCareStorageEntity;
   }
 
+  /**
+   * Re-point each grid's expanded row at its first INVALID row, after a pill restore has rebuilt the
+   * FormArrays.
+   *
+   * The restored `supportsExpandedRow` / `monitorsExpandedRow` covers a row the user left open and
+   * VALID — that expansion reaches this component through the grid's own emission and is persisted. It
+   * does NOT cover a row left open and INVALID: `isExpandInError` (support-monitors-tab.component.ts)
+   * opens such a row through a shared-grid path that reports nothing back, so there was never anything
+   * to persist and the rebuilt grid came back collapsed on the offending row.
+   *
+   * Derived here rather than fixed in the shared grid, mirroring Microbiology's organisms tab
+   * (organisms-tab.component.ts populateOrganisms) — which is why that module, on the same
+   * `isExpandInError` chrome, never showed this bug and never needed a change to cm-app-grid.
+   *
+   * Only overrides when a row IS invalid, so a restored valid-row expansion is never clobbered. Runs on
+   * the restore path only, never the initial load — CF-021: a plain form load must not auto-expand.
+   */
+  private deriveExpandedRowsFromInvalid(): void {
+    const firstInvalidRow = (array: UntypedFormArray): number =>
+      (array?.controls ?? []).findIndex((row) => row.invalid);
+
+    const supportRow = firstInvalidRow(this.supports);
+    if (supportRow >= 0) {
+      this.supportsExpandedRow = { ID: supportRow, Status: true };
+      this.selectedSupportIndex = supportRow;
+    }
+
+    const monitorRow = firstInvalidRow(this.monitors);
+    if (monitorRow >= 0) {
+      this.monitorsExpandedRow = { ID: monitorRow, Status: true };
+      this.selectedMonitorIndex = monitorRow;
+    }
+  }
+
   protected assignDataFromStorage(storedData: CriticalCareStorageEntity): void {
     if (storedData) {
       this.theData = storedData.theData;
@@ -1240,6 +1324,9 @@ export class CriticalCareComponent
       this.updatedEpisodeOID = storedData.updatedEpisodeOID;
       this.selectedSupportIndex = storedData.expandedSupportRowIndex ?? 0;
       this.selectedMonitorIndex = storedData.expandedMonitorRowIndex ?? 0;
+      this.supportsExpandedRow = storedData.supportsExpandedRow ?? { ID: 0, Status: false };
+      this.monitorsExpandedRow = storedData.monitorsExpandedRow ?? { ID: 0, Status: false };
+      this.activeTabIndex = storedData.activeTabIndex ?? 0;
       this.secureOverride = storedData.secureOverride;
       this.secureComments = storedData.secureComments;
       this.lastCommentSidebarState = storedData.lastCommentSidebarState ?? false;
@@ -1255,6 +1342,7 @@ export class CriticalCareComponent
     // D-14 again: rows are rebuilt from the STORED values; Total Days is never recomputed here.
     this.growGridArrays(this.theData?.Supports, this.theData?.Monitors);
     this.assignFields(true);
+    this.deriveExpandedRowsFromInvalid();
     if (this.lastCommentSidebarState) this.openCommentSidebar();
     this.spinner?.hide();
   }

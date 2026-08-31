@@ -28,7 +28,7 @@
           [attr.data-testid]="testIds.location"
         ></cm-dictionary>
         @if (hasError(theForm.get('Location'))) {
-        <span class="d-block text-invalid">{{ validationError(theForm.get('Location'), 'Critical Care Location') }}</span>
+        <span class="d-block text-invalid">{{ validationError(theForm.get('Location')) }}</span>
         }
       </div>
 
@@ -44,7 +44,7 @@
           [attr.data-testid]="testIds.room"
         ></cm-text>
         @if (hasError(theForm.get('Room'))) {
-        <span class="d-block text-invalid">{{ validationError(theForm.get('Room'), 'Room') }}</span>
+        <span class="d-block text-invalid">{{ validationError(theForm.get('Room')) }}</span>
         }
       </div>
     </div>
@@ -63,7 +63,7 @@
           [attr.data-testid]="testIds.fromLocation"
         ></cm-dictionary>
         @if (hasError(theForm.get('FromLocation'))) {
-        <span class="d-block text-invalid">{{ validationError(theForm.get('FromLocation'), 'From Location') }}</span>
+        <span class="d-block text-invalid">{{ validationError(theForm.get('FromLocation')) }}</span>
         }
       </div>
 
@@ -80,7 +80,7 @@
           [attr.data-testid]="testIds.specialty"
         ></cm-dictionary>
         @if (hasError(theForm.get('Specialty'))) {
-        <span class="d-block text-invalid">{{ validationError(theForm.get('Specialty'), 'Specialty') }}</span>
+        <span class="d-block text-invalid">{{ validationError(theForm.get('Specialty')) }}</span>
         }
       </div>
 
@@ -102,7 +102,7 @@
           [attr.data-testid]="testIds.physician"
         ></cm-dictionary>
         @if (hasError(theForm.get('Physician'))) {
-        <span class="d-block text-invalid">{{ validationError(theForm.get('Physician'), 'Physician') }}</span>
+        <span class="d-block text-invalid">{{ validationError(theForm.get('Physician')) }}</span>
         }
       </div>
     </div>
@@ -125,7 +125,7 @@
           [attr.data-testid]="testIds.dateOfAdmission"
         ></cm-date>
         @if (hasError(theForm.get('DateOfAdmission'))) {
-        <span class="d-block text-invalid">{{ validationError(theForm.get('DateOfAdmission'), 'Admit Date') }}</span>
+        <span class="d-block text-invalid">{{ validationError(theForm.get('DateOfAdmission')) }}</span>
         }
       </div>
 
@@ -143,7 +143,7 @@
         ></cm-date>
         @if (hasError(theForm.get('DateOfDischarge'))) {
         <span class="d-block text-invalid">{{
-          validationError(theForm.get('DateOfDischarge'), 'Discharge Date')
+          validationError(theForm.get('DateOfDischarge'))
         }}</span>
         }
       </div>
@@ -174,7 +174,7 @@
           [attr.data-testid]="testIds.codeStatus"
         ></cm-dictionary>
         @if (hasError(theForm.get('CodeStatus'))) {
-        <span class="d-block text-invalid">{{ validationError(theForm.get('CodeStatus'), 'Code Status') }}</span>
+        <span class="d-block text-invalid">{{ validationError(theForm.get('CodeStatus')) }}</span>
         }
       </div>
 
@@ -192,7 +192,7 @@
         ></cm-dictionary>
         @if (hasError(theForm.get('Disposition'))) {
         <span class="d-block text-invalid">{{
-          validationError(theForm.get('Disposition'), 'Disposition Location')
+          validationError(theForm.get('Disposition'))
         }}</span>
         }
       </div>
@@ -209,7 +209,7 @@
           [attr.data-testid]="testIds.acuity"
         ></cm-text>
         @if (hasError(theForm.get('Acuity'))) {
-        <span class="d-block text-invalid">{{ validationError(theForm.get('Acuity'), 'Acuity') }}</span>
+        <span class="d-block text-invalid">{{ validationError(theForm.get('Acuity')) }}</span>
         }
       </div>
     </div>

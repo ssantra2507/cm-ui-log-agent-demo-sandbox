@@ -49,6 +49,7 @@ import { CMValidators } from 'src/cm-core/classes/validators';
 import { HelpService } from 'src/cm-help/service/help.service';
 import {
   DUPLICATE_RESULT_ID_MESSAGE,
+  InfectionEpisodeFromMicrobiologyNavParams,
   MicrobiologyStorageEntity,
   MicrobiologyTabHeaders,
   MicrobiologyTabs,
@@ -1868,9 +1869,10 @@ export class InfectionResultEntryComponent
         subscription.unsubscribe();
         const val = modalRef.content?.value;
         if (val === 'Yes') {
-          // Save and close microbiology form, open attached IC episode in edit mode
-          // If single episode, navigate directly; if multiple, show selection dialog
-          this.navigateToAttachedEpisode(true);
+          // Legacy always creates a brand-new episode here, regardless of any existing attachment
+          // (InfectionResult.vb:1137) — save and close the microbiology form, open the new IC episode
+          // in edit mode, auto-populated from this result.
+          this.navigateToInfectionEpisode(false, true);
         } else if (val === 'Review') {
           // Open attached episodes selection dialog, keep microbiology form open
           // Same behavior as "View attached & imported" button
@@ -1888,11 +1890,20 @@ export class InfectionResultEntryComponent
   /**
    * Navigates to Infection Control entry screen (EpisodeOID 0) to create a new episode.
    * Optionally closes the microbiology form and releases lock before navigation.
+   *
+   * Always EpisodeOID 0 — legacy always creates a brand-new episode from this action, even when the
+   * result is already attached to one or more existing episodes (`btnCreate_Click`,
+   * `InfectionResult.vb:1137`: `.FormPatientInfo.EpisodeOID = 0` runs unconditionally before the
+   * traverse). Carries the current result across via `navParams` (mirrors legacy's
+   * `Traverse.MICEtoIE.Result`, `FormFunctions/Traverse.vb:137-139`) so the new episode can auto-attach
+   * and import from it (`InfectionCtrlComponent.applyMicrobiologyPrefill()`, itself mirroring
+   * `InfectionCtrl.vb`'s `FormDataLoad` `TraverseObject Is Traverse.MICEtoIE` branch, :3226-3249).
    * @param readonly - If true, opens in inquiry/readonly mode (II), otherwise in edit mode (IE)
    * @param closeForm - If true, closes the microbiology form and releases lock before navigating
    */
   private navigateToInfectionEpisode(readonly: boolean, closeForm: boolean): void {
     const functionCode = readonly ? MidasFunctions.II : MidasFunctions.IE;
+    const microResult = this.selectedResult();
 
     // Close the microbiology form and release lock before navigating if requested
     if (closeForm) {
@@ -1911,6 +1922,10 @@ export class InfectionResultEntryComponent
       this.encounterService
     );
 
+    const navParams: InfectionEpisodeFromMicrobiologyNavParams | null = microResult?.OID
+      ? { fromMicrobiology: true, microResult }
+      : null;
+
     nv.navigate(
       functionCode,
       this.patient?.Info?.PatientOID || 0,
@@ -1919,59 +1934,9 @@ export class InfectionResultEntryComponent
       '',
       null,
       null,
-      null,
+      navParams,
       null
     );
-  }
-
-  /**
-   * Navigates to an attached infection control episode. Matches legacy behavior:
-   * if there's a single attached episode, opens it directly; if multiple, shows selection dialog.
-   * @param closeForm - If true, closes the microbiology form and releases lock before navigating
-   */
-  private navigateToAttachedEpisode(closeForm: boolean): void {
-    const result = this.selectedResult();
-    const attachedEpisodes = result?.AttachedEpisodes ?? [];
-
-    if (attachedEpisodes.length === 0) {
-      // No attached episodes - this shouldn't happen as the button logic should prevent it
-      return;
-    }
-
-    if (attachedEpisodes.length === 1) {
-      // Single attached episode: navigate directly to it in edit mode (IE)
-      const episodeOID = attachedEpisodes[0].OID;
-
-      if (closeForm) {
-        this.cleanupPage(this.theData?.LockID);
-      }
-
-      const nv = new Navigation(
-        this.toastr,
-        this.toastService,
-        this.router,
-        this.authenticationService,
-        this.modalService,
-        this.openItemsService,
-        this.lockingService,
-        this.encounterService
-      );
-
-      nv.navigate(
-        MidasFunctions.IE, // Edit mode
-        this.patient?.Info?.PatientOID || 0,
-        this.patient?.Info?.EncounterOID || 0,
-        episodeOID,
-        '',
-        null,
-        null,
-        null,
-        null
-      );
-    } else {
-      // Multiple attached episodes: show selection dialog, navigate in edit mode (IE)
-      this.viewAttachedEpisodes(closeForm, false); // false = not readonly (edit mode)
-    }
   }
 
   /** Opens the same Online Help page as the Help icon in the application header */
