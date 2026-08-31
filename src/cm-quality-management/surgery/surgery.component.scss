@@ -45,7 +45,7 @@
 // stretches each pill to fill the row.
 .qmmidas-main {
   max-width: 100%;
- > ul.nav {
+ > ul.nav.nav-pills {
     border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
     display: inline-flex;
     width: fit-content;
