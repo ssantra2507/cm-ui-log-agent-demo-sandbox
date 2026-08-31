@@ -5,6 +5,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { Subject } from 'rxjs';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { expandRowDetail } from 'src/cm-case-management/cm-case-management';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { buildMonitorRow, buildSupportRow } from '../critical-care-row-builders';
@@ -594,19 +595,25 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
     });
   });
 
-  // The template gates each grid's Add button with `[enableAddBtn]="!invalidRowNumbers(<array>).length"`
-  // rather than the grid's own `disableAddOnInvalid` (left `false` — see initGridConfigs), because that
-  // gate only sees `theForm?.invalid`, which is unconditionally true for a fresh, unsubmitted row and
-  // would permanently lock Add out after the very first entry. Asserting the boolean here pins the exact
-  // expression the template relies on.
-  describe('Add button gating (enableAddBtn = !invalidRowNumbers(array).length)', () => {
+  // canAddRow/blockingRowIndex back the Add-click guard in onAddRow (see that describe block below) —
+  // NOT `[enableAddBtn]`. Binding either straight into `[enableAddBtn]` was tried and reverted: cm-app-
+  // grid's own `ngOnChanges` reruns its 100ms-delayed `rowExpand()` restore dance on ANY input change,
+  // so a boolean that flips the instant a mandatory field empties/fills re-triggered that dance and
+  // collapsed the row mid-edit. NOT `invalidRowNumbers`/`hasError` either: those hide a lone `required`
+  // error until the field is touched or a Save attempt fails — too late to stop the user stacking
+  // several blank rows. `canAddRow`/`blockingRowIndex` use the row's RAW validity, scoped to rows
+  // flagged `isNew`, so they catch the instant a mandatory field is empty without permanently locking
+  // out a pre-existing row whose data predates D-9.
+  describe('canAddRow / blockingRowIndex', () => {
     it('should keep Add enabled with no rows', () => {
-      expect(component.invalidRowNumbers(component.supports).length).toBe(0);
+      expect(component.canAddRow(component.supports)).toBeTrue();
+      expect(Utilities.blockingRowIndex(component.supports)).toBe(-1);
     });
 
-    it('should keep Add enabled for a brand-new, unsubmitted invalid row', () => {
+    it('should disable Add for a brand-new, unsubmitted, untouched invalid row', () => {
       component.supports.push(buildSupportRow(fb, cv));
-      expect(component.invalidRowNumbers(component.supports).length).toBe(0);
+      expect(component.canAddRow(component.supports)).toBeFalse();
+      expect(Utilities.blockingRowIndex(component.supports)).toBe(0);
     });
 
     it('should disable Add once a row has surfaced, unresolved errors', () => {
@@ -618,11 +625,17 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
     it('should re-enable Add once the offending row is fixed', () => {
       component.submittedInvalid = true;
       component.supports.push(validSupportRow());
-      expect(component.invalidRowNumbers(component.supports).length).toBe(0);
+      expect(component.canAddRow(component.supports)).toBeTrue();
+    });
+
+    it('should not lock Add out over a pre-existing (non-isNew) invalid row', () => {
+      const legacyRow = buildSupportRow(fb, cv);
+      legacyRow.get('isNew').setValue(false);
+      component.supports.push(legacyRow);
+      expect(component.canAddRow(component.supports)).toBeTrue();
     });
 
     it('should gate the Monitors grid independently of Supports', () => {
-      component.submittedInvalid = true;
       component.supports.push(validSupportRow());
       component.monitors.push(touchedInvalidMonitorRow());
       expect(component.invalidRowNumbers(component.supports).length).toBe(0);
