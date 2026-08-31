@@ -805,13 +805,13 @@ describe('EmployeeHealthComponent', () => {
       expect(accessLogAddSpy).not.toHaveBeenCalled();
     });
 
-    it('should not add an access log for a brand-new record (OID === 0)', () => {
+    it('should still add an Access log entry for a brand-new record (OID === 0), for consistency with legacy (AB#1733989)', () => {
       component.employeeHealthEvent = { ...mockEmployeeHealth, OID: 0 } as any;
       const accessLogAddSpy = spyOn(component, 'accessLogAdd').and.callFake(() => null);
 
       component['afterUserFieldsLoaded'](false);
 
-      expect(accessLogAddSpy).not.toHaveBeenCalled();
+      expect(accessLogAddSpy).toHaveBeenCalled();
     });
   });
 
