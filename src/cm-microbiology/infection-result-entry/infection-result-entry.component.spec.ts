@@ -2669,6 +2669,22 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.theData?.ExtScreenID).toBe('37223.1');
     });
 
+    // A response whose "dummy" Data carries no ExtScreenID must not blank out one already held —
+    // only a genuine, non-empty identity is worth stamping.
+    it('should leave an existing ExtScreenID untouched when the response carries none', () => {
+      component.selectedResult.set(buildResult({ OID: 0, ExtScreenID: '37223.1' }));
+      microbiologyServiceMock.getMicroResult.and.returnValue(
+        of({
+          Data: buildResult({ OID: 0, ExtScreenID: undefined }),
+          ExtScreenData: { FormOID: 42 } as never,
+        } as MicrobiologyResultsExtendedScreenTuple)
+      );
+
+      component['loadExtScreenDataForNewResult']();
+
+      expect(component.selectedResult()?.ExtScreenID).toBe('37223.1');
+    });
+
     // If the response arrives with no selectedResult() to stamp onto (e.g. the record was cleared out
     // from under the in-flight call), the write must be skipped rather than fabricating a result.
     it('should not fabricate a selectedResult() when none is set', () => {

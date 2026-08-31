@@ -1301,8 +1301,9 @@ export class InfectionResultEntryComponent
           // permanent key for it, and every future GetMicroResult(oid=<newOID>) mints a fresh,
           // unrelated temp ExtScreenID that finds none of the just-saved User Fields data.
           const current = this.selectedResult();
-          if (current) {
-            this.selectedResult.set({ ...current, ExtScreenID: response.Data?.ExtScreenID });
+          const newExtScreenID = response.Data?.ExtScreenID;
+          if (current && newExtScreenID) {
+            this.selectedResult.set({ ...current, ExtScreenID: newExtScreenID });
             this.theData = this.selectedResult();
           }
 
