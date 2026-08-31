@@ -1752,7 +1752,7 @@ export class ClaimsMgmtComponent
         ],
       ],
       ClosureMethod: [this.emptyDictEntry],
-      AmtSettled: ['', [this.customValidators.noInvalidCacheCharacters(), this.customValidators.validNumber()]],
+      AmtSettled: ['', [this.customValidators.noInvalidCacheCharacters(), this.customValidators.currency(18)]],
       // Episode-level attachments. Required by Filefunctions.AttachFile/CountFiles — without this
       // FormArray the header "Attachments" button silently no-ops (mirrors employee-health.component.ts).
       Files: this.fb.array([]),
