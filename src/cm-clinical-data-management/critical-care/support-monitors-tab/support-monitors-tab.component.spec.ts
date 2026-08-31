@@ -5,6 +5,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { Subject } from 'rxjs';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { expandRowDetail } from 'src/cm-case-management/cm-case-management';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { buildMonitorRow, buildSupportRow } from '../critical-care-row-builders';
@@ -585,6 +586,14 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
       expect(component.invalidRowNumbers(component.monitors)).toEqual([1]);
     });
 
+    // `rowGroup?.controls ?? {}` — a row that is not a FormGroup (e.g. a plain FormControl) has no
+    // `.controls`, so the fallback must kick in rather than throwing on Object.values(undefined).
+    it('should not throw when a row in the array is not a FormGroup', () => {
+      component.supports.push(fb.control('not a group'));
+      expect(() => component.invalidRowNumbers(component.supports)).not.toThrow();
+      expect(component.invalidRowNumbers(component.supports)).toEqual([]);
+    });
+
     // Before a save attempt, a freshly-added row's lone `required` errors aren't yet "visible", so it
     // must not be flagged — that's the whole reason this walks `hasError()` and not raw `row.invalid`.
     it('should not flag a brand-new row before submittedInvalid is set', () => {
@@ -594,19 +603,25 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
     });
   });
 
-  // The template gates each grid's Add button with `[enableAddBtn]="!invalidRowNumbers(<array>).length"`
-  // rather than the grid's own `disableAddOnInvalid` (left `false` — see initGridConfigs), because that
-  // gate only sees `theForm?.invalid`, which is unconditionally true for a fresh, unsubmitted row and
-  // would permanently lock Add out after the very first entry. Asserting the boolean here pins the exact
-  // expression the template relies on.
-  describe('Add button gating (enableAddBtn = !invalidRowNumbers(array).length)', () => {
+  // canAddRow/blockingRowIndex back the Add-click guard in onAddRow (see that describe block below) —
+  // NOT `[enableAddBtn]`. Binding either straight into `[enableAddBtn]` was tried and reverted: cm-app-
+  // grid's own `ngOnChanges` reruns its 100ms-delayed `rowExpand()` restore dance on ANY input change,
+  // so a boolean that flips the instant a mandatory field empties/fills re-triggered that dance and
+  // collapsed the row mid-edit. NOT `invalidRowNumbers`/`hasError` either: those hide a lone `required`
+  // error until the field is touched or a Save attempt fails — too late to stop the user stacking
+  // several blank rows. `canAddRow`/`blockingRowIndex` use the row's RAW validity, scoped to rows
+  // flagged `isNew`, so they catch the instant a mandatory field is empty without permanently locking
+  // out a pre-existing row whose data predates D-9.
+  describe('canAddRow / blockingRowIndex', () => {
     it('should keep Add enabled with no rows', () => {
-      expect(component.invalidRowNumbers(component.supports).length).toBe(0);
+      expect(component.canAddRow(component.supports)).toBeTrue();
+      expect(Utilities.blockingRowIndex(component.supports)).toBe(-1);
     });
 
-    it('should keep Add enabled for a brand-new, unsubmitted invalid row', () => {
+    it('should disable Add for a brand-new, unsubmitted, untouched invalid row', () => {
       component.supports.push(buildSupportRow(fb, cv));
-      expect(component.invalidRowNumbers(component.supports).length).toBe(0);
+      expect(component.canAddRow(component.supports)).toBeFalse();
+      expect(Utilities.blockingRowIndex(component.supports)).toBe(0);
     });
 
     it('should disable Add once a row has surfaced, unresolved errors', () => {
@@ -618,7 +633,14 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
     it('should re-enable Add once the offending row is fixed', () => {
       component.submittedInvalid = true;
       component.supports.push(validSupportRow());
-      expect(component.invalidRowNumbers(component.supports).length).toBe(0);
+      expect(component.canAddRow(component.supports)).toBeTrue();
+    });
+
+    it('should not lock Add out over a pre-existing (non-isNew) invalid row', () => {
+      const legacyRow = buildSupportRow(fb, cv);
+      legacyRow.get('isNew').setValue(false);
+      component.supports.push(legacyRow);
+      expect(component.canAddRow(component.supports)).toBeTrue();
     });
 
     it('should gate the Monitors grid independently of Supports', () => {
@@ -760,6 +782,38 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
       expect(component.supports.at(0).invalid).toBeTrue();
       expect(component.supportsTableParam.disableAddOnInvalid).toBeFalse();
     });
+  });
+
+  // The `blockingIndex > -1` branch of onAddRow: a pre-existing invalid, unsubmitted, untouched
+  // `isNew` row must block the Add click and reveal itself instead of stacking another blank row.
+  describe('onAddRow — blocked by an existing invalid row', () => {
+    beforeEach(() => component.ngOnInit());
+
+    it('should reveal the blocking Supports row instead of pushing a new one', fakeAsync(() => {
+      const blockingRow = buildSupportRow(fb, cv);
+      component.supports.push(blockingRow);
+      spyOn(document, 'querySelector').and.returnValue(null);
+
+      newRow$.next({ length: 1, pTableId: 'CriticalCareSupports' });
+      tick(250);
+
+      expect(component.supports.length).toBe(1); // no row pushed — the click was blocked
+      expect(blockingRow.touched).toBeTrue(); // markAllAsTouched() ran
+      expect(component.detectChanges).toHaveBeenCalled();
+    }));
+
+    it('should reveal the blocking Monitors row instead of pushing a new one', fakeAsync(() => {
+      const blockingRow = buildMonitorRow(fb, cv);
+      component.monitors.push(blockingRow);
+      spyOn(document, 'querySelector').and.returnValue(null);
+
+      newRow$.next({ length: 1, pTableId: 'CriticalCareMonitors' });
+      tick(250);
+
+      expect(component.monitors.length).toBe(1);
+      expect(blockingRow.touched).toBeTrue();
+      expect(component.detectChanges).toHaveBeenCalled();
+    }));
   });
 
   // ===========================================================================

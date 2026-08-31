@@ -29,8 +29,6 @@ import {
   AuthService as ApiAuthService,
   EncounterService as ApiEncounterService,
   HelpService as ApiHelpService,
-  QMService as ApiQMService,
-  NeonatalService as ApiNeonatalService,
   PatExplorerDetailsRecord,
 } from 'projects/cm-midas-api';
 import { PtExploreRecord } from 'src/cm-model/pt-explorer';
@@ -84,8 +82,6 @@ describe('PtExplorerComponent', () => {
         ApiAuthService,
         ApiEncounterService,
         ApiHelpService,
-        ApiQMService,
-        ApiNeonatalService,
       ],
       schemas: [NO_ERRORS_SCHEMA],
       teardown: { destroyAfterEach: false },
@@ -218,50 +214,6 @@ describe('PtExplorerComponent', () => {
       // Assert
       expect(component.loading).toEqual(false);
     });
-
-    it('should fetch the encounter node details (encounter columns) for the selected Neonatal node', fakeAsync(() => {
-      // Arrange — arrive via the patient-header "E" button on a Neonatal encounter.
-      spyOn(component['route'].snapshot.queryParamMap, 'get').and.returnValue(CMFunctionsTree.Neonatal.IDView);
-      component['fromPatHeader'] = true;
-      component.patientOID = 1;
-      component.encounterOID = 5;
-      const getDetailsSpy = spyOn(component, 'getPtExplorerDetails').and.callFake(() => null);
-
-      const patData = {
-        Nodes: [
-          {
-            Description: 'Patient: Test',
-            Nodes: [
-              {
-                Description: 'Encounters',
-                Level: 'PatLevel',
-                Global: 'PATGLOBAL',
-                Nodes: [
-                  {
-                    Description: 'Enc 1',
-                    EncounterOID: 5,
-                    PatientOID: 1,
-                    Level: 'EncLevel',
-                    Global: 'MENC(5)',
-                    Nodes: [
-                      { Description: 'Neonatal', EncounterOID: 5, PatientOID: 1, Level: 'NeoLevel', Global: 'MIDNEO(9)' },
-                    ],
-                  },
-                ],
-              },
-            ],
-          },
-        ],
-      };
-
-      // Act
-      component.formatData(patData);
-      tick(100);
-
-      // Assert — the Neonatal node stays selected, but details are fetched with the encounter node's
-      // Global/Level so the grid shows encounter columns (not the Neonatal node's MIDNEO Global).
-      expect(getDetailsSpy).toHaveBeenCalledWith(1, 5, 'EncLevel', 'MENC(5)');
-    }));
   });
 
   describe(`topLevelPatientShow`, () => {

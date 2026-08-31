@@ -2648,6 +2648,58 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.loadedUserFields()).toBeTrue();
       expect(microbiologyServiceMock.getMicroResult).toHaveBeenCalledWith(1, 0, component.isInquiryMode);
     });
+
+    // AB#UF-retention: GetMicroResult(oid=0) hands back a temp, session-scoped ExtScreenID that the
+    // User Fields values are saved under. Unlike onResultLoaded() for an existing record, nothing else
+    // stamps this identity onto selectedResult()/theData for a brand-new record — without it, the save
+    // payload posts ExtScreenID blank, the server never persists a permanent key, and every later
+    // GetMicroResult(oid=<newOID>) mints a fresh, unrelated ExtScreenID that finds no saved data.
+    it('should stamp the temp ExtScreenID from Data onto selectedResult() and theData', () => {
+      component.selectedResult.set(buildResult({ OID: 0, ExtScreenID: undefined }));
+      microbiologyServiceMock.getMicroResult.and.returnValue(
+        of({
+          Data: buildResult({ OID: 0, ExtScreenID: '37223.1' }),
+          ExtScreenData: { FormOID: 42 } as never,
+        } as MicrobiologyResultsExtendedScreenTuple)
+      );
+
+      component['loadExtScreenDataForNewResult']();
+
+      expect(component.selectedResult()?.ExtScreenID).toBe('37223.1');
+      expect(component.theData?.ExtScreenID).toBe('37223.1');
+    });
+
+    // A response whose "dummy" Data carries no ExtScreenID must not blank out one already held —
+    // only a genuine, non-empty identity is worth stamping.
+    it('should leave an existing ExtScreenID untouched when the response carries none', () => {
+      component.selectedResult.set(buildResult({ OID: 0, ExtScreenID: '37223.1' }));
+      microbiologyServiceMock.getMicroResult.and.returnValue(
+        of({
+          Data: buildResult({ OID: 0, ExtScreenID: undefined }),
+          ExtScreenData: { FormOID: 42 } as never,
+        } as MicrobiologyResultsExtendedScreenTuple)
+      );
+
+      component['loadExtScreenDataForNewResult']();
+
+      expect(component.selectedResult()?.ExtScreenID).toBe('37223.1');
+    });
+
+    // If the response arrives with no selectedResult() to stamp onto (e.g. the record was cleared out
+    // from under the in-flight call), the write must be skipped rather than fabricating a result.
+    it('should not fabricate a selectedResult() when none is set', () => {
+      component.selectedResult.set(null);
+      microbiologyServiceMock.getMicroResult.and.returnValue(
+        of({
+          Data: buildResult({ OID: 0, ExtScreenID: '37223.1' }),
+          ExtScreenData: { FormOID: 42 } as never,
+        } as MicrobiologyResultsExtendedScreenTuple)
+      );
+
+      component['loadExtScreenDataForNewResult']();
+
+      expect(component.selectedResult()).toBeNull();
+    });
   });
 
   describe('initNewResult()', () => {
