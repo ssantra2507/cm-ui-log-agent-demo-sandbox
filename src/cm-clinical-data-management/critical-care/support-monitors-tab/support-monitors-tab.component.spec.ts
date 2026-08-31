@@ -586,6 +586,14 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
       expect(component.invalidRowNumbers(component.monitors)).toEqual([1]);
     });
 
+    // `rowGroup?.controls ?? {}` — a row that is not a FormGroup (e.g. a plain FormControl) has no
+    // `.controls`, so the fallback must kick in rather than throwing on Object.values(undefined).
+    it('should not throw when a row in the array is not a FormGroup', () => {
+      component.supports.push(fb.control('not a group'));
+      expect(() => component.invalidRowNumbers(component.supports)).not.toThrow();
+      expect(component.invalidRowNumbers(component.supports)).toEqual([]);
+    });
+
     // Before a save attempt, a freshly-added row's lone `required` errors aren't yet "visible", so it
     // must not be flagged — that's the whole reason this walks `hasError()` and not raw `row.invalid`.
     it('should not flag a brand-new row before submittedInvalid is set', () => {
@@ -636,6 +644,7 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
     });
 
     it('should gate the Monitors grid independently of Supports', () => {
+      component.submittedInvalid = true;
       component.supports.push(validSupportRow());
       component.monitors.push(touchedInvalidMonitorRow());
       expect(component.invalidRowNumbers(component.supports).length).toBe(0);
@@ -773,6 +782,38 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
       expect(component.supports.at(0).invalid).toBeTrue();
       expect(component.supportsTableParam.disableAddOnInvalid).toBeFalse();
     });
+  });
+
+  // The `blockingIndex > -1` branch of onAddRow: a pre-existing invalid, unsubmitted, untouched
+  // `isNew` row must block the Add click and reveal itself instead of stacking another blank row.
+  describe('onAddRow — blocked by an existing invalid row', () => {
+    beforeEach(() => component.ngOnInit());
+
+    it('should reveal the blocking Supports row instead of pushing a new one', fakeAsync(() => {
+      const blockingRow = buildSupportRow(fb, cv);
+      component.supports.push(blockingRow);
+      spyOn(document, 'querySelector').and.returnValue(null);
+
+      newRow$.next({ length: 1, pTableId: 'CriticalCareSupports' });
+      tick(250);
+
+      expect(component.supports.length).toBe(1); // no row pushed — the click was blocked
+      expect(blockingRow.touched).toBeTrue(); // markAllAsTouched() ran
+      expect(component.detectChanges).toHaveBeenCalled();
+    }));
+
+    it('should reveal the blocking Monitors row instead of pushing a new one', fakeAsync(() => {
+      const blockingRow = buildMonitorRow(fb, cv);
+      component.monitors.push(blockingRow);
+      spyOn(document, 'querySelector').and.returnValue(null);
+
+      newRow$.next({ length: 1, pTableId: 'CriticalCareMonitors' });
+      tick(250);
+
+      expect(component.monitors.length).toBe(1);
+      expect(blockingRow.touched).toBeTrue();
+      expect(component.detectChanges).toHaveBeenCalled();
+    }));
   });
 
   // ===========================================================================
