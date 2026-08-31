@@ -16,7 +16,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import _cloneDeep from 'lodash/cloneDeep';
-import { CommonModule } from '@angular/common';
+import moment from 'moment';
+import { CommonModule, Location } from '@angular/common';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
@@ -32,6 +33,8 @@ import {
   InfectionControl,
   InfectionControlResult,
   InfectionControlSiteParameter,
+  MicrobiologyResults,
+  MicrobiologyResultsOrganisms,
   MidasFunctions,
   ReporTrackDocumentListQuery,
   Surgery,
@@ -56,6 +59,7 @@ import {
   InfectionControlTabHeaders,
   InfectionControlTabs,
 } from 'src/cm-model/infection-control';
+import { InfectionEpisodeFromMicrobiologyNavParams } from 'src/cm-model/microbiology';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { expandRowDetail } from 'src/cm-case-management/cm-case-management';
 import { GenerateDocumentsComponent } from 'src/cm-app/app/ui/generate-documents/generate-documents.component';
@@ -213,6 +217,13 @@ export class InfectionCtrlComponent
   private readonly destroyRef = inject(DestroyRef);
   private readonly infectionService = inject(InfectionControlService);
   private readonly cmCaseManagementService = inject(CmCaseManagementService);
+  private readonly location = inject(Location);
+
+  /** Set from `location.getState()` in ngOnInit when this episode was opened from Microbiology's
+   *  "Create Infection Episode" action (`InfectionEpisodeFromMicrobiologyNavParams`) — mirrors legacy's
+   *  `Traverse.MICEtoIE.Result` (FormFunctions/Traverse.vb:137-139). Consumed once, on the initial load
+   *  of a brand-new episode, by `applyMicrobiologyPrefill()`. */
+  private microResultFromNav: MicrobiologyResults | null = null;
 
   /** Construct current instance. */
   constructor() {
@@ -254,6 +265,14 @@ export class InfectionCtrlComponent
     this.encounterOID = Number(this.route.snapshot.paramMap.get('EncounterOID'));
     this.episodeOID = Number(this.route.snapshot.paramMap.get('EpisodeOID'));
     this.coreService.setCommonCodes(this.functionCode, this.episodeOID, this.patientOID, this.encounterOID);
+
+    // Carried from Microbiology's "Create Infection Episode" action (mirrors legacy's
+    // `Traverse.MICEtoIE.Result`) — only meaningful for the brand-new episode (EpisodeOID 0) that
+    // action always opens; consumed once by applyMicrobiologyPrefill() in getInfectionFromDB().
+    const stateNavParams = this.location.getState() as { navParams?: InfectionEpisodeFromMicrobiologyNavParams };
+    if (!this.episodeOID && stateNavParams?.navParams?.fromMicrobiology) {
+      this.microResultFromNav = stateNavParams.navParams.microResult ?? null;
+    }
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
 
@@ -589,9 +608,11 @@ export class InfectionCtrlComponent
               .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((found: boolean) => {
                 this.hasProcs = !!found;
                 this.assignFields(false);
+                this.applyMicrobiologyPrefill();
               });
           } else {
             this.assignFields(false);
+            this.applyMicrobiologyPrefill();
           }
         },
         () => {
@@ -961,6 +982,34 @@ export class InfectionCtrlComponent
 
   /** ---------------------------------------------------------------- Microbiology Results tab (8.2 track A) */
 
+  /** applyMicrobiologyPrefill — legacy `FormDataLoad`'s `TraverseObject Is Traverse.MICEtoIE` branch
+   *  (InfectionCtrl.vb:3226-3249): when this brand-new episode was opened from Microbiology's "Create
+   *  Infection Episode" action, add the source result to `Results` (if the encounter-wide list loaded
+   *  from the server doesn't already carry it, e.g. a just-saved result) and run the same
+   *  attach + import mapping as `importMicrobiologyResult()`/legacy `ImportFromTraverse`
+   *  (InfectionCtrl.vb:4574) — Organisms, DiagnosticTest, CultSource/CultureSite/DateOfOnset (only when
+   *  empty), then stamp LastImportDate/Time/User and mark it Attached (legacy :4609-4614; unlike the
+   *  manual Import button, this path has no "check Attach first" step, so Attached is set here instead).
+   */
+  private applyMicrobiologyPrefill(): void {
+    const microResult = this.microResultFromNav;
+    if (!microResult?.OID) {
+      return;
+    }
+    this.theData.Results = this.theData.Results ?? [];
+    let result = this.theData.Results.find((r) => r.OID === microResult.OID);
+    if (!result) {
+      result = { OID: microResult.OID, Result: { ...microResult } };
+      this.theData.Results.push(result);
+    }
+    this.importMicrobiologyResult(result);
+    result.Attached = true;
+    const user = this.authenticationService.getUser();
+    result.LastImportDate = moment().format('M/D/YYYY');
+    result.LastImportTime = moment().format('h:mm A');
+    result.LastImportUser = { OID: user?.OID ?? 0, Code: '', Name: user?.Name ?? '' } as DictTerm;
+  }
+
   /** importMicrobiologyResult — F5. The tab component stamps LastImportDate/Time/User directly onto
    *  theData.Results[i] (same object reference); the host owns the mutations that land on ITS OWN form
    *  controls: replace previously-linked Organisms rows for this result OID, add the diagnostic test,
@@ -969,7 +1018,7 @@ export class InfectionCtrlComponent
   public importMicrobiologyResult(result: InfectionControlResult): void {
     const resultOID = result?.OID;
     this.removeOrganismsLinkedToMicroResult(resultOID);
-    (result?.Result?.Organisms ?? []).forEach((org) => this.addOrganismFromMicroResult(org.Organism, resultOID));
+    (result?.Result?.Organisms ?? []).forEach((org) => this.addOrganismFromMicroResult(org, resultOID));
     if (result?.Result?.DiagnosticTest?.OID) {
       this.addDiagnosticFromMicroResult(result.Result.DiagnosticTest);
     }
@@ -1007,14 +1056,21 @@ export class InfectionCtrlComponent
     }
   }
 
-  /** addOrganismFromMicroResult — legacy `AddOrganism(org, MicOID)`. */
-  private addOrganismFromMicroResult(organism: DictTerm, resultOID: number): void {
-    if (!organism?.OID) {
+  /** addOrganismFromMicroResult — legacy `AddOrganism(org, MicOID)` (InfectionCtrl.vb:3442-3477):
+   *  also carries the organism's Lab Antimicrobial/Sensitivity rows across (`Susceptibilities` ->
+   *  `Sensitivities`, `Resistance` -> `Sensitivity`) — without this the organism itself shows up but its
+   *  Lab Antimicrobial grid is empty, unlike the same organism viewed on the Microbiology form. */
+  private addOrganismFromMicroResult(org: MicrobiologyResultsOrganisms, resultOID: number): void {
+    if (!org?.Organism?.OID) {
       return;
     }
     const arr = this.theForm.get('Organisms').get('Organisms') as UntypedFormArray;
+    const sensitivities = (org.Susceptibilities ?? []).map((s) => ({
+      LabAntimicrobial: s.LabAntimicrobial,
+      Sensitivity: s.Resistance,
+    }));
     const row = this.rowBuilders.Organisms(
-      { Organism: organism, Results: { OID: resultOID, Code: '', Name: '' } },
+      { Organism: org.Organism, Results: { OID: resultOID, Code: '', Name: '' }, Sensitivities: sensitivities },
       arr.length
     );
     arr.push(row);

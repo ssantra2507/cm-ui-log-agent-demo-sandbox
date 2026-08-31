@@ -2136,6 +2136,40 @@ describe('CriticalCareComponent', () => {
     });
   });
 
+  // ===========================================================================
+  // Active-tab tracking (AB#1738914)
+  // ===========================================================================
+  describe('onTabSelect', () => {
+    /** The tabset as ngx-bootstrap presents it mid-emission: `selectTab` fires BEFORE the siblings are
+     * deactivated, so the PREVIOUSLY active tab (General) still reports active === true. */
+    const tabsMidEmission = () => [
+      { heading: 'General', active: true },
+      { heading: 'Consultants / Admit Reasons', active: false },
+      { heading: 'Support Systems / Monitors', active: false },
+      { heading: 'User Fields', active: false },
+    ];
+
+    it('should take the index from the emitted tab, not from the still-active previous tab', () => {
+      const tabs = tabsMidEmission();
+      component.formTabs = { tabs } as any;
+      component.onTabSelect(tabs[CriticalCareTabs.Support]);
+      expect(component.activeTabIndex).toBe(CriticalCareTabs.Support);
+      expect(component.activeTabHeading).toBe('Support Systems / Monitors');
+    });
+
+    it('should keep the previous index when the emitted tab is not in the tabset', () => {
+      component.formTabs = { tabs: tabsMidEmission() } as any;
+      component.activeTabIndex = 2;
+      component.onTabSelect({ heading: 'Detached' });
+      expect(component.activeTabIndex).toBe(2);
+    });
+
+    it('should not throw when formTabs is undefined', () => {
+      component.formTabs = undefined;
+      expect(() => component.onTabSelect({ heading: 'General' })).not.toThrow();
+    });
+  });
+
   describe('navigateToUserFieldsTab', () => {
     it('should flag the User Fields tab as invalid', () => {
       (component as any).navigateToUserFieldsTab();
@@ -2195,6 +2229,20 @@ describe('CriticalCareComponent', () => {
     it('should fall back to 0 for a null Monitors index', () => {
       component.onMonitorRowSelected(null);
       expect(component.selectedMonitorIndex).toBe(0);
+    });
+
+    // AB#1738914 — the child reports its genuine expand/collapse here so the parent can persist it.
+    it('should record the expanded row reported by each grid', () => {
+      component.onSupportsExpandedRowChanged({ ID: 1, Status: true });
+      component.onMonitorsExpandedRowChanged({ ID: 2, Status: true });
+      expect(component.supportsExpandedRow).toEqual({ ID: 1, Status: true } as any);
+      expect(component.monitorsExpandedRow).toEqual({ ID: 2, Status: true } as any);
+    });
+
+    it('should fall back to collapsed row 0 when the reported expansion is missing', () => {
+      component.supportsExpandedRow = { ID: 4, Status: true };
+      component.onSupportsExpandedRowChanged(undefined);
+      expect(component.supportsExpandedRow).toEqual({ ID: 0, Status: false } as any);
     });
 
     // CF-017 — the two indices are separate fields precisely so the grids never share state.
@@ -2640,6 +2688,22 @@ describe('CriticalCareComponent', () => {
       expect(stored.expandedMonitorRowIndex).toBe(3);
     });
 
+    // AB#1738914: the SELECTED index alone is not enough — a row can be selected but collapsed, so the
+    // expand/collapse state is its own persisted field or the rebuilt grid always comes back closed.
+    it('should store both grids expanded-row state (AB#1738914)', () => {
+      component.supportsExpandedRow = { ID: 1, Status: true };
+      component.monitorsExpandedRow = { ID: 2, Status: true };
+      const stored = component.getDataToStore();
+      expect(stored.supportsExpandedRow).toEqual({ ID: 1, Status: true });
+      expect(stored.monitorsExpandedRow).toEqual({ ID: 2, Status: true });
+    });
+
+    // The ngx-bootstrap tabset is destroyed with the component and has no [active] binding of its own.
+    it('should store the active tab index (AB#1738914)', () => {
+      component.activeTabIndex = 2;
+      expect(component.getDataToStore().activeTabIndex).toBe(2);
+    });
+
     // CF-006's restore half: both flags default to FALSE on the base class and are NOT re-fetched, so a
     // reopened pill would silently show privileged comment text.
     it('should store both secure-comment flags (CF-006)', () => {
@@ -2716,6 +2780,9 @@ describe('CriticalCareComponent', () => {
         updatedEpisodeOID: 777,
         expandedSupportRowIndex: 2,
         expandedMonitorRowIndex: 3,
+        supportsExpandedRow: { ID: 2, Status: true },
+        monitorsExpandedRow: { ID: 3, Status: true },
+        activeTabIndex: 2,
         secureOverride: true,
         secureComments: true,
         lastCommentSidebarState: true,
@@ -2745,6 +2812,66 @@ describe('CriticalCareComponent', () => {
       (component as any).assignDataFromStorage(stored);
       expect(component.selectedSupportIndex).toBe(0);
       expect(component.selectedMonitorIndex).toBe(0);
+    });
+
+    // AB#1738914 — the whole point of the fix: the expansion the user left behind must come back.
+    it('should restore both grids expanded-row state (AB#1738914)', () => {
+      (component as any).assignDataFromStorage(storedPayload());
+      expect(component.supportsExpandedRow).toEqual({ ID: 2, Status: true } as any);
+      expect(component.monitorsExpandedRow).toEqual({ ID: 3, Status: true } as any);
+    });
+
+    // Collapsed is the safe default: Status true on a payload that never carried it would auto-expand a
+    // row on a plain restore (CF-021).
+    it('should default both expanded rows to collapsed when absent from storage', () => {
+      const stored = storedPayload();
+      delete stored.supportsExpandedRow;
+      delete stored.monitorsExpandedRow;
+      (component as any).assignDataFromStorage(stored);
+      expect(component.supportsExpandedRow).toEqual({ ID: 0, Status: false } as any);
+      expect(component.monitorsExpandedRow).toEqual({ ID: 0, Status: false } as any);
+    });
+
+    it('should restore the active tab index, defaulting to the General tab', () => {
+      (component as any).assignDataFromStorage(storedPayload());
+      expect(component.activeTabIndex).toBe(2);
+
+      const stored = storedPayload();
+      delete stored.activeTabIndex;
+      (component as any).assignDataFromStorage(stored);
+      expect(component.activeTabIndex).toBe(0);
+    });
+
+    // AB#1738914, invalid-row half. `isExpandInError` opens an invalid row through a shared-grid path
+    // that reports nothing back, so there is never anything to persist — the expansion is re-DERIVED
+    // from form validity instead, mirroring Microbiology's organisms tab (organisms-tab.component.ts
+    // populateOrganisms). Doing it here is what let the shared cm-app-grid stay untouched.
+    it('should re-derive the expanded row from the first invalid Supports row', () => {
+      const stored = storedPayload();
+      // A blank Support System (required) makes the loaded row invalid, exactly as the ADO repro does.
+      stored.theData = { ...mockCriticalCare(), Supports: [{ ...mockCriticalCare().Supports[0], Support: null }] };
+      delete stored.supportsExpandedRow;
+      (component as any).assignDataFromStorage(stored);
+      expect(component.supportsExpandedRow).toEqual({ ID: 0, Status: true } as any);
+      expect(component.selectedSupportIndex).toBe(0);
+    });
+
+    it('should re-derive the expanded row from the first invalid Monitors row, independently (CF-017)', () => {
+      const stored = storedPayload();
+      stored.theData = { ...mockCriticalCare(), Monitors: [{ ...mockCriticalCare().Monitors[0], Monitor: null }] };
+      (component as any).assignDataFromStorage(stored);
+      expect(component.monitorsExpandedRow).toEqual({ ID: 0, Status: true } as any);
+      expect(component.selectedMonitorIndex).toBe(0);
+      // Supports is untouched by the Monitors derivation — it keeps what the pill restored.
+      expect(component.supportsExpandedRow).toEqual({ ID: 2, Status: true } as any);
+    });
+
+    // Only overrides when a row IS invalid: an all-valid record must keep the restored expansion rather
+    // than being reset or auto-expanded somewhere else.
+    it('should leave the restored expansion alone when every row is valid', () => {
+      (component as any).assignDataFromStorage(storedPayload());
+      expect(component.supportsExpandedRow).toEqual({ ID: 2, Status: true } as any);
+      expect(component.monitorsExpandedRow).toEqual({ ID: 3, Status: true } as any);
     });
 
     it('should restore both secure-comment flags (CF-006)', () => {
