@@ -718,6 +718,84 @@ describe('InfectionMicrobiologyResultsComponent', () => {
     });
   });
 
+  describe('followRow — keeping the toggled row in view', () => {
+    // The template is stubbed out in this suite, so a minimal table stands in for the rendered p-table.
+    let rowEls: HTMLTableRowElement[];
+
+    const renderTable = (rowCount: number, headerHeight = 32) => {
+      const table = document.createElement('table');
+      const thead = document.createElement('thead');
+      const tbody = document.createElement('tbody');
+
+      Object.defineProperty(thead, 'offsetHeight', { value: headerHeight, configurable: true });
+      rowEls = Array.from({ length: rowCount }, () => document.createElement('tr'));
+      rowEls.forEach((tr) => {
+        tr.scrollIntoView = jasmine.createSpy('scrollIntoView');
+        tbody.appendChild(tr);
+      });
+      table.append(thead, tbody);
+      (component as never as { host: { nativeElement: HTMLElement } }).host.nativeElement.appendChild(table);
+    };
+
+    const followRow = (row: MicroResultRowVM) =>
+      (component as never as { followRow: (r: MicroResultRowVM) => void }).followRow(row);
+
+    beforeEach(() => {
+      component.theModel = makeModel([
+        makeResult({ OID: 1, Attached: false, Result: { LastUpdateDate: '01/20/2026' } as never }),
+        makeResult({ OID: 2, Attached: false, Result: { LastUpdateDate: '01/10/2026' } as never }),
+      ]);
+      component.ngOnInit();
+    });
+
+    it('should scroll the row at its post-sort index', () => {
+      // Attaching OID 2 lifts it from index 1 to index 0, so the FIRST <tr> is the one to follow.
+      const row = component.rows().find((r) => r.result.OID === 2);
+
+      row.result.Attached = true;
+      component.theModel.Results[1].Attached = true;
+      renderTable(2);
+      // Re-sort so rows() order matches what the DOM would render.
+      component.ngOnChanges({ theModel: { firstChange: false } as never });
+      const attached = component.rows().find((r) => r.result.OID === 2);
+
+      followRow(attached);
+
+      expect(component.rows().indexOf(attached)).toBe(0);
+      expect(rowEls[0].scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+      expect(rowEls[1].scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('should offset the scroll by the sticky header height', () => {
+      renderTable(2, 41);
+
+      followRow(component.rows()[0]);
+
+      expect(rowEls[0].style.scrollMarginTop).toBe('41px');
+    });
+
+    it('should not throw when the row is no longer in the grid', () => {
+      const orphan = component.rows()[0];
+
+      renderTable(2);
+      component.theModel = makeModel([]);
+      component.ngOnChanges({ theModel: { firstChange: false } as never });
+
+      expect(() => followRow(orphan)).not.toThrow();
+      expect(rowEls[0].scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('should not throw when the table has not rendered the row yet', () => {
+      renderTable(0);
+
+      expect(() => followRow(component.rows()[0])).not.toThrow();
+    });
+
+    it('should not throw when there is no table at all', () => {
+      expect(() => followRow(component.rows()[0])).not.toThrow();
+    });
+  });
+
   describe('canImportRow', () => {
     let row: MicroResultRowVM;
 
