@@ -1280,6 +1280,68 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     }
   }
 
+  /** logAccessOnSave - posts the Create/Modify audit-log entry BEFORE the save HTTP request is issued,
+   * giving it a head start over any navigation the save's response handler triggers. Posting the entry
+   * from inside that response handler (the pre-existing per-form pattern) races "Save & Close": the
+   * router.navigate() call destroys the component synchronously, firing ngOnDestroy -> subSink.unsubscribe()
+   * -> cancelling the audit POST in flight if it hadn't completed yet (AB#1731676, AB#1733989).
+   *
+   * Shared here (rather than duplicated per form, as first fixed independently in Neonatal/Obstetrics/
+   * Surgery - PR #7101) so every module calls one implementation. Returns the action actually posted so a
+   * caller with a document-generate branch (which skips the normal post-save flow) can post an OID-bearing
+   * Modify follow-up instead of silently dropping the audit trail (see postAccessLogUpdate).
+   *
+   * The caller MUST pair this with afterAccessLoggedSave(action) in the save's success handler - this
+   * method deliberately mutates no state, because it runs before the save is known to have succeeded.
+   * @param theData current form data, read fresh rather than via this.theData - a component that rebuilds
+   * its model object on save (buildXyz() spreading into a new object) can leave this.theData stale.
+   */
+  protected logAccessOnSave(theData: T): AccessLogAction {
+    const isNewRecord = (theData?.OID ?? 0) === 0 && this.formState === undefined;
+    const action = isNewRecord ? AccessLogAction.Create : AccessLogAction.Modify;
+    this.accessLogAdd(action, this.accessLog, this.functionCode, theData);
+    return action;
+  }
+
+  /** afterAccessLoggedSave - the success-side counterpart to logAccessOnSave, called from the save
+   * response handler once the save is known to have succeeded. It must run on EVERY successful save
+   * path, including a document-generate branch that returns early, because it does two things:
+   *  - sets AccessLogSaved, so closeAccessLog() does not post a spurious Cancel entry when the
+   *    component is later destroyed (it fires on `!this.AccessLogSaved`);
+   *  - promotes formState to Modify, so a second save of the same record logs Modify rather than a
+   *    second Create.
+   * Promoting formState here rather than inside logAccessOnSave is deliberate: logAccessOnSave runs
+   * before the save request is issued, so promoting it there left a failed save with OID still 0 but
+   * formState already 'Modify' - the user's next attempt then logged Modify for a record that had
+   * never been created.
+   * @param action the action logAccessOnSave returned for this save
+   */
+  protected afterAccessLoggedSave(action: AccessLogAction): void {
+    this.AccessLogSaved = true;
+    if (action === AccessLogAction.Create) {
+      this.formState = AccessLogAction.Modify;
+    }
+  }
+
+  /** postAccessLogUpdate - a lightweight follow-up post used only after logAccessOnSave already posted a
+   * Create with OID 0 (record didn't exist yet) and the save response has now returned the real OID.
+   * Updates the in-flight accessLog to Modify/<oid> and posts directly, without re-running accessLogAdd's
+   * function-code switch/business rules a second time for the same save.
+   * @param action the action to record (normally AccessLogAction.Modify)
+   * @param oid the OID returned by the save, or null to leave the existing OID untouched
+   */
+  protected postAccessLogUpdate(action: AccessLogAction, oid: number = null): void {
+    this.accessLog.Action = action;
+    if (oid !== null) {
+      this.accessLog.OID = oid;
+    }
+    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe((response) => {
+      if (!this.AccessLogID) {
+        this.AccessLogID = response;
+      }
+    });
+  }
+
   /** closeAccessLog - called from unsubscribeHandler -
    * adds accesslog when moving from openitem to openitem
    * @param fromCloseEvent used when browser is being closed
