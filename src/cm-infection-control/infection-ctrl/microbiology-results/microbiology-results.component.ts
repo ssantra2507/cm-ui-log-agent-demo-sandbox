@@ -175,10 +175,31 @@ export class InfectionMicrobiologyResultsComponent
     return Number.isNaN(parsed) ? 0 : parsed;
   }
 
-  /** onAttachChange — F3 (check) / F4 (uncheck, confirm Yes/No default No). */
+  /** isImported — has this association actually been imported? `LastImportDate` is the import stamp:
+   *  written by BOTH import paths (`onImportClick` here and the host's `applyMicrobiologyPrefill`) and
+   *  cleared again on un-attach, so it is the single source of truth for "imported". */
+  private isImported(result: InfectionControlResult): boolean {
+    return !!result?.LastImportDate;
+  }
+
+  /** onAttachChange — F3 (check) / F4 (uncheck). The uncheck confirmation warns that imported data is
+   *  left behind, so it only makes sense once the result HAS been imported: attaching and then
+   *  un-attaching without ever importing has nothing to leave behind, and un-attaches silently.
+   *
+   *  Every path that actually flips `Attached` also marks `theForm` dirty. `Attached` lives on
+   *  `theModel.Results[i]` rather than on a form control, so nothing else would register the edit — the
+   *  host derives its unsaved-changes / pill `isDirty` state from `theForm.dirty`, and without this an
+   *  attach-only change could be navigated away from with no "unsaved changes" prompt and silently lost. */
   private onAttachChange(result: InfectionControlResult, checked: boolean, group: FormGroup<MicroResultAttachForm>): void {
     if (checked) {
       result.Attached = true;
+      this.theForm.markAsDirty();
+      this.sortRows();
+      return;
+    }
+    if (!this.isImported(result)) {
+      result.Attached = false;
+      this.theForm.markAsDirty();
       this.sortRows();
       return;
     }
@@ -200,6 +221,7 @@ export class InfectionMicrobiologyResultsComponent
         result.LastImportDate = '';
         result.LastImportTime = '';
         result.LastImportUser = null;
+        this.theForm.markAsDirty();
         this.unattachResult.emit(result);
         this.sortRows();
       } else {

@@ -585,6 +585,139 @@ describe('InfectionMicrobiologyResultsComponent', () => {
     });
   });
 
+  describe('onAttachChange — unchecking a result that was never imported', () => {
+    let result: InfectionControlResult;
+    let row: MicroResultRowVM;
+
+    beforeEach(() => {
+      // Attached but never imported: no LastImportDate stamp, so there is no imported data to warn about.
+      result = makeResult({ Attached: true });
+      component.theModel = makeModel([result]);
+      component.ngOnInit();
+      row = component.rows()[0];
+    });
+
+    it('should not open a confirmation modal', () => {
+      row.group.controls.Attached.setValue(false);
+
+      expect(mockModalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should detach the result immediately', () => {
+      row.group.controls.Attached.setValue(false);
+
+      expect(result.Attached).toBeFalse();
+    });
+
+    it('should leave the checkbox unchecked', () => {
+      row.group.controls.Attached.setValue(false);
+
+      expect(row.group.controls.Attached.value).toBeFalse();
+    });
+
+    it('should not emit unattachResult', () => {
+      const emitted: InfectionControlResult[] = [];
+
+      component.unattachResult.subscribe((r) => emitted.push(r));
+      row.group.controls.Attached.setValue(false);
+
+      expect(emitted).toEqual([]);
+    });
+
+    it('should not confirm when attaching and then un-attaching without importing', () => {
+      const unimported = makeResult({ OID: 2, Attached: false });
+
+      component.theModel = makeModel([unimported]);
+      component.ngOnInit();
+
+      const target = component.rows()[0];
+
+      target.group.controls.Attached.setValue(true);
+      target.group.controls.Attached.setValue(false);
+
+      expect(mockModalService.show).not.toHaveBeenCalled();
+      expect(unimported.Attached).toBeFalse();
+    });
+
+    it('should re-sort after the silent detach', () => {
+      const other = makeResult({ OID: 2, Attached: false, Result: { LastUpdateDate: '12/31/2026' } as never });
+
+      component.theModel = makeModel([result, other]);
+      component.ngOnInit();
+
+      const attachedRow = component.rows().find((r) => r.result.OID === 1);
+
+      attachedRow.group.controls.Attached.setValue(false);
+
+      expect(component.rows().map((r) => r.result.OID)).toEqual([2, 1]);
+    });
+
+    it('should still confirm once the result has been imported', () => {
+      result.LastImportDate = '01/01/2026';
+
+      row.group.controls.Attached.setValue(false);
+
+      expect(mockModalService.show).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('onAttachChange — unsaved-changes tracking', () => {
+    // `Attached` lives on theModel, not on a form control, so the tab has to mark theForm dirty itself:
+    // the host's unsaved-changes prompt and pill isDirty state both read theForm.dirty.
+    let result: InfectionControlResult;
+    let row: MicroResultRowVM;
+
+    const initRow = (overrides: Partial<InfectionControlResult> = {}) => {
+      result = makeResult(overrides);
+      component.theForm = fb.group({});
+      component.theModel = makeModel([result]);
+      component.ngOnInit();
+      row = component.rows()[0];
+    };
+
+    it('should start with a pristine form', () => {
+      initRow();
+
+      expect(component.theForm.dirty).toBeFalse();
+    });
+
+    it('should mark the form dirty when a result is attached', () => {
+      initRow({ Attached: false });
+
+      row.group.controls.Attached.setValue(true);
+
+      expect(component.theForm.dirty).toBeTrue();
+    });
+
+    it('should mark the form dirty when an un-imported result is un-attached', () => {
+      initRow({ Attached: true });
+
+      row.group.controls.Attached.setValue(false);
+
+      expect(component.theForm.dirty).toBeTrue();
+    });
+
+    it('should mark the form dirty when an imported result is un-attached', () => {
+      initRow({ Attached: true, LastImportDate: '01/01/2026' });
+      mockModalService.show.and.returnValue({ content: { value: 'Yes' } } as never);
+
+      row.group.controls.Attached.setValue(false);
+      mockModalService.onHide.emit();
+
+      expect(component.theForm.dirty).toBeTrue();
+    });
+
+    it('should leave the form pristine when the user declines the un-attach', () => {
+      initRow({ Attached: true, LastImportDate: '01/01/2026' });
+      mockModalService.show.and.returnValue({ content: { value: 'No' } } as never);
+
+      row.group.controls.Attached.setValue(false);
+      mockModalService.onHide.emit();
+
+      expect(component.theForm.dirty).toBeFalse();
+    });
+  });
+
   describe('canImportRow', () => {
     let row: MicroResultRowVM;
 
