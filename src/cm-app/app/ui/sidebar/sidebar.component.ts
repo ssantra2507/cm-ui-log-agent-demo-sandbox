@@ -238,7 +238,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public showCommentTemplate: boolean = false;
   public commentTemplateDetails: CommentTemplateSidebarDetails | null = null;
   public commentTemplateForm: FormGroup;
-  /** Applicable areas chosen in the drawer. Kept outside the form — it is a list, not an input. */
+  /** Areas the template is available in, chosen in the drawer. Kept outside the form — a list, not an input. */
   public commentTemplateFunctions: DictTerm[] = [];
   /** Exposed so the drawer's inputs cap typing at the same limits the form validates against. */
   public readonly commentTemplateLimits = COMMENT_TEMPLATE_LIMITS;
@@ -1912,7 +1912,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       {
         dictionary: DictionaryEnum.CommentsTmplLocations,
         lookuptitle: null,
-        fieldLabelText: 'Applicable areas',
+        fieldLabelText: 'Areas where available',
         filter: 'CareManagement',
         selectionMode: 'multiple',
         searchSelectors: ['Code', 'Description'],
@@ -1941,10 +1941,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   /** Hands the edited template to the Comments Template Definition screen, which owns persistence. */
   saveCommentTemplate(): void {
     if (this.commentTemplateForm.invalid) {
+      // Touching every control reveals the inline message under the offending field - that red text
+      // is the only feedback here, so no toast is raised.
       this.commentTemplateForm.markAllAsTouched();
-      // The footer is pinned while the fields scroll, so the offending control is usually off screen.
-      // Without saying something here the Save button just looks dead.
-      this.toastService.error(this.commentTemplateInvalidMessage());
       this.sysRuleCdRef.detectChanges();
       return;
     }
@@ -1957,32 +1956,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
         Lines: (control.get('Lines').value as string)?.toString() ?? '',
       })),
     });
-  }
-
-  /**
-   * Names the first control blocking the save. Any of the fields can hold the form invalid, and the
-   * content cards scroll out of sight behind the pinned footer, so blaming the template name outright
-   * sent people looking at a field that was already filled in.
-   */
-  private commentTemplateInvalidMessage(): string {
-    const limits = COMMENT_TEMPLATE_LIMITS;
-    if (this.commentTemplateForm.get('Name').invalid) {
-      return this.commentTemplateForm.get('Name').hasError('required')
-        ? 'Enter a template name before saving.'
-        : `The template name is limited to ${limits.nameMaxLength} characters.`;
-    }
-    if (this.commentTemplateForm.get('Code').invalid) {
-      return `The code is limited to ${limits.codeMaxLength} characters.`;
-    }
-    const prompts = this.getCommentTemplatePromptControls();
-    const index = prompts.findIndex((control) => control.invalid);
-    if (index >= 0) {
-      const detail = prompts[index].get('Lines').invalid
-        ? `empty lines must be a whole number from ${limits.promptLinesMin} to ${limits.promptLinesMax}.`
-        : `the comment text is limited to ${limits.promptTextMaxLength} characters.`;
-      return `Content ${index + 1}: ${detail}`;
-    }
-    return 'Review the highlighted fields before saving.';
   }
 
   closeCommentTemplate(): void {
