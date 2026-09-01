@@ -42,6 +42,7 @@ export interface RdeFormStateParameters {
   EmployeeName?: string;
   EmployeeCode?: string;
   EmployeeJobTitle?: string;
+  EmployeeDepartment?: string;
 }
 
 /** injectable definition, provided in root */

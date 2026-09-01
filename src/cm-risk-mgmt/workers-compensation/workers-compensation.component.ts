@@ -203,6 +203,7 @@ export class WorkersCompensationComponent
    *  the Comments panel owns — sharing one flag left this form's link dead on the second click
    *  (AB#1711053 issue 1). */
   public isDocumentSidebarEnabled = false;
+  private lastDocumentStatus = false;
   /** Guards the one-time registerForSidebarDocument() call in afterUserFieldsLoaded so it only fires
    *  once even when afterUserFieldsLoaded is re-entered (e.g. from a stored pill restore). */
   private documentSidebarRegistered = false;
@@ -346,6 +347,7 @@ export class WorkersCompensationComponent
   }
 
   ngOnDestroy(): void {
+this.lastDocumentStatus = this.isDocumentSidebarEnabled;
     // Clear the employee context so the shared patient header doesn't carry it into the next form.
     this.patientService.clearEmployee();
     // Reset the document panel, or the next form opened inherits this one's open state (AB#1711053).
@@ -374,7 +376,14 @@ export class WorkersCompensationComponent
       Name: name,
       SexDobAge: raw.Birthdate ?? '',
       JobTitle: dictName(raw.JobTitle),
-      EmployeeNo: this.workersCompEvent?.EmployeeNo ?? raw.EmployeeNo ?? '',
+      // Form value first, matching legacy (WorkersComp.vb:2724): display normally comes from the
+      // Employee master via loadEmployeeDemographics's patch onto the form. The episode's own
+      // EmployeeNo snapshot (^MIDWCM piece 2) is otherwise write-only (populated at save time, see
+      // loadEmployeeDemographics/buildWorkersComp) — kept here only as a fallback for the brief
+      // window before that patch lands. `||`, not `??`: the snapshot comes back as '' (not null)
+      // whenever it was never captured, so `??` would treat it as a value and win over a still-blank
+      // form control.
+      EmployeeNo: raw.EmployeeNo || this.workersCompEvent?.EmployeeNo || '',
       // Unchanged rule: Employee No. shows unless the site param EMPLOYEE NUMBER DISPLAY? is off. The
       // r1 form always displayed it; the site-param gate stays a follow-up (see task R2-2 status).
       ShowEmployeeNo: true,
@@ -394,24 +403,34 @@ export class WorkersCompensationComponent
     if (!this.employeeOID) {
       return;
     }
-    this.subSink.sink = this.wcService.getEmployee(this.employeeOID).subscribe((employee) => {
-      if (!employee) {
-        return;
-      }
-      this.workersCompForm.patchValue({
-        EmployeeNo: employee.EmployeeNo ?? this.workersCompForm.get('EmployeeNo')?.value ?? '',
-        Birthdate: employee.Birthdate ?? '',
-        JobTitle: employee.JobTitle ?? this.emptyDictEntry,
-        Department: employee.Department ?? this.emptyDictEntry,
-        CostCenter: employee.CostCenter ?? this.emptyDictEntry,
-        Status: employee.Status?.Name ?? '',
-        StatusActive: employee.StatusActive ?? '',
-        DateOfTermination: employee.DateOfTermination ?? '',
+    this.wcService
+      .getEmployee(this.employeeOID)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((employee) => {
+        if (!employee) {
+          return;
+        }
+        const employeeNo = employee.EmployeeNo ?? this.workersCompForm.get('EmployeeNo')?.value ?? '';
+        // afterUserFieldsLoaded's patchValue(this.workersCompEvent) (line ~473) can fire AFTER this call
+        // resolves — the user-fields rules pipeline it waits on (assignFields -> forkJoin of
+        // setupAppVarsWithPromise calls) is typically slower than this plain GET. That patch blindly
+        // overwrites the form from workersCompEvent, so without updating the event here too, it would
+        // stomp this resolved EmployeeNo back to the episode's own (possibly blank) snapshot.
+        this.workersCompEvent.EmployeeNo = employeeNo;
+        this.workersCompForm.patchValue({
+          EmployeeNo: employeeNo,
+          Birthdate: employee.Birthdate ?? '',
+          JobTitle: employee.JobTitle ?? this.emptyDictEntry,
+          Department: employee.Department ?? this.emptyDictEntry,
+          CostCenter: employee.CostCenter ?? this.emptyDictEntry,
+          Status: employee.Status?.Name ?? '',
+          StatusActive: employee.StatusActive ?? '',
+          DateOfTermination: employee.DateOfTermination ?? '',
+        });
+        // The form may be patched before or after afterUserFieldsLoaded's initial pushEmployeeToHeader,
+        // so refresh the header once the demographics land.
+        this.pushEmployeeToHeader();
       });
-      // The form may be patched before or after afterUserFieldsLoaded's initial pushEmployeeToHeader,
-      // so refresh the header once the demographics land.
-      this.pushEmployeeToHeader();
-    });
   }
 
   /** getWorkersCompFromDB loads the WC record for the selected employee + case. workersCompOID is the
@@ -488,7 +507,7 @@ export class WorkersCompensationComponent
     if (!fromStorage || !this.commentBaseline) {
       this.captureCommentBaseline();
     }
-    if (!fromStorage && this.workersCompEvent?.OID !== 0) {
+    if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.workersCompEvent);
     }
   }
@@ -897,6 +916,12 @@ export class WorkersCompensationComponent
       this.workersCompEvent.ExtScreen = this.extScreenData;
       this.coreService.cleanupSecureCommentsFrom(this.workersCompEvent.ExtScreen);
     }
+    // Post the audit-log entry BEFORE the save request goes out, so it has a head start over the
+    // Save & Close navigation below (which destroys this component and cancels any still-in-flight
+    // subSink subscription, including a post-save audit POST) - AB#1733989, mirrors AB#1731676/PR #7101,
+    // hoisted into ModuleComponent.logAccessOnSave so it's shared rather than duplicated per form. Also
+    // fixes the document-generate branch below, which previously `return`ed before ever posting an entry.
+    const loggedAction = this.logAccessOnSave(this.workersCompEvent);
     this.subSink.sink = this.wcService
       .saveWorkersCompensation(this.workersCompEvent, this.workersCompEvent.ExtScreen, this.saveOnly)
       .subscribe(
@@ -910,22 +935,25 @@ export class WorkersCompensationComponent
             // still 0 — rebuild now that the save has assigned the real OID, before the deferred
             // document-generation dispatch below reads it (AB#1705234).
             this.buildDocumentContext();
+            // Mark the save logged BEFORE the document-generate branch below, which returns early:
+            // leaving this until after it let closeAccessLog() post a spurious Cancel entry on destroy,
+            // and left formState unpromoted. Must precede every early return on a success path.
+            this.afterAccessLoggedSave(loggedAction);
             if (this.documentGenerateSelected !== null) {
               if (this.documentGenerateSelected === 'singleDocument') {
                 this.generateDocumentsComponent.loadSingleDocument();
               } else if (this.documentGenerateSelected === 'groupDocument') {
                 this.generateDocumentsComponent.loadGroupDocument();
               }
+              // The Create entry above was posted with OID 0 (record didn't exist yet); now that the
+              // save returned the real OID, follow up so the audit trail carries it instead of 0.
+              if (loggedAction === AccessLogAction.Create) {
+                this.postAccessLogUpdate(AccessLogAction.Modify, response);
+              }
               this.documentGenerateSelected = null;
               return;
             }
             this.toastService.successToast();
-            if (this.workersCompEvent.OID === 0) {
-              this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.workersCompEvent);
-            } else {
-              this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.workersCompEvent);
-            }
-            this.AccessLogSaved = true;
             if (saveAndClose) {
               this.cleanupPage(this.workersCompEvent.LockID);
               this.router.navigate([this.getReturnRoute()]);
@@ -1217,6 +1245,7 @@ export class WorkersCompensationComponent
 
         this.isDirty = storedData.isDirty;
         this.commentBaseline = storedData.commentBaseline ?? null;
+        this.isDocumentSidebarEnabled = storedData.documentSidebarState ?? false;
         this.updateMyFooter({ description: this.employeeName });
         this.subSink.sink = timer(0)
           .pipe(take(1))
@@ -1290,6 +1319,7 @@ export class WorkersCompensationComponent
       isDirty: this.workersCompForm.dirty,
       commentBaseline: this.commentBaseline,
       selectedTabIndex: this.selectedTabIndex,
+      documentSidebarState: this.lastDocumentStatus,
     };
   }
 
@@ -1389,6 +1419,7 @@ export class WorkersCompensationComponent
    * can never disagree. `formOID` must stay null — the shared grid maps it to FocusOID, a Focus study
    * key (see AB#1711880). */
   public registerForSidebarDocument(): void {
+    const reopenPanel = this.isDocumentSidebarEnabled;
     this.subSink.sink = this.sidebarCommentService
       .getDocumentSidebarStatus()
       .pipe(
@@ -1412,6 +1443,9 @@ export class WorkersCompensationComponent
         })
       )
       .subscribe();
+    if (reopenPanel) {
+      this.sidebarCommentService.setDocumentSidebarStatus(true);
+    }
   }
 
   /** Opens/closes the Document list side panel from the top-bar link (AB#1711053 issue 1).

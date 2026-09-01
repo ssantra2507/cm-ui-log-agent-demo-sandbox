@@ -427,7 +427,7 @@
         <div class="radio-item radio-lg d-flex">
           <label
             class="radiohidedefault ipad-radio-label-spacing ipad-name-spacing ps-0 d-flex align-items-center"
-            [ngClass]="{ 'radio-disable': isRiskOrPatientRelations && blockLookupByName }"
+            [ngClass]="{ 'radio-disable': (isRiskOrPatientRelations || isEmployeeHealthForm) && blockLookupByName }"
             for="nameSearchType"
           >
             <input
@@ -438,13 +438,13 @@
               value="nameSearch"
               label="Name"
               formControlName="searchType"
-              [attr.disabled]="isRiskOrPatientRelations && blockLookupByName ? '' : null"
+              [attr.disabled]="(isRiskOrPatientRelations || isEmployeeHealthForm) && blockLookupByName ? '' : null"
             />
             <span class="pl-2 search-label ipad-alignment">Name</span>
           </label>
           <label
             class="radiohidedefault radio-ml ipad-radio-label-spacing ipad-number-spacing ps-0 d-flex align-items-center"
-            [ngClass]="{ 'radio-disable': isRiskOrPatientRelations && blockLookupByNumber }"
+            [ngClass]="{ 'radio-disable': (isRiskOrPatientRelations || isEmployeeHealthForm) && blockLookupByNumber }"
             for="numberSearchType"
           >
             <input
@@ -455,7 +455,7 @@
               value="numberSearch"
               label="Number"
               formControlName="searchType"
-              [attr.disabled]="isRiskOrPatientRelations && blockLookupByNumber ? '' : null"
+              [attr.disabled]="(isRiskOrPatientRelations || isEmployeeHealthForm) && blockLookupByNumber ? '' : null"
             />
             <span class="pl-2 search-label ipad-alignment">Number</span>
           </label>
@@ -474,7 +474,7 @@
             >Last Name</label
           >
           <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
-            <cm-text formControlName="LastName"></cm-text>
+            <cm-text formControlName="LastName" (keydown)="onSearchFieldKeydown($event)"></cm-text>
           </div>
           @if (rdeForm?.controls?.LastName?.errors?.required && rdeForm?.controls?.FirstName?.touched) {
           <div class="text-invalid p-1 ipad-ml-1">Last Name is required.</div>
@@ -495,7 +495,7 @@
             >First Name</label
           >
           <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
-            <cm-text formControlName="FirstName"></cm-text>
+            <cm-text formControlName="FirstName" (keydown)="onSearchFieldKeydown($event)"></cm-text>
           </div>
           @if (rdeForm?.controls?.FirstName?.errors?.required && rdeForm?.controls?.LastName?.touched) {
           <div class="text-invalid p-1 ipad-ml-1">First Name is required.</div>
@@ -515,7 +515,7 @@
             >Employee Number</label
           >
           <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
-            <cm-text formControlName="IDNumber"></cm-text>
+            <cm-text formControlName="IDNumber" (keydown)="onSearchFieldKeydown($event)"></cm-text>
           </div>
           @if (rdeForm?.controls?.IDNumber?.errors?.required && rdeForm?.controls?.IDNumber?.touched) {
           <div class="text-invalid p-1 ipad-ml-1">Employee Number is required.</div>
@@ -527,7 +527,7 @@
         <div class="form-item search-number lg-d mt-10">
           <label for="IDNumber" class="rde-required ipad-label-left search-label ipad-label-bottom">ID Number</label>
           <div class="form-icon-wrapper search-textbox input-width col-xl-3 ps-0">
-            <cm-text formControlName="IDNumber"></cm-text>
+            <cm-text formControlName="IDNumber" (keydown)="onSearchFieldKeydown($event)"></cm-text>
           </div>
           @if (rdeForm?.controls?.IDNumber?.errors?.required && rdeForm?.controls?.IDNumber?.touched) {
           <div class="text-invalid p-1 ipad-ml-1">ID Number is required.</div>

@@ -82,4 +82,5 @@ export interface WorkersCompensationStorageEntity extends PillEntity {
   commentBaseline?: { Description: string; Treatment: string; Comments: string };
   /** Selected tab index (1-based, tracks which tab was active for pill restoration). */
   selectedTabIndex?: number;
+  documentSidebarState?: boolean;
 }

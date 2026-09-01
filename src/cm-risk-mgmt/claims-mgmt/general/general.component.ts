@@ -6,8 +6,7 @@ import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { ClaimsManagementEvent } from 'src/cm-model/claims-mgmt';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
-import { ClaimsDictGridComponent } from '../grids/dict-grid.component';
-import { ClaimsTextGridComponent } from '../grids/text-grid.component';
+import { ClaimsAccordionGridComponent } from '../grids/accordion-grid.component';
 import { GeneralTestIds } from './general.testids';
 
 /** Basic Info tab for the Claims Management form (Figma r2 consolidation).
@@ -21,7 +20,7 @@ import { GeneralTestIds } from './general.testids';
   selector: 'cm-claims-general',
   templateUrl: './general.component.html',
   styleUrls: ['./general.component.scss'],
-  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, ClaimsDictGridComponent, ClaimsTextGridComponent],
+  imports: [CommonModule, ReactiveFormsModule, CmCoreModule, ClaimsAccordionGridComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class ClaimsGeneralComponent extends MidasTabComponent<ClaimsManagementEvent> {

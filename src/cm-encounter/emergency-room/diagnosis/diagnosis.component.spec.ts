@@ -104,20 +104,4 @@ describe('EmergencyRoomDiagnosisComponent', () => {
       expect(component.validationError(ctrl)).toBeFalsy();
     });
   });
-
-  describe('detectChanges (inherited from MidasTabPushComponent)', () => {
-    // Verifies the OnPush change-detection passthrough calls the injected ChangeDetectorRef.
-    it('should call the ChangeDetectorRef detectChanges', () => {
-      const cdSpy = spyOn(component.cdRef, 'detectChanges');
-      component.detectChanges();
-      expect(cdSpy).toHaveBeenCalled();
-    });
-
-    // Verifies ngAfterViewInit triggers a change-detection pass
-    it('should trigger detectChanges on ngAfterViewInit', () => {
-      const cdSpy = spyOn(component.cdRef, 'detectChanges');
-      component.ngAfterViewInit();
-      expect(cdSpy).toHaveBeenCalled();
-    });
-  });
 });

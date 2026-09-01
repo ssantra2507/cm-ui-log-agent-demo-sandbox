@@ -154,6 +154,14 @@ export class PatHeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     return patient?.PrivacyProfileInfo?.PatientOID === 0;
   }
 
+  /** isEmployeeFieldBlocked returns true if the employee field value is blocked by privacy profile.
+   * @param value the field value to check
+   * @return boolean true if the value is '<Blocked>', false otherwise
+   */
+  isEmployeeFieldBlocked(value: string | undefined): boolean {
+    return value === '<Blocked>';
+  }
+
   /** Checks if current route is Patient Explorer, used to toggle the disabled state of the E button */
   isPatientExplorerRoute() {
     /*
