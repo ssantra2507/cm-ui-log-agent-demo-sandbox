@@ -6,6 +6,13 @@
   width: 100%;
   height: calc(100vh - 48px);
   min-height: 100%;
+  // The 48px in the calc above under-counts the app chrome — the shell's own content wrapper is
+  // `calc(100dvh - 85px)` (`cm-app/app/ui/layout/layout.component.scss`:56), so this box ends up taller
+  // than the area it sits in and its bottom edge disappears behind the footer pill bar. That is invisible
+  // for scrolling content but hides anything pinned to the bottom, which is what swallowed the drawer's
+  // paginator. Capping at the parent's height keeps the calc as the fallback for the breakpoint where the
+  // wrapper has no definite height.
+  max-height: 100%;
 }
 
 .maintenance-content-area {

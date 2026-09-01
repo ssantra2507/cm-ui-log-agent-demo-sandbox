@@ -3,13 +3,21 @@ import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { CoreService } from 'projects/cm-midas-api/api/core.service';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
+import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
+import { HCMService } from 'projects/cm-midas-api/api/hCM.service';
+import { Dictionary } from 'projects/cm-midas-api/model/dictionary';
 import { ReporTrackGroupItemList } from 'projects/cm-midas-api/model/reporTrackGroupItemList';
-import { ReportingService } from './reporting.service';
+import { UserReportDefn } from 'projects/cm-midas-api/model/userReportDefn';
+import { LEGACY_REPORTRACK_LITERAL, ReportingService, UserReportDefnRow } from './reporting.service';
 
-describe('ReportingService (17.15 Report Group definition)', () => {
+describe('ReportingService (17.15 Report Group definition + 17.1 User Report Definition)', () => {
   let service: ReportingService;
   let documentViewer: jasmine.SpyObj<DocumentViewerService>;
   let core: jasmine.SpyObj<CoreService>;
+  /** 17.1's half of the service goes through `ReporTrackService`, not `DocumentViewerService`. */
+  let reporTrack: jasmine.SpyObj<ReporTrackService>;
+  /** Only `CodeCheckDuplicate`, which is dictionary-generic and merely hosted on the HCM controller. */
+  let hcm: jasmine.SpyObj<HCMService>;
 
   beforeEach(() => {
     documentViewer = jasmine.createSpyObj('DocumentViewerService', [
@@ -22,13 +30,35 @@ describe('ReportingService (17.15 Report Group definition)', () => {
       'getCareManagementDocsLUSet',
       'reporTrackGroupLookupsPrime',
     ]);
-    core = jasmine.createSpyObj('CoreService', ['dictionaryLookup']);
+    core = jasmine.createSpyObj('CoreService', [
+      'dictionaryLookup',
+      'nextDictionaryCode',
+      'commitDictionaryCode',
+      'cancelDictionaryCode',
+    ]);
+    reporTrack = jasmine.createSpyObj('ReporTrackService', [
+      'userReportDefnLookupsPrime',
+      'userReportDefnCrystalRepLoad',
+      'userReportDefnList',
+      'userReportDefnGet',
+      'userReportDefnSet',
+      'userReportDefnDelete',
+      'userReportDefnLockRelease',
+      'userReportDefnDocumentInfoGet',
+      'userReportDefnFieldTypeGet',
+      'userReportDefnSQLViewOIDGet',
+      'userReportDefnColumnLoad',
+      'getRptType',
+    ]);
+    hcm = jasmine.createSpyObj('HCMService', ['codeCheckDuplicate']);
 
     TestBed.configureTestingModule({
       providers: [
         ReportingService,
         { provide: DocumentViewerService, useValue: documentViewer },
         { provide: CoreService, useValue: core },
+        { provide: ReporTrackService, useValue: reporTrack },
+        { provide: HCMService, useValue: hcm },
       ],
     });
     service = TestBed.inject(ReportingService);
@@ -397,6 +427,744 @@ describe('ReportingService (17.15 Report Group definition)', () => {
         expect(request.MaxToReturn).toBe(50);
         expect(request.PageSize).toBe(50);
         done();
+      });
+    });
+  });
+
+  // =============================================================================================
+  // 17.1 — User Report Definition (legacy `SQLReporting/UserReportDefn.vb`, function code `RPD`)
+  // =============================================================================================
+
+  describe('primeUserReportLookups', () => {
+    /**
+     * CF-015 — every RPD dictionary reads `^TPO("SESSION",…)`, which is empty WITHOUT an error until the
+     * prime has run, so the call must be made and its result reported.
+     */
+    it('should prime the session lookup sets', (done) => {
+      reporTrack.userReportDefnLookupsPrime.and.returnValue(of(true) as never);
+
+      service.primeUserReportLookups().subscribe((ok) => {
+        expect(reporTrack.userReportDefnLookupsPrime).toHaveBeenCalled();
+        expect(ok).toBeTrue();
+        done();
+      });
+    });
+
+    /** Verifies the `catchError` arm — a failed prime degrades to false rather than breaking the open. */
+    it('should return false when the prime fails', (done) => {
+      reporTrack.userReportDefnLookupsPrime.and.returnValue(throwError(() => new Error('500')) as never);
+
+      service.primeUserReportLookups().subscribe((ok) => {
+        expect(ok).toBeFalse();
+        done();
+      });
+    });
+  });
+
+  describe('primeCrystalReports', () => {
+    /** Verifies the re-prime the host runs after the File Maintenance drawer closes (3.12). */
+    it('should rebuild the Crystal report lookup set', (done) => {
+      reporTrack.userReportDefnCrystalRepLoad.and.returnValue(of(true) as never);
+
+      service.primeCrystalReports().subscribe((ok) => {
+        expect(reporTrack.userReportDefnCrystalRepLoad).toHaveBeenCalled();
+        expect(ok).toBeTrue();
+        done();
+      });
+    });
+
+    /** Verifies the `catchError` arm. */
+    it('should return false when the Crystal re-prime fails', (done) => {
+      reporTrack.userReportDefnCrystalRepLoad.and.returnValue(throwError(() => new Error('500')) as never);
+
+      service.primeCrystalReports().subscribe((ok) => {
+        expect(ok).toBeFalse();
+        done();
+      });
+    });
+  });
+
+  describe('getUserReportDefinitions', () => {
+    /**
+     * Verifies the whole set is fetched in one call. `PageSize: 9999` is deliberate — the underlying
+     * lookup has a page SIZE but no page OFFSET, so page 2 is unaskable and paging is the component's job.
+     */
+    it('should request the whole set in one unpaged call', (done) => {
+      reporTrack.userReportDefnList.and.returnValue(of({ Rows: [] }) as never);
+
+      service.getUserReportDefinitions().subscribe(() => {
+        expect(reporTrack.userReportDefnList).toHaveBeenCalledWith({
+          SearchTerm: '',
+          PageNumber: 1,
+          PageSize: 9999,
+        });
+        done();
+      });
+    });
+
+    /** Verifies the row mapping, including CF-025: `IsSecured` must survive the DTO→row mapping. */
+    it('should map each row and preserve IsSecured', (done) => {
+      reporTrack.userReportDefnList.and.returnValue(
+        of({
+          Rows: [{ OID: 12, Name: '855i', Code: 'A1', ReportType: 'Crystal', IsSecured: true }],
+        }) as never
+      );
+
+      let rows: UserReportDefnRow[] = [];
+      service.getUserReportDefinitions().subscribe((r) => {
+        rows = r;
+        expect(rows[0]).toEqual({
+          oid: 12,
+          name: '855i',
+          code: 'A1',
+          reportType: 'Crystal',
+          isSecured: true,
+        });
+        done();
+      });
+    });
+
+    /** Verifies every `??` default — a row with no fields must not leak `undefined` into the grid. */
+    it('should default every missing field rather than leak undefined', (done) => {
+      reporTrack.userReportDefnList.and.returnValue(of({ Rows: [{}] }) as never);
+
+      service.getUserReportDefinitions().subscribe((rows) => {
+        expect(rows[0]).toEqual({ oid: 0, name: '', code: '', reportType: '', isSecured: false });
+        done();
+      });
+    });
+
+    /** Verifies the `response?.Rows ?? []` guard on a null response. */
+    it('should return an empty list when the server returns nothing', (done) => {
+      reporTrack.userReportDefnList.and.returnValue(of(null) as never);
+
+      service.getUserReportDefinitions().subscribe((rows) => {
+        expect(rows).toEqual([]);
+        done();
+      });
+    });
+  });
+
+  describe('isDuplicateDefinitionName', () => {
+    const listOf = (rows: Array<{ OID: number; Name: string }>) =>
+      reporTrack.userReportDefnList.and.returnValue(of({ Rows: rows }) as never);
+
+    /**
+     * D-13 — the landing list took selection off the Name field, so the user now types it and a duplicate
+     * became reachable. `Set^mmUserReportDefn` has no name guard, making this the ONLY duplicate check.
+     */
+    it('should detect a duplicate name case-insensitively', (done) => {
+      listOf([{ OID: 12, Name: '855i Report' }]);
+
+      service.isDuplicateDefinitionName('  855I REPORT ', 0).subscribe((dup) => {
+        expect(dup).toBeTrue();
+        done();
+      });
+    });
+
+    /** Verifies the record's own OID is excluded, or every re-save of an unchanged name would fail. */
+    it('should not flag the record against itself', (done) => {
+      listOf([{ OID: 12, Name: '855i Report' }]);
+
+      service.isDuplicateDefinitionName('855i Report', 12).subscribe((dup) => {
+        expect(dup).toBeFalse();
+        done();
+      });
+    });
+
+    /** Verifies a genuinely new name passes. */
+    it('should allow a name no other definition uses', (done) => {
+      listOf([{ OID: 12, Name: '855i Report' }]);
+
+      service.isDuplicateDefinitionName('Something else', 0).subscribe((dup) => {
+        expect(dup).toBeFalse();
+        done();
+      });
+    });
+
+    /** Verifies the empty-name short-circuit — the mandatory-field validator owns that case, not this. */
+    it('should short-circuit an empty name without calling the server', (done) => {
+      service.isDuplicateDefinitionName('   ', 0).subscribe((dup) => {
+        expect(dup).toBeFalse();
+        expect(reporTrack.userReportDefnList).not.toHaveBeenCalled();
+        done();
+      });
+    });
+
+    /** Verifies the `catchError` arm — a failed check must not block a save outright. */
+    it('should return false when the check request fails', (done) => {
+      reporTrack.userReportDefnList.and.returnValue(throwError(() => new Error('500')) as never);
+
+      service.isDuplicateDefinitionName('855i', 0).subscribe((dup) => {
+        expect(dup).toBeFalse();
+        done();
+      });
+    });
+  });
+
+  describe('getUserReportDefinition', () => {
+    /**
+     * Verifies the load passthrough. This call also TAKES THE RECORD LOCK (`Get^mmUserReportDefn` ends in
+     * `Lock^mmLock`), so `LockID`/`LockMessage` must reach the caller untouched.
+     */
+    it('should pass the OID through and return the record with its lock fields', (done) => {
+      const defn = { OID: 12, LockID: 987, LockMessage: '' } as UserReportDefn;
+      reporTrack.userReportDefnGet.and.returnValue(of(defn) as never);
+
+      service.getUserReportDefinition(12).subscribe((result) => {
+        expect(reporTrack.userReportDefnGet).toHaveBeenCalledWith(12);
+        expect(result).toBe(defn);
+        done();
+      });
+    });
+  });
+
+  describe('saveUserReportDefinition', () => {
+    /** Verifies a new record is forced to OID 0 whatever the caller's object carries. */
+    it('should send OID 0 for a new record', (done) => {
+      reporTrack.userReportDefnSet.and.returnValue(of(31) as never);
+
+      service.saveUserReportDefinition({ OID: 99, Name: 'x' } as UserReportDefn, true).subscribe((oid) => {
+        expect(reporTrack.userReportDefnSet).toHaveBeenCalledWith(
+          jasmine.objectContaining({ OID: 0, Name: 'x' })
+        );
+        expect(oid).toBe(31);
+        done();
+      });
+    });
+
+    /** Verifies an update keeps its OID — the server keys off it. */
+    it('should keep the OID on an update', (done) => {
+      reporTrack.userReportDefnSet.and.returnValue(of(12) as never);
+
+      service.saveUserReportDefinition({ OID: 12 } as UserReportDefn, false).subscribe(() => {
+        expect(reporTrack.userReportDefnSet).toHaveBeenCalledWith(jasmine.objectContaining({ OID: 12 }));
+        done();
+      });
+    });
+
+    /** Verifies the `?? 0` guard on an update whose object has no OID. */
+    it('should default a missing OID to 0 on an update', (done) => {
+      reporTrack.userReportDefnSet.and.returnValue(of(1) as never);
+
+      service.saveUserReportDefinition({} as UserReportDefn, false).subscribe(() => {
+        expect(reporTrack.userReportDefnSet).toHaveBeenCalledWith(jasmine.objectContaining({ OID: 0 }));
+        done();
+      });
+    });
+
+    /**
+     * CF-027 — `ReportType` must go out as the full four-value text. `Set` branches on the LONG values
+     * only, so a collapsed bare `ReporTrack` matches no branch, wipes `Repnames`, and still returns an OID.
+     */
+    it('should send the full ReportType text rather than collapsing it', (done) => {
+      reporTrack.userReportDefnSet.and.returnValue(of(12) as never);
+
+      service
+        .saveUserReportDefinition({ OID: 12, ReportType: 'ReporTrack Document' } as UserReportDefn, false)
+        .subscribe(() => {
+          const payload = reporTrack.userReportDefnSet.calls.mostRecent().args[0] as UserReportDefn;
+          expect(payload.ReportType).toBe('ReporTrack Document');
+          expect(payload.ReportType).not.toBe(LEGACY_REPORTRACK_LITERAL);
+          done();
+        });
+    });
+
+    /**
+     * CF-016 — `Set` kills every child node and rebuilds `Users`/`UserQuestions` from the payload, so the
+     * complete collections must pass through untouched; a dropped array is a silent delete.
+     */
+    it('should pass the complete child collections through untouched', (done) => {
+      reporTrack.userReportDefnSet.and.returnValue(of(12) as never);
+      const users = [{ User: { OID: 5, Name: 'JD' } }];
+      const questions = [{ Prompt: 'Facility(s)', PromptType: { OID: 3, Name: 'List' } }];
+
+      service
+        .saveUserReportDefinition(
+          { OID: 12, Users: users, UserQuestions: questions } as unknown as UserReportDefn,
+          false
+        )
+        .subscribe(() => {
+          const payload = reporTrack.userReportDefnSet.calls.mostRecent().args[0] as unknown as {
+            Users: unknown[];
+            UserQuestions: unknown[];
+          };
+          expect(payload.Users).toEqual(users);
+          expect(payload.UserQuestions).toEqual(questions);
+          done();
+        });
+    });
+  });
+
+  describe('deleteUserReportDefinition', () => {
+    /**
+     * D-16 — the endpoint takes the lock first, so `LockAcquired: false` is a NORMAL outcome carrying the
+     * server's own wording naming the holder, not an error to swallow.
+     */
+    it('should surface a lock-contention refusal as a normal result', (done) => {
+      reporTrack.userReportDefnDelete.and.returnValue(
+        of({ LockAcquired: false, Message: 'Record in use by JDOE.' }) as never
+      );
+
+      service.deleteUserReportDefinition(12).subscribe((result) => {
+        expect(reporTrack.userReportDefnDelete).toHaveBeenCalledWith(12);
+        expect(result.LockAcquired).toBeFalse();
+        expect(result.Message).toContain('JDOE');
+        done();
+      });
+    });
+  });
+
+  describe('releaseDefinitionLock', () => {
+    /** Verifies the release goes out on a real lock id. */
+    it('should release a held lock', (done) => {
+      reporTrack.userReportDefnLockRelease.and.returnValue(of(true) as never);
+
+      service.releaseDefinitionLock(987).subscribe((ok) => {
+        expect(reporTrack.userReportDefnLockRelease).toHaveBeenCalledWith(987);
+        expect(ok).toBeTrue();
+        done();
+      });
+    });
+
+    /**
+     * Verifies the OID-0 guard. Calling release with 0 is the silent lock failure mode in
+     * `launch-paths-pattern` §lock — it must be a local no-op, not a server call that appears to succeed.
+     */
+    it('should not call the server for a zero lock id', (done) => {
+      service.releaseDefinitionLock(0).subscribe((ok) => {
+        expect(ok).toBeFalse();
+        expect(reporTrack.userReportDefnLockRelease).not.toHaveBeenCalled();
+        done();
+      });
+    });
+
+    /** Verifies the `catchError` arm — a failed release on the way out must not throw at the user. */
+    it('should return false when the release fails', (done) => {
+      reporTrack.userReportDefnLockRelease.and.returnValue(throwError(() => new Error('500')) as never);
+
+      service.releaseDefinitionLock(987).subscribe((ok) => {
+        expect(ok).toBeFalse();
+        done();
+      });
+    });
+  });
+
+  describe('deriveReportTypeMode', () => {
+    /** Verifies one of the four derived values is returned untouched — no classification needed. */
+    it('should pass a fully derived report type straight through', (done) => {
+      service
+        .deriveReportTypeMode({ ReportType: 'ReporTrack Group' } as UserReportDefn)
+        .subscribe((mode) => {
+          expect(mode).toBe('ReporTrack Group');
+          expect(core.dictionaryLookup).not.toHaveBeenCalled();
+          done();
+        });
+    });
+
+    /** Verifies the `?? ''` guard on a record with no stored type at all. */
+    it('should return an empty mode when nothing is stored', (done) => {
+      service.deriveReportTypeMode({} as UserReportDefn).subscribe((mode) => {
+        expect(mode).toBe('');
+        done();
+      });
+    });
+
+    /**
+     * Verifies the pre-7.0 classification: membership in the `ReporTrackDocumentsOnly` term set IS the
+     * `ReportStyle > 1` test, already partitioned by the prime — so no per-record report read is needed.
+     */
+    it('should classify a pre-7.0 record as a Document when it is in the documents set', (done) => {
+      core.dictionaryLookup.and.returnValue(
+        of({ Results: { Tables: [{ Rows: [{ Name: 'Census' }] }] } }) as never
+      );
+
+      service
+        .deriveReportTypeMode({
+          ReportType: LEGACY_REPORTRACK_LITERAL,
+          ReporTrackName: 'Census',
+        } as UserReportDefn)
+        .subscribe((mode) => {
+          expect(core.dictionaryLookup).toHaveBeenCalled();
+          expect(mode).toBe('ReporTrack Document');
+          done();
+        });
+    });
+
+    /** Verifies a pre-7.0 record absent from the documents set is a Report. */
+    it('should classify a pre-7.0 record as a Report when it is not in the documents set', (done) => {
+      core.dictionaryLookup.and.returnValue(
+        of({ Results: { Tables: [{ Rows: [{ Name: 'Something else' }] }] } }) as never
+      );
+
+      service
+        .deriveReportTypeMode({
+          ReportType: LEGACY_REPORTRACK_LITERAL,
+          ReporTrackName: 'Census',
+        } as UserReportDefn)
+        .subscribe((mode) => {
+          expect(mode).toBe('ReporTrack Report');
+          done();
+        });
+    });
+
+    /** Verifies the match is exact and case-insensitive, and reads `DisplayValue` when `Name` is absent. */
+    it('should match the report name case-insensitively on either result field', (done) => {
+      core.dictionaryLookup.and.returnValue(
+        of({ Results: { Tables: [{ Rows: [{ DisplayValue: '  CENSUS ' }] }] } }) as never
+      );
+
+      service
+        .deriveReportTypeMode({
+          ReportType: LEGACY_REPORTRACK_LITERAL,
+          ReporTrackName: 'Census',
+        } as UserReportDefn)
+        .subscribe((mode) => {
+          expect(mode).toBe('ReporTrack Document');
+          done();
+        });
+    });
+
+    /** Verifies the no-report-name short-circuit — nothing to classify, so no lookup. */
+    it('should default to Report without a lookup when the record names no report', (done) => {
+      service
+        .deriveReportTypeMode({ ReportType: LEGACY_REPORTRACK_LITERAL } as UserReportDefn)
+        .subscribe((mode) => {
+          expect(mode).toBe('ReporTrack Report');
+          expect(core.dictionaryLookup).not.toHaveBeenCalled();
+          done();
+        });
+    });
+
+    /** Verifies the empty-result guard reads as "not a document". */
+    it('should classify as a Report when the lookup returns no tables', (done) => {
+      core.dictionaryLookup.and.returnValue(of({}) as never);
+
+      service
+        .deriveReportTypeMode({
+          ReportType: LEGACY_REPORTRACK_LITERAL,
+          ReporTrackName: 'Census',
+        } as UserReportDefn)
+        .subscribe((mode) => {
+          expect(mode).toBe('ReporTrack Report');
+          done();
+        });
+    });
+
+    /**
+     * Verifies the `catchError` arm. Report is the deliberate fallback: it is the pre-7.0 majority and the
+     * less destructive guess, since it leaves the SQL-type panel visible rather than hiding it.
+     */
+    it('should fall back to Report when the classification lookup fails', (done) => {
+      core.dictionaryLookup.and.returnValue(throwError(() => new Error('500')) as never);
+
+      service
+        .deriveReportTypeMode({
+          ReportType: LEGACY_REPORTRACK_LITERAL,
+          ReporTrackName: 'Census',
+        } as UserReportDefn)
+        .subscribe((mode) => {
+          expect(mode).toBe('ReporTrack Report');
+          done();
+        });
+    });
+  });
+
+  describe('getDocumentInfo', () => {
+    /**
+     * Verifies the passthrough. The returned `LockID` is a SECOND lock — on the document, held alongside
+     * the definition's own — so it must reach the caller to be released separately.
+     */
+    it('should return the FriendlyName and the document lock id', (done) => {
+      reporTrack.userReportDefnDocumentInfoGet.and.returnValue(
+        of({ FriendlyName: 'Census', LockID: 55 }) as never
+      );
+
+      service.getDocumentInfo('Census').subscribe((info) => {
+        expect(reporTrack.userReportDefnDocumentInfoGet).toHaveBeenCalledWith('Census');
+        expect(info.LockID).toBe(55);
+        done();
+      });
+    });
+  });
+
+  describe('getQuestionFieldDataType', () => {
+    /** Verifies the view + column pair reaches the server (`grdQuestions_AfterColUpdate`). */
+    it('should resolve the data type for a view and column pair', (done) => {
+      reporTrack.userReportDefnFieldTypeGet.and.returnValue(of('DATE') as never);
+
+      service.getQuestionFieldDataType('vwEncounter', 'AdmitDate').subscribe((type) => {
+        expect(reporTrack.userReportDefnFieldTypeGet).toHaveBeenCalledWith('vwEncounter', 'AdmitDate');
+        expect(type).toBe('DATE');
+        done();
+      });
+    });
+
+    /** Verifies the `?? ''` coercion so the preview never sees `undefined` as a data type. */
+    it('should coerce a null data type to an empty string', (done) => {
+      reporTrack.userReportDefnFieldTypeGet.and.returnValue(of(null) as never);
+
+      service.getQuestionFieldDataType('v', 'c').subscribe((type) => {
+        expect(type).toBe('');
+        done();
+      });
+    });
+
+    /** Verifies both halves of the guard — neither an empty view nor an empty column calls the server. */
+    it('should short-circuit when either the view or the column is missing', (done) => {
+      service.getQuestionFieldDataType('', 'AdmitDate').subscribe((type) => {
+        expect(type).toBe('');
+        service.getQuestionFieldDataType('vwEncounter', '').subscribe((second) => {
+          expect(second).toBe('');
+          expect(reporTrack.userReportDefnFieldTypeGet).not.toHaveBeenCalled();
+          done();
+        });
+      });
+    });
+  });
+
+  describe('primeSqlColumns', () => {
+    /** Verifies the two calls are flattened with switchMap: resolve the view OID, then load its columns. */
+    it('should resolve the view OID and then load its columns', (done) => {
+      reporTrack.userReportDefnSQLViewOIDGet.and.returnValue(of(42) as never);
+      reporTrack.userReportDefnColumnLoad.and.returnValue(of(true) as never);
+
+      service.primeSqlColumns('vwEncounter').subscribe((ok) => {
+        expect(reporTrack.userReportDefnSQLViewOIDGet).toHaveBeenCalledWith('vwEncounter');
+        expect(reporTrack.userReportDefnColumnLoad).toHaveBeenCalledWith(42);
+        expect(ok).toBeTrue();
+        done();
+      });
+    });
+
+    /**
+     * The reason this method exists as its own test: the guard is `!== 0`, NOT `> 0`. Legacy says so in as
+     * many words — "iViewOID can be negative (for a view) or positive (for a table)"
+     * (`UserReportDefn.vb`:1494) — so a `> 0` guard would silently drop every VIEW, which is the case the
+     * screen is named after.
+     */
+    it('should load columns for a NEGATIVE view OID', (done) => {
+      reporTrack.userReportDefnSQLViewOIDGet.and.returnValue(of(-42) as never);
+      reporTrack.userReportDefnColumnLoad.and.returnValue(of(true) as never);
+
+      service.primeSqlColumns('vwEncounter').subscribe((ok) => {
+        expect(reporTrack.userReportDefnColumnLoad).toHaveBeenCalledWith(-42);
+        expect(ok).toBeTrue();
+        done();
+      });
+    });
+
+    /** Verifies OID 0 means unresolved — no column load. */
+    it('should not load columns when the view does not resolve', (done) => {
+      reporTrack.userReportDefnSQLViewOIDGet.and.returnValue(of(0) as never);
+
+      service.primeSqlColumns('vwNope').subscribe((ok) => {
+        expect(ok).toBeFalse();
+        expect(reporTrack.userReportDefnColumnLoad).not.toHaveBeenCalled();
+        done();
+      });
+    });
+
+    /** Verifies the empty-view short-circuit. */
+    it('should short-circuit an empty view name', (done) => {
+      service.primeSqlColumns('').subscribe((ok) => {
+        expect(ok).toBeFalse();
+        expect(reporTrack.userReportDefnSQLViewOIDGet).not.toHaveBeenCalled();
+        done();
+      });
+    });
+
+    /** Verifies the `catchError` arm covers a failure in either leg of the chain. */
+    it('should return false when the OID lookup fails', (done) => {
+      reporTrack.userReportDefnSQLViewOIDGet.and.returnValue(throwError(() => new Error('500')) as never);
+
+      service.primeSqlColumns('vwEncounter').subscribe((ok) => {
+        expect(ok).toBeFalse();
+        done();
+      });
+    });
+  });
+
+  describe('getReportSqlType', () => {
+    /**
+     * Verifies the re-derivation. `ReportSQLType` is write-once on insert — `Set` overwrites the caller's
+     * value with what is on disk — so it never round-trips and must be re-derived rather than read back.
+     */
+    it('should resolve the SQL type for a report name', (done) => {
+      reporTrack.getRptType.and.returnValue(of('Encounter') as never);
+
+      service.getReportSqlType('Census').subscribe((type) => {
+        expect(reporTrack.getRptType).toHaveBeenCalledWith('Census');
+        expect(type).toBe('Encounter');
+        done();
+      });
+    });
+
+    /** Verifies the `?? ''` coercion. */
+    it('should coerce a null SQL type to an empty string', (done) => {
+      reporTrack.getRptType.and.returnValue(of(null) as never);
+
+      service.getReportSqlType('Census').subscribe((type) => {
+        expect(type).toBe('');
+        done();
+      });
+    });
+
+    /** Verifies the empty-name short-circuit. */
+    it('should short-circuit an empty report name', (done) => {
+      service.getReportSqlType('').subscribe((type) => {
+        expect(type).toBe('');
+        expect(reporTrack.getRptType).not.toHaveBeenCalled();
+        done();
+      });
+    });
+
+    /** Verifies the `catchError` arm — the radios simply stay blank. */
+    it('should return an empty type when the lookup fails', (done) => {
+      reporTrack.getRptType.and.returnValue(throwError(() => new Error('500')) as never);
+
+      service.getReportSqlType('Census').subscribe((type) => {
+        expect(type).toBe('');
+        done();
+      });
+    });
+  });
+
+  describe('auto-assigned code reservation', () => {
+    /** Verifies a reservation is taken for the right dictionary, with the default FileMan number. */
+    it('should reserve the next code with a default FileMan number of 0', (done) => {
+      core.nextDictionaryCode.and.returnValue(of('A7') as never);
+
+      service.reserveCode(Dictionary.UserReportDefinition529).subscribe((code) => {
+        expect(core.nextDictionaryCode).toHaveBeenCalledWith(Dictionary.UserReportDefinition529, 0);
+        expect(code).toBe('A7');
+        done();
+      });
+    });
+
+    /** Verifies the `?? ''` coercion on a reservation the server could not fill. */
+    it('should coerce a null reserved code to an empty string', (done) => {
+      core.nextDictionaryCode.and.returnValue(of(null) as never);
+
+      service.reserveCode(Dictionary.UserReportDefinition529).subscribe((code) => {
+        expect(code).toBe('');
+        done();
+      });
+    });
+
+    /** Verifies the commit after a successful save. */
+    it('should commit a reserved code', (done) => {
+      core.commitDictionaryCode.and.returnValue(of('A7') as never);
+
+      service.commitCode(Dictionary.UserReportDefinition529, 'A7').subscribe((result) => {
+        expect(core.commitDictionaryCode).toHaveBeenCalledWith(Dictionary.UserReportDefinition529, 'A7', 0);
+        expect(result).toBe('A7');
+        done();
+      });
+    });
+
+    /** Verifies the `?? ''` coercion on the commit result. */
+    it('should coerce a null commit result to an empty string', (done) => {
+      core.commitDictionaryCode.and.returnValue(of(null) as never);
+
+      service.commitCode(Dictionary.UserReportDefinition529, 'A7').subscribe((result) => {
+        expect(result).toBe('');
+        done();
+      });
+    });
+
+    /**
+     * Verifies the cancel path. Required on Cancel, pill close, route away AND on a hand-edit of the code
+     * — otherwise the reservation leaks and the next record skips a number.
+     */
+    it('should cancel a reserved code', (done) => {
+      core.cancelDictionaryCode.and.returnValue(of('') as never);
+
+      service.cancelCode(Dictionary.UserReportDefinition529, 'A7').subscribe(() => {
+        expect(core.cancelDictionaryCode).toHaveBeenCalledWith(Dictionary.UserReportDefinition529, 'A7', 0);
+        done();
+      });
+    });
+
+    /** Verifies there is nothing to cancel when no code was reserved. */
+    it('should not call the server to cancel an empty code', (done) => {
+      service.cancelCode(Dictionary.UserReportDefinition529, '').subscribe((result) => {
+        expect(result).toBe('');
+        expect(core.cancelDictionaryCode).not.toHaveBeenCalled();
+        done();
+      });
+    });
+
+    /** Verifies the `catchError` arm — a failed cancel on the way out must not throw at the user. */
+    it('should swallow a failed cancel', (done) => {
+      core.cancelDictionaryCode.and.returnValue(throwError(() => new Error('500')) as never);
+
+      service.cancelCode(Dictionary.UserReportDefinition529, 'A7').subscribe((result) => {
+        expect(result).toBe('');
+        done();
+      });
+    });
+
+    /** Verifies an explicit FileMan number is forwarded on all three legs. */
+    it('should forward an explicit FileMan number', (done) => {
+      core.nextDictionaryCode.and.returnValue(of('A7') as never);
+      core.commitDictionaryCode.and.returnValue(of('A7') as never);
+      core.cancelDictionaryCode.and.returnValue(of('') as never);
+
+      service.reserveCode(Dictionary.UserReportDefinition529, 629).subscribe(() => {
+        expect(core.nextDictionaryCode).toHaveBeenCalledWith(Dictionary.UserReportDefinition529, 629);
+        service.commitCode(Dictionary.UserReportDefinition529, 'A7', 629).subscribe(() => {
+          expect(core.commitDictionaryCode).toHaveBeenCalledWith(Dictionary.UserReportDefinition529, 'A7', 629);
+          service.cancelCode(Dictionary.UserReportDefinition529, 'A7', 629).subscribe(() => {
+            expect(core.cancelDictionaryCode).toHaveBeenCalledWith(Dictionary.UserReportDefinition529, 'A7', 629);
+            done();
+          });
+        });
+      });
+    });
+  });
+
+  /**
+   * The duplicate-CODE check (`Utilities.vb`:898-918) that `FormDataSave` (`MaintenanceBaseForm.vb`:233-251)
+   * blocks on. Answers with the owning term's name, or `''` when the code is free.
+   */
+  describe('codeDuplicateOwner', () => {
+    it('should return the owning term name for a taken code', (done) => {
+      hcm.codeCheckDuplicate.and.returnValue(of('Another Definition') as never);
+
+      service.codeDuplicateOwner(Dictionary.UserReportDefinition529, ' TAKEN ', 12).subscribe((owner) => {
+        // Trimmed, own OID excluded, default FileMan number.
+        expect(hcm.codeCheckDuplicate).toHaveBeenCalledWith(Dictionary.UserReportDefinition529, 'TAKEN', 12, 0);
+        expect(owner).toBe('Another Definition');
+        done();
+      });
+    });
+
+    it('should coerce a null answer to an empty string', (done) => {
+      hcm.codeCheckDuplicate.and.returnValue(of(null) as never);
+
+      service.codeDuplicateOwner(Dictionary.UserReportDefinition529, 'FREE', 0).subscribe((owner) => {
+        expect(owner).toBe('');
+        done();
+      });
+    });
+
+    /** A blank code is free by legacy's own guard (`Utilities.vb`:903) — no round-trip. */
+    it('should not call the server for a blank code', (done) => {
+      service.codeDuplicateOwner(Dictionary.UserReportDefinition529, '   ', 0).subscribe((owner) => {
+        expect(owner).toBe('');
+        expect(hcm.codeCheckDuplicate).not.toHaveBeenCalled();
+        done();
+      });
+    });
+
+    /** Deliberately NOT swallowed: a failed check must never read as "the code is free". */
+    it('should surface a failure rather than answering empty', (done) => {
+      hcm.codeCheckDuplicate.and.returnValue(throwError(() => new Error('500')) as never);
+
+      service.codeDuplicateOwner(Dictionary.UserReportDefinition529, 'TAKEN', 0).subscribe({
+        next: () => done.fail('the failure was swallowed'),
+        error: () => done(),
       });
     });
   });

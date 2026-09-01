@@ -17,6 +17,7 @@ import { saveAs } from 'file-saver';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TableModule } from 'primeng/table';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import {
@@ -31,16 +32,18 @@ import {
   CrystalReportFileService,
 } from 'src/cm-services/reporting/crystal-report-file.service';
 import { UserReportDefinitionTestIds } from '../user-report-definition.testids';
+import { RenameFileModalComponent } from './rename-file-modal/rename-file-modal.component';
+
+/** Rows shown per page in the drawer (client-side paging over the batch the server returned). */
+const PAGE_SIZE = 10;
 
 /** A file row plus the drawer's own per-row UI state. */
 interface FileRowState extends CrystalReportFileRow {
   selected: boolean;
-  /** Non-empty while this row is being renamed in place. */
-  renameTo: string | null;
 }
 
 /**
- * Crystal File Maintenance — the compressing right drawer (D-11, 3.12).
+ * File Manager — the compressing right drawer (D-11, 3.12).
  *
  * Legacy source: `Utilities/FileManager.vb`, opened from `UserReportDefn` with
  * `SingleFolder = ServerClasses.FileFolders.Reports` — so the drawer is scoped to that one folder and
@@ -48,10 +51,8 @@ interface FileRowState extends CrystalReportFileRow {
  * (`.maintenance-content-area [class.with-sidebar]` + `.edit-sidebar-area [class.visible]`), the same
  * shell as `scheduled-report-maintenance` and 17.15; this component is only its contents.
  *
- * **Rename is inline, not a modal prompt.** `MessageComponent` renders a message and response buttons —
- * it has no text input — so a modal rename would mean a second bespoke modal component for one field.
- * The row's name cell becomes an input instead, which is also what makes the referenced-file guard
- * visible before the user commits (it disables the row's actions).
+ * **Rename is a modal** (`cm-rename-file-modal`), per the design. It is its own component rather than
+ * `MessageComponent` because that one renders a message plus response buttons and has no text input.
  */
 // `standalone` is omitted — it is the default in this Angular version, and the flag is deprecated.
 @Component({
@@ -80,9 +81,40 @@ export class CrystalFileMaintenanceComponent implements OnInit {
   /** The server's own truncation flag — the drawer must say so rather than look complete. */
   readonly maxReached = signal(false);
 
+  // --- Client-side filter + paging ---------------------------------------------------------------
+  // `folderGet` returns the whole (possibly server-capped) batch in one call, so both the name filter
+  // and the page window are computed here — neither re-fetches. `maxReached` still reports the
+  // server's own cap on that batch, which is a different thing from either.
+  readonly pageSize = signal(PAGE_SIZE);
+  readonly currentPage = signal(1);
+
+  /** `rows` narrowed by the search term (case-insensitive substring, on the file name). */
+  readonly filteredRows = computed(() => {
+    const term = this.searchTerm().trim().toLowerCase();
+    return term ? this.rows().filter((row) => row.name.toLowerCase().includes(term)) : this.rows();
+  });
+
+  readonly totalCount = computed(() => this.filteredRows().length);
+  readonly pageCount = computed(() => Math.ceil(this.totalCount() / this.pageSize()));
+
+  /** The slice `p-table` renders. */
+  readonly pagedRows = computed(() => {
+    const start = (this.currentPage() - 1) * this.pageSize();
+    return this.filteredRows().slice(start, start + this.pageSize());
+  });
+
+  // Selection deliberately spans pages — Export acts on every checked file, so paging away from a
+  // row must not silently drop it from the export.
   readonly selectedRows = computed(() => this.rows().filter((row) => row.selected));
   readonly hasSelection = computed(() => this.selectedRows().length > 0);
-  readonly allSelected = computed(() => this.rows().length > 0 && this.selectedRows().length === this.rows().length);
+  // The header checkbox is scoped to the visible page: it reads as "select what I can see", and a
+  // hidden select-all across pages would make Export do more than the user watched it select.
+  readonly allSelected = computed(() => {
+    const page = this.pagedRows();
+    return page.length > 0 && page.every((row) => row.selected);
+  });
+  /** Drives the header checkbox's indeterminate state on a partially ticked page. */
+  readonly someSelectedOnPage = computed(() => this.pagedRows().some((row) => row.selected));
 
   readonly rowMenuItems = signal([
     // `Open` is legacy's launch-in-Crystal action. On the web that is a download of the same file the
@@ -105,22 +137,30 @@ export class CrystalFileMaintenanceComponent implements OnInit {
 
   // --- Listing -----------------------------------------------------------------------------------
 
+  /**
+   * Fetch the folder listing. Deliberately unfiltered: the name filter is applied client-side in
+   * `filteredRows`, so typing in the search box never hits the server.
+   */
   load(): void {
     this.isBusy.set(true);
     this.fileService
-      .folderGet(this.searchTerm())
+      .folderGet('')
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (folder) => {
           this.isBusy.set(false);
           this.loadFailed.set(false);
           this.maxReached.set(folder.maxReached);
-          this.rows.set(folder.rows.map((row) => ({ ...row, selected: false, renameTo: null })));
+          this.rows.set(folder.rows.map((row) => ({ ...row, selected: false })));
+          // A reload after a delete can leave the current page past the end of a now-shorter list,
+          // which would render an empty grid at a valid-looking page number.
+          this.clampPage();
         },
         error: () => {
           this.isBusy.set(false);
           this.loadFailed.set(true);
           this.rows.set([]);
+          this.currentPage.set(1);
           this.toastService.ErrorToast('Unable to load the report file list');
         },
       });
@@ -137,21 +177,48 @@ export class CrystalFileMaintenanceComponent implements OnInit {
       value = ((event as Event).target as HTMLInputElement).value;
     }
     this.searchTerm.set(value ?? '');
+    // The filter is live, so the row set changes under the page window on every keystroke — page 3 of the
+    // old set is meaningless against the new one.
+    this.currentPage.set(1);
   }
 
+  /**
+   * `search` (Enter / the magnifier) has nothing left to do: `filteredRows` already reflects the term as
+   * it was typed. Kept as the explicit no-re-fetch answer to the event rather than removing the binding,
+   * and it re-homes the page window in case the term was set programmatically.
+   */
   onSearch(): void {
-    // Server-side filter: `folderGet` takes the name filter, so this is a re-fetch, not a local filter.
-    this.load();
+    this.currentPage.set(1);
   }
 
+  /** `x` inside the search box — drop the filter. No API call: every row is already in `rows`. */
   onSearchCleared(): void {
     this.searchTerm.set('');
-    this.load();
+    this.currentPage.set(1);
   }
 
-  readonly emptyMessage = computed(() =>
-    this.loadFailed() ? 'Unable to load the report file list.' : 'No report files found.'
-  );
+  /** Page change moves the slice window — every row is already in `rows`. */
+  onPageChange(event: CustomEvent<SymplPaginationEvent>): void {
+    this.currentPage.set(event.detail.page);
+  }
+
+  private clampPage(): void {
+    const last = Math.max(1, this.pageCount());
+    if (this.currentPage() > last) {
+      this.currentPage.set(last);
+    }
+  }
+
+  readonly emptyMessage = computed(() => {
+    if (this.loadFailed()) {
+      return 'Unable to load the report file list.';
+    }
+    // With a client-side filter an empty grid has two causes, and "no files found" would be a lie about
+    // the folder when the user has simply typed a term nothing matches.
+    return this.searchTerm().trim() && this.rows().length > 0
+      ? 'No files match your search.'
+      : 'No report files found.';
+  });
 
   // --- Selection ---------------------------------------------------------------------------------
 
@@ -161,7 +228,8 @@ export class CrystalFileMaintenanceComponent implements OnInit {
 
   toggleAll(): void {
     const select = !this.allSelected();
-    this.rows.set(this.rows().map((item) => ({ ...item, selected: select })));
+    const onPage = new Set(this.pagedRows().map((row) => row.oid));
+    this.rows.set(this.rows().map((item) => (onPage.has(item.oid) ? { ...item, selected: select } : item)));
   }
 
   // --- Import ------------------------------------------------------------------------------------
@@ -313,24 +381,27 @@ export class CrystalFileMaintenanceComponent implements OnInit {
           );
           return;
         }
-        this.rows.set(
-          this.rows().map((item) => (item.oid === row.oid ? { ...item, renameTo: item.name } : { ...item, renameTo: null }))
-        );
+        this.openRenameModal(row);
       });
   }
 
-  onRenameInput(row: FileRowState, value: string): void {
-    this.rows.set(this.rows().map((item) => (item.oid === row.oid ? { ...item, renameTo: value } : item)));
+  /** The Rename File dialog: seeded with the current name, confirmed value comes back on `confirmed`. */
+  private openRenameModal(row: FileRowState): void {
+    const modalOptions = Utilities.getModalOptions<RenameFileModalComponent>(
+      { modalData: { currentName: row.name } },
+      'rename-file-dialog'
+    );
+    const modalRef = this.modalService.show(RenameFileModalComponent, modalOptions);
+    // Cancel / X / backdrop never emit, so there is no affirmative-value sentinel to test here (CF-008):
+    // the only way to reach `commitRename` is the dialog's Confirm button.
+    modalRef.content?.confirmed
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((newName) => this.commitRename(row, newName));
   }
 
-  cancelRename(row: FileRowState): void {
-    this.rows.set(this.rows().map((item) => (item.oid === row.oid ? { ...item, renameTo: null } : item)));
-  }
-
-  commitRename(row: FileRowState): void {
-    const newName = (row.renameTo ?? '').trim();
+  commitRename(row: FileRowState, requestedName: string): void {
+    const newName = (requestedName ?? '').trim();
     if (!newName || newName === row.name) {
-      this.cancelRename(row);
       return;
     }
     this.isBusy.set(true);

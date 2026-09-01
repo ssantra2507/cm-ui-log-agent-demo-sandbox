@@ -213,15 +213,24 @@ export class DefinitionDetailComponent {
   private acceptedDuplicateName = '';
   /** Set while this component writes the dropdown itself, so the guard does not re-enter. */
   private suppressReportTypeChange = false;
+  /**
+   * Legacy `msAutoCode` (`MaintenanceBaseForm.vb`:178). Held SEPARATELY from `reservedCode()`, which is
+   * the live reservation: the reservation is released the moment the user hand-edits the field, but the
+   * generated string must survive that so it can be restored (`:242`).
+   */
+  private generatedCode = '';
+  /** Legacy `msOrigCode` (`:181`) — the code an EXISTING record loaded with, restored on that path (`:244`). */
+  private originalCode = '';
 
   readonly theForm: UntypedFormGroup = this.fb.group({
     // D-8 — labelled `Name`, per Figma. D-13 — a plain text field, no magnifier: selecting a term must
     // never load another record over the open one, so there is no term to select.
     name: ['', [Validators.required, this.customValidators.noInvalidCacheCharacters()]],
-    // D-10 — `UserReportDefn.vb`:103 overrides `SetMandatory(txtCode, False)`, so Code is OPTIONAL on
-    // this form even though MaintenanceBaseForm makes it mandatory everywhere else. MaxLength 15 and the
-    // `~ \ ^` set are both legacy (`MaintenanceBaseForm.vb`:106,:110).
-    code: ['', [this.customValidators.noInvalidCacheCharacters()]],
+    // Code is MANDATORY here by product direction, which re-aligns this form with
+    // `MaintenanceBaseForm.vb`:109 (`SetMandatory(txtCode, True)`) and away from `UserReportDefn.vb`:103's
+    // local override — a divergence from legacy on this one screen, deliberately taken. MaxLength 15 and
+    // the `~ \ ^` set are both legacy (`MaintenanceBaseForm.vb`:106,:110).
+    code: ['', [Validators.required, Validators.maxLength(15), this.customValidators.noInvalidCacheCharacters()]],
     reportType: ['', [Validators.required]],
     reportName: [null as DictTermItem | null],
     // Derived, but a real control: legacy PERSISTS nothing here, yet the value must live on a control the
@@ -409,6 +418,13 @@ export class DefinitionDetailComponent {
     // Cleared with the control; `refreshSqlType` re-derives it.
     this.sqlType.set(null);
     this.userQuestions.clear();
+    // The two multi-select frames normally rebuild themselves from their seeds, but a frame that is
+    // currently HIDDEN (no Report Type picked) has no control to do the rebuilding — so the LIVE arrays are
+    // cleared here too. Otherwise rows from the previous record survive a reseed and are written into the
+    // next payload, which `Set^mmUserReportDefn` would persist without complaint.
+    (this.theForm.get('crystalReports') as UntypedFormArray | null)?.clear();
+    (this.theForm.get('users') as UntypedFormArray | null)?.clear();
+    this.reportsError.set('');
     (defn?.UserQuestions ?? []).forEach((question, index) =>
       this.userQuestions.push(this.buildQuestionRow(question, index))
     );
@@ -441,6 +457,8 @@ export class DefinitionDetailComponent {
     // first time the user tabs through the field.
     this.lastCheckedName = (defn?.Name ?? '').trim();
     this.acceptedDuplicateName = '';
+    this.originalCode = defn?.Code ?? '';
+    this.generatedCode = '';
     this.reportName.set(defn?.ReporTrackName ?? '');
     this.suppressReportTypeChange = false;
 
@@ -475,6 +493,9 @@ export class DefinitionDetailComponent {
     this.reportsSeed.set(state.reports ?? []);
     this.usersSeed.set(state.users ?? []);
     this.reservedCode.set(state.reservedCode ?? '');
+    // A restored pill carries the reservation but not the bookkeeping, so the reserved code is also what
+    // the restore path has to treat as "the code we generated".
+    this.generatedCode = state.reservedCode ?? '';
     this.reportType.set((this.theForm.get('reportType')?.value as string) ?? '');
     this.previousReportType = this.reportType();
     this.reportName.set(((this.theForm.get('reportName')?.value as DictTermItem)?.Name as string) ?? '');
@@ -554,7 +575,7 @@ export class DefinitionDetailComponent {
    * The `grdQuestions_AfterColUpdate` port (3.8). Runs on view/column/prompt-type change for one row.
    */
   onQuestionFieldChanged(row: UntypedFormGroup): void {
-    const promptTypeCode = this.promptTypeCode(row);
+    const promptTypeOid = this.promptTypeOid(row);
 
     // Legacy blanks the Data Type FIRST, unconditionally (`:1196`), and only re-derives it when both the
     // view and the column are present — so a cleared view leaves no stale type behind.
@@ -562,11 +583,11 @@ export class DefinitionDetailComponent {
 
     // Prompt Type 2 (free text) and 5 (user id) have no SQL source at all: clear AND disable both
     // lookups, and 5 additionally fixes the data type to 'UP'.
-    if (promptTypeCode === '2' || promptTypeCode === '5') {
+    if (promptTypeOid === '2' || promptTypeOid === '5') {
       // `null`, not `''` — these hold DictTermItems, and the control's own "cleared" value is a null term.
       row.get('SQLViewName')?.setValue(null, { emitEvent: false });
       row.get('SQLColumnName')?.setValue(null, { emitEvent: false });
-      if (promptTypeCode === '5') {
+      if (promptTypeOid === '5') {
         row.get('DataType')?.setValue('UP', { emitEvent: false });
       }
       this.applyPromptTypeLock(row);
@@ -591,7 +612,7 @@ export class DefinitionDetailComponent {
         // type into `sTag` (`:1202`) and writes `"MDICT\" & dictnum` back to `CellText(4, …)` — column 4
         // is Data Type (`:1244-1258`). Rewriting the view name instead corrupts the view reference and
         // never produces a multi-select prompt.
-        if (this.promptTypeCode(row) === '3' && resolved.includes('DICT\\')) {
+        if (this.promptTypeOid(row) === '3' && resolved.includes('DICT\\')) {
           resolved = `MDICT\\${resolved.split('\\')[1] ?? ''}`;
         }
         row.get('DataType')?.setValue(resolved, { emitEvent: false });
@@ -602,7 +623,7 @@ export class DefinitionDetailComponent {
         }
         // Prompt Type 4 over a DATE field offers a range, which legacy implements by appending a
         // paired "To:" row rather than by widening the one row.
-        if (this.promptTypeCode(row) === '4' && resolved.toUpperCase() === 'DATE') {
+        if (this.promptTypeOid(row) === '4' && resolved.toUpperCase() === 'DATE') {
           this.offerDateRange(row);
         }
       });
@@ -624,14 +645,24 @@ export class DefinitionDetailComponent {
     this.reportingService.primeSqlColumns(view).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
   }
 
-  private promptTypeCode(row: UntypedFormGroup): string {
+  /**
+   * The prompt type as legacy branches on it: the **OID** (`1`..`5`), never the `Code`.
+   *
+   * `DictEnumLoad^mmUserReportDefn`:196-200 hard-codes the five terms as `OID → name_D1_code`, and the
+   * codes are WORDS, not numbers — `ComboYN` (1), `Label` (2), `List` (3), `Text Box` (4 **and** 5). So
+   * `Code` is neither numeric nor unique, and every legacy branch reads `CellOIDValue(1, row)` instead:
+   * the 2/5 lock (`UserReportDefn.vb`:1282), the DATE range offer (:1213), the `MDICT\` rewrite (:1245)
+   * and the Preview's field-type mapping (:1387). Comparing `Code` against `'2'`/`'5'` matches nothing,
+   * which silently disables all four.
+   */
+  private promptTypeOid(row: UntypedFormGroup): string {
     const term = row.get('PromptType')?.value as DictTermItem | null;
-    return String(term?.Code ?? '');
+    return String(term?.OID ?? '');
   }
 
   /** Prompt Type 2/5 lock. Applied on edit AND re-applied on load, so a stored row is not editable. */
   private applyPromptTypeLock(row: UntypedFormGroup): void {
-    const code = this.promptTypeCode(row);
+    const code = this.promptTypeOid(row);
     const locked = code === '2' || code === '5';
     ['SQLViewName', 'SQLColumnName'].forEach((name) => {
       const control = row.get(name);
@@ -902,7 +933,7 @@ export class DefinitionDetailComponent {
     // Legacy's `msDescText` guard: an unchanged name is not re-checked, so tabbing back through the field
     // does not re-ask a question the user already answered.
     if (name === this.lastCheckedName) {
-      this.assignCodeIfNeeded();
+      this.afterNameSettled();
       return;
     }
     this.lastCheckedName = name;
@@ -913,13 +944,13 @@ export class DefinitionDetailComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((isDuplicate) => {
         if (!isDuplicate) {
-          this.assignCodeIfNeeded();
+          this.afterNameSettled();
           return;
         }
         this.confirmDuplicateName(
           () => {
             this.acceptedDuplicateName = name;
-            this.assignCodeIfNeeded();
+            this.afterNameSettled();
           },
           () => this.clearName()
         );
@@ -964,6 +995,42 @@ export class DefinitionDetailComponent {
 
   // --- Code reservation (3.6) --------------------------------------------------------------------
 
+  /**
+   * Everything the Code field owes the Name field's focus-out, in legacy's order: put back a code that was
+   * cleared (a rejected duplicate, or a hand-cleared field), and only then assign one if there still is none.
+   */
+  private afterNameSettled(): void {
+    this.restoreCodeIfCleared();
+    this.assignCodeIfNeeded();
+  }
+
+  /**
+   * Restore the code that was there before a duplicate was typed over it — legacy's `FormDataSave` restore
+   * (`MaintenanceBaseForm.vb`:241-245), deferred to the next focus-out of Name so the user first SEES which
+   * value was rejected instead of having it silently swapped underneath them.
+   *
+   * A new record restores the generated code, an existing one the code it loaded with — the same two
+   * branches legacy picks between on `dicDesc.OID = 0`.
+   */
+  private restoreCodeIfCleared(): void {
+    const control = this.theForm.get('code');
+    if (String(control?.value ?? '').trim()) {
+      return;
+    }
+    const isNewRecord = this.data()?.mode === 'create' && (this.data()?.definition?.OID ?? 0) === 0;
+    const restored = isNewRecord ? this.generatedCode : this.originalCode;
+    if (!restored) {
+      return;
+    }
+    control?.setValue(restored, { emitEvent: false });
+    // Ours again, so commit-on-save / cancel-on-exit stays paired: `onCodeEdited` released the reservation
+    // when the user typed over it, and putting the value back has to put the obligation back with it.
+    if (isNewRecord) {
+      this.reservedCode.set(restored);
+    }
+    this.publishState();
+  }
+
   /** Legacy assigns the auto code only for a NEW record whose Code is still empty (`:470-476`). */
   private assignCodeIfNeeded(): void {
     if (this.data()?.mode !== 'create' || (this.data()?.definition?.OID ?? 0) !== 0) {
@@ -985,6 +1052,8 @@ export class DefinitionDetailComponent {
             return;
           }
           this.reservedCode.set(code);
+          // Kept beyond the reservation's own life, so a rejected duplicate can be restored to it.
+          this.generatedCode = code;
           // `setValue`, not a placeholder — the save payload reads this control.
           this.theForm.get('code')?.setValue(code, { emitEvent: false });
         },
@@ -1089,7 +1158,7 @@ export class DefinitionDetailComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((isDuplicate) => {
         if (!isDuplicate || this.acceptedDuplicateName === name) {
-          this.performSave(oid, close);
+          this.saveAfterCodeCheck(oid, close);
           return;
         }
         this.isSaving.set(false);
@@ -1098,7 +1167,7 @@ export class DefinitionDetailComponent {
             this.acceptedDuplicateName = name;
             this.lastCheckedName = name;
             this.isSaving.set(true);
-            this.performSave(oid, close);
+            this.saveAfterCodeCheck(oid, close);
           },
           () => {
             // No — the name is gone, so there is nothing to save. Surface the now-empty mandatory field.
@@ -1107,6 +1176,58 @@ export class DefinitionDetailComponent {
           }
         );
       });
+  }
+
+  /**
+   * The duplicate-CODE gate, and the one place `performSave` is reached from.
+   *
+   * Unlike the duplicate-NAME check this **blocks** and does not ask: `FormDataSave`
+   * (`MaintenanceBaseForm.vb`:233-251) returns `False` outright, because a code is the dictionary's key
+   * for lookups — there is no "add this one also" to honour.
+   */
+  private saveAfterCodeCheck(oid: number, close: boolean): void {
+    const code = String(this.theForm.get('code')?.value ?? '').trim();
+    this.reportingService
+      .codeDuplicateOwner(Dictionary.UserReportDefinition529, code, oid)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (owner) => {
+          if (!owner) {
+            this.performSave(oid, close);
+            return;
+          }
+          this.isSaving.set(false);
+          this.rejectDuplicateCode(owner);
+        },
+        error: () => {
+          // A check that could not run must NOT be read as "the code is free" — the save is refused, not
+          // waved through, so a duplicate can never be created by a failed lookup.
+          this.isSaving.set(false);
+          this.toastService.ErrorToast('Unable to verify the code', 'Please try again.');
+        },
+      });
+  }
+
+  /**
+   * Refuse the save and clear the offending code, with legacy's two messages in legacy's order:
+   * `Code already assigned to <owner>` (`Utilities.vb`:909-910), then the stop-save line
+   * (`MaintenanceBaseForm.vb`:240 through `ErrorMessageStopSaveDisplay`, which appends the second
+   * sentence — `Utilities.vb`:1115).
+   */
+  private rejectDuplicateCode(owner: string): void {
+    this.toastService.ErrorToast('Code already assigned to', owner);
+    this.toastService.genericToast(
+      'Cannot Save Form',
+      'Duplicate code not allowed. Restoring original code.\nAny changes made to the data on this form were not saved.',
+      'error'
+    );
+    // Cleared rather than overwritten in place: the field is left empty and mandatory, so the refusal is
+    // visible, and the previous code comes back on the next focus-out of Name (`restoreCodeIfCleared`).
+    this.theForm.get('code')?.setValue('', { emitEvent: false });
+    // Code is mandatory, so the now-empty field owes its own error — `emitEvent: false` above means
+    // validity has to be re-run explicitly.
+    updateFormValidity(this.theForm);
+    this.publishState();
   }
 
   private performSave(oid: number, close: boolean): void {
@@ -1226,7 +1347,8 @@ export class DefinitionDetailComponent {
       {
         questions: (this.userQuestions.getRawValue() as Array<Record<string, unknown>>).map((row) => ({
           prompt: String(row.Prompt ?? ''),
-          promptTypeCode: String((row.PromptType as DictTermItem | null)?.Code ?? ''),
+          // The OID, because that is what `btnPreview_Click` branches on (`UserReportDefn.vb`:1387).
+          promptTypeOid: Number((row.PromptType as DictTermItem | null)?.OID ?? 0),
           promptTypeName: String((row.PromptType as DictTermItem | null)?.Name ?? ''),
           dataType: String(row.DataType ?? ''),
           newLine: String(row.NewLine ?? '') === NEW_LINE,

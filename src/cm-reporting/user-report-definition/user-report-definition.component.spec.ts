@@ -358,33 +358,44 @@ describe('UserReportDefinitionComponent', () => {
       expect(mockOpenitemsService.setItemIsDirty).toHaveBeenCalledWith(3, true);
     });
 
-    it('should re-acquire the lock and switch to edit mode on a plain Save', () => {
-      component.onNewDefinition();
-      mockReportingService.getUserReportDefinition.and.returnValue(
-        of({ OID: 9, LockID: 555, LockMessage: '' } as any)
-      );
+    /** Plain Save clears the form for the next definition instead of re-opening the saved record. */
+    it('should clear the form back to a blank create on a plain Save', () => {
+      mockReportingService.getUserReportDefinition.and.returnValue(of({ OID: 9, LockID: 555 } as any));
+      component.onRowSelected({ oid: 9 } as any);
+      mockReportingService.getUserReportDefinition.calls.reset();
+
       component.onDetailSaved({ oid: 9, close: false });
-      expect(component.detailData()).toEqual({ mode: 'edit', definition: { OID: 9, LockID: 555, LockMessage: '' } as any });
-      // A plain Save keeps the form open — it must not fall through to returnToList().
+
+      expect(component.detailData()).toEqual({ mode: 'create', definition: null });
+      // A plain Save keeps the SURFACE open — it must not fall through to returnToList().
       expect(component.viewMode()).toBe('detail');
+      // Nothing is left open, so the saved record is neither re-read nor re-locked.
+      expect(mockReportingService.getUserReportDefinition).not.toHaveBeenCalled();
     });
 
-    it('should surface a lock contention on the post-save re-fetch and return to the list', () => {
-      mockReportingService.getUserReportDefinition.and.returnValue(
-        of({ OID: 9, LockID: 555, LockMessage: 'Taken' } as any)
-      );
+    /**
+     * The cleared surface must be a NEW object: the detail seeds off its input's identity, so re-setting an
+     * equal value would leave the values just saved on screen.
+     */
+    it('should hand the detail a fresh object on each plain Save', () => {
+      component.onNewDefinition();
+      const first = component.detailData();
+
       component.onDetailSaved({ oid: 9, close: false });
-      expect(showSpy).toHaveBeenCalled();
-      expect(component.viewMode()).toBe('list');
+
+      expect(component.detailData()).not.toBe(first);
     });
 
-    it('should toast when the post-save re-lock fetch fails', () => {
-      mockReportingService.getUserReportDefinition.and.returnValue(throwError(() => new Error('boom')));
+    /** `Set^mmUserReportDefn`:711 already released the lock, and nothing stays open to re-lock. */
+    it('should drop the lock without releasing it on a plain Save', () => {
+      mockReportingService.getUserReportDefinition.and.returnValue(of({ OID: 9, LockID: 555 } as any));
+      component.onRowSelected({ oid: 9 } as any);
+      mockReportingService.releaseDefinitionLock.calls.reset();
+
       component.onDetailSaved({ oid: 9, close: false });
-      expect(mockToastService.ErrorToast).toHaveBeenCalledWith(
-        'Saved, but the record could not be re-locked',
-        'Close the form and re-open it before making further changes.'
-      );
+
+      expect((component as any).lockId).toBe(0);
+      expect(mockReportingService.releaseDefinitionLock).not.toHaveBeenCalled();
     });
   });
 

@@ -53,6 +53,12 @@ describe('DefinitionDetailComponent', () => {
     );
   };
 
+  /**
+   * Code is mandatory, so any test that expects the save to actually run needs one seeded. Called AFTER
+   * `setData`, which resets the form.
+   */
+  const seedCode = (code = 'C1') => component.theForm.get('code')?.setValue(code);
+
   beforeEach(async () => {
     mockReportingService = jasmine.createSpyObj('ReportingService', [
       'isDuplicateDefinitionName',
@@ -64,8 +70,11 @@ describe('DefinitionDetailComponent', () => {
       'reserveCode',
       'commitCode',
       'cancelCode',
+      'codeDuplicateOwner',
     ]);
     mockReportingService.isDuplicateDefinitionName.and.returnValue(of(false));
+    // `''` = the code is free. Every save runs this gate, so the default has to let saves through.
+    mockReportingService.codeDuplicateOwner.and.returnValue(of(''));
     mockReportingService.saveUserReportDefinition.and.returnValue(of(42));
     mockReportingService.getReportSqlType.and.returnValue(of(''));
     mockReportingService.getDocumentInfo.and.returnValue(of({ LockID: 0, LockMessage: '' } as any));
@@ -149,6 +158,8 @@ describe('DefinitionDetailComponent', () => {
     beforeEach(() => {
       setData({ mode: 'create', definition: null });
       component.theForm.get('name')?.setValue('A New Report');
+      // Code is mandatory, and these tests do not go through the Name focus-out that would assign one.
+      component.theForm.get('code')?.setValue('C1');
       // Routed through the public API, not a direct control write: the mode signals (`isGroup()` etc.)
       // that `buildPayload` reads are driven by `commitReportType`, not by the control's own value.
       component.onReportTypeChanged('ReporTrack Group');
@@ -232,6 +243,63 @@ describe('DefinitionDetailComponent', () => {
     });
   });
 
+  describe('layout gates', () => {
+    const panels = () => ({
+      reports: fixture.debugElement.query(By.css('[data-testid="' + component.testIds.detailReportsPanel + '"]')),
+      users: fixture.debugElement.query(By.css('[data-testid="' + component.testIds.detailUsersPanel + '"]')),
+    });
+
+    /** The rule closing off the identity row (Name · Code · Report Type). */
+    it('should draw a separator under the identity row', () => {
+      setData({ mode: 'create', definition: null });
+      expect(fixture.debugElement.query(By.css('.definition-detail > hr.form-separator'))).toBeTruthy();
+    });
+
+    /** Nothing below the separator has a meaning until a Report Type picks the mode. */
+    it('should hide both multi-select frames until a Report Type is chosen', () => {
+      setData({ mode: 'create', definition: null });
+      expect(panels().reports).toBeNull();
+      expect(panels().users).toBeNull();
+    });
+
+    it('should show User/Role but not Report in Group mode', () => {
+      setData({ mode: 'create', definition: null });
+      component.onReportTypeChanged('ReporTrack Group');
+      fixture.detectChanges();
+
+      expect(panels().users).toBeTruthy();
+      expect(panels().reports).toBeNull();
+    });
+
+    it('should show both frames in Crystal mode', () => {
+      setData({ mode: 'create', definition: null });
+      component.onReportTypeChanged('Crystal');
+      fixture.detectChanges();
+
+      expect(panels().reports).toBeTruthy();
+      expect(panels().users).toBeTruthy();
+    });
+
+    /**
+     * The frames are hidden again when the form is reseeded blank (the post-save clear), so a hidden frame
+     * has no control left to rebuild its rows — the live arrays have to be emptied by the reseed itself or
+     * the previous record's rows ride into the next payload.
+     */
+    it('should clear the live report and user arrays on a reseed', () => {
+      setData({ mode: 'create', definition: null });
+      component.onReportTypeChanged('Crystal');
+      pushRow('crystalReports', 'Report', { Name: 'R1' });
+      pushRow('users', 'User', { OID: 4, Name: 'U1' });
+      component.reportsError.set('You must enter a Report before data can be saved.');
+
+      setData({ mode: 'create', definition: null });
+
+      expect((component.theForm.get('crystalReports') as UntypedFormArray).length).toBe(0);
+      expect((component.theForm.get('users') as UntypedFormArray).length).toBe(0);
+      expect(component.reportsError()).toBe('');
+    });
+  });
+
   describe('sqlTypeLabel / showSqlType / refreshSqlType', () => {
     it('should be empty before anything is derived', () => {
       setData({ mode: 'create', definition: null });
@@ -298,6 +366,7 @@ describe('DefinitionDetailComponent', () => {
   describe('crystalReports / users FormArrays', () => {
     beforeEach(() => {
       setData({ mode: 'create', definition: null });
+      seedCode();
       component.onReportTypeChanged('Crystal');
     });
 
@@ -342,6 +411,7 @@ describe('DefinitionDetailComponent', () => {
   describe('currentReportRows / currentUserRows — trailing empty row (CF-016)', () => {
     beforeEach(() => {
       setData({ mode: 'create', definition: null });
+      seedCode();
       component.onReportTypeChanged('Crystal');
     });
 
@@ -485,10 +555,28 @@ describe('DefinitionDetailComponent', () => {
   });
 
   describe('onQuestionFieldChanged (grdQuestions_AfterColUpdate port)', () => {
-    const addRow = (promptTypeCode: string) => {
+    /**
+     * The prompt type as the dictionary actually returns it: the OID carries `1`..`5` and the `Code` is a
+     * WORD, shared between 4 and 5 (`DictEnumLoad^mmUserReportDefn`:196-200). Every legacy branch reads the
+     * OID, so that is what these rows vary — a row whose Code held the number would pass against a
+     * component that reads the wrong member.
+     */
+    const PROMPT_TYPE_CODES: Record<string, string> = {
+      '1': 'ComboYN',
+      '2': 'Label',
+      '3': 'List',
+      '4': 'Text Box',
+      '5': 'Text Box',
+    };
+
+    const addRow = (promptTypeOid: string) => {
       TestBed.inject(CmCaseManagementService).setNewRow({ length: 0, pTableId: 'UserReportQuestions' });
       const row = component.userQuestions.at(0) as UntypedFormGroup;
-      row.get('PromptType')?.setValue({ OID: 1, Name: `Type ${promptTypeCode}`, Code: promptTypeCode });
+      row.get('PromptType')?.setValue({
+        OID: Number(promptTypeOid),
+        Name: `Type ${promptTypeOid}`,
+        Code: PROMPT_TYPE_CODES[promptTypeOid] ?? '',
+      });
       return row;
     };
 
@@ -523,7 +611,7 @@ describe('DefinitionDetailComponent', () => {
       component.onQuestionFieldChanged(row);
       expect(row.get('SQLViewName')?.disabled).toBeTrue();
 
-      row.get('PromptType')?.setValue({ OID: 1, Name: 'Type 1', Code: '1' });
+      row.get('PromptType')?.setValue({ OID: 1, Name: 'Type 1', Code: 'ComboYN' });
       component.onQuestionFieldChanged(row);
 
       expect(row.get('SQLViewName')?.enabled).toBeTrue();
@@ -771,7 +859,10 @@ describe('DefinitionDetailComponent', () => {
       UserQuestions: [
         {
           Prompt: 'Admit date',
-          PromptType: { OID: 3, Name: 'Free text', Code: '2' },
+          // OID 2 = the Label prompt type, which is what the lock keys on. The `Code` is the WORD
+          // `Label` (`DictEnumLoad^mmUserReportDefn`:197) — it is never the OID, which is exactly why
+          // the lock has to read `OID`.
+          PromptType: { OID: 2, Name: 'Descriptive Text (Label)', Code: 'Label' },
           SQLViewName: 'V',
           SQLColumnName: 'C',
           DataType: 'DATE',
@@ -953,6 +1044,140 @@ describe('DefinitionDetailComponent', () => {
     });
   });
 
+  // --- mandatory code + duplicate-code gate -------------------------------------------------------
+
+  describe('code — mandatory', () => {
+    beforeEach(() => setData({ mode: 'create', definition: null }));
+
+    /** Product direction: Code is required on this form, unlike `UserReportDefn.vb`:103's local override. */
+    it('should treat an empty code as invalid', () => {
+      component.theForm.get('name')?.setValue('Alpha');
+      component.onReportTypeChanged('ReporTrack Group');
+      component.theForm.get('group')?.setValue({ OID: 9, Name: 'Group One', Code: '' });
+
+      component.onSave(false);
+
+      expect(component.theForm.get('code')?.hasError('required')).toBeTrue();
+      expect(mockReportingService.saveUserReportDefinition).not.toHaveBeenCalled();
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Cannot Save Form',
+        'One or more problems found',
+        'error'
+      );
+    });
+
+    /** Legacy's own `MaxLength = 15` (`MaintenanceBaseForm.vb`:110), enforced as a validator too. */
+    it('should reject a code longer than 15 characters', () => {
+      component.theForm.get('code')?.setValue('1234567890123456');
+
+      expect(component.theForm.get('code')?.hasError('maxlength')).toBeTrue();
+    });
+  });
+
+  describe('duplicate code', () => {
+    beforeEach(() => {
+      mockReportingService.reserveCode.and.returnValue(of('C9'));
+      setData({ mode: 'create', definition: null });
+      component.theForm.get('name')?.setValue('Alpha');
+      component.onNameEntered(); // assigns the auto code C9
+      component.onReportTypeChanged('ReporTrack Group');
+      component.theForm.get('group')?.setValue({ OID: 9, Name: 'Group One', Code: '' });
+    });
+
+    /** The gate runs against the dictionary the definitions live in, excluding the record's own OID. */
+    it('should check the typed code before saving', () => {
+      component.theForm.get('code')?.setValue('MINE');
+
+      component.onSave(false);
+
+      expect(mockReportingService.codeDuplicateOwner).toHaveBeenCalledWith(
+        jasmine.anything() as never,
+        'MINE',
+        0
+      );
+      expect(mockReportingService.saveUserReportDefinition).toHaveBeenCalled();
+    });
+
+    /**
+     * The refusal, with legacy's two messages: `Utilities.vb`:909 then the stop-save line
+     * (`MaintenanceBaseForm.vb`:240 + `Utilities.vb`:1115).
+     */
+    it('should refuse the save, clear the code and use the legacy messages', () => {
+      mockReportingService.codeDuplicateOwner.and.returnValue(of('Another Definition'));
+      component.theForm.get('code')?.setValue('TAKEN');
+
+      component.onSave(false);
+
+      expect(mockReportingService.saveUserReportDefinition).not.toHaveBeenCalled();
+      expect(component.isSaving()).toBeFalse();
+      expect(component.theForm.get('code')?.value).toBe('');
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Code already assigned to', 'Another Definition');
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Cannot Save Form',
+        'Duplicate code not allowed. Restoring original code.\nAny changes made to the data on this form were not saved.',
+        'error'
+      );
+    });
+
+    /** The cleared field is mandatory, so the refusal has to be visible on the field itself. */
+    it('should surface the mandatory error on the cleared code', () => {
+      mockReportingService.codeDuplicateOwner.and.returnValue(of('Another Definition'));
+      component.theForm.get('code')?.setValue('TAKEN');
+
+      component.onSave(false);
+
+      expect(component.hasError(component.theForm.get('code'))).toBeTrue();
+    });
+
+    /** A check that could not run must not be read as "free" — the save is refused, not waved through. */
+    it('should refuse the save when the duplicate check fails', () => {
+      mockReportingService.codeDuplicateOwner.and.returnValue(throwError(() => new Error('boom')));
+      component.theForm.get('code')?.setValue('MINE');
+
+      component.onSave(false);
+
+      expect(mockReportingService.saveUserReportDefinition).not.toHaveBeenCalled();
+      expect(component.isSaving()).toBeFalse();
+      expect(mockToastService.ErrorToast).toHaveBeenCalledWith('Unable to verify the code', 'Please try again.');
+    });
+
+    /** The generated code comes back on the next focus-out of Name, and with it the reservation. */
+    it('should restore the generated code on the next focus-out of Name', () => {
+      mockReportingService.codeDuplicateOwner.and.returnValue(of('Another Definition'));
+      component.theForm.get('code')?.setValue('TAKEN');
+      component.onCodeEdited(); // hand-edited, so the reservation was released
+      component.onSave(false);
+      expect(component.theForm.get('code')?.value).toBe('');
+
+      component.onNameEntered();
+
+      expect(component.theForm.get('code')?.value).toBe('C9');
+      expect(component.reservedCode()).toBe('C9');
+    });
+
+    /** An existing record restores what it LOADED with, not an auto-assigned code (`:244`). */
+    it('should restore the loaded code on an existing record', () => {
+      setData({
+        mode: 'edit',
+        definition: { OID: 12, Name: 'Alpha', Code: 'ORIG', ReportType: 'ReporTrack Group', ReporTrackName: 'G' } as UserReportDefn,
+      });
+      component.theForm.get('code')?.setValue('');
+
+      component.onNameEntered();
+
+      expect(component.theForm.get('code')?.value).toBe('ORIG');
+    });
+
+    /** A code the user typed themselves is never overwritten by the restore. */
+    it('should leave a non-empty code alone', () => {
+      component.theForm.get('code')?.setValue('MINE');
+
+      component.onNameEntered();
+
+      expect(component.theForm.get('code')?.value).toBe('MINE');
+    });
+  });
+
   // --- exit ---------------------------------------------------------------------------------------
 
   describe('onCancel / requestDiscard', () => {
@@ -1014,6 +1239,7 @@ describe('DefinitionDetailComponent', () => {
         { oid: 1, name: 'Alpha', code: '', reportType: '' } as UserReportDefnRow,
       ]);
       setData({ mode: 'create', definition: null });
+      seedCode();
       component.onReportTypeChanged('ReporTrack Group');
       component.theForm.get('name')?.setValue('Alpha');
       component.theForm.get('group')?.setValue({ OID: 9, Name: 'Group One', Code: '' });
@@ -1085,7 +1311,11 @@ describe('DefinitionDetailComponent', () => {
 
     it('should fall back to the incoming OID when the save returns none', () => {
       mockReportingService.saveUserReportDefinition.and.returnValue(of(0));
-      setData({ mode: 'edit', definition: { OID: 12, Name: 'Alpha', ReportType: 'ReporTrack Group', ReporTrackName: 'G' } as UserReportDefn });
+      setData({
+        mode: 'edit',
+        // Code is mandatory, so the loaded record has to carry one — `setData` reseeds the whole form.
+        definition: { OID: 12, Name: 'Alpha', Code: 'C1', ReportType: 'ReporTrack Group', ReporTrackName: 'G' } as UserReportDefn,
+      });
       const emitted: number[] = [];
       component.saved.subscribe((r) => emitted.push(r.oid));
 
@@ -1107,7 +1337,10 @@ describe('DefinitionDetailComponent', () => {
   describe('buildPayload', () => {
     const payload = () => mockReportingService.saveUserReportDefinition.calls.mostRecent().args[0] as UserReportDefn;
 
-    beforeEach(() => setData({ mode: 'create', definition: null }));
+    beforeEach(() => {
+      setData({ mode: 'create', definition: null });
+      seedCode();
+    });
 
     it('should send the full four-value ReportType, never the bare ReporTrack literal', () => {
       component.onReportTypeChanged('ReporTrack Report');
@@ -1228,15 +1461,27 @@ describe('DefinitionDetailComponent', () => {
       component.onReportTypeChanged('Crystal');
       TestBed.inject(CmCaseManagementService).setNewRow({ length: 0, pTableId: 'UserReportQuestions' });
       const row = component.userQuestions.at(0) as UntypedFormGroup;
-      row.patchValue({ Prompt: 'Admit date', PromptType: { OID: 3, Name: 'Date', Code: '4' }, DataType: 'DATE', NewLine: 'New Line' });
+      row.patchValue({
+        Prompt: 'Admit date',
+        PromptType: { OID: 4, Name: 'Text Box (includes dates)', Code: 'Text Box' },
+        DataType: 'DATE',
+        NewLine: 'New Line',
+      });
 
       component.onPreview();
 
       expect(showSpy).toHaveBeenCalled();
       expect(showSpy.calls.mostRecent().args[0]).toBe(QuestionPreviewComponent);
       const initialState = showSpy.calls.mostRecent().args[1].initialState;
+      // The OID reaches the preview, because that is what its field-type mapping branches on.
       expect(initialState.questions).toEqual([
-        { prompt: 'Admit date', promptTypeCode: '4', promptTypeName: 'Date', dataType: 'DATE', newLine: true },
+        {
+          prompt: 'Admit date',
+          promptTypeOid: 4,
+          promptTypeName: 'Text Box (includes dates)',
+          dataType: 'DATE',
+          newLine: true,
+        },
       ]);
     });
   });

@@ -4,6 +4,7 @@ import { catchError, map, switchMap } from 'rxjs/operators';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
 import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
 import { CoreService } from 'projects/cm-midas-api/api/core.service';
+import { HCMService } from 'projects/cm-midas-api/api/hCM.service';
 import { UserReportDefn } from 'projects/cm-midas-api/model/userReportDefn';
 import { UserReportDefnListResponse } from 'projects/cm-midas-api/model/userReportDefnListResponse';
 import { UserReportDefnListRow } from 'projects/cm-midas-api/model/userReportDefnListRow';
@@ -79,6 +80,12 @@ export class ReportingService {
   private documentViewerService = inject(DocumentViewerService);
   private reporTrackService = inject(ReporTrackService);
   private coreService = inject(CoreService);
+  /**
+   * Only for `codeDuplicateOwner`. `CodeCheckDuplicate` is dictionary-GENERIC — it takes the dictionary
+   * number and forwards straight to `CacheFactory.CodeCheckDuplicate` (`HCMController.cs`:322-326) — it
+   * merely happens to be hosted on the HCM controller, which is why it is reused rather than duplicated.
+   */
+  private hcmService = inject(HCMService);
 
   /** Function codes that reveal the Focus field. Legacy `ReportItemsBuildFromGrid`:92. */
   public static readonly FocusFunctionCodes = ['FEE', 'FPE', 'FPRE', 'FBE', 'FOE'];
@@ -548,6 +555,27 @@ export class ReportingService {
     return this.coreService
       .cancelDictionaryCode(dictionary, code, fileManNo)
       .pipe(catchError(() => of('')));
+  }
+
+  /**
+   * Who already owns `code` in `dictionary` — `''` when it is free.
+   *
+   * The port of legacy `Utilities.CodeCheckDuplicate` (`Utilities.vb`:898-918), which is what
+   * `MaintenanceBaseForm.FormDataSave` (:233-251) blocks the save on. Server-side, unlike the NAME check:
+   * the code lives on the dictionary entry, not on the definition row, so the landing list cannot answer it.
+   *
+   * A blank code is free by definition — legacy returns early on one (`Utilities.vb`:903) rather than
+   * asking the server, so a record saved without a code is never rejected as a duplicate of another.
+   *
+   * `catchError` deliberately does **not** swallow to `''`: a failed check must not read as "code is free"
+   * and let a duplicate through. The caller surfaces the failure.
+   */
+  public codeDuplicateOwner(dictionary: Dictionary, code: string, oid: number): Observable<string> {
+    const candidate = (code ?? '').trim();
+    if (!candidate) {
+      return of('');
+    }
+    return this.hcmService.codeCheckDuplicate(dictionary, candidate, oid, 0).pipe(map((owner) => owner ?? ''));
   }
 
   /** Maps a dictionary lookup result set onto document rows carrying Name + OID. */

@@ -11,33 +11,51 @@
   height: 100%;
 }
 
+.drawer-close-row {
+  padding: 0.5rem 1rem 0;
+}
+
+// Title and the Import/Export pair share this row (design), so no bottom border — the row reads as one
+// header block with the search box beneath it.
 .drawer-header {
-  padding: 1rem 1.25rem;
-  border-bottom: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf);
+  gap: 1rem;
+  padding: 0.25rem 1.25rem 0.75rem;
 }
 
 .drawer-title {
   @include typography-content('headingsm', --alloy-alias-color-text-default);
 }
 
+// `min-height: 0` is load-bearing: without it a flex item refuses to shrink below its content height, so
+// the grid pushes the footer (and its paginator) out of the drawer instead of scrolling.
 .drawer-body {
   flex: 1;
-  overflow-y: auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   padding: 1rem 1.25rem;
 }
 
+// The scroll lives here, not on `.drawer-body`, so the paginator stays pinned in the footer.
+.grid-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.drawer-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.5rem;
+}
+
+// The search box spans the drawer: it is the only thing on its row now.
 .drawer-toolbar {
-  gap: 1rem;
   margin-bottom: 1rem;
 
-  .search-wrapper {
-    flex: 1;
-    max-width: 16rem;
-  }
-
-  .drawer-actions {
-    display: flex;
-    gap: 0.5rem;
+  .search-box-full {
+    display: block;
+    width: 100%;
   }
 }
 
@@ -50,6 +68,14 @@
 .drawer-truncated {
   @include typography-content('bodysm', --alloy-alias-color-text-subtle);
   margin-bottom: 0.5rem;
+}
+
+.drawer-footer {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.5rem 1.25rem 1rem;
+  border-top: 1px solid var(--alloy-alias-color-border-subtle, #c0c7cf);
 }
 
 .select-col {
@@ -72,17 +98,6 @@ th.actions-col {
 
 .file-meta {
   @include typography-content('bodysm', --alloy-alias-color-text-subtle);
-}
-
-.rename-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-
-  .rename-input {
-    flex: 1;
-    min-width: 8rem;
-  }
 }
 
 // CF-022 — the truncation half of the truncate+tooltip pair. `.text-ellipsis` is not global, so it is

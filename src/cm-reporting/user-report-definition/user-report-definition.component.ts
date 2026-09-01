@@ -490,40 +490,16 @@ export class UserReportDefinitionComponent
       return;
     }
 
-    // Plain `Save` keeps the form open, so the lock must be RE-ACQUIRED. Re-reading the record also
-    // re-baselines the form from server truth (which matters for the write-once `ReportSQLType` and for
-    // a create that has just become an update), and switches the surface to edit mode with a real OID.
-    this.detailOid = result.oid;
-    this.detailMode = 'edit';
-    this.showBusy();
-    this.reportingService
-      .getUserReportDefinition(result.oid)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (defn) => {
-          this.spinner.hide();
-          if (defn?.LockMessage) {
-            // Another session (or the legacy client) took the record in the window `Set` opened. The save
-            // succeeded, so this is not a save failure — but the user must be told the record is no longer
-            // theirs to edit rather than discovering it on the next save.
-            this.releaseLockId(defn.LockID ?? 0);
-            this.showLockMessage(defn.LockMessage);
-            this.returnToList();
-            return;
-          }
-          this.lockId = defn?.LockID ?? 0;
-          this.cachedDetailState = null;
-          this.detailData.set({ mode: 'edit', definition: defn ?? { OID: result.oid } });
-        },
-        error: () => {
-          this.spinner.hide();
-          // The save landed; only the re-lock failed. Say so rather than leaving the form apparently locked.
-          this.toastService.ErrorToast(
-            'Saved, but the record could not be re-locked',
-            'Close the form and re-open it before making further changes.'
-          );
-        },
-      });
+    // Plain `Save` keeps the SURFACE open but CLEARS the form, ready for the next definition (product
+    // direction). That is why the saved record is not re-read and no lock is re-acquired: nothing is left
+    // open to lock, which also retires the CF-027 re-lock window this branch used to carry. The saved
+    // record is reached again from the list, which `listStale` above already marks for a refresh.
+    this.detailOid = 0;
+    this.detailMode = 'create';
+    this.cachedDetailState = null;
+    // A NEW object every time — the detail's seeding effect keys off the input's identity, so re-setting an
+    // equal value would not re-run and the form would keep the values just saved.
+    this.detailData.set({ mode: 'create', definition: null });
   }
 
   // --- Crystal File Maintenance drawer ----------------------------------------------------------

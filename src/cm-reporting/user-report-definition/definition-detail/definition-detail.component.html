@@ -21,10 +21,12 @@
       }
     </div>
 
-    <!-- D-10 — Code is OPTIONAL on this form (`UserReportDefn.vb`:103 overrides the base's mandatory
-         rule), so no `required` class. MaxLength 15 is legacy (`MaintenanceBaseForm.vb`:106). -->
+    <!-- Code is MANDATORY by product direction — the base form's own rule
+         (`MaintenanceBaseForm.vb`:109) rather than `UserReportDefn.vb`:103's local override, so D-10 is
+         reversed here. It is auto-generated on focus-out of Name and a duplicate is refused on save.
+         MaxLength 15 is legacy (`MaintenanceBaseForm.vb`:110). -->
     <div class="col-md-3 mb-3 form-icon-wrapper">
-      <label class="field-label" for="rpd-code">Code</label>
+      <label class="field-label required" for="rpd-code">Code</label>
       <cm-text
         id="rpd-code"
         formControlName="code"
@@ -62,6 +64,11 @@
       }
     </div>
   </div>
+
+  <!-- The identity row (Name · Code · Report Type) is closed off with a rule: everything below it is
+       Report-Type-dependent, so the separator marks where the fixed part of the form ends. Same
+       treatment/token as the sibling User Report Processing screen's `.form-separator`. -->
+  <hr class="form-separator" />
 
   <!-- ReporTrack Report / Document mode: the report or document this definition wraps. -->
   @if (isReporTrackItem()) {
@@ -131,7 +138,7 @@
   }
 
   <!-- The two multi-select frames sit SIDE BY SIDE, per Figma — Report on the left (Crystal mode only),
-       User/Role on the right in every mode. Crystal File Maintenance and Preview are NOT here: the Figma
+       User/Role on the right in every mode WITH a Report Type. Crystal File Maintenance and Preview are NOT here: the Figma
        puts both in the page header next to Help, and the header belongs to the host (3.12).
 
        `cm-dictionarymultr` — the app's shared multi-select dictionary control — is used rather than a
@@ -141,56 +148,63 @@
        `.multiline-frame` box (`styles.scss`:623 — `overflow: auto`) these two lists were missing.
        `[maxToReturn]` is what makes the lookup modal return the full set: the typeahead path already
        sends `DictionaryConfigs.MaxToReturn`, but the MODAL path only sends one when this input is set
-       (`commondictionary.component.ts`:515-518), so without it the Report list was silently truncated. -->
-  <div class="row">
-    @if (isCrystal()) {
-      <div class="col-md-6 mb-3 form-icon-wrapper" [attr.data-testid]="testIds.detailReportsPanel">
+       (`commondictionary.component.ts`:515-518), so without it the Report list was silently truncated.
+
+       The whole row waits for a Report Type. Until one is picked there is no mode, so neither frame has
+       anything meaningful to fill in — legacy reaches the same end by toggling `Visible`
+       (`UserReportDefn.vb`:1822-1823). The Report frame was already mode-gated; User/Role now follows the
+       same rule rather than standing alone above an otherwise empty form. -->
+  @if (reportType()) {
+    <div class="row">
+      @if (isCrystal()) {
+        <div class="col-md-6 mb-3 form-icon-wrapper" [attr.data-testid]="testIds.detailReportsPanel">
+          <div class="border-rounded multiline-frame lookup-frame">
+            <label class="field-label required">Report</label>
+            <cm-dictionarymultr
+              [dictionary]="crystalDictionary"
+              fgName="crystalReports"
+              [templateItem]="reportTemplate"
+              [parentArray]="reportsSeed()"
+              lookuptitle="Report"
+              fieldLabelText="Report"
+              [dictDisplayFields]="lookupDisplayFields"
+              [functionCode]="functionCode"
+              [maxToReturn]="dictionaryMaxToReturn"
+              [applyInvalidClass]="!!reportsError()"
+              (changed)="onReportsChanged()"
+            ></cm-dictionarymultr>
+          </div>
+          @if (reportsError()) {
+            <span class="text-invalid pt-1 d-block mt-1">{{ reportsError() }}</span>
+          }
+          @if (theForm.get('crystalReports')?.hasError('duplicates')) {
+            <span class="text-invalid pt-1 d-block mt-1">Duplicate entries found.</span>
+          }
+        </div>
+      }
+      <div class="col-md-6 mb-3 form-icon-wrapper" [attr.data-testid]="testIds.detailUsersPanel">
+        <!-- D-9 — captioned `User/Role`, per Figma (legacy's grid caption is `User`). -->
         <div class="border-rounded multiline-frame lookup-frame">
-          <label class="field-label required">Report</label>
+          <label class="field-label">User/Role</label>
           <cm-dictionarymultr
-            [dictionary]="crystalDictionary"
-            fgName="crystalReports"
-            [templateItem]="reportTemplate"
-            [parentArray]="reportsSeed()"
-            lookuptitle="Report"
-            fieldLabelText="Report"
+            [dictionary]="userDictionary"
+            fgName="users"
+            [templateItem]="userTemplate"
+            [parentArray]="usersSeed()"
+            lookuptitle="User/Role"
+            fieldLabelText="User/Role"
             [dictDisplayFields]="lookupDisplayFields"
             [functionCode]="functionCode"
             [maxToReturn]="dictionaryMaxToReturn"
-            [applyInvalidClass]="!!reportsError()"
-            (changed)="onReportsChanged()"
+            (changed)="onUsersChanged()"
           ></cm-dictionarymultr>
         </div>
-        @if (reportsError()) {
-          <span class="text-invalid pt-1 d-block mt-1">{{ reportsError() }}</span>
-        }
-        @if (theForm.get('crystalReports')?.hasError('duplicates')) {
+        @if (theForm.get('users')?.hasError('duplicates')) {
           <span class="text-invalid pt-1 d-block mt-1">Duplicate entries found.</span>
         }
       </div>
-    }
-    <div class="col-md-6 mb-3 form-icon-wrapper" [attr.data-testid]="testIds.detailUsersPanel">
-      <!-- D-9 — captioned `User/Role`, per Figma (legacy's grid caption is `User`). -->
-      <div class="border-rounded multiline-frame lookup-frame">
-        <label class="field-label">User/Role</label>
-        <cm-dictionarymultr
-          [dictionary]="userDictionary"
-          fgName="users"
-          [templateItem]="userTemplate"
-          [parentArray]="usersSeed()"
-          lookuptitle="User/Role"
-          fieldLabelText="User/Role"
-          [dictDisplayFields]="lookupDisplayFields"
-          [functionCode]="functionCode"
-          [maxToReturn]="dictionaryMaxToReturn"
-          (changed)="onUsersChanged()"
-        ></cm-dictionarymultr>
-      </div>
-      @if (theForm.get('users')?.hasError('duplicates')) {
-        <span class="text-invalid pt-1 d-block mt-1">Duplicate entries found.</span>
-      }
     </div>
-  </div>
+  }
 
   <!-- Question fields come LAST, after User/Role, per Figma. -->
   @if (isCrystal()) {
@@ -229,8 +243,10 @@
   @if (grid) {
     <form [formGroup]="grid">
       <div class="expandedContainer p-3 m-2 mx-3 mt-3 pt-2">
+        <!-- Four across, per Figma: Prompt · Type · SQL View Name · SQL Column Name on the first row,
+             the two derived fields on the second. `col-md-3` is the repo's 4-across idiom. -->
         <div class="row">
-          <div class="form-group col-md-6 form-icon-wrapper">
+          <div class="form-group col-md-3 form-icon-wrapper">
             <label class="field-label required">Prompt</label>
             <!-- MaxLength 35 is the legacy grid column's own (`UserReportDefn.resx`, `grdQuestions.ColumnProperties`
                  col 0 — `Edit … 35`), not the 60 the header Name field uses. -->
@@ -244,7 +260,7 @@
               <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('Prompt')) }}</span>
             }
           </div>
-          <div class="form-group col-md-6 form-icon-wrapper">
+          <div class="form-group col-md-3 form-icon-wrapper">
             <label class="field-label required">Type</label>
             <cm-dictionary
               formControlName="PromptType"
@@ -261,9 +277,7 @@
               <span class="d-block hasTexError text-invalid">{{ validationError(grid?.get('PromptType')) }}</span>
             }
           </div>
-        </div>
-        <div class="row">
-          <div class="form-group col-md-6 form-icon-wrapper">
+          <div class="form-group col-md-3 form-icon-wrapper">
             <label class="field-label">SQL View Name</label>
             <cm-dictionary
               formControlName="SQLViewName"
@@ -277,7 +291,7 @@
               (changed)="onQuestionFieldChanged(grid)"
             ></cm-dictionary>
           </div>
-          <div class="form-group col-md-6 form-icon-wrapper">
+          <div class="form-group col-md-3 form-icon-wrapper">
             <label class="field-label">SQL Column Name</label>
             <cm-dictionary
               formControlName="SQLColumnName"
@@ -298,7 +312,7 @@
                and 5 read-only where col 0 (Prompt) is not, and the only writers in `UserReportDefn.vb` are
                `grdQuestions_AfterColUpdate` (:1196-1258) and the date-range branch. MaxLengths are the legacy
                column's own: 15 and 10. -->
-          <div class="form-group col-md-6 form-icon-wrapper">
+          <div class="form-group col-md-3 form-icon-wrapper">
             <label class="field-label">Data Type</label>
             <cm-text
               formControlName="DataType"
@@ -307,7 +321,7 @@
               [id]="'cm_DataType' + index"
             ></cm-text>
           </div>
-          <div class="form-group col-md-6 form-icon-wrapper">
+          <div class="form-group col-md-3 form-icon-wrapper">
             <!-- The stored value is the WORD `New Line` / `Same Line` (`UserReportDefn.vb`:1432 compares
                  `NewLine = "New Line"`), never `Y`/`N` — hence maxlength 10, not 1. -->
             <label class="field-label">New Line</label>
