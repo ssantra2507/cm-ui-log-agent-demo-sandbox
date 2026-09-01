@@ -9,7 +9,6 @@ import {
   ReporTrackService,
   StdReport,
   UserReportDefn,
-  EnvironmentType,
 } from 'projects/cm-midas-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
