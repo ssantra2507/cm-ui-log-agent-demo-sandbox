@@ -3,6 +3,7 @@ import { Inject, Injectable, signal } from '@angular/core';
 import { BehaviorSubject, Observable, Subject } from 'rxjs';
 import { CommentsObj, CrossTabObj, DocumentObj } from 'src/cm-model/sidebarComments';
 import { Dictionary, DictTerm, HCMAssignMethByRulesRule } from 'projects/cm-midas-api';
+import { AssignmentFieldOption } from 'src/cm-model/staff-assign-method';
 
 export interface SysRuleFunctionRow {
   Function: string;
@@ -24,6 +25,36 @@ export interface SysRuleFunctionsSidebarDetails {
 export interface AssignmentRulesSidebarDetails {
   facilityName: string;
   rules: HCMAssignMethByRulesRule[];
+}
+
+/**
+ * State of the Facility Assignment drawer — one facility's staff assignment method, as read by
+ * HCMStaffAssignMethodGet.
+ *
+ * The Assignment Definition tab owns every field here, including the dropdown options, so the drawer
+ * renders what it is given and asks for changes through requestFacilityAssignmentUpdate.
+ */
+export interface FacilityAssignmentSidebarDetails {
+  /** Row the drawer was opened for, as its index in the tab's facility list. */
+  index: number;
+  facilityOID: number;
+  facilityName: string;
+  /** 1 to assign on a single encounter field, 2 to assign on two. */
+  numberOfAssignVars: number;
+  /** OID of the field assigned on first, or null when none has been chosen. */
+  firstAssignment: number | null;
+  /** OID of the second field. Only meaningful when numberOfAssignVars is 2. */
+  secondAssignment: number | null;
+  /** Encounter fields both dropdowns offer, read by the tab so the drawer stays presentational. */
+  assignmentOptions: AssignmentFieldOption[];
+}
+
+/** Edited assignment values flowing back from the drawer to the Assignment Definition tab. */
+export interface FacilityAssignmentUpdate {
+  index: number;
+  numberOfAssignVars: number;
+  firstAssignment: number | null;
+  secondAssignment: number | null;
 }
 
 /**
@@ -253,6 +284,13 @@ export class SidebarCommentsService {
 
   assignmentRulesDetails = new BehaviorSubject<AssignmentRulesSidebarDetails | null>(null);
 
+  showFacilityAssignmentSidebar = new BehaviorSubject<boolean>(false);
+
+  facilityAssignmentDetails = new BehaviorSubject<FacilityAssignmentSidebarDetails | null>(null);
+
+  readonly #facilityAssignmentUpdate = new Subject<FacilityAssignmentUpdate>();
+  readonly facilityAssignmentUpdate$ = this.#facilityAssignmentUpdate.asObservable();
+
   showWorkAssignmentSidebar = new BehaviorSubject<boolean>(false);
 
   workAssignmentDetails = new BehaviorSubject<WorkAssignmentSidebarDetails | null>(null);
@@ -434,6 +472,27 @@ export class SidebarCommentsService {
 
   setAssignmentRulesDetails(details: AssignmentRulesSidebarDetails | null): void {
     this.assignmentRulesDetails.next(details);
+  }
+
+  getFacilityAssignmentSidebarStatus(): Observable<boolean> {
+    return this.showFacilityAssignmentSidebar.asObservable();
+  }
+
+  setFacilityAssignmentSidebarStatus(state: boolean): void {
+    this.showFacilityAssignmentSidebar.next(state);
+  }
+
+  getFacilityAssignmentDetails(): Observable<FacilityAssignmentSidebarDetails | null> {
+    return this.facilityAssignmentDetails.asObservable();
+  }
+
+  setFacilityAssignmentDetails(details: FacilityAssignmentSidebarDetails | null): void {
+    this.facilityAssignmentDetails.next(details);
+  }
+
+  /** Push the drawer's edited assignment method back to the Assignment Definition tab. */
+  requestFacilityAssignmentUpdate(update: FacilityAssignmentUpdate): void {
+    this.#facilityAssignmentUpdate.next(update);
   }
 
   getWorkAssignmentSidebarStatus(): Observable<boolean> {

@@ -1,9 +1,21 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, NgZone, OnDestroy, OnInit, Output } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  EventEmitter,
+  NgZone,
+  OnDestroy,
+  OnInit,
+  Output,
+  ViewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors } from '@angular/forms';
-import { BsModalService } from 'ngx-bootstrap/modal';
+import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
+import { ModalResponseButton, Utilities } from 'src/cm-core/classes/utilities';
+import { MessageAction, MessageButtonType, MessageComponent, MessageIcon } from 'src/cm-core/modal/message/message.component';
 import { DictTerm, HCMAssignMethByRules, HCMAssignMethByRulesFacility, HCMAssignMethByRulesRule, HCMService } from 'projects/cm-midas-api';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
@@ -12,7 +24,10 @@ import { AuthenticationService } from 'src/cm-services/core/authentication.servi
 import { tap } from 'rxjs/operators';
 import { catchError, EMPTY, forkJoin, map, of, switchMap } from 'rxjs';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
+import { CoreService } from 'src/cm-services/core/core.service';
 import { LockingService } from 'src/cm-services/core/locking.service';
+import { SharedAssignmentConfigurationComponent } from '../shared-assignment-configuration/shared-assignment-configuration.component';
+import { FacilityAssignmentDefinitionComponent } from '../facility-assignment-definition/facility-assignment-definition.component';
 
 /** Column the facility grid is sorted by. */
 type FacilitySortColumn = 'facility' | 'rules';
@@ -39,18 +54,76 @@ const FACILITY_MAX_TO_RETURN = 10000;
 /** Rows shown per page of the facility grid. */
 const PAGE_SIZE = 10;
 
+/** Site parameter that decides which of the tab's two modes is in effect. */
+const PRIORITY_RULE_ASSIGNMENT_PARAMETER = 'HCM - PRIORITY RULE ASSIGNMENT';
+
 @Component({
   selector: 'cm-staff-work-assignment-definition',
   templateUrl: './staff-work-assignment-definition.component.html',
   styleUrls: ['./staff-work-assignment-definition.component.scss'],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CmCoreModule],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    CmCoreModule,
+    SharedAssignmentConfigurationComponent,
+    FacilityAssignmentDefinitionComponent,
+  ],
 })
 export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HCMAssignMethByRules> implements OnInit, OnDestroy {
   theForm: FormGroup;
 
   @Output() saveComplete = new EventEmitter<boolean>();
+
+  /** Emits `priorityRuleAssignment` once the site parameter behind it has been read. */
+  @Output() assignmentModeChange = new EventEmitter<boolean>();
+
+  /**
+   * True: each facility carries its own review-criteria rules (the grid below). False: assignments are
+   * defined by encounter field instead, either once for the whole site or once per facility.
+   *
+   * Set from the `HCM - PRIORITY RULE ASSIGNMENT` site parameter — `Y` for the rules grid, `N` for the
+   * assignment fields — so this is an alternative the site chooses between, not a mode the user
+   * switches.
+   */
+  priorityRuleAssignment = true;
+
+  /**
+   * Whether the site parameter has been read. The tab renders neither mode until it has, so it cannot
+   * open on the rules grid and then swap to the assignment fields once the read comes back.
+   */
+  assignmentModeResolved = false;
+
+  /**
+   * The choice, within the `N` site parameter, between defining assignment fields once for every facility
+   * and defining them facility by facility.
+   *
+   * Opens on whichever side the stored method is on — `MultipleAssignment` from
+   * `HCMStaffAssignMethodGet` — and the user can switch from there.
+   */
+  multipleFacilityAssignments = false;
+
+  /**
+   * Whether `HCMStaffAssignMethodGet` has said which side of the toggle the site is stored on. Neither
+   * assignment-field screen is rendered until it has, so the tab cannot open on the shared page and swap
+   * to the per-facility grid once the read lands.
+   */
+  assignmentToggleResolved = false;
+
+  /**
+   * The selection the last read or save left in place. `multipleFacilityAssignments` is compared against
+   * it rather than tracked as a one-way flag, so switching the toggle and switching it back is not a
+   * change and does not prompt.
+   */
+  private savedMultipleFacilityAssignments = false;
+
+  /** The two assignment-field screens, whichever of them the toggle currently has on screen. */
+  @ViewChild(SharedAssignmentConfigurationComponent)
+  sharedConfiguration: SharedAssignmentConfigurationComponent;
+
+  @ViewChild(FacilityAssignmentDefinitionComponent)
+  facilityAssignment: FacilityAssignmentDefinitionComponent;
 
   selectedFacilityIndex: number | null = null;
 
@@ -76,6 +149,7 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     private fb: FormBuilder,
     private hcmApiService: HCMService,
     private dictionaryService: DictionaryService,
+    private coreService: CoreService,
     private toastService: ToastNotificationService,
     private sidebarCommentsService: SidebarCommentsService,
     private authenticationService: AuthenticationService,
@@ -91,7 +165,7 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     this.theForm = this.fb.group({
       Facilities: this.fb.array([]),
     });
-    this.loadAssignMethByRules();
+    this.resolveAssignmentMode();
     this.registerForAssignmentRulesSidebar();
   }
 
@@ -184,6 +258,116 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
       this.currentPage = detail.page ?? detail.current ?? 1;
       this.cdr.markForCheck();
     });
+  }
+
+  // ── Assignment mode ─────────────────────────────────────────────────────────
+
+  /** The "Multiple Facility Assignments" toggle, offered only when the site parameter reads `N`. */
+  get assignmentToggleVisible(): boolean {
+    return this.assignmentModeResolved && !this.priorityRuleAssignment && this.assignmentToggleResolved;
+  }
+
+  /** One set of assignment fields for the whole site — the toggle off. */
+  get sharedConfigurationVisible(): boolean {
+    return this.assignmentToggleVisible && !this.multipleFacilityAssignments;
+  }
+
+  /** Assignment fields defined facility by facility — the toggle on. */
+  get facilityAssignmentVisible(): boolean {
+    return this.assignmentToggleVisible && this.multipleFacilityAssignments;
+  }
+
+  /** The per-facility rules grid, shown for every other value of the site parameter. */
+  get facilityRulesVisible(): boolean {
+    return this.assignmentModeResolved && this.priorityRuleAssignment;
+  }
+
+  /**
+   * Switches between one shared set of assignment fields and one set per facility. Each side reads its
+   * own data when it is rendered, so nothing is loaded for the side that is not on screen.
+   */
+  onMultipleFacilityAssignmentsChange(event: CustomEvent<boolean> | boolean): void {
+    const value = typeof event === 'boolean' ? event : event?.detail;
+    // The web component emits outside Angular's zone, so the write is brought back in by hand.
+    this.ngZone.run(() => {
+      this.multipleFacilityAssignments = !!value;
+      if (!this.multipleFacilityAssignments) {
+        // The drawer belongs to a single facility's row, so it has nothing to edit once the grid goes.
+        this.sidebarCommentsService.setFacilityAssignmentSidebarStatus(false);
+      }
+      this.cdr.markForCheck();
+    });
+  }
+
+  /**
+   * Reads the site parameter that picks the tab's mode, then loads what that mode needs — the facility
+   * rules are only fetched for the rules grid, since the assignment-field modes have no use for them.
+   *
+   * Only an explicit `N` gives the assignment fields. A site without the parameter keeps the rules grid,
+   * which is what this tab showed before the parameter existed, and is the only one of the modes that
+   * can be saved today.
+   */
+  private resolveAssignmentMode(): void {
+    this.subSink.sink = this.coreService.getSiteParameter(PRIORITY_RULE_ASSIGNMENT_PARAMETER).subscribe((parameter) => {
+      this.priorityRuleAssignment = String(parameter ?? '').trim().toUpperCase() !== 'N';
+      this.assignmentModeResolved = true;
+
+      if (this.priorityRuleAssignment) {
+        this.loadAssignMethByRules();
+      } else {
+        // The rules editor belongs to a single facility, so it has nothing to edit in this mode.
+        this.selectedFacilityIndex = null;
+        this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
+        this.readAssignmentToggle();
+      }
+
+      this.assignmentModeChange.emit(this.priorityRuleAssignment);
+      this.cdr.markForCheck();
+    });
+  }
+
+  /**
+   * Reads which side of the "Multiple Facility Assignments" toggle the stored assignment method is on:
+   * `MultipleAssignment` false is one set of assignment fields for the whole site — the shared page —
+   * and true is one set per facility.
+   *
+   * Only the toggle is taken from the read. Each screen fetches the same method again for itself, so
+   * neither depends on a value this passed down and both can reload after their own save.
+   */
+  private readAssignmentToggle(): void {
+    this.subSink.sink = this.hcmApiService.hCMStaffAssignMethodGet().subscribe({
+      next: (assignMethod) => {
+        this.multipleFacilityAssignments = !!assignMethod?.MultipleAssignment;
+        this.savedMultipleFacilityAssignments = this.multipleFacilityAssignments;
+        this.assignmentToggleResolved = true;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        // The shared page is where a site with nothing stored belongs, so a failed read opens on it
+        // rather than leaving the tab empty.
+        this.assignmentToggleResolved = true;
+        this.toastService.ErrorToast('Failed to load the assignment configuration', 'Please try again.');
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  /**
+   * Called by the tab strip each time Assignment Definition is selected, so the page shown still matches
+   * what is stored after time away from the tab.
+   *
+   * Skipped while the site parameter read is still in flight — that read resolves the mode itself — and
+   * for the rules mode, whose site parameter cannot change while the screen is open. Also skipped when
+   * the screen on show has unsaved changes, which a re-read could otherwise swap out from under.
+   */
+  onTabActivated(): void {
+    if (!this.assignmentModeResolved || this.priorityRuleAssignment) {
+      return;
+    }
+    if (this.assignmentSelectionChanged || this.activeAssignmentScreen?.saveDisabled === false) {
+      return;
+    }
+    this.readAssignmentToggle();
   }
 
   get selectedFacility(): DictTerm | null {
@@ -430,11 +614,36 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     }
   }
 
+  /** The screen that owns Save in the assignment-field mode, whichever side of the toggle is showing. */
+  private get activeAssignmentScreen(): SharedAssignmentConfigurationComponent | FacilityAssignmentDefinitionComponent {
+    return this.multipleFacilityAssignments ? this.facilityAssignment : this.sharedConfiguration;
+  }
+
+  /** Whether the "Multiple Facility Assignments" selection differs from the one last written. */
+  get assignmentSelectionChanged(): boolean {
+    return this.assignmentToggleVisible && this.multipleFacilityAssignments !== this.savedMultipleFacilityAssignments;
+  }
+
   get saveDisabled(): boolean {
+    // Both assignment-field screens write the same object through `HCMStaffAssignMethodSet`, and each
+    // decides for itself whether it has anything to write.
+    if (!this.priorityRuleAssignment) {
+      // Changing the toggle is a change to save in its own right — it replaces every stored assignment —
+      // so Save opens up even on an untouched screen, as long as that screen is complete enough to post.
+      if (this.assignmentSelectionChanged) {
+        return this.activeAssignmentScreen?.saveIncomplete ?? true;
+      }
+      return this.activeAssignmentScreen?.saveDisabled ?? true;
+    }
     return this.theForm.invalid || this.theForm.pristine;
   }
 
   save(saveAndClose: boolean = false): void {
+    if (!this.priorityRuleAssignment) {
+      this.saveAssignMethod(saveAndClose);
+      return;
+    }
+
     if (this.theForm.invalid) {
       this.theForm.markAllAsTouched();
       return;
@@ -481,7 +690,97 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     });
   }
 
+  /**
+   * Commits whichever assignment-field screen is showing. Both post to `HCMStaffAssignMethodSet`.
+   *
+   * A changed "Multiple Facility Assignments" selection is confirmed first: the server holds either one
+   * site-wide assignment or one per facility, never both, so writing the other kind drops everything
+   * stored today.
+   */
+  private saveAssignMethod(saveAndClose: boolean): void {
+    if (this.saveDisabled) {
+      return;
+    }
+    if (this.assignmentSelectionChanged) {
+      this.confirmAssignmentSelectionChange(() => this.writeAssignMethod(saveAndClose));
+      return;
+    }
+    this.writeAssignMethod(saveAndClose);
+  }
+
+  private writeAssignMethod(saveAndClose: boolean): void {
+    const screen = this.activeAssignmentScreen;
+    if (!screen) {
+      return;
+    }
+    this.subSink.sink = screen.save().subscribe({
+      next: () => {
+        this.savedMultipleFacilityAssignments = this.multipleFacilityAssignments;
+        this.toastService.successToast();
+        this.saveComplete.emit(saveAndClose);
+      },
+      error: (err) => this.toastService.ErrorToast('Unable to save', err?.message ?? 'An error occurred'),
+    });
+  }
+
+  /**
+   * The two prompts MIDAS shows before a changed selection is written: the first asks whether to go
+   * ahead, the second states what the write does. Both have to be answered, and dismissing either one
+   * without answering leaves the stored assignments alone.
+   */
+  private confirmAssignmentSelectionChange(onConfirmed: () => void): void {
+    this.showAssignmentMessage(
+      'You\'ve changed the selection in the Multiple Assignments checkbox. All CURRENT staff ' +
+        'assignments will be deleted.<br /><br />Do you want to continue?',
+      MessageIcon.info,
+      [
+        { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.close },
+        { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+      ],
+      'Yes',
+      () =>
+        this.showAssignmentMessage(
+          'Current staff assignments will be deleted.',
+          MessageIcon.warning,
+          [{ text: 'OK', value: 'OK', buttonType: MessageButtonType.primary, action: MessageAction.save }],
+          'OK',
+          onConfirmed
+        )
+    );
+  }
+
+  /**
+   * Shows one shared message dialog and runs `onAccept` only when it was dismissed through the button
+   * carrying `acceptValue` — the close button and the backdrop leave the value unset, so neither counts
+   * as an answer.
+   */
+  private showAssignmentMessage(
+    message: string,
+    icon: MessageIcon,
+    responseButtons: ModalResponseButton[],
+    acceptValue: string,
+    onAccept: () => void
+  ): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      { title: 'Midas', message, icon, responseButtons },
+      'message-dialog'
+    );
+    const messageRef: BsModalRef<MessageComponent> = this.modalService.show(MessageComponent, modalOptions);
+    // Chained off `onHidden` so the second dialog opens after the first has left the DOM, rather than
+    // both being mounted at once.
+    const hiddenSub = messageRef.onHidden.subscribe(() => {
+      hiddenSub.unsubscribe();
+      if (messageRef.content?.value === acceptValue) {
+        onAccept();
+      }
+    });
+  }
+
   public triggerSave(saveAndClose: boolean = false): void {
+    if (!this.priorityRuleAssignment) {
+      this.saveAssignMethod(saveAndClose);
+      return;
+    }
     this.sidebarCommentsService.requestAssignmentRuleFlush();
     setTimeout(() => this.save(saveAndClose));
   }

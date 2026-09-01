@@ -219,6 +219,8 @@ export * from './hCMReschReviewCase';
 export * from './hCMReschReviewOptions';
 export * from './hCMReviewExists';
 export * from './hCMReviewExistsStatus';
+export * from './hCMStaffAssignMethod';
+export * from './hCMStaffAssignMethodAssignment';
 export * from './hCMStaffWorkReassign';
 export * from './hCMStaffWorkReassignResults';
 export * from './hCMStaffWorkReassignReview';

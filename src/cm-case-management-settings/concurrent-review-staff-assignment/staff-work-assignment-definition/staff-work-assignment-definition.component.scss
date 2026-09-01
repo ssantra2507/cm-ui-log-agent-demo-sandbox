@@ -1,3 +1,12 @@
+// ── Assignment mode toggle ──
+// Sits above whichever assignment-field view it selects, with the same left edge as the card and the
+// table below it.
+.assignment-mode-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 // ── Filter row ──
 // Flex rather than a bootstrap row: the row's negative gutter offset the search box from the table's
 // left edge, and `px-0` on the column only cancelled half of it.

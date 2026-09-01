@@ -41,8 +41,7 @@ import {
 } from 'src/cm-services/public-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import {
-  CommentTemplatePromptRow,
-  CommentTemplateSidebarDetails,
+  FacilityAssignmentSidebarDetails,
   SidebarCommentsService,
   SysRuleFunctionRow,
   SysRuleFunctionsSidebarDetails,
@@ -54,7 +53,7 @@ import {
   WorkAssignmentRuleRow,
   WorkAssignmentSidebarDetails,
 } from 'src/cm-services/app/sidebar-comments.service';
-import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ValidationErrors } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SubSink } from 'subsink';
 import { CommentsObj, DocumentObj } from 'src/cm-model/sidebarComments';
@@ -111,21 +110,6 @@ export interface RuleInfoView {
   message: string;
 }
 
-/**
- * Field limits for the Comments Template drawer. Declared here and applied to the form controls rather
- * than left to the `maxlength`/`min`/`max` attributes in the template, which Angular silently turns into
- * validators — a rule that decides whether Save works belongs where it can be read and tested.
- * A prompt that skips no lines is stored as 0, so 0 is the floor.
- */
-const COMMENT_TEMPLATE_LIMITS = {
-  nameMaxLength: 100,
-  codeMaxLength: 50,
-  promptTextMaxLength: 255,
-  promptLinesMin: 0,
-  promptLinesMax: 999,
-};
-
-
 /** Component declarator for the Sidebar Component */
 @Component({
   standalone: false,
@@ -181,6 +165,34 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public rescheduleReviewForm: FormGroup;
   public rulesForm: FormGroup;
 
+  // ── Facility Assignment drawer ──────────────────────────────────────────────
+  //
+  // Presentation only. The Assignment Definition tab owns the facility list, the dropdown options and
+  // any save; this drawer renders the pushed `facilityAssignmentDetails` and reports every edit through
+  // requestFacilityAssignmentUpdate.
+
+  public showFacilityAssignment: boolean = false;
+  public facilityAssignmentDetails: FacilityAssignmentSidebarDetails | null = null;
+
+  /** How the open facility splits its work: on one encounter field, or on two. */
+  public facilityAssignBy: number = 1;
+
+  /** Dictionary number of the field assigned on first, null when none is chosen. */
+  public facilityFirstAssignment: number | null = null;
+
+  public facilitySecondAssignment: number | null = null;
+
+  public readonly facilityAssignByOptions: { key: number; text: string }[] = [
+    { key: 1, text: 'Single Encounter Field' },
+    { key: 2, text: 'Two Encounter Fields' },
+  ];
+
+  /**
+   * Height of an open assignment dropdown, in pixels. Below Alloy's 300px default so the panel fits
+   * under the field inside the drawer instead of being cut off by it.
+   */
+  public readonly facilityAssignmentMenuHeight = 180;
+
   public showWorkAssignment: boolean = false;
   public workAssignmentDetails: WorkAssignmentSidebarDetails | null = null;
 
@@ -206,15 +218,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public activeRuleInfoIndex: number | null = null;
 
 
+  /**
+   * The Comments Template drawer is on screen. The form inside it belongs to
+   * CommentTemplateDefnComponent; the sidebar only decides whether it is shown and popped out.
+   */
   public showCommentTemplate: boolean = false;
-  public commentTemplateDetails: CommentTemplateSidebarDetails | null = null;
-  public commentTemplateForm: FormGroup;
-  /** Applicable areas chosen in the drawer. Kept outside the form — it is a list, not an input. */
-  public commentTemplateFunctions: DictTerm[] = [];
-  /** Exposed so the drawer's inputs cap typing at the same limits the form validates against. */
-  public readonly commentTemplateLimits = COMMENT_TEMPLATE_LIMITS;
-  /** A code has already been asked for on the open template — one request per drawer open. */
-  private commentTemplateCodeRequested = false;
 
   public showSysRuleFunctions: boolean = false;
   public sysRuleFunctionsDetails: SysRuleFunctionsSidebarDetails | null = null;
@@ -300,6 +308,7 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
     this.registerSidebarDocument();
     this.registerSidebarDashboards();
     this.registerSidebarAssignmentRules();
+    this.registerSidebarFacilityAssignment();
     this.registerSidebarWorkAssignment();
     this.registerSidebarCommentTemplate();
     this.registerSidebarRescheduleDetails();
@@ -984,6 +993,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       .getAssignmentRulesSidebarStatus()
       .pipe(
         tap((status: boolean) => {
+          // Collapsed on close for the same reason as the Facility Assignment drawer: both are opened
+          // from the Assignment Definition tab, which force-opens the sidebar container.
+          if (!status && this.showAssignmentRules) {
+            this.authenticationService?.setSideBarState(false, false);
+          }
           this.showAssignmentRules = status;
           this.toggleSidebarVisibility(status);
         }),
@@ -1247,6 +1261,157 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       this.sidebarState = false;
     }
     this.sidebarCommentStatus.setAssignmentRulesSidebarStatus(false);
+  }
+
+  // ── Facility Assignment drawer ──────────────────────────────────────────────
+
+  public registerSidebarFacilityAssignment(): void {
+    this.subSink.sink = this.sidebarCommentStatus
+      .getFacilityAssignmentSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          // The drawer force-opens the sidebar container, so collapse it again on every close path —
+          // otherwise the Favorites section shows through underneath. Guarded on the drawer having
+          // been open, so the initial `false` does not close a sidebar the user opened themselves.
+          if (!status && this.showFacilityAssignment) {
+            this.authenticationService?.setSideBarState(false, false);
+          }
+          if (!status) {
+            // Nothing of the facility just closed is kept, so the next open cannot show its fields under
+            // another facility's name while that facility's own details are still on their way in.
+            this.facilityAssignmentDetails = null;
+            this.facilityAssignBy = 1;
+            this.facilityFirstAssignment = null;
+            this.facilitySecondAssignment = null;
+          }
+          this.showFacilityAssignment = status;
+          this.toggleSidebarVisibility(status);
+        }),
+        switchMap((status: boolean) =>
+          status
+            ? this.sidebarCommentStatus.getFacilityAssignmentDetails()
+            : (EMPTY as Observable<FacilityAssignmentSidebarDetails | null>)
+        ),
+        tap((details) => {
+          // Copied out rather than read straight off `details`, so editing a field cannot write back
+          // into the object the tab published.
+          this.facilityAssignmentDetails = details;
+          this.facilityAssignBy = details?.numberOfAssignVars === 2 ? 2 : 1;
+          this.facilityFirstAssignment = details?.firstAssignment ?? null;
+          this.facilitySecondAssignment = details?.secondAssignment ?? null;
+        })
+      )
+      .subscribe();
+  }
+
+  /** Encounter fields the first dropdown offers, as the Assignment Definition tab read them. */
+  get facilityAssignmentOptions(): ISymplDropdownOption[] {
+    return (this.facilityAssignmentDetails?.assignmentOptions ?? []) as ISymplDropdownOption[];
+  }
+
+  /**
+   * What the second dropdown offers: the same fields less the one already assigned on first, so a
+   * facility cannot be set to split its work on one field twice.
+   */
+  get facilitySecondAssignmentOptions(): ISymplDropdownOption[] {
+    const first = Number(this.facilityFirstAssignment) || 0;
+    return this.facilityAssignmentOptions.filter((option) => Number(option.key) !== first);
+  }
+
+  /**
+   * Identity of the facility the drawer is editing, for the `@for` block both dropdowns sit in.
+   *
+   * Moving the drawer to another facility rebuilds them rather than rewriting `value` on the elements the
+   * previous facility left behind. sympl-dropdown emits `symplvalue` from its `value` watcher, so a
+   * reused element hands the incoming facility's values back as if they had been picked, and anything it
+   * still holds of the outgoing one is reported against the facility that replaced it.
+   */
+  get facilityAssignmentKey(): string[] {
+    return [String(this.facilityAssignmentDetails?.facilityOID ?? '')];
+  }
+
+  /**
+   * Identity of that list, for the `@for` block the second dropdown sits in.
+   *
+   * sympl-dropdown copies `options` as it renders and only watches `value`, so handing a live element a
+   * newly filtered list does nothing at all. Keying the block on the excluded field rebuilds the element
+   * whenever the first assignment changes, which is the only way the shorter list reaches the DOM.
+   */
+  get facilitySecondAssignmentOptionsKey(): string[] {
+    return [String(this.facilityFirstAssignment ?? '')];
+  }
+
+  /**
+   * Assigning on two encounter fields needs both of them: a first field on its own has nothing to pair
+   * with, so the Assignment Definition tab holds Save back until the second is chosen.
+   */
+  get facilityAssignmentSecondRequired(): boolean {
+    return this.facilityAssignBy === 2 && !this.facilitySecondAssignment;
+  }
+
+  /**
+   * The same field cannot be used twice. Now that the first field is kept out of the second dropdown
+   * this is not reachable by picking, so it stands as a guard on a pair pushed in already colliding.
+   */
+  get facilityAssignmentDuplicate(): boolean {
+    return (
+      this.facilityAssignBy === 2 &&
+      !!this.facilityFirstAssignment &&
+      this.facilityFirstAssignment === this.facilitySecondAssignment
+    );
+  }
+
+  onFacilityAssignByChange(count: number): void {
+    this.facilityAssignBy = count === 2 ? 2 : 1;
+    if (this.facilityAssignBy === 1) {
+      // Dropping back to one field would otherwise leave a stale second value in the payload.
+      this.facilitySecondAssignment = null;
+    }
+    this.publishFacilityAssignment();
+  }
+
+  onFacilityAssignmentFieldChange(level: 1 | 2, selected: string | number | null): void {
+    // Clearing the dropdown sends a nullish key, which falls through to null.
+    const value = Number(selected) || null;
+    // sympl-dropdown emits from its `value` watcher, so a value Angular wrote to the element arrives back
+    // here as if it had been picked. Nothing has changed in that case, so it goes no further: the tab
+    // would otherwise take the drawer merely opening as an edit to the facility.
+    if (value === (level === 1 ? this.facilityFirstAssignment : this.facilitySecondAssignment)) {
+      return;
+    }
+    if (level === 1) {
+      this.facilityFirstAssignment = value;
+      // The field just taken on first is no longer offered on second, so a second already sitting on it
+      // is dropped rather than left showing a choice its own list no longer has.
+      if (value && this.facilitySecondAssignment === value) {
+        this.facilitySecondAssignment = null;
+      }
+    } else {
+      this.facilitySecondAssignment = value;
+    }
+    this.publishFacilityAssignment();
+  }
+
+  /** Hands the drawer's values to the Assignment Definition tab, which owns the facility list. */
+  private publishFacilityAssignment(): void {
+    if (!this.facilityAssignmentDetails) {
+      return;
+    }
+    this.sidebarCommentStatus.requestFacilityAssignmentUpdate({
+      index: this.facilityAssignmentDetails.index,
+      numberOfAssignVars: this.facilityAssignBy,
+      firstAssignment: this.facilityFirstAssignment,
+      secondAssignment: this.facilityAssignBy === 2 ? this.facilitySecondAssignment : null,
+    });
+  }
+
+  closeFacilityAssignment(): void {
+    const popOutElem = this.document.body?.querySelector('.side-bar-popout');
+    if (popOutElem) {
+      this.renderer?.removeClass(popOutElem, 'side-bar-popout');
+      this.sidebarState = false;
+    }
+    this.sidebarCommentStatus.setFacilityAssignmentSidebarStatus(false);
   }
 
   // ── Work Assignment drawer ──────────────────────────────────────────────────
@@ -1603,9 +1768,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   // ── Comments Template Definition drawer ─────────────────────────────────────
 
+  /**
+   * The drawer itself is CommentTemplateDefnComponent; only its visibility is the sidebar's to track.
+   */
   public registerSidebarCommentTemplate(): void {
-    this.commentTemplateForm = this.buildCommentTemplateForm();
-
     this.subSink.sink = this.sidebarCommentStatus.getCommentTemplateSidebarStatus().subscribe((status: boolean) => {
       // The drawer force-opens the sidebar container, so collapse it again on every close path —
       // otherwise the Favorites section shows through underneath. Guarded on the drawer having
@@ -1616,187 +1782,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       this.showCommentTemplate = status;
       this.toggleSidebarVisibility(status);
     });
-
-    // Deliberately not switchMapped off the status above. The details are published through a
-    // replaying subject, so gating them on the status made every reopen re-read that subject and
-    // rebuild the form from the template the drawer was last opened for. A null is the screen
-    // clearing up behind itself on close and must not blank out a form that is still on screen.
-    this.subSink.sink = this.sidebarCommentStatus
-      .getCommentTemplateDetails()
-      .subscribe((details: CommentTemplateSidebarDetails | null) => {
-        if (!details) {
-          return;
-        }
-        this.commentTemplateDetails = details;
-        this.commentTemplateFunctions = [...details.functions];
-        this.commentTemplateForm = this.buildCommentTemplateForm(details);
-        // A fresh template is a fresh chance to be assigned a code, whatever happened on the last one.
-        this.commentTemplateCodeRequested = false;
-      });
-
-    // Code assigned for a newly named template. Applied only while the field is still blank, so a code
-    // typed in between the request and the response is never overwritten by the one it raced. A blank
-    // is the screen reporting it could not get one, which re-arms the request for the next blur.
-    this.subSink.sink = this.sidebarCommentStatus.commentTemplateCodeAssigned$.subscribe((code: string) => {
-      if (!code) {
-        this.commentTemplateCodeRequested = false;
-        return;
-      }
-      const control = this.commentTemplateForm?.get('Code');
-      if (!control || ((control.value as string) ?? '').trim()) {
-        return;
-      }
-      control.setValue(code);
-      this.sysRuleCdRef.detectChanges();
-    });
-  }
-
-  /**
-   * Asks for a code as soon as a new template has been named, so the field is filled in on screen
-   * rather than silently populated by the save. Only for inserts, and only while Code is blank —
-   * an existing template already holds one, and a typed code is the user's to keep.
-   *
-   * Once per drawer open, tracked rather than inferred from the Code field being empty: the field is
-   * still empty while the request is in flight, and every later blur of the name would otherwise fire
-   * another call at an API that increments a count each time it is asked.
-   */
-  onCommentTemplateNameBlur(): void {
-    if (!this.commentTemplateIsNew || this.commentTemplateCodeRequested) {
-      return;
-    }
-    const name = ((this.commentTemplateForm?.get('Name').value as string) ?? '').trim();
-    const code = ((this.commentTemplateForm?.get('Code').value as string) ?? '').trim();
-    if (!name || code) {
-      return;
-    }
-    this.commentTemplateCodeRequested = true;
-    this.sidebarCommentStatus.requestCommentTemplateCode();
-  }
-
-  private buildCommentTemplateForm(details?: CommentTemplateSidebarDetails | null): FormGroup {
-    return this.fb.group({
-      Name: [details?.name ?? '', [Validators.required, Validators.maxLength(COMMENT_TEMPLATE_LIMITS.nameMaxLength)]],
-      Code: [details?.code ?? '', Validators.maxLength(COMMENT_TEMPLATE_LIMITS.codeMaxLength)],
-      Prompts: this.fb.array((details?.prompts ?? []).map((prompt) => this.buildCommentTemplatePrompt(prompt))),
-    });
-  }
-
-  /** One content card. Used for both stored prompts and the ones "+ Add" appends. */
-  private buildCommentTemplatePrompt(prompt?: CommentTemplatePromptRow): FormGroup {
-    return this.fb.group({
-      Comments: [prompt?.Comments ?? '', Validators.maxLength(COMMENT_TEMPLATE_LIMITS.promptTextMaxLength)],
-      Lines: [
-        prompt?.Lines ?? '',
-        [
-          Validators.min(COMMENT_TEMPLATE_LIMITS.promptLinesMin),
-          Validators.max(COMMENT_TEMPLATE_LIMITS.promptLinesMax),
-        ],
-      ],
-    });
-  }
-
-  /** Heading and save-button label both key off whether the drawer was opened for a new template. */
-  get commentTemplateIsNew(): boolean {
-    return this.commentTemplateDetails?.mode === 'new';
-  }
-
-  get commentTemplatePromptsArray(): FormArray {
-    return this.commentTemplateForm?.get('Prompts') as FormArray;
-  }
-
-  getCommentTemplatePromptControls(): AbstractControl[] {
-    return this.commentTemplatePromptsArray?.controls ?? [];
-  }
-
-  addCommentTemplatePrompt(): void {
-    this.commentTemplatePromptsArray.push(this.buildCommentTemplatePrompt());
-  }
-
-  removeCommentTemplatePrompt(index: number): void {
-    this.commentTemplatePromptsArray.removeAt(index);
-  }
-
-  removeCommentTemplateFunction(oid: number): void {
-    this.commentTemplateFunctions = this.commentTemplateFunctions.filter((fn) => fn.OID !== oid);
-  }
-
-  /** Opens the multi-select areas lookup and appends whatever comes back that is not already chosen. */
-  openCommentTemplateAreasLookup(): void {
-    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
-      {
-        dictionary: DictionaryEnum.CommentsTmplLocations,
-        lookuptitle: null,
-        fieldLabelText: 'Applicable areas',
-        filter: 'CareManagement',
-        selectionMode: 'multiple',
-        searchSelectors: ['Code', 'Description'],
-        ignoreList: this.commentTemplateFunctions.map((fn) => fn.OID).filter((oid): oid is number => oid != null),
-      },
-      'dictionary-lookup-modal',
-      false
-    );
-    this.bsModalRef = this.modalService.show(DictLookupComponent, modalOptions);
-
-    const sub = this.modalService.onHide.subscribe(() => {
-      sub.unsubscribe();
-      const selected: DictTerm[] = (this.bsModalRef as BsModalRef<DictLookupComponent>).content?.selectedData ?? [];
-      if (!selected.length) {
-        return;
-      }
-      const known = new Set(this.commentTemplateFunctions.map((fn) => fn.OID));
-      this.commentTemplateFunctions = [
-        ...this.commentTemplateFunctions,
-        ...selected.filter((fn) => fn?.OID != null && !known.has(fn.OID)),
-      ];
-      this.sysRuleCdRef.detectChanges();
-    });
-  }
-
-  /** Hands the edited template to the Comments Template Definition screen, which owns persistence. */
-  saveCommentTemplate(): void {
-    if (this.commentTemplateForm.invalid) {
-      this.commentTemplateForm.markAllAsTouched();
-      // The footer is pinned while the fields scroll, so the offending control is usually off screen.
-      // Without saying something here the Save button just looks dead.
-      this.toastService.error(this.commentTemplateInvalidMessage());
-      this.sysRuleCdRef.detectChanges();
-      return;
-    }
-    this.sidebarCommentStatus.requestCommentTemplateSave({
-      name: (this.commentTemplateForm.get('Name').value as string) ?? '',
-      code: (this.commentTemplateForm.get('Code').value as string) ?? '',
-      functions: [...this.commentTemplateFunctions],
-      prompts: this.getCommentTemplatePromptControls().map((control) => ({
-        Comments: (control.get('Comments').value as string) ?? '',
-        Lines: (control.get('Lines').value as string)?.toString() ?? '',
-      })),
-    });
-  }
-
-  /**
-   * Names the first control blocking the save. Any of the fields can hold the form invalid, and the
-   * content cards scroll out of sight behind the pinned footer, so blaming the template name outright
-   * sent people looking at a field that was already filled in.
-   */
-  private commentTemplateInvalidMessage(): string {
-    const limits = COMMENT_TEMPLATE_LIMITS;
-    if (this.commentTemplateForm.get('Name').invalid) {
-      return this.commentTemplateForm.get('Name').hasError('required')
-        ? 'Enter a template name before saving.'
-        : `The template name is limited to ${limits.nameMaxLength} characters.`;
-    }
-    if (this.commentTemplateForm.get('Code').invalid) {
-      return `The code is limited to ${limits.codeMaxLength} characters.`;
-    }
-    const prompts = this.getCommentTemplatePromptControls();
-    const index = prompts.findIndex((control) => control.invalid);
-    if (index >= 0) {
-      const detail = prompts[index].get('Lines').invalid
-        ? `empty lines must be a whole number from ${limits.promptLinesMin} to ${limits.promptLinesMax}.`
-        : `the comment text is limited to ${limits.promptTextMaxLength} characters.`;
-      return `Content ${index + 1}: ${detail}`;
-    }
-    return 'Review the highlighted fields before saving.';
   }
 
   closeCommentTemplate(): void {

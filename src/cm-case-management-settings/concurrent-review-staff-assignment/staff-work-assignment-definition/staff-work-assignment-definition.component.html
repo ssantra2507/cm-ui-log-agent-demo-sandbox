@@ -1,4 +1,31 @@
 <div class="container-fluid py-3">
+  <!-- Whether the tab defines assignments by review-criteria rules or by encounter field is the site's
+       decision, not the user's: the `HCM - PRIORITY RULE ASSIGNMENT` site parameter picks one. Nothing
+       is rendered until the parameter has been read, so the tab does not open on one mode and swap to
+       the other. See `assignmentModeResolved`. -->
+  @if (assignmentToggleVisible) {
+    <div class="assignment-mode-row mb-3">
+      <sympl-toggle
+        lang="en"
+        class="mirror-sympl-toggle"
+        aria-label="Multiple Facility Assignments"
+        text-on="Multiple Facility Assignments"
+        text-off="Multiple Facility Assignments"
+        [value]="multipleFacilityAssignments"
+        (symplvalue)="onMultipleFacilityAssignmentsChange($event)"
+      ></sympl-toggle>
+    </div>
+  }
+
+  @if (sharedConfigurationVisible) {
+    <cm-shared-assignment-configuration></cm-shared-assignment-configuration>
+  }
+
+  @if (facilityAssignmentVisible) {
+    <cm-facility-assignment-definition></cm-facility-assignment-definition>
+  }
+
+  @if (facilityRulesVisible) {
   <form [formGroup]="theForm" autocomplete="off">
 
     <!-- Facility name filter. Laid out with flex rather than a bootstrap row, whose negative gutter
@@ -101,4 +128,5 @@
     }
 
   </form>
+  }
 </div>

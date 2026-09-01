@@ -143,6 +143,12 @@ export class ConcurrentReviewStaffAssignmentComponent
     if (this.activeTab === 'Work Assignment') {
       return this.workAssignment?.saveDisabled ?? true;
     }
+    // Per-facility rules track their dirty state in the rules sidebar, which is flushed on save, so
+    // that mode keeps Save enabled. The assignment-field screens know their own dirty state and can be
+    // gated on it.
+    if (this.activeTab === 'Assignment Definition' && this.assignmentFieldModeActive) {
+      return this.definitionComponent?.saveDisabled ?? true;
+    }
     return false;
   }
 
@@ -198,6 +204,7 @@ export class ConcurrentReviewStaffAssignmentComponent
 
   cancelForm(): void {
     this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
+    this.sidebarCommentsService.setFacilityAssignmentSidebarStatus(false);
     this.sidebarCommentsService.setWorkAssignmentSidebarStatus(false);
     this.sidebarCommentsService.setRescheduleReviewSidebarStatus(false);
     this.purgeSelf();
@@ -223,16 +230,33 @@ export class ConcurrentReviewStaffAssignmentComponent
 
   activeTab = 'Pending Reviews';
 
+  /**
+   * Mirrors the Assignment Definition tab's mode, which the `HCM - PRIORITY RULE ASSIGNMENT` site
+   * parameter decides, so `saveDisabled` can tell the two apart. Kept as its own field rather than read
+   * off `definitionComponent`, because that ViewChild is only resolved after this view is checked.
+   */
+  assignmentFieldModeActive = false;
+
+  onAssignmentModeChange(priorityRuleAssignment: boolean): void {
+    this.assignmentFieldModeActive = !priorityRuleAssignment;
+  }
+
   onTabSelect(tabName: string): void {
     if (tabName) {
       if (tabName !== 'Assignment Definition') {
         this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
+        this.sidebarCommentsService.setFacilityAssignmentSidebarStatus(false);
       }
       if (tabName !== 'Work Assignment') {
         this.sidebarCommentsService.setWorkAssignmentSidebarStatus(false);
       }
       if (tabName !== 'Reschedule Reviews') {
         this.sidebarCommentsService.setRescheduleReviewSidebarStatus(false);
+      }
+      if (tabName === 'Assignment Definition') {
+        // Which of the tab's assignment-field pages applies is stored server-side, so it is re-read on
+        // every visit rather than only when the screen first opens.
+        this.definitionComponent?.onTabActivated();
       }
       this.activeTab = tabName;
       this.updateMyFooter({ description: tabName });
