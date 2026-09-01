@@ -356,6 +356,11 @@ export class CommentsTemplateDefinitionComponent
     return row.Deactivated ? 'Activate' : 'Deactivate';
   }
 
+  /** Grid name for a row — deactivated templates carry the dictionary's marker instead of a badge. */
+  displayName(row: TemplateRow): string {
+    return row.Deactivated ? `${row.Name}${DEACTIVATED_SUFFIX}` : row.Name;
+  }
+
   // ── Side panel ──────────────────────────────────────────────────────────────
 
   openNewPanel(): void {
