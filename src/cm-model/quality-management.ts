@@ -464,6 +464,19 @@ export interface CriticalCareStorageEntity extends PillEntity {
   hasMandatoryUserFieldsRules: boolean;
   /** UF-clicked state (user-fields-pattern.md item 6). */
   userfieldsClicked?: boolean;
+  /**
+   * Per-row `touched` state for the two grid FormArrays, index-aligned with `theData.Supports` /
+   * `theData.Monitors`.
+   *
+   * A pill restore REBUILDS both FormArrays from scratch (growGridArrays), so every row comes back
+   * pristine and untouched — and `touched` is exactly what decides whether a row's lone `required`
+   * error is allowed to render red (`hasError` on the tab, over `Utilities.hasError`). Without this
+   * the red state a failed Save had put on screen silently vanished on every pill revisit. `isNew`
+   * cannot stand in for it: it round-trips through `theData` via `getRawValue()` and so comes back
+   * `true` for a row added *before* the failed Save as well as one added after it.
+   */
+  supportsRowTouched?: boolean[];
+  monitorsRowTouched?: boolean[];
 }
 
 /** GetCriticalCareTabReference returns the JSON object containing validation fields for tabs for

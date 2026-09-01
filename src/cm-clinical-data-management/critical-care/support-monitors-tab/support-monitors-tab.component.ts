@@ -153,6 +153,12 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
    * the earlier failed Save — so the new row's blank required fields show red instantly. Suppress
    * that lone-required-error case until the control is actually touched/dirty; every other error
    * combination (and any row present at the last Save) is unaffected.
+   *
+   * `touched` is trustworthy across a pill switch only because the parent explicitly puts it back:
+   * `growGridArrays()` rebuilds every row untouched, and `restoreRowTouchedState()`
+   * (critical-care.component.ts) re-applies the flags captured into the pill. Do NOT swap this check
+   * for the row's `isNew` flag — that round-trips through `theData` via `getRawValue()`, so it reads
+   * `true` for a row added *before* the failed Save just as much as one added after it.
    */
   public override hasError(field: AbstractControl): boolean {
     const soleRequiredError = field?.errors && Object.keys(field.errors).length === 1 && field.hasError('required');

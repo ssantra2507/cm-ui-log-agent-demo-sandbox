@@ -710,7 +710,14 @@ export class CriticalCareComponent
     });
   }
 
-  /** Grow the two grid FormArrays to the saved row counts. */
+  /**
+   * Grow the two grid FormArrays to the saved row counts.
+   *
+   * Every row is rebuilt PRISTINE and UNTOUCHED here, on the pill-restore path as much as on the load
+   * path. `touched` carries real UI meaning on these grids (it gates the red state of a lone `required`
+   * error — see `hasError` on support-monitors-tab), so the restore path has to put it back afterwards;
+   * `restoreRowTouchedState()` below does that from the flags captured in `getDataToStore()`.
+   */
   private growGridArrays(supports?: CriticalCareSupports[], monitors?: CriticalCareMonitors[]): void {
     this.supports.clear();
     this.monitors.clear();
@@ -718,6 +725,24 @@ export class CriticalCareComponent
     (supports ?? []).forEach((row) => this.supports.push(buildSupportRow(this.fb, this.customValidators, row, fieldId++)));
     fieldId = 0;
     (monitors ?? []).forEach((row) => this.monitors.push(buildMonitorRow(this.fb, this.customValidators, row, fieldId++)));
+  }
+
+  /**
+   * Re-apply the per-row `touched` flags captured by `getDataToStore()` after a pill restore.
+   *
+   * MUST run after `assignFields(true)`: that path patches the stored values in and would otherwise be
+   * free to reset control state underneath us. Row-level granularity (not per control) is deliberate —
+   * the only writer of `touched` that matters here is `saveForm()`'s `theForm.markAllAsTouched()`, which
+   * touches every control of every row that existed at that Save, so a single flag per row reproduces it
+   * exactly.
+   */
+  private restoreRowTouchedState(supportsTouched?: boolean[], monitorsTouched?: boolean[]): void {
+    const apply = (array: UntypedFormArray, flags?: boolean[]): void =>
+      (array?.controls ?? []).forEach((row, i) => {
+        if (flags?.[i]) row.markAllAsTouched();
+      });
+    apply(this.supports, supportsTouched);
+    apply(this.monitors, monitorsTouched);
   }
 
   /* -------- Computed LOS (CF-018) -------- */
@@ -1260,6 +1285,10 @@ export class CriticalCareComponent
       updatedEpisodeOID: this.updatedEpisodeOID,
       expandedSupportRowIndex: this.selectedSupportIndex,
       expandedMonitorRowIndex: this.selectedMonitorIndex,
+      // Captured because growGridArrays() rebuilds both arrays untouched on restore, which would
+      // otherwise wipe the red state a failed Save had already put on screen (see the interface docs).
+      supportsRowTouched: (this.supports?.controls ?? []).map((row) => row.touched),
+      monitorsRowTouched: (this.monitors?.controls ?? []).map((row) => row.touched),
       supportsExpandedRow: this.supportsExpandedRow,
       monitorsExpandedRow: this.monitorsExpandedRow,
       activeTabIndex: this.activeTabIndex,
@@ -1343,6 +1372,7 @@ export class CriticalCareComponent
     // D-14 again: rows are rebuilt from the STORED values; Total Days is never recomputed here.
     this.growGridArrays(this.theData?.Supports, this.theData?.Monitors);
     this.assignFields(true);
+    this.restoreRowTouchedState(storedData?.supportsRowTouched, storedData?.monitorsRowTouched);
     this.deriveExpandedRowsFromInvalid();
     if (this.lastCommentSidebarState) this.openCommentSidebar();
     this.spinner?.hide();

@@ -530,6 +530,67 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
   });
 
   // ===========================================================================
+  // hasError — the lone-required suppression, and why a RESTORED row must escape it
+  //
+  // The override hides a control whose ONLY error is `required` while it is still untouched and
+  // pristine, so a row added after a failed Save doesn't go red the instant it appears. A row that was
+  // already on screen at that failed Save is touched, so it stays red — but a pill restore rebuilds
+  // every row untouched (growGridArrays), which is why the parent re-applies the stored per-row
+  // `touched` flags (restoreRowTouchedState). These cases pin both halves of that contract.
+  // ===========================================================================
+  describe('hasError (lone-required suppression)', () => {
+    beforeEach(() => (component.submittedInvalid = true));
+
+    it('should suppress a lone required error on a brand-new untouched, pristine row', () => {
+      const row = buildSupportRow(fb, cv);
+      expect(component.hasError(row.get('Support'))).toBeFalsy();
+      expect(component.hasError(row.get('SupportStartDate'))).toBeFalsy();
+      expect(component.hasError(row.get('SupportEndDate'))).toBeFalsy();
+    });
+
+    // The restore case: the parent has re-applied the stored `touched` flag, so the red state the failed
+    // Save put on screen comes back on EVERY blank field, not just the dictionary one.
+    it('should show a lone required error on a restored row whose touched state was re-applied', () => {
+      const row = buildSupportRow(fb, cv);
+      row.markAllAsTouched(); // exactly what restoreRowTouchedState() does for a flagged row
+      expect(component.hasError(row.get('Support'))).toBeTrue();
+      expect(component.hasError(row.get('SupportStartDate'))).toBeTrue();
+      expect(component.hasError(row.get('SupportEndDate'))).toBeTrue();
+    });
+
+    it('should show a lone required error once the control is merely dirty', () => {
+      const row = buildSupportRow(fb, cv);
+      row.get('Support').markAsDirty();
+      expect(component.hasError(row.get('Support'))).toBeTrue();
+    });
+
+    it('should work the same way on a Monitors row', () => {
+      const row = buildMonitorRow(fb, cv);
+      expect(component.hasError(row.get('MonitorStartDate'))).toBeFalsy();
+      row.markAllAsTouched();
+      expect(component.hasError(row.get('MonitorStartDate'))).toBeTrue();
+    });
+
+    // Only a LONE required error is suppressed — any other error shows immediately, touched or not.
+    it('should never suppress a non-required error', () => {
+      const row = buildSupportRow(fb, cv);
+      row.get('SupportStartDate').setErrors({ dateAfterEvent: true });
+      expect(component.hasError(row.get('SupportStartDate'))).toBeTrue();
+    });
+
+    it('should never suppress a required error that arrives alongside another error', () => {
+      const row = buildSupportRow(fb, cv);
+      row.get('SupportStartDate').setErrors({ required: true, dateAfterEvent: true });
+      expect(component.hasError(row.get('SupportStartDate'))).toBeTrue();
+    });
+
+    it('should return false for a valid control and for a null control', () => {
+      expect(component.hasError(validSupportRow().get('Support'))).toBeFalsy();
+      expect(component.hasError(null)).toBeFalsy();
+    });
+  });
+
+  // ===========================================================================
   // invalidRowNumbers / invalidRowHint — the CF-021 containment surface
   //
   // This replaced a hasError(<FormArray>) title indicator that was DEAD: Utilities.hasError
