@@ -1,0 +1,14 @@
+/* Modal title, matching the weight the other dialogs use for their header text. */
+.file-load-title {
+  font-weight: 600;
+}
+
+.file-load-hint,
+.file-load-version-info {
+  color: var(--alloy-alias-color-text-subtle);
+}
+
+/* Room for the absolutely-positioned footer strip the shared .btn-footer class provides. */
+#FileLoadUploadContainer {
+  padding-bottom: 3.5rem;
+}

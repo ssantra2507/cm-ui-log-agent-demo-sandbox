@@ -1,0 +1,85 @@
+<!--
+  Patient Data Load — the list of ^MIDIC(2019) interfaces, one Upload action per row.
+
+  This is a READ-ONLY list, not an editable grid: nothing on a row is editable here, so the
+  collapsed-column contract in common-grid-pattern.md does not apply (that file scopes itself to
+  editable grids / form arrays and expandable `cm-app-grid` rows). The row is a launcher for the load
+  dialog, which is where every load decision is made.
+
+  "Date Last Loaded" is present here — design decision D-2. Its source is
+  PatLoadGetFilename.LastProcessDate (ServerFactory.vb:4693), the same value legacy shows in its
+  read-only datLastLoaded field (PatDataBatchLoad.vb:437).
+-->
+<div class="container-fluid no-padding">
+  <div class="row">
+    <div class="col-md-12">
+      <p-table
+        [value]="interfaces"
+        [loading]="isLoading"
+        dataKey="OID"
+        styleClass="p-datatable-sm patient-data-load-grid"
+        [attr.data-testid]="'patient-data-interface-grid'"
+      >
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="width: 140px">Code</th>
+            <th>Interface</th>
+            <th style="width: 160px">Date Last Loaded</th>
+            <th style="width: 120px" class="text-center">Load</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+          <!--
+            CF-022: each text cell truncates and carries its own full value as a tooltip on body, so
+            a long interface name stays readable without widening the grid.
+          -->
+          <tr [attr.data-testid]="'patient-data-interface-row-' + rowIndex">
+            <td
+              class="p-2 text-ellipsis"
+              [tooltip]="row.Code"
+              container="body"
+              [adaptivePosition]="false"
+              triggers="mouseenter:mouseleave"
+            >
+              {{ row.Code || '—' }}
+            </td>
+            <td
+              class="p-2 text-ellipsis"
+              [tooltip]="row.Name"
+              container="body"
+              [adaptivePosition]="false"
+              triggers="mouseenter:mouseleave"
+            >
+              {{ row.Name || '—' }}
+            </td>
+            <td
+              class="p-2 text-ellipsis"
+              [tooltip]="row.DateLastLoaded"
+              container="body"
+              [adaptivePosition]="false"
+              triggers="mouseenter:mouseleave"
+            >
+              {{ row.DateLastLoaded || '—' }}
+            </td>
+            <td class="p-2 text-center">
+              <sympl-secondary-button
+                type="button"
+                size="sm"
+                icon="si-upload"
+                text="Upload"
+                class="text-nowrap"
+                (click)="upload(row)"
+                [attr.data-testid]="'patient-data-upload-btn-' + rowIndex"
+              ></sympl-secondary-button>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="4" class="p-3">No interfaces are defined.</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  </div>
+</div>

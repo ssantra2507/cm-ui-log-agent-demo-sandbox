@@ -1,0 +1,291 @@
+import { CommonModule, Location } from '@angular/common';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { MidasFunctions } from 'projects/cm-midas-api';
+import { OpenComponent } from 'src/cm-core/classes/opencomponent';
+import { HelpService } from 'src/cm-help/service/help.service';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
+import { PillEntity } from 'src/cm-model/core';
+import { AuthenticationService, OpenitemsService, PatientService } from 'src/cm-services/public-api';
+import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
+import { SessionStorageService } from 'src/cm-services/core/session-storage.service';
+import { DictionaryDataLoadComponent } from './dictionary-data-load/dictionary-data-load.component';
+import { FileManagerComponent } from './file-manager/file-manager.component';
+import { InterfaceMappingComponent } from './interface-mapping/interface-mapping.component';
+import { OutboundInterfaceExportComponent } from './outbound-interface-export/outbound-interface-export.component';
+import { PatientDataLoadComponent } from './patient-data-load/patient-data-load.component';
+
+/** Session-storage shape for the Files and Interfaces pill. */
+export interface FilesAndInterfacesStorageEntity extends PillEntity {
+  Title: string;
+  ActiveTab: string;
+}
+
+/**
+ * Tab labels. Kept as constants because three places have to agree on the exact string: the
+ * `sympl-tab` `name`, the `[selected]` comparison, and `tabToFunctionCode`.
+ */
+export const FILES_AND_INTERFACES_TABS = {
+  dictionaryDataLoad: 'Dictionary Data Load',
+  patientDataLoad: 'Patient Data Load',
+  fileManager: 'File Manager',
+  interfaceMapping: 'Interface Mapping',
+  outboundInterfaceExport: 'Outbound Interface Export',
+} as const;
+
+/**
+ * TODO(help-key): the MIDAS help document key for this screen is not known. `showHelp` is wired and
+ * the Help control is rendered, but no key is passed — `loadHelpDocument('')` opens the help root
+ * rather than a fabricated topic name that would silently resolve to the wrong document. Replace
+ * this constant once the key is confirmed with the documentation owner. Same deliberate placeholder
+ * as dictionary-maintenance.component.ts:582.
+ */
+const HELP_DOCUMENT_KEY_TODO = '';
+
+/**
+ * System Management -> System Management Utilities -> Files and Interfaces.
+ *
+ * The single Angular screen that consolidates five legacy WinForms utilities as tabs:
+ *
+ * | Tab | Legacy form                              | Function code | engg-task |
+ * |-----|------------------------------------------|---------------|-----------|
+ * | 1   | SystemManager/FileLoad.vb                | FLOAD         | 18.40     |
+ * | 2   | SystemManager/PatDataBatchLoad.vb        | LOAD          | 18.30     |
+ * | 3   | Utilities/FileManager.vb                 | FM            | 19.6      |
+ * | 4   | SystemManager/InterfaceDictMapping.vb    | IFDM          | 18.33     |
+ * | 5   | SystemManager/OutboundInterfaceExport.vb | OUTB          | 18.34     |
+ *
+ * All five tabs have content as of 18.34. The visibility OR across all five function codes lives in
+ * `setTabAccess`; each tab appears only if its own code is granted.
+ *
+ * Extends OpenComponent, not ModuleComponent: this is a system-level utility with no patient,
+ * encounter or episode context, and ModuleComponent.beforeOnInit would call getPatDemo for OIDs that
+ * do not exist here. Same choice as hcm-maintenance and dictionary-maintenance.
+ */
+@Component({
+  selector: 'cm-files-and-interfaces',
+  templateUrl: './files-and-interfaces.component.html',
+  styleUrls: ['./files-and-interfaces.component.scss'],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  standalone: true,
+  imports: [
+    CommonModule,
+    AlloyFormsModule,
+    DictionaryDataLoadComponent,
+    PatientDataLoadComponent, // 18.30
+    FileManagerComponent, // 19.6
+    InterfaceMappingComponent, // 18.33
+    OutboundInterfaceExportComponent, // 18.34
+  ],
+})
+export class FilesAndInterfacesComponent
+  extends OpenComponent<FilesAndInterfacesStorageEntity>
+  implements OnInit, OnDestroy
+{
+  title: string = 'Files and Interfaces';
+
+  functionCode: MidasFunctions;
+
+  protected readonly tabs = FILES_AND_INTERFACES_TABS;
+
+  protected tabAccess = {
+    dictionaryDataLoad: false,
+    patientDataLoad: false,
+    fileManager: false,
+    interfaceMapping: false,
+    outboundInterfaceExport: false,
+  };
+
+  protected activeTab: string = '';
+
+  /**
+   * Tab label -> function code. Drives both the URL rewrite on tab change and which pill the user
+   * lands back on, so the code in the URL always matches the tab on screen.
+   */
+  private readonly tabToFunctionCode: Record<string, MidasFunctions> = {
+    [FILES_AND_INTERFACES_TABS.dictionaryDataLoad]: 'FLOAD' as MidasFunctions,
+    [FILES_AND_INTERFACES_TABS.patientDataLoad]: 'LOAD' as MidasFunctions,
+    [FILES_AND_INTERFACES_TABS.fileManager]: 'FM' as MidasFunctions,
+    [FILES_AND_INTERFACES_TABS.interfaceMapping]: 'IFDM' as MidasFunctions,
+    [FILES_AND_INTERFACES_TABS.outboundInterfaceExport]: 'OUTB' as MidasFunctions,
+  };
+
+  constructor(
+    openItemsService: OpenitemsService,
+    modalService: BsModalService,
+    router: Router,
+    fieldRulesService: FieldRulesService,
+    sessionStorage: SessionStorageService,
+    private route: ActivatedRoute,
+    private authenticationService: AuthenticationService,
+    private patientService: PatientService,
+    private helpService: HelpService,
+    private location: Location
+  ) {
+    super(openItemsService, modalService, router, fieldRulesService, sessionStorage);
+  }
+
+  ngOnInit(): void {
+    this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
+
+    // CF-030: a system-level function must drop any patient the previous pill left in the service,
+    // or the header keeps showing a patient banner this form has no context for. First, before any
+    // load, so an early return cannot skip it.
+    this.patientService.clearPatient();
+
+    this.setTabAccess();
+
+    const moduleFunction = CMFunctionsTree.FilesAndInterfaces;
+    const pillKey = moduleFunction.GetPillKey(this.functionCode, 0);
+    const routeParams = moduleFunction.GetRouteParams(moduleFunction.DefaultRoute, this.functionCode, 0);
+
+    const foundPill = this.getOrInitializePill({
+      Name: this.title,
+      Description: this.title,
+      Route: routeParams.join(''),
+      componentKey: pillKey,
+    });
+
+    if (foundPill) {
+      const storedData = this.getStoredData();
+      if (storedData) {
+        this.title = storedData.Title ?? this.title;
+        // Restoring a pill must land on the tab the user left, not on the first accessible one.
+        if (storedData.ActiveTab && this.isTabAccessible(storedData.ActiveTab)) {
+          this.activeTab = storedData.ActiveTab;
+        }
+      }
+    }
+
+    // CF-005: subscribe on both the found-pill and new-pill paths. Closing the pill from the footer
+    // has to tear this page down; wiring it inside the `if (foundPill)` branch leaves a freshly
+    // opened pill unable to close itself.
+    this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
+      if (event?.id === this.footerItemIndex) {
+        this.cancelForm();
+      }
+    });
+  }
+
+  /**
+   * Per-tab access. This is the OR-based visibility rule for the whole screen: reaching the page
+   * requires access to any ONE of the five codes (the menu entry survives on
+   * `AlternateFunctionCodes`), and each tab then appears only if its own code is granted.
+   *
+   * Complete for all five codes as of tab 1 so the follow-on tasks do not have to revisit it. The
+   * five-argument shape matches hcm-maintenance: (code, entry, worklist, delete, menu).
+   */
+  private setTabAccess(): void {
+    this.tabAccess.dictionaryDataLoad = this.hasTabAccess('FLOAD' as MidasFunctions);
+    this.tabAccess.patientDataLoad = this.hasTabAccess('LOAD' as MidasFunctions);
+    this.tabAccess.fileManager = this.hasTabAccess('FM' as MidasFunctions);
+    this.tabAccess.interfaceMapping = this.hasTabAccess('IFDM' as MidasFunctions);
+    this.tabAccess.outboundInterfaceExport = this.hasTabAccess('OUTB' as MidasFunctions);
+
+    // Prefer the tab the launching function code names — a Favorite or rule link on OUTB must not
+    // dump the user on Dictionary Data Load. Fall back to the first accessible tab in legacy's menu
+    // order when the code is missing or its tab is not granted.
+    const requestedTab = Object.keys(this.tabToFunctionCode).find(
+      (tab) => this.tabToFunctionCode[tab] === this.functionCode
+    );
+
+    if (requestedTab && this.isTabAccessible(requestedTab)) {
+      this.activeTab = requestedTab;
+      return;
+    }
+
+    this.activeTab = Object.keys(this.tabToFunctionCode).find((tab) => this.isTabAccessible(tab)) ?? '';
+  }
+
+  private hasTabAccess(functionCode: MidasFunctions): boolean {
+    return this.authenticationService.hasFunctionOrWorklistFunctionSecurity(functionCode, true, false, false, false);
+  }
+
+  private isTabAccessible(tab: string): boolean {
+    switch (tab) {
+      case FILES_AND_INTERFACES_TABS.dictionaryDataLoad:
+        return this.tabAccess.dictionaryDataLoad;
+      case FILES_AND_INTERFACES_TABS.patientDataLoad:
+        return this.tabAccess.patientDataLoad;
+      case FILES_AND_INTERFACES_TABS.fileManager:
+        return this.tabAccess.fileManager;
+      case FILES_AND_INTERFACES_TABS.interfaceMapping:
+        return this.tabAccess.interfaceMapping;
+      case FILES_AND_INTERFACES_TABS.outboundInterfaceExport:
+        return this.tabAccess.outboundInterfaceExport;
+      default:
+        return false;
+    }
+  }
+
+  /** True when no tab is available — the page is reachable only via a code the user does have. */
+  protected get hasNoAccessibleTab(): boolean {
+    return this.activeTab === '';
+  }
+
+  onTabSelect(tab: string): void {
+    if (!tab || this.activeTab === tab || !this.tabToFunctionCode[tab]) {
+      return;
+    }
+    this.activeTab = tab;
+    this.rewriteURL(this.tabToFunctionCode[tab]);
+  }
+
+  /**
+   * Keeps the URL, the pill route and the visible tab in step, so a refresh or a pill re-select
+   * reopens the same tab. Mirrors hcm-maintenance.component.ts:191-203, with one addition: the
+   * pill's componentKey moves with the tab as well as the route.
+   *
+   * The addition is needed because all five codes share one route here, where HCM Maintenance's
+   * alternates each have their own DefaultRoute. GetPillKey returns the launching function code, and
+   * Navigation.renavigate looks an open pill up by componentKey first (navigation.ts:160). Without
+   * this line, opening the screen on FLOAD and then launching LOAD from the mega menu would register
+   * a *second* pill for the same screen.
+   */
+  private rewriteURL(newFunctionCode: MidasFunctions): void {
+    this.functionCode = newFunctionCode;
+    const currentUrlTree = this.router?.parseUrl(this.router.url);
+    const segments = currentUrlTree?.root?.children?.primary?.segments;
+    if (!segments?.length) {
+      return;
+    }
+    segments[segments.length - 1].path = newFunctionCode;
+    const newUrl = this.router?.serializeUrl(currentUrlTree);
+    if (this.openItemsService.cmItemList?.OpenItems?.[this.footerItemIndex]) {
+      this.openItemsService.cmItemList.OpenItems[this.footerItemIndex].route = newUrl;
+    }
+    this.openItemsService.setItemKey(this.footerItemIndex, newFunctionCode);
+    this.location.go(newUrl);
+  }
+
+  /**
+   * Closes the page. There is no lock to release: none of the five legacy forms takes a record lock
+   * (FileLoad.vb serialises the load through the interface message queue instead), so nothing here
+   * calls lockRequest and nothing has to call cleanupPage. Navigation's pre-navigation check still
+   * runs, but FeatureLevel.System pins its lockCheckID to the constant 1 — see
+   * CMFunctionsTree.FilesAndInterfaces.
+   */
+  cancelForm(): void {
+    this.purgeSelf();
+    this.router.navigate([this.getReturnRoute()]);
+  }
+
+  onHelp(): void {
+    // See HELP_DOCUMENT_KEY_TODO — an empty key opens the help root; a guessed topic name would
+    // silently open the wrong document.
+    this.helpService.loadHelpDocument(HELP_DOCUMENT_KEY_TODO);
+  }
+
+  protected getDataToStore(): FilesAndInterfacesStorageEntity {
+    return { Title: this.title, ActiveTab: this.activeTab };
+  }
+
+  override ngOnDestroy(): void {
+    // OpenComponent.ngOnDestroy only unsubscribes — the pill's session-storage write is the derived
+    // class's job, so the active tab survives navigating away and back.
+    this.saveDataToSessionStorage();
+    super.ngOnDestroy();
+  }
+}

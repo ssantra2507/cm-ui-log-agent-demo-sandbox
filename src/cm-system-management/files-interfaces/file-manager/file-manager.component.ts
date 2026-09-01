@@ -1,0 +1,1165 @@
+import { CommonModule } from '@angular/common';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
+import { saveAs } from 'file-saver';
+import { BsModalService } from 'ngx-bootstrap/modal';
+import { TooltipModule } from 'ngx-bootstrap/tooltip';
+import { TableModule } from 'primeng/table';
+import { MidasFunctions } from 'projects/cm-midas-api';
+import { Observable } from 'rxjs';
+import { CleanUpComponent } from 'src/cm-core/classes/clean-up-component';
+import { Utilities } from 'src/cm-core/classes/utilities';
+import { FileViewerComponent } from 'src/cm-core/modal/fileviewer/fileviewer.component';
+import {
+  MessageAction,
+  MessageButtonType,
+  MessageComponent,
+  MessageIcon,
+} from 'src/cm-core/modal/message/message.component';
+import { AuthenticationService } from 'src/cm-services/public-api';
+import {
+  FileManagerFile,
+  FileManagerFolder,
+  SystemManagerService,
+} from 'src/cm-services/system-manager/system-manager.service';
+
+/**
+ * One row of the folder panel. The server sends a flat `FileManagerFolder[]` with a `ParentName`; this
+ * is the flattened depth-first projection the template renders, so the tree needs no recursive
+ * template and no arbitrary depth limit.
+ */
+interface FolderNode {
+  name: string;
+  parentName: string;
+  isSmidsOnly: boolean;
+  depth: number;
+  hasChildren: boolean;
+  expanded: boolean;
+}
+
+/** The display name legacy puts at position 0 of its folder combo (FileManager.vb:846). */
+const NO_FOLDER_PLACEHOLDER = '-- Select a folder --';
+
+/**
+ * `FileFolders.None` — legacy replaces it with {@link NO_FOLDER_PLACEHOLDER} and skips it in the loop
+ * (:846, :852), so it is never a selectable folder. Excluded from the tree for the same reason.
+ */
+const NONE_FOLDER_NAME = 'None';
+
+/**
+ * Legacy shows the working folders in `SmidsOnlyFolderNames` only to this display name
+ * (FileManager.vb:967-980). The server flags the rows; the comparison is here because the API token
+ * carries the login id, not the display name.
+ */
+const SMIDS_USER_NAME = 'Staff MIDAS+';
+
+/**
+ * Extensions the inline preview can render itself. Legacy's `DocViewer.LoadImage` tests exactly
+ * `.BMP`, `.GIF`, `.JPG`, `.PNG` and shows the literal "No preview available" for anything else
+ * (Controls/DocViewer.vb:192-217).
+ *
+ * `jpeg` is added — a `Codebase standard` divergence, recorded in the task file. Legacy's list misses
+ * it, so a `.jpeg` gets "No preview available" there; the map is by content type and a `.jpeg` is the
+ * same image as a `.jpg`. Everything wider than this (PDF, Office, text, audio, video) is reachable
+ * through the Open action, which is a superset of legacy's preview rather than a replacement for it.
+ *
+ * ## Where the bytes travel, and why
+ *
+ * Every file this tab touches lives on the **user's own machine** or in **Cache** — never on a
+ * server-visible share. So, unlike the FileLoad and Patient Data Load tabs (whose server method
+ * parameter is literally named `ServerFilename` and which therefore pass a path string), File Manager
+ * transfers bytes in both directions, and that is what legacy does too:
+ *
+ * - **Import** reads a local file into a `FileItem` client-side (`FileSet` -> `FileItemCreate`,
+ *   Globals/ServerFactory.vb:4212-4219) and ships the bytes to Cache. A native file picker plus
+ *   `IFormFile` is the faithful port; `CoreController.UploadFile` is the in-repo precedent.
+ * - **Export/Open/preview** read bytes back out with `FileGetByOID` (:1246) for the client to render
+ *   or save.
+ *
+ * There is no path-string leg on this form in either direction.
+ */
+const PREVIEWABLE_IMAGE_TYPES: Record<string, string> = {
+  bmp: 'image/bmp',
+  gif: 'image/gif',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+};
+
+/**
+ * Legacy message strings, verbatim so a user moving between the two clients reads the same words.
+ * Sources are `Utilities/FileManager.vb` unless noted. Note the doubled spaces after the full stops in
+ * the two reference-guard strings — legacy's, kept.
+ */
+const FILE_MANAGER_MESSAGES = {
+  /** :1478 — the delete confirmation. `{name}` is substituted. */
+  confirmDelete: 'Are you sure you want to delete {name}?',
+  /** :1478 — MessageBox caption. */
+  confirmDeleteTitle: 'Confirm Deletion',
+  /** FileManagerReplace.vb — window caption. */
+  confirmReplaceTitle: 'Confirm File Replace',
+  /** DocViewer.vb:216 — the preview pane's own empty state for a non-image file. */
+  noPreview: 'No preview available',
+  /** DocViewer.vb:198 — image type, but the file has gone. */
+  noImage: 'No Image Available',
+  /** Nothing selected yet. Legacy's folder combo placeholder (:846). */
+  selectFolder: NO_FOLDER_PLACEHOLDER,
+  /** :1818 — MessageBox caption for the rename collision. */
+  fileExistsTitle: 'File Exists',
+  /** Generic fallbacks. The WebAPI serialises with `NullValueHandling.Ignore` (Startup.cs:109), so a
+   * null error string is ABSENT from the JSON and arrives as `undefined` — never `''`. Every server
+   * failure path does set a message today, but an empty dialog is a worse failure than a generic one. */
+  importFailed: 'The file could not be imported.',
+  deleteFailed: 'The file could not be deleted.',
+  renameFailed: 'The file could not be renamed.',
+  downloadFailed: 'The file could not be downloaded.',
+} as const;
+
+/**
+ * Tab 3 — File Manager (legacy `Utilities/FileManager.vb`, function code `FM`).
+ *
+ * Browses the Cache document folders: list, preview, open, download, import, rename, delete.
+ *
+ * ## Shape of the screen (signed-off divergences)
+ *
+ * - **D-1 preview pane RETAINED.** Legacy previews the selected file in a `DocViewer`; the prototype
+ *   dropped it. It is rebuilt here, image-only exactly as legacy is, following the FIRST selected row
+ *   (:1700-1713).
+ * - **D-2 hierarchical folder tree** replaces legacy's flat `cboFolder` ComboBox. The parentage is the
+ *   `FileFolders` enum's own naming convention, resolved server-side; for Care Management no visible
+ *   folder name is a prefix of another, so the tree renders flat — the nesting exists for Seeker.
+ * - **D-3 file-list Lookup RETAINED, alongside** the prototype's tree search. They are not the same
+ *   control: the tree search is a client-side filter over folder names, the Lookup is legacy's
+ *   SERVER-side `FolderGet(Folder, txtLookup.Text)` argument (:1011). Filtering the file list in the
+ *   browser instead would search only the capped page and silently miss matches beyond it.
+ * - **D-4 per-row actions, and legacy's multi-select KEPT.** Legacy's Open, Export and Delete are all
+ *   bulk over the selection (`OpenAllListViewFileItems` :1112-1120, `ExportListViewFileItem`
+ *   :1225-1233, `btnDelete_Click` :1689-1698); Rename is single-row by contract (:1766). So the grid
+ *   has row checkboxes and a bulk action bar as well as per-row icons — dropping multi-select would
+ *   have removed a capability, and D-4 asked for the per-row affordance, not for the loss of the
+ *   global one.
+ * - **D-5 Rename as click-to-edit** on the Name cell, gated on `FMD`, rather than legacy's separate
+ *   Rename button plus ListView label edit. Same server call, same guard, same messages.
+ *
+ * ## Open vs Download
+ *
+ * Legacy has two actions that both end in "the file leaves the database": Open writes a temp file and
+ * `Process.Start`s it (:1122-1173), Export writes it to a path the user picks (:1235-1277). On the web
+ * the second is a browser download; the first has no equivalent, because a page cannot launch a local
+ * program. Open therefore means *view in the app* — `FileViewerComponent`, which renders images,
+ * audio, video, PDF, Office and text — and Download is the faithful Export. Both are offered, so
+ * neither legacy action is lost.
+ *
+ * ## Security
+ *
+ * `FM` gates the tab (the parent's `setTabAccess` already did that), `FMI` the Import button and
+ * `FMD` Rename + Delete — exactly the three tests legacy makes at :893-897. Server-side each endpoint
+ * carries the same code, so hiding a button here is convenience, never the boundary.
+ *
+ * ## Not a `MidasTabComponent`
+ *
+ * Same reason as the sibling tabs: that base class is `standalone: false` and built for the patient
+ * worksheets. The parent shell owns the pill, session storage and navigation; this component owns
+ * only its own panel. `CleanUpComponent` supplies `subSink`.
+ *
+ * No record lock: legacy takes none on this form, so there is no `lockRequest`/`cleanupPage` pair to
+ * mirror. Concurrency is announced instead of assumed — the reference guard, the replace prompt and
+ * the delete/rename failure messages all re-check server-side, so a file another session (or the
+ * legacy WinForms client) has already changed is reported rather than silently overwritten.
+ */
+@Component({
+  selector: 'cm-file-manager',
+  templateUrl: './file-manager.component.html',
+  styleUrls: ['./file-manager.component.scss'],
+  standalone: true,
+  imports: [CommonModule, TableModule, TooltipModule, AlloyFormsModule],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+})
+export class FileManagerComponent extends CleanUpComponent implements OnInit {
+  /** Hidden native input. Legacy's `OpenFileDialog1.Multiselect = True` (:1285) is `multiple` here. */
+  @ViewChild('fileSelector') private fileSelector: ElementRef<HTMLInputElement>;
+
+  /** Every folder this product may see, `None` and the SMIDS-only rows already removed. */
+  private allNodes: FolderNode[] = [];
+
+  /** The depth-first, collapse-aware, search-filtered rows the template renders. */
+  public visibleNodes: FolderNode[] = [];
+
+  /** Client-side filter over folder names (D-2, the prototype's tree search). */
+  public folderSearch: string = '';
+
+  /** Selected `FileFolders` member name, `''` for none. Every server call keys off this. */
+  public selectedFolder: string = '';
+
+  /** The Lookup box's text. Legacy does NOT clear it when the folder changes (:1065-1092), so it is
+   * carried across folder switches and applied to the newly selected folder. */
+  public lookup: string = '';
+
+  public files: FileManagerFile[] = [];
+
+  /** Status strip item 0 — the file count, `"N files"` / `"1 file"` (:1053-1057). */
+  public countMessage: string = '0 files';
+
+  /** Status strip item 1 — the truncation warning (:1046) or the last action's outcome (:1369,
+   * :1481). Legacy clears it at the top of every `LoadFiles` (:1005), and so does this. */
+  public noticeMessage: string = '';
+
+  public isLoading: boolean = false;
+
+  /** True while an import/delete/rename batch is running, so the actions cannot be re-entered. */
+  public isBusy: boolean = false;
+
+  /** OIDs ticked in the grid. A `Set` because the bulk actions ask "is this row selected" per render. */
+  private selection = new Set<number>();
+
+  /** OID whose Name cell is currently in edit mode (D-5), or 0. */
+  public editingOID: number = 0;
+
+  /** Draft text of the in-progress rename. */
+  public editingName: string = '';
+
+  /**
+   * CF-021 containment. The rename editor is this grid's click-to-select master/detail edit, so the
+   * "selection swap" guard applies: while a name is being edited, nothing that would silently discard
+   * the draft — switching folder, re-running Lookup, importing, deleting, or opening a *second*
+   * rename — is allowed. The editor's own Save/Cancel stay live (they are the way out), and the read
+   * affordances (Open, Download, preview) stay live because they cannot lose the draft.
+   */
+  public get isLocked(): boolean {
+    return this.isBusy || this.editingOID !== 0;
+  }
+
+  /**
+   * The TS half of that guard. CF-021's point is that a *silent* block is its own defect, so this
+   * explains the refusal in the status strip rather than letting the click do nothing. Returns true
+   * when the caller must stop.
+   */
+  private blockedByRename(): boolean {
+    if (this.editingOID === 0) {
+      return false;
+    }
+
+    this.noticeMessage = 'Finish or cancel the file name you are editing first.';
+    return true;
+  }
+
+  /** The row the preview pane is showing, or null. */
+  public previewRow: FileManagerFile = null;
+
+  /** Object URL for the preview image. Revoked before it is replaced and on destroy. */
+  public previewUrl: string = null;
+
+  /** Preview pane's text when there is no image to show. */
+  public previewMessage: string = NO_FOLDER_PLACEHOLDER;
+
+  public canImport: boolean = false;
+
+  /** `FMD` — Rename and Delete together, as legacy gates them with one test (:896-897). */
+  public canModify: boolean = false;
+
+  private isSmidsUser: boolean = false;
+
+  /** Files still to process in the current import batch. */
+  private importQueue: File[] = [];
+
+  /** Legacy's `bYesToAll` (:1289): once set, later collisions in the batch replace without asking. */
+  private replaceAll: boolean = false;
+
+  constructor(
+    private systemManagerService: SystemManagerService,
+    private authenticationService: AuthenticationService,
+    private modalService: BsModalService
+  ) {
+    super();
+  }
+
+  ngOnInit(): void {
+    // Five-argument shape as the parent uses: (code, entry, worklist, delete, menu).
+    this.canImport = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'FMI' as MidasFunctions,
+      true,
+      false,
+      false,
+      false
+    );
+    this.canModify = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
+      'FMD' as MidasFunctions,
+      true,
+      false,
+      false,
+      false
+    );
+
+    this.isSmidsUser = this.authenticationService.getUser()?.Name === SMIDS_USER_NAME;
+
+    this.loadFolders();
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Folder panel
+  // ---------------------------------------------------------------------------------------------
+
+  private loadFolders(): void {
+    this.subSink.sink = this.systemManagerService.getFileManagerFolders().subscribe((folders) => {
+      this.allNodes = this.buildNodes(folders ?? []);
+      this.rebuildVisibleNodes();
+    });
+  }
+
+  /**
+   * Flattens the server's parent-linked list into depth-first order.
+   *
+   * `None` is dropped outright — legacy renders it as the "-- Select a folder --" placeholder and
+   * skips it in the loop (:846, :852), so showing it as a node would expose a folder legacy hides.
+   * SMIDS-only rows are dropped unless the user is the support account (:967-980).
+   */
+  private buildNodes(folders: FileManagerFolder[]): FolderNode[] {
+    const visible = folders.filter(
+      (folder) =>
+        !!folder?.Name && folder.Name !== NONE_FOLDER_NAME && (this.isSmidsUser || !folder.IsSmidsOnly)
+    );
+
+    const names = new Set(visible.map((folder) => folder.Name));
+    const nodes: FolderNode[] = [];
+
+    /** A parent that was itself filtered out (SMIDS-only) must not orphan its children. */
+    const parentOf = (folder: FileManagerFolder): string =>
+      folder.ParentName && names.has(folder.ParentName) ? folder.ParentName : '';
+
+    const append = (parentName: string, depth: number): void => {
+      visible
+        .filter((folder) => parentOf(folder) === parentName)
+        .forEach((folder) => {
+          const hasChildren = visible.some((candidate) => parentOf(candidate) === folder.Name);
+
+          nodes.push({
+            name: folder.Name,
+            parentName,
+            isSmidsOnly: !!folder.IsSmidsOnly,
+            depth,
+            hasChildren,
+            // Expanded by default: the tree is flat for Care Management, and a collapsed root would
+            // hide every folder the user came here to browse.
+            expanded: true,
+          });
+
+          if (hasChildren) {
+            append(folder.Name, depth + 1);
+          }
+        });
+    };
+
+    append('', 0);
+
+    return nodes;
+  }
+
+  /**
+   * Applies the collapse state and the tree search. A node shows when every ancestor is expanded; a
+   * search additionally keeps only matching names, and while searching the collapse state is ignored
+   * so a match cannot hide inside a collapsed parent.
+   */
+  private rebuildVisibleNodes(): void {
+    const term = (this.folderSearch ?? '').trim().toLowerCase();
+
+    if (term.length > 0) {
+      this.visibleNodes = this.allNodes.filter((node) => node.name.toLowerCase().includes(term));
+      return;
+    }
+
+    const collapsed = new Set<string>();
+
+    this.visibleNodes = this.allNodes.filter((node) => {
+      const hiddenByParent = node.parentName !== '' && collapsed.has(node.parentName);
+
+      if (hiddenByParent || !node.expanded) {
+        collapsed.add(node.name);
+      }
+
+      return !hiddenByParent;
+    });
+  }
+
+  public onFolderSearch(value: string): void {
+    this.folderSearch = value ?? '';
+    this.rebuildVisibleNodes();
+  }
+
+  public toggleNode(node: FolderNode, event?: Event): void {
+    // The chevron sits inside the row; without this the row's own click would also select the folder.
+    event?.stopPropagation();
+
+    if (!node?.hasChildren) {
+      return;
+    }
+
+    node.expanded = !node.expanded;
+    this.rebuildVisibleNodes();
+  }
+
+  /**
+   * Legacy's `FolderChanged` (:1065-1092): remember the folder, reload the list, enable the actions.
+   * The Lookup text is deliberately NOT cleared — legacy carries it to the new folder.
+   */
+  public selectFolder(node: FolderNode): void {
+    // CF-021: an open rename editor blocks the switch rather than losing the draft silently.
+    if (!node?.name || this.isBusy || this.blockedByRename()) {
+      return;
+    }
+
+    this.selectedFolder = node.name;
+    this.cancelRename();
+    this.selection.clear();
+    this.clearPreview(NO_FOLDER_PLACEHOLDER);
+    this.loadFiles();
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // File list
+  // ---------------------------------------------------------------------------------------------
+
+  /**
+   * Legacy's `LoadFiles` (:1001-1063).
+   *
+   * @param notice Outcome line to leave in the status strip once the reload lands (an "Imported ..." /
+   * "Deleted ..." message). **This argument is a deliberate divergence from legacy, and a bug fix.**
+   * Legacy blanks the strip at the top of `LoadFiles` (:1005) and then reloads at the END of both the
+   * import loop (:1379) and the delete loop (:1698) — so the "Imported x, n bytes" line it took care
+   * to compose at :1369 is wiped before the user can read it. The message is preserved here instead of
+   * reproducing a status line that is invisible by accident.
+   *
+   * The strip has one notice slot, as legacy's does, so an action outcome takes precedence over the
+   * truncation warning when a folder is both capped and just written to.
+   */
+  private loadFiles(notice: string = ''): void {
+    if (!this.selectedFolder) {
+      this.files = [];
+      this.countMessage = '';
+      this.noticeMessage = '';
+      return;
+    }
+
+    this.isLoading = true;
+    // Legacy blanks the strip at the top of LoadFiles (:1005), so a stale line does not linger over a
+    // list it no longer describes.
+    this.noticeMessage = '';
+
+    this.subSink.sink = this.systemManagerService
+      .getFileManagerFiles(this.selectedFolder, this.lookup)
+      .subscribe((list) => {
+        this.files = list?.Files ?? [];
+        this.countMessage = list?.StatusMessage ?? '';
+        this.noticeMessage = notice || (list?.MaxReachedMessage ?? '');
+        this.isLoading = false;
+
+        // A row the reload dropped must not stay ticked, or a bulk action would post an OID that is
+        // no longer listed.
+        const present = new Set(this.files.map((file) => file.OID));
+        this.selection.forEach((oid) => {
+          if (!present.has(oid)) {
+            this.selection.delete(oid);
+          }
+        });
+
+        this.refreshPreviewAfterReload();
+      });
+  }
+
+  /** Legacy's `btnLookup_Click` (:1848-1853). Enter also fires it — `AcceptButton` at :568. */
+  public runLookup(): void {
+    // CF-021: a reload would replace the row being renamed, so the open editor blocks it.
+    if (!this.selectedFolder || this.isBusy || this.blockedByRename()) {
+      return;
+    }
+
+    this.selection.clear();
+    this.cancelRename();
+    this.loadFiles();
+  }
+
+  public onLookupChange(value: string): void {
+    this.lookup = value ?? '';
+  }
+
+  /** True for a real file. The `MaxReached` placeholder has no OID and supports no action (:751). */
+  public isActionable(row: FileManagerFile): boolean {
+    return !!row && !row.IsMaxReachedPlaceholder && row.OID > 0;
+  }
+
+  public trackByOID(_index: number, row: FileManagerFile): number {
+    return row?.OID ?? -1;
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Selection (legacy's multi-select ListView)
+  // ---------------------------------------------------------------------------------------------
+
+  public isSelected(row: FileManagerFile): boolean {
+    return this.isActionable(row) && this.selection.has(row.OID);
+  }
+
+  public toggleRow(row: FileManagerFile, checked: boolean): void {
+    if (!this.isActionable(row)) {
+      return;
+    }
+
+    if (checked) {
+      this.selection.add(row.OID);
+    } else {
+      this.selection.delete(row.OID);
+    }
+
+    this.syncPreviewToSelection();
+  }
+
+  /**
+   * Legacy's plain ListView click: selects exactly this row and drops the previous selection, which is
+   * what moves the preview (`lvwFiles_SelectedIndexChanged` :1700-1713). Bound to the file name, so the
+   * preview is reachable without ticking a box; the checkboxes remain the additive multi-select that
+   * legacy's Ctrl/Shift click provides.
+   */
+  public selectOnly(row: FileManagerFile): void {
+    if (!this.isActionable(row) || this.isBusy || this.editingOID === row.OID) {
+      return;
+    }
+
+    this.selection.clear();
+    this.selection.add(row.OID);
+    this.syncPreviewToSelection();
+  }
+
+  public get selectableFiles(): FileManagerFile[] {
+    return this.files.filter((row) => this.isActionable(row));
+  }
+
+  public get selectedFiles(): FileManagerFile[] {
+    return this.selectableFiles.filter((row) => this.selection.has(row.OID));
+  }
+
+  public get allSelected(): boolean {
+    const selectable = this.selectableFiles;
+    return selectable.length > 0 && selectable.every((row) => this.selection.has(row.OID));
+  }
+
+  public toggleAll(checked: boolean): void {
+    this.selection.clear();
+
+    if (checked) {
+      this.selectableFiles.forEach((row) => this.selection.add(row.OID));
+    }
+
+    this.syncPreviewToSelection();
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Preview pane (D-1)
+  // ---------------------------------------------------------------------------------------------
+
+  /**
+   * Legacy's `lvwFiles_SelectedIndexChanged` (:1700-1713): nothing selected resets the pane,
+   * otherwise the preview follows the FIRST selected row — not the last clicked one.
+   */
+  private syncPreviewToSelection(): void {
+    const first = this.selectedFiles[0];
+
+    if (!first) {
+      this.clearPreview(this.selectedFolder ? '' : NO_FOLDER_PLACEHOLDER);
+      return;
+    }
+
+    if (this.previewRow?.OID === first.OID) {
+      return;
+    }
+
+    this.loadPreview(first);
+  }
+
+  /** After a reload the previewed row may be gone, renamed or replaced — re-derive from the list. */
+  private refreshPreviewAfterReload(): void {
+    if (!this.previewRow) {
+      this.syncPreviewToSelection();
+      return;
+    }
+
+    const stillListed = this.files.find((row) => row.OID === this.previewRow.OID);
+
+    if (!stillListed) {
+      this.clearPreview('');
+    }
+
+    this.syncPreviewToSelection();
+  }
+
+  /**
+   * Legacy's `LoadPreview` -> `DocViewer.LoadImage` (:866-875, DocViewer.vb:182-221): images render,
+   * everything else gets the literal "No preview available".
+   *
+   * The bytes come from this tab's own FM-gated download endpoint rather than `FileService.openFile`.
+   * `CoreController.PreviewFile` derives its content type from `OriginalFilename`, which legacy's
+   * `FileItemCreate` never sets (Globals/ServerFactory.vb:4404-4424) — so for a legacy-imported file
+   * that route mis-types the response. Re-typing the blob here from the row's own extension is
+   * immune to that.
+   */
+  private loadPreview(row: FileManagerFile): void {
+    const extension = (row?.Extension ?? '').toLowerCase();
+    const mimeType = PREVIEWABLE_IMAGE_TYPES[extension];
+
+    this.previewRow = row;
+
+    if (!mimeType) {
+      this.setPreviewUrl(null);
+      this.previewMessage = FILE_MANAGER_MESSAGES.noPreview;
+      return;
+    }
+
+    this.setPreviewUrl(null);
+    this.previewMessage = '';
+
+    this.subSink.sink = this.systemManagerService.downloadFileManagerFile(row.OID).subscribe({
+      next: (blob) => {
+        // The row the response belongs to may no longer be the previewed row if the user clicked on.
+        if (this.previewRow?.OID !== row.OID) {
+          return;
+        }
+
+        if (!blob || blob.size === 0) {
+          this.previewMessage = FILE_MANAGER_MESSAGES.noImage;
+          return;
+        }
+
+        this.setPreviewUrl(window.URL.createObjectURL(new Blob([blob], { type: mimeType })));
+      },
+      error: () => {
+        if (this.previewRow?.OID !== row.OID) {
+          return;
+        }
+
+        // Legacy's wording for "the type was right but the file was not there" (DocViewer.vb:198) —
+        // which on the web is also what a failed fetch looks like.
+        this.previewMessage = FILE_MANAGER_MESSAGES.noImage;
+      },
+    });
+  }
+
+  /** Legacy's `DocViewer.Reset()` (:1537, :1706). */
+  private clearPreview(message: string): void {
+    this.previewRow = null;
+    this.setPreviewUrl(null);
+    this.previewMessage = message;
+  }
+
+  /** Single place that owns the object URL's lifetime, so no revoke is ever missed. */
+  private setPreviewUrl(url: string): void {
+    if (this.previewUrl) {
+      window.URL.revokeObjectURL(this.previewUrl);
+    }
+
+    this.previewUrl = url;
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Open / Download
+  // ---------------------------------------------------------------------------------------------
+
+  /** Legacy's Open (`OpenListViewFileItem` :1122-1173) — in-app view, see the class remarks. */
+  public openRow(row: FileManagerFile): void {
+    if (!this.isActionable(row)) {
+      return;
+    }
+
+    this.modalService.show(
+      FileViewerComponent,
+      Utilities.getModalOptions<FileViewerComponent>(
+        {
+          fileOID: row.OID,
+          // FileViewerComponent switches on a lower-case, dot-less extension
+          // (fileviewer.component.ts:72-107); the server already sends it in that shape.
+          fileExtension: (row.Extension ?? '').toLowerCase(),
+        },
+        // An existing modal class, deliberately: a NEW class would have to be registered in
+        // src/cm-core/styles/modal.scss (CF-031) and this tab needs no new modal.
+        'patient-lookup-modal'
+      )
+    );
+  }
+
+  /** Legacy's bulk Open — `OpenAllListViewFileItems` loops the whole selection (:1112-1120). */
+  public openSelected(): void {
+    this.selectedFiles.forEach((row) => this.openRow(row));
+  }
+
+  /**
+   * Legacy's Export (`ExportFile` :1235-1277).
+   *
+   * **This is a client-side read, not a server-side write.** Legacy fetches the bytes with
+   * `FileGetByOID(FileOID)` (:1246) and then writes them wherever `SaveFileDialog1` points — a path on
+   * the user's OWN workstation (:1256-1264). There is no server-visible export directory anywhere on
+   * this form, so the browser's download is the faithful port and no path string is involved.
+   */
+  public downloadRow(row: FileManagerFile): void {
+    if (!this.isActionable(row)) {
+      return;
+    }
+
+    // Legacy times the server call itself (StartTimer/EndTimer around FileGetByOID) and reports the
+    // elapsed seconds in the status line, so the clock runs over the HTTP request here for the same
+    // reason: it is the transfer the user is waiting on.
+    const startedAt = Date.now();
+
+    this.subSink.sink = this.systemManagerService.downloadFileManagerFile(row.OID).subscribe({
+      next: (blob) => {
+        if (!blob) {
+          // Legacy exits silently when FileGetByOID returns Nothing (:1250-1252). Reported here — an
+          // action that produced no file and no explanation reads as the app hanging.
+          this.showMessage(FILE_MANAGER_MESSAGES.downloadFailed, MessageIcon.error);
+          return;
+        }
+
+        const seconds = (Date.now() - startedAt) / 1000;
+        // Legacy's status line, verbatim in shape (:1254).
+        this.noticeMessage = `Exported ${row.Name}, ${row.FileSize} bytes, ${seconds} seconds.`;
+
+        // Legacy pre-fills the save dialog with `file.Name` (:1256) — the same name the grid shows.
+        saveAs(blob, row.Name);
+      },
+      error: () => this.showMessage(FILE_MANAGER_MESSAGES.downloadFailed, MessageIcon.error),
+    });
+  }
+
+  /** Legacy's bulk Export — `ExportListViewFileItem` loops the selection (:1225-1233). */
+  public downloadSelected(): void {
+    this.selectedFiles.forEach((row) => this.downloadRow(row));
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Import (FMI)
+  // ---------------------------------------------------------------------------------------------
+
+  public browseForImport(): void {
+    // CF-021: import ends in a reload, which would discard an open rename draft.
+    if (!this.canImport || !this.selectedFolder || this.isBusy || this.blockedByRename()) {
+      return;
+    }
+
+    this.fileSelector?.nativeElement?.click();
+  }
+
+  /**
+   * Starts the import batch. Legacy's `ImportFile` (:1279-1390) loops the multi-selection, asking per
+   * collision, and Cancel on the prompt abandons the rest of the batch — so the loop lives here, not
+   * in one bulk request that could not interleave the question.
+   */
+  public fileChange(event: Event): void {
+    const selected = (event?.target as HTMLInputElement)?.files;
+
+    if (!selected?.length || !this.selectedFolder) {
+      return;
+    }
+
+    this.importQueue = Array.from(selected);
+    this.replaceAll = false;
+    this.isBusy = true;
+    this.noticeMessage = '';
+
+    this.importNext();
+  }
+
+  private importNext(): void {
+    const file = this.importQueue.shift();
+
+    if (!file) {
+      this.finishImportBatch();
+      return;
+    }
+
+    // Legacy asks the database before overwriting (:1315). Skipped once Yes to All is set, exactly as
+    // legacy skips the dialog (:1319) — the file is replaced without a second question.
+    if (this.replaceAll) {
+      this.importFile(file, true);
+      return;
+    }
+
+    this.subSink.sink = this.systemManagerService
+      .getFileManagerFileInfo(this.selectedFolder, file.name)
+      .subscribe({
+        next: (info) => {
+          if (!info?.Exists) {
+            this.importFile(file, false);
+            return;
+          }
+
+          this.subSink.sink = this.confirmReplace(file, info.Name, info.FileSizeDisplay, info.DateModifiedDisplay).subscribe(
+            (answer) => {
+              switch (answer) {
+                case 'Cancel':
+                  // Legacy's `Exit Sub` (:1332) — the whole remaining batch is abandoned.
+                  this.importQueue = [];
+                  this.finishImportBatch();
+                  return;
+                case 'No':
+                  this.importNext();
+                  return;
+                case 'YesToAll':
+                  this.replaceAll = true;
+                  this.importFile(file, true);
+                  return;
+                default:
+                  this.importFile(file, true);
+                  return;
+              }
+            }
+          );
+        },
+        error: () => {
+          // The existence check is the one call whose failure must NOT be read as "does not exist":
+          // that would overwrite a file the user was never asked about. Report and abandon, which is
+          // what legacy's Try/Catch around the whole loop does.
+          this.importQueue = [];
+          this.showMessage(FILE_MANAGER_MESSAGES.importFailed, MessageIcon.error);
+          this.finishImportBatch();
+        },
+      });
+  }
+
+  private importFile(file: File, replaceExisting: boolean): void {
+    this.subSink.sink = this.systemManagerService
+      .importFileManagerFile(this.selectedFolder, file, replaceExisting)
+      .subscribe({
+        next: (result) => {
+          if (result?.OK) {
+            // Legacy's status line (:1369).
+            this.noticeMessage = result.StatusMessage || '';
+          } else {
+            // Legacy shows a MessageBox and the For loop continues to the next file (:1372-1377).
+            this.showMessage(result?.ErrorMessage || FILE_MANAGER_MESSAGES.importFailed, MessageIcon.error);
+          }
+
+          this.importNext();
+        },
+        error: () => {
+          this.showMessage(FILE_MANAGER_MESSAGES.importFailed, MessageIcon.error);
+          this.importNext();
+        },
+      });
+  }
+
+  private finishImportBatch(): void {
+    this.isBusy = false;
+    this.replaceAll = false;
+
+    // Legacy reloads once, after the whole loop (:1379). The last file's status line is carried
+    // through the reload — see `loadFiles`.
+    this.loadFiles(this.noticeMessage);
+  }
+
+  /**
+   * Legacy's `FileManagerReplace` dialog. Its four buttons and its exact sentences are reproduced;
+   * `Yes` is the accept button and `Cancel` the cancel button there, so `Yes` is primary here.
+   *
+   * `Cancel` is the only button wired to `MessageAction.close`, which leaves `MessageComponent.value`
+   * as `''` (message.component.ts) — that also makes dismissing the dialog with Escape or the
+   * backdrop behave as Cancel, which is what legacy's `CancelButton` does.
+   */
+  private confirmReplace(
+    file: File,
+    existingName: string,
+    existingSize: string,
+    existingModified: string
+  ): Observable<'Yes' | 'YesToAll' | 'No' | 'Cancel'> {
+    const newSize = `${Math.round(file.size / 1024)} KB`;
+    const newModified = `modified: ${new Date(file.lastModified).toLocaleString()}`;
+
+    // `message` is rendered with [innerHTML] (message.component.html), so every value that came from
+    // a filename or the server is escaped before it is interpolated.
+    const message = [
+      `This folder already contains a file named '${this.escapeHtml(existingName)}'`,
+      `Would you like to replace the existing file`,
+      `${this.escapeHtml(existingSize)}<br />${this.escapeHtml(existingModified)}`,
+      `with this one?`,
+      `${this.escapeHtml(newSize)}<br />${this.escapeHtml(newModified)}`,
+    ].join('<br /><br />');
+
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: FILE_MANAGER_MESSAGES.confirmReplaceTitle,
+        message,
+        icon: MessageIcon.warning,
+        responseButtons: [
+          { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          {
+            text: 'Yes to All',
+            value: 'YesToAll',
+            buttonType: MessageButtonType.secondary,
+            action: MessageAction.save,
+          },
+          { text: 'No', value: 'No', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+          { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+
+    const ref = this.modalService.show(MessageComponent, modalOptions);
+
+    return new Observable<'Yes' | 'YesToAll' | 'No' | 'Cancel'>((subscriber) => {
+      const sub = ref.onHide.subscribe(() => {
+        sub.unsubscribe();
+
+        const value = ref?.content?.value;
+        subscriber.next(
+          value === 'Yes' || value === 'YesToAll' || value === 'No'
+            ? (value as 'Yes' | 'YesToAll' | 'No')
+            : 'Cancel'
+        );
+        subscriber.complete();
+      });
+    });
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Delete (FMD)
+  // ---------------------------------------------------------------------------------------------
+
+  public deleteRow(row: FileManagerFile): void {
+    // CF-021: delete reloads the list, so an open rename editor blocks it.
+    if (!this.canModify || !this.isActionable(row) || this.isBusy || this.blockedByRename()) {
+      return;
+    }
+
+    this.startDeleteBatch([row]);
+  }
+
+  /** Legacy's `btnDelete_Click` — one `DeleteFile` per selected row, then one reload (:1689-1698). */
+  public deleteSelected(): void {
+    const rows = this.selectedFiles;
+
+    if (!this.canModify || rows.length === 0 || this.isBusy || this.blockedByRename()) {
+      return;
+    }
+
+    this.startDeleteBatch(rows);
+  }
+
+  private startDeleteBatch(rows: FileManagerFile[]): void {
+    this.isBusy = true;
+    this.noticeMessage = '';
+    this.deleteNext([...rows]);
+  }
+
+  /**
+   * Legacy's `DeleteFile` per file (:1463-1484, the Care Management branch): reference guard, then a
+   * Yes/No confirmation defaulting to No, then `FileDelete`. A refusal or a "No" skips that file and
+   * the loop continues — `Exit Sub` there leaves `DeleteFile`, not `btnDelete_Click`.
+   */
+  private deleteNext(queue: FileManagerFile[]): void {
+    const row = queue.shift();
+
+    if (!row) {
+      this.isBusy = false;
+      this.selection.clear();
+      // Legacy resets the viewer after a delete (:1537) and reloads once after the loop (:1698).
+      this.clearPreview('');
+      this.loadFiles(this.noticeMessage);
+      return;
+    }
+
+    this.subSink.sink = this.systemManagerService
+      .getFileManagerReferenceCheck(this.selectedFolder, row.Name, 'Delete')
+      .subscribe({
+        next: (reference) => {
+          if (reference?.IsReferenced) {
+            // Legacy's verbatim refusal (:1471), then on to the next file.
+            this.showMessage(reference.Message || FILE_MANAGER_MESSAGES.deleteFailed, MessageIcon.error);
+            this.deleteNext(queue);
+            return;
+          }
+
+          this.subSink.sink = this.confirmDelete(row.Name).subscribe((proceed) => {
+            if (!proceed) {
+              this.deleteNext(queue);
+              return;
+            }
+
+            this.subSink.sink = this.systemManagerService
+              .deleteFileManagerFile(this.selectedFolder, row.OID, row.Name)
+              .subscribe({
+                next: (result) => {
+                  if (result?.OK) {
+                    // Legacy's status line (:1481).
+                    this.noticeMessage = result.StatusMessage || '';
+                  } else {
+                    this.showMessage(
+                      result?.ErrorMessage || FILE_MANAGER_MESSAGES.deleteFailed,
+                      MessageIcon.error
+                    );
+                  }
+
+                  this.deleteNext(queue);
+                },
+                error: () => {
+                  this.showMessage(FILE_MANAGER_MESSAGES.deleteFailed, MessageIcon.error);
+                  this.deleteNext(queue);
+                },
+              });
+          });
+        },
+        error: () => {
+          // The guard could not be evaluated, so the delete must not proceed: legacy refuses rather
+          // than deletes when the check cannot be made.
+          this.showMessage(FILE_MANAGER_MESSAGES.deleteFailed, MessageIcon.error);
+          this.deleteNext(queue);
+        },
+      });
+  }
+
+  /** Legacy's confirmation (:1478), `MessageBoxDefaultButton.Button2` — No is the default. */
+  private confirmDelete(filename: string): Observable<boolean> {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: FILE_MANAGER_MESSAGES.confirmDeleteTitle,
+        // [innerHTML] — escape the filename.
+        message: FILE_MANAGER_MESSAGES.confirmDelete.replace('{name}', this.escapeHtml(filename)),
+        icon: MessageIcon.warning,
+        responseButtons: [
+          // No first and primary: legacy defaults the focus to it, and this dialog destroys data.
+          { text: 'No', value: 'No', buttonType: MessageButtonType.primary, action: MessageAction.save },
+          { text: 'Yes', value: 'Yes', buttonType: MessageButtonType.secondary, action: MessageAction.save },
+        ],
+      },
+      'message-dialog'
+    );
+
+    const ref = this.modalService.show(MessageComponent, modalOptions);
+
+    return new Observable<boolean>((subscriber) => {
+      const sub = ref.onHide.subscribe(() => {
+        sub.unsubscribe();
+        subscriber.next(ref?.content?.value === 'Yes');
+        subscriber.complete();
+      });
+    });
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Rename (FMD, divergence D-5)
+  // ---------------------------------------------------------------------------------------------
+
+  /**
+   * Legacy's `btnRename_Click` (:1762-1793): the reference guard runs BEFORE the cell becomes
+   * editable, so a referenced file never offers the edit at all.
+   */
+  public startRename(row: FileManagerFile): void {
+    // CF-021's "selection swap" guard: only one Name cell may be in edit at a time, and re-clicking
+    // the row already being edited is a no-op rather than a re-entry (that row must stay reachable).
+    if (!this.canModify || !this.isActionable(row) || this.isBusy || this.blockedByRename()) {
+      return;
+    }
+
+    this.subSink.sink = this.systemManagerService
+      .getFileManagerReferenceCheck(this.selectedFolder, row.Name, 'Rename')
+      .subscribe({
+        next: (reference) => {
+          if (reference?.IsReferenced) {
+            // Legacy's verbatim refusal (:1774).
+            this.showMessage(reference.Message || FILE_MANAGER_MESSAGES.renameFailed, MessageIcon.error);
+            return;
+          }
+
+          this.editingOID = row.OID;
+          this.editingName = row.Name;
+        },
+        error: () => this.showMessage(FILE_MANAGER_MESSAGES.renameFailed, MessageIcon.error),
+      });
+  }
+
+  public onRenameInput(value: string): void {
+    this.editingName = value ?? '';
+  }
+
+  /** Legacy's `lvwFiles_AfterLabelEdit` (:1795-1836). */
+  public commitRename(row: FileManagerFile): void {
+    if (this.editingOID !== row?.OID) {
+      return;
+    }
+
+    const newName = (this.editingName ?? '').trim();
+
+    // Legacy cancels the edit outright on an empty label, restoring the old name (:1807-1810).
+    if (newName.length === 0 || newName === row.Name) {
+      this.cancelRename();
+      return;
+    }
+
+    this.isBusy = true;
+
+    this.subSink.sink = this.systemManagerService
+      .renameFileManagerFile(this.selectedFolder, row.OID, row.Name, newName)
+      .subscribe({
+        next: (result) => {
+          this.isBusy = false;
+          this.cancelRename();
+
+          if (!result?.OK) {
+            // "The file X already exists in the database." comes back verbatim from the server, which
+            // is legacy's own message and its own single interpretation of `FileRename` = False.
+            this.showMessage(result?.ErrorMessage || FILE_MANAGER_MESSAGES.renameFailed, MessageIcon.error);
+            return;
+          }
+
+          // Reload rather than patching the row in place: the name is the key the Lookup filter and
+          // every later call use, and a rename can move the row out of the current filter.
+          this.loadFiles();
+        },
+        error: () => {
+          this.isBusy = false;
+          this.cancelRename();
+          this.showMessage(FILE_MANAGER_MESSAGES.renameFailed, MessageIcon.error);
+        },
+      });
+  }
+
+  public cancelRename(): void {
+    this.editingOID = 0;
+    this.editingName = '';
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Shared helpers
+  // ---------------------------------------------------------------------------------------------
+
+  /** Single-button acknowledgement — legacy's `MessageBox.Show(..., OK, ...)`. */
+  private showMessage(message: string, icon: MessageIcon): void {
+    const modalOptions = Utilities.getModalOptions<MessageComponent>(
+      {
+        title: 'Midas',
+        message: this.escapeHtml(message),
+        icon,
+        responseButtons: [
+          { text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close },
+        ],
+      },
+      'message-dialog'
+    );
+
+    this.modalService.show(MessageComponent, modalOptions);
+  }
+
+  /**
+   * `MessageComponent` renders its message with `[innerHTML]`, and every message on this tab embeds a
+   * filename the user chose. Escaped rather than trusted.
+   */
+  private escapeHtml(value: string): string {
+    return (value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  override ngOnDestroy(): void {
+    // The preview holds a blob URL; without this the object stays alive for the page's lifetime.
+    this.setPreviewUrl(null);
+    super.ngOnDestroy();
+  }
+}
