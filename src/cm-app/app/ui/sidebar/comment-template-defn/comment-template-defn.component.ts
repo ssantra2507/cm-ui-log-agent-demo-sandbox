@@ -200,7 +200,7 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
       {
         dictionary: DictionaryEnum.CommentsTmplLocations,
         lookuptitle: null,
-        fieldLabelText: 'Applicable areas',
+        fieldLabelText: 'Areas where available',
         filter: 'CareManagement',
         selectionMode: 'multiple',
         searchSelectors: ['Code', 'Description'],

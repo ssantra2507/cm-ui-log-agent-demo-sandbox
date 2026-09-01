@@ -38,13 +38,17 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    padding: 0;
+    background: var(--bs-white);
   }
 
-  // Heading — room above the title and a separator below it, as in the drawer design
+  // Heading — the design's px-5 pt-5 pb-4 title bar. The margins are zeroed because `.row` carries
+  // negative gutters of its own, which would pull the title back out through the gutter set here.
   .ctd-panel-heading {
     flex: 0 0 auto;
-    padding-top: 1rem;
-    padding-bottom: 0.5rem;
+    margin: 0;
+    padding: 1.25rem 1.25rem 1rem;
+    border-bottom-color: var(--alloy-comp-color-table-border-default);
 
     .review-comments {
       font-size: 1.125rem;
@@ -64,7 +68,8 @@
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
-    padding: 1rem 0.75rem;
+    padding: 1rem 1.25rem;
+    background: var(--bs-white);
   }
 
   // Trailing-aligned and pinned to the bottom of the drawer; the opaque background keeps the last
@@ -73,12 +78,12 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 0.5rem;
+    gap: 0.75rem;
     flex: 0 0 auto;
     margin-top: auto;
-    padding: 0.75rem;
+    padding: 0.75rem 1.25rem;
     background: var(--bs-white);
-    border-top: 0.0625rem solid var(--alloy-alias-color-border-subtle);
+    border-top: 0.0625rem solid var(--alloy-comp-color-table-border-default);
   }
 
   // Spacing comes from the parent's flex gap, so labels carry no margin of their own
@@ -109,18 +114,26 @@
 
   // Inline validation text — the only feedback the save gives, so it has to read as an error. Styled
   // through the same mixin as the global `.text-invalid`, which is where the app's validation red comes
-  // from: it carries the `!important` that the earlier plain `color` declaration lacked. The token it
-  // replaces, feedback-danger, is not one Alloy ships, so this text was inheriting the body colour.
+  // from: it carries the `!important` that a plain `color` declaration lacked. critical-default is the
+  // design's #c64619; the feedback-danger token it was written against is not one Alloy ships, so this
+  // text was inheriting the body colour.
   .ctd-panel-error {
-    @include typography-content('bodysm', --alloy-alias-color-status-critical-strong);
+    @include typography-content('bodysm', --alloy-alias-color-status-critical-default);
     margin: 0;
   }
 
   // The required asterisk. `req-color` is only ever defined in other components' scoped styles, so the
   // colour here was Bootstrap's `.text-danger` — which sets it `!important`, hence the same in return to
-  // land on Alloy's critical red instead.
+  // land on the design's red instead.
   .ctd-panel-label .req-color {
-    color: var(--alloy-alias-color-status-critical-strong) !important;
+    color: var(--alloy-alias-color-status-critical-default) !important;
+  }
+
+  // A field that has been touched and is invalid takes a red border, as in the design. The input lives
+  // inside cm-text's own template, so this has to pierce that component's encapsulation; the validation
+  // classes land on the cm-text host, which is what the form control is bound to.
+  cm-text.ng-invalid.ng-touched ::ng-deep .form-control {
+    border-color: var(--alloy-alias-color-status-critical-default);
   }
 
   .ctd-panel-name-row {
@@ -215,9 +228,15 @@
     border-radius: 0.25rem;
     background: white;
     box-shadow: 0 0.0625rem 0.125rem rgb(0 0 0 / 5%);
+
+    // Inside a card the label sits tighter to its field than the drawer's top-level fields do
+    .ctd-panel-field {
+      gap: 0.25rem;
+    }
   }
 
   .ctd-content-textarea {
+    padding: 0.5rem 0.75rem;
     font-size: 0.8125rem;
     resize: none;
   }
@@ -259,7 +278,7 @@
     cursor: pointer;
 
     &:hover {
-      color: var(--alloy-alias-color-feedback-danger-default);
+      color: var(--alloy-alias-color-status-critical-default);
     }
   }
 
