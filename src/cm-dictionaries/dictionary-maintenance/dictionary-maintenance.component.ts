@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit } from '@angular/core';
-import { FormsModule, ReactiveFormsModule, UntypedFormGroup } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -42,6 +42,7 @@ import { SessionStorageService } from 'src/cm-services/core/session-storage.serv
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { OpenitemsService } from 'src/cm-services/public-api';
 import { FormHeaderComponent } from 'src/cm-core/layout/form-header/form-header.component';
+import { DictionaryMaintenanceCacheService } from './dictionary-maintenance-cache.service';
 import {
   CODE_FIELD_INDEX,
   CODE_MARKER_DICTIONARY,
@@ -58,8 +59,10 @@ import {
   DictMaintScreen,
   DictionaryMaintenanceStorageEntity,
   DYNAMIC_FIELD_START_INDEX,
-  DictMaintRenderField,
+  DictMaintSidebarFields,
+  DictMaintSidebarTerm,
   INACTIVE_MARKER,
+  PERSISTED_ROW_LIMIT,
   TERM_FETCH_PAGE_SIZE,
   TERM_PAGE_SIZE,
   TermListRow,
@@ -77,21 +80,12 @@ const PICKER_TITLE = 'Dictionary Maintenance';
 /** The terms pill's description line, beneath the dictionary's name. */
 const TERMS_PILL_DESCRIPTION = 'Dictionary Edit';
 
-/** Paging state, taken straight from the lookup result — never a computed page count. */
-interface ListPaging {
-  WorkID: number;
-  PreviousExists: boolean;
-  NextExists: boolean;
-  CurrentPage: number;
-}
-
 /**
  * One sortable column of Screen B's grid.
  *
- * `field` is a `TermListRow` property for the four fixed columns, and `dyn:{header}` for one of the
- * dictionary's own extra columns — never a cell index. It doubles as the sort key (`sortField`) and as
- * `@for`'s track expression, so it has to be unique, which is what the prefix guarantees against a
- * server column that happens to be headed "Status".
+ * `field` is a `TermListRow` property for the fixed columns and `dyn:{header}` for one of the dictionary's
+ * own — never a cell index. It doubles as the sort key and as `@for`'s track expression, so it has to be
+ * unique: the prefix is what guarantees that against a server column headed "Status".
  */
 interface TermGridColumn {
   header: string;
@@ -101,7 +95,6 @@ interface TermGridColumn {
   dynamicKey?: string;
 }
 
-/** Screen B's whole column set, plus the trailing Actions width the template needs separately. */
 interface TermGrid {
   columns: TermGridColumn[];
   /** The dictionary's extra columns only — what the body template loops to emit their cells. */
@@ -113,11 +106,8 @@ interface TermGrid {
 const DYNAMIC_COLUMN_PREFIX = 'dyn:';
 
 /**
- * Relative column widths, normalised to percentages once the dictionary's column count is known.
- *
- * These are weights, not percentages: a dictionary can add any number of columns, and hardcoded
- * percentages would either overflow the row or leave a gap. With no extra columns the weights below
- * total 100 and reproduce the original fixed 15 / 35 / 20 / 15 / 15 split exactly.
+ * Weights, not percentages: a dictionary can add any number of columns, and fixed percentages would
+ * either overflow the row or leave a gap. With no extra columns these total 100.
  */
 const TERM_COLUMN_WEIGHT = {
   termCode: 15,
@@ -129,11 +119,9 @@ const TERM_COLUMN_WEIGHT = {
 };
 
 /**
- * termGridFor folds the dictionary's own columns into the design's fixed ones.
- *
- * The extra columns go directly after Term name — the term's identity first, then whatever this
- * dictionary qualifies it with (PROVIDERS: Facility / Service / Specialty), then the two columns that
- * are about the record rather than the term (Last modified, Status) and finally Actions.
+ * termGridFor folds the dictionary's own columns into the design's fixed ones: the term's identity
+ * first, then whatever this dictionary qualifies it with, then the columns that are about the record
+ * rather than the term (Last modified, Status) and finally Actions.
  * @param dynamicHeaders the lookup's extra ColumnHeaders, in the order the server sent them
  */
 const termGridFor = (dynamicHeaders: string[]): TermGrid => {
@@ -179,13 +167,12 @@ const TERM_GRID_DEFAULT = termGridFor([]);
  *   B `terms`        — the chosen dictionary's terms, columns supplied by the server per dictionary
  *   C `term`         — add/edit one term, delegated to `cm-dict-maint-term-edit`
  *
- * It extends `OpenComponent` rather than `ModuleComponent` deliberately: `ModuleComponent` is built
- * around a patient/encounter/episode context and a tabbed worksheet, and this form has neither. What
- * is still needed — the pill lifecycle, session-storage restore and the lock id — all lives on
- * `OpenComponent`.
+ * `OpenComponent` rather than `ModuleComponent`: the latter is built around a patient/encounter/episode
+ * context and a tabbed worksheet, and this form has neither. What is needed — the pill lifecycle,
+ * session-storage restore and the lock id — all lives on `OpenComponent`.
  *
- * The record lock is owned here, not by Screen C: the lock arrives on the `DictMaintGet` payload and
- * has to be released on **every** exit path (save, cancel, back, pill close, destroy).
+ * The record lock is owned here, not by Screen C: it arrives on the `DictMaintGet` payload and has to be
+ * released on every path that ends an edit. See `releaseLock` for what is deliberately *not* one.
  */
 @Component({
   selector: 'cm-dictionary-maintenance',
@@ -216,15 +203,32 @@ export class DictionaryMaintenanceComponent
   public functionCode: MidasFunctions;
   public cptCopyright$ = inject(CommonPropertiesService).getModuleCPTCopyrightNotice();
 
+  /**
+   * Everything already fetched, plus every open pill's parked drawer. A root singleton rather than fields
+   * on this class, because the picker and the terms screen are two different route configs and going
+   * between them *destroys this component* — see `DictionaryMaintenanceCacheService`.
+   */
+  private readonly cache = inject(DictionaryMaintenanceCacheService);
+
   public screen: DictMaintScreen = 'dictionaries';
+
+  /**
+   * The pill Screen B's search box and paginator were built for — the template keys both elements on it, so a
+   * switch **re-creates** them instead of re-binding them.
+   *
+   * Both are Alloy custom elements that hold what they display in internal state and ignore a programmatic
+   * write: `sympl-search-box.componentShouldUpdate` returns false when `value` goes from one non-empty string
+   * to another, and `sympl-paginator` clamps an incoming `current` against the page count it still holds.
+   * Two open dictionaries are two pills on one component instance, so a switch rewrites those props on the
+   * *same* elements — which is how one pill showed another's search text and fell back to page 1.
+   */
+  public pillElementKey: number[] = [0];
 
   /** Screen A. `dictionaryFilter` is the lookup text; blank or '/' both mean "everything" ('?'). */
   public dictionaryFilter: string = '';
   /**
-   * The filter text the last directory lookup actually went out with.
-   *
-   * The search box filters as you type, and two keystrokes a debounce apart can land on the same text
-   * (type a character, delete it): the second emit would re-fetch a list that cannot have changed.
+   * The text the last directory filter ran with. Two keystrokes a debounce apart can land on the same
+   * text (type a character, delete it), and the second emit would re-run the whole filter for nothing.
    * `null` until the first load, so that one is never skipped.
    */
   private lastDictionaryQuery: string | null = null;
@@ -234,9 +238,8 @@ export class DictionaryMaintenanceComponent
   public selectedDictionaryRow: DictionaryListRow = null;
 
   /**
-   * Screen A's named columns. Like Screen B this grid is *not* server-column-driven any more: the
-   * design fixes Code / Dictionary name / Description / Category, and the two the directory lookup
-   * cannot supply render a dash rather than being dropped.
+   * Screen A's named columns: the design fixes Code / Dictionary name / Description / Category, and the
+   * two the directory lookup cannot supply render a dash rather than being dropped.
    */
   public readonly dictionaryGridColumns = DICTIONARY_GRID_COLUMNS;
 
@@ -254,11 +257,9 @@ export class DictionaryMaintenanceComponent
   public dictDefn: DictDefn;
 
   /**
-   * The dictionary this instance is showing right now, straight off the route.
-   *
-   * Held rather than read from a route snapshot because the component is reused across dictionary pills
-   * (see `ngOnInit`): it is what an in-flight load checks itself against before writing anything, so a
-   * slow response for the pill the user has just left cannot land in the pill they switched to.
+   * The dictionary this instance is showing right now, straight off the route. Held rather than read from
+   * a snapshot because the component is reused across dictionary pills: it is what an in-flight load
+   * checks itself against, so a slow response for the pill the user just left cannot land in this one.
    */
   private routeDictionaryOID: number = 0;
 
@@ -273,16 +274,11 @@ export class DictionaryMaintenanceComponent
   /** The term filter the last lookup went out with — see `lastDictionaryQuery`. */
   private lastTermQuery: string | null = null;
   public termRows: TermListRow[] = [];
-  public termPaging: ListPaging = this.emptyPaging();
 
   /**
-   * Screen B's columns: the design's four fixed ones plus whatever extra columns this dictionary has.
-   *
-   * Part fixed, part server-driven. Term code / Term name / Last modified / Status are resolved out of
-   * the lookup's cells by matching the column header, so a dictionary that omits one renders a dash;
-   * every *other* header the lookup returns becomes a column of its own, inserted after Term name.
-   * That is what makes PROVIDERS show Facility / Service / Specialty and ACCOMMODATION TYPE show
-   * neither — the column set is per-dictionary and is rebuilt from `ColumnHeaders` on every load.
+   * Screen B's columns: part fixed, part server-driven. Term code / Term name / Last modified / Status are
+   * resolved out of the lookup's cells by header, so a dictionary that omits one renders a dash; every
+   * *other* header becomes a column of its own after Term name. Rebuilt from `ColumnHeaders` on each load.
    */
   public termGridColumns: TermGridColumn[] = TERM_GRID_DEFAULT.columns;
   /** The extra columns only, so the body template can emit their cells without filtering in a loop. */
@@ -290,10 +286,7 @@ export class DictionaryMaintenanceComponent
   /** Actions is not a data column, so it is not in `termGridColumns`; its width still has to shrink. */
   public termActionsWidth: string = TERM_GRID_DEFAULT.actionsWidth;
 
-  /**
-   * Sort state. The sort is client-side and covers **every** loaded row, not just the visible page,
-   * because `loadTerms` pulls the whole result set in one batch (TERM_FETCH_PAGE_SIZE).
-   */
+  /** Sort state. Client-side, and over **every** loaded row: `loadTerms` pulls the whole result set. */
   public sortField: string = '';
   public sortOrder: number = 1;
 
@@ -320,56 +313,45 @@ export class DictionaryMaintenanceComponent
   /** The lock returned by DictMaintGet. Held here because the parent owns every exit path. */
   private lockID: number = 0;
 
-  /** Sidebar state for inline term editing */
-  public showEditSidebar: boolean = false;
-  public sidebarTerm: {
-    oid: number;
-    description: string;
-    code: string;
-    isActive: boolean;
-  } | null = null;
+  /**
+   * The drawer to re-open once the term list has loaded, read out of session storage — the *refresh*
+   * restore path only, since a pill switch restores the live drawer instead (`applyPendingSidebar`).
+   * Cleared on every path out of that method and in `resetTermScreen`, so a stale restore cannot fire late.
+   */
+  private pendingSidebarOid: number = 0;
+  private pendingSidebarIsNew: boolean = false;
+  private pendingSidebarDescription: string = '';
+  private pendingSidebarCode: string = '';
+  private pendingSidebarIsActive: boolean = true;
+  private pendingSidebarFormValues: Record<string, unknown> | null = null;
 
   /**
-   * The Edit Term drawer's dynamic half — everything below Description / Code / Status.
-   *
-   * One object rather than eight fields, because all of it is derived from a single `DictMaintGet`
-   * response and none of it is meaningful without the rest: `null` means "no payload", which is both
-   * the state before the fetch lands and the state after it fails, and in either case the drawer falls
-   * back to the fixed three fields it has always offered.
+   * True from the moment this pill starts closing, so `ngOnDestroy` parks nothing on the way out.
+   * `cancelForm` releases the lock and then navigates, and that navigation is what destroys this
+   * component — so without the flag the destroy would re-park the drawer of a pill that no longer exists
+   * and hold its lock for the rest of the session.
    */
-  public sidebarFields: {
-    /** The payload the save is rebuilt from. Its Fields array is what goes back to the server. */
-    payload: DictMaint;
-    /** One control per renderable dynamic field, keyed by absolute Fields index. */
-    form: UntypedFormGroup;
-    renderFields: DictMaintRenderField[];
-    /** Field types the panel has no renderer for. They are preserved, not editable — see the template. */
-    unsupported: DictMaintRenderField[];
-    secureFields: Record<number, boolean>;
-    commentOverride: boolean;
-    /** Read-only for the whole drawer: payload.ReadOnly, or lock contention (CF-024). */
-    inquiry: boolean;
-    lockMessage: string;
-  } | null = null;
+  private isPillClosing: boolean = false;
+
+  /** Sidebar state for inline term editing. Parked in the cache service on the way out, not discarded. */
+  public showEditSidebar: boolean = false;
+  public sidebarTerm: DictMaintSidebarTerm | null = null;
+  public sidebarFields: DictMaintSidebarFields | null = null;
 
   /** The drawer's field fetch is in flight. The drawer itself is already open by then. */
   public sidebarLoading: boolean = false;
 
   /**
-   * Legacy `txtCode.Tag` / `txtDescription.Tag` — the last value the server accepted for each field.
-   *
-   * The duplicate checks below revert to these, so they are the drawer's undo target rather than a
-   * cache. Both are reset every time the drawer opens.
+   * Legacy `txtCode.Tag` / `txtDescription.Tag` — the last value the server accepted for each field, and so
+   * what the duplicate checks revert to. Reset every time the drawer opens.
    */
   private lastAcceptedDescription: string = '';
   private lastAcceptedCode: string = '';
 
   /**
-   * A code reserved from the server for a term that does not exist yet.
-   *
-   * Held because leaking it burns that code permanently: legacy hands an unused reservation back on
-   * three separate paths — a code typed over it, a successful save, and closing the form — and all
-   * three are wired here (`releaseReservedCode`, and the save's own `next` handlers).
+   * A code reserved from the server for a term that does not exist yet. Tracked because leaking one burns
+   * that code permanently: legacy hands an unused reservation back when a code is typed over it, on a
+   * successful save, and on closing the form, and all three are wired here.
    */
   private autoAssignedCode: string = '';
 
@@ -395,32 +377,26 @@ export class DictionaryMaintenanceComponent
   ngOnInit(): void {
     this.functionCode = this.route.snapshot.paramMap.get('FunctionCode') as MidasFunctions;
 
-    /*
-     * Wiring first, and only once per instance — both of these read the state they need at event time,
-     * so neither has to be re-pointed when the dictionary underneath them changes.
-     *
-     * CF-005: the subscription goes on both branches. Wiring it only for a fresh pill leaves a restored
-     * pill unable to close itself. `footerItemIndex` is read when the event fires, not now, so it stays
-     * correct as `enterDictionary` re-points it on every switch.
-     */
+    // Wired once per instance, on both pill branches (CF-005: wiring it only for a fresh pill leaves a
+    // restored pill unable to close itself). `footerItemIndex` is read when the event fires, not now.
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
       if (event?.id === this.footerItemIndex) {
         this.cancelForm();
+      } else if (event?.id !== undefined) {
+        // A *background* tab was closed — the ✕ on a pill the user is not on, which `cancelForm` cannot
+        // cover because it navigates. Without this the parked drawer keeps its lock, blocking that term
+        // for this user's other sessions (the legacy WinForms client included) for the rest of the session.
+        this.cache.dropParkedSidebar(event.id);
       }
     });
 
     this.watchFavoritesBar();
 
     /*
-     * Route reuse — the rest of the setup belongs to *one* dictionary, so it hangs off paramMap.
-     *
-     * Two open dictionaries are two pills on the **same** route config (`:FunctionCode/:DictionaryOID`),
-     * so Angular keeps this component instance alive when the user switches between them and `ngOnInit`
-     * never runs again: the tab changed, the terms did not. `paramMap` does emit on that switch. Going
-     * to or from the picker was never affected because the picker is a *different* config
-     * (`:FunctionCode`), which is why that one direction always looked like it worked.
-     *
-     * It emits synchronously on subscribe, so the first dictionary is still set up during `ngOnInit`.
+     * Everything that belongs to *one* dictionary hangs off paramMap, not off ngOnInit: two open
+     * dictionaries are two pills on the **same** route config (`:FunctionCode/:DictionaryOID`), so Angular
+     * keeps this instance alive across a switch between them and `ngOnInit` never runs again. paramMap
+     * does emit, and it emits synchronously on subscribe, so the first dictionary is still set up here.
      */
     this.subSink.sink = this.route.paramMap.subscribe((params) => {
       this.enterDictionary(Number(params.get('DictionaryOID') ?? 0) || 0);
@@ -430,25 +406,24 @@ export class DictionaryMaintenanceComponent
   /**
    * enterDictionary is everything that belongs to a single dictionary, re-run on every pill switch.
    *
-   * @param routeDictionaryOID present only on the terms route (/system-management/DE/:DictionaryOID),
-   * and its presence is what decides which of the two screens this instance shows. The picker and one
-   * dictionary's terms are separate pills rather than one instance swapping `screen` in place.
+   * @param routeDictionaryOID present only on the terms route (/system-management/DE/:DictionaryOID), and
+   * its presence is what decides which screen this instance shows. The picker and one dictionary's terms
+   * are separate pills rather than one instance swapping `screen` in place.
    */
   private enterDictionary(routeDictionaryOID: number): void {
-    /*
-     * The pill being left keeps its filter, status option and open term. `ngOnDestroy` used to do this,
-     * and on a switch between two dictionary pills it no longer runs — nothing destroys this component.
-     * A no-op on the first emission, where `footerItemIndex` is not set yet (opencomponent.ts:244), and
-     * it runs *before* the reset below so it still sees the outgoing dictionary's state.
-     */
+    // The outgoing pill keeps its filter, status option and open drawer. Before the reset below, so it
+    // still sees that pill's state; a no-op on the first emission, where `footerItemIndex` is not set yet.
     this.saveDataToSessionStorage();
+
+    // The cache outlives this component, so it also outlives a logout that did not reload the page — and
+    // the directory list and the Add permission are both filtered *per user*. Before anything reads them.
+    this.cache.syncToCurrentUser();
 
     this.routeDictionaryOID = routeDictionaryOID;
     this.resetTermScreen();
 
-    // CF-030: a system-level function must drop any patient the previous pill left in the service,
-    // or the header keeps showing a patient banner this form has no context for. First, before any
-    // load, so an early return cannot skip it.
+    // CF-030: a system-level function must drop any patient the previous pill left in the service, or the
+    // header keeps showing a banner this form has no context for. Before any load, so no early return skips it.
     this.patientService.clearPatient();
 
     const moduleFunction = CMFunctionsTree.DictionaryMaintenance;
@@ -458,16 +433,19 @@ export class DictionaryMaintenanceComponent
     this.title = routeDictionaryOID ? TERMS_PILL_DESCRIPTION : PICKER_TITLE;
 
     const foundPill = this.getOrInitializePill({
-      // Both pills enter under the function's name; the terms pill swaps in the dictionary's own name
-      // once the definition is read, so the tab reads "{Dictionary} / Dictionary Edit".
+      // Both pills enter under the function's name; the terms pill swaps in the dictionary's own once the
+      // definition is read, so the tab reads "{Dictionary} / Dictionary Edit".
       Name: PICKER_TITLE,
       Description: this.title,
       Route: routeDictionaryOID ? `${this.pickerRoute}/${routeDictionaryOID}` : this.pickerRoute,
-      // Keying the terms pill by dictionary is what makes a second click on an already-open dictionary
-      // re-select its tab instead of registering a duplicate. On a switch it is also what re-points
-      // `footerItemIndex` at the pill being entered, which every stored-state read below depends on.
+      // Keying the terms pill by dictionary is what makes a second click on an open dictionary re-select
+      // its tab instead of registering a duplicate, and what re-points `footerItemIndex` on a switch —
+      // which every stored-state read below depends on.
       componentKey: routeDictionaryOID ? `${pillKey}|${routeDictionaryOID}` : pillKey,
     });
+
+    // The pill has changed, so the two elements that cannot be re-bound have to be re-created.
+    this.pillElementKey = [this.footerItemIndex];
 
     const storedData = foundPill ? this.getStoredData() : null;
 
@@ -476,25 +454,30 @@ export class DictionaryMaintenanceComponent
       return;
     }
 
-    // The picker carries its lookup text across pill switches; there is nothing else on it to restore.
+    // Restore the full picker state: search text, sort column/direction and which page was visible.
     this.dictionaryFilter = storedData?.DictionaryFilter ?? '';
+    this.dictionarySortField = storedData?.DictionarySortField ?? '';
+    this.dictionarySortOrder = storedData?.DictionarySortOrder ?? 1;
+    this.dictionaryPage = storedData?.DictionaryPage ?? 1;
+    // Warm the dictionary-list cache from session storage so loadDictionaries() skips the API.
+    if (!this.cache.directoryRows && storedData?.DictionaryRows?.length) {
+      this.cache.directoryRows = storedData.DictionaryRows;
+    }
     this.loadDictionaries();
   }
 
   /**
    * resetTermScreen drops everything the previous dictionary left behind, before the next one is read.
    *
-   * Needed because the instance is now reused: rows, columns, sort, paging and the drawer all belong to
-   * *a* dictionary, and none of them are rewritten until the incoming definition and term lookup land.
-   * Left in place, they show the outgoing dictionary's terms under the incoming dictionary's tab for as
-   * long as those two round trips take — which is the bug as the user sees it, only briefer.
+   * Needed because the instance is reused: rows, columns, sort, paging and the drawer all belong to *a*
+   * dictionary and none are rewritten until the incoming lookups land, so left in place they show the
+   * outgoing dictionary's terms under the incoming dictionary's tab for as long as that takes.
    *
-   * `termFilter` and `displayOptionIndex` are deliberately not cleared here: `loadDictionaryForPill`
-   * assigns both from the incoming pill's stored state a moment later.
+   * `termFilter` and `displayOptionIndex` are deliberately not cleared: `loadDictionaryForPill` assigns
+   * both from the incoming pill's stored state a moment later.
    */
   private resetTermScreen(): void {
-    // Hands back the outgoing term's lock and any code an unfinished Add had reserved.
-    this.closeEditSidebar();
+    this.parkOrCloseSidebar();
 
     this.dictDefn = null;
     this.isVersioned = false;
@@ -503,8 +486,8 @@ export class DictionaryMaintenanceComponent
     this.isNew = false;
 
     this.termRows = [];
-    this.termPaging = this.emptyPaging();
     this.lastTermQuery = null;
+    this.clearPendingSidebar();
     this.selectedTermOID = 0;
     this.termPage = 1;
     this.sortField = '';
@@ -528,45 +511,72 @@ export class DictionaryMaintenanceComponent
    * -------------------------------------------------------------------------------------------- */
 
   /**
-   * loadDictionaries runs the Dictionary Directory lookup.
+   * loadDictionaries runs the Dictionary Directory lookup — **once per session**.
    *
-   * `DictMaintCheckDictionary` is the filter legacy uses, and it is what keeps the list to the
-   * dictionaries this user may maintain — the list is not filtered client-side.
+   * `DictMaintCheckDictionary` is legacy's filter, and what keeps the list to the dictionaries this user
+   * may maintain. `PageSize` matches `MaxToReturn` so the whole directory arrives at once, which is what
+   * makes the paginator's total and the header sort cover every dictionary rather than one page; it
+   * replaces the WorkID Previous/Next paging this screen used to do.
    *
-   * `PageSize` matches `MaxToReturn` so the whole directory arrives in one response, which is what
-   * makes the paginator's total and the header sort correct across every dictionary rather than only
-   * the visible page. This replaces the WorkID Previous/Next paging the screen used to do.
+   * The unfiltered `?` fetch is cached and every later search filters it client-side. The cache is on the
+   * service, not this class, because opening any dictionary destroys this component — a field here made
+   * the picker re-fetch the directory on every trip back to it.
    */
   public loadDictionaries(): void {
+    this.lastDictionaryQuery = this.dictionaryFilter ?? '';
+
+    // Cache hit: filter locally rather than re-fetching.
+    if (this.cache.directoryRows !== null) {
+      this.dictionaryRows = this.filterDictionaries(this.cache.directoryRows, this.dictionaryFilter);
+      this.selectedDictionaryOID = 0;
+      this.selectedDictionaryRow = null;
+      this.refreshDictionaryView();
+      return;
+    }
+
+    // First load — always fetch with `?` so the cache covers every name the user might type later.
     const parameters: DictLookupParameters = {
       DisplayFields: DictDisplayFields.NameCode,
       Filter: DictFilter.DictMaintCheckDictionary,
-      // Legacy seeds the lookup with "?" — blank and "/" both mean "list everything".
-      Input: this.lookupInput(this.dictionaryFilter),
+      Input: '?',
       MaxToReturn: DICTIONARY_FETCH_PAGE_SIZE,
       PageSize: DICTIONARY_FETCH_PAGE_SIZE,
     };
-
-    this.lastDictionaryQuery = this.dictionaryFilter ?? '';
 
     this.isLoading = true;
     this.subSink.sink = this.dictionaryService.getDictionary(Dictionary.MidsDictDirectory0, parameters).subscribe({
       next: (response: DictLookupResults) => {
         this.isLoading = false;
-        this.dictionaryRows = this.buildDictionaryRows(response);
-        this.dictionaryPage = 1;
+        this.cache.directoryRows = this.buildDictionaryRows(response);
+        this.dictionaryRows = this.filterDictionaries(this.cache.directoryRows, this.dictionaryFilter);
         this.selectedDictionaryOID = 0;
         this.selectedDictionaryRow = null;
         this.refreshDictionaryView();
       },
       error: () => {
         this.isLoading = false;
+        this.cache.directoryRows = null;
         this.dictionaryRows = [];
         this.dictionaryPage = 1;
         this.refreshDictionaryView();
         this.toastService.genericToast('Dictionary list unavailable', 'The dictionary list could not be loaded', 'error');
       },
     });
+  }
+
+  /**
+   * filterDictionaries is the client-side equivalent of the server's name search. Blank or `/` returns
+   * everything (the server's `?`); anything else matches name or code case-insensitively with `includes`
+   * rather than `startsWith` — the prefix match was an artefact of the lookup API, not the design intent.
+   */
+  private filterDictionaries(rows: DictionaryListRow[], text: string): DictionaryListRow[] {
+    const query = (text ?? '').trim().toLowerCase();
+    if (!query || query === '/') {
+      return rows;
+    }
+    return rows.filter(
+      (row) => row.dictName?.toLowerCase().includes(query) || row.dictCode?.toLowerCase().includes(query),
+    );
   }
 
   /** Screen A's half of the `symplvalue` contract — see `onTermSearchChange` for why `detail` is read raw. */
@@ -583,6 +593,7 @@ export class DictionaryMaintenanceComponent
       return;
     }
 
+    this.dictionaryPage = 1;
     this.loadDictionaries();
   }
 
@@ -610,11 +621,9 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * refreshDictionaryView re-sorts and re-slices `pagedDictionaryRows` in place.
-   *
-   * A field the sort/page/load handlers write, deliberately not a getter: `[value]` on p-table is
-   * read on every change-detection pass, and a getter returning `slice(...)` would hand PrimeNG a new
-   * array reference each pass, re-running its value processing for a list that had not changed.
+   * refreshDictionaryView re-sorts and re-slices `pagedDictionaryRows` in place — a field the sort/page/load
+   * handlers write, deliberately not a getter. `[value]` on p-table is read on every change-detection pass,
+   * and a getter returning `slice(...)` would hand PrimeNG a new array reference every pass.
    */
   private refreshDictionaryView(): void {
     const sorted = this.dictionarySortField
@@ -633,10 +642,8 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * compareDictionaryRows orders two rows by the active sort column.
-   *
-   * Code sorts numerically when both values are numeric — the directory's codes are numbers held as
-   * strings, and a string compare would order 109 before 76.
+   * compareDictionaryRows orders two rows by the active sort column, numerically when both values are
+   * numeric: the directory's codes are numbers held as strings, and a string compare puts 109 before 76.
    */
   private compareDictionaryRows(a: DictionaryListRow, b: DictionaryListRow): number {
     const left = String(a[this.dictionarySortField as keyof DictionaryListRow] ?? '');
@@ -654,13 +661,11 @@ export class DictionaryMaintenanceComponent
   /**
    * openDictionary resolves the chosen row into a DictDefn, then opens it in its own pill.
    *
-   * The order matters and mirrors legacy: resolve the definition, warn about an interface dictionary
-   * (default No, and No leaves the user on the list), then confirm the dictionary is actually
-   * generically editable before showing any terms.
+   * The order mirrors legacy: resolve the definition, warn about an interface dictionary (default No,
+   * which leaves the user on the list), then confirm the dictionary is generically editable.
    *
-   * Both gates stay **here**, on the list, rather than moving to the new pill — this is the only place
-   * a refusal has somewhere to go. Running them after the navigation would open a tab that immediately
-   * announced a failure and closed itself, where legacy simply leaves the user on the list.
+   * Both gates stay **here**, on the list, rather than in the new pill: this is the only place a refusal
+   * has somewhere to go. After the navigation it would open a tab that announced a failure and closed itself.
    */
   public openDictionary(oid: number = this.selectedDictionaryOID): void {
     if (!oid) {
@@ -706,13 +711,12 @@ export class DictionaryMaintenanceComponent
   /**
    * checkGenericEditing is legacy `ShowResults`' `Fields Is Nothing OrElse Fields.Length < 2` gate.
    *
-   * Legacy's own copy is **dead code** — `ShowResults` sets `mbSkipGenericEditingCheck = True` on the
-   * line before it tests the flag for `False` — but it is run here on purpose: a dictionary with no
-   * generic field definition would otherwise open a tab and render an empty form.
+   * Legacy's own copy is **dead code** (`ShowResults` sets `mbSkipGenericEditingCheck = True` on the line
+   * before it tests the flag for `False`) but it is run here on purpose: a dictionary with no generic field
+   * definition would otherwise open a tab and render an empty form.
    *
-   * The new pill reads the same definition again when it loads, because a pill has to be able to
-   * rebuild itself from its route alone. That duplicate is deliberate: it buys the refusal above a
-   * place to happen, and `dictMaintGet` with OID 0 takes no lock.
+   * The new pill reads the same definition again, because a pill has to be able to rebuild itself from its
+   * route alone. That duplicate buys the refusal above a place to happen, and OID 0 takes no lock.
    */
   private checkGenericEditing(definition: DictDefn, oid: number): void {
     this.isLoading = true;
@@ -740,14 +744,12 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * openDictionaryPill navigates to the dictionary's own terms route, which opens it as a new pill.
-   *
-   * A plain `router.navigate` is the whole of it — the route carries the OID, and `getOrInitializePill`
-   * keys the pill off that route, so the picker's tab is left open behind this one.
+   * openDictionaryPill navigates to the dictionary's own terms route, which opens it as a new pill: the
+   * route carries the OID and `getOrInitializePill` keys the pill off it, so the picker's tab stays open.
    */
   private openDictionaryPill(oid: number): void {
-    // The picker's own state is written before it goes: `ngOnDestroy` saves it too, but the tab left
-    // behind should restore to the page and lookup text the user actually left it on.
+    // The picker's own state goes first, so the tab left behind restores to the page and lookup text the
+    // user actually left it on.
     this.saveDataToSessionStorage();
     this.router.navigate([`${this.pickerRoute}/${oid}`]);
   }
@@ -759,20 +761,30 @@ export class DictionaryMaintenanceComponent
   /**
    * loadDictionaryForPill resolves the OID this pill was opened for into a working terms screen.
    *
-   * The definition is fetched from the route rather than handed over from the picker on purpose: this
-   * is also the path a pill takes when the user switches back to it, or reloads the page, and neither
-   * of those replays whatever the picker knew. Storage only contributes the filter, the status option
-   * and the term that was open — the dictionary itself comes from the route, which cannot go stale.
+   * The definition comes from the route rather than from the picker on purpose: this is also the path a
+   * pill takes when the user switches back to it or reloads the page, and neither replays what the picker
+   * knew. Storage only contributes the filter, the status option and the drawer that was open.
    */
   private loadDictionaryForPill(oid: number, storedData: DictionaryMaintenanceStorageEntity | null): void {
     this.termFilter = storedData?.TermFilter ?? '';
     this.displayOptionIndex = storedData?.DisplayOptionIndex ?? DISPLAY_OPTION_ALL;
 
+    // Cache hit: skip the network round-trip and go straight to accepting.
+    const cachedDefn = this.cache.definitionByOid.get(oid);
+    if (cachedDefn) {
+      this.acceptDictionary(oid, cachedDefn, storedData);
+      return;
+    }
+
     this.isLoading = true;
     this.subSink.sink = this.dictionaryService.getDictionaryDefinitionByOID(oid).subscribe({
       next: (definition: DictDefn) => {
-        // Switched pills while this was in flight: the response is for a dictionary that is no longer on
-        // screen, and `abandonPill` in particular would close the *wrong* tab. See routeDictionaryOID.
+        // Cached even if the user has switched away: storing has no effect on the view, only accepting does.
+        if (definition) {
+          this.cache.definitionByOid.set(oid, definition);
+        }
+
+        // Switched pills while this was in flight: don't apply to a different dictionary's view.
         if (this.routeDictionaryOID !== oid) {
           return;
         }
@@ -799,9 +811,8 @@ export class DictionaryMaintenanceComponent
   /**
    * acceptDictionary reads the field definition, then runs the versioned check and the Add permission.
    *
-   * The `Fields.length < 2` test repeats the picker's gate (`checkGenericEditing`) because this method
-   * is also reached on a pill restore, which never passes through the picker. Failing it closes the
-   * tab: unlike the picker there is no list underneath to stay on.
+   * The `Fields.length < 2` test repeats the picker's gate because this is also reached on a pill restore,
+   * which never passes through the picker. Failing it closes the tab: there is no list underneath to stay on.
    *
    * @param oid the dictionary the route asked for, carried through so this second round trip can tell
    * whether the user has since switched pills — `definition` alone cannot say what is on screen *now*.
@@ -814,9 +825,21 @@ export class DictionaryMaintenanceComponent
     const dictionary = definition.DictNum;
     const fileManNo = this.fileManNoFor(definition);
 
+    // Cache hit: skip the field-definition round-trip too.
+    const cachedPayload = this.cache.fieldsByDictNum.get(dictionary);
+    if (cachedPayload) {
+      this.applyDictionaryPayload(oid, definition, cachedPayload, storedData);
+      return;
+    }
+
     this.isLoading = true;
     this.subSink.sink = this.dictionaryService.dictMaintGet(dictionary, 0, fileManNo).subscribe({
       next: (definitionPayload: DictMaint) => {
+        // Cache before the guard: even if we switched away, the payload is valid for future visits.
+        if (definitionPayload?.Fields && definitionPayload.Fields.length >= DYNAMIC_FIELD_START_INDEX) {
+          this.cache.fieldsByDictNum.set(dictionary, definitionPayload);
+        }
+
         if (this.routeDictionaryOID !== oid) {
           return;
         }
@@ -828,20 +851,7 @@ export class DictionaryMaintenanceComponent
           return;
         }
 
-        // The definition fetch takes no lock (OID 0), so there is nothing to release here.
-        this.dictDefn = definition;
-        this.title = `${definition.Name} - ${TERMS_PILL_DESCRIPTION}`;
-        // The tab reads as the dictionary, the way the picker's reads as the function.
-        this.updateMyFooter({ name: definition.Name, description: TERMS_PILL_DESCRIPTION });
-        this.checkVersioned(definition);
-        this.checkAddPermission(dictionary);
-        this.screen = 'terms';
-        this.loadTerms();
-
-        // A term the user was editing is reopened, which re-takes the lock — the stored one is gone.
-        if (storedData?.Screen === 'term' && storedData.TermOID) {
-          this.openTerm(storedData.TermOID, false);
-        }
+        this.applyDictionaryPayload(oid, definition, definitionPayload, storedData);
       },
       error: () => {
         if (this.routeDictionaryOID !== oid) {
@@ -855,27 +865,102 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * abandonPill reports why this dictionary cannot be shown and closes its tab.
-   *
-   * Only reachable when the route names a dictionary that cannot be opened — a stale restored pill, or
-   * a hand-typed URL. The picker gates both of these cases before it ever navigates, so in normal use
-   * this does not run.
+   * applyDictionaryPayload wires up the screen from a resolved definition + field-definition pair, shared
+   * by both of `acceptDictionary`'s paths. `oid` is still needed to guard against an in-flight switch.
+   */
+  private applyDictionaryPayload(
+    oid: number,
+    definition: DictDefn,
+    definitionPayload: DictMaint,
+    storedData: DictionaryMaintenanceStorageEntity | null
+  ): void {
+    if (this.routeDictionaryOID !== oid) {
+      return;
+    }
+
+    const dictionary = definition.DictNum;
+
+    if (!definitionPayload?.Fields || definitionPayload.Fields.length < DYNAMIC_FIELD_START_INDEX) {
+      this.abandonPill(`${definition.Name} is not defined for generic editing.`);
+      return;
+    }
+
+    this.dictDefn = definition;
+    this.title = `${definition.Name} - ${TERMS_PILL_DESCRIPTION}`;
+    this.updateMyFooter({ name: definition.Name, description: TERMS_PILL_DESCRIPTION });
+    this.checkVersioned(definition);
+    this.checkAddPermission(dictionary);
+    this.screen = 'terms';
+
+    // Warm the term cache from session storage before loadTerms() runs — the *page refresh* path, where
+    // the service was rebuilt empty. A live entry always wins: it is at least as fresh as the stored copy.
+    if (!this.cache.termsByDictNum.has(dictionary) && storedData?.TermRows?.length) {
+      this.cache.termsByDictNum.set(dictionary, {
+        rows: storedData.TermRows,
+        headers: storedData.TermColumnHeaders ?? [],
+      });
+    }
+
+    // Restore sort, page and drawer before loadTerms so the first view matches what the user left. The
+    // pending fields are consumed by applyPendingSidebar once loadTerms has populated termRows.
+    this.sortField = storedData?.SortField ?? '';
+    this.sortOrder = storedData?.SortOrder ?? 1;
+    this.termPage = storedData?.PageNumber ?? 1;
+
+    this.pendingSidebarDescription = storedData?.SidebarDescription ?? '';
+    this.pendingSidebarCode = storedData?.SidebarCode ?? '';
+    this.pendingSidebarIsActive = storedData?.SidebarIsActive ?? true;
+    this.pendingSidebarFormValues = storedData?.SidebarFormValues ?? null;
+    if (storedData?.SidebarIsNew) {
+      this.pendingSidebarIsNew = true;
+    } else if (storedData?.SidebarTermOid) {
+      this.pendingSidebarOid = storedData.SidebarTermOid;
+    }
+
+    this.loadTerms();
+
+    // Screen C: re-opens the full-page term form (re-takes the lock; the stored lock id is gone).
+    if (storedData?.Screen === 'term' && storedData.TermOID) {
+      this.openTerm(storedData.TermOID, false);
+    }
+  }
+
+  /**
+   * abandonPill reports why this dictionary cannot be shown and closes its tab. Only reachable when the
+   * route names a dictionary that cannot be opened — a stale restored pill, or a hand-typed URL.
    */
   private abandonPill(message: string): void {
     this.toastService.genericToast(PICKER_TITLE, message, 'error');
     this.cancelForm();
   }
 
-  /** checkVersioned records the versioned flag so Screen C can refuse the save loudly. */
+  /**
+   * checkVersioned records the versioned flag so Screen C can refuse the save loudly.
+   *
+   * Cached per FileMan number. Neither this answer nor `checkAddPermission`'s can change while the user
+   * sits on the screen — one is a property of the dictionary, the other of their role — and both were
+   * re-requested on *every* pill switch, so a return to a fully cached dictionary still cost two round trips.
+   */
   private checkVersioned(definition: DictDefn): void {
     this.isVersioned = false;
-    if (!definition?.FilemanNum) {
+    const fileManNum = definition?.FilemanNum;
+    if (!fileManNum) {
       return;
     }
 
-    this.subSink.sink = this.dictionaryService.isDictionaryVersioned(definition.FilemanNum).subscribe({
-      next: (versioned) => (this.isVersioned = !!versioned),
-      // Fail **closed**: an unanswered version check must not let an unsupported save through.
+    const cached = this.cache.isVersionedByFileManNum.get(fileManNum);
+    if (cached !== undefined) {
+      this.isVersioned = cached;
+      return;
+    }
+
+    this.subSink.sink = this.dictionaryService.isDictionaryVersioned(fileManNum).subscribe({
+      next: (versioned) => {
+        this.cache.isVersionedByFileManNum.set(fileManNum, !!versioned);
+        this.isVersioned = !!versioned;
+      },
+      // Fail **closed**: an unanswered version check must not let an unsupported save through. Not
+      // cached, so a transient failure does not lock the dictionary out for the rest of the session.
       error: () => (this.isVersioned = true),
     });
   }
@@ -883,8 +968,19 @@ export class DictionaryMaintenanceComponent
   /** checkAddPermission gates Add Term only; editing an existing term is gated by the payload. */
   private checkAddPermission(dictionary: Dictionary): void {
     this.canAddOrEdit = false;
+
+    const cached = this.cache.canAddOrEditByDictNum.get(dictionary);
+    if (cached !== undefined) {
+      this.canAddOrEdit = cached;
+      return;
+    }
+
     this.subSink.sink = this.dictionaryService.hasAddOrEditPermission(dictionary).subscribe({
-      next: (allowed) => (this.canAddOrEdit = !!allowed),
+      next: (allowed) => {
+        this.cache.canAddOrEditByDictNum.set(dictionary, !!allowed);
+        this.canAddOrEdit = !!allowed;
+      },
+      // Denied on error and not cached, for the same reason as the versioned check above.
       error: () => (this.canAddOrEdit = false),
     });
   }
@@ -894,49 +990,59 @@ export class DictionaryMaintenanceComponent
    * -------------------------------------------------------------------------------------------- */
 
   /**
-   * loadTerms runs the term lookup for the chosen dictionary.
+   * loadTerms runs the term lookup for the chosen dictionary — **once per dictionary per session**.
    *
-   * The fixed parameter values are legacy's `objDLU` verbatim, and the two status parameters are
-   * derived **independently** from the display option, exactly as legacy derives them:
-   *   ShowDeactivatedTerms = Not (SelectedIndex = 0)
-   *   Filter               = DictMaintInactiveOnly when SelectedIndex = 1, else DefaultValue
-   * so "All" is `ShowDeactivatedTerms = true` with the default filter, not a third filter value.
+   * `PageSize` matches `MaxToReturn` so the whole result set arrives at once: the paginator has to show a
+   * real total and the header sort has to cover every row, and neither is possible against the streaming
+   * WorkID contract, which reports no total.
    *
-   * `PageSize` is the one departure: it matches `MaxToReturn` so the whole result set arrives at once.
-   * The design's paginator has to show a real total and the header sort has to cover every row, and
-   * neither is possible against the streaming WorkID contract, which reports no total. The server's
-   * own `MaxToReturn` cap is unchanged, so this widens the batch, not the result.
+   * The first call fetches *all* terms (`ShowDeactivatedTerms: true`, `Input: '?'`) and caches them, so
+   * every later call — typing, a status-tab change, a pill switch, reopening the tab — filters that list
+   * client-side. Only a *change* re-fetches: `invalidateTerms` drops the entry after a save or a toggle.
    */
   public loadTerms(): void {
     if (!this.dictDefn) {
       return;
     }
 
+    this.lastTermQuery = this.termFilter ?? '';
+
+    // Captured before the async branch: the component is reused across dictionary pills, so by the time
+    // the response lands `this.dictDefn` may be a different dictionary and these rows would go to its grid.
+    const dictionary = this.dictDefn.DictNum;
+
+    // Cache hit: apply text + status filters client-side — no API call.
+    const cached = this.cache.termsByDictNum.get(dictionary);
+    if (cached) {
+      this.applyTermColumns(cached.headers);
+      this.termRows = this.filterTerms(cached.rows, this.termFilter, this.displayOptionIndex);
+      this.selectedTermOID = 0;
+      this.refreshTermView();
+      this.applyPendingSidebar();
+      return;
+    }
+
+    // First load for this dictionary (or after a mutation that deleted the cache entry). Always fetch
+    // all terms so the cache covers every text + status combination without further requests.
     const parameters: DictLookupParameters = {
       DisplayFields: DictDisplayFields.NameCode,
-      Filter:
-        this.displayOptionIndex === DISPLAY_OPTION_DEACTIVATED
-          ? DictFilter.DictMaintInactiveOnly
-          : DictFilter.DefaultValue,
-      Input: this.lookupInput(this.termFilter),
+      Filter: DictFilter.DefaultValue,
+      Input: '?',
       LookupID: this.lookupID(),
       MaxToReturn: TERM_FETCH_PAGE_SIZE,
       PageSize: TERM_FETCH_PAGE_SIZE,
-      ShowDeactivatedTerms: this.displayOptionIndex !== DISPLAY_OPTION_ACTIVE,
+      ShowDeactivatedTerms: true,
     };
-
-    this.lastTermQuery = this.termFilter ?? '';
-
-    /*
-     * Captured, not re-read in the handlers: this component is reused across dictionary pills, so by the
-     * time the response lands `this.dictDefn` may be a different dictionary — and these rows and columns
-     * would then be written straight into its grid.
-     */
-    const dictionary = this.dictDefn.DictNum;
 
     this.isLoading = true;
     this.subSink.sink = this.dictionaryService.getDictionary(dictionary, parameters).subscribe({
       next: (response: DictLookupResults) => {
+        const headers = response?.ColumnHeaders ?? [];
+        const rows = this.buildRows(response);
+        // Cache before the guard so a response that arrives while the user has switched to a
+        // different pill still populates the cache — the next revisit benefits without re-fetching.
+        this.cache.termsByDictNum.set(dictionary, { rows, headers });
+
         if (this.dictDefn?.DictNum !== dictionary) {
           return;
         }
@@ -944,17 +1050,11 @@ export class DictionaryMaintenanceComponent
         this.isLoading = false;
         // Columns before rows: the two come out of the same response and must never disagree, and a
         // sort left over from a previous load can be pointing at a column this dictionary lacks.
-        this.applyTermColumns(response?.ColumnHeaders ?? []);
-        this.termRows = this.buildRows(response);
-        this.termPaging = this.readPaging(response);
-        this.termPage = 1;
+        this.applyTermColumns(headers);
+        this.termRows = this.filterTerms(rows, this.termFilter, this.displayOptionIndex);
         this.selectedTermOID = 0;
         this.refreshTermView();
-
-        // Legacy opens a single direct hit here (its search was a submit, so one result meant the user
-        // had named the term). The box is a live filter now: every keystroke that happened to narrow
-        // the list to one row would throw the edit sidebar open mid-word, so the row is left to be
-        // clicked.
+        this.applyPendingSidebar();
       },
       error: () => {
         if (this.dictDefn?.DictNum !== dictionary) {
@@ -962,6 +1062,7 @@ export class DictionaryMaintenanceComponent
         }
 
         this.isLoading = false;
+        this.cache.termsByDictNum.delete(dictionary);
         // No response means no column set: fall back to the fixed four rather than leaving the previous
         // dictionary's extra columns heading an empty grid.
         this.applyTermColumns([]);
@@ -974,25 +1075,134 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * onDisplayOptionChange reloads from the first page: the filter changes the result set server-side.
+   * filterTerms is the client-side equivalent of passing Filter + Input to the server.
    *
-   * The argument is the legacy `cboDisplayOptions` index carried on the button, not its position — see
-   * DICT_MAINT_STATUS_FILTERS.
+   * Text matching is `includes` rather than the server's prefix search, which was an API artefact.
+   * Blank or `/` returns the full status-filtered list, matching the server's `?` seed.
    */
+  private filterTerms(rows: TermListRow[], text: string, displayOption: number): TermListRow[] {
+    let result = rows;
+
+    if (displayOption === DISPLAY_OPTION_ACTIVE) {
+      result = result.filter((row) => row.isActive);
+    } else if (displayOption === DISPLAY_OPTION_DEACTIVATED) {
+      result = result.filter((row) => !row.isActive);
+    }
+
+    const query = (text ?? '').trim().toLowerCase();
+    if (query && query !== '/') {
+      result = result.filter(
+        (row) => row.termName?.toLowerCase().includes(query) || row.termCode?.toLowerCase().includes(query),
+      );
+    }
+
+    return result;
+  }
+
+  /**
+   * applyPendingSidebar re-opens the Edit drawer the pill was left with. Two restore paths:
+   *
+   *  1. **The parked drawer** — any pill switch inside one session. Both the live form object and the lock
+   *     come back from the cache service, so there is no request and no new lock, and because it is the
+   *     *same form instance* a half-filled repeating field survives (see `parkOrCloseSidebar`).
+   *  2. **Session storage** — a page refresh, the one event the cache cannot outlive. Add Term rebuilds
+   *     from cached fields; Edit Term needs one `dictMaintGet`, because the refresh dropped the lock.
+   *
+   * Every exit must clear the pending fields, including the paths that return early: a stale
+   * `pendingSidebarFormValues` is applied by `acceptSidebarPayload` on the *next* drawer opened.
+   */
+  private applyPendingSidebar(): void {
+    // 1. Same-session pill switch: restore the live form and lock directly.
+    const saved = this.cache.takeParkedSidebar(this.footerItemIndex);
+    if (saved) {
+      this.clearPendingSidebar();
+
+      this.setLock(saved.lockID);
+      this.isNew = saved.isNew;
+      this.sidebarTerm = { ...saved.term };
+      this.sidebarFields = saved.fields;
+      this.lastAcceptedDescription = saved.lastAcceptedDescription;
+      this.lastAcceptedCode = saved.lastAcceptedCode;
+      this.showEditSidebar = true;
+      this.hideFavoritesBar();
+      return;
+    }
+
+    // 2a. Refresh restore, Add Term: the blank field set is cached, so this costs nothing.
+    if (this.pendingSidebarIsNew) {
+      const term = {
+        oid: 0,
+        description: this.pendingSidebarDescription,
+        code: this.pendingSidebarCode,
+        isActive: this.pendingSidebarIsActive,
+      };
+      this.pendingSidebarIsNew = false;
+      this.pendingSidebarOid = 0;
+
+      this.isNew = true;
+      this.sidebarTerm = term;
+      this.lastAcceptedDescription = term.description;
+      this.lastAcceptedCode = term.code;
+      this.showEditSidebar = true;
+      this.hideFavoritesBar();
+      // Consumes pendingSidebarFormValues in acceptSidebarPayload once the panel is built.
+      this.loadSidebarFields(0);
+      return;
+    }
+
+    // 2b. Refresh restore, Edit Term. The row can be gone (term deleted, or hidden by the restored
+    // filter): the drawer then stays closed, and the pending values must not survive that.
+    const oid = this.pendingSidebarOid;
+    const row = oid ? this.termRows.find((termRow) => termRow.OID === oid) : null;
+    if (!row) {
+      this.clearPendingSidebar();
+      return;
+    }
+
+    const { description, code, isActive } = {
+      description: this.pendingSidebarDescription,
+      code: this.pendingSidebarCode,
+      isActive: this.pendingSidebarIsActive,
+    };
+    this.pendingSidebarOid = 0;
+
+    // openEditSidebar seeds the drawer from the row, then the unsaved edits are laid over the top.
+    this.openEditSidebar(row);
+    if (this.sidebarTerm) {
+      this.sidebarTerm = {
+        ...this.sidebarTerm,
+        description: description || this.sidebarTerm.description,
+        code: code || this.sidebarTerm.code,
+        isActive,
+      };
+      this.lastAcceptedDescription = this.sidebarTerm.description;
+      this.lastAcceptedCode = this.sidebarTerm.code;
+    }
+  }
+
+  /** clearPendingSidebar disarms the restore fields — see the note on `applyPendingSidebar`. */
+  private clearPendingSidebar(): void {
+    this.pendingSidebarOid = 0;
+    this.pendingSidebarIsNew = false;
+    this.pendingSidebarDescription = '';
+    this.pendingSidebarCode = '';
+    this.pendingSidebarIsActive = true;
+    this.pendingSidebarFormValues = null;
+  }
+
+  /** The argument is the legacy `cboDisplayOptions` index carried on the button, not its position. */
   public onDisplayOptionChange(index: number): void {
     if (this.displayOptionIndex === index) {
       return;
     }
     this.displayOptionIndex = index;
+    this.termPage = 1;
     this.loadTerms();
   }
 
   /**
-   * onTermSearchChange records what the user has typed.
-   *
-   * `symplvalue` emits the raw string as `detail` (`symplvalue.emit(this.value)` in
-   * sympl-search-box) — **not** a `{ value }` object. Reading `detail.value` left `termFilter` at ''
-   * whatever was typed, so every lookup went out with the "list everything" seed `Input: '?'`.
+   * `symplvalue` emits the raw string as `detail` (`symplvalue.emit(this.value)` in sympl-search-box) —
+   * **not** a `{ value }` object, so reading `detail.value` leaves `termFilter` empty whatever is typed.
    */
   public onTermSearchChange(event: CustomEvent<string>): void {
     this.termFilter = event?.detail ?? '';
@@ -1001,13 +1211,10 @@ export class DictionaryMaintenanceComponent
   /**
    * onTermFilter re-runs the lookup as the user types — the search box is a filter, not a submit.
    *
-   * `searchMethod` is sympl-search-box's own debounced event: it emits 300ms after the last keystroke
-   * (`DATA_DEBOUNCE_TIME`), immediately when the box is emptied by backspace, and once more when the
-   * clear (X) is used. That covers every way the text can change, which is why `search`, `clear` and
-   * `keyup.enter` are no longer bound — each of those fired the same lookup a second time.
-   *
-   * The text comes off the event's own `{ key, filter }` payload rather than from `termFilter`, so the
-   * request never depends on the order the component emits `symplvalue` and `searchMethod` in.
+   * `searchMethod` is sympl-search-box's own debounced event and already covers every way the text can
+   * change (keystroke, backspace-to-empty, clear X), so binding `search`/`clear`/`keyup.enter` as well
+   * would run each lookup twice. The text is read off the event rather than from `termFilter` so the
+   * request does not depend on the order `symplvalue` and `searchMethod` are emitted in.
    */
   public onTermFilter(event: CustomEvent<{ key?: string }>): void {
     const text = event?.detail?.key ?? '';
@@ -1017,6 +1224,7 @@ export class DictionaryMaintenanceComponent
       return;
     }
 
+    this.termPage = 1;
     this.loadTerms();
   }
 
@@ -1041,10 +1249,9 @@ export class DictionaryMaintenanceComponent
   /**
    * refreshTermView re-sorts and re-slices `pagedTermRows` in place.
    *
-   * This is a field the sort/page/load handlers write, deliberately **not** a getter. `[value]` on
-   * p-table is read on every change-detection pass, and a getter that returned `slice(...)` would hand
-   * PrimeNG a new array reference every single pass — re-running its internal value processing forever
-   * for a list that had not changed.
+   * Deliberately a field the handlers write, not a getter: p-table reads `[value]` on every
+   * change-detection pass, so a getter returning `slice(...)` would hand it a new array reference each
+   * pass and re-run its internal value processing forever for a list that had not changed.
    */
   private refreshTermView(): void {
     const sorted = this.sortField ? [...this.termRows].sort((a, b) => this.compareRows(a, b)) : this.termRows;
@@ -1071,11 +1278,8 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * sortValue reads the active sort column off a row.
-   *
-   * A server column lives in the `dynamic` map under its raw header rather than as a property, so the
-   * prefixed field name has to be unwrapped before the read — indexing `TermListRow` with `dyn:Facility`
-   * would silently sort every row by `undefined`, which is a no-op sort, not a visible failure.
+   * A server column lives in the `dynamic` map under its raw header, not as a property, so the prefix has
+   * to be unwrapped: indexing `TermListRow` with `dyn:Facility` sorts every row by `undefined` silently.
    */
   private sortValue(row: TermListRow): string {
     if (this.sortField.startsWith(DYNAMIC_COLUMN_PREFIX)) {
@@ -1092,10 +1296,9 @@ export class DictionaryMaintenanceComponent
   /**
    * openEditSidebar opens the drawer on the row's own values, then fills in the rest of the term.
    *
-   * The three fixed fields need no fetch — code, description and status are all on the grid row — so
-   * the drawer paints immediately and stays as responsive as it was. The **dictionary's own** fields do
-   * need one: their values, types, labels, option lists and mandatory flags exist only on the
-   * `DictMaintGet` payload, which is why they arrive a moment later rather than blocking the open.
+   * Code, description and status are already on the grid row, so the drawer paints immediately; the
+   * dictionary's own fields exist only on the `DictMaintGet` payload and arrive a moment later rather
+   * than blocking the open.
    */
   public openEditSidebar(row: TermListRow): void {
     if (!row) {
@@ -1123,18 +1326,42 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * closeEditSidebar leaves the drawer, releasing the lock its fields came with.
+   * parkOrCloseSidebar is the "leaving this pill" half of the drawer's lifecycle, and the reason a pill
+   * switch costs no requests.
    *
-   * The release is unconditional. The drawer holds a real editing session now that it reads the term,
-   * and a lock left behind sits on a shared globref — it blocks the same term for this user's other
-   * sessions and for the desktop client, not just for this tab.
+   * An open drawer is **parked**, not closed: the form object and the lock id go into the cache service
+   * under the outgoing pill's `footerItemIndex` and `applyPendingSidebar` hands both back. Keeping the
+   * *same* form instance is what preserves what `patchValue` cannot — a `cm-multitext` /
+   * `cm-dictionarymultr` FormArray only grows when its own control rebuilds it, so a half-filled
+   * repeating field would come back short.
    *
-   * A reserved code goes back for the same reason but a different cost: the lock expires, a leaked
-   * reservation does not — that code is burned for good.
+   * Called from `resetTermScreen` (terms → terms, handled by this instance) **and** `ngOnDestroy` (terms →
+   * picker → terms, where the route config changes and the instance is destroyed). The second path is easy
+   * to miss and releasing the lock there is what used to cost a `dictMaintGet` on the way back.
+   *
+   * `lockID` is zeroed directly rather than through `setLock`: the parked entry owns that lock now, so the
+   * next `releaseLock` must not hand it back — but the copy on the pill must stay, since that is what
+   * `OpenitemsService.closePill` releases when no instance is alive to hear the event. The code reservation
+   * does *not* travel; it belongs to the outgoing dictionary's number series.
    */
-  public closeEditSidebar(): void {
-    this.releaseLock();
+  private parkOrCloseSidebar(): void {
+    if (!this.showEditSidebar || !this.sidebarTerm || !(this.footerItemIndex >= 0)) {
+      // Nothing open, or no pill to key it by: the ordinary close releases everything.
+      this.closeEditSidebar();
+      return;
+    }
+
     this.releaseReservedCode();
+    this.cache.parkSidebar(this.footerItemIndex, {
+      lockID: this.lockID,
+      isNew: this.isNew,
+      term: { ...this.sidebarTerm },
+      fields: this.sidebarFields,
+      lastAcceptedDescription: this.lastAcceptedDescription,
+      lastAcceptedCode: this.lastAcceptedCode,
+    });
+
+    this.lockID = 0;
     this.showEditSidebar = false;
     this.sidebarTerm = null;
     this.sidebarFields = null;
@@ -1144,17 +1371,34 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * loadSidebarFields reads the term and builds the drawer's dynamic panel from it.
+   * closeEditSidebar ends the edit: the lock goes back unconditionally, since a lock left behind sits on a
+   * shared globref and blocks the term for this user's other sessions and for the desktop client. A
+   * reserved code goes back for a harsher reason — the lock expires, a leaked reservation never does.
+   */
+  public closeEditSidebar(): void {
+    // Closing *is* the end of the edit, so any parked copy for this pill goes too — it would otherwise
+    // hold a second lock on a term the user has finished with.
+    this.cache.dropParkedSidebar(this.footerItemIndex);
+    this.releaseLock();
+    this.releaseReservedCode();
+    // A field read may still be in flight; its response must not patch restored values onto a closed
+    // drawer, nor onto the next row opened.
+    this.clearPendingSidebar();
+    this.showEditSidebar = false;
+    this.sidebarTerm = null;
+    this.sidebarFields = null;
+    this.sidebarLoading = false;
+    this.lastAcceptedDescription = '';
+    this.lastAcceptedCode = '';
+  }
+
+  /**
+   * loadSidebarFields reads the term and builds the drawer's dynamic panel from `Fields[2..]` — the
+   * dictionary's own field set, which differs per dictionary and comes entirely from the server.
    *
-   * This is what stops the drawer being a fixed Code/Description/Status form: `Fields[2..]` is the
-   * dictionary's own field set — ACCOMMODATION TYPE has none, PROVIDERS has Facility / Service /
-   * Specialty, AGENCY has its own — and every property of every one of them comes from the server.
-   *
-   * The lock arrives with the payload, so opening the drawer now takes one where only Save used to.
-   * That is the correct trade for editing a term's real fields, and `closeEditSidebar` gives it back
-   * on every exit path.
-   * @param oid the term to read; **0 is valid** and is how Add Term gets the dictionary's blank field
-   * set — the same `Fields` array with no `Values` and, since nothing exists yet, no lock
+   * The lock arrives with the payload, so opening the drawer takes one where only Save used to.
+   * @param oid the term to read; **0 is valid** and is how Add Term gets the blank field set — the same
+   * `Fields` array with no `Values` and, since nothing exists yet, no lock
    */
   private loadSidebarFields(oid: number): void {
     this.sidebarFields = null;
@@ -1165,6 +1409,15 @@ export class DictionaryMaintenanceComponent
 
     // A lock from a previous edit goes before this fetch takes another, or the first one leaks.
     this.releaseLock();
+
+    // Add Term (oid=0): the blank field definitions are already cached from acceptDictionary().
+    if (oid === 0) {
+      const cached = this.cache.fieldsByDictNum.get(this.dictDefn.DictNum);
+      if (cached) {
+        this.acceptSidebarPayload(cached);
+        return;
+      }
+    }
 
     this.sidebarLoading = true;
     this.subSink.sink = this.dictionaryService
@@ -1178,11 +1431,8 @@ export class DictionaryMaintenanceComponent
             return;
           }
 
-          /*
-           * The drawer may have been closed, or another row opened, while this was in flight. The lock
-           * on *this* response still has to go back either way — and it is released directly rather
-           * than through `releaseLock`, because `lockID` may already belong to the newer request.
-           */
+          // The drawer may have been closed, or another row opened, while this was in flight. This
+          // response's lock still goes back — directly, since `lockID` may belong to the newer request.
           if (!this.showEditSidebar || this.sidebarTerm?.oid !== oid) {
             if (response.LockID) {
               this.lockingService.removeLock(response.LockID);
@@ -1190,7 +1440,7 @@ export class DictionaryMaintenanceComponent
             return;
           }
 
-          this.lockID = response.LockID ?? 0;
+          this.setLock(response.LockID ?? 0);
           this.acceptSidebarPayload(response);
         },
         error: () => {
@@ -1201,13 +1451,12 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * The drawer stays open on a failed field read, with its three fixed fields still editable.
-   *
-   * Not a hard failure: with no payload the Save falls through to `persistTerm`, which fetches and
-   * round-trips the dictionary's other fields untouched — exactly what this drawer did before it had a
-   * panel at all. So the user can still fix a description; they just cannot reach the other fields.
+   * The drawer stays open on a failed field read, with its three fixed fields still editable: with no
+   * payload the Save falls through to `persistTerm`, which round-trips the other fields untouched.
    */
   private reportSidebarFieldsUnreadable(): void {
+    // The panel is never built, so `acceptSidebarPayload` never runs to consume a restored value set.
+    this.clearPendingSidebar();
     this.toastService.genericToast(
       'Dictionary Maintenance',
       'The other fields for this dictionary could not be read. Code, Description and Status can still be saved.',
@@ -1243,6 +1492,12 @@ export class DictionaryMaintenanceComponent
 
       this.sidebarFields = state;
 
+      // Restore unsaved dynamic field values from a previous pill session.
+      if (this.pendingSidebarFormValues) {
+        state.form.patchValue(this.pendingSidebarFormValues, { emitEvent: false });
+        this.pendingSidebarFormValues = null;
+      }
+
       this.subSink.sink = resolveSecureComments(renderFields, this.coreService, this.authenticationService).subscribe(
         (secure) => {
           // Re-checked: the drawer can be closed, or another term opened, while this resolves.
@@ -1256,19 +1511,12 @@ export class DictionaryMaintenanceComponent
   }
 
   /* ----------------------------------------------------------------------------------------------
-   * The right-hand edge is one slot, not two.
-   *
-   * The app's Favorites bar is a flex column of the shell (layout.component.html:44-56) and this
-   * panel is `position: fixed` over the same edge, with the page shifted left by `.with-sidebar`'s
-   * margin. Showing both measures that margin from an already-narrowed content column and leaves the
-   * panel underneath the Favorites column: a dead 30% gap, and a form the user can only half see.
-   *
-   * So they take turns, which is what every other page-owned panel does — the layout closes Favorites
-   * when the crosstab or schedule panel opens and re-opens it from the header's star
-   * (layout.component.ts:142-187). Those two have a channel on SidebarCommentsService; this one needs
-   * no such thing. With none of the comment/document/crosstab/schedule sidebars up,
-   * `onSidebarTogglerClicked` falls through to `toggleSideNav()`, so the star's only observable effect
-   * here is the bar becoming visible — and that is exactly what is listened for below.
+   * The right-hand edge is one slot, not two: the shell's Favorites bar is a flex column
+   * (layout.component.html) and this panel is `position: fixed` over the same edge, so showing both
+   * measures `.with-sidebar`'s margin from an already-narrowed column and leaves the drawer under the
+   * Favorites column. They take turns instead, as crosstab and schedule do (layout.component.ts) —
+   * those go through SidebarCommentsService, but here the star's only observable effect is the bar
+   * becoming visible, which is what `watchFavoritesBar` listens for.
    * -------------------------------------------------------------------------------------------- */
 
   /** Favorites has just been asked for (the header's star), so this panel gives the edge back. */
@@ -1281,10 +1529,8 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * The other direction: opening this panel puts the Favorites bar away.
-   *
-   * `save: false`, so the user's own open/closed preference stays in local storage untouched and the
-   * bar comes back on the next form — the same call the layout makes for crosstab.
+   * The other direction: opening this panel puts the Favorites bar away. `save: false` so the user's own
+   * open/closed preference stays in local storage and the bar returns on the next form.
    */
   private hideFavoritesBar(): void {
     if (this.authenticationService.getSideBarState()) {
@@ -1302,10 +1548,9 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * Both fixed fields are mandatory in legacy (FieldValidator1), and a versioned dictionary saves
-   * nowhere. The dynamic panel adds three more reasons to refuse: the fields are still loading, so a
-   * save now would post values the user has not seen; the term is read-only or locked by someone else;
-   * or one of the server's own mandatory fields is empty.
+   * Both fixed fields are mandatory in legacy (FieldValidator1) and a versioned dictionary saves nowhere.
+   * `sidebarLoading` is in here too: a save before the panel arrives would post values the user has not
+   * seen.
    */
   public get sidebarSaveDisabled(): boolean {
     return (
@@ -1324,12 +1569,9 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * Description blur — legacy `txtDescription_Validating`, and the drawer's half of it.
-   *
-   * Two things, in this order: the **soft** duplicate-name warning (Yes/No, defaulting to No and
-   * reverting the field on No), then the auto-code reservation when a description has been typed into a
-   * term whose Code is still empty. Both belong here rather than on Screen C alone — this is now the
-   * only surface that creates a term, so this is where the checks that guard a create have to run.
+   * Description blur — legacy `txtDescription_Validating`. Two things in order: the **soft**
+   * duplicate-name warning (Yes/No, defaulting to No and reverting the field), then the auto-code
+   * reservation when a description is typed into a term whose Code is still empty.
    */
   public onSidebarDescriptionBlur(): void {
     if (!this.sidebarTerm || this.sidebarReadOnly) {
@@ -1476,9 +1718,9 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * releaseReservedCode hands an unused reservation back, and is deliberately fire-and-forget: the
-   * drawer is closing or the code has already been replaced, so there is nothing to report and nothing
-   * to wait for. Leaking a reservation burns that code permanently, which is why every exit path calls it.
+   * releaseReservedCode hands an unused reservation back, fire-and-forget: the drawer is closing or the
+   * code is already replaced, so there is nothing to wait for. Every exit path calls it — a leaked
+   * reservation burns that code permanently.
    */
   private releaseReservedCode(): void {
     if (!this.autoAssignedCode || !this.dictDefn) {
@@ -1494,14 +1736,11 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * onTermStatusToggle flips a term's active flag straight from the grid.
+   * onTermStatusToggle flips a term's active flag from the grid. `row.isActive` is left alone until the
+   * reload after a successful save, so a refused save leaves the row — and the toggle — as it was.
    *
-   * `row.isActive` is left alone until the reload that follows a successful save, so a save the server
-   * refuses simply leaves the row — and therefore the toggle's `[value]` — as it was.
-   *
-   * The `nextActive === row.isActive` guard is not defensive padding. `sympl-toggle` re-fires
-   * `symplvalue` when Angular writes its bound `[value]`, not only when the user clicks it, so every
-   * reload echoes back through here; a real click always disagrees with the row it came from.
+   * The `nextActive === row.isActive` guard is load-bearing: `sympl-toggle` re-fires `symplvalue` when
+   * Angular writes its bound `[value]`, so every reload echoes back through here.
    */
   public onTermStatusToggle(row: TermListRow, event: CustomEvent<boolean>): void {
     if (!row || !this.canAddOrEdit || this.isVersioned) {
@@ -1517,17 +1756,11 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * saveTermFromSidebar is the drawer's Save button. Two paths, and the payload decides which.
-   *
-   * **With** a payload — which is both an edit and an add, since Add Term now fetches the dictionary's
-   * blank field set the same way — the whole Fields array is rebuilt here: the fixed pair from the
-   * drawer's inputs, the dictionary's own fields from the panel's controls. The payload's own `OID`
-   * decides create versus update, so the two share one code path rather than two.
-   *
-   * **Without** one — a field read that failed — it goes through `persistTerm`, which fetches the
-   * payload itself and sends the dynamic fields back untouched. That path is not a fallback bolted on:
-   * it is the only correct way to save when the values were never displayed, because round-tripping
-   * them is what stops the save blanking them.
+   * saveTermFromSidebar is the drawer's Save. **With** a payload (both edit and add, since Add Term
+   * fetches the blank field set the same way) the Fields array is rebuilt here and the payload's own `OID`
+   * decides create versus update. **Without** one — a failed field read — `persistTerm` fetches the
+   * payload itself and round-trips the dynamic fields untouched, which is the only way to save values the
+   * user was never shown without blanking them.
    */
   public saveTermFromSidebar(): void {
     if (this.sidebarSaveDisabled || !this.sidebarTerm) {
@@ -1551,19 +1784,17 @@ export class DictionaryMaintenanceComponent
    * own `BaseField` **first**, because the payload is built from `Fields` and not from the form — a
    * value that only ever reached a control saves as blank (legacy-roundtrip-pattern.md).
    *
-   * A field with no control keeps the object the server sent, `Values` included: headings, spacers and
-   * field types the panel cannot render are preserved rather than blanked. That is why an unsupported
-   * type does not block this save the way it blocks Screen C's — the drawer never claimed to edit it,
-   * and refusing here would take away a description edit that has always worked.
+   * A field with no control keeps the object the server sent, `Values` included, so headings, spacers and
+   * unrenderable types are preserved rather than blanked — which is why an unsupported type does not block
+   * this save the way it blocks Screen C's.
    */
   private saveSidebarPayload(): void {
     const state = this.sidebarFields;
 
     state.form.markAllAsTouched();
     // A repeating field's control is not the one this form registered: `cm-multitext` swaps its own
-    // FormArray straight into `form.controls` without parenting it, so the array's validity has never
-    // been folded into the group's. Recalculating from the children here is what makes a mandatory
-    // repeating field the user left blank actually block the save.
+    // FormArray into `form.controls` without parenting it, so its validity was never folded into the
+    // group's. Recalculating here is what makes a blank mandatory repeating field block the save.
     state.form.updateValueAndValidity({ emitEvent: false });
     if (state.form.invalid) {
       this.toastService.genericToast('Cannot Save Form', 'One or more problems found', 'error');
@@ -1605,6 +1836,8 @@ export class DictionaryMaintenanceComponent
           this.autoAssignedCode = '';
           this.closeEditSidebar();
           this.toastService.successToast();
+          this.cache.invalidateTerms(this.dictDefn?.DictNum);
+          this.termPage = 1;
           this.loadTerms();
         },
         error: () => {
@@ -1617,12 +1850,9 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * markedTermValues encodes the status onto the two fixed fields, the way legacy does.
-   *
-   * Active/inactive is a **string encoding**, not a flag, and it lands in two places rather than one:
-   * '@' is appended to the description always, and *prefixed* to the code on the single dictionary that
-   * carries it there. Returns null when either field is blank — both are mandatory in legacy
-   * (FieldValidator1), and a blank one is a save the server would refuse.
+   * markedTermValues encodes the status onto the two fixed fields the way legacy does: active/inactive is a
+   * **string marker**, not a flag — appended to the description always, and *prefixed* to the code on the
+   * one dictionary that carries it there. Returns null when either field is blank (both are mandatory).
    */
   private markedTermValues(
     description: string,
@@ -1647,16 +1877,12 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * persistTerm writes Code/Description/Status for a term whose other fields were never displayed.
+   * persistTerm writes Code/Description/Status for a term whose other fields were never displayed — the
+   * grid's status toggle, and the drawer with no payload.
    *
-   * Two callers, and both share that: the grid's status toggle, and the drawer when it has no payload
-   * (Add Term, or a field read that failed). Writing a term always sends the **whole** Fields array
-   * back (see legacy-roundtrip-pattern.md, and `buildSavePayload` in TermEditComponent), so any field
-   * the dictionary carries beyond Code and Description has to be fetched and returned untouched or the
-   * save silently blanks it. The `dictMaintGet` below is that fetch.
-   *
-   * The drawer's *edit* path does not come through here — it already holds the payload and sends the
-   * panel's own values with it (`saveSidebarPayload`).
+   * Writing a term always sends the **whole** Fields array back (legacy-roundtrip-pattern.md), so the
+   * `dictMaintGet` below fetches the fields beyond Code and Description to return them untouched;
+   * without it the save silently blanks them.
    * @param oid the term's OID; 0 creates
    * @param description the description as typed, without the marker
    * @param code the code as typed, without the marker
@@ -1697,7 +1923,7 @@ export class DictionaryMaintenanceComponent
             return;
           }
 
-          this.lockID = response.LockID ?? 0;
+          this.setLock(response.LockID ?? 0);
 
           const savePayload: DictMaint = {
             ...response,
@@ -1718,6 +1944,8 @@ export class DictionaryMaintenanceComponent
                 this.autoAssignedCode = '';
                 this.toastService.successToast();
                 this.closeEditSidebar();
+                this.cache.invalidateTerms(this.dictDefn?.DictNum);
+                this.termPage = 1;
                 this.loadTerms();
               },
               error: () => {
@@ -1735,20 +1963,6 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * backToDictionaries closes this dictionary's tab and returns to the picker's.
-   *
-   * A pill close rather than a screen swap, now that the terms screen is its own tab: swapping in place
-   * would leave a second copy of the dictionary list open, on a route that names a dictionary it is no
-   * longer showing. Navigating to the picker's route re-selects its tab, or re-opens it if it was closed.
-   */
-  public backToDictionaries(): void {
-    this.releaseLock();
-    this.closeEditSidebar();
-    this.purgeSelf();
-    this.router.navigate([this.pickerRoute]);
-  }
-
-  /**
    * Add Term is additionally refused for Facility_501: legacy disables `btnAddNew` for it because a
    * facility is created through Facility Definition, not through generic dictionary maintenance.
    */
@@ -1761,14 +1975,9 @@ export class DictionaryMaintenanceComponent
    * -------------------------------------------------------------------------------------------- */
 
   /**
-   * addTerm opens the same drawer clicking a row does, on a blank term — no navigation.
-   *
-   * The fetch below is what makes it a *fresh* form rather than an empty one. `dictMaintGet` with OID 0
-   * is legacy's "blank term of this dictionary": the same `Fields` array the term set is built from,
-   * with no `Values` on it and no lock, because there is nothing to lock yet. Without it the dictionary's
-   * own fields would be missing from the one screen that has to fill them in.
-   *
-   * `addTermDisabled` still refuses Facility_501, and `isVersioned` still refuses the save.
+   * addTerm opens the same drawer clicking a row does, on a blank term — no navigation. `loadSidebarFields(0)`
+   * is what makes it a *fresh* form rather than an empty one: OID 0 is legacy's "blank term of this
+   * dictionary", the same `Fields` array with no `Values` and no lock.
    */
   public addTerm(): void {
     // Clears any loaded term, and hands back its lock: the drawer is about to hold a different one.
@@ -1782,12 +1991,9 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * openTerm loads the maintenance payload and holds its lock.
-   *
-   * `LockID`/`LockMessage` on this response are the **only** contention signal this form gets: it is
-   * `FeatureLevel.System`, so Navigation resolves `lockCheckID` to the constant 1 and the
-   * pre-navigation lock check always passes (CF-024). Screen C surfaces the message; the lock id is
-   * kept here for the release.
+   * openTerm loads the maintenance payload and holds its lock. `LockID`/`LockMessage` on this response are
+   * the **only** contention signal this form gets: it is `FeatureLevel.System`, so Navigation resolves
+   * `lockCheckID` to the constant 1 and the pre-navigation lock check always passes (CF-024).
    */
   private openTerm(oid: number, isNew: boolean): void {
     // A previous term's lock must go before another is taken, or the first leaks for the session.
@@ -1809,7 +2015,7 @@ export class DictionaryMaintenanceComponent
 
           this.payload = response;
           this.isNew = isNew;
-          this.lockID = response.LockID ?? 0;
+          this.setLock(response.LockID ?? 0);
           this.selectedTermOID = oid;
           this.screen = 'term';
           this.saveDataToSessionStorage();
@@ -1827,6 +2033,8 @@ export class DictionaryMaintenanceComponent
     this.payload = null;
     this.closeEditSidebar();
     this.screen = 'terms';
+    this.cache.invalidateTerms(this.dictDefn?.DictNum);
+    this.termPage = 1;
     this.loadTerms();
   }
 
@@ -1849,22 +2057,43 @@ export class DictionaryMaintenanceComponent
    * Exit, lock and pill state.
    * -------------------------------------------------------------------------------------------- */
 
-  /** cancelForm is the pill-close and page-exit path: release, purge, return. */
+  /**
+   * cancelForm is the pill-close and page-exit path: release, purge, return.
+   *
+   * `isPillClosing` is set first because the `router.navigate` below destroys this component, and
+   * `ngOnDestroy` would otherwise park the drawer of the pill just closed — re-taking a lock two lines
+   * after giving it back, for a tab that no longer exists.
+   */
   public cancelForm(): void {
+    this.isPillClosing = true;
     this.releaseLock();
+    this.cache.dropParkedSidebar(this.footerItemIndex);
     this.purgeSelf();
     this.router.navigate([this.getReturnRoute()]);
   }
 
   /**
-   * releaseLock is called on every exit path — screen change, save, cancel, pill close and destroy.
-   * A lock left behind blocks the term for this user's *other* sessions, the legacy WinForms client
-   * included, because the lock lives on a shared globref.
+   * setLock records the drawer's lock here **and** on the pill. The pill copy is the backstop for a lock that
+   * outlives this component: a parked drawer keeps its lock, so a tab closed from some other screen has no
+   * instance alive to hear `pillCloseEvent` — `OpenitemsService.closePill` releases what `setItemLockId` last
+   * recorded. Same backstop the other lock-holding modules use.
+   */
+  private setLock(lockID: number): void {
+    this.lockID = lockID || 0;
+    if (this.footerItemIndex >= 0) {
+      this.openItemsService.setItemLockId(this.footerItemIndex, this.lockID);
+    }
+  }
+
+  /**
+   * releaseLock is called on every path that really *ends* an edit — drawer closed, saved, cancelled, pill
+   * closed. Note what is **not** in that list: this component being destroyed. A destroy caused by the route
+   * config changing (terms ↔ picker) leaves the pill open with unsaved edits, so `ngOnDestroy` parks instead.
    */
   private releaseLock(): void {
     if (this.lockID) {
       this.lockingService.removeLock(this.lockID);
-      this.lockID = 0;
+      this.setLock(0);
     }
   }
 
@@ -1874,22 +2103,104 @@ export class DictionaryMaintenanceComponent
   }
 
   protected getDataToStore(): DictionaryMaintenanceStorageEntity {
+    // Save the cached rows so the restore path can warm the in-memory cache without an API call.
+    const termCache = this.dictDefn?.DictNum
+      ? this.cache.termsByDictNum.get(this.dictDefn.DictNum)
+      : null;
+
+    // The drawer is read live, never from the parked copy. Safe only because of ordering: both save points
+    // run *before* the drawer is parked (`enterDictionary` before `resetTermScreen`, `ngOnDestroy` before
+    // `parkOrCloseSidebar`), so the pill is written while its own drawer is still open.
     return {
       Title: this.title,
       Screen: this.screen,
-      DictionaryOID: this.dictDefn?.OID ?? 0,
+      // Screen A
       DictionaryFilter: this.dictionaryFilter ?? '',
+      DictionarySortField: this.dictionarySortField ?? '',
+      DictionarySortOrder: this.dictionarySortOrder ?? 1,
+      DictionaryPage: this.dictionaryPage ?? 1,
+      DictionaryRows: this.capRowsForStorage(this.cache.directoryRows),
+      // Screen B
       TermFilter: this.termFilter ?? '',
       DisplayOptionIndex: this.displayOptionIndex,
       PageNumber: this.termPage,
-      WorkID: this.termPaging?.WorkID ?? 0,
+      SortField: this.sortField ?? '',
+      SortOrder: this.sortOrder ?? 1,
+      SidebarTermOid: this.showEditSidebar ? (this.sidebarTerm?.oid ?? 0) : 0,
+      SidebarIsNew: this.isNew && this.showEditSidebar,
+      SidebarDescription: this.showEditSidebar ? (this.sidebarTerm?.description ?? '') : '',
+      SidebarCode: this.showEditSidebar ? (this.sidebarTerm?.code ?? '') : '',
+      SidebarIsActive: this.showEditSidebar ? (this.sidebarTerm?.isActive ?? true) : true,
+      SidebarFormValues: this.sidebarFormValuesForStorage(),
+      TermRows: this.capRowsForStorage(termCache?.rows),
+      TermColumnHeaders: termCache?.headers ?? [],
+      // Screen C
       TermOID: this.selectedTermOID ?? 0,
     };
   }
 
+  /**
+   * sidebarFormValuesForStorage is the drawer's unsaved dynamic-field values, minus the repeating fields.
+   *
+   * `cm-multitext` / `cm-dictionarymultr` *replace* the `UntypedFormArray` this form registered, and
+   * `patchValue` cannot grow a FormArray, so stored rows would be a silent no-op on the way back in —
+   * bytes spent against a quota whose overflow destroys the whole pill's state (see `capRowsForStorage`).
+   *
+   * Refresh-only limitation: a pill switch restores through the parked drawer, which hands back the same
+   * form instance with its arrays intact.
+   */
+  private sidebarFormValuesForStorage(): Record<string, unknown> | null {
+    if (!this.showEditSidebar) {
+      return null;
+    }
+
+    const values = this.sidebarFields?.form?.getRawValue();
+    if (!values) {
+      return null;
+    }
+
+    const persistable: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(values)) {
+      if (!Array.isArray(value)) {
+        persistable[key] = value;
+      }
+    }
+    return persistable;
+  }
+
+  /**
+   * capRowsForStorage keeps one pill's session-storage footprint bounded.
+   *
+   * Both grids fetch every row the server has so sorting and paging are exact, but session storage is a
+   * ~5MB quota shared with every other open pill and `StorageService.setItem` does not merely fail on
+   * overflow — it swallows the `QuotaExceededError` *and* errors that key's `BehaviorSubject`, so one
+   * oversized dictionary silently takes out the whole pill's state.
+   *
+   * Over the limit the array persists as `[]` and nothing is lost: storage is only the second tier, and
+   * `DictionaryMaintenanceCacheService` still holds the full rows for everything but a page refresh.
+   */
+  private capRowsForStorage<T>(rows: T[] | null | undefined): T[] {
+    if (!rows?.length) {
+      return [];
+    }
+    return rows.length > PERSISTED_ROW_LIMIT ? [] : rows;
+  }
+
+  /**
+   * ngOnDestroy is a *route config change*, not necessarily the user leaving — see `parkOrCloseSidebar`.
+   *
+   * Order matters twice over. `saveDataToSessionStorage` runs first because it reads the drawer live and
+   * writes `DataLockID` from the still-current `lockID`; parking zeroes that field. And parking runs
+   * instead of releasing, so a return through the picker finds the drawer and its lock waiting.
+   */
   override ngOnDestroy(): void {
-    this.releaseLock();
     this.saveDataToSessionStorage();
+    if (this.isPillClosing) {
+      // `cancelForm` has already released and dropped everything; parking now would undo that.
+      this.releaseLock();
+    } else {
+      this.parkOrCloseSidebar();
+    }
     super.ngOnDestroy();
   }
 
@@ -1900,12 +2211,9 @@ export class DictionaryMaintenanceComponent
   /**
    * buildDictionaryRows resolves the directory lookup into the design's named columns.
    *
-   * The lookup's own column set is two wide, and the header names are misleading: the column headed
-   * "Description" holds the dictionary's **name** ("ACCOMMODATION TYPE"), and "Code" holds its
-   * number. So Code and Dictionary name are real, and `description` and `category` are blank —
-   * `MidsDictDirectory_0` has no such fields, and neither does `DictDefn`, so there is nothing to read
-   * them from short of a new endpoint. They are still built (as '') rather than omitted so the grid
-   * can render the five columns the design specifies; each shows a dash.
+   * The lookup is only two columns wide and its header names mislead: "Description" holds the dictionary's
+   * **name**, "Code" its number. `description` and `category` are therefore built as '' — no endpoint
+   * returns them — so the grid can still draw the five columns the design specifies, each showing a dash.
    */
   private buildDictionaryRows(response: DictLookupResults): DictionaryListRow[] {
     const headers = response?.ColumnHeaders ?? [];
@@ -1924,26 +2232,24 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * buildRows flattens the lookup result into positional cells.
+   * buildRows resolves the lookup result into the grid's named fields. Rows arrive at `Results.Dict` keyed by
+   * the **raw** column header; every header without a fixed column goes into `dynamic`, the same set
+   * `applyTermColumns` builds columns from, so values and columns always come out of one response.
    *
-   * Rows arrive at `Results.Dict`, keyed by the **raw** column header, with the OID alongside. Cells
-   * stay positional and parallel to `ColumnHeaders` because the column set is per-dictionary — naming
-   * them would mean assuming a column that a given dictionary may not have.
-   *
-   * On top of that it fills the four fixed fields (termCode / termName / lastModified / isActive) and
-   * the `dynamic` map — the same extra headers `applyTermColumns` builds columns from, so the cells a
-   * row carries and the columns the grid draws always come from one response.
+   * Header names are resolved once above the loop — this runs over every row the server returned.
    */
   private buildRows(response: DictLookupResults): TermListRow[] {
     const headers = response?.ColumnHeaders ?? [];
     const entries = (response?.Results?.Dict ?? []) as Record<string, string>[];
 
     const named = this.namedColumnIndices(headers);
+    const descriptionHeader = headers[named.description];
+    const codeHeader = named.code >= 0 ? headers[named.code] : null;
+    const modifiedHeader = named.lastModified >= 0 ? headers[named.lastModified] : null;
     const dynamicHeaders = this.dynamicColumnHeaders(headers);
 
     return entries.map((entry) => {
-      const cells = headers.map((header) => String(entry?.[header] ?? ''));
-      const description = cells[named.description] ?? '';
+      const description = descriptionHeader ? String(entry?.[descriptionHeader] ?? '') : '';
 
       const dynamic: Record<string, string> = {};
       for (const header of dynamicHeaders) {
@@ -1952,13 +2258,11 @@ export class DictionaryMaintenanceComponent
 
       return {
         OID: Number(entry?.OID ?? 0),
-        cells,
         // Legacy tests InStr(sDesc, "@") > 0 — anywhere in the text, not only at the end.
         isActive: !description.includes(INACTIVE_MARKER),
-        // Structured fields for modern table
-        termCode: named.code >= 0 ? cells[named.code] : '',
+        termCode: codeHeader ? String(entry?.[codeHeader] ?? '') : '',
         termName: description.replace(INACTIVE_MARKER, '').trim(),
-        lastModified: named.lastModified >= 0 ? cells[named.lastModified] : '',
+        lastModified: modifiedHeader ? String(entry?.[modifiedHeader] ?? '') : '',
         dynamic,
       };
     });
@@ -1967,10 +2271,9 @@ export class DictionaryMaintenanceComponent
   /**
    * applyTermColumns rebuilds Screen B's column set from the response the rows came out of.
    *
-   * It also drops a sort that the new column set no longer has a column for: switching dictionaries
-   * reuses the component, and a `sortField` of `dyn:Facility` against a dictionary without a Facility
-   * column would sort every row by the empty string — a silently scrambled order, since the header
-   * arrows would all read unsorted while `refreshTermView` still ran a comparison.
+   * It also drops a sort the new column set has no column for: switching dictionaries reuses the component,
+   * and a `sortField` of `dyn:Facility` against a dictionary without that column sorts every row by the
+   * empty string — a scrambled order with every header arrow reading unsorted.
    * @param headers the lookup's ColumnHeaders; `[]` resets to the fixed four
    */
   private applyTermColumns(headers: string[]): void {
@@ -1987,12 +2290,8 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * dynamicColumnHeaders picks out the headers Screen B has no fixed column for.
-   *
-   * Everything the lookup returns is shown; the fixed columns are simply the three that already have a
-   * home (Description → Term name, Code → Term code, and the modified column → Last modified), so what
-   * is left is this dictionary's own qualifiers. Blank headers are dropped rather than rendered as an
-   * unlabelled column.
+   * dynamicColumnHeaders picks out the headers Screen B has no fixed column for — this dictionary's own
+   * qualifiers. Blank headers are dropped rather than rendered as an unlabelled column.
    */
   private dynamicColumnHeaders(headers: string[]): string[] {
     const named = this.namedColumnIndices(headers);
@@ -2002,10 +2301,8 @@ export class DictionaryMaintenanceComponent
   }
 
   /**
-   * namedColumnIndices locates the three headers the design gives a fixed column to.
-   *
-   * The header names are misleading and this is where that is absorbed: "Description" holds the term's
-   * *name* and "Code" its code. `-1` means the dictionary omits that column.
+   * namedColumnIndices locates the three headers the design gives a fixed column to. This is where the
+   * misleading names are absorbed: "Description" holds the term's *name*. `-1` means the column is absent.
    */
   private namedColumnIndices(headers: string[]): { description: number; code: number; lastModified: number } {
     return {
@@ -2021,29 +2318,9 @@ export class DictionaryMaintenanceComponent
     return index >= 0 ? index : 0;
   }
 
-  private readPaging(response: DictLookupResults): ListPaging {
-    return {
-      WorkID: response?.WorkID ?? 0,
-      PreviousExists: !!response?.PreviousExists,
-      NextExists: !!response?.NextExists,
-      CurrentPage: response?.CurrentPage ?? 1,
-    };
-  }
-
-  private emptyPaging(): ListPaging {
-    return { WorkID: 0, PreviousExists: false, NextExists: false, CurrentPage: 1 };
-  }
-
-  /** Legacy seeds every lookup with "?"; blank and "/" both mean "list everything". */
-  private lookupInput(text: string): string {
-    const trimmed = (text ?? '').trim();
-    return !trimmed || trimmed === '/' ? '?' : trimmed;
-  }
-
   /**
-   * lookupID is legacy's `objDLU.LookupID`: the session id, and the session id plus the Fileman
-   * number when the dictionary is not in the enum — two "not defined" dictionaries would otherwise
-   * share one server-side lookup.
+   * lookupID is legacy's `objDLU.LookupID`: the session id, plus the Fileman number when the dictionary is
+   * not in the enum — two "not defined" dictionaries would otherwise share one server-side lookup.
    */
   private lookupID(): string {
     const sessionID = String(this.authenticationService.getSessionId() ?? '');
@@ -2058,11 +2335,6 @@ export class DictionaryMaintenanceComponent
    */
   private fileManNoFor(definition: DictDefn): number {
     return definition?.DictNum === Dictionary.NotDefinedInEnum ? definition?.FilemanNum ?? 0 : 0;
-  }
-
-  /** trackBy on the OID: row identity is the OID, never the grid position. */
-  public trackByOID(_position: number, row: TermListRow): number {
-    return row.OID;
   }
 
   /** confirm mirrors legacy's MessageBox Yes/No, defaulting to the cancel answer. */

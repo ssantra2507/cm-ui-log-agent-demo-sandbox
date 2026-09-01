@@ -7,7 +7,7 @@ import {
   ValidatorFn,
   Validators,
 } from '@angular/forms';
-import { BaseField, BaseFieldTypes, DictTerm } from 'projects/cm-midas-api';
+import { BaseField, BaseFieldTypes, DictMaint, DictTerm } from 'projects/cm-midas-api';
 import { PillEntity } from 'src/cm-model/core';
 import { CMValidators } from 'src/cm-core/classes/validators';
 
@@ -56,35 +56,22 @@ export const DICT_MAINT_STATUS_FILTERS: { label: string; index: number; testId: 
 export const TERM_PAGE_SIZE = 10;
 
 /**
- * The batch size Screen B's lookup asks for.
- *
- * Deliberately equal to `MaxToReturn`, so the whole result set arrives in one response. That is what
- * lets Screen B show a real total ("of 2 pages") and sort across every row instead of only the ten on
- * screen — the streaming WorkID contract Screen A uses reports no total. The server still caps the
- * result at `MaxToReturn`, so this widens the batch, not the amount of data the server will return.
+ * The batch size Screen B's lookup asks for, deliberately equal to `MaxToReturn` so the whole result set
+ * arrives in one response — that is what lets the paginator show a real total and the sort cover every row
+ * rather than the visible ten. Widens the batch only; the server's own `MaxToReturn` cap still applies.
  */
 export const TERM_FETCH_PAGE_SIZE = 9999;
 
 /** Screen A's client-side page size — the same ten-per-page the term grid uses. */
 export const DICTIONARY_PAGE_SIZE = 10;
 
-/**
- * The batch size Screen A's directory lookup asks for.
- *
- * Equal to `MaxToReturn` for the same reason `TERM_FETCH_PAGE_SIZE` is: the whole result set in one
- * response is what lets the paginator show a real total and the header sort cover every dictionary
- * rather than only the visible page. The directory is a bounded list (a few hundred rows), so this
- * costs one response, and the server's own `MaxToReturn` cap still applies.
- */
+/** As `TERM_FETCH_PAGE_SIZE`, and cheap here: the directory is a bounded list of a few hundred rows. */
 export const DICTIONARY_FETCH_PAGE_SIZE = 9999;
 
 /**
- * One row of the Screen A dictionary list (the MidsDictDirectory_0 lookup).
- *
- * Only `dictCode` and `dictName` come from the server. The directory lookup returns exactly two
- * columns — headed "Description", which holds the dictionary's *name*, and "Code" — so `description`
- * and `category` exist because the design's grid shows those columns, not because there is an
- * endpoint behind them. See `buildDictionaryRows`.
+ * One row of the Screen A dictionary list (the MidsDictDirectory_0 lookup). Only `dictCode` and `dictName`
+ * come from the server — the lookup returns two columns, headed "Description" (which holds the dictionary's
+ * *name*) and "Code" — so `description` and `category` exist for the design's grid, not for an endpoint.
  */
 export interface DictionaryListRow {
   OID: number;
@@ -118,40 +105,80 @@ export const DICTIONARY_GRID_COLUMNS: DictionaryGridColumn[] = [
 ];
 
 /**
- * One row of the Screen B term list. `cells` is positional and parallel to the lookup's
- * ColumnHeaders — the column set is server-driven per dictionary, so nothing here is named.
- * Extended with structured fields for the modern table design.
+ * One row of the Screen B term list. Every field is *named*, resolved out of the lookup's `Results.Dict`
+ * entry by column header — these rows are persisted with the pill, so nothing redundant belongs on them.
  */
 export interface TermListRow {
   OID: number;
-  cells: string[];
   isActive: boolean;
   // Structured fields for new table design
   termCode?: string;
   termName?: string;
   lastModified?: string;
   /**
-   * The dictionary's own extra columns, keyed by the **raw** ColumnHeaders entry.
-   *
-   * Keyed rather than positional because the grid renders these by column, not by index: PROVIDERS
-   * returns Facility / Service / Specialty and ACCOMMODATION TYPE returns none, so a positional read
-   * would depend on where the fixed columns happened to sit in that dictionary's header list.
+   * The dictionary's own extra columns, keyed by the **raw** ColumnHeaders entry rather than positionally:
+   * each dictionary returns a different set, so an index would depend on where its fixed columns sat.
    */
   dynamic?: Record<string, string>;
 }
 
-/** Pill/session state. Restoring these five puts the user back on the screen they left. */
+/**
+ * Pill/session state. Restoring these fields puts the user back on the screen they left.
+ *
+ * This is the **second** of two cache tiers. `DictionaryMaintenanceCacheService` is tier one — a root
+ * singleton, so it survives both a pill switch and the route-config change that destroys the component —
+ * and this entity covers the one event it cannot: a full page refresh, which empties the injector too.
+ *
+ * The row arrays are written only up to `PERSISTED_ROW_LIMIT`, because session storage is a ~5MB quota
+ * shared with every other open pill and an oversized write does not degrade gracefully — see that constant.
+ */
 export interface DictionaryMaintenanceStorageEntity extends PillEntity {
   Title: string;
   Screen: DictMaintScreen;
-  DictionaryOID: number;
+
+  // --- Screen A: dictionary picker ---
   DictionaryFilter: string;
+  DictionarySortField: string;
+  DictionarySortOrder: number;
+  DictionaryPage: number;
+  /** The dictionary directory, so a refresh restores the picker without re-fetching. May be `[]`. */
+  DictionaryRows: DictionaryListRow[];
+
+  // --- Screen B: term list ---
   TermFilter: string;
   DisplayOptionIndex: number;
+  /** 1-based page the user was on; restored so switching pills keeps the scroll position. */
   PageNumber: number;
-  WorkID: number;
+  SortField: string;
+  SortOrder: number;
+  /** Which term was open in the inline Edit drawer. 0 = drawer closed, 0 + SidebarIsNew = Add Term. */
+  SidebarTermOid: number;
+  /** True when the drawer was open on an unsaved Add Term operation. */
+  SidebarIsNew: boolean;
+  /** Description/Code/isActive that the user had typed in the drawer (may differ from the row value). */
+  SidebarDescription: string;
+  SidebarCode: string;
+  SidebarIsActive: boolean;
+  /** The dynamic-field form values (Fields[2+]) at the time the pill was left. */
+  SidebarFormValues: Record<string, unknown> | null;
+  /** The unfiltered term list, so a refresh restores the grid without re-fetching. May be `[]`. */
+  TermRows: TermListRow[];
+  TermColumnHeaders: string[];
+
+  // --- Screen C: full-page term form ---
   TermOID: number;
 }
+
+/**
+ * The most rows either grid will persist with its pill. **Not** a display or fetch limit — those stay at
+ * `TERM_FETCH_PAGE_SIZE` — only a bound on session storage: `StorageService.setItem` swallows
+ * `QuotaExceededError` *and* poisons that key's subject, so one oversized dictionary destroys the whole
+ * pill's state rather than just its rows.
+ *
+ * Over the limit the arrays persist as `[]`; tier one still serves every pill switch, so only a page
+ * refresh costs a lookup.
+ */
+export const PERSISTED_ROW_LIMIT = 2000;
 
 /** How the dynamic panel renders one BaseField. `unsupported` is a loud failure, never a blank. */
 export type DictMaintRenderKind =
@@ -247,11 +274,8 @@ export const isMultiKind = (kind: DictMaintRenderKind): boolean => MULTI_KINDS.i
 /**
  * Fallback option sets for the tri-state family, used only when the server supplies no SelectItems.
  *
- * These are **string** domains, not booleans. `sympl-check-box` is boolean and would collapse the
- * third state, which is why these render as a radio group (see the divergence table).
- *
- * The stored literals below still need the legacy in-code deep compare (Task 4) to confirm; where
- * the server sends SelectItems those win, and it always does for Categorical/list types.
+ * These are **string** domains, not booleans: `sympl-check-box` is boolean and would collapse the third
+ * state, which is why they render as a radio group.
  */
 const TRISTATE_OPTIONS: Partial<Record<BaseFieldTypes, { key: string; text: string }[]>> = {
   TrueFalseBlank: [
@@ -288,14 +312,12 @@ const TRISTATE_OPTIONS: Partial<Record<BaseFieldTypes, { key: string; text: stri
 };
 
 /**
- * Everything `cm-dictionarymultr` / `cm-multitext` need for one repeating field.
+ * Everything `cm-dictionarymultr` / `cm-multitext` need for one repeating field — their input, not a second
+ * copy of the value, since both controls build the FormArray themselves.
  *
- * Both controls build the FormArray themselves, inside the parent group, out of `templateItem` and
- * `parentArray` — so this is their input, not a second copy of the value. Both object references are
- * built **once** and held here on purpose: a `[parentArray]="rowsFor(field)"` binding would hand back a
- * fresh array on every change-detection pass, and the controls treat any `parentArray` change as a
- * reason to re-enter `ngOnChanges` — re-enabling a disabled array and, at worst, rebuilding the rows
- * under the user's cursor.
+ * The object references are built **once** and held: a `[parentArray]="rowsFor(field)"` binding would hand
+ * back a fresh array every change-detection pass, and the controls treat that as a reason to re-enter
+ * `ngOnChanges` — re-enabling a disabled array and rebuilding rows under the user's cursor.
  */
 export interface DictMaintMultiValue {
   /** The row key holding the value: the field's own control key, so it is unique within the group. */
@@ -328,13 +350,9 @@ export interface DictMaintRenderField {
 }
 
 /**
- * One labelled block of the panel.
- *
- * The server sends no sections — it sends a flat field list with dividers in it, and legacy turns those
- * dividers into chrome: a `Tab` becomes one of the tabs across the top of the term window
- * ('Type/Region', 'Address', 'Details') and a `Group` becomes a box inside one ('Bed Count'). The drawer
- * has no room for tabs, so both become headings and the fields after each one become its block, which
- * is the shape the design asks for.
+ * One labelled block of the panel. The server sends no sections, only a flat field list with `Tab`/`Group`
+ * dividers in it, which legacy turns into tabs and boxes; the drawer has no room for tabs, so both become
+ * headings and the fields after each one become its block.
  */
 export interface DictMaintPanelSection {
   /** The divider's absolute Fields index — its identity. `-1` for the block before the first divider. */
@@ -347,17 +365,71 @@ export interface DictMaintPanelSection {
 }
 
 /**
+ * The Edit drawer's three fixed fields.
+ *
+ * Separate from `DictMaintSidebarFields` because these are **not** in the reactive form — the template
+ * binds them with `[(ngModel)]` — so anything saving or restoring the drawer has to carry them itself.
+ */
+export interface DictMaintSidebarTerm {
+  oid: number;
+  description: string;
+  code: string;
+  isActive: boolean;
+}
+
+/**
+ * The Edit Term drawer's dynamic half — everything below Description / Code / Status. One object rather than
+ * eight fields, all derived from a single `DictMaintGet` response: `null` means "no payload", which covers
+ * both before the fetch lands and after it fails, and the drawer falls back to the fixed three fields.
+ */
+export interface DictMaintSidebarFields {
+  /** The payload the save is rebuilt from. Its Fields array is what goes back to the server. */
+  payload: DictMaint;
+  /** One control per renderable dynamic field, keyed by absolute Fields index. */
+  form: UntypedFormGroup;
+  renderFields: DictMaintRenderField[];
+  /** Field types the panel has no renderer for. They are preserved, not editable — see the template. */
+  unsupported: DictMaintRenderField[];
+  secureFields: Record<number, boolean>;
+  commentOverride: boolean;
+  /** Read-only for the whole drawer: payload.ReadOnly, or lock contention (CF-024). */
+  inquiry: boolean;
+  lockMessage: string;
+}
+
+/**
+ * One pill's Edit drawer as the user left it — **parked**, not closed.
+ *
+ * Held by `DictionaryMaintenanceCacheService`, keyed by the pill's `footerItemIndex`, because leaving a
+ * dictionary pill for the picker changes the matched *route config* and destroys the component. A return
+ * then costs no request: `form` comes back as the same instance the user was typing into and `lockID` as the
+ * lock they already hold. Handing the live form back is not only an optimisation — a `cm-multitext` /
+ * `cm-dictionarymultr` FormArray only grows when its own control rebuilds it, so a half-filled repeating
+ * field cannot be restored from stored values at all.
+ */
+export interface ParkedSidebar {
+  /**
+   * Still held, deliberately: the pill is open, so the edit is not over. Released on pill close, drawer
+   * close or a user change — and by `OpenitemsService.closePill` when no component is alive to hear it.
+   * `0` for Add Term, which locks nothing.
+   */
+  lockID: number;
+  isNew: boolean;
+  term: DictMaintSidebarTerm;
+  fields: DictMaintSidebarFields | null;
+  lastAcceptedDescription: string;
+  lastAcceptedCode: string;
+}
+
+/**
  * buildPanelSections splits the flat descriptor list on its `Tab`/`Group` fields.
  *
  * Dividers are **consumed** rather than rendered: each one *is* the heading of the block it opens, so
  * leaving it in the field list too would print every section title twice.
  *
- * The server is the only source of section names, and today it sends none — AGENCY's `DictMaintGet`
- * returns 24 fields with no `Tab`, no `Group` and an empty `Tag` on every one, and neither `DictMaint`
- * nor `DictDefn` has a layout collection. Legacy's named tabs live in its WinForms designer, not in the
- * data, so there is nothing here to read them from and nothing is invented in their place: a
- * divider-free payload comes back as one unlabelled block, which is every dictionary at present. The
- * headings appear on their own the day the WebAPI starts emitting the dividers.
+ * The server is the only source of section names and today it sends none — legacy's named tabs live in its
+ * WinForms designer, not in the data. Nothing is invented in their place: a divider-free payload comes back
+ * as one unlabelled block, and the headings appear on their own once the WebAPI emits dividers.
  * @param renderFields the flat descriptor list, in the order the server sent it
  */
 export const buildPanelSections = (renderFields: DictMaintRenderField[]): DictMaintPanelSection[] => {
@@ -386,11 +458,9 @@ export const buildPanelSections = (renderFields: DictMaintRenderField[]): DictMa
 };
 
 /**
- * Kinds that always own the full width of a block.
- *
- * A repeating field is a framed stack of rows and a comment is a textarea — halving either leaves it
- * unusable. The radio families are here because their width is the *options'* width, which the server
- * never bounds, and `space` because half a spacer would let the field after it jump the column.
+ * Kinds that always own the full width of a block: a repeating field is a framed stack of rows and a comment
+ * a textarea, the radio families are as wide as their *options* (which the server never bounds), and half a
+ * `space` would let the field after it jump the column.
  */
 const FULL_ROW_KINDS: DictMaintRenderKind[] = [
   'comment',
@@ -403,11 +473,9 @@ const FULL_ROW_KINDS: DictMaintRenderKind[] = [
 ];
 
 /**
- * The widest `FieldWidth` that still shares a row.
- *
- * `FieldWidth` is the server's own statement of how much room the field needs — it is what legacy sized
- * each control from — so it is the measure used rather than a list of field names. 'Address Line 1' at
- * 60 characters is not a small field and reads badly at half the drawer's width.
+ * The widest `FieldWidth` that still shares a row. `FieldWidth` is the server's own statement of how much
+ * room a field needs and what legacy sized each control from, so it is the measure used rather than a list of
+ * field names.
  */
 const PAIRABLE_MAX_FIELD_WIDTH = 30;
 
@@ -608,14 +676,9 @@ export const applyValueToField = (renderField: DictMaintRenderField, value: unkn
     return;
   }
 
-  /*
-   * Repeating fields write the whole of `Values`, one entry per filled row, in the order the rows are in
-   * — that order is the field's value, not a presentation detail. Both controls keep a blank trailing row
-   * for the next entry, so the empties are dropped here rather than saved as blank terms. A lookup row
-   * saves the DictTerm the user picked, whole, because the OID is what the server stores. A text row is
-   * only ever a name — nothing is carried over from the entry that used to be in that position, which
-   * would be a different entry once a row above it is deleted.
-   */
+  // Repeating fields write the whole of `Values`, one entry per filled row, in row order — that order *is*
+  // the field's value. Both controls keep a blank trailing row for the next entry, so empties are dropped
+  // here; and nothing is carried over from whatever used to occupy a position, since a delete shifts rows up.
   if (isMultiKind(renderField.kind)) {
     const valueKey = renderField.multi?.valueKey ?? renderField.key;
     const rows = (value ?? []) as Record<string, unknown>[];
@@ -668,12 +731,9 @@ const dynamicValidators = (renderField: DictMaintRenderField, validators: CMVali
 };
 
 /**
- * addDynamicControls adds one control per renderable dynamic field, keyed by absolute Fields index.
- *
- * Shared by the two forms that carry the dynamic panel — Screen C's full term form and the Edit Term
- * drawer's — so there is one definition of what a dynamic control is: its initial value, its key and
- * its validators. Two definitions would let a field be mandatory on one surface and optional on the
- * other, which is a term that saves from one screen and not the other.
+ * addDynamicControls adds one control per renderable dynamic field, keyed by absolute Fields index. Shared by
+ * both forms that carry the panel so there is a single definition of a dynamic control: two would let a field
+ * be mandatory on one surface and optional on the other, and the term would save from only one screen.
  */
 const addDynamicControls = (
   group: UntypedFormGroup,
@@ -685,14 +745,9 @@ const addDynamicControls = (
       continue;
     }
 
-    /*
-     * A repeating field's control is a FormArray, and it is registered **empty**: `cm-multitext` and
-     * `cm-dictionarymultr` each replace this control with an array they build themselves out of
-     * `templateItem` and `parentArray`. It still has to exist first — multitext reads
-     * `form.get(fgName).validator` with no null check — and registering it here rather than letting the
-     * control invent it is also what keeps the array's own validator (mandatory) in place across that
-     * rebuild, since both controls carry the old validator over.
-     */
+    // A repeating field's FormArray is registered **empty**: both controls replace it with one they build
+    // themselves. It still has to exist first (multitext reads `form.get(fgName).validator` with no null
+    // check), and registering it here is what carries the mandatory validator across that rebuild.
     if (isMultiKind(renderField.kind)) {
       prepareMultiValue(renderField, validators);
       group.addControl(renderField.key, new UntypedFormArray([], renderField.field?.Mandatory ? [multiRequired] : []));
@@ -707,12 +762,9 @@ const addDynamicControls = (
 };
 
 /**
- * buildDynamicFieldsForm builds a group holding **only** the dictionary's own fields.
- *
- * The Edit Term drawer keeps Description, Code and Status on their own bindings — they are the same
- * three inputs it has always had, and they come off the grid row rather than out of the payload — so
- * it needs the dynamic half by itself. Reusing `buildTermForm` here would add a mandatory, empty
- * Code and Description to the group and leave it permanently invalid.
+ * buildDynamicFieldsForm builds a group holding **only** the dictionary's own fields. The Edit drawer keeps
+ * Description, Code and Status on their own bindings, off the grid row, so reusing `buildTermForm` here would
+ * add a mandatory empty Code and Description and leave the group permanently invalid.
  * @param renderFields the dynamic panel descriptors
  * @param validators the injected CMValidators instance
  */
