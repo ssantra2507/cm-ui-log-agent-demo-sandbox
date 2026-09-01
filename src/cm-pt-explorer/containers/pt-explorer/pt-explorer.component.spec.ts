@@ -29,6 +29,8 @@ import {
   AuthService as ApiAuthService,
   EncounterService as ApiEncounterService,
   HelpService as ApiHelpService,
+  QMService as ApiQMService,
+  NeonatalService as ApiNeonatalService,
   PatExplorerDetailsRecord,
 } from 'projects/cm-midas-api';
 import { PtExploreRecord } from 'src/cm-model/pt-explorer';
@@ -82,6 +84,8 @@ describe('PtExplorerComponent', () => {
         ApiAuthService,
         ApiEncounterService,
         ApiHelpService,
+        ApiQMService,
+        ApiNeonatalService,
       ],
       schemas: [NO_ERRORS_SCHEMA],
       teardown: { destroyAfterEach: false },
@@ -787,6 +791,18 @@ describe('PtExplorerComponent', () => {
 
     it('should return true for Observation with IDView', () => {
       expect(component['isSelectedGrandChild']('Observation', CMFunctionsTree.Observation.IDView, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for Obstetrics with IDEdit', () => {
+      expect(component['isSelectedGrandChild']('Obstetrics', CMFunctionsTree.Obstetrics.IDEdit, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for Obstetrics with IDView', () => {
+      expect(component['isSelectedGrandChild']('Obstetrics', CMFunctionsTree.Obstetrics.IDView, 1, 1)).toBeTrue();
+    });
+
+    it('should return true for Neonatal with IDEdit', () => {
+      expect(component['isSelectedGrandChild']('Neonatal', CMFunctionsTree.Neonatal.IDEdit, 1, 1)).toBeTrue();
     });
 
     it('should return true for Focus label match with FocusStudyEncounter IDEdit', () => {
@@ -1627,6 +1643,28 @@ describe('PtExplorerComponent', () => {
       spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 10)));
       component.getPtExplorerDetails(1, 5, 'Level', 'MIDINF(');
       expect(component.selectedRecord).toBeTruthy();
+    });
+
+    it('should select Obstetrics record for IDEdit matching encounterOID with no episodeOID', () => {
+      component.encounterOID = 5;
+      component.episodeOID = 0;
+      component.functioncode = CMFunctionsTree.Obstetrics.IDEdit;
+      component.selectedEncounter = { Global: 'MIDOB(', label: 'Obstetrics' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 0)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MIDOB(');
+      expect(component.selectedRecord).toBeTruthy();
+      expect((component.selectedRecord as any).encounterOID).toBe(5);
+    });
+
+    it('should select Obstetrics record for IDView matching encounterOID with no episodeOID', () => {
+      component.encounterOID = 5;
+      component.episodeOID = 0;
+      component.functioncode = CMFunctionsTree.Obstetrics.IDView;
+      component.selectedEncounter = { Global: 'MIDOB(', label: 'Obstetrics' };
+      spyOn(patientService, 'patientExplorerGetDetails').and.returnValue(of(buildResponse(5, 0)));
+      component.getPtExplorerDetails(1, 5, 'Level', 'MIDOB(');
+      expect(component.selectedRecord).toBeTruthy();
+      expect((component.selectedRecord as any).encounterOID).toBe(5);
     });
 
     it('should not build columns when response is null', () => {
