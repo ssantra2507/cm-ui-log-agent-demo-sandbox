@@ -67,12 +67,12 @@
     padding: 1rem 0.75rem;
   }
 
-  // Left-aligned and pinned to the bottom of the drawer; the opaque background keeps the last
+  // Trailing-aligned and pinned to the bottom of the drawer; the opaque background keeps the last
   // content card from showing through while the body scrolls under it
   .ctd-panel-footer {
     display: flex;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: flex-end;
     gap: 0.5rem;
     flex: 0 0 auto;
     margin-top: auto;
@@ -107,10 +107,20 @@
     color: var(--alloy-alias-color-text-subtle);
   }
 
+  // Inline validation text — the only feedback the save gives, so it has to read as an error. Styled
+  // through the same mixin as the global `.text-invalid`, which is where the app's validation red comes
+  // from: it carries the `!important` that the earlier plain `color` declaration lacked. The token it
+  // replaces, feedback-danger, is not one Alloy ships, so this text was inheriting the body colour.
   .ctd-panel-error {
+    @include typography-content('bodysm', --alloy-alias-color-status-critical-strong);
     margin: 0;
-    font-size: 0.6875rem;
-    color: var(--alloy-alias-color-feedback-danger-default);
+  }
+
+  // The required asterisk. `req-color` is only ever defined in other components' scoped styles, so the
+  // colour here was Bootstrap's `.text-danger` — which sets it `!important`, hence the same in return to
+  // land on Alloy's critical red instead.
+  .ctd-panel-label .req-color {
+    color: var(--alloy-alias-color-status-critical-strong) !important;
   }
 
   .ctd-panel-name-row {
