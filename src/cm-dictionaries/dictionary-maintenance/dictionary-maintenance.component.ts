@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule, ReactiveFormsModule, UntypedFormGroup } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
@@ -32,6 +32,7 @@ import {
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
+import { CommonPropertiesService } from 'src/cm-services/core/common-properties.service';
 import { CoreService } from 'src/cm-services/core/core.service';
 import { DictionaryService } from 'src/cm-services/core/dictionary.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
@@ -213,6 +214,7 @@ export class DictionaryMaintenanceComponent
   /** Page title. The terms pill replaces it with the dictionary's name once the definition is read. */
   public title: string = PICKER_TITLE;
   public functionCode: MidasFunctions;
+  public cptCopyright$ = inject(CommonPropertiesService).getModuleCPTCopyrightNotice();
 
   public screen: DictMaintScreen = 'dictionaries';
 

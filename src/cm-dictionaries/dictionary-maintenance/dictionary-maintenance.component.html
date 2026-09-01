@@ -391,6 +391,16 @@
         }
       </div>
       }
+      
+      @let cptCopyright = cptCopyright$ | async;
+
+      @if (screen !== 'term' && cptCopyright) {
+      <div
+        class="cpt-copyright dict-cpt-copyright"
+        [innerHtml]="cptCopyright | sanitizeHtml"
+        [attr.data-testid]="'dict-maint-cpt-copyright'"
+      ></div>
+      }
 
       <!-- -------------------------------------------------------------------------- Screen C: term -->
       @if (screen === 'term' && payload) {
