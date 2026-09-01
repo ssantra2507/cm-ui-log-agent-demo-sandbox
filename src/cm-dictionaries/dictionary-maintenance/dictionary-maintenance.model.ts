@@ -1,4 +1,12 @@
-import { UntypedFormControl, UntypedFormGroup, ValidatorFn, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  UntypedFormArray,
+  UntypedFormControl,
+  UntypedFormGroup,
+  ValidationErrors,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
 import { BaseField, BaseFieldTypes, DictTerm } from 'projects/cm-midas-api';
 import { PillEntity } from 'src/cm-model/core';
 import { CMValidators } from 'src/cm-core/classes/validators';
@@ -122,6 +130,14 @@ export interface TermListRow {
   termCode?: string;
   termName?: string;
   lastModified?: string;
+  /**
+   * The dictionary's own extra columns, keyed by the **raw** ColumnHeaders entry.
+   *
+   * Keyed rather than positional because the grid renders these by column, not by index: PROVIDERS
+   * returns Facility / Service / Specialty and ACCOMMODATION TYPE returns none, so a positional read
+   * would depend on where the fixed columns happened to sit in that dictionary's header list.
+   */
+  dynamic?: Record<string, string>;
 }
 
 /** Pill/session state. Restoring these five puts the user back on the screen they left. */
@@ -144,6 +160,9 @@ export type DictMaintRenderKind =
   | 'date'
   | 'time'
   | 'lookup'
+  /** Repeating lookup and repeating free text. One BaseField, N entries in `Values`. */
+  | 'lookupmulti'
+  | 'textmulti'
   | 'staticlist'
   | 'checkbox'
   | 'tristate'
@@ -152,6 +171,12 @@ export type DictMaintRenderKind =
   | 'literal'
   | 'space'
   | 'computed'
+  /**
+   * The two dividers. Neither is a field: legacy turns `tab` into the tabs across the top of the term
+   * window ('Type/Region', 'Address', 'Details') and `group` into a box inside one of them ('Bed
+   * Count'). Both become headings here — see `buildPanelSections`.
+   */
+  | 'tab'
   | 'group'
   | 'unsupported';
 
@@ -166,11 +191,13 @@ export type DictMaintRenderKind =
  * Deferred types (absent on purpose, not by oversight):
  *  - Grid GD — BaseField carries no column definition (no child-field member), so a grid cannot be
  *    built from the payload alone. Needs a server-side answer first.
- *  - TextMultiple / NumericMultiple / DateMultiple, SelectMultipleFromList / SelectMultipleFromLookup —
- *    multi-value FormArray plumbing (cm-multitext / cm-dictionarymultr) whose value shape is not
- *    verified against legacy yet.
+ *  - NumericMultiple / DateMultiple — the repeating pair of `numeric` and `date`. `cm-multitext` is a
+ *    plain text row, so neither the numeric keyboard nor the date picker survives it; they want a
+ *    repeating variant of those two controls that does not exist yet.
+ *  - SelectMultipleFromList — a repeating *closed* list. `cm-dictionarymultr` searches a dictionary, so
+ *    it cannot be pointed at the field's own SelectItems; there is no repeating static-list control.
  *  - CombinedDateTime / ElapsedCombinedDateTime — the date+time pair semantics are unverified.
- *  - Tab, Patient/Encounter/Episode/Provider, FileSelect*, Image, HTMLCode — out of phase 1.
+ *  - Patient/Encounter/Episode/Provider, FileSelect*, Image, HTMLCode — out of phase 1.
  */
 export const DICT_MAINT_FIELD_KIND: Partial<Record<BaseFieldTypes, DictMaintRenderKind>> = {
   Categorical: 'staticlist',
@@ -187,9 +214,12 @@ export const DICT_MAINT_FIELD_KIND: Partial<Record<BaseFieldTypes, DictMaintRend
   Numeric: 'numeric',
   RadioButton: 'radio',
   RadioGroup: 'radio',
+  SelectMultipleFromLookup: 'lookupmulti',
   SelectSingleFromList: 'staticlist',
   SelectSingleFromLookup: 'lookup',
   Space: 'space',
+  Tab: 'tab',
+  TextMultiple: 'textmulti',
   TextSingle: 'text',
   TimeField: 'time',
   TrueFalseBlank: 'tristate',
@@ -203,7 +233,16 @@ export const DICT_MAINT_FIELD_KIND: Partial<Record<BaseFieldTypes, DictMaintRend
 };
 
 /** Kinds that hold no value, so they get no form control. */
-const VALUELESS_KINDS: DictMaintRenderKind[] = ['literal', 'space', 'group'];
+const VALUELESS_KINDS: DictMaintRenderKind[] = ['literal', 'space', 'group', 'tab'];
+
+/** The dividers. They are consumed into section headings, so they never render as a field. */
+const DIVIDER_KINDS: DictMaintRenderKind[] = ['tab', 'group'];
+
+/** Kinds whose control is a FormArray of rows rather than a single FormControl. */
+const MULTI_KINDS: DictMaintRenderKind[] = ['lookupmulti', 'textmulti'];
+
+/** isMultiKind — repeating fields take a different control, a different read and a different write. */
+export const isMultiKind = (kind: DictMaintRenderKind): boolean => MULTI_KINDS.includes(kind);
 
 /**
  * Fallback option sets for the tri-state family, used only when the server supplies no SelectItems.
@@ -248,6 +287,27 @@ const TRISTATE_OPTIONS: Partial<Record<BaseFieldTypes, { key: string; text: stri
   ],
 };
 
+/**
+ * Everything `cm-dictionarymultr` / `cm-multitext` need for one repeating field.
+ *
+ * Both controls build the FormArray themselves, inside the parent group, out of `templateItem` and
+ * `parentArray` — so this is their input, not a second copy of the value. Both object references are
+ * built **once** and held here on purpose: a `[parentArray]="rowsFor(field)"` binding would hand back a
+ * fresh array on every change-detection pass, and the controls treat any `parentArray` change as a
+ * reason to re-enter `ngOnChanges` — re-enabling a disabled array and, at worst, rebuilding the rows
+ * under the user's cursor.
+ */
+export interface DictMaintMultiValue {
+  /** The row key holding the value: the field's own control key, so it is unique within the group. */
+  valueKey: string;
+  /** cm-dictionarymultr's display column. Always `${valueKey}Name` — its own default suffix. */
+  nameKey: string;
+  /** `fb.group()` shape for one row. */
+  template: Record<string, unknown>;
+  /** The rows the control loads, in the order the server sent them. */
+  rows: Record<string, unknown>[];
+}
+
 /** One renderable dynamic field: the server's BaseField plus everything the template needs. */
 export interface DictMaintRenderField {
   /** Absolute index into DictMaint.Fields. This is the identity of the field — names are not unique. */
@@ -259,7 +319,109 @@ export interface DictMaintRenderField {
   field: BaseField;
   options: { key: string; text: string }[];
   hasControl: boolean;
+  /**
+   * Repeating fields only, and filled by `addDynamicControls` rather than by `buildRenderFields`: the
+   * row validator comes from the injected `CMValidators`, and the values are read *after* the cascades
+   * have run, which is the point at which `Values` is final.
+   */
+  multi?: DictMaintMultiValue;
 }
+
+/**
+ * One labelled block of the panel.
+ *
+ * The server sends no sections — it sends a flat field list with dividers in it, and legacy turns those
+ * dividers into chrome: a `Tab` becomes one of the tabs across the top of the term window
+ * ('Type/Region', 'Address', 'Details') and a `Group` becomes a box inside one ('Bed Count'). The drawer
+ * has no room for tabs, so both become headings and the fields after each one become its block, which
+ * is the shape the design asks for.
+ */
+export interface DictMaintPanelSection {
+  /** The divider's absolute Fields index — its identity. `-1` for the block before the first divider. */
+  index: number;
+  /** The divider's label. Empty only for that leading block. */
+  label: string;
+  /** Which divider opened this block, so a `Group` heading can read as subordinate to its `Tab`. */
+  level: 'tab' | 'group' | 'none';
+  fields: DictMaintRenderField[];
+}
+
+/**
+ * buildPanelSections splits the flat descriptor list on its `Tab`/`Group` fields.
+ *
+ * Dividers are **consumed** rather than rendered: each one *is* the heading of the block it opens, so
+ * leaving it in the field list too would print every section title twice.
+ *
+ * The server is the only source of section names, and today it sends none — AGENCY's `DictMaintGet`
+ * returns 24 fields with no `Tab`, no `Group` and an empty `Tag` on every one, and neither `DictMaint`
+ * nor `DictDefn` has a layout collection. Legacy's named tabs live in its WinForms designer, not in the
+ * data, so there is nothing here to read them from and nothing is invented in their place: a
+ * divider-free payload comes back as one unlabelled block, which is every dictionary at present. The
+ * headings appear on their own the day the WebAPI starts emitting the dividers.
+ * @param renderFields the flat descriptor list, in the order the server sent it
+ */
+export const buildPanelSections = (renderFields: DictMaintRenderField[]): DictMaintPanelSection[] => {
+  const sections: DictMaintPanelSection[] = [];
+
+  for (const renderField of renderFields ?? []) {
+    if (DIVIDER_KINDS.includes(renderField.kind)) {
+      sections.push({
+        fields: [],
+        index: renderField.index,
+        label: renderField.field?.Label ?? '',
+        level: renderField.kind === 'tab' ? 'tab' : 'group',
+      });
+      continue;
+    }
+
+    if (sections.length === 0) {
+      sections.push({ fields: [], index: -1, label: '', level: 'none' });
+    }
+    sections[sections.length - 1].fields.push(renderField);
+  }
+
+  // An empty block is dropped, but only when it is also unlabelled: a titled block with nothing in it
+  // is a tab the server sent and legacy would have drawn, and hiding it hides that fact.
+  return sections.filter((section) => section.fields.length > 0 || section.label !== '');
+};
+
+/**
+ * Kinds that always own the full width of a block.
+ *
+ * A repeating field is a framed stack of rows and a comment is a textarea — halving either leaves it
+ * unusable. The radio families are here because their width is the *options'* width, which the server
+ * never bounds, and `space` because half a spacer would let the field after it jump the column.
+ */
+const FULL_ROW_KINDS: DictMaintRenderKind[] = [
+  'comment',
+  'lookupmulti',
+  'radio',
+  'space',
+  'textmulti',
+  'tristate',
+  'unsupported',
+];
+
+/**
+ * The widest `FieldWidth` that still shares a row.
+ *
+ * `FieldWidth` is the server's own statement of how much room the field needs — it is what legacy sized
+ * each control from — so it is the measure used rather than a list of field names. 'Address Line 1' at
+ * 60 characters is not a small field and reads badly at half the drawer's width.
+ */
+const PAIRABLE_MAX_FIELD_WIDTH = 30;
+
+/**
+ * isFullRowField — true when a field must span its block rather than share the row with the next one.
+ *
+ * Only free text is measured. Every other pairable kind is a control of its own fixed width (a date
+ * picker, a checkbox, a dropdown), and `FieldWidth` on those describes the stored column rather than
+ * anything on screen.
+ * @param renderField the field being placed
+ */
+export const isFullRowField = (renderField: DictMaintRenderField): boolean =>
+  FULL_ROW_KINDS.includes(renderField.kind) ||
+  (renderField.kind === 'text' && (renderField.field?.FieldWidth ?? 0) > PAIRABLE_MAX_FIELD_WIDTH);
 
 /** The two fixed control keys. Position, not name, is what identifies them in the payload. */
 export const CODE_KEY = 'Code';
@@ -363,6 +525,71 @@ export const initialValueFor = (renderField: DictMaintRenderField): string | boo
 };
 
 /**
+ * multiRows reads a repeating field's `Values` into the row shape its control loads.
+ *
+ * A lookup row keeps the whole DictTerm — the OID is what saves, so the object has to survive the round
+ * trip — plus the name in its own column, which is the text `cm-dictionarymultr` shows and searches. A
+ * text row is just the string.
+ */
+const multiRows = (renderField: DictMaintRenderField, valueKey: string, nameKey: string): Record<string, unknown>[] =>
+  (renderField.field?.Values ?? [])
+    .filter((value) => (value?.Name ?? '') !== '' || (value?.OID ?? 0) !== 0)
+    .map((value) =>
+      renderField.kind === 'lookupmulti'
+        ? { [valueKey]: value, [nameKey]: value?.Name ?? '' }
+        : { [valueKey]: value?.Name ?? '' }
+    );
+
+/**
+ * prepareMultiValue fills in a repeating field's control inputs, once.
+ *
+ * The cache-character rule sits on the row rather than on the array: it is the same rule the single-value
+ * text field carries, and a row is what the user actually types into. `CMValidators` is injected, which is
+ * why this runs from `addDynamicControls` and not from `buildRenderFields`.
+ */
+const prepareMultiValue = (renderField: DictMaintRenderField, validators: CMValidators): void => {
+  const valueKey = renderField.key;
+  const nameKey = `${valueKey}Name`;
+
+  renderField.multi = {
+    nameKey,
+    rows: multiRows(renderField, valueKey, nameKey),
+    template:
+      renderField.kind === 'lookupmulti'
+        ? // The whole DictTerm lands in the value column, so it starts null rather than ''.
+          { [valueKey]: [null], [nameKey]: [''] }
+        : { [valueKey]: ['', validators.noInvalidCacheCharacters()] },
+    valueKey,
+  };
+};
+
+/**
+ * multiRequired — `Validators.required` cannot serve here.
+ *
+ * Both multi controls keep a blank trailing row for the next entry, so the array is never length 0 and
+ * `required` (which for an array only tests `length > 0`) would pass on a field the user never filled in.
+ * The error key is `required` so the panel's existing message text still applies.
+ */
+const multiRequired: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+  const rows = (control.value ?? []) as Record<string, unknown>[];
+
+  const filled = rows.some((row) =>
+    Object.entries(row ?? {}).some(([key, value]) => {
+      // The display column mirrors the value column; a row with only that filled in is a half-typed
+      // lookup the user never picked from the list, which is not a value.
+      if (key.endsWith('Name')) {
+        return false;
+      }
+      return typeof value === 'object' && value !== null
+        ? !!(value as DictTerm).OID || !!(value as DictTerm).Name
+        : String(value ?? '').trim() !== '';
+    })
+  );
+
+  return filled ? null : { required: true };
+};
+
+/**
  * applyValueToField writes a control's value back onto the BaseField the save payload sends.
  *
  * This is the round-trip half that is easy to leave out: a value that only ever reaches a signal or
@@ -378,6 +605,31 @@ export const applyValueToField = (renderField: DictMaintRenderField, value: unkn
   if (renderField.kind === 'lookup') {
     const term = (value ?? null) as DictTerm;
     field.Values = term ? [term] : [];
+    return;
+  }
+
+  /*
+   * Repeating fields write the whole of `Values`, one entry per filled row, in the order the rows are in
+   * — that order is the field's value, not a presentation detail. Both controls keep a blank trailing row
+   * for the next entry, so the empties are dropped here rather than saved as blank terms. A lookup row
+   * saves the DictTerm the user picked, whole, because the OID is what the server stores. A text row is
+   * only ever a name — nothing is carried over from the entry that used to be in that position, which
+   * would be a different entry once a row above it is deleted.
+   */
+  if (isMultiKind(renderField.kind)) {
+    const valueKey = renderField.multi?.valueKey ?? renderField.key;
+    const rows = (value ?? []) as Record<string, unknown>[];
+
+    if (renderField.kind === 'lookupmulti') {
+      field.Values = rows
+        .map((row) => (row?.[valueKey] ?? null) as DictTerm)
+        .filter((term) => !!term && (!!term.OID || !!term.Name));
+      return;
+    }
+
+    field.Values = rows
+      .map((row) => ({ Name: String(row?.[valueKey] ?? '') }))
+      .filter((term) => term.Name.trim() !== '');
     return;
   }
 
@@ -413,6 +665,64 @@ const dynamicValidators = (renderField: DictMaintRenderField, validators: CMVali
   }
 
   return result;
+};
+
+/**
+ * addDynamicControls adds one control per renderable dynamic field, keyed by absolute Fields index.
+ *
+ * Shared by the two forms that carry the dynamic panel — Screen C's full term form and the Edit Term
+ * drawer's — so there is one definition of what a dynamic control is: its initial value, its key and
+ * its validators. Two definitions would let a field be mandatory on one surface and optional on the
+ * other, which is a term that saves from one screen and not the other.
+ */
+const addDynamicControls = (
+  group: UntypedFormGroup,
+  renderFields: DictMaintRenderField[],
+  validators: CMValidators
+): void => {
+  for (const renderField of renderFields ?? []) {
+    if (!renderField.hasControl) {
+      continue;
+    }
+
+    /*
+     * A repeating field's control is a FormArray, and it is registered **empty**: `cm-multitext` and
+     * `cm-dictionarymultr` each replace this control with an array they build themselves out of
+     * `templateItem` and `parentArray`. It still has to exist first — multitext reads
+     * `form.get(fgName).validator` with no null check — and registering it here rather than letting the
+     * control invent it is also what keeps the array's own validator (mandatory) in place across that
+     * rebuild, since both controls carry the old validator over.
+     */
+    if (isMultiKind(renderField.kind)) {
+      prepareMultiValue(renderField, validators);
+      group.addControl(renderField.key, new UntypedFormArray([], renderField.field?.Mandatory ? [multiRequired] : []));
+      continue;
+    }
+
+    group.addControl(
+      renderField.key,
+      new UntypedFormControl(initialValueFor(renderField), dynamicValidators(renderField, validators))
+    );
+  }
+};
+
+/**
+ * buildDynamicFieldsForm builds a group holding **only** the dictionary's own fields.
+ *
+ * The Edit Term drawer keeps Description, Code and Status on their own bindings — they are the same
+ * three inputs it has always had, and they come off the grid row rather than out of the payload — so
+ * it needs the dynamic half by itself. Reusing `buildTermForm` here would add a mandatory, empty
+ * Code and Description to the group and leave it permanently invalid.
+ * @param renderFields the dynamic panel descriptors
+ * @param validators the injected CMValidators instance
+ */
+export const buildDynamicFieldsForm = (
+  renderFields: DictMaintRenderField[],
+  validators: CMValidators
+): UntypedFormGroup => {
+  const group = new UntypedFormGroup({});
+  addDynamicControls(group, renderFields, validators);
+  return group;
 };
 
 /**
@@ -452,16 +762,7 @@ export const buildTermForm = (
     ]),
   });
 
-  for (const renderField of renderFields) {
-    if (!renderField.hasControl) {
-      continue;
-    }
-
-    group.addControl(
-      renderField.key,
-      new UntypedFormControl(initialValueFor(renderField), dynamicValidators(renderField, validators))
-    );
-  }
+  addDynamicControls(group, renderFields, validators);
 
   return group;
 };

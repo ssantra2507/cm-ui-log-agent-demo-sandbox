@@ -7,7 +7,9 @@
 
   Both list grids render the named columns their design fixes, resolved out of the lookup's positional
   cells: Code / Dictionary name / Description / Category on A, and Term code / Term name / Last
-  modified / Status on B. Neither is server-column-driven any more.
+  modified / Status on B. A is fixed at those four; B also folds in whatever *extra* columns the
+  dictionary's lookup returns, immediately after Term name (see `termGridColumns`), so PROVIDERS shows
+  Facility / Service / Specialty where ACCOMMODATION TYPE shows none.
 -->
 <div class="dict-maint-page position-relative">
   <!-- No `scrollbar` class here any more: nothing outside the grid's own body scrolls on this page. -->
@@ -253,6 +255,10 @@
               (sortFunction)="customSort($event)"
               [attr.data-testid]="'dict-maint-term-grid'"
             >
+              <!--
+                One loop over the whole column set — fixed and server-supplied alike — so the extra
+                columns a dictionary brings are sortable and get their header arrow like any other.
+              -->
               <ng-template pTemplate="header">
                 <tr>
                   @for (column of termGridColumns; track column.field) {
@@ -269,7 +275,9 @@
                     <span class="border-space-between"></span>
                   </th>
                   }
-                  <th class="actions-col position-relative" style="width: 15%">
+                  <!-- Width bound, not literal: the data columns are percentages that renormalise as
+                       the dictionary adds columns, so a fixed 15% here would overflow the row. -->
+                  <th class="actions-col position-relative" [style.width]="termActionsWidth">
                     Actions
                     <span class="border-space-between"></span>
                   </th>
@@ -277,7 +285,12 @@
               </ng-template>
 
               <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
-                <tr [attr.data-testid]="'dict-maint-term-row-' + rowIndex">
+                <!-- Inactive terms are tinted so a deactivated row reads as one at a glance, without
+                     having to check its status toggle — see `.term-row-inactive`. -->
+                <tr
+                  [class.term-row-inactive]="!row.isActive"
+                  [attr.data-testid]="'dict-maint-term-row-' + rowIndex"
+                >
                   <!--
                     Both text columns clamp to three lines and hold the full value in a tooltip: a term
                     name is free text and can run to a paragraph, which with an auto-width table pushed
@@ -305,6 +318,23 @@
                       {{ row.termName || '—' }}
                     </button>
                   </td>
+                  <!--
+                    The dictionary's own columns, in the order the header row lists them. Read out of
+                    `row.dynamic` by header rather than by index, so a dictionary that returns its
+                    columns in a different order still lines its cells up under the right headings.
+                    Plain text like Last modified: these qualify the term, they do not name it, so they
+                    are not a second affordance for opening the sidebar.
+                  -->
+                  @for (column of dynamicTermColumns; track column.field) {
+                  <td
+                    [tooltip]="row.dynamic?.[column.dynamicKey]"
+                    container="body"
+                    [adaptivePosition]="false"
+                    triggers="mouseenter:mouseleave"
+                  >
+                    <span class="cell-clamp">{{ row.dynamic?.[column.dynamicKey] || '—' }}</span>
+                  </td>
+                  }
                   <td>{{ row.lastModified || '—' }}</td>
                   <td>
                     <sympl-toggle
@@ -332,7 +362,9 @@
 
               <ng-template pTemplate="emptymessage">
                 <tr>
-                  <td colspan="5" class="text-center">No terms match that text.</td>
+                  <!-- Data columns + Actions. A literal here left the message short of the row once a
+                       dictionary added columns, so the "no results" text stopped being centred. -->
+                  <td [attr.colspan]="termGridColumns.length + 1" class="text-center">No terms match that text.</td>
                 </tr>
               </ng-template>
             </p-table>
@@ -376,12 +408,21 @@
   </div>
 
   <!--
-    Edit Term sidebar. A sibling of the scroll container rather than a child of it, so the fixed panel
+    The term drawer. A sibling of the scroll container rather than a child of it, so the fixed panel
     is never clipped by `.dict-maint-content`'s own overflow and spans the full page height the way
     the Scheduled Report edit sidebar does.
+
+    Add and Edit are the **same** surface, on purpose — one drawer, `isNew` deciding only the heading
+    and which OID the duplicate checks exclude. Adding used to open a separate full page; two editors
+    for one record is two places for the field set, the marker encoding and the duplicate checks to
+    drift apart.
+
+    Three fixed fields (Description / Code / Status) and then whatever fields the dictionary itself
+    defines — the second half is built from the `DictMaintGet` payload (OID 0 for a new term, which
+    returns the same field set with no values), so no dictionary's field set is written down here.
   -->
   @if (screen === 'terms' && showEditSidebar && sidebarTerm) {
-  <aside class="dict-edit-sidebar" role="dialog" aria-label="Edit term">
+  <aside class="dict-edit-sidebar" role="dialog" [attr.aria-label]="isNew ? 'Add term' : 'Edit term'">
     <div class="sidebar-header">
       <h2 class="sidebar-title">{{ isNew ? 'Add Term' : 'Edit Term' }}</h2>
       <sympl-tertiary-button
@@ -395,6 +436,22 @@
     </div>
 
     <div class="sidebar-body scrollbar">
+      <!--
+        Lock contention. Same signal Screen C surfaces (CF-024): a non-empty LockMessage means someone
+        else holds the term, so the drawer reads it rather than editing it.
+      -->
+      @if (sidebarFields?.lockMessage) {
+      <sympl-message-bar
+        lang="en"
+        icon-style="standard"
+        message-bar-type="warning"
+        overlay="false"
+        persistent="true"
+        [message]="sidebarFields.lockMessage"
+        [attr.data-testid]="'dict-maint-sidebar-lock-message'"
+      ></sympl-message-bar>
+      }
+
       <div class="form-group">
         <label class="ControlLabel" for="sidebarTermDescription">
           Description
@@ -407,6 +464,8 @@
           [(ngModel)]="sidebarTerm.description"
           [ngModelOptions]="{ standalone: true }"
           [maxlength]="descriptionMaxLength"
+          [readonly]="sidebarReadOnly"
+          (blur)="onSidebarDescriptionBlur()"
           [attr.data-testid]="'dict-maint-sidebar-description'"
         />
       </div>
@@ -423,6 +482,8 @@
           [(ngModel)]="sidebarTerm.code"
           [ngModelOptions]="{ standalone: true }"
           [maxlength]="codeMaxLength"
+          [readonly]="sidebarReadOnly"
+          (blur)="onSidebarCodeBlur()"
           [attr.data-testid]="'dict-maint-sidebar-code'"
         />
       </div>
@@ -437,6 +498,7 @@
               [value]="true"
               [(ngModel)]="sidebarTerm.isActive"
               [ngModelOptions]="{ standalone: true }"
+              [disabled]="sidebarReadOnly"
               [attr.data-testid]="'dict-maint-sidebar-status-active'"
             />
             <span>Active</span>
@@ -448,12 +510,58 @@
               [value]="false"
               [(ngModel)]="sidebarTerm.isActive"
               [ngModelOptions]="{ standalone: true }"
+              [disabled]="sidebarReadOnly"
               [attr.data-testid]="'dict-maint-sidebar-status-deactive'"
             />
             <span>Deactive</span>
           </label>
         </div>
       </div>
+
+      <!--
+        The dictionary's own fields.
+
+        Everything below the divider is server-defined: ACCOMMODATION TYPE has none, PROVIDERS adds
+        Facility / Service / Specialty, AGENCY adds its own, and each field's type, label, option list
+        and mandatory flag come from the payload rather than from this template. The design's section
+        headings ("Type/Region", "Address", "Groups") are Group fields in that same array, so the
+        grouping comes from the data too.
+      -->
+      @if (sidebarLoading) {
+      <div class="sidebar-loading" [attr.data-testid]="'dict-maint-sidebar-loading'">
+        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+        Loading fields&hellip;
+      </div>
+      } @else if (sidebarFields?.renderFields?.length) {
+      <div class="sidebar-dynamic-fields">
+        <!--
+          Field types with no renderer. Unlike Screen C this does **not** block the save: a field with
+          no control keeps the object the server sent, values included, so it round-trips untouched —
+          which is what the drawer has always done with these. The note says so rather than pretending
+          the field is not there.
+        -->
+        @if (sidebarFields.unsupported.length) {
+        <sympl-message-bar
+          lang="en"
+          icon-style="standard"
+          message-bar-type="warning"
+          overlay="false"
+          persistent="true"
+          message="Some of this term's fields cannot be edited here. They are left exactly as they are when you save; use the desktop application to change them."
+          [attr.data-testid]="'dict-maint-sidebar-unsupported-message'"
+        ></sympl-message-bar>
+        }
+
+        <cm-dict-maint-dynamic-panel
+          layout="stacked"
+          [theForm]="sidebarFields.form"
+          [renderFields]="sidebarFields.renderFields"
+          [isInquiry]="sidebarFields.inquiry"
+          [secureFields]="sidebarFields.secureFields"
+          [commentOverride]="sidebarFields.commentOverride"
+        ></cm-dict-maint-dynamic-panel>
+      </div>
+      }
     </div>
 
     <div class="sidebar-footer">
@@ -462,8 +570,12 @@
         (click)="closeEditSidebar()"
         [attr.data-testid]="'dict-maint-sidebar-cancel-btn'"
       ></sympl-tertiary-button>
+      <!--
+        The commit reads as what it does. One drawer serves both, and `isNew` is the same flag the
+        heading above switches on, so the button cannot disagree with the title over it.
+      -->
       <sympl-primary-button
-        text="Save term"
+        [text]="isNew ? 'Add term' : 'Save term'"
         [disabled]="sidebarSaveDisabled"
         (click)="saveTermFromSidebar()"
         [attr.data-testid]="'dict-maint-sidebar-save-btn'"
