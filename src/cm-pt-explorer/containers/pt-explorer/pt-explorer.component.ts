@@ -506,6 +506,13 @@ export class PtExplorerComponent
                   ) {
                     this.selectedRecord = eachRecord;
                   }
+                  if (
+                    eachRecord.encounterOID === this.encounterOID &&
+                    (this.functioncode === CMFunctionsTree.Obstetrics.IDEdit ||
+                      this.functioncode === CMFunctionsTree.Obstetrics.IDView)
+                  ) {
+                    this.selectedRecord = eachRecord;
+                  }
                   // Select Neonatal (Encounter-scoped, no episode - same pattern as Discharge above)
                   if (
                     eachRecord.encounterOID === this.encounterOID &&
@@ -858,6 +865,11 @@ export class PtExplorerComponent
         label.toLocaleLowerCase() === ('Focus ' + this.focusName).toLocaleLowerCase() &&
         (functioncode === CMFunctionsTree.FocusStudyEncounter.IDEdit ||
           functioncode === CMFunctionsTree.FocusStudyEncounter.IDView)
+      ) {
+        return true;
+      } else if (
+        label === 'Obstetrics' &&
+        (functioncode === CMFunctionsTree.Obstetrics.IDEdit || functioncode === CMFunctionsTree.Obstetrics.IDView)
       ) {
         return true;
       } else if (

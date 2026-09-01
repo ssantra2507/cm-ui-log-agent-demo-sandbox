@@ -629,7 +629,9 @@ describe('BloodBankComponent', () => {
         AccessLogAction.Create,
         component.accessLog,
         component.functionCode,
-        component.theData
+        component.theData,
+        undefined,
+        true
       );
     });
 
@@ -642,7 +644,9 @@ describe('BloodBankComponent', () => {
         AccessLogAction.Modify,
         component.accessLog,
         component.functionCode,
-        component.theData
+        component.theData,
+        undefined,
+        true
       );
     });
   });

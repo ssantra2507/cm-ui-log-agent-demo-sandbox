@@ -602,6 +602,16 @@ export class CriticalCareComponent
    * CriticalCareGet is EPISODE-keyed, so both OIDs go out; a new episode passes episodeOID 0 and the
    * server allocates the real OID on save. */
   public loadTheData(): void {
+    // isInquiryMode has to be known BEFORE getCriticalCare: it is the flag that tells CriticalCareGet not
+    // to take a MIDCC lock. ModuleComponent only ever assigns isInquiryMode inside setInquiryMode(), which
+    // cannot run until the response is back — so seed it from the function code here, exactly as
+    // blood-bank.component.ts:459 and obstetrics.component.ts:231 do. Without this, a CI launch read the
+    // record in ENTRY mode: it took a lock (so a read-only viewer locked every other user out), and when
+    // the record was already contended the server's LockMessage came back and re-announced the lock
+    // post-load — the second prompt after the pre-navigation gate had already asked and the user had
+    // already chosen 'Open as Read-Only', which is precisely what that CE->CI re-navigation lands on.
+    // beforeOnInit() resolves functionCode (modulecomponent.ts:1802) before calling us, so it is set.
+    this.isInquiryMode = this.functionCode === CMFunctionsTree.CriticalCare.IDView;
     this.subSink.sink = this.qmService
       .getCriticalCare(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
       .subscribe({
@@ -628,15 +638,17 @@ export class CriticalCareComponent
             this.refuseLockedNewEntry(lockMessage);
             return;
           }
-          // CF-024, mechanism 3: ANNOUNCE the degrade, don't let it happen silently.
-          // setInquiryMode forces read-only from `LockID === 0` alone and NEVER reads LockMessage, even
-          // though the payload carries it — where legacy's HandleLockInfo shows the message
-          // unconditionally as part of the conversion to inquiry mode. Announce on EITHER signal: the
-          // message is legacy's own trigger, and `LockID === 0` is what the base class silently degrades
-          // on, so covering both means no read-only load is ever unexplained.
-          if (!this.isInquiryMode && this.theData?.OID > 0 && (lockMessage !== '' || this.theData?.LockID === 0)) {
-            this.announceLockedReadOnly(lockMessage);
-          }
+          // NO post-load lock announcement for an EXISTING record. Lock contention is surfaced by the
+          // pre-navigation gate (navigation.ts's MIDCC arm, via criticalCareLockCheck) and, if the load
+          // still comes back locked, by the base class's own prompt — assignFields() below reaches
+          // setInquiryMode(), whose forceInquiry arm calls showRecordLockedOnLoadMessage() on that same
+          // `LockMessage`, with the shared wording and the standard Cancel / Open-as-Read-Only buttons.
+          // A component-level announce here was a THIRD prompt for one open, which is what re-asked the
+          // user after the form had already been shown. This is Blood Bank's shape: its own
+          // surfaceLockMessage() was removed for exactly this reason, and it opens no lock modal of its
+          // own (blood-bank.component.ts's applyInquiryMode). The new-entry refusal above stays — legacy
+          // refuses that load outright rather than converting it to read-only, and it returns before
+          // assignFields(), so the base prompt is never reached on that path.
           if (res?.ExtScreenData?.RootField) {
             this.extScreenData = { ...res.ExtScreenData };
             this.theData.ExtScreen = this.extScreenData;
@@ -685,18 +697,6 @@ export class CriticalCareComponent
       MessageIcon.warning,
       [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
     ).subscribe(() => this.leavePage(this.theData, this.accessLog));
-  }
-
-  /** Announce a lock-forced read-only load on an EXISTING record. The form still loads (legacy converts
-   * to inquiry mode rather than refusing), but the user is told why it is read-only. */
-  private announceLockedReadOnly(lockMessage?: string): void {
-    this.openMessage(
-      'Record is Locked',
-      (lockMessage || 'This record is currently being edited by another user.') +
-        ' Function will be converted to Inquiry mode.',
-      MessageIcon.warning,
-      [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
-    ).subscribe();
   }
 
   /** countOfList override — the base sets documentLength inside a subscribe with no CD nudge, so under
@@ -1028,11 +1028,20 @@ export class CriticalCareComponent
     // correctable from the client without reintroducing defect D — a compensating post from the error
     // handler registers on the same subSink and dies the same way. The durable fix is server-side, where
     // CriticalCareSet already knows the outcome.
+    //
+    // postAsNewEntry (the trailing true) makes each save its OWN audit row instead of an exit log closing
+    // the load-time Access row: setAccessLogAction stamps this.AccessLogID onto a Create/Modify, and
+    // legacy reads AccessLog.OID > 0 as "this call is from an exit point, OID is the corresponding ^MPLOG
+    // lfn" (FormFunctions/General.vb:41-43), so Access, Create, Modify[, Modify] collapsed onto the one
+    // row. Member Relations is the form verified against that matrix and posts its saves as entry rows
+    // (member-relations.component.ts:976, :1026-1031); this is the shared equivalent, same as Blood Bank.
     this.accessLogAdd(
       this.theData?.OID ? AccessLogAction.Modify : AccessLogAction.Create,
       this.accessLog,
       this.functionCode,
-      this.theData
+      this.theData,
+      undefined,
+      true
     );
 
     this.subSink.sink = this.qmService.setCriticalCare(payload).subscribe({
