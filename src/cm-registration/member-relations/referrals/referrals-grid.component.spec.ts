@@ -289,7 +289,9 @@ describe('MemberRelationsReferralsGridComponent', () => {
       expect(component.tableParam.actionsRowFrozen).toBe(false);
       expect(component.tableParam.tableHeight).toBe('224px');
       expect(component.tableParam.heightPro).toBe('224px');
-      expect(component.tableParam.SelectionRequired).toBe(true);
+      // false (AB#1742959) - true made cm-app-grid's removeRow() collapse an unrelated expanded row whenever
+      // a different, collapsed row was deleted; see referrals-grid.component.ts's SelectionRequired comment.
+      expect(component.tableParam.SelectionRequired).toBe(false);
     });
 
     it('should set tooltipOnBody so long department names show a body-level tooltip', () => {

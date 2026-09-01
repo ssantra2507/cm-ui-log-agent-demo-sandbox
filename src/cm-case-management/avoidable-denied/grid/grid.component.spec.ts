@@ -1476,6 +1476,20 @@ describe('GridComponent', () => {
         expect(component.customGrid.toggleRow).toHaveBeenCalled();
       });
 
+      it('should NOT toggle the other expanded row when SelectionRequired is false (AB#1742959)', () => {
+        // Deleting row 2 while row 0 is expanded must leave row 0 alone when the consumer opts out of
+        // SelectionRequired - the config Member Relations' referral tabs now use.
+        const fa = buildFormArray(3);
+        component.theForm = fa as unknown as FormGroup;
+        component.customGrid = buildCustomGrid(fa);
+        component.selectedRow = 0;
+        component.isExpanded = true;
+        component.pTableParam.SelectionRequired = false;
+
+        component.removeRow(2);
+        expect(component.customGrid.toggleRow).not.toHaveBeenCalled();
+      });
+
       it('should call modelWindow with delete message and true', () => {
         component.pTableParam.deleteText = 'entry';
         component.removeRow(1);
