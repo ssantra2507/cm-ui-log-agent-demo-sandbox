@@ -225,6 +225,10 @@ export class InfectionCtrlComponent
    *  of a brand-new episode, by `applyMicrobiologyPrefill()`. */
   private microResultFromNav: MicrobiologyResults | null = null;
 
+  /** Bumped after this component mutates `theData.Results` in place, to tell the Microbiology Results tab
+   *  to rebuild its rows — `[theModel]="theData"` alone cannot: the reference is unchanged. */
+  protected readonly resultsRevision = signal(0);
+
   /** Construct current instance. */
   constructor() {
     super(
@@ -990,6 +994,11 @@ export class InfectionCtrlComponent
    *  (InfectionCtrl.vb:4574) — Organisms, DiagnosticTest, CultSource/CultureSite/DateOfOnset (only when
    *  empty), then stamp LastImportDate/Time/User and mark it Attached (legacy :4609-4614; unlike the
    *  manual Import button, this path has no "check Attach first" step, so Attached is set here instead).
+   *
+   *  Runs AFTER assignFields() (importMicrobiologyResult() writes to form controls assignFields() builds)
+   *  and therefore after the tab has already rendered its rows, so it finishes by bumping
+   *  `resultsRevision` — everything above mutates `theData.Results` and its records in place, which the
+   *  tab's `[theModel]` binding cannot see (legacy did the equivalent with `.ResetResults()`, :4619).
    */
   private applyMicrobiologyPrefill(): void {
     const microResult = this.microResultFromNav;
@@ -1008,6 +1017,7 @@ export class InfectionCtrlComponent
     result.LastImportDate = moment().format('M/D/YYYY');
     result.LastImportTime = moment().format('h:mm A');
     result.LastImportUser = { OID: user?.OID ?? 0, Code: '', Name: user?.Name ?? '' } as DictTerm;
+    this.resultsRevision.update((revision) => revision + 1);
   }
 
   /** importMicrobiologyResult — F5. The tab component stamps LastImportDate/Time/User directly onto

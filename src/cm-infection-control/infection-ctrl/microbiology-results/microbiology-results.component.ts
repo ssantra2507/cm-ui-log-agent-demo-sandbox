@@ -94,6 +94,13 @@ export class InfectionMicrobiologyResultsComponent
   /** identity needed to build the `More…` route (F2) — the host already holds both */
   public readonly encounterOID = input(0);
   public readonly patientOID = input(0);
+  /** Bumped by the host whenever it has mutated `theModel.Results` itself rather than replacing the model
+   *  — today only `applyMicrobiologyPrefill()` (Microbiology's "Create Infection Episode" auto-attach and
+   *  import). Those mutations happen IN PLACE on the array/records this tab is already holding, so the
+   *  `theModel` reference never changes and nothing would otherwise tell this tab to rebuild: the Attach
+   *  checkbox controls were seeded from the pre-prefill `Attached` values, a row pushed by the host would
+   *  be missing entirely, and the attached-first sort would not re-run. */
+  public readonly resultsRevision = input(0);
   /** Inquiry mode flag - explicitly declared to override inherited property from MidasTabComponent */
   @Input() override isInquiry: boolean = false;
 
@@ -122,7 +129,9 @@ export class InfectionMicrobiologyResultsComponent
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-      if ((changes.isInquiry && !changes.isInquiry.firstChange) || (changes.theModel && !changes.theModel.firstChange)) {
+    // `ngOnInit` already built the first set of rows, so only SUBSEQUENT changes are of interest.
+    const changed = (key: string): boolean => !!changes[key] && !changes[key].firstChange;
+    if (changed('isInquiry') || changed('theModel') || changed('resultsRevision')) {
       this.buildRows();
     }
   }

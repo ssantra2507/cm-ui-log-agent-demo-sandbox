@@ -259,6 +259,80 @@ describe('InfectionMicrobiologyResultsComponent', () => {
     });
   });
 
+  /** The host mutates `theModel.Results` in place when Microbiology's "Create Infection Episode" action
+   *  auto-attaches and imports the source result (`applyMicrobiologyPrefill()`), so the `theModel`
+   *  reference is unchanged and `resultsRevision` is the only signal this tab gets. */
+  describe('ngOnChanges — resultsRevision (host mutated Results in place)', () => {
+    const bumpRevision = () =>
+      component.ngOnChanges({
+        resultsRevision: { firstChange: false, currentValue: 1, previousValue: 0, isFirstChange: () => false },
+      });
+
+    it('should rebuild rows when resultsRevision changes after the first change', () => {
+      component.theModel = makeModel([makeResult({ OID: 1 })]);
+      component.ngOnInit();
+
+      component.theModel.Results.push(makeResult({ OID: 2 }));
+      bumpRevision();
+
+      expect(component.rows().length).toBe(2);
+    });
+
+    it('should not rebuild rows on the first change', () => {
+      component.theModel = makeModel([makeResult()]);
+
+      component.ngOnChanges({
+        resultsRevision: { firstChange: true, currentValue: 0, previousValue: undefined, isFirstChange: () => true },
+      });
+
+      expect(component.rows()).toEqual([]);
+    });
+
+    it('should re-seed the Attach checkbox from a result the host attached in place', () => {
+      const result = makeResult({ OID: 1, Attached: false });
+
+      component.theModel = makeModel([result]);
+      component.ngOnInit();
+      expect(component.rows()[0].group.controls.Attached.value).toBeFalse();
+
+      // What applyMicrobiologyPrefill() does: mutate the SAME record the row is already holding.
+      result.Attached = true;
+      result.LastImportDate = '9/1/2026';
+      bumpRevision();
+
+      expect(component.rows()[0].group.controls.Attached.value).toBeTrue();
+    });
+
+    it('should re-sort so the host-attached result leads the grid', () => {
+      const older = makeResult({ OID: 1, Result: { OID: 100, LastUpdateDate: '01/01/2026' } as never });
+      const attached = makeResult({ OID: 2, Result: { OID: 200, LastUpdateDate: '12/01/2025' } as never });
+
+      component.theModel = makeModel([older, attached]);
+      component.ngOnInit();
+      expect(component.rows()[0].result.OID).toBe(1);
+
+      attached.Attached = true;
+      bumpRevision();
+
+      expect(component.rows()[0].result.OID).toBe(2);
+    });
+
+    it('should not re-confirm or clear the import when re-seeding an attached row', () => {
+      const result = makeResult({ OID: 1, Attached: true, LastImportDate: '9/1/2026' });
+      const openMessageSpy = spyOn(component, 'openMessage').and.callThrough();
+
+      component.theModel = makeModel([result]);
+      component.ngOnInit();
+      bumpRevision();
+
+      // Seeding uses the control's initial value, not setValue(), so no valueChanges fires and the
+      // un-attach confirmation cannot be triggered by a rebuild.
+      expect(openMessageSpy).not.toHaveBeenCalled();
+      expect(result.Attached).toBeTrue();
+      expect(result.LastImportDate).toBe('9/1/2026');
+    });
+  });
+
   describe('ngOnDestroy', () => {
     it('should unsubscribe row subscriptions', () => {
       component.theModel = makeModel([makeResult()]);

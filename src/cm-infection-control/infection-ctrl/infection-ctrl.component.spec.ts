@@ -3089,6 +3089,84 @@ describe('InfectionCtrlComponent', () => {
     });
   });
 
+  /** Microbiology's "Create Infection Episode" traverse — legacy `FormDataLoad`'s
+   *  `TraverseObject Is Traverse.MICEtoIE` branch (InfectionCtrl.vb:3226-3249 -> ImportFromTraverse). */
+  describe('applyMicrobiologyPrefill', () => {
+    const prefill = () => component['applyMicrobiologyPrefill']();
+
+    beforeEach(() => {
+      component.theForm = component.getDefaultForm();
+      component.theData = { OID: 0 } as any;
+      component['microResultFromNav'] = {
+        OID: 100,
+        DiagnosticTest: { OID: 9, Name: 'Culture' },
+        Organisms: [{ Organism: { OID: 1, Name: 'MRSA' } }],
+      } as any;
+    });
+
+    it('should do nothing when the episode was not opened from Microbiology', () => {
+      component['microResultFromNav'] = null;
+
+      prefill();
+
+      expect(component.theData.Results).toBeUndefined();
+      expect(component['resultsRevision']()).toBe(0);
+    });
+
+    it('should do nothing when the carried result has no OID', () => {
+      component['microResultFromNav'] = { OID: 0 } as any;
+
+      prefill();
+
+      expect(component.theData.Results).toBeUndefined();
+    });
+
+    it('should add the source result to Results when the loaded list does not carry it', () => {
+      prefill();
+
+      expect(component.theData.Results.length).toBe(1);
+      expect(component.theData.Results[0].OID).toBe(100);
+    });
+
+    it('should reuse the loaded association rather than duplicating it', () => {
+      const existing = { OID: 100, Result: { OID: 100 } } as any;
+      component.theData.Results = [existing];
+
+      prefill();
+
+      expect(component.theData.Results.length).toBe(1);
+      expect(component.theData.Results[0]).toBe(existing);
+    });
+
+    it('should attach and stamp the import fields (InfectionCtrl.vb:4609-4614)', () => {
+      prefill();
+
+      const result = component.theData.Results[0];
+      expect(result.Attached).toBeTrue();
+      expect(result.LastImportDate).toBeTruthy();
+      expect(result.LastImportTime).toBeTruthy();
+      expect(result.LastImportUser?.OID).toBe(1);
+    });
+
+    it('should run the same import mapping as the Import button', () => {
+      prefill();
+
+      const organisms = component.theForm.get('Organisms').get('Organisms') as UntypedFormArray;
+      const diagnostics = component.theForm.get('PriorConditions').get('Diagnostics') as UntypedFormArray;
+      expect(organisms.length).toBe(1);
+      expect(diagnostics.length).toBe(1);
+      expect(component.theForm.dirty).toBeTrue();
+    });
+
+    it('should bump resultsRevision so the Microbiology Results tab rebuilds its rows', () => {
+      // Everything above mutates theData.Results IN PLACE, so [theModel] cannot notify the tab and the
+      // Attach checkbox / attached-first sort would still show the pre-prefill state.
+      prefill();
+
+      expect(component['resultsRevision']()).toBe(1);
+    });
+  });
+
   describe('unattachMicrobiologyResult', () => {
     let organisms: UntypedFormArray;
 
