@@ -196,6 +196,8 @@ describe('NeonatalComponent', () => {
 
     mockCoreService = jasmine.createSpyObj('CoreService', ['setCommonCodes', 'documentCMDocListSet']);
     mockCoreService.countOfDocument = signal(false);
+    // Read AND written by the inherited storageListener (modulecomponent.ts:358) on 'doc-updated'.
+    mockCoreService.listOfDocument = signal(false);
 
     mockAccessLogService = jasmine.createSpyObj('AccessLogService', ['addAuditLog']);
     mockAccessLogService.addAuditLog.and.returnValue(of(0));
@@ -424,7 +426,25 @@ describe('NeonatalComponent', () => {
       expect(mockSpinner.show).toHaveBeenCalled();
       expect((component as any).beforeOnInit).toHaveBeenCalled();
       expect(component.moduleInfo.functionCode).toBe('NNE' as any);
-      expect(window.addEventListener).toHaveBeenCalledWith('storage', jasmine.any(Function));
+    });
+
+    // The 'storage' listener is registered ONCE, by ModuleComponent's constructor. ngOnInit used to
+    // add a second one on the same instance, so every 'doc-updated' broadcast counted twice.
+    it('should not register a duplicate storage listener', async () => {
+      const addSpy = window.addEventListener as jasmine.Spy;
+      addSpy.calls.reset();
+      await component.ngOnInit();
+      const storageRegistrations = addSpy.calls.allArgs().filter(([evt]) => evt === 'storage');
+      expect(storageRegistrations.length).toBe(0);
+    });
+
+    // The base storageListener and commonEffect() both call the NO-ARG countOfList(), which reads
+    // this.valueData — so ngOnInit must publish the query through setValueData().
+    it('should publish the document-count query via setValueData', async () => {
+      await component.ngOnInit();
+      expect((component as any).valueData).toEqual(
+        jasmine.objectContaining({ PatientOID: component.patientOID, EncounterOID: component.encounterOID })
+      );
     });
 
     it('should read momObstetricsOID from router state', async () => {
@@ -498,15 +518,36 @@ describe('NeonatalComponent', () => {
     });
   });
 
+  // ======== storage listener (cross-tab / document-viewer 'doc-updated' broadcast) ========
+  describe('storageListener', () => {
+    // The document viewer writes localStorage['doc-updated'] after "Add to document list" → OK.
+    // The listener is inherited from ModuleComponent; assert this component honours it.
+    it('should refresh the count and flag the list for a doc-updated event', () => {
+      const countSpy = spyOn(component, 'countOfList');
+      component.storageListener(new StorageEvent('storage', { key: 'doc-updated' }));
+      expect(countSpy).toHaveBeenCalled();
+      expect(mockCoreService.listOfDocument()).toBeTrue();
+    });
+
+    it('should ignore unrelated storage keys', () => {
+      const countSpy = spyOn(component, 'countOfList');
+      component.storageListener(new StorageEvent('storage', { key: 'something-else' }));
+      expect(countSpy).not.toHaveBeenCalled();
+    });
+  });
+
   // ======== document-count effect (constructor) ========
   describe('document-count effect', () => {
-    // The constructor's effect() re-counts whenever coreService.countOfDocument() flips truthy.
+    // The constructor's effect() delegates to the base commonEffect(), which re-counts whenever
+    // coreService.countOfDocument() flips truthy — the signal DocumentListComponent raises after a
+    // document is added in the sidebar and the user clicks OK.
     it('should re-count when the trigger signal is set', () => {
       const countSpy = spyOn(component, 'countOfList');
       (component as any).valueData = { PatientOID: 300 };
       mockCoreService.countOfDocument.set(true);
       fixture.detectChanges();
-      expect(countSpy).toHaveBeenCalledWith({ PatientOID: 300 });
+      // commonEffect() calls the no-arg form, which reads this.valueData internally.
+      expect(countSpy).toHaveBeenCalled();
     });
 
     // A falsy trigger must not re-count.
