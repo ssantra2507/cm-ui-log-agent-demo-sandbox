@@ -3089,6 +3089,81 @@ describe('InfectionCtrlComponent', () => {
     });
   });
 
+  describe('hasUnsavedChanges', () => {
+    /** Stands in for the deferred UserFieldsComponent (ModuleComponent's @ViewChild `child`). */
+    const setUserFields = (opts: { dirty?: boolean; touched?: boolean; isLoading?: boolean }) => {
+      const userFieldsForm = component['fb'].group({ UF1: [''] });
+      if (opts.dirty) {
+        userFieldsForm.markAsDirty();
+      }
+      if (opts.touched) {
+        userFieldsForm.markAllAsTouched();
+      }
+      component.child = {
+        theForm: userFieldsForm,
+        isLoading: !!opts.isLoading,
+        userFieldsData: () => component.extScreenData,
+      } as any;
+    };
+
+    beforeEach(() => {
+      component.theForm = component.getDefaultForm();
+      component.child = undefined;
+    });
+
+    it('should be false for a pristine form and no User Fields child', () => {
+      expect(component.hasUnsavedChanges()).toBeFalse();
+    });
+
+    it('should be true when theForm is dirty', () => {
+      component.theForm.markAsDirty();
+
+      expect(component.hasUnsavedChanges()).toBeTrue();
+    });
+
+    it('should be true when only the User Fields form is dirty', () => {
+      setUserFields({ dirty: true, touched: true });
+
+      expect(component.theForm.dirty).toBeFalse();
+      expect(component.hasUnsavedChanges()).toBeTrue();
+    });
+
+    it('should ignore a User Fields form that is dirty but untouched', () => {
+      // The user-fields form is marked dirty programmatically as it renders; only real interaction
+      // touches it (same conditions as OpenitemsService.handleDirtyStatus).
+      setUserFields({ dirty: true, touched: false });
+
+      expect(component.hasUnsavedChanges()).toBeFalse();
+    });
+
+    it('should ignore the User Fields form while it is still loading', () => {
+      setUserFields({ dirty: true, touched: true, isLoading: true });
+
+      expect(component.hasUnsavedChanges()).toBeFalse();
+    });
+
+    it('should still report theForm dirty while User Fields is loading', () => {
+      setUserFields({ dirty: true, touched: true, isLoading: true });
+      component.theForm.markAsDirty();
+
+      expect(component.hasUnsavedChanges()).toBeTrue();
+    });
+
+    it('should tolerate a missing theForm', () => {
+      component.theForm = null;
+
+      expect(() => component.hasUnsavedChanges()).not.toThrow();
+      expect(component.hasUnsavedChanges()).toBeFalse();
+    });
+
+    it('should feed the pill snapshot so a user-field-only edit survives as unsaved', () => {
+      setUserFields({ dirty: true, touched: true });
+      component.theData = component.theData ?? ({} as any);
+
+      expect(component['getDataToStore']().isDirty).toBeTrue();
+    });
+  });
+
   /** Microbiology's "Create Infection Episode" traverse — legacy `FormDataLoad`'s
    *  `TraverseObject Is Traverse.MICEtoIE` branch (InfectionCtrl.vb:3226-3249 -> ImportFromTraverse). */
   describe('applyMicrobiologyPrefill', () => {

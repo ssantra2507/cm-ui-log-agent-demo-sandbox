@@ -241,6 +241,7 @@
                   [encounterOID]="encounterOID"
                   [patientOID]="patientOID"
                   [resultsRevision]="resultsRevision()"
+                  [hasUnsavedChanges]="hasUnsavedChanges()"
                   (importResult)="importMicrobiologyResult($event)"
                   (unattachResult)="unattachMicrobiologyResult($event)"
                 ></cm-infection-microbiology-results>

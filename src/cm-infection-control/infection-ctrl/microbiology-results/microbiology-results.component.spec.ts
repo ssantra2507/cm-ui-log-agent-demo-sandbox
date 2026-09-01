@@ -1162,6 +1162,47 @@ describe('InfectionMicrobiologyResultsComponent', () => {
       );
     });
 
+    // User Fields edits never reach `theForm` — they live on the host's deferred UserFieldsComponent —
+    // so the host passes its combined state down or this guard misses them entirely.
+    it('should block navigation when only the User Fields tab is dirty', () => {
+      fixture.componentRef.setInput('hasUnsavedChanges', true);
+
+      component.onMoreClick(row);
+
+      expect(component.theForm.dirty).toBeFalse();
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should warn the user when only the User Fields tab is dirty', () => {
+      fixture.componentRef.setInput('hasUnsavedChanges', true);
+
+      component.onMoreClick(row);
+
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Save Required',
+        'Save the form before opening the microbiology result.',
+        'warning'
+      );
+    });
+
+    it('should navigate in inquiry mode even when the host reports unsaved changes', () => {
+      component.isInquiry = true;
+      fixture.componentRef.setInput('hasUnsavedChanges', true);
+
+      component.onMoreClick(row);
+
+      expect(mockRouter.navigate).toHaveBeenCalled();
+      expect(mockToastService.genericToast).not.toHaveBeenCalled();
+    });
+
+    it('should navigate when the host reports no unsaved changes', () => {
+      fixture.componentRef.setInput('hasUnsavedChanges', false);
+
+      component.onMoreClick(row);
+
+      expect(mockRouter.navigate).toHaveBeenCalled();
+    });
+
     it('should block navigation when the event has not been saved yet', () => {
       component.theModel = makeModel([makeResult()], 0);
 

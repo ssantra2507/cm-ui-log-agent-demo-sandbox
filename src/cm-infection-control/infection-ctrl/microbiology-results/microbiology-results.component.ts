@@ -101,6 +101,11 @@ export class InfectionMicrobiologyResultsComponent
    *  checkbox controls were seeded from the pre-prefill `Attached` values, a row pushed by the host would
    *  be missing entirely, and the attached-first sort would not re-run. */
   public readonly resultsRevision = input(0);
+  /** The host's FULL unsaved-changes state for the save-before-traverse guard in `onMoreClick`. Needed
+   *  because `theForm` — which this tab is handed — does NOT cover the User Fields tab: those controls
+   *  belong to the host's deferred `UserFieldsComponent` and its own form, so a user-field-only edit
+   *  leaves `theForm` pristine and the guard would wave the traverse through with unsaved data. */
+  public readonly hasUnsavedChanges = input(false);
   /** Inquiry mode flag - explicitly declared to override inherited property from MidasTabComponent */
   @Input() override isInquiry: boolean = false;
 
@@ -323,7 +328,9 @@ export class InfectionMicrobiologyResultsComponent
       false
     );
     const targetCode = this.isInquiry || !hasMicrobiologyEntryAccess ? MidasFunctions.MICI : MidasFunctions.MICE;
-    if (!this.isInquiry && (this.theForm?.dirty || !this.theModel?.OID)) {
+    // `theForm.dirty` is kept alongside `hasUnsavedChanges()` (which already subsumes it) so the guard
+    // still holds if a host ever renders this tab without binding the input.
+    if (!this.isInquiry && (this.theForm?.dirty || this.hasUnsavedChanges() || !this.theModel?.OID)) {
       this.toastService.genericToast('Save Required', 'Save the form before opening the microbiology result.', 'warning');
       return;
     }

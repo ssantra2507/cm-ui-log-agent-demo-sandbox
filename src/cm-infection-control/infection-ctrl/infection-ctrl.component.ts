@@ -1478,6 +1478,20 @@ export class InfectionCtrlComponent
       );
   }
 
+  /** hasUnsavedChanges — `theForm` covers every tab EXCEPT User Fields: those controls live on the
+   *  deferred `UserFieldsComponent`'s own form (`this.child`, ModuleComponent), so a user-field-only edit
+   *  leaves `theForm` pristine. The footer pill already accounts for that (ModuleComponent.ngDoCheck's
+   *  `multipleUserfields` sweep), so anything else that guards on unsaved changes has to OR the two the
+   *  same way — see encounter / support-services-entry / focus-entry.
+   *
+   *  `touched && !isLoading` mirrors `OpenitemsService.handleDirtyStatus()`: the user-fields form is also
+   *  marked dirty programmatically while it renders, so `dirty` alone would report unsaved changes for a
+   *  user who merely OPENED the User Fields tab. */
+  public hasUnsavedChanges(): boolean {
+    const userFields = this.child?.theForm;
+    return !!(this.theForm?.dirty || (userFields?.dirty && userFields?.touched && !this.child?.isLoading));
+  }
+
   /** Synchronizes parent ExtScreenData with the current deferred User Fields child. */
   private syncUserFieldsData(): void {
     if (this.child) {
@@ -1626,7 +1640,8 @@ export class InfectionCtrlComponent
       secureComments: this.secureComments,
       secureOverride: this.secureOverride,
       accessLogID: this.AccessLogID,
-      isDirty: this.theForm?.dirty,
+      // Combined, not theForm alone: a user-field-only edit leaves theForm pristine (hasUnsavedChanges()).
+      isDirty: this.hasUnsavedChanges(),
       submittedInvalid: this.submittedInvalid,
       invalidTabAndFields: this.invalidTabAndFields,
       selectedTab: this.selectedTab,
