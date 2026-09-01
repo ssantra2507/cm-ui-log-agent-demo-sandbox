@@ -211,7 +211,8 @@ modal-container .document-details {
     width: 500px;
     min-height: 420px;
     max-height: 95vh;
-    min-width: 500px;
+    min-width: min(500px, 95vw);
+    max-width: 95vw;
     // Flex column so the popup host can stretch to full modal height and pin its footer while the
     // case list scrolls internally (see selectcase.component.scss).
     display: flex;

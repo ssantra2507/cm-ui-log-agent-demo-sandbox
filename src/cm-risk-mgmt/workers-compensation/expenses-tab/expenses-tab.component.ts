@@ -119,7 +119,7 @@ export class ExpensesTabComponent extends MidasTabPushComponent<WorkersCompensat
       return;
     }
     const itemName = (this.getArray('Expenses').at(index) as UntypedFormGroup)?.get('Item')?.value?.Name;
-    this.selectedExpenseTitle.set(`Details for ${itemName || ''}`);
+    this.selectedExpenseTitle.set(itemName ? `Details for ${itemName}` : 'Details of Expense');
   }
 
   // --- computed totals -------------------------------------------------------
