@@ -5,19 +5,21 @@
 -->
 <div class="comments-template-section comment-template-defn-section">
   <div class="popout-overlay modal-backdrop" (click)="closePanel()"></div>
-  <div id="side-bar-section" class="side-bar-wrapper container pe-0" [ngClass]="!popOut ? 'pt-2' : ''">
+  <!-- No `container` / padding utilities: the panel's own sections carry the 1.25rem gutter, as in the
+       design, and a Bootstrap container would put a second one outside them. -->
+  <div id="side-bar-section" class="side-bar-wrapper">
     @if (popOut) {
     <div class="row mx-1 d-flex justify-content-end my-3 close-btn">
       <sympl-icon name="si-x" class="col-auto" size="md" aria-label="Close" (click)="closePanel()"></sympl-icon>
     </div>
     }
-    <div class="row ms-1 me-3 mb-1 review-heading-border ctd-panel-heading d-flex align-items-center">
-      <div class="col px-0 pb-1">
+    <div class="row review-heading-border ctd-panel-heading d-flex align-items-center">
+      <div class="col px-0">
         <div class="body-lg--bold mb-0 review-comments">
           {{ commentTemplateIsNew ? 'New Template' : 'Edit Template' }}
         </div>
       </div>
-      <div class="col-auto pe-0 pb-1 popout-section">
+      <div class="col-auto pe-0 popout-section">
         <sympl-tertiary-button
           type="button"
           icon="si-arrow-up-right"
@@ -64,11 +66,11 @@
         </div>
       </div>
 
-      <!-- Applicable areas -->
+      <!-- Areas where available -->
       <div class="ctd-panel-field">
-        <label class="ctd-panel-label">Applicable areas</label>
+        <label class="ctd-panel-label">Areas where available</label>
         <button type="button" class="ctd-panel-select-button" (click)="openCommentTemplateAreasLookup()">
-          <span>Select applicable areas...</span>
+          <span>Select areas where available...</span>
           <sympl-icon name="si-search" size="sm"></sympl-icon>
         </button>
         @if (commentTemplateFunctions.length) {
