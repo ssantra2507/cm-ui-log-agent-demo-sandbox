@@ -602,6 +602,7 @@ export class CriticalCareComponent
    * CriticalCareGet is EPISODE-keyed, so both OIDs go out; a new episode passes episodeOID 0 and the
    * server allocates the real OID on save. */
   public loadTheData(): void {
+    this.isInquiryMode = this.functionCode === CMFunctionsTree.CriticalCare.IDView;
     this.subSink.sink = this.qmService
       .getCriticalCare(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
       .subscribe({
