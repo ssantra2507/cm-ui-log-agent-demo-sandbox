@@ -291,7 +291,12 @@ export class MemberRelationsReferralsGridComponent implements OnInit, DoCheck {
       deleteTitle: this.referralTab.deleteTitle,
       tableHeight: '224px',
       heightPro: '224px',
-      SelectionRequired: true,
+      // false, matching Discharge Planning's Assessment tab grids (Current Agency / Dependent Care / Patient
+      // Caretakers) - true here made cm-app-grid's removeRow() collapse whichever *other* row was expanded
+      // whenever a different, collapsed row was deleted (AB#1742959): both the pre-modal toggleRow() and the
+      // post-confirm getExpandedRowIndexFromStore emit that hard-codes Status: false are gated on this flag,
+      // and neither compares the deleted row's index to the expanded row's before acting.
+      SelectionRequired: false,
       headerConfigSort: [],
       // A row left in error must stay reachable, so the grid may re-expand an invalid row.
       isExpandInError: true,
