@@ -1,0 +1,202 @@
+<!--
+  Tab 4 — Interface Mapping. Legacy SystemManager/InterfaceDictMapping.vb, function code IFDM.
+
+  The two pickers choose the Facility + Dictionary pair; everything below them is that pair's mapping
+  set. The grid becomes editable only after a pair is loaded, and the pickers become read-only then
+  (legacy :602-605) — this keeps the loaded set and the selection in sync.
+-->
+<div class="interface-mapping-container">
+  <form [formGroup]="theForm">
+    <!-- Pair selection — legacy dicFacility (:179) and dicDictionary (:209). -->
+    <div class="row">
+      <div class="col-md-6">
+        <div class="form-icon-wrapper">
+          <label class="ControlLabel required" for="interfaceMappingFacility">Facility</label>
+          <cm-dictionary
+            id="interfaceMappingFacility"
+            [dictionary]="facilityDictionary"
+            container="body"
+            fieldLabelText="Facility"
+            formControlName="Facility"
+            [readonly]="pairLoaded || isLoading"
+            (ngModelChange)="onFacilityChanged()"
+            [cmclass]="fieldError('Facility', 'Facility') ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="'interface-mapping-facility'"
+          ></cm-dictionary>
+          @if (fieldError('Facility', 'Facility')) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ fieldError('Facility', 'Facility') }}</span>
+          }
+        </div>
+      </div>
+      <div class="col-md-6">
+        <sympl-text-field
+          label="Facility Code"
+          formControlName="FacilityCode"
+          [readOnly]="true"
+          [attr.data-testid]="'interface-mapping-facility-code'"
+        ></sympl-text-field>
+      </div>
+    </div>
+
+    <div class="row mt-3">
+      <div class="col-md-6">
+        <div class="form-icon-wrapper">
+          <label class="ControlLabel required" for="interfaceMappingDirectory">Dictionary</label>
+          <cm-dictionary
+            id="interfaceMappingDirectory"
+            [dictionary]="directoryDictionary"
+            container="body"
+            fieldLabelText="Dictionary"
+            formControlName="Directory"
+            [readonly]="pairLoaded || isLoading"
+            (ngModelChange)="onDirectoryChanged()"
+            [cmclass]="fieldError('Directory', 'Dictionary') ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="'interface-mapping-directory'"
+          ></cm-dictionary>
+          @if (fieldError('Directory', 'Dictionary')) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ fieldError('Directory', 'Dictionary') }}</span>
+          }
+        </div>
+      </div>
+      <div class="col-md-6">
+        <sympl-text-field
+          label="Dictionary No."
+          formControlName="DictionaryNumber"
+          [readOnly]="true"
+          [attr.data-testid]="'interface-mapping-dictionary-number'"
+        ></sympl-text-field>
+      </div>
+    </div>
+
+    <!-- Checkbox — legacy chkUnmapped (:242), opened with the grid (:605). -->
+    <div class="row mt-3">
+      <div class="col-md-12">
+        <sympl-check-box
+          label="Send unmapped codes to default"
+          formControlName="DefaultUnmappedCodes"
+          [disabled]="!pairLoaded || isSaving"
+          [attr.data-testid]="'interface-mapping-default-unmapped'"
+        ></sympl-check-box>
+      </div>
+    </div>
+
+    <!--
+      Grid — legacy grdDictMap (:249-407). Four columns but only two are editable: HIS Code (Style Edit,
+      :268) and Midas Code (Style DictionaryLookup, :289). Description is read-only (:317) and Midas
+      Code OID is hidden (:339), so both rows stay inline per common-grid-pattern.md §2.
+    -->
+    <div class="row mt-3">
+      <div class="col-md-12">
+        <p-table
+          [value]="mappings.controls"
+          styleClass="p-datatable-sm interface-mapping-grid"
+          [attr.data-testid]="'interface-mapping-grid'"
+        >
+          <ng-template pTemplate="header">
+            <tr>
+              <th class="col-his-code" [attr.data-testid]="'interface-mapping-header-his-code'">HIS Code</th>
+              <th class="col-midas-code" [attr.data-testid]="'interface-mapping-header-midas-code'">Midas Code</th>
+              <th class="col-description" [attr.data-testid]="'interface-mapping-header-description'">Description</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
+            <tr
+              [formGroup]="row"
+              [attr.data-testid]="'interface-mapping-row-' + rowIndex"
+            >
+              <!-- HIS Code — editable, mandatory, max 40, case-sensitive unique. -->
+              <td class="col-his-code">
+                <sympl-text-field
+                  formControlName="HISCode"
+                  maxchar="40"
+                  (ngModelChange)="onHisCodeChanged()"
+                  [readOnly]="!pairLoaded || isSaving"
+                  [errorMessage]="rowError(row, 'HISCode', 'HIS Code')"
+                  [attr.data-testid]="'interface-mapping-his-code-' + rowIndex"
+                ></sympl-text-field>
+              </td>
+
+              <!--
+                Midas Code — editable via cm-dictionarylocal, mandatory. The dictionary is resolved at
+                runtime from the Directory's Dictionary No., so the control takes terms as [dictdata] rather
+                than a static [dictionary] enum member (see component comment "Why the Midas Code column...").
+              -->
+              <td class="col-midas-code">
+                <cm-dictionarylocal
+                  formControlName="MidasTerm"
+                  container="body"
+                  fieldLabelText="Midas Code"
+                  [dictdata]="midasCodeDictData"
+                  [searchSelectors]="midasCodeSearchSelectors"
+                  (ngModelChange)="onMidasTermChanged(row)"
+                  [readonly]="!pairLoaded || isSaving || midasCodeDictionaryMissing"
+                  [cmclass]="rowError(row, 'MidasTerm', 'Midas Code') ? 'form-icon-field-invalid' : 'form-icon-field'"
+                  [attr.data-testid]="'interface-mapping-midas-code-' + rowIndex"
+                ></cm-dictionarylocal>
+                @if (rowError(row, 'MidasTerm', 'Midas Code')) {
+                <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ rowError(row, 'MidasTerm', 'Midas Code') }}</span>
+                }
+              </td>
+
+              <!-- Description — read-only, populated by onMidasTermChanged. -->
+              <td class="col-description">
+                <sympl-text-field
+                  formControlName="MidasDescription"
+                  [readOnly]="true"
+                  [attr.data-testid]="'interface-mapping-description-' + rowIndex"
+                ></sympl-text-field>
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="3" class="text-center">
+                @if (!pairLoaded) {
+                  <span>Select a facility and dictionary to load mappings.</span>
+                } @else {
+                  <span>No mappings. Add a row to create one.</span>
+                }
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </div>
+
+    <!-- Add Row button — disabled per common-grid-pattern.md §3 when the form is invalid. -->
+    <div class="row mt-2">
+      <div class="col-md-12">
+        <sympl-secondary-button
+          type="button"
+          text="Add Row"
+          [disabled]="!canAddRow"
+          (click)="addRow()"
+          [tooltip]="!canAddRow && pairLoaded && !midasCodeDictionaryMissing ? 'Correct the errors before adding a row.' : ''"
+          [attr.data-testid]="'interface-mapping-add-row-btn'"
+        ></sympl-secondary-button>
+      </div>
+    </div>
+
+    <!-- Save and Cancel buttons. -->
+    <div class="row mt-3 btn-footer">
+      <div class="col-md-12 text-center">
+        <sympl-primary-button
+          type="button"
+          text="Save"
+          class="m-2"
+          [disabled]="!pairLoaded || isSaving || isLoading"
+          (click)="saveForm()"
+          [attr.data-testid]="'interface-mapping-save-btn'"
+        ></sympl-primary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Cancel"
+          class="m-2"
+          [disabled]="!pairLoaded || isSaving || isLoading"
+          (click)="cancelForm()"
+          [attr.data-testid]="'interface-mapping-cancel-btn'"
+        ></sympl-secondary-button>
+      </div>
+    </div>
+  </form>
+</div>

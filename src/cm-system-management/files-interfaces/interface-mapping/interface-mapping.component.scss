@@ -1,0 +1,19 @@
+/* Interface Mapping tab — no form-section grid since the parent shell provides the padding. */
+.interface-mapping-container {
+  padding: 1rem;
+}
+
+/* Grid column widths — kept proportional to legacy's pixel widths (:274, :295, :314). */
+.interface-mapping-grid {
+  .col-his-code {
+    width: 25%;
+  }
+
+  .col-midas-code {
+    width: 30%;
+  }
+
+  .col-description {
+    width: 45%;
+  }
+}

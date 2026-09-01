@@ -479,8 +479,39 @@ cm-core-grid-comment {
 .qualifying-criteria-modal,
 .focus-restriction-inner-modal,
 .risk-event-inner-modal,
-.payer-info-inner-modal, .indicator-support-service-modal{
+.payer-info-inner-modal,
+.file-load-upload-modal,
+.patient-data-upload-modal, .indicator-support-service-modal{
   @extend .modal-dialog-align-center;
+}
+
+/* System Management -> Files and Interfaces -> Dictionary Data Load, the per-row upload dialog. */
+.file-load-upload-modal {
+  max-width: 95vw;
+
+  .modal-content {
+    min-height: 560px;
+    width: 640px;
+    min-width: 640px;
+    max-height: 95vh;
+  }
+}
+
+/*
+ * System Management -> Files and Interfaces -> Patient Data Load, the per-row load dialog.
+ * Its own block rather than a shared selector with .file-load-upload-modal: the two dialogs have
+ * different content (no version step here, an extra read-only date field) and are expected to size
+ * independently as either one changes.
+ */
+.patient-data-upload-modal {
+  max-width: 95vw;
+
+  .modal-content {
+    min-height: 520px;
+    width: 640px;
+    min-width: 640px;
+    max-height: 95vh;
+  }
 }
 .risk-event-inner-modal {
   min-height: 171px;

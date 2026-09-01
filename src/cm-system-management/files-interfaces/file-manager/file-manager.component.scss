@@ -1,0 +1,142 @@
+/*
+  File Manager (19.6). Same approach as the sibling tabs: the layout is Bootstrap utility classes in the
+  template, and this file holds only what a class cannot express — the ellipsis rule the CF-022 tooltip
+  needs, and the three panes' own framing.
+*/
+
+.file-manager {
+  /*
+    CF-022: a cell only truncates once it has a width to be constrained by, and `max-width: 0` is what
+    makes a `table-layout: auto` cell shrink to its column instead of stretching the table. Without it
+    `text-overflow` never fires and the tooltip has nothing to reveal.
+  */
+  .file-manager-grid {
+    td.text-ellipsis {
+      max-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  /* The three panes read as one surface each, matching the section cards on the sibling tabs. */
+  .fm-pane {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border: 1px solid var(--sympl-color-border-subtle, #e0e0e0);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .fm-pane-header {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--sympl-color-border-subtle, #e0e0e0);
+    background-color: var(--sympl-color-background-subtle, #f7f7f7);
+  }
+
+  /* Folder tree (D-2) */
+  .fm-folder-list {
+    flex: 1 1 auto;
+    /* Legacy's combo is unbounded; a long folder list has to scroll rather than push the page. */
+    max-height: 480px;
+    overflow-y: auto;
+  }
+
+  .fm-folder-node {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    cursor: pointer;
+
+    &:hover {
+      background-color: var(--sympl-color-background-hover, #f0f0f0);
+    }
+
+    &.selected {
+      background-color: var(--sympl-color-background-selected, #e6f0fa);
+      font-weight: 600;
+    }
+  }
+
+  /* Reserved even on a leaf, so names line up whether or not a node has a chevron. */
+  .fm-folder-chevron {
+    display: inline-flex;
+    width: 16px;
+    flex: 0 0 16px;
+  }
+
+  .fm-folder-icon {
+    flex: 0 0 auto;
+  }
+
+  .fm-folder-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* File list */
+  .fm-lookup {
+    /* Wide enough for a document name fragment without crowding the Import button. */
+    min-width: 220px;
+  }
+
+  .fm-file-name {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .fm-clickable {
+    cursor: pointer;
+  }
+
+  .fm-bulk-count {
+    font-weight: 600;
+  }
+
+  /* Legacy's StatusStrip1 — count in item 0, notice in item 1. */
+  .fm-status {
+    border-top: 1px solid var(--sympl-color-border-subtle, #e0e0e0);
+    font-size: 12px;
+  }
+
+  .fm-status-notice {
+    color: var(--sympl-color-text-subtle, #616161);
+  }
+
+  /* Preview (D-1) */
+  .fm-preview {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 240px;
+    padding: 8px;
+    background-color: var(--sympl-color-background-subtle, #f7f7f7);
+  }
+
+  .fm-preview-image {
+    /*
+      Legacy's DocViewer sizes the PictureBox to the image; contain is the web equivalent — the whole
+      image is visible and never distorted, whatever its aspect ratio.
+    */
+    max-width: 100%;
+    max-height: 320px;
+    object-fit: contain;
+  }
+
+  .fm-preview-caption {
+    font-size: 12px;
+  }
+
+  .fm-empty {
+    color: var(--sympl-color-text-subtle, #616161);
+    font-size: 12px;
+    text-align: center;
+  }
+}
