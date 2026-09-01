@@ -104,35 +104,38 @@
       <p [ngClass]="searchStatusClass">{{ statusMessage() }}</p>
     </div>
     } @else {
-    <!-- results grid -->
-    <p-table
-      [value]="results()"
-      selectionMode="single"
-      [(selection)]="selectedEmployeeModel"
-      dataKey="OID"
-      styleClass="employee-results-table"
-    >
-      <!-- Columns are server-driven (columnDefs from the response's ColumnHeaders/ColumnWidths), as the
-           generic dictionary lookup renders them — nothing hardcoded. -->
-      <ng-template pTemplate="header">
-        <tr>
-          @for (column of columnDefs(); track column.field) {
-          <!-- Name is sized as a share of the table (`widthPercent`); every other column keeps the
-               server's pixel width, or none at all. -->
-          <th [style.width]="column.widthPercent ? column.widthPercent + '%' : column.width ? column.width + 'px' : null">
-            {{ column.header }}
-          </th>
-          }
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="body" let-row>
-        <tr [pSelectableRow]="row" (click)="selectEmployee(row)">
-          @for (column of columnDefs(); track column.field) {
-          <td>{{ row[column.field] }}</td>
-          }
-        </tr>
-      </ng-template>
-    </p-table>
+    <!-- results grid — the only part of the modal that scrolls; the search controls above and the
+         footer below stay put (employee-grid-wrapper carries the overflow, not employeelookupMainContent). -->
+    <div class="employee-grid-wrapper">
+      <p-table
+        [value]="results()"
+        selectionMode="single"
+        [(selection)]="selectedEmployeeModel"
+        dataKey="OID"
+        styleClass="employee-results-table"
+      >
+        <!-- Columns are server-driven (columnDefs from the response's ColumnHeaders/ColumnWidths), as the
+             generic dictionary lookup renders them — nothing hardcoded. -->
+        <ng-template pTemplate="header">
+          <tr>
+            @for (column of columnDefs(); track column.field) {
+            <!-- Name is sized as a share of the table (`widthPercent`); every other column keeps the
+                 server's pixel width, or none at all. -->
+            <th [style.width]="column.widthPercent ? column.widthPercent + '%' : column.width ? column.width + 'px' : null">
+              {{ column.header }}
+            </th>
+            }
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-row>
+          <tr [pSelectableRow]="row" (click)="selectEmployee(row)">
+            @for (column of columnDefs(); track column.field) {
+            <td>{{ row[column.field] }}</td>
+            }
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
     }
   </main>
 
