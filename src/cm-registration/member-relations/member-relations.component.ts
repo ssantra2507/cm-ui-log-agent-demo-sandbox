@@ -1074,7 +1074,7 @@ export class MemberRelationsComponent
     for (const tab of this.referralTabs) {
       this.referralsArray(tab.arrayName)?.controls.forEach((row) => {
         if (!this.isEmpty(row.value)) {
-          row.get('isNew')?.setValue(false);
+          row.get('isNew')?.setValue(false, { emitEvent: false });
         }
       });
     }
