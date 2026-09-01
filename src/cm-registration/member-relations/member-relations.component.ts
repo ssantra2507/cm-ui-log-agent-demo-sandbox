@@ -974,6 +974,7 @@ export class MemberRelationsComponent
             this.memberRelationsForm.get('OID')?.setValue(response);
             this.memberRelationsEvent.OID = response;
             this.accessLog.EntryLog = true;
+            this.resetIsNewFlags();
             if (this.documentGenerateSelectied !== null) {
               // A first save on a new episode logs Create even when document generation is selected - the
               // Create-vs-Modify decision comes from wasNew, not from which button triggered the save.
@@ -1058,6 +1059,24 @@ export class MemberRelationsComponent
       delete memberRelations.documentList;
       this.memberRelationsEvent = { ...this.memberRelationsEvent, ...memberRelations };
       this.cleanUpForm();
+    }
+  }
+
+  /** cm-app-grid's row-detail header reads `isNew` off each row's own FormGroup to pick "Add ..." vs. "Edit ..."
+   * (grid.component.html:263-273). Once a referral row has been durably saved it must read "Edit ...", matching
+   * AvoidableDeniedComponent.isNewValueUpdate() (avoidable-denied.component.ts:995-1009) - AB#1743521.
+   *
+   * A row an "Add" was opened for but left blank never actually persists - cleanUpForm() drops it from the
+   * payload as empty (isEmpty() already special-cases FieldID/isNew, so it reads the row's real fields only) -
+   * so it stays a fresh "Add ..." row rather than flipping to "Edit ..." for a save that never happened to it.
+   */
+  private resetIsNewFlags(): void {
+    for (const tab of this.referralTabs) {
+      this.referralsArray(tab.arrayName)?.controls.forEach((row) => {
+        if (!this.isEmpty(row.value)) {
+          row.get('isNew')?.setValue(false);
+        }
+      });
     }
   }
 

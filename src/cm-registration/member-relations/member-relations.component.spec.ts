@@ -301,8 +301,8 @@ describe('MemberRelationsComponent', () => {
       // Seed stored expanded-row state for all three referral grids.
       component.referralsExpandedRows = {
         DepartmentReferrals: { ID: 1, Status: true },
-        AgencyReferrals:     { ID: 2, Status: false },
-        ProviderReferrals:   { ID: -1, Status: false },
+        AgencyReferrals: { ID: 2, Status: false },
+        ProviderReferrals: { ID: -1, Status: false },
       };
       // Ensure the event carries empty referral arrays so the grow-loop is a no-op.
       component.memberRelationsEvent = {
@@ -325,8 +325,8 @@ describe('MemberRelationsComponent', () => {
     });
 
     it('should give each tab entry a new object reference so Angular detects the change', () => {
-      const origDept     = component.referralsExpandedRows['DepartmentReferrals'];
-      const origAgency   = component.referralsExpandedRows['AgencyReferrals'];
+      const origDept = component.referralsExpandedRows['DepartmentReferrals'];
+      const origAgency = component.referralsExpandedRows['AgencyReferrals'];
       const origProvider = component.referralsExpandedRows['ProviderReferrals'];
 
       component['afterUserFieldsLoaded']();
@@ -357,7 +357,9 @@ describe('MemberRelationsComponent', () => {
       const original = component.referralsExpandedRows;
       Object.defineProperty(component, 'referralsExpandedRows', {
         get: () => original,
-        set: () => { writeCount++; },
+        set: () => {
+          writeCount++;
+        },
         configurable: true,
       });
 
@@ -764,6 +766,92 @@ describe('MemberRelationsComponent', () => {
       component.finishSave();
 
       expect(toastService.ErrorToast).toHaveBeenCalled();
+    });
+
+    /** AB#1743521 - cm-app-grid's row-detail header reads `isNew` off the row's own FormGroup to pick
+     * "Add ..." vs. "Edit ..." (grid.component.html:263-273). Once a referral row is durably saved it must
+     * flip to false, mirroring AvoidableDeniedComponent.isNewValueUpdate()/isNewValueChange().
+     */
+    describe(`resetIsNewFlags (AB#1743521 - row header stuck on "Add ..." after save)`, () => {
+      /** `populated` true fills in a real Person value, matching the ADO repro ("Add a row to grid with
+       * SOME DATA"); false leaves every field blank/emptyDictEntry, matching a row an "Add" was opened for
+       * and abandoned untouched - the case isEmpty() (and cleanUpForm()) treats as never actually saved.
+       */
+      function draftRow(prefix: string, keyField: string, isNew: boolean, populated: boolean) {
+        return component['fb'].group({
+          FieldID: [0],
+          isNew: [isNew],
+          [keyField]: [component.emptyDictEntry],
+          [`${prefix}Person`]: [populated ? 'Jane' : ''],
+          [`${prefix}DateReferred`]: [''],
+          [`${prefix}DateResponseExpected`]: [''],
+          [`${prefix}DateResponseReceived`]: [''],
+          [`${prefix}Reason`]: [''],
+          [`${prefix}Comments`]: [''],
+          [`${prefix}Action`]: [''],
+          [`${prefix}Disposition`]: [component.emptyDictEntry],
+        });
+      }
+
+      it(`should clear isNew on a Department referral row once the save succeeds`, () => {
+        (component.referralsArray('DepartmentReferrals') as any).push(draftRow('RefDept', 'RefDepartment', true, true));
+
+        component.finishSave();
+
+        expect(component.referralsArray('DepartmentReferrals').at(0).get('isNew').value).toEqual(false);
+      });
+
+      it(`should clear isNew on Agency and Provider referral rows too, in the same save`, () => {
+        (component.referralsArray('AgencyReferrals') as any).push(draftRow('RefAgency', 'RefAgency', true, true));
+        (component.referralsArray('ProviderReferrals') as any).push(draftRow('RefProv', 'RefProvider', true, true));
+
+        component.finishSave();
+
+        expect(component.referralsArray('AgencyReferrals').at(0).get('isNew').value).toEqual(false);
+        expect(component.referralsArray('ProviderReferrals').at(0).get('isNew').value).toEqual(false);
+      });
+
+      it(`should leave an already-saved row's isNew (false) untouched`, () => {
+        (component.referralsArray('DepartmentReferrals') as any).push(
+          draftRow('RefDept', 'RefDepartment', false, true)
+        );
+
+        component.finishSave();
+
+        expect(component.referralsArray('DepartmentReferrals').at(0).get('isNew').value).toEqual(false);
+      });
+
+      it(`should not reset isNew when the save fails (negative OID)`, () => {
+        memberRelationsService.setMemberRelations.and.returnValue(of(-1));
+        (component.referralsArray('DepartmentReferrals') as any).push(draftRow('RefDept', 'RefDepartment', true, true));
+
+        component.finishSave();
+
+        expect(component.referralsArray('DepartmentReferrals').at(0).get('isNew').value).toEqual(true);
+      });
+
+      it(`should reset isNew on the Generate-Documents early-return success path too`, () => {
+        component.moduleInfo = {} as any;
+        component.documentGenerateSelectied = 'singleDocument';
+        component.generateDocumentsComponent = { loadSingleDocument: jasmine.createSpy('loadSingleDocument') } as any;
+        (component.referralsArray('DepartmentReferrals') as any).push(draftRow('RefDept', 'RefDepartment', true, true));
+
+        component.finishSave();
+
+        expect(component.referralsArray('DepartmentReferrals').at(0).get('isNew').value).toEqual(false);
+      });
+
+      it(`should leave isNew true on a blank "Add ..." row that was opened and never filled in`, () => {
+        // No data was ever entered, so cleanUpForm() drops this row from the payload as empty - it was never
+        // actually saved, so its header must keep reading "Add ..." rather than flipping to "Edit ...".
+        (component.referralsArray('DepartmentReferrals') as any).push(
+          draftRow('RefDept', 'RefDepartment', true, false)
+        );
+
+        component.finishSave();
+
+        expect(component.referralsArray('DepartmentReferrals').at(0).get('isNew').value).toEqual(true);
+      });
     });
   });
 
