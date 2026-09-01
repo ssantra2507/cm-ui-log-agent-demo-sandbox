@@ -43,7 +43,7 @@
     <!-- Collapsed row: read-only interpolated text only -->
     <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
       @if (rowIndex !== expandedIndex) {
-      <tr class="accordion-row" [class.invalid-row]="asGroup(row).invalid" (click)="toggleRow(rowIndex)">
+      <tr class="accordion-row" (click)="toggleRow(rowIndex)">
         <td class="accordion-chevron-col">
           <sympl-icon name="si-chevron-right si-sm" class="cm-focus" [attr.tabindex]="0"></sympl-icon>
         </td>
@@ -75,7 +75,7 @@
       </tr>
       } @else {
       <!-- Expanded row: edit sub-form with Delete / Duplicate / Close header actions -->
-      <tr class="accordion-expanded" [class.invalid-row]="asGroup(row).invalid" [formGroup]="asGroup(row)">
+      <tr class="accordion-expanded" [formGroup]="asGroup(row)">
         <td [attr.colspan]="colspan" class="expandedBackground">
           <div class="accordion-expanded-header row mx-0 mt-1 align-items-center">
             <div class="col-md-6 d-flex align-items-center ps-0">

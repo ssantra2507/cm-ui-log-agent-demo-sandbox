@@ -17,7 +17,6 @@ import { InterviewsTabTestIds } from './interviews-tab.testids';
   imports: [CommonModule, CmCoreModule, EhExpandableGridComponent, TooltipModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './interviews-tab.component.html',
-  styleUrls: ['./interviews-tab.component.scss'],
 })
 export class InterviewsTabComponent extends MidasTabPushComponent<EmployeeHealthEvent> {
   readonly testIds: Readonly<Record<string, string>> = InterviewsTabTestIds;

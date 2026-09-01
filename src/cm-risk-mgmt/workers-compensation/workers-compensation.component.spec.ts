@@ -384,7 +384,11 @@ describe('WorkersCompensationComponent', () => {
         EmployeeNo: 'E-100',
       };
       component.employeeName = 'Doe, Jane';
-      component.workersCompForm.patchValue({ JobTitle: { OID: 1, Name: 'Nurse', Code: '' }, Status: 'Active' });
+      component.workersCompForm.patchValue({
+        EmployeeNo: 'E-100',
+        JobTitle: { OID: 1, Name: 'Nurse', Code: '' },
+        Status: 'Active',
+      });
 
       component['pushEmployeeToHeader']();
 
@@ -394,6 +398,42 @@ describe('WorkersCompensationComponent', () => {
       expect(detail?.EmployeeNo).toEqual('E-100');
       expect(detail?.JobTitle).toEqual('Nurse');
       expect(detail?.Status).toEqual('Active');
+    });
+
+    // Form value wins, matching legacy (WorkersComp.vb:2724): display normally comes from the form
+    // (patched by loadEmployeeDemographics from the Employee master). The episode's own EmployeeNo
+    // snapshot is a fallback only, for the brief window before that patch lands.
+    it('should prefer the form value over the episode snapshot when both are present', () => {
+      component.workersCompEvent = {
+        ...mockWorkersComp,
+        OID: 5,
+        Employee: { OID: 42, Name: 'Doe, Jane', Code: '' },
+        EmployeeNo: 'stale-episode-value',
+      };
+      component.employeeName = 'Doe, Jane';
+      component.workersCompForm.patchValue({ EmployeeNo: 'E-42' });
+
+      component['pushEmployeeToHeader']();
+
+      expect(patientService.setEmployee.calls.mostRecent().args[0]?.EmployeeNo).toEqual('E-42');
+    });
+
+    // The episode's own EmployeeNo snapshot is '' (not null) whenever ^MIDWCM piece 2 was never
+    // captured, so `||` (not `??`) must fall back to it only when the form control is genuinely
+    // empty — e.g. before loadEmployeeDemographics's patch has landed.
+    it('should fall back to the episode snapshot when the form value is empty', () => {
+      component.workersCompEvent = {
+        ...mockWorkersComp,
+        OID: 5,
+        Employee: { OID: 42, Name: 'Doe, Jane', Code: '' },
+        EmployeeNo: 'E-42',
+      };
+      component.employeeName = 'Doe, Jane';
+      component.workersCompForm.patchValue({ EmployeeNo: '' });
+
+      component['pushEmployeeToHeader']();
+
+      expect(patientService.setEmployee.calls.mostRecent().args[0]?.EmployeeNo).toEqual('E-42');
     });
 
     it('should clear the employee context when no employee is resolved', () => {
@@ -476,6 +516,21 @@ describe('WorkersCompensationComponent', () => {
 
       expect(component.workersCompForm.get('EmployeeNo').value).toEqual('E-42');
       expect(component.workersCompForm.get('Status').value).toEqual('Active');
+    });
+
+    // afterUserFieldsLoaded's patchValue(this.workersCompEvent) can fire after this resolves and would
+    // stomp the resolved EmployeeNo back to the episode's own (possibly blank) snapshot unless the
+    // event itself is kept in sync too.
+    it('should write the resolved EmployeeNo back onto workersCompEvent, not just the form', () => {
+      component.employeeOID = 42;
+      component.workersCompEvent = { ...mockWorkersComp, EmployeeNo: '' };
+      wcService.getEmployee.and.returnValue(
+        of({ EmployeeNo: '1138', Birthdate: '', JobTitle: null, Department: null, CostCenter: null, Status: null, StatusActive: '', DateOfTermination: '' })
+      );
+
+      component['loadEmployeeDemographics']();
+
+      expect(component.workersCompEvent.EmployeeNo).toEqual('1138');
     });
 
     it('should ignore a falsy employee emission', () => {
@@ -652,13 +707,13 @@ describe('WorkersCompensationComponent', () => {
       expect(accessLogAddSpy).not.toHaveBeenCalled();
     });
 
-    it('should not add an access log for a brand-new record (OID === 0)', () => {
+    it('should still add an Access log entry for a brand-new record (OID === 0), for consistency with legacy (AB#1733989)', () => {
       component.workersCompEvent = { ...mockWorkersComp, OID: 0 } as any;
       const accessLogAddSpy = spyOn(component, 'accessLogAdd').and.callFake(() => null);
 
       component['afterUserFieldsLoaded'](false);
 
-      expect(accessLogAddSpy).not.toHaveBeenCalled();
+      expect(accessLogAddSpy).toHaveBeenCalled();
     });
   });
 
@@ -1564,6 +1619,100 @@ describe('WorkersCompensationComponent', () => {
 
       expect((result.workersComp as any).documentList?.length).toEqual(1);
       expect((result.workersComp as any).documentList[0].DocumentComment).toEqual('typed but unsaved');
+    });
+
+    // AB#1736153: persists the ngOnDestroy snapshot, not the live (already-reset) flag — getDataToStore
+    // is called from super.ngOnDestroy(), which runs AFTER this component's own ngOnDestroy body has
+    // already reset isDocumentSidebarEnabled to false.
+    it('should persist documentSidebarState from lastDocumentStatus, not the live flag', () => {
+      spyOn(component as any, 'buildWorkersComp').and.callFake(() => null);
+      (component as any).lastDocumentStatus = true;
+      component.isDocumentSidebarEnabled = false;
+
+      const result = (component as any).getDataToStore();
+
+      expect(result.documentSidebarState).toEqual(true);
+    });
+
+    it('should persist documentSidebarState as false when the panel was closed on destroy', () => {
+      spyOn(component as any, 'buildWorkersComp').and.callFake(() => null);
+      (component as any).lastDocumentStatus = false;
+
+      const result = (component as any).getDataToStore();
+
+      expect(result.documentSidebarState).toEqual(false);
+    });
+  });
+
+  // ngOnDestroy snapshots isDocumentSidebarEnabled into lastDocumentStatus BEFORE resetting the live
+  // flag, so a pill switch-away-and-back restores the panel's open/closed state (AB#1736153).
+  describe('ngOnDestroy document-sidebar snapshot', () => {
+    it('should snapshot isDocumentSidebarEnabled into lastDocumentStatus before resetting it', () => {
+      component.isDocumentSidebarEnabled = true;
+
+      component.ngOnDestroy();
+
+      expect((component as any).lastDocumentStatus).toEqual(true);
+      expect(component.isDocumentSidebarEnabled).toEqual(false);
+    });
+
+    it('should snapshot a closed panel as false when the panel was never opened', () => {
+      component.isDocumentSidebarEnabled = false;
+
+      component.ngOnDestroy();
+
+      expect((component as any).lastDocumentStatus).toEqual(false);
+    });
+  });
+
+  // initializePageTracking's storedData-restore branch sets the flag only — reopening here (before the
+  // record is hydrated) is what caused the "panel opens but the list is empty" regression. The actual
+  // reopen is deferred to registerForSidebarDocument(), called later from afterUserFieldsLoaded.
+  describe('initializePageTracking document-sidebar restore', () => {
+    it('should restore isDocumentSidebarEnabled from storedData without reopening the panel', () => {
+      openItemsService.getItemIndexByProp.and.returnValue(0);
+      spyOn(component, 'getStoredData').and.returnValue({
+        functionCode: 'WKCPI',
+        isInquiryMode: true,
+        employeeOID: 99,
+        workersCompOID: 100,
+        workersComp: { ...mockWorkersComp, OID: 100 },
+        employeeName: 'Restored, Employee',
+        secureOverride: false,
+        secureComments: false,
+        extScreenData: { RootField: { Fields: [] } },
+        invalidTabAndFields: new Map(),
+        userfieldsClicked: false,
+        isDirty: false,
+        documentSidebarState: true,
+      } as any);
+
+      component['initializePageTracking']();
+
+      expect(component.isDocumentSidebarEnabled).toEqual(true);
+      expect(sidebarCommentsService.setDocumentSidebarStatus).not.toHaveBeenCalled();
+    });
+
+    it('should default isDocumentSidebarEnabled to false when storedData has no documentSidebarState', () => {
+      openItemsService.getItemIndexByProp.and.returnValue(0);
+      spyOn(component, 'getStoredData').and.returnValue({
+        functionCode: 'WKCPI',
+        isInquiryMode: true,
+        employeeOID: 99,
+        workersCompOID: 100,
+        workersComp: { ...mockWorkersComp, OID: 100 },
+        employeeName: 'Restored, Employee',
+        secureOverride: false,
+        secureComments: false,
+        extScreenData: { RootField: { Fields: [] } },
+        invalidTabAndFields: new Map(),
+        userfieldsClicked: false,
+        isDirty: false,
+      } as any);
+
+      component['initializePageTracking']();
+
+      expect(component.isDocumentSidebarEnabled).toEqual(false);
     });
   });
 

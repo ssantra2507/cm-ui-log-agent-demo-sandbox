@@ -52,6 +52,10 @@ describe('ObservationComponent', () => {
 
     coreServiceMock = jasmine.createSpyObj('CoreService', ['getSecureComment']);
     coreServiceMock.getSecureComment.and.returnValue(of({ Secured: false }));
+    // countOfDocument is a signal read by the constructor's countEffect (effect(() => ... countOfDocument())).
+    // Without a callable + .set() mock here, that effect throws on any change-detection flush.
+    coreServiceMock.countOfDocument = jasmine.createSpy('countOfDocument').and.returnValue(false);
+    coreServiceMock.countOfDocument.set = jasmine.createSpy('countOfDocument.set');
 
     authServiceMock = jasmine.createSpyObj('AuthenticationService', ['hasFunctionOrWorklistFunctionSecurity']);
     authServiceMock.hasFunctionOrWorklistFunctionSecurity.and.returnValue(false);
@@ -61,9 +65,11 @@ describe('ObservationComponent', () => {
 
     sidebarServiceMock = jasmine.createSpyObj('SidebarCommentsService', [
       'setCommentSidebarStatus', 'getCommentSidebarStatus', 'setCommentDetails', 'getCommentDetails',
+      'setDocumentSidebarStatus', 'getDocumentSidebarStatus', 'setDocumentDetails',
     ]);
     sidebarServiceMock.getCommentSidebarStatus.and.returnValue(new Subject());
     sidebarServiceMock.getCommentDetails.and.returnValue(new Subject());
+    sidebarServiceMock.getDocumentSidebarStatus.and.returnValue(of(false));
 
     openItemsServiceMock = jasmine.createSpyObj('OpenitemsService', {
       setItemIsDirty: undefined,
@@ -412,6 +418,28 @@ describe('ObservationComponent', () => {
       expect(result.patientOID).toBe(1);
       expect(result.commentSidebarState).toBeTrue();
     });
+
+    // AB#1736153: persists the ngOnDestroy snapshot, not the live (already-reset) flag — getDataToStore
+    // is called from super.ngOnDestroy(), which runs AFTER this component's own ngOnDestroy body has
+    // already reset documentSidebarEnabled to false.
+    it('should persist documentSidebarState from lastDocumentStatus, not the live flag', () => {
+      spyOn(component as any, 'updateModelFromForm').and.callFake(() => {});
+      (component as any).lastDocumentStatus = true;
+      component.documentSidebarEnabled = false;
+
+      const result = component.getDataToStore() as any;
+
+      expect(result.documentSidebarState).toEqual(true);
+    });
+
+    it('should persist documentSidebarState as false when the panel was closed on destroy', () => {
+      spyOn(component as any, 'updateModelFromForm').and.callFake(() => {});
+      (component as any).lastDocumentStatus = false;
+
+      const result = component.getDataToStore() as any;
+
+      expect(result.documentSidebarState).toEqual(false);
+    });
   });
 
   describe('assignDataFromStorage', () => {
@@ -435,6 +463,69 @@ describe('ObservationComponent', () => {
     // Verifies missing stored data does not throw
     it('should not throw when storedData is null', () => {
       expect(() => (component as any).assignDataFromStorage(null)).not.toThrow();
+    });
+
+    // AB#1736153: restores the flag only — reopening the panel here (before the record is hydrated,
+    // since assignDataFromStorage runs before ngAfterViewInit's registerForSidebarDocument) is what
+    // caused the "panel opens but the list is empty" regression.
+    it('should restore documentSidebarEnabled from storedData without reopening the panel', () => {
+      const stored = {
+        theData: { OID: 9, DischargeDiagnosis: [], Procedures: [] },
+        extScreenData: { RootField: {} },
+        patient: { Info: { Name: 'X' } },
+        documentSidebarState: true,
+      } as any;
+
+      (component as any).assignDataFromStorage(stored);
+
+      expect(component.documentSidebarEnabled).toEqual(true);
+      expect(sidebarServiceMock.setDocumentSidebarStatus).not.toHaveBeenCalled();
+    });
+
+    it('should default documentSidebarEnabled to false when storedData has no documentSidebarState', () => {
+      const stored = {
+        theData: { OID: 9, DischargeDiagnosis: [], Procedures: [] },
+        extScreenData: { RootField: {} },
+        patient: { Info: { Name: 'X' } },
+      } as any;
+
+      (component as any).assignDataFromStorage(stored);
+
+      expect(component.documentSidebarEnabled).toEqual(false);
+    });
+  });
+
+  // registerForSidebarDocument is called from ngAfterViewInit's setTimeout, after assignDataFromStorage
+  // has already restored documentSidebarEnabled — the reopen is deferred to here so it fires against a
+  // hydrated record instead of mounting the sidebar's DocumentListComponent against stale @Inputs.
+  describe('registerForSidebarDocument', () => {
+    it('should reopen the panel when documentSidebarEnabled was restored true', () => {
+      sidebarServiceMock.getDocumentSidebarStatus.and.returnValue(of(false));
+      component.documentSidebarEnabled = true;
+
+      component.registerForSidebarDocument();
+
+      expect(sidebarServiceMock.setDocumentSidebarStatus).toHaveBeenCalledWith(true);
+    });
+
+    it('should not reopen the panel when documentSidebarEnabled was not restored', () => {
+      sidebarServiceMock.getDocumentSidebarStatus.and.returnValue(of(false));
+      component.documentSidebarEnabled = false;
+
+      component.registerForSidebarDocument();
+
+      expect(sidebarServiceMock.setDocumentSidebarStatus).not.toHaveBeenCalled();
+    });
+
+    it('should republish setDocumentDetails against the now-hydrated record when reopening', () => {
+      sidebarServiceMock.getDocumentSidebarStatus.and.returnValue(of(true));
+      component.documentSidebarEnabled = true;
+
+      component.registerForSidebarDocument();
+
+      expect(sidebarServiceMock.setDocumentDetails).toHaveBeenCalledWith(
+        jasmine.objectContaining({ documentList: component.theForm.get('documentList') })
+      );
     });
   });
 
@@ -611,6 +702,27 @@ describe('ObservationComponent', () => {
       component.ngOnDestroy();
 
       expect(sidebarServiceMock.setCommentSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    // AB#1736153: getDataToStore() runs from super.ngOnDestroy(), called at the END of this method, so
+    // the live flag is already reset to false by then. lastDocumentStatus must capture it first.
+    it('should snapshot documentSidebarEnabled into lastDocumentStatus before resetting it', () => {
+      spyOn(Object.getPrototypeOf(Object.getPrototypeOf(component)), 'ngOnDestroy').and.callFake(() => {});
+      component.documentSidebarEnabled = true;
+
+      component.ngOnDestroy();
+
+      expect((component as any).lastDocumentStatus).toEqual(true);
+      expect(component.documentSidebarEnabled).toEqual(false);
+    });
+
+    it('should snapshot a closed panel as false when the panel was never opened', () => {
+      spyOn(Object.getPrototypeOf(Object.getPrototypeOf(component)), 'ngOnDestroy').and.callFake(() => {});
+      component.documentSidebarEnabled = false;
+
+      component.ngOnDestroy();
+
+      expect((component as any).lastDocumentStatus).toEqual(false);
     });
   });
 });

@@ -1,3 +1,5 @@
+/* File not used or referenced anywhere Can be removed, residual from consolidation
+Marked for deletion */
 import { Component, EventEmitter, Output } from '@angular/core';
 import { UntypedFormArray } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';

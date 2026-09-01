@@ -1,6 +1,5 @@
 import {
   AfterViewInit,
-  ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   computed,
@@ -20,6 +19,7 @@ import { TabsModule } from 'ngx-bootstrap/tabs';
 import { NgxSpinnerModule, NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
 import moment from 'moment';
+import { tap } from 'rxjs';
 import { AccessLogAction, EmergencyRoomExtendedScreenTuple, UserFormForm } from 'projects/cm-midas-api';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -66,8 +66,6 @@ import { EmergencyRoomTestIds } from './emergency-room.testids';
 @Component({
   selector: 'cm-app-emergency-room',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  // No `encapsulation` key needed for None; Emulated (default) is fine here since we do not style projected DOM.
   encapsulation: ViewEncapsulation.Emulated,
   templateUrl: './emergency-room.component.html',
   styleUrls: ['./emergency-room.component.scss'],
@@ -96,6 +94,9 @@ export class EmergencyRoomComponent
   public moduleInfo: ModuleInfo;
   /** Which document type the user chose to generate ('singleDocument' | 'groupDocument'); null = plain save. */
   public documentGenerateSelected: string = null;
+  /** Document List sidebar toggle state */
+  public documentSidebarEnabled: boolean = false;
+  private lastDocumentStatus = false;
 
   /** User Fields extended-screen data. */
   public extScreenData: UserFormForm = {};
@@ -225,6 +226,9 @@ export class EmergencyRoomComponent
   }
 
   ngOnDestroy(): void {
+    this.lastDocumentStatus = this.documentSidebarEnabled;
+    this.documentSidebarEnabled = false;
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
     super.ngOnDestroy();
   }
 
@@ -395,6 +399,7 @@ export class EmergencyRoomComponent
       hasMandatoryField: this.hasMandatory,
       isInvalidUf: this.isInvalidUF,
       hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
+      documentSidebarState: this.lastDocumentStatus,
     };
   }
 
@@ -407,6 +412,7 @@ export class EmergencyRoomComponent
       this.hasMandatory = storedData.hasMandatoryField;
       this.isInvalidUF = storedData.isInvalidUf;
       this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
+      this.documentSidebarEnabled = storedData.documentSidebarState ?? false;
       if (this.extScreenData?.RootField) {
         this.loadedUserFields = true;
       }
@@ -594,5 +600,72 @@ export class EmergencyRoomComponent
   /** Opens the Emergency Room help document from the top-bar Help button. */
   public loadHelpDocument(): void {
     this.helpService?.loadHelpDocument('Encounter_Encounter');
+  }
+
+  /** Opens the document-list sidebar, or warns when there are no documents */
+  public override documentListToast(): void {
+    if (this.documentLength === 0) {
+      this.toastService.genericToast(
+        'No documents to display',
+        'No documents have been added to the document list.',
+        'warning'
+      );
+    } else {
+      this.toggleDocumentSidebar();
+    }
+  }
+
+  /** Toggles the document-list sidebar */
+  public override toggleDocumentSidebar(): void {
+    if (this.documentSidebarEnabled && !this.theForm?.get('documentList')?.valid) {
+      return;
+    }
+    if (this.documentSidebarEnabled) {
+      this.sidebarCommentService.setDocumentSidebarStatus(false);
+      this.documentSidebarEnabled = false;
+      return;
+    }
+    this.sidebarCommentService.setDocumentDetails({
+      documentList: this.theForm?.get('documentList'),
+    });
+    this.sidebarCommentService.setDocumentSidebarStatus(true);
+    this.documentSidebarEnabled = true;
+  }
+
+  /** Registers for the document sidebar status stream and syncs the document list */
+  public override registerForSidebarDocument(): void {
+    const reopenPanel = this.documentSidebarEnabled;
+    this.subSink.sink = this.sidebarCommentService
+      .getDocumentSidebarStatus()
+      .pipe(
+        tap((status: boolean) => {
+          this.documentSidebarEnabled = status;
+          if (status) {
+            this.sidebarCommentService.setDocumentDetails({
+              documentList: this.theForm.get('documentList'),
+              patientOID: this.patientOID,
+              encounterOID: this.encounterOID,
+              formOID: null,
+              documentLength: this.documentLength,
+              functionCode: this.functionCode,
+              isInquiryMode: this.isInquiryMode,
+              id: 'sidebarDocument',
+            });
+          }
+        })
+      )
+      .subscribe();
+    if (reopenPanel) {
+      this.sidebarCommentService.setDocumentSidebarStatus(true);
+    }
+  }
+
+  /** Refreshes the document count badge */
+  public override countOfList(): void {
+    this.subSink.sink = this.documentService?.documentCount(this.valueData).subscribe((res) => {
+      this.documentLength = res;
+      this.cd.markForCheck();
+      this.cd.detectChanges();
+    });
   }
 }
