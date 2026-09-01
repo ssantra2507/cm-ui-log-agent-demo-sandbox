@@ -1,24 +1,67 @@
 /*
- * Legacy pnlFields is a 640x394 scrollable panel whose label column is sized to the longest label.
- * The width itself is set inline from the data (see labelWidth) — only the layout lives here.
+ * Legacy pnlFields whose label column is sized to the longest label. The width itself is set inline
+ * from the data (see labelWidth) — only the layout lives here.
+ *
+ * Legacy's 394px height and its own scrollbar are deliberately *not* carried over: that was a
+ * WinForms panel pinned inside a fixed-size window, and on both surfaces here the container already
+ * scrolls (`.term-edit-content` on Screen C, `.sidebar-body` in the drawer). Nesting a second scroller
+ * inside the first leaves the fields at the bottom of the inner one unreachable until the user works
+ * out which of the two to spin. The panel grows to its content and lets the page do the scrolling.
  */
 .dict-maint-panel {
   display: flex;
   flex-direction: column;
+
+  /* Between *sections*, not fields — the panel's children are sections now, and field spacing is the
+     grid's own gap. Wider than that gap on purpose: a heading needs to belong to what follows it. */
+  gap: 16px;
+}
+
+.dict-maint-panel-section {
+  display: flex;
+  flex-direction: column;
+}
+
+/*
+ * Section headings come from the server's own Tab/Group dividers, so a `Group` is by definition
+ * subordinate to the `Tab` above it — hence the `--sub` step down rather than two unrelated sizes.
+ *
+ * `h3` because the drawer's own title is the h2 above it; the level is what a screen-reader user
+ * navigates by, and getting it wrong turns one term into a flat wall of fields.
+ */
+.dict-maint-section-heading {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+  color: var(--alloy-alias-color-text-strong) !important;
+
+  &--sub {
+    font-size: 0.875rem;
+  }
+}
+
+/*
+ * One column by default, so Screen C (`layout="rows"`) keeps legacy's one-field-per-row shape exactly.
+ * The drawer overrides this to two — see `.dict-maint-panel--stacked` at the foot of the file.
+ *
+ * `minmax(0, 1fr)` rather than `1fr`: a grid track's automatic minimum is its content's min-content
+ * width, so a long unbroken value in a text input would otherwise push the column past its share.
+ */
+.dict-maint-panel-grid {
+  display: grid;
   gap: 8px;
-  max-height: 394px;
-  overflow-y: auto;
-  padding-right: 8px;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .dict-maint-panel-row {
   align-items: flex-start;
   display: flex;
   gap: 16px;
+  min-width: 0;
 
-  /* A Group field is a heading for the rows under it, so it spans instead of pairing off. */
-  &--group {
-    margin-top: 8px;
+  /* Spans every column. A no-op in the one-column base, which is why the template binds it always. */
+  &--wide {
+    grid-column: 1 / -1;
   }
 }
 
@@ -42,15 +85,23 @@
   padding-top: 6px;
 }
 
+/*
+ * Repeating fields (`lookupmulti` / `textmulti`). `multiline-frame` is the app's own border for these two
+ * controls — every other caller wraps them in one, because a bare stack of inputs gives no sign of where
+ * one repeating field ends and the next field begins.
+ *
+ * No height cap and no `overflow`, for the same reason the panel itself has none (see the top of this
+ * file): the surface around it already scrolls. It would also clip the row-actions dropdown, which
+ * `cm-dictionarymultr` renders inline rather than appending to the body the way its typeahead does.
+ */
+.dict-maint-multi {
+  min-width: 0;
+  width: 100%;
+}
+
 .dict-maint-computed,
 .dict-maint-literal {
   display: inline-block;
-  padding-top: 6px;
-}
-
-.dict-maint-group-heading {
-  display: inline-block;
-  font-weight: 600;
   padding-top: 6px;
 }
 
@@ -63,4 +114,49 @@
 .dict-maint-unsupported {
   display: inline-block;
   padding-top: 6px;
+}
+
+/*
+ * The drawer variant (`layout="stacked"`), used by Screen B's Edit Term sidebar.
+ *
+ * It is all about the panel being ~420px wide instead of 640px: labels go **above** their control,
+ * because a label column sized to the longest label — legacy's own rule, and the right one at 640px —
+ * leaves nothing for the field itself at this width.
+ *
+ * No `!important` anywhere: `labelWidth` returns null when stacked, so there is no inline width here
+ * to fight.
+ */
+.dict-maint-panel--stacked {
+  gap: 1.25rem;
+
+  /*
+   * Two fields per row, which is the whole point of stacking the labels: a label on its own line halves
+   * the height each field needs, and that is what buys the room for a second column.
+   *
+   * Both tracks are `minmax(0, 1fr)` so the pair splits the panel evenly however long the values are —
+   * an auto-sized track would let one field's contents starve the other.
+   */
+  .dict-maint-panel-grid {
+    column-gap: 1rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 1rem;
+  }
+
+  .dict-maint-panel-row {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .dict-maint-panel-label {
+    /* Stacked, so the label owns its own line: the row's gap is the whole of the spacing below it. */
+    padding-top: 0;
+    text-align: left;
+    width: 100%;
+  }
+
+  .dict-maint-computed,
+  .dict-maint-literal,
+  .dict-maint-radio-row {
+    padding-top: 0;
+  }
 }

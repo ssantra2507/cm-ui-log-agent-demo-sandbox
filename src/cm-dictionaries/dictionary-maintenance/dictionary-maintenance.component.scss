@@ -123,12 +123,16 @@ cm-dict-maint-term-edit {
 }
 
 /*
- * cm-form-header wraps its row in `.container-fluid`, whose gutter would indent the title and Help
- * half a gutter past the card's edge. The page gutter is `.padding-content`'s job, so drop it here.
+ * cm-form-header nests its row in `.container-fluid > .col-md-12`, and *each* of those adds half a
+ * bootstrap gutter — zeroing only the outer one still left the title a half-gutter inside the card's
+ * border below it. The page gutter is `.padding-content`'s job, so the header adds none of its own.
  */
-:host ::ng-deep cm-form-header .container-fluid {
-  padding-left: 0;
-  padding-right: 0;
+:host ::ng-deep cm-form-header {
+  .container-fluid,
+  .main-title-container {
+    padding-left: 0;
+    padding-right: 0;
+  }
 }
 
 /* The title row keeps its height; the card below it is what gives way. */
@@ -141,7 +145,12 @@ cm-form-header {
 .dict-edit-toolbar {
   display: flex;
   align-items: flex-end;
-  gap: 2rem;
+  /*
+   * Two gaps, not one: 2rem between items sitting side by side, 1rem between the rows they fall into
+   * once the toolbar wraps. `gap: <row> <column>`, so this holds at *any* width the wrap happens at
+   * rather than only below a breakpoint — the items themselves decide when they stack.
+   */
+  gap: 1rem 2rem;
   padding: 0 0 1rem;
   flex-wrap: wrap;
   /* Fixed: the grid below gives up height, the toolbar never does. */
@@ -245,6 +254,8 @@ cm-form-header {
  * the rows *outside* that scroller — a shorter grid with no scrollbar, which is the bug this replaces.
  */
 .common-grid {
+  display: flex;
+  flex-direction: column;
   flex: 0 1 auto;
   width: 100%;
   min-height: 0;
@@ -261,6 +272,31 @@ cm-form-header {
 :host ::ng-deep .color-table .p-datatable-wrapper {
   overflow: auto;
   scrollbar-gutter: stable;
+}
+
+/*
+ * The rows are what gives way when the card runs out of room — not the paginator.
+ *
+ * `scrollHeight` is an upper bound, not a height, and the two boxes between it and `.common-grid` are
+ * ordinary blocks: when the card was squeezed below the table's natural height — dev tools open, a
+ * short window, the toolbar wrapping to two lines, or just the horizontal scrollbar appearing at a
+ * narrow width — `.common-grid` shrank and the table did not, so the bottom rows overflowed its box and
+ * painted across the paginator. That is the "last row below the pager" the design never has.
+ *
+ * `min-height: 0` on those two boxes is the whole of the fix. A flex item's default minimum height is
+ * its content's height, which is precisely what was refusing to shrink; zero lets the deficit travel
+ * down to the scroller, which absorbs it because an `overflow: auto` box already has a minimum of zero
+ * and simply scrolls a little sooner. Nothing here sets a height, so a list that fits is untouched.
+ *
+ * PrimeNG's own answer to this is `scrollHeight="flex"`, which the template comment explains we can't
+ * use — it collides with the global `.p-datatable-flex-scrollable { height: 85% !important }`. Building
+ * the chain from our own selectors keeps that rule out of it entirely.
+ */
+:host ::ng-deep .color-table,
+:host ::ng-deep .color-table > .p-datatable {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 /*
@@ -285,6 +321,27 @@ cm-form-header {
 /* Actions column — the inline percentage sets the width; this only stops Edit from wrapping. */
 :host ::ng-deep .color-table .actions-col {
   white-space: nowrap;
+}
+
+/*
+ * Inactive terms sit on the subtle background.
+ *
+ * The row, not the cells: a `td` has no background of its own here, so the `tr`'s shows through all of
+ * them and the tint covers the full width including the Actions column. `::ng-deep` because the `tr`
+ * is rendered by PrimeNG's body template, so it carries no emulated-encapsulation attribute of ours.
+ *
+ * The hover state has to be restated. The global hover rules (`.p-datatable-table tbody tr:hover` and
+ * `tbody.p-element.p-datatable-tbody > tr:hover` in styles.scss) are no more specific than this one and
+ * component styles are injected after the global sheet, so without the nested rule the tint would win
+ * on hover too and an inactive row would be the one row in the grid that doesn't respond to the
+ * pointer. Same token the global rules use, so hover feedback is identical to an active row's.
+ */
+:host ::ng-deep .color-table tbody tr.term-row-inactive {
+  background-color: var(--alloy-alias-color-background-subtle);
+
+  &:hover {
+    background-color: var(--alloy-comp-color-table-background-light);
+  }
 }
 
 /*
@@ -442,6 +499,39 @@ cm-form-header {
   }
 }
 
+/*
+ * The dictionary's own fields, below the fixed three.
+ *
+ * The rule is the divider: above it is what every term has, below it is what *this* dictionary adds.
+ * Without it the panel's fields read as three more of the same, and on a dictionary with a dozen of
+ * them there is nothing to tell the user where the term stops and the dictionary starts.
+ *
+ * No scroll and no max-height of its own — `.sidebar-body` above is the one scroller, and the panel's
+ * `stacked` layout gives up the 394px cap legacy's 640px panel carries for exactly this reason.
+ */
+.sidebar-dynamic-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-top: 1.25rem;
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle, #dee2e6);
+}
+
+/*
+ * The drawer opens on the row's own values and the rest of the term arrives a moment later, so this
+ * sits where those fields will be. A placeholder rather than a blocked drawer: Description, Code and
+ * Status are usable throughout, because none of the three needed the fetch in the first place.
+ */
+.sidebar-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 1.25rem;
+  border-top: 0.063rem solid var(--alloy-alias-color-border-subtle, #dee2e6);
+  color: var(--alloy-alias-color-text-subtle, #5b6b7f);
+  font-size: var(--alloy-alias-type-bodysm-size, 0.75rem);
+}
+
 .status-radio-group {
   display: flex;
   align-items: center;
@@ -501,9 +591,9 @@ cm-form-header {
     margin-right: 0;
   }
 
+  /* Full-width items, so each is its own row and the base rule's 1rem row gap is already the spacing. */
   .dict-edit-toolbar {
     align-items: stretch;
-    gap: 1rem;
   }
 
   .toolbar-field--search {

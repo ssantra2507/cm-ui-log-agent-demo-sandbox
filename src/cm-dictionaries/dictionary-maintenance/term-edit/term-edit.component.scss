@@ -13,5 +13,46 @@
 .term-edit-content {
   flex: 1 1 auto;
   min-height: 0;
+  /*
+   * The page's one scroller. `overflow-x: hidden` is not redundant: setting only `overflow-y: auto`
+   * computes `overflow-x` to `auto` as well, so any child that reached a pixel past the frame drew a
+   * horizontal scrollbar across the bottom of the page. Nothing here is meant to scroll sideways.
+   */
   overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/*
+ * The page card. Its border sits flush at `.padding-content`'s inner edge, which is where
+ * `cm-form-header`'s title and Help sit once the rule below drops their gutters — that flush edge is
+ * the whole of the alignment. Values copied from Screen B's `.dict-edit-container` so the term form
+ * and the term list read as the same surface.
+ */
+.term-edit-card {
+  width: 100%;
+  min-width: 0;
+  margin-top: 0.5rem;
+  padding: 1rem;
+  border: 0.063rem solid var(--Border-subtle, #c0c7cf);
+  border-radius: 4px;
+  background: var(--Background-light, #fff);
+}
+
+/*
+ * cm-form-header nests its row in `.container-fluid > .col-md-12`, and each of those adds half a
+ * bootstrap gutter — so the title and Help sat a full gutter inside the card's border below them. The
+ * page gutter is `.padding-content`'s job; the header adds none of its own. (Screen B carries the same
+ * rule, for the same reason.)
+ */
+:host ::ng-deep cm-form-header {
+  .container-fluid,
+  .main-title-container {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+
+/* The title row keeps its height; the card below it is what gives way. */
+cm-form-header {
+  flex: 0 0 auto;
 }
