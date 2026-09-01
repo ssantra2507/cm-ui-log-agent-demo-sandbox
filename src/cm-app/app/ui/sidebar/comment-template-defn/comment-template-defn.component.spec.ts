@@ -2,7 +2,6 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
-import { ToastrService } from 'ngx-toastr';
 import { Subject } from 'rxjs';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CommentTemplateDefnComponent } from './comment-template-defn.component';
@@ -14,7 +13,6 @@ describe('CommentTemplateDefnComponent', () => {
   let commentTemplateDetailsSubject: Subject<any>;
   let commentTemplateCodeAssignedSubject: Subject<string>;
   let sidebarCommentsServiceMock: any;
-  let toastrServiceMock: any;
   let modalServiceMock: any;
 
   beforeEach(async () => {
@@ -30,8 +28,6 @@ describe('CommentTemplateDefnComponent', () => {
       requestCommentTemplateSave: jasmine.createSpy('requestCommentTemplateSave'),
     };
 
-    toastrServiceMock = { error: jasmine.createSpy('error') };
-
     modalServiceMock = {
       show: jasmine.createSpy('show').and.returnValue({ content: { selectedData: [] } }),
       onHide: new Subject<any>(),
@@ -41,7 +37,6 @@ describe('CommentTemplateDefnComponent', () => {
       imports: [CommentTemplateDefnComponent],
       providers: [
         { provide: SidebarCommentsService, useValue: sidebarCommentsServiceMock },
-        { provide: ToastrService, useValue: toastrServiceMock },
         { provide: BsModalService, useValue: modalServiceMock },
         FormBuilder,
       ],
@@ -96,8 +91,8 @@ describe('CommentTemplateDefnComponent', () => {
   });
 
   // A prompt that skips no lines is stored as 0, and the Lines field's lower bound is a validator.
-  // At a floor of 1 that held the whole form invalid, so Save only ever answered with a validation
-  // toast — and the toast blamed the template name, which was filled in.
+  // At a floor of 1 that held the whole form invalid, so Save did nothing at all on a template that
+  // looked perfectly filled in.
   it('stays saveable when a stored prompt skips no lines', () => {
     openDrawer({
       mode: 'edit',
@@ -121,7 +116,9 @@ describe('CommentTemplateDefnComponent', () => {
     ]);
   });
 
-  it('holds the save and names the field when a prompt asks for too many empty lines', () => {
+  // Nothing is raised outside the form on an invalid save — the inline red text under the offending
+  // field is the whole of the feedback, and it only shows once the control has been touched.
+  it('holds the save and touches the fields when a prompt asks for too many empty lines', () => {
     openDrawer({
       mode: 'edit',
       oid: 12,
@@ -134,14 +131,15 @@ describe('CommentTemplateDefnComponent', () => {
       ],
     });
 
-    toastrServiceMock.error.calls.reset();
     // The invalid path flushes the drawer so the inline errors appear; only the guard's decision is
     // under test here.
     spyOn(component['cdr'], 'detectChanges');
     component.saveCommentTemplate();
 
     expect(sidebarCommentsServiceMock.requestCommentTemplateSave).not.toHaveBeenCalled();
-    expect(toastrServiceMock.error).toHaveBeenCalledWith('Content 2: empty lines must be a whole number from 0 to 999.');
+    expect(component.commentTemplatePromptsArray.at(1).get('Lines').touched)
+      .withContext('touched is what reveals the inline message')
+      .toBeTrue();
   });
 
   it('hands a new template back to the screen once a name is typed', () => {

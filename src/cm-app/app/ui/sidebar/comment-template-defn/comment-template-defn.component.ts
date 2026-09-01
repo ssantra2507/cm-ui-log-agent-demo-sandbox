@@ -12,7 +12,6 @@ import {
 } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { ToastrService } from 'ngx-toastr';
 import { DictTerm } from 'projects/cm-midas-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
@@ -84,7 +83,6 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly modalService = inject(BsModalService);
-  private readonly toastService = inject(ToastrService);
   private readonly sidebarCommentStatus = inject(SidebarCommentsService);
 
   ngOnInit(): void {
@@ -231,10 +229,9 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
   /** Hands the edited template to the Comments Template Definition screen, which owns persistence. */
   saveCommentTemplate(): void {
     if (this.commentTemplateForm.invalid) {
+      // Touching every control reveals the inline message under the offending field — that red text is
+      // the only feedback here, so no toast is raised.
       this.commentTemplateForm.markAllAsTouched();
-      // The footer is pinned while the fields scroll, so the offending control is usually off screen.
-      // Without saying something here the Save button just looks dead.
-      this.toastService.error(this.commentTemplateInvalidMessage());
       this.cdr.detectChanges();
       return;
     }
@@ -247,32 +244,6 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
         Lines: (control.get('Lines').value as string)?.toString() ?? '',
       })),
     });
-  }
-
-  /**
-   * Names the first control blocking the save. Any of the fields can hold the form invalid, and the
-   * content cards scroll out of sight behind the pinned footer, so blaming the template name outright
-   * sent people looking at a field that was already filled in.
-   */
-  private commentTemplateInvalidMessage(): string {
-    const limits = COMMENT_TEMPLATE_LIMITS;
-    if (this.commentTemplateForm.get('Name').invalid) {
-      return this.commentTemplateForm.get('Name').hasError('required')
-        ? 'Enter a template name before saving.'
-        : `The template name is limited to ${limits.nameMaxLength} characters.`;
-    }
-    if (this.commentTemplateForm.get('Code').invalid) {
-      return `The code is limited to ${limits.codeMaxLength} characters.`;
-    }
-    const prompts = this.getCommentTemplatePromptControls();
-    const index = prompts.findIndex((control) => control.invalid);
-    if (index >= 0) {
-      const detail = prompts[index].get('Lines').invalid
-        ? `empty lines must be a whole number from ${limits.promptLinesMin} to ${limits.promptLinesMax}.`
-        : `the comment text is limited to ${limits.promptTextMaxLength} characters.`;
-      return `Content ${index + 1}: ${detail}`;
-    }
-    return 'Review the highlighted fields before saving.';
   }
 
   /** Pop out and close both belong to the sidebar; this only reports that they were asked for. */
