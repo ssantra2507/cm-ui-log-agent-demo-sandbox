@@ -50,14 +50,19 @@
           </colgroup>
           <thead>
             <tr class="ctd-header-row">
-              <th class="ctd-header-cell">
-                <button type="button" class="ctd-sort-button" (click)="toggleSort()">
+              <th class="ctd-header-cell" [attr.aria-sort]="sortAscending() ? 'ascending' : 'descending'">
+                <button
+                  type="button"
+                  class="ctd-sort-button"
+                  [attr.aria-label]="'Sort by template name, currently ' + (sortAscending() ? 'ascending' : 'descending')"
+                  (click)="toggleSort()"
+                >
                   Template Name
                   <sympl-icon [name]="sortAscending() ? 'si-arrow-up' : 'si-arrow-down'" size="sm"></sympl-icon>
                 </button>
               </th>
               <th class="ctd-header-cell">Code</th>
-              <th class="ctd-header-cell">Applicable areas</th>
+              <th class="ctd-header-cell">Areas where available</th>
               <th class="ctd-header-cell">Actions</th>
             </tr>
           </thead>
@@ -76,12 +81,7 @@
                 id="TemplateGrid{{ row.OID }}"
                 (click)="openEditPanel(row)"
               >
-                <td class="ctd-cell">
-                  {{ row.Name }}
-                  @if (row.Deactivated) {
-                    <span class="ctd-deactivated-badge">Deactivated</span>
-                  }
-                </td>
+                <td class="ctd-cell">{{ displayName(row) }}</td>
                 <td class="ctd-cell ctd-cell-code">{{ row.Code }}</td>
                 <td class="ctd-cell">
                   @if (row.Functions.length === 0) {

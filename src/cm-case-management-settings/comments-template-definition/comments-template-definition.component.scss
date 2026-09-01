@@ -180,21 +180,6 @@
   white-space: nowrap;
 }
 
-.ctd-deactivated-badge {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 0.5rem;
-  padding: 0.125rem 0.5rem;
-  border-radius: 0.75rem;
-  background: var(--alloy-alias-color-background-subtle);
-  color: var(--alloy-alias-color-text-subtle);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.025rem;
-  white-space: nowrap;
-}
-
 // ── Row actions ──────────────────────────────────────────────────────────────
 
 .ctd-actions {

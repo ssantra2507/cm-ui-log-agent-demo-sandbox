@@ -303,15 +303,16 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
   confirmRemoveCase(row: PendingReviewRow): void {
     const modalOptions = Utilities.getModalOptions<MessageComponent>(
       {
-        title: 'Remove Case',
+        title: 'Remove pending review?',
         message: this.buildRemoveMessage(row),
         icon: MessageIcon.warning,
+        iconDisplay: false,
         responseButtons: [
           { text: 'Cancel', value: 'Cancel', buttonType: MessageButtonType.tertiary, action: MessageAction.close },
           { text: 'Remove', value: 'Confirm', buttonType: MessageButtonType.secondary, action: MessageAction.save },
         ],
       },
-      'message-dialog'
+      'message-dialog swpr-remove-dialog'
     );
     const modalRef = this.modalService.show(MessageComponent, modalOptions);
 
@@ -327,7 +328,7 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
   private buildRemoveMessage(row: PendingReviewRow): string {
     const detail = [
       ['Patient', row.PatientName],
-      ['Encounter No.', row.EncounterNo],
+      ['Encounter', row.EncounterNo],
       ['Location', row.Location],
       ['Reviewer', row.Reviewer],
     ]
@@ -335,8 +336,9 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
       .join('');
 
     return (
-      '<p>This case will be removed from the pending reviews list when you save.</p>' +
-      `<div class="swpr-remove-detail">${detail}</div>`
+      `<div class="swpr-remove-detail">${detail}</div>` +
+      '<p class="swpr-remove-note">This review will be removed from today&rsquo;s pending list. ' +
+      'It can be reloaded next time cases are loaded.</p>'
     );
   }
 
