@@ -1199,10 +1199,11 @@
   border: none;
   background: transparent;
   font-size: 0.8125rem;
-  color: var(--alloy-alias-color-text-link);
+  color: var(--alloy-alias-color-text-primary-default);
   cursor: pointer;
 
   &:hover {
+    color: var(--alloy-alias-color-text-primary-strong);
     text-decoration: underline;
   }
 }
@@ -1251,13 +1252,14 @@
     }
   }
 
-  // Unassign mode: the whole card is the remove action, so it is coloured as one.
+  // Unassign mode: the whole card is the remove action, so it is coloured as one. Same dead-token story
+  // as the tree's links — status-critical is what Alloy ships, so danger left the card uncoloured.
   &--unassign {
-    border-color: var(--alloy-alias-color-status-danger-default);
-    color: var(--alloy-alias-color-status-danger-default);
+    border-color: var(--alloy-alias-color-status-critical-default);
+    color: var(--alloy-alias-color-status-critical-default);
 
     &:hover {
-      background: var(--alloy-alias-color-feedback-danger-subtle);
+      background: var(--alloy-alias-color-status-critical-subtle);
     }
   }
 
@@ -1286,7 +1288,7 @@
   &__edit {
     flex-shrink: 0;
     font-size: 0.8125rem;
-    color: var(--alloy-alias-color-text-link);
+    color: var(--alloy-alias-color-text-primary-default);
   }
 }
 
@@ -1488,6 +1490,9 @@
     white-space: nowrap;
   }
 
+  // Every "+ Add <level>" in the tree reads as a link in Alloy's primary colour, whatever depth it sits
+  // at — text-link, which these were written against, is not a token Alloy ships, so the colour was
+  // resolving to nothing and each row fell back to whatever it inherited.
   &__add {
     flex: 0 0 auto;
     padding: 0;
@@ -1495,10 +1500,11 @@
     background: transparent;
     font-size: 0.8125rem;
     white-space: nowrap;
-    color: var(--alloy-alias-color-text-link);
+    color: var(--alloy-alias-color-text-primary-default);
     cursor: pointer;
 
     &:hover {
+      color: var(--alloy-alias-color-text-primary-strong);
       text-decoration: underline;
     }
   }
@@ -1513,8 +1519,9 @@
     color: var(--alloy-alias-color-text-subtle);
     cursor: pointer;
 
+    // status-critical is the shipped token; status-danger, like text-link above, is not one of them.
     &:hover {
-      color: var(--alloy-alias-color-status-danger-default);
+      color: var(--alloy-alias-color-status-critical-default);
     }
   }
 }
