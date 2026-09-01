@@ -86,11 +86,14 @@
      the whole grid disappearing; Add/Files/Actions are suppressed via the forced `isInquiry` override
      since there's no row to add details against yet. `selectedExpenseIndex` self-heals to -1 in
      recomputeTotals() if the selected row is deleted, so this also protects against rendering against
-     a stale/out-of-range row. -->
+     a stale/out-of-range row. Title = "Details for <expense>" (legacy grdDetails.Caption,
+     WorkersComp.vb:2813/3254/3263/3274), refreshed on selection change and on every recomputeTotals()
+     pass so an in-place Item edit relabels it live too. -->
 <cm-eh-expandable-grid
   [theForm]="selectedExpenseIndex() >= 0 ? getArray('Expenses').at(selectedExpenseIndex()) : emptyDetailsForm"
   arrayName="Amount"
   [isInquiry]="isInquiry || selectedExpenseIndex() < 0"
+  [title]="selectedExpenseTitle()"
   entityLabel="Detail"
   addButtonText="Add New Details"
   emptyMessage="No detail amounts have been added."
