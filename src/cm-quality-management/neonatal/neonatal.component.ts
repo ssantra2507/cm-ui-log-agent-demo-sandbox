@@ -410,6 +410,7 @@ export class NeonatalComponent
    * launch paths that don't pass through the lookup.
    */
   protected loadTheData(): void {
+    this.isInquiryMode = this.functionCode === CMFunctionsTree.Neonatal.IDView;
     this.subSink.sink = this.neonatalService.neonatalEncounterInOB(this.encounterOID).subscribe({
       next: (message: string) => {
         if (message) {
