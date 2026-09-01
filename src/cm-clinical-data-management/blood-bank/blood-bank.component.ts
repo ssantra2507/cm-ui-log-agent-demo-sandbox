@@ -768,11 +768,20 @@ export class BloodBankComponent
     // client without reintroducing defect D — a compensating post from the error handler is registered on
     // the same subSink and dies the same way. Tracked in the RCA's Open questions; the durable fix is
     // server-side, where BloodSet already knows the outcome.
+    //
+    // postAsNewEntry (the trailing true) makes each save its OWN audit row instead of an exit log closing
+    // the load-time Access row: setAccessLogAction stamps this.AccessLogID onto a Create/Modify, and
+    // legacy reads AccessLog.OID > 0 as "this call is from an exit point, OID is the corresponding ^MPLOG
+    // lfn" (FormFunctions/General.vb:41-43), so matrix rows 3-6 and 9-11 (Access, Create, Modify[, Modify])
+    // collapsed onto the one row. Member Relations is the form verified against that matrix and posts its
+    // saves as entry rows (member-relations.component.ts:976, :1026-1031); this is the shared equivalent.
     this.accessLogAdd(
       this.theData?.OID ? AccessLogAction.Modify : AccessLogAction.Create,
       this.accessLog,
       this.functionCode,
-      this.theData
+      this.theData,
+      undefined,
+      true
     );
 
     const save$ = saveAndClose ? this.qmService.setBloodAndClose(payload) : this.qmService.setBlood(payload);
