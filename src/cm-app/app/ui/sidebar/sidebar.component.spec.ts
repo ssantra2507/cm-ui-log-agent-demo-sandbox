@@ -1466,186 +1466,35 @@ describe('SidebarComponent', () => {
   // ════════════════════════════════════════════
   // Comments Template Definition drawer
   // ════════════════════════════════════════════
+  // The drawer itself is CommentTemplateDefnComponent and is covered by its own spec. What is left
+  // here is the sidebar's share: showing it, and putting the sidebar container back afterwards.
   describe('COMMENTS TEMPLATE DRAWER', () => {
-    /**
-     * Opens the drawer the way the Comments Template Definition screen does: status first, details
-     * after. Subscribes directly rather than through a change-detection pass — rendering the sidebar
-     * instantiates `cm-comment [formControl]`, which this TestBed stubs out (NO_ERRORS_SCHEMA) and so
-     * has no value accessor, and whether that section renders depends on which spy return value an
-     * earlier test left on the shared service mock.
-     */
-    const openDrawer = (details: any) => {
-      component.registerSidebarCommentTemplate();
-      commentTemplateSidebarStatusSubject.next(true);
-      commentTemplateDetailsSubject.next(details);
-    };
-
     afterEach(() => {
       commentTemplateSidebarStatusSubject.next(false);
-      sidebarCommentsServiceMock.requestCommentTemplateSave.calls.reset();
-      sidebarCommentsServiceMock.requestCommentTemplateCode.calls.reset();
+      authServiceMock.setSideBarState.calls.reset();
     });
 
-    it('hands an edited template back to the screen', () => {
-      openDrawer({
-        mode: 'edit',
-        oid: 12,
-        name: 'Advance Directives',
-        code: '5',
-        functions: [{ OID: 7, Name: 'Discharge Planning', Code: 'DP' }],
-        prompts: [{ Comments: 'Existing text', Lines: '1' }],
-      });
+    it('shows the drawer while the screen has it open', () => {
+      component.registerSidebarCommentTemplate();
 
-      expect(component.commentTemplateForm.get('Name').value).toBe('Advance Directives');
-      expect(component.commentTemplateForm.valid).withContext('form is valid so Save can proceed').toBeTrue();
+      commentTemplateSidebarStatusSubject.next(true);
+      expect(component.showCommentTemplate).toBeTrue();
 
-      component.saveCommentTemplate();
-
-      expect(sidebarCommentsServiceMock.requestCommentTemplateSave).toHaveBeenCalledTimes(1);
-      const sent = sidebarCommentsServiceMock.requestCommentTemplateSave.calls.mostRecent().args[0];
-      expect(sent.name).toBe('Advance Directives');
-      expect(sent.code).toBe('5');
-      expect(sent.functions.length).toBe(1);
-      expect(sent.prompts).toEqual([{ Comments: 'Existing text', Lines: '1' }]);
+      commentTemplateSidebarStatusSubject.next(false);
+      expect(component.showCommentTemplate).toBeFalse();
     });
 
-    // A prompt that skips no lines is stored as 0, and the Lines field's lower bound is a validator.
-    // At a floor of 1 that held the whole form invalid, so Save only ever answered with a validation
-    // toast — and the toast blamed the template name, which was filled in.
-    it('stays saveable when a stored prompt skips no lines', () => {
-      openDrawer({
-        mode: 'edit',
-        oid: 12,
-        name: 'CDI Query',
-        code: '9',
-        functions: [],
-        prompts: [{ Comments: 'Please clarify the documentation.', Lines: '0' }],
-      });
+    // The drawer force-opens the sidebar container, so it has to be collapsed again on close —
+    // otherwise the Favorites section shows through underneath.
+    it('collapses the sidebar it opened, and leaves an untouched one alone', () => {
+      component.registerSidebarCommentTemplate();
+      // The initial  replayed on subscribe must not close a sidebar the user opened themselves.
+      expect(authServiceMock.setSideBarState).not.toHaveBeenCalled();
 
-      expect(component.commentTemplatePromptsArray.at(0).get('Lines').valid)
-        .withContext('0 empty lines is a legitimate stored value')
-        .toBeTrue();
-      expect(component.commentTemplateForm.valid).toBeTrue();
+      commentTemplateSidebarStatusSubject.next(true);
+      commentTemplateSidebarStatusSubject.next(false);
 
-      component.saveCommentTemplate();
-
-      expect(sidebarCommentsServiceMock.requestCommentTemplateSave).toHaveBeenCalledTimes(1);
-      expect(sidebarCommentsServiceMock.requestCommentTemplateSave.calls.mostRecent().args[0].prompts).toEqual([
-        { Comments: 'Please clarify the documentation.', Lines: '0' },
-      ]);
-    });
-
-    it('holds the save and names the field when a prompt asks for too many empty lines', () => {
-      openDrawer({
-        mode: 'edit',
-        oid: 12,
-        name: 'CDI Query',
-        code: '9',
-        functions: [],
-        prompts: [
-          { Comments: 'First', Lines: '1' },
-          { Comments: 'Second', Lines: '5000' },
-        ],
-      });
-
-      toastrServiceMock.error.calls.reset();
-      // The invalid path flushes the drawer so the inline errors appear; the drawer's own controls are
-      // out of scope here, so only the guard's decision is exercised.
-      spyOn(component['sysRuleCdRef'], 'detectChanges');
-      component.saveCommentTemplate();
-
-      expect(sidebarCommentsServiceMock.requestCommentTemplateSave).not.toHaveBeenCalled();
-      expect(toastrServiceMock.error).toHaveBeenCalledWith(
-        'Content 2: empty lines must be a whole number from 0 to 999.'
-      );
-    });
-
-    it('hands a new template back to the screen once a name is typed', () => {
-      openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
-
-      component.commentTemplateForm.get('Name').setValue('Brand new');
-      component.addCommentTemplatePrompt();
-      component.commentTemplatePromptsArray.at(0).get('Comments').setValue('First line');
-      component.saveCommentTemplate();
-
-      expect(sidebarCommentsServiceMock.requestCommentTemplateSave).toHaveBeenCalledTimes(1);
-      const sent = sidebarCommentsServiceMock.requestCommentTemplateSave.calls.mostRecent().args[0];
-      expect(sent.name).toBe('Brand new');
-      expect(sent.prompts).toEqual([{ Comments: 'First line', Lines: '' }]);
-    });
-
-    it('asks the screen for a code once a new template is named, and shows what comes back', () => {
-      openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
-      spyOn(component['sysRuleCdRef'], 'detectChanges');
-
-      component.commentTemplateForm.get('Name').setValue('Brand new');
-      component.onCommentTemplateNameBlur();
-
-      expect(sidebarCommentsServiceMock.requestCommentTemplateCode).toHaveBeenCalledTimes(1);
-
-      commentTemplateCodeAssignedSubject.next('42');
-
-      expect(component.commentTemplateForm.get('Code').value).toBe('42');
-    });
-
-    it('asks once per drawer open, and again for the next new template', () => {
-      openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
-      spyOn(component['sysRuleCdRef'], 'detectChanges');
-
-      component.commentTemplateForm.get('Name').setValue('First');
-      component.onCommentTemplateNameBlur();
-      // Blurring the name again — a typo fixed, say — must not fire a second call at an API that
-      // increments a count every time it is asked.
-      component.onCommentTemplateNameBlur();
-
-      expect(sidebarCommentsServiceMock.requestCommentTemplateCode).toHaveBeenCalledTimes(1);
-
-      // Reopening for a second new template re-arms the request.
-      commentTemplateDetailsSubject.next({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
-      component.commentTemplateForm.get('Name').setValue('Second');
-      component.onCommentTemplateNameBlur();
-
-      expect(sidebarCommentsServiceMock.requestCommentTemplateCode).toHaveBeenCalledTimes(2);
-    });
-
-    it('re-arms the request when the screen reports it could not assign a code', () => {
-      openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
-
-      component.commentTemplateForm.get('Name').setValue('First');
-      component.onCommentTemplateNameBlur();
-      expect(sidebarCommentsServiceMock.requestCommentTemplateCode).toHaveBeenCalledTimes(1);
-
-      commentTemplateCodeAssignedSubject.next('');
-
-      expect(component.commentTemplateForm.get('Code').value).toBe('');
-      component.onCommentTemplateNameBlur();
-      expect(sidebarCommentsServiceMock.requestCommentTemplateCode).toHaveBeenCalledTimes(2);
-    });
-
-    it('leaves a typed code alone, and asks for nothing while the name is still blank', () => {
-      openDrawer({ mode: 'new', oid: null, name: '', code: '', functions: [], prompts: [] });
-
-      component.onCommentTemplateNameBlur();
-      expect(sidebarCommentsServiceMock.requestCommentTemplateCode).not.toHaveBeenCalled();
-
-      component.commentTemplateForm.get('Name').setValue('Brand new');
-      component.commentTemplateForm.get('Code').setValue('7');
-      component.onCommentTemplateNameBlur();
-
-      expect(sidebarCommentsServiceMock.requestCommentTemplateCode).not.toHaveBeenCalled();
-
-      // A code that arrives late — the request raced a code the user typed — must not overwrite it.
-      commentTemplateCodeAssignedSubject.next('42');
-      expect(component.commentTemplateForm.get('Code').value).toBe('7');
-    });
-
-    it('does not ask for a code when an existing template is renamed', () => {
-      openDrawer({ mode: 'edit', oid: 12, name: 'Advance Directives', code: '', functions: [], prompts: [] });
-
-      component.commentTemplateForm.get('Name').setValue('Advance Directives v2');
-      component.onCommentTemplateNameBlur();
-
-      expect(sidebarCommentsServiceMock.requestCommentTemplateCode).not.toHaveBeenCalled();
+      expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
     });
   });
 });

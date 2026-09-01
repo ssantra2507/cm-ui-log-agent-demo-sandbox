@@ -41,8 +41,6 @@ import {
 } from 'src/cm-services/public-api';
 import { HelpService } from 'src/cm-help/service/help.service';
 import {
-  CommentTemplatePromptRow,
-  CommentTemplateSidebarDetails,
   FacilityAssignmentSidebarDetails,
   SidebarCommentsService,
   SysRuleFunctionRow,
@@ -55,7 +53,7 @@ import {
   WorkAssignmentRuleRow,
   WorkAssignmentSidebarDetails,
 } from 'src/cm-services/app/sidebar-comments.service';
-import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ValidationErrors } from '@angular/forms';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { SubSink } from 'subsink';
 import { CommentsObj, DocumentObj } from 'src/cm-model/sidebarComments';
@@ -111,21 +109,6 @@ export interface RuleInfoView {
   fields: { label: string; value: string }[];
   message: string;
 }
-
-/**
- * Field limits for the Comments Template drawer. Declared here and applied to the form controls rather
- * than left to the `maxlength`/`min`/`max` attributes in the template, which Angular silently turns into
- * validators — a rule that decides whether Save works belongs where it can be read and tested.
- * A prompt that skips no lines is stored as 0, so 0 is the floor.
- */
-const COMMENT_TEMPLATE_LIMITS = {
-  nameMaxLength: 100,
-  codeMaxLength: 50,
-  promptTextMaxLength: 255,
-  promptLinesMin: 0,
-  promptLinesMax: 999,
-};
-
 
 /** Component declarator for the Sidebar Component */
 @Component({
@@ -235,15 +218,11 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
   public activeRuleInfoIndex: number | null = null;
 
 
+  /**
+   * The Comments Template drawer is on screen. The form inside it belongs to
+   * CommentTemplateDefnComponent; the sidebar only decides whether it is shown and popped out.
+   */
   public showCommentTemplate: boolean = false;
-  public commentTemplateDetails: CommentTemplateSidebarDetails | null = null;
-  public commentTemplateForm: FormGroup;
-  /** Areas the template is available in, chosen in the drawer. Kept outside the form — a list, not an input. */
-  public commentTemplateFunctions: DictTerm[] = [];
-  /** Exposed so the drawer's inputs cap typing at the same limits the form validates against. */
-  public readonly commentTemplateLimits = COMMENT_TEMPLATE_LIMITS;
-  /** A code has already been asked for on the open template — one request per drawer open. */
-  private commentTemplateCodeRequested = false;
 
   public showSysRuleFunctions: boolean = false;
   public sysRuleFunctionsDetails: SysRuleFunctionsSidebarDetails | null = null;
@@ -1789,9 +1768,10 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
 
   // ── Comments Template Definition drawer ─────────────────────────────────────
 
+  /**
+   * The drawer itself is CommentTemplateDefnComponent; only its visibility is the sidebar's to track.
+   */
   public registerSidebarCommentTemplate(): void {
-    this.commentTemplateForm = this.buildCommentTemplateForm();
-
     this.subSink.sink = this.sidebarCommentStatus.getCommentTemplateSidebarStatus().subscribe((status: boolean) => {
       // The drawer force-opens the sidebar container, so collapse it again on every close path —
       // otherwise the Favorites section shows through underneath. Guarded on the drawer having
@@ -1801,160 +1781,6 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       }
       this.showCommentTemplate = status;
       this.toggleSidebarVisibility(status);
-    });
-
-    // Deliberately not switchMapped off the status above. The details are published through a
-    // replaying subject, so gating them on the status made every reopen re-read that subject and
-    // rebuild the form from the template the drawer was last opened for. A null is the screen
-    // clearing up behind itself on close and must not blank out a form that is still on screen.
-    this.subSink.sink = this.sidebarCommentStatus
-      .getCommentTemplateDetails()
-      .subscribe((details: CommentTemplateSidebarDetails | null) => {
-        if (!details) {
-          return;
-        }
-        this.commentTemplateDetails = details;
-        this.commentTemplateFunctions = [...details.functions];
-        this.commentTemplateForm = this.buildCommentTemplateForm(details);
-        // A fresh template is a fresh chance to be assigned a code, whatever happened on the last one.
-        this.commentTemplateCodeRequested = false;
-      });
-
-    // Code assigned for a newly named template. Applied only while the field is still blank, so a code
-    // typed in between the request and the response is never overwritten by the one it raced. A blank
-    // is the screen reporting it could not get one, which re-arms the request for the next blur.
-    this.subSink.sink = this.sidebarCommentStatus.commentTemplateCodeAssigned$.subscribe((code: string) => {
-      if (!code) {
-        this.commentTemplateCodeRequested = false;
-        return;
-      }
-      const control = this.commentTemplateForm?.get('Code');
-      if (!control || ((control.value as string) ?? '').trim()) {
-        return;
-      }
-      control.setValue(code);
-      this.sysRuleCdRef.detectChanges();
-    });
-  }
-
-  /**
-   * Asks for a code as soon as a new template has been named, so the field is filled in on screen
-   * rather than silently populated by the save. Only for inserts, and only while Code is blank —
-   * an existing template already holds one, and a typed code is the user's to keep.
-   *
-   * Once per drawer open, tracked rather than inferred from the Code field being empty: the field is
-   * still empty while the request is in flight, and every later blur of the name would otherwise fire
-   * another call at an API that increments a count each time it is asked.
-   */
-  onCommentTemplateNameBlur(): void {
-    if (!this.commentTemplateIsNew || this.commentTemplateCodeRequested) {
-      return;
-    }
-    const name = ((this.commentTemplateForm?.get('Name').value as string) ?? '').trim();
-    const code = ((this.commentTemplateForm?.get('Code').value as string) ?? '').trim();
-    if (!name || code) {
-      return;
-    }
-    this.commentTemplateCodeRequested = true;
-    this.sidebarCommentStatus.requestCommentTemplateCode();
-  }
-
-  private buildCommentTemplateForm(details?: CommentTemplateSidebarDetails | null): FormGroup {
-    return this.fb.group({
-      Name: [details?.name ?? '', [Validators.required, Validators.maxLength(COMMENT_TEMPLATE_LIMITS.nameMaxLength)]],
-      Code: [details?.code ?? '', Validators.maxLength(COMMENT_TEMPLATE_LIMITS.codeMaxLength)],
-      Prompts: this.fb.array((details?.prompts ?? []).map((prompt) => this.buildCommentTemplatePrompt(prompt))),
-    });
-  }
-
-  /** One content card. Used for both stored prompts and the ones "+ Add" appends. */
-  private buildCommentTemplatePrompt(prompt?: CommentTemplatePromptRow): FormGroup {
-    return this.fb.group({
-      Comments: [prompt?.Comments ?? '', Validators.maxLength(COMMENT_TEMPLATE_LIMITS.promptTextMaxLength)],
-      Lines: [
-        prompt?.Lines ?? '',
-        [
-          Validators.min(COMMENT_TEMPLATE_LIMITS.promptLinesMin),
-          Validators.max(COMMENT_TEMPLATE_LIMITS.promptLinesMax),
-        ],
-      ],
-    });
-  }
-
-  /** Heading and save-button label both key off whether the drawer was opened for a new template. */
-  get commentTemplateIsNew(): boolean {
-    return this.commentTemplateDetails?.mode === 'new';
-  }
-
-  get commentTemplatePromptsArray(): FormArray {
-    return this.commentTemplateForm?.get('Prompts') as FormArray;
-  }
-
-  getCommentTemplatePromptControls(): AbstractControl[] {
-    return this.commentTemplatePromptsArray?.controls ?? [];
-  }
-
-  addCommentTemplatePrompt(): void {
-    this.commentTemplatePromptsArray.push(this.buildCommentTemplatePrompt());
-  }
-
-  removeCommentTemplatePrompt(index: number): void {
-    this.commentTemplatePromptsArray.removeAt(index);
-  }
-
-  removeCommentTemplateFunction(oid: number): void {
-    this.commentTemplateFunctions = this.commentTemplateFunctions.filter((fn) => fn.OID !== oid);
-  }
-
-  /** Opens the multi-select areas lookup and appends whatever comes back that is not already chosen. */
-  openCommentTemplateAreasLookup(): void {
-    const modalOptions = Utilities.getModalOptions<DictLookupComponent>(
-      {
-        dictionary: DictionaryEnum.CommentsTmplLocations,
-        lookuptitle: null,
-        fieldLabelText: 'Areas where available',
-        filter: 'CareManagement',
-        selectionMode: 'multiple',
-        searchSelectors: ['Code', 'Description'],
-        ignoreList: this.commentTemplateFunctions.map((fn) => fn.OID).filter((oid): oid is number => oid != null),
-      },
-      'dictionary-lookup-modal',
-      false
-    );
-    this.bsModalRef = this.modalService.show(DictLookupComponent, modalOptions);
-
-    const sub = this.modalService.onHide.subscribe(() => {
-      sub.unsubscribe();
-      const selected: DictTerm[] = (this.bsModalRef as BsModalRef<DictLookupComponent>).content?.selectedData ?? [];
-      if (!selected.length) {
-        return;
-      }
-      const known = new Set(this.commentTemplateFunctions.map((fn) => fn.OID));
-      this.commentTemplateFunctions = [
-        ...this.commentTemplateFunctions,
-        ...selected.filter((fn) => fn?.OID != null && !known.has(fn.OID)),
-      ];
-      this.sysRuleCdRef.detectChanges();
-    });
-  }
-
-  /** Hands the edited template to the Comments Template Definition screen, which owns persistence. */
-  saveCommentTemplate(): void {
-    if (this.commentTemplateForm.invalid) {
-      // Touching every control reveals the inline message under the offending field - that red text
-      // is the only feedback here, so no toast is raised.
-      this.commentTemplateForm.markAllAsTouched();
-      this.sysRuleCdRef.detectChanges();
-      return;
-    }
-    this.sidebarCommentStatus.requestCommentTemplateSave({
-      name: (this.commentTemplateForm.get('Name').value as string) ?? '',
-      code: (this.commentTemplateForm.get('Code').value as string) ?? '',
-      functions: [...this.commentTemplateFunctions],
-      prompts: this.getCommentTemplatePromptControls().map((control) => ({
-        Comments: (control.get('Comments').value as string) ?? '',
-        Lines: (control.get('Lines').value as string)?.toString() ?? '',
-      })),
     });
   }
 
