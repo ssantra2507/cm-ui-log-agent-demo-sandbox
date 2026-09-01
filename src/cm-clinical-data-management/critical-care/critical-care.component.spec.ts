@@ -785,6 +785,25 @@ describe('CriticalCareComponent', () => {
       expect(mockQMService.getCriticalCare).toHaveBeenCalledWith(100, 500, (component as any).isInquiryMode);
     });
 
+    // The inquiry flag is what tells CriticalCareGet not to take a MIDCC lock, and it has to be right
+    // BEFORE the call — setInquiryMode() cannot run until the response is back. A CI launch that read in
+    // entry mode took a lock as a mere viewer AND came back with the contention LockMessage, which
+    // re-announced the lock after the pre-navigation gate had already asked (the CE->CI 'oaro' landing).
+    it('should seed isInquiryMode from the function code and pass TRUE for a CI launch', () => {
+      component.functionCode = 'CI' as any;
+      component.loadTheData();
+      expect((component as any).isInquiryMode).toBeTrue();
+      expect(mockQMService.getCriticalCare).toHaveBeenCalledWith(100, 500, true);
+    });
+
+    it('should pass FALSE for a CE launch even if isInquiryMode was left set from a prior pass', () => {
+      (component as any).isInquiryMode = true;
+      component.functionCode = 'CE' as any;
+      component.loadTheData();
+      expect((component as any).isInquiryMode).toBeFalse();
+      expect(mockQMService.getCriticalCare).toHaveBeenCalledWith(100, 500, false);
+    });
+
     // A new episode posts episodeOID 0 and the server allocates the real OID on save.
     it('should pass episodeOID 0 when the route carries no episode', () => {
       component.episodeOID = null;
@@ -882,9 +901,11 @@ describe('CriticalCareComponent', () => {
       expect((component as any).assignFields).toHaveBeenCalledWith(false);
     });
 
-    // A reader takes no lock, so the inquiry path never refuses.
+    // A reader takes no lock, so the inquiry path never refuses. Inquiry is now seeded from the function
+    // code inside loadTheData(), so the launch code is what has to be set — assigning isInquiryMode
+    // directly no longer survives the call.
     it('should NOT refuse a new episode in inquiry mode even under contention', () => {
-      (component as any).isInquiryMode = true;
+      component.functionCode = 'CI' as any;
       const payload = mockCriticalCare();
       payload.OID = 0;
       payload.LockMessage = 'locked by someone';
@@ -893,41 +914,44 @@ describe('CriticalCareComponent', () => {
       expect((component as any).leavePage).not.toHaveBeenCalled();
     });
 
-    // ===== CF-024 mechanism 3: ANNOUNCE the read-only degrade =====
-    it('should announce a lock-forced read-only load on an EXISTING record with a LockMessage', () => {
+    // ===== No component-level lock modal on an EXISTING record (Blood Bank parity) =====
+    // THE REGRESSION. The pre-fix code announced on `LockMessage !== '' || LockID === 0`, so a single
+    // open could raise three 'Record is Locked' prompts: the pre-navigation gate (navigation.ts's MIDCC
+    // arm), then this one, then the base class's own showRecordLockedOnLoadMessage() reached through
+    // assignFields() -> setInquiryMode() -> forceInquiry on that same LockMessage. Blood Bank removed its
+    // equivalent (surfaceLockMessage) for exactly this reason; Critical Care now matches it and opens no
+    // lock modal of its own. Only the NEW-EPISODE refusal above is the component's, and legacy grounds it.
+    it('should NOT open a lock modal when a LockMessage came back on an existing record', () => {
       const payload = mockCriticalCare();
       payload.OID = 500;
       payload.LockMessage = 'Record currently being processed by SMITH.';
       mockQMService.getCriticalCare.and.returnValue(of({ Data: payload, ExtScreenData: null } as any));
       component.loadTheData();
-      const args = ((component as any).openMessage as jasmine.Spy).calls.mostRecent().args;
-      expect(args[1]).toContain('Function will be converted to Inquiry mode.');
-      // The form still LOADS — legacy converts to inquiry rather than refusing.
+      expect((component as any).openMessage).not.toHaveBeenCalled();
+      // The form still LOADS — legacy converts to inquiry rather than refusing, and the base class is
+      // what tells the user, once.
       expect((component as any).assignFields).toHaveBeenCalled();
       expect((component as any).leavePage).not.toHaveBeenCalled();
     });
 
-    // The OTHER side of the || — LockID === 0 is what the base class silently degrades on.
-    it('should announce on LockID 0 alone, even with an empty LockMessage', () => {
+    it('should NOT open a lock modal on LockID 0 either — forceInquiry in the base class owns it', () => {
       const payload = mockCriticalCare();
       payload.OID = 500;
       payload.LockID = 0;
       payload.LockMessage = '';
       mockQMService.getCriticalCare.and.returnValue(of({ Data: payload, ExtScreenData: null } as any));
       component.loadTheData();
-      const args = ((component as any).openMessage as jasmine.Spy).calls.mostRecent().args;
-      expect(args[1]).toBe(
-        'This record is currently being edited by another user. Function will be converted to Inquiry mode.'
-      );
+      expect((component as any).openMessage).not.toHaveBeenCalled();
+      expect((component as any).assignFields).toHaveBeenCalled();
     });
 
-    it('should NOT announce when the record is held cleanly (LockID non-zero, no message)', () => {
+    it('should NOT open a lock modal when the record is held cleanly (LockID non-zero, no message)', () => {
       component.loadTheData();
       expect((component as any).openMessage).not.toHaveBeenCalled();
     });
 
-    it('should NOT announce in inquiry mode', () => {
-      (component as any).isInquiryMode = true;
+    it('should NOT open a lock modal on an inquiry launch', () => {
+      component.functionCode = 'CI' as any;
       const payload = mockCriticalCare();
       payload.LockID = 0;
       mockQMService.getCriticalCare.and.returnValue(of({ Data: payload, ExtScreenData: null } as any));
