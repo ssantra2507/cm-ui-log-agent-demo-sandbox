@@ -5,6 +5,7 @@ import {
   Component,
   EffectRef,
   Inject,
+  NgZone,
   OnDestroy,
   OnInit,
   ViewChild,
@@ -47,7 +48,7 @@ import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { PatientService } from 'src/cm-services/core/patient.service';
 import { RulesService } from 'src/cm-services/core/rules.service';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
-import { Utilities, updateFormValidity, isIOSDevice } from 'src/cm-core/classes/utilities';
+import { Utilities, isIOSDevice } from 'src/cm-core/classes/utilities';
 import {
   MessageAction,
   MessageButtonType,
@@ -185,7 +186,10 @@ export class ObstetricsComponent
     protected encounterService: EncounterService,
     protected override toastService: ToastNotificationService,
     protected override uiControlComponentService: UIControlComponentService,
-    public commonPropertiesService: CommonPropertiesService
+    public commonPropertiesService: CommonPropertiesService,
+    // Save is deferred out of the Angular zone (mirrors QM.saveForm) so the heavy validation pass
+    // does not block the click's change-detection turn.
+    private ngZone: NgZone
   ) {
     super(
       authenticationService,
@@ -213,12 +217,30 @@ export class ObstetricsComponent
     );
 
     // CF-010 — refresh the document count whenever the shared countOfDocument signal is raised
-    // (e.g. after a document is added in the sidebar). Registered in the constructor's injection context.
+    // (e.g. after a document is added in the sidebar and the user clicks OK). Delegated to the base
+    // commonEffect() (modulecomponent.ts:868) rather than re-inlining the trigger check, so this form
+    // follows the same path as focus-entry. Registered in the constructor's injection context.
     this.countEffect = effect(() => {
-      const triggerCount = this.coreService.countOfDocument();
-      if (triggerCount) {
-        this.countOfList();
-      }
+      this.commonEffect();
+    });
+  }
+
+  /**
+   * Refreshes the "Document list (n)" toolbar count.
+   *
+   * MUST be overridden here even though the base already implements it (modulecomponent.ts:432): this
+   * component is `ChangeDetectionStrategy.OnPush`, and the base assigns `documentLength` inside a
+   * subscribe callback with no `markForCheck()`. Adding a document in the sidebar and clicking OK
+   * therefore refetched the count correctly but left the toolbar label painted with the OLD number
+   * until some unrelated interaction happened to dirty the view. Mirrors QM's override
+   * (quality-management.component.ts:382-389), which is OnPush for the same reason.
+   */
+  public override countOfList(): void {
+    this.subSink.sink = this.documentService?.documentCount(this.valueData).subscribe((res) => {
+      this.documentLength = res;
+      this.coreService.countOfDocument?.set(false);
+      this.cd.markForCheck();
+      this.cd.detectChanges();
     });
   }
 
@@ -226,6 +248,13 @@ export class ObstetricsComponent
     // Match the base beforeOnInit: force a fresh component per navigation so pill-restore rebinds cleanly.
     this.router.routeReuseStrategy.shouldReuseRoute = () => false;
     this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+    // Reset the save/validation-display state on every (re)init exactly as QM does
+    // (quality-management.component.ts:298-300). Without this a previous pill's save attempt
+    // leaves setValidationDisplayStatus(true) latched in the shared RulesService, so a freshly
+    // opened OB record paints its mandatory-field errors before the user has clicked Save.
+    this.saveClicked = false;
+    this.rulesService.setValidationDisplayStatus(false);
+    this.rulesService.setclikedsaveformStatus(this.saveClicked);
     this.obstetricsForm = this.getDefaultObstetricsForm();
     this.theForm = this.obstetricsForm;
     // Deferred User Fields coordination (never Angular @defer — user-fields-pattern.md).
@@ -272,9 +301,14 @@ export class ObstetricsComponent
         EncounterOID: this.encounterOID,
         FocusOID: null,
       };
+      // setValueData so the BASE storageListener (modulecomponent.ts:358) and commonEffect() (:868)
+      // — both of which call the no-arg countOfList() — read the same query this form built.
+      this.setValueData(this.valueData);
       this.countOfList();
       this.registerForSidebarDocument({ formOID: null });
-      window.addEventListener('storage', this.storageListener);
+      // NOTE: the 'storage' listener is NOT registered here. ModuleComponent's constructor already
+      // does it (modulecomponent.ts:350) and its ngOnDestroy removes it (:878) — registering a second
+      // one on the same instance made every 'doc-updated' broadcast fire documentCount TWICE.
     }
 
     this.setSecureComments();
@@ -545,16 +579,19 @@ export class ObstetricsComponent
       this.loadedUserFields = true;
     }
 
-    this.obstetricsForm.patchValue(this.obstetrics);
     // A NEW record comes back from OBGet with a zeroed Data (OID/EncounterOID/PatientOID all 0), so the
     // form keeps its [0] defaults and the save POST carries EncounterOID:0/PatientOID:0 — which OBSet
     // rejects with a 500 (an existing record patches the real OIDs from Data, so it saves fine). Seed the
     // keys the server needs from the route-derived values that identify this encounter (OB is
     // encounter-keyed, episode 0) so a first save round-trips.
-    this.obstetricsForm.patchValue({
-      EncounterOID: this.encounterOID,
-      PatientOID: this.patientOID,
-    });
+    // Seeded onto `this.obstetrics` (= theData) rather than only onto the form, so the re-patch that
+    // assignFields → onAssignedField performs below cannot put the zeros back.
+    if (this.obstetrics) {
+      this.obstetrics.EncounterOID = this.encounterOID;
+      this.obstetrics.PatientOID = this.patientOID;
+      this.theData = this.obstetrics;
+    }
+    this.obstetricsForm.patchValue(this.obstetrics);
     // patchValue does not touch the secured comment control's masked value — patch it explicitly.
     if (this.obstetrics?.Comments) {
       this.hasOldComments = true;
@@ -572,6 +609,16 @@ export class ObstetricsComponent
     if (this.isInquiryMode) {
       this.obstetricsForm.disable();
     }
+
+    // Wire the AppVar bridge on the FRESH-LOAD path too (QM getQMEventFromDB :746 does the same).
+    // assignFields → setupAppVarsWithPromise → subscribeAppVar is what links each parent control's
+    // valueChanges to child.updateAppVarData, which keeps rulesService.context.appVarData in step with
+    // the form. Without it the AppVars stayed at their loaded (usually empty) DisplayValue for the whole
+    // session, so a static OnSave rule conditioned on e.g. Physician kept seeing '' — processFields'
+    // empty-DisplayValue short-circuit (rules.service.ts:684-692) forced conditionMet = false and the
+    // prevent-save modal re-appeared even after the user filled the field in. Previously assignFields
+    // ran ONLY on the pill-restore branch of initializePageTracking, never here.
+    this.assignFields(false);
 
     // Access log on load of an existing record (matrix in the task's Audit-logging section).
     if (this.obstetricsOID !== 0) {
@@ -757,11 +804,40 @@ export class ObstetricsComponent
   /**
    * Public save entry point. Delegates to the async validation pass because the User Fields child
    * validates through `processOnSaveRules()` (grid + multi-dict duplicate checks and async on-save
-   * rules), which must be awaited before we can trust `.valid`. Base signature is `void`, so this
-   * fires-and-forgets exactly like QM's `saveForm` → `performSaveValidation`.
+   * rules), which must be awaited before we can trust `.valid`.
+   *
+   * Shaped after QM's `saveForm` (quality-management.component.ts:885-909): the cheap state flags are
+   * set synchronously in the click's turn, then the heavy validation pass is deferred to the next
+   * macrotask OUTSIDE the Angular zone (and re-entered with `ngZone.run`) so a large form + User
+   * Fields validation sweep doesn't block the UI on the click itself.
+   *
+   * `closeEvent` is set here too (QM :888) — the base `accessLogAdd` reads it, and without it a save
+   * that races a pill teardown could be logged as Cancel instead of Create/Modify.
    */
   public override saveForm(saveAndClose = false): void {
-    void this.performSaveValidation(saveAndClose);
+    this.saveClicked = true;
+    this.closeEvent = saveAndClose ? 'SaveClose' : 'Save';
+    // 1 => Save (keep the record + lock), 0 => Save & close (release it). Computed up front, exactly
+    // as QM computes saveOnly in saveForm rather than inside finishSave.
+    this.saveOnly = saveAndClose ? 0 : 1;
+
+    // Clear invalid tabs and fields prior to the save attempt (QM :893-895).
+    if (this.invalidTabAndFields?.clear) {
+      this.invalidTabAndFields.clear();
+    }
+
+    this.rulesService.setValidationDisplayStatus(true);
+    this.rulesService.setclikedsaveformStatus(this.saveClicked);
+
+    // Defer heavy operations to the next tick to prevent UI blocking (QM :901-908).
+    this.ngZone.runOutsideAngular(() => {
+      // eslint-disable-next-line @typescript-eslint/no-misused-promises
+      setTimeout(() => {
+        this.ngZone.run(async () => {
+          await this.performSaveValidation(saveAndClose);
+        });
+      }, 0);
+    });
   }
 
   /**
@@ -772,19 +848,8 @@ export class ObstetricsComponent
    * the first invalid tab — matching QM's performSaveValidation.
    */
   private async performSaveValidation(saveAndClose: boolean): Promise<void> {
-    this.saveClicked = true;
-    this.invalidTabAndFields?.clear();
-    this.rulesService?.setValidationDisplayStatus(true);
-    this.rulesService?.setclikedsaveformStatus(this.saveClicked);
-
-    // Force group/child validators to run before reading .valid, then route the user to the first
-    // invalid field. (common-validator-pattern.md §4)
-    updateFormValidity(this.obstetricsForm);
-    // Recompute the parent form and the child User Fields form self-validity from their (now
-    // refreshed) descendants so duplicate/required errors on the dictionary FormArrays and the
-    // User Fields form are reflected in `.valid` below (mirrors QM :933-935).
-    this.obstetricsForm.updateValueAndValidity({ onlySelf: true, emitEvent: false });
-    this.child?.theForm?.updateValueAndValidity({ onlySelf: true, emitEvent: false });
+    // NOTE: saveClicked / invalidTabAndFields.clear() / the two RulesService flags are set in
+    // saveForm() BEFORE this deferred pass runs (mirroring QM), so they are not repeated here.
 
     // UF mandatory save-gate (finding #5). If the main form is otherwise valid but the User Fields
     // carry unaddressed mandatory fields that have never been rendered, force the User Fields tab open
@@ -808,6 +873,8 @@ export class ObstetricsComponent
       return;
     }
     this.isInvalidUF = false;
+    this.obstetricsForm.updateValueAndValidity({ onlySelf: true, emitEvent: false });
+    this.child?.theForm?.updateValueAndValidity({ onlySelf: true, emitEvent: false });
 
     // Validate the child User Fields form as part of the save (skip when it is disabled). Run
     // processOnSaveRules so User Fields grid / multi-dict DUPLICATE and validation errors are
@@ -823,10 +890,31 @@ export class ObstetricsComponent
       }
     }
 
+    // Process User-Fields setValue rules BEFORE the validity read, so a computed User Field is
+    // populated even when the User Fields tab was never visited (QM :945-948). Without this an
+    // OB save from the General tab alone posts the computed field empty — the
+    // legacy-roundtrip-pattern "saves in Angular, blank in legacy" class.
+    if (this.extScreenData && !this.renderedUF) {
+      this.rulesService.processSetValueRules(this.extScreenData, this.obstetricsForm);
+    }
+
     // Invalid save — DO NOT call the save API. Surface the errors and route to the first invalid tab.
     if (!this.obstetricsForm.valid || !userFieldsValid) {
+      // The sidebar Comments control lives outside the tabset, so an invalid comment would otherwise
+      // paint no tab at all — attribute it to the General tab (QM does the same for _Abstract, :975-977).
+      if (this.obstetricsForm.get('Comments')?.invalid) {
+        this.addInvalidTab(ObstetricsTabs[ObstetricsTabs.General]);
+      }
       this.processInvalidSave(ObstetricsTabs, false);
       this.processInvalidSave(ObstetricsTabs, true, this.obstetricsForm, true);
+      // A touched-but-invalid form must read dirty so the pill's unsaved-changes guard still fires
+      // after a blocked save (QM.processInvalidSave override, :1343-1349).
+      if (this.obstetricsForm.invalid && this.obstetricsForm.touched) {
+        this.obstetricsForm.markAsDirty();
+      }
+      // Reset the document-generation selection so a later plain Save is not mistaken for a doc save
+      // (QM :979).
+      this.documentGenerateSelected = null;
       return;
     }
     this.submittedInvalid = false;
@@ -863,10 +951,13 @@ export class ObstetricsComponent
   }
 
   private finishSave(saveAndClose: boolean): void {
-    // SaveOnly (mirrors risk-event.finishSave): 1 keeps the record + lock (Save, or any save that is
-    // followed by a document generation); 0 releases it (Save & close). Server OBSet uses this to
-    // decide whether to unlock ^MIDOB.
-    this.saveOnly = !saveAndClose || this.documentGenerateSelected ? 1 : 0;
+    // SaveOnly: 1 keeps the record + lock (Save, or any save that is followed by a document
+    // generation); 0 releases it (Save & close). Server OBSet uses this to decide whether to unlock
+    // ^MIDOB. The base value is computed in saveForm() (as QM does); a pending document generation
+    // still forces 1 here so the lock survives the doc flow.
+    if (this.documentGenerateSelected) {
+      this.saveOnly = 1;
+    }
 
     // Strip the $C(4) secure-comment mask before POST (secure-comments-pattern.md save-side).
     this.cleanUpSecureCommentBeforeSave();
@@ -915,6 +1006,10 @@ export class ObstetricsComponent
           this.toastService.successToast();
         }
         this.obstetricsForm.markAsPristine();
+        this.obstetricsForm.markAsUntouched();
+        // The User Fields child keeps its OWN dirty state; without this a successful save leaves the
+        // pill's unsaved-changes guard armed (QM :1230).
+        this.child?.theForm?.markAsPristine();
         // Clear the footer pill's dirty flag so a pill revisit / cancel doesn't treat a saved form as dirty
         // (mirrors QM quality-management.component.ts:1196/1218). footerItemIndex was set by getOrInitializePill.
         this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
@@ -1208,6 +1303,10 @@ export class ObstetricsComponent
       hasOldComments: this.hasOldComments,
       userfieldsClicked: this.renderedUF,
       invalidTabAndFields: this.invalidTabAndFields,
+      // Save-gate state (QM :1393-1395) — a blocked save must still be blocked after a pill switch.
+      hasMandatoryField: this.hasMandatory,
+      isInvalidUf: this.isInvalidUF,
+      hasMandatoryUserFieldsRules: this.hasMandatoryUserFields,
     };
   }
 
@@ -1225,6 +1324,14 @@ export class ObstetricsComponent
     this.commentSidebarEnabled = storedData.commentSidebarState ?? false;
     this.hasOldComments = storedData.hasOldComments ?? false;
     this.storedRenderedUf = storedData.userfieldsClicked ?? false;
+    // Restore the save-gate flags (QM initializePageTracking :676-681) so a record left with unmet
+    // mandatory User Fields still blocks the save after a pill revisit.
+    this.hasMandatory = storedData.hasMandatoryField;
+    this.isInvalidUF = storedData.isInvalidUf;
+    this.hasMandatoryUserFields = storedData.hasMandatoryUserFieldsRules;
+    if (this.hasMandatoryUserFields) {
+      this.isInvalidUF = true;
+    }
     this.extScreenData = storedData.extScreenData;
     if (this.extScreenData?.RootField) {
       this.loadedUserFields = true;

@@ -23,4 +23,8 @@ export interface ObstetricsStorageEntity extends PillEntity {
   hasOldComments: boolean;
   /** User Fields tab has been rendered/clicked (user-fields-pattern.md) */
   userfieldsClicked: boolean;
+  /** save-gate state, persisted so a blocked save survives a pill switch (mirrors QMEventStorageEntity) */
+  hasMandatoryField?: boolean;
+  isInvalidUf?: boolean;
+  hasMandatoryUserFieldsRules?: boolean;
 }
