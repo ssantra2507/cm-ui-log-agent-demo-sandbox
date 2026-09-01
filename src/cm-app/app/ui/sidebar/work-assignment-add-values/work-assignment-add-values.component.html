@@ -106,12 +106,6 @@
     ></sympl-secondary-button>
     <div class="wav__foot-actions">
       @if (!isLastStep) {
-        <sympl-tertiary-button
-          type="button"
-          [text]="'Add ' + currentPrompt + ' only'"
-          [disabled]="!currentSelection"
-          (click)="add()"
-        ></sympl-tertiary-button>
         <sympl-primary-button
           type="button"
           text="Next →"

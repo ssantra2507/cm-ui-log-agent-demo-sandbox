@@ -83,7 +83,6 @@
                   [attr.aria-label]="'Edit work assignments for ' + row.name"
                   (click)="selectEmployee(row)"
                 >
-                  <sympl-icon name="si-edit-2" size="sm"></sympl-icon>
                   Edit
                 </button>
               </td>
@@ -100,6 +99,8 @@
       [current]="currentPage"
       [pageSize]="pageSize"
       [total]="totalCount"
+      [compact]="true"
+      [insertText]="'You are on page'"
       [showSizeChanger]="false"
       (paginate)="onPageChange($event)"
     ></sympl-paginator>

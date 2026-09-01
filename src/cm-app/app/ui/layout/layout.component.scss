@@ -184,6 +184,18 @@ body.no-fixed-header-padding {
     }
   }
 }
+// The Work Assignment drawer is wider still: its rows carry a three-level indented value tree with the
+// per-level Add actions trailing on the same line, and at 35% those wrap under the value they belong to.
+.sidebar-is-open {
+  .sidebar-section-visible:has(.work-assignment-template-section) {
+    .left-container:has(cm-concurrent-review-staff-assignment) {
+      width: 60%;
+    }
+    .left-container:has(cm-concurrent-review-staff-assignment) + .side-bar {
+      width: 40%;
+    }
+  }
+}
 .sidebar-section-visible:has(.reassigned-reviews-template-section),
 .sidebar-section-visible:has(.reschedule-review-template-section) {
   .left-container:has(cm-concurrent-review-staff-assignment) + .side-bar {
