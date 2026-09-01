@@ -83,10 +83,7 @@ export class ReportService {
     return this.reporTrackService.getUserProccessingReports().pipe(
       map((response) => {
         // Define allowed report types
-        let allowedReportTypes = ['ReporTrack Document', 'ReporTrack Report', 'ReporTrack Group'];
-        if (this.authService.getEnvironmentType() !== EnvironmentType.Production) {
-          allowedReportTypes.push('Crystal');
-        }
+        let allowedReportTypes = ['ReporTrack Document', 'ReporTrack Report', 'ReporTrack Group', 'Crystal'];
         // Filter reports by allowed report types (case-insensitive)
         const filteredReports =
           response.Reports?.filter((item) => {
