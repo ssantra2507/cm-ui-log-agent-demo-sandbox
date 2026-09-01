@@ -122,6 +122,13 @@ cm-dict-maint-term-edit {
   max-height: calc(100dvh - 12rem);
 }
 
+.dict-cpt-copyright {
+  flex: 0 0 auto;
+  padding-top: 0.875rem;
+  padding-bottom: 0;
+  padding-left: 0;
+}
+
 /*
  * cm-form-header nests its row in `.container-fluid > .col-md-12`, and *each* of those adds half a
  * bootstrap gutter — zeroing only the outer one still left the title a half-gutter inside the card's
@@ -336,6 +343,9 @@ cm-form-header {
  * on hover too and an inactive row would be the one row in the grid that doesn't respond to the
  * pointer. Same token the global rules use, so hover feedback is identical to an active row's.
  */
+ :host ::ng-deep .p-datatable .p-datatable-tbody>tr>td {
+  padding: .5rem!important;
+ }
 :host ::ng-deep .color-table tbody tr.term-row-inactive {
   background-color: var(--alloy-alias-color-background-subtle);
 
