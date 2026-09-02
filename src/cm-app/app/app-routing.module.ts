@@ -63,9 +63,21 @@ export const routes: Routes = [
     runGuardsAndResolvers: 'pathParamsChange',
   },
   {
-    path: 'dictionaries',
+    path: 'system-management',
     loadChildren: () =>
       import('src/cm-dictionaries/cm-dictionaries-routing.module').then((m) => m.dictionariesRoutes),
+    canActivate: [AuthenticationGuard],
+    runGuardsAndResolvers: 'pathParamsChange',
+  },
+  /*
+   * Files and Interfaces (System Management -> System Management Utilities). Its own top-level path
+   * rather than a child of 'system-management': that route's children are a bare ':FunctionCode'
+   * catch-all, so any code added under it would be swallowed by the dictionaries component.
+   */
+  {
+    path: 'files-interfaces',
+    loadChildren: () =>
+      import('src/cm-system-management/cm-system-management-routing.module').then((m) => m.systemManagementRoutes),
     canActivate: [AuthenticationGuard],
     runGuardsAndResolvers: 'pathParamsChange',
   },

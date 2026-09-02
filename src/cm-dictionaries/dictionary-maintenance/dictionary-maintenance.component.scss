@@ -1,0 +1,35 @@
+/*
+ * Page frame. Same flex chain as Screen C (page -> content -> grid) so the grid scrolls while the
+ * title bar and the footer strip stay put — no viewport calc(), so it holds at any zoom.
+ */
+.dict-maint-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.dict-maint-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Cells truncate rather than wrap; the full text is on the tooltip each cell already carries. */
+.dict-maint-grid {
+  td.text-ellipsis {
+    max-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/*
+ * Deactivated term. Legacy encodes inactive as an '@' in the text and shows nothing else; the text
+ * still carries the marker (it is what the save round-trips), this only makes it readable at a glance.
+ */
+.dict-maint-row--inactive td {
+  font-style: italic;
+  opacity: 0.7;
+}

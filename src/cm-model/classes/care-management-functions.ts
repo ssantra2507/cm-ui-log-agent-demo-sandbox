@@ -674,12 +674,8 @@ export class CMFunctionsTree {
 
   public static ComparativeDatabaseDictionary: CMModuleFunction = {
     IDEdit: MidasFunctions.CDBM,
-    // IDView (CDBMR) is a deliberate departure from the other System siblings (none declare one):
-    // it is what populates viewFromEdit so getViewFromEdit('CDBM') resolves and the locked-record
-    // "Open as Read-Only" path works. CDBMR is wired as CDBM's inquiry/contention counterpart.
-    IDView: MidasFunctions.CDBMR,
     FeatureLevel: FeatureLevel.System,
-    DefaultRoute: '/dictionaries/cpms-mapping',
+    DefaultRoute: '/system-management/cpms-mapping',
     // Cache specific nodes (hardcoded) — System-level lock uses lockCheckID = 1.
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.CDBM],
@@ -950,6 +946,133 @@ export class CMFunctionsTree {
     DefaultRoute: '/reporting/file-structure-explorer/',
     MidFMNumber: 1,
     GlobalReference: [MidasFunctions.FSE],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Dictionary Maintenance (legacy DictMaintenance.vb, function DE). System-level: no patient,
+   * encounter or episode context, so Navigation.renavigate resolves lockCheckID to the fixed
+   * constant 1 and the pre-navigation lock check always passes — contention is reported by the
+   * LockID/LockMessage on the DictMaintGet payload instead.
+   *
+   * GlobalReference is load-bearing, not decoration: Navigation.routeToPage early-returns with the
+   * "Available in desktop application only" toast when globref is null.
+   *
+   * There is deliberately no IDView. Legacy has no DEI inquiry sibling, so getViewFromEdit('DE')
+   * must keep returning '' — read-only is decided by the payload, not by a second function code.
+   */
+  public static DictionaryMaintenance: CMModuleFunction = {
+    IDEdit: MidasFunctions.DE,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/system-management/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.DE],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  /**
+   * Files and Interfaces (System Management -> Dictionaries). One Angular screen with
+   * five tabs, so five function codes route to the same place:
+   *
+   *   FLOAD -> Dictionary Data Load           (legacy SystemManager/FileLoad.vb, task 18.40)
+   *   LOAD  -> Patient Data Load              (legacy SystemManager/PatDataBatchLoad.vb, task 18.30)
+   *   FM    -> File Manager                   (legacy Utilities/FileManager.vb, task 19.6)
+   *   IFDM  -> Interface Mapping              (legacy SystemManager/InterfaceDictMapping.vb, 18.33)
+   *   OUTB  -> Outbound Interface Export      (legacy SystemManager/OutboundInterfaceExport.vb, 18.34)
+   *
+   * Every one of the five needs its own entry, not just FLOAD. MenuService.openDefaultRouteFunction
+   * substitutes an AlternateFunctionCode for the primary when the user lacks the primary
+   * (menu.service.ts:460-471), and Navigation.renavigate then resolves that substituted code through
+   * getFunctionFromFunctionCode (navigation.ts:99). A code with no entry here yields a null globref
+   * and routeToPage bails out with the "Available in desktop application only" toast — the user would
+   * see the menu item and get a toast on click.
+   *
+   * All five are FeatureLevel.System, which pins Navigation's lockCheckID to the constant 1
+   * (navigation.ts:108-110) so the pre-navigation lock check always passes. That is correct here:
+   * none of the five legacy forms takes a record lock. Deliberately no IDView on any of them —
+   * legacy has no inquiry sibling for these utility codes, so getViewFromEdit must keep returning ''
+   * and read-only must never be inferred from a second function code. Same shape as
+   * DictionaryMaintenance above.
+   *
+   * GlobalReference is load-bearing rather than decorative: routeToPage early-returns with the
+   * desktop-only toast when globref is null (navigation.ts:206-212).
+   *
+   * The FLOAD entry is named after the shell (FilesAndInterfaces) rather than its tab, because it is
+   * the entry the shell component resolves its route and pill key from — same shape as HcmMaintenance
+   * above. The other four are named after their tabs.
+   */
+  public static FilesAndInterfaces: CMModuleFunction = {
+    IDEdit: MidasFunctions.FLOAD,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/files-interfaces/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.FLOAD],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static PatientDataLoad: CMModuleFunction = {
+    IDEdit: MidasFunctions.LOAD,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/files-interfaces/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.LOAD],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static FileManager: CMModuleFunction = {
+    IDEdit: MidasFunctions.FM,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/files-interfaces/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.FM],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static InterfaceDictMapping: CMModuleFunction = {
+    IDEdit: MidasFunctions.IFDM,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/files-interfaces/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.IFDM],
+    GetPillKey: (functionCode: MidasFunctions) => {
+      return functionCode;
+    },
+    GetRouteParams: (baseRoute: string, functionCode: MidasFunctions) => {
+      return [baseRoute, functionCode];
+    },
+  };
+
+  public static OutboundInterfaceExport: CMModuleFunction = {
+    IDEdit: MidasFunctions.OUTB,
+    FeatureLevel: FeatureLevel.System,
+    DefaultRoute: '/files-interfaces/',
+    MidFMNumber: 1,
+    GlobalReference: [MidasFunctions.OUTB],
     GetPillKey: (functionCode: MidasFunctions) => {
       return functionCode;
     },
@@ -1406,12 +1529,6 @@ export class CareManagementFunctions {
       inDevelopmentStatus: EnvironmentType.Development,
     },
     {
-      FunctionCode: MidasFunctions.CDBMR,
-      DisplayName: 'Comparative DB Dictionary',
-      ClickAction: 'openDefaultRouteFunction',
-      inDevelopmentStatus: EnvironmentType.Development,
-    },
-    {
       FunctionCode: MidasFunctions.GRPT,
       DisplayName: 'Reports',
       ClickAction: 'openDefaultRouteFunction',
@@ -1571,6 +1688,60 @@ export class CareManagementFunctions {
     {
       DisplayName: 'File Structure Explorer',
       FunctionCode: MidasFunctions.FSE,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    // This row is what makes AuthenticationService.isFunctionSupported('DE') true (via
+    // cmFunctions.isInList), which routeToPage requires before it will navigate. It also gives the
+    // Favorites rail a real ClickAction: openDefaultRouteFunction already has an explicit case in
+    // sidebar.component.ts clickEventHandler, so the launcher cannot silently fall through to the
+    // default arm and toast "... is not a valid function."
+    {
+      DisplayName: 'Dictionary Maintenance',
+      FunctionCode: MidasFunctions.DE,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    // Files and Interfaces — the five tabs, five rows. Every one is needed:
+    //  * isFunctionSupported(<code>) (via cmFunctions.isInList) must be true or routeToPage refuses
+    //    to navigate and toasts "Available in desktop application only" — and after
+    //    openDefaultRouteFunction substitutes an alternate, the code being navigated with is the
+    //    *alternate*, so the alternate needs its own row too, not just the primary.
+    //  * openDefaultRouteFunction has an explicit case in sidebar.component.ts clickEventHandler, so
+    //    a Favorite on any of the five launches instead of falling through to the default arm.
+    // The AlternateFunctionCodes on the FLOAD row are what make the mega-menu entry survive for a
+    // user who has, say, only OUTB; each tab is then gated on its own code inside the component.
+    // No `inDevelopmentStatus` on any of the five: all five tabs are implemented as of 18.34, and an
+    // absent flag means Production (getFunctionStatus — `!inDevelopmentStatus` defaults to
+    // EnvironmentType.Production). The flags were removed here, not left for a follow-up, so the
+    // entry ships visible.
+    {
+      DisplayName: 'Files and Interfaces',
+      FunctionCode: MidasFunctions.FLOAD,
+      ClickAction: 'openDefaultRouteFunction',
+      AlternateFunctionCodes: [
+        MidasFunctions.LOAD,
+        MidasFunctions.FM,
+        MidasFunctions.IFDM,
+        MidasFunctions.OUTB,
+      ],
+    },
+    {
+      DisplayName: 'Patient Data Load',
+      FunctionCode: MidasFunctions.LOAD,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      DisplayName: 'File Manager',
+      FunctionCode: MidasFunctions.FM,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      DisplayName: 'Interface Mapping',
+      FunctionCode: MidasFunctions.IFDM,
+      ClickAction: 'openDefaultRouteFunction',
+    },
+    {
+      DisplayName: 'Outbound Interface Export',
+      FunctionCode: MidasFunctions.OUTB,
       ClickAction: 'openDefaultRouteFunction',
     },
   ];
@@ -1975,12 +2146,24 @@ export class CareManagementFunctions {
         ],
       },
       {
-        FunctionCode: MidasFunctions.CDBM,
+        FunctionCode: MidasFunctions.DE,
         DisplayName: 'Dictionaries',
         icon: 'si-book',
         SubMenus: [
           {
+            FunctionCode: MidasFunctions.DE,
+          },
+          {
             FunctionCode: MidasFunctions.CDBM,
+          },
+          {
+            FunctionCode: MidasFunctions.FLOAD,
+            AlternateFunctionCodes: [
+              MidasFunctions.LOAD,
+              MidasFunctions.FM,
+              MidasFunctions.IFDM,
+              MidasFunctions.OUTB,
+            ],
           },
         ],
       },
@@ -2187,8 +2370,6 @@ FDE: 0
 FDI: 0
 FDRCM: 0
 FDRSKR: 0
-FLOAD: 0
-FM: 0
 FMD: 0
 FME: 0
 FMI: 0
@@ -2216,7 +2397,6 @@ GINDD: 0
 GRPT: 0
 HPM: 0
 IE: 0
-IFDM: 0
 IFDMR: 0
 II: 0
 IMGD: 0
@@ -2233,7 +2413,6 @@ LETG: 0
 LETW: 0
 LFDEL: 0
 LINE: 0
-LOAD: 0
 MBALL: 0
 MBME: 0
 MCAPM: 0
@@ -2277,7 +2456,6 @@ OBR: 0
 ODBCPW: 0
 ODEL: 0
 OIG: 0
-OUTB: 0
 PCE: 0
 PCEA: 0
 PCEA1: 0

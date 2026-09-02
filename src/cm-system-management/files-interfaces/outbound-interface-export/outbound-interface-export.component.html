@@ -1,0 +1,348 @@
+<!--
+  Tab 5 — Outbound Interface Export. Legacy SystemManager/OutboundInterfaceExport.vb plus its modal
+  status dialog SystemManager/OutboundExportStatus.vb, function code OUTB.
+
+  The layout follows legacy's own top-to-bottom order, because that order is also the mandatory-field
+  order the "You must make an entry in the X field" message walks:
+    Interface to Export -> Last Date Exported (read-only) -> Directory -> Case Include Type -> the
+    date window that Case Include Type chose -> Include All Dictionaries (HBO TRENDSTAR only).
+
+  Everything below Case Include Type is conditional, exactly as legacy's
+  `cboInclude_SelectedIndexChanged` makes it conditional (:549-662) — a control that is not visible is
+  also not mandatory and holds no value, so a hidden date can never reach the export.
+
+  Not present, deliberately:
+  - **No Browse button.** Legacy's `btnBrowse` opens a `FolderBrowserDialog` (:197, :458-461) and picks
+    a folder on the *user's own machine*. A browser cannot enumerate a filesystem, and the path this
+    field now carries is one the *server* writes to, so there is nothing for a picker to browse. The
+    field is prefilled from the interface's configured default instead.
+  - **No grid.** The only tabular output is the read-only list of created file names, which legacy also
+    renders as a plain panel of labels (OutboundExportStatus.vb:401-403), so the collapsed-column
+    contract in common-grid-pattern.md does not apply.
+-->
+<div class="outbound-interface-export-container">
+  <form [formGroup]="theForm">
+    <!-- Interface to Export — legacy dicInterface (:134 label, :156 mandatory). -->
+    <div class="row">
+      <div class="col-md-6">
+        <label class="ControlLabel required" for="outboundExportInterface">Interface to Export</label>
+        <cm-staticdropdown
+          Id="outboundExportInterface"
+          [optionList]="interfaceOptions"
+          [value]="theForm.get('InterfaceName').value"
+          [Isdisabled]="isLoading || isExporting"
+          [showClear]="true"
+          [searchable]="true"
+          (dropdownValueChanged)="onInterfaceChange($event)"
+          [attr.data-testid]="'outbound-export-interface'"
+        ></cm-staticdropdown>
+        @if (fieldError('InterfaceName', 'Interface to Export')) {
+        <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
+          fieldError('InterfaceName', 'Interface to Export')
+        }}</span>
+        }
+      </div>
+
+      <!--
+        Last Date Exported — legacy datLastLoaded, ReadOnly (:371) with the doubled-space label
+        "Last Date  Exported:" (:385). The doubled space is a legacy typo and is not reproduced; the
+        label is otherwise legacy's wording rather than the task file's "Date Last Exported".
+      -->
+      <div class="col-md-6">
+        <sympl-text-field
+          label="Last Date Exported"
+          formControlName="LastExportedDate"
+          [readOnly]="true"
+          [attr.data-testid]="'outbound-export-last-date'"
+        ></sympl-text-field>
+      </div>
+    </div>
+
+    <!--
+      Directory — legacy txtDirectory (:174 label, :183 mandatory, :184 MaxLength 255,
+      :180 invalid characters "~^").
+    -->
+    <div class="row mt-3">
+      <div class="col-md-12">
+        <sympl-text-field
+          label="Directory"
+          formControlName="Directory"
+          maxchar="255"
+          required
+          [readOnly]="isExporting"
+          [errorMessage]="fieldError('Directory', 'Directory')"
+          [attr.data-testid]="'outbound-export-directory'"
+        ></sympl-text-field>
+        <!--
+          Named, not silent: the value is prefilled from the interface's configured default and is a
+          path on the server, so a user who expects their own Documents folder needs telling.
+        -->
+        <span class="form-text-hint">A folder on the MIDAS server. Export files are written there.</span>
+      </div>
+    </div>
+
+    <!-- Case Include Type — legacy cboInclude (:207 label, :291 items, :294 mandatory). -->
+    <div class="row mt-3">
+      <div class="col-md-6">
+        <label class="ControlLabel required" for="outboundExportIncludeType">Case Include Type</label>
+        <cm-staticdropdown
+          Id="outboundExportIncludeType"
+          [optionList]="includeTypes"
+          [value]="theForm.get('IncludeType').value"
+          [Isdisabled]="isLoading || isExporting || !theForm.get('InterfaceName').value"
+          [showClear]="true"
+          (dropdownValueChanged)="onIncludeTypeChange($event)"
+          [attr.data-testid]="'outbound-export-include-type'"
+        ></cm-staticdropdown>
+        @if (fieldError('IncludeType', 'Case Include Type')) {
+        <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
+          fieldError('IncludeType', 'Case Include Type')
+        }}</span>
+        }
+      </div>
+    </div>
+
+    <!--
+      Include Type 0 — legacy datModified (:217 label, :577 mandatory, :467 MaxDate = Now.Today).
+      Seeded from Last Date Exported by onIncludeTypeChange (:578), so an untouched field still exports
+      the window legacy would have exported.
+    -->
+    @if (showModifiedDate) {
+    <div class="row mt-3">
+      <div class="col-md-4">
+        <div class="form-icon-wrapper">
+          <label class="ControlLabel required" for="outboundExportModifiedDate">Modified On or After</label>
+          <cm-date
+            id="outboundExportModifiedDate"
+            formControlName="DateOnOrAfter"
+            [dpConfig]="modifiedDateConfig"
+            [readonly]="isExporting"
+            [currentDateError]="fieldError('DateOnOrAfter', 'Modified On or After')"
+            [cmclass]="
+              fieldError('DateOnOrAfter', 'Modified On or After') ? 'form-icon-field-invalid' : 'form-icon-field'
+            "
+            [attr.data-testid]="'outbound-export-modified-date'"
+          ></cm-date>
+          @if (fieldError('DateOnOrAfter', 'Modified On or After')) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
+            fieldError('DateOnOrAfter', 'Modified On or After')
+          }}</span>
+          }
+        </div>
+      </div>
+    </div>
+    }
+
+    <!--
+      Include Type 1 — legacy datFrom / datThrough (:243 "Admit Date Start:", :269 "End:",
+      :597-598 mandatory, :722-745 the start<=end cross-check).
+    -->
+    @if (showAdmitDates) {
+    <div class="row mt-3">
+      <div class="col-md-4">
+        <div class="form-icon-wrapper">
+          <label class="ControlLabel required" for="outboundExportAdmitFrom">Admit Date Start</label>
+          <cm-date
+            id="outboundExportAdmitFrom"
+            formControlName="AdmitFromDate"
+            [readonly]="isExporting"
+            [currentDateError]="fieldError('AdmitFromDate', 'Admit Date Start')"
+            [cmclass]="fieldError('AdmitFromDate', 'Admit Date Start') ? 'form-icon-field-invalid' : 'form-icon-field'"
+            [attr.data-testid]="'outbound-export-admit-from'"
+          ></cm-date>
+          @if (fieldError('AdmitFromDate', 'Admit Date Start')) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
+            fieldError('AdmitFromDate', 'Admit Date Start')
+          }}</span>
+          }
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="form-icon-wrapper">
+          <label class="ControlLabel required" for="outboundExportAdmitThrough">End</label>
+          <cm-date
+            id="outboundExportAdmitThrough"
+            formControlName="AdmitThroughDate"
+            [readonly]="isExporting"
+            [currentDateError]="fieldError('AdmitThroughDate', 'End')"
+            [cmclass]="
+              fieldError('AdmitThroughDate', 'End') || dateRangeError ? 'form-icon-field-invalid' : 'form-icon-field'
+            "
+            [attr.data-testid]="'outbound-export-admit-through'"
+          ></cm-date>
+          @if (fieldError('AdmitThroughDate', 'End')) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error">{{ fieldError('AdmitThroughDate', 'End') }}</span>
+          }
+        </div>
+      </div>
+    </div>
+    }
+
+    <!--
+      Include Type 2 — legacy datDiscFrom / datDiscThrough (:347 "Discharge Date Start:", :358 "End:",
+      :632-633 mandatory, :766-792 the start<=end cross-check).
+    -->
+    @if (showDischargeDates) {
+    <div class="row mt-3">
+      <div class="col-md-4">
+        <div class="form-icon-wrapper">
+          <label class="ControlLabel required" for="outboundExportDischargeFrom">Discharge Date Start</label>
+          <cm-date
+            id="outboundExportDischargeFrom"
+            formControlName="DischargeFromDate"
+            [readonly]="isExporting"
+            [currentDateError]="fieldError('DischargeFromDate', 'Discharge Date Start')"
+            [cmclass]="
+              fieldError('DischargeFromDate', 'Discharge Date Start')
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+            [attr.data-testid]="'outbound-export-discharge-from'"
+          ></cm-date>
+          @if (fieldError('DischargeFromDate', 'Discharge Date Start')) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
+            fieldError('DischargeFromDate', 'Discharge Date Start')
+          }}</span>
+          }
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="form-icon-wrapper">
+          <label class="ControlLabel required" for="outboundExportDischargeThrough">End</label>
+          <cm-date
+            id="outboundExportDischargeThrough"
+            formControlName="DischargeThroughDate"
+            [readonly]="isExporting"
+            [currentDateError]="fieldError('DischargeThroughDate', 'End')"
+            [cmclass]="
+              fieldError('DischargeThroughDate', 'End') || dateRangeError
+                ? 'form-icon-field-invalid'
+                : 'form-icon-field'
+            "
+            [attr.data-testid]="'outbound-export-discharge-through'"
+          ></cm-date>
+          @if (fieldError('DischargeThroughDate', 'End')) {
+          <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
+            fieldError('DischargeThroughDate', 'End')
+          }}</span>
+          }
+        </div>
+      </div>
+    </div>
+    }
+
+    <!--
+      The range's own error. Group-level, so it belongs to the pair rather than to either box, and it is
+      surfaced here because `dateRangeInvalid` is not one of the keys `Utilities.validationError` maps
+      (utilities.ts:225-345) — see the component's `dateRangeError` getter for why the wording is
+      composed rather than taken from the validator's static label.
+    -->
+    @if (submittedInvalid && dateRangeError) {
+    <div class="row mt-2">
+      <div class="col-md-12">
+        <span class="text-invalid" [attr.data-testid]="'outbound-export-date-range-error'">{{ dateRangeError }}</span>
+      </div>
+    </div>
+    }
+
+    <!--
+      Include All Dictionaries — legacy chkIncludeAllDictionaries (:307). Visible only for Include Types
+      1 and 2 AND only when the interface is exactly "HBO TRENDSTAR" (:611-615, :646-650); hidden
+      outright for Include Type 0 (:558). Reset to unchecked every time it reappears.
+    -->
+    @if (showIncludeAllDictionaries) {
+    <div class="row mt-3">
+      <div class="col-md-12">
+        <sympl-check-box
+          label="Include All Dictionaries"
+          formControlName="IncludeAllDictionaries"
+          [disabled]="isExporting"
+          [attr.data-testid]="'outbound-export-include-all-dictionaries'"
+        ></sympl-check-box>
+      </div>
+    </div>
+    }
+
+    <!--
+      In-flight status — legacy's modal OutboundExportStatus dialog (:298 "Exporting X Data...").
+      Inline rather than modal: the export is asynchronous and polled, and a modal that cannot be
+      dismissed without abandoning the poll would be worse than a status line.
+    -->
+    @if (isExporting) {
+    <div class="row mt-3">
+      <div class="col-md-12">
+        <span class="export-status" [attr.data-testid]="'outbound-export-status'">{{ statusMessage }}</span>
+      </div>
+    </div>
+    }
+
+    <!--
+      Completion panel — legacy's lblMessage + wpFiles (OutboundExportStatus.vb:121, :401-403).
+      Legacy names the client directory it copied the bytes into; this names the server directory the
+      files are actually in, because no bytes are copied (see the component's class comment).
+    -->
+    @if (exportedFiles.length) {
+    <div class="row mt-3">
+      <div class="col-md-12">
+        <div class="export-result" [attr.data-testid]="'outbound-export-result'">
+          <div class="export-result-heading">The following files have been created in:</div>
+          <div
+            class="export-result-directory text-ellipsis"
+            [tooltip]="exportedDirectory"
+            container="body"
+            [adaptivePosition]="false"
+            triggers="mouseenter:mouseleave"
+            [attr.data-testid]="'outbound-export-result-directory'"
+          >
+            {{ exportedDirectory || '—' }}
+          </div>
+          <ul class="export-result-files">
+            @for (file of exportedFiles; track $index) {
+            <!-- CF-022: a long generated filename truncates and carries its full value as a tooltip. -->
+            <li
+              class="text-ellipsis"
+              [tooltip]="file"
+              container="body"
+              [adaptivePosition]="false"
+              triggers="mouseenter:mouseleave"
+              [attr.data-testid]="'outbound-export-result-file-' + $index"
+            >
+              {{ file }}
+            </li>
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+    }
+
+    <!--
+      Export and Cancel. Legacy's primary button is captioned "E&xport", not "Save" (:116), because
+      nothing on this form is a record.
+
+      Order follows tabs 1-4 of this shell — primary first, then secondary — rather than the
+      Cancel-then-Save order the project's generic guidance describes. Recorded as a divergence; the
+      family's own consistency wins inside one tabset.
+    -->
+    <div class="row mt-3 btn-footer">
+      <div class="col-md-12 text-center">
+        <sympl-primary-button
+          type="button"
+          text="Export"
+          class="m-2"
+          [disabled]="!canExport"
+          (click)="exportData()"
+          [attr.data-testid]="'outbound-export-export-btn'"
+        ></sympl-primary-button>
+        <sympl-secondary-button
+          type="button"
+          text="Cancel"
+          class="m-2"
+          [disabled]="isExporting"
+          (click)="cancelForm()"
+          [attr.data-testid]="'outbound-export-cancel-btn'"
+        ></sympl-secondary-button>
+      </div>
+    </div>
+  </form>
+</div>

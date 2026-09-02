@@ -1,0 +1,64 @@
+/* Outbound Interface Export tab — the parent shell provides the tabset chrome, this the padding. */
+.outbound-interface-export-container {
+  padding: 1rem;
+}
+
+/*
+ * The hint under Directory. Deliberately quiet: the field's value is a server path, which is not what
+ * the legacy Browse button used to pick, so the sentence has to be readable but must not compete with
+ * the field's own error text.
+ */
+.form-text-hint {
+  display: block;
+  font-size: 0.8125rem;
+  opacity: 0.75;
+  margin-top: 0.25rem;
+}
+
+/* In-flight line — legacy's lblInterface inside the modal status dialog (OutboundExportStatus.vb:298). */
+.export-status {
+  font-style: italic;
+}
+
+/*
+ * Completion panel — legacy's lblMessage + wpFiles (OutboundExportStatus.vb:121, :401-403). Bordered
+ * because in legacy this was a separate dialog; inline here, it needs its own edge to read as a result
+ * rather than as more form.
+ */
+.export-result {
+  border: 1px solid #d0d0d0;
+  border-radius: 4px;
+  padding: 0.75rem 1rem;
+
+  .export-result-heading {
+    font-weight: 600;
+  }
+
+  .export-result-directory {
+    margin-top: 0.25rem;
+    font-family: monospace;
+  }
+
+  .export-result-files {
+    margin: 0.5rem 0 0;
+    padding-left: 1.25rem;
+    max-height: 12rem;
+    overflow-y: auto;
+
+    li {
+      font-family: monospace;
+    }
+  }
+
+  /*
+   * CF-022: truncate rather than wrap, with the full value on the tooltip each element carries. These
+   * are block/list elements rather than table cells, so `max-width: 100%` is what bounds them (the
+   * `max-width: 0` trick the grid stylesheets use only works inside a table).
+   */
+  .text-ellipsis {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
