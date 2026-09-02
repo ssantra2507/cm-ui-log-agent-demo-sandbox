@@ -274,6 +274,19 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
           if (this.searchSelectors.length > 0 && this.dictionary === DictionaryEnum.FocusCriteriaDefn) {
             this.searchSelectors = ['Description'];
           }
+          if (this.searchSelectors.length > 0 && this.dictionary === DictionaryEnum.UserDefn) {
+            this.searchSelectors = ['Description'];
+          }
+          if (this.searchSelectors.length > 0 && this.dictionary === DictionaryEnum.UserReportDefnCrystalReports) {
+            this.searchSelectors = ['Description'];
+          }
+          if (
+            this.searchSelectors.length > 0 &&
+            (this.dictionary === DictionaryEnum.ReporTrackReportsOnly ||
+              this.dictionary === DictionaryEnum.ReporTrackDocumentsOnly)
+          ) {
+            this.searchSelectors = ['Description'];
+          }
 
           this.isLoaded = true;
           this.updateGridHeight();
@@ -400,10 +413,6 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
   public searchDictionary(): void {
     const additionalParameters: DictLookupParameters = { ...this.addlParams };
 
-    if (this.dictSearchBy && additionalParameters.SearchColumn == null) {
-      additionalParameters.SearchColumn = this.dictSearchBy;
-    }
-
     if (this.functionCode) {
       additionalParameters.FunctionCode = this.functionCode;
     }
@@ -427,6 +436,12 @@ export class DictLookupComponent extends CleanUpComponent implements OnInit, Aft
     const searchQuery = this.buildSearchQuery(additionalParameters);
     if (searchQuery) {
       additionalParameters.Input = searchQuery;
+    }
+    // Only send SearchColumn when there is actual input — an empty Code search returns no results on
+    // dictionaries that don't default-match on Code (e.g. ReporTrackReportsOnly). With no input the
+    // backend default returns all records, which is the expected empty-state behaviour.
+    if (this.dictSearchBy && additionalParameters.SearchColumn == null && searchQuery) {
+      additionalParameters.SearchColumn = this.dictSearchBy;
     }
 
     setTimeout(() => {

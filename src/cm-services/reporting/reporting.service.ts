@@ -1,8 +1,15 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, of } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { catchError, map, switchMap } from 'rxjs/operators';
 import { DocumentViewerService } from 'projects/cm-midas-api/api/documentViewer.service';
+import { ReporTrackService } from 'projects/cm-midas-api/api/reporTrack.service';
 import { CoreService } from 'projects/cm-midas-api/api/core.service';
+import { HCMService } from 'projects/cm-midas-api/api/hCM.service';
+import { UserReportDefn } from 'projects/cm-midas-api/model/userReportDefn';
+import { UserReportDefnListResponse } from 'projects/cm-midas-api/model/userReportDefnListResponse';
+import { UserReportDefnListRow } from 'projects/cm-midas-api/model/userReportDefnListRow';
+import { UserReportDefnDeleteResult } from 'projects/cm-midas-api/model/userReportDefnDeleteResult';
+import { UserReportDefnDocumentInfo } from 'projects/cm-midas-api/model/userReportDefnDocumentInfo';
 import { DocumentGroupListResponse } from 'projects/cm-midas-api/model/documentGroupListResponse';
 import { DocumentGroupListRow } from 'projects/cm-midas-api/model/documentGroupListRow';
 import { DictLookupResults } from 'projects/cm-midas-api/model/dictLookupResults';
@@ -28,6 +35,41 @@ export interface DocumentGroupPage {
 }
 
 /**
+ * The four Report Type values, taken verbatim from legacy
+ * `SQLReporting/UserReportDefn.vb:134` — `cboType.Items.AddRange(New Object() {"Crystal",
+ * "ReporTrack Report", "ReporTrack Document", "ReporTrack Group"})`. Hardcoded there, hardcoded here
+ * (D-14): there is no dictionary, no term set and no enum behind it.
+ *
+ * `cboType` is a `DropDownList` (`:132`), so free text is impossible; its `MaxLength = 2` (`:137`) is
+ * vestigial on a non-editable combo and is deliberately NOT carried forward as a 2-character cap.
+ */
+export const REPORT_TYPES = [
+  'Crystal',
+  'ReporTrack Report',
+  'ReporTrack Document',
+  'ReporTrack Group',
+] as const;
+
+/** One of the four Report Type values. */
+export type ReportTypeMode = (typeof REPORT_TYPES)[number];
+
+/**
+ * The bare literal a pre-7.0 record can still carry in place of one of the four values. It is a
+ * STORED-side artifact only: never send it back on a save (see `saveUserReportDefinition`).
+ */
+export const LEGACY_REPORTRACK_LITERAL = 'ReporTrack';
+
+/** One row of the User Report Definition landing list (surface 1). */
+export interface UserReportDefnRow {
+  oid: number;
+  name: string;
+  code: string;
+  reportType: string;
+  /** Sub-level / condition-finetuned access. Preserved through the mapping (CF-025). */
+  isSecured: boolean;
+}
+
+/**
  * Wrapper service for the ReporTrack Report Group definition screen (17.15).
  *
  * Legacy source: `SQLReporting/ReporTrackGroupDefn.vb`. Every method here maps 1:1 onto a
@@ -36,7 +78,14 @@ export interface DocumentGroupPage {
 @Injectable({ providedIn: 'root' })
 export class ReportingService {
   private documentViewerService = inject(DocumentViewerService);
+  private reporTrackService = inject(ReporTrackService);
   private coreService = inject(CoreService);
+  /**
+   * Only for `codeDuplicateOwner`. `CodeCheckDuplicate` is dictionary-GENERIC — it takes the dictionary
+   * number and forwards straight to `CacheFactory.CodeCheckDuplicate` (`HCMController.cs`:322-326) — it
+   * merely happens to be hosted on the HCM controller, which is why it is reused rather than duplicated.
+   */
+  private hcmService = inject(HCMService);
 
   /** Function codes that reveal the Focus field. Legacy `ReportItemsBuildFromGrid`:92. */
   public static readonly FocusFunctionCodes = ['FEE', 'FPE', 'FPRE', 'FBE', 'FOE'];
@@ -237,6 +286,296 @@ export class ReportingService {
         PageSize: maxToReturn,
       })
       .pipe(map((results: DictLookupResults) => ReportingService.toDocumentRows(results)));
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // User Report Definition (17.1) — legacy `SQLReporting/UserReportDefn.vb`, function code `RPD`.
+  // ---------------------------------------------------------------------------------------------
+
+  /**
+   * Build the session-scoped lookup sets the RPD screen's dictionaries read from, mirroring legacy
+   * `FormDataLoad` (`UserReportDefn.vb`:1077-1093).
+   *
+   * Same CF-015 hazard as `primeGroupLookups`: `UserReportDefnPromptType`,
+   * `UserReportDefnSQLViewNames`, `UserReportDefnReporTrackQueries`, `UserReportDefnCrystalReports`,
+   * `AllReporTrackGroups`, `ReporTrackReportsOnly` and `ReporTrackDocumentsOnly` all read
+   * `^TPO("SESSION",<id>,…)`, which is empty — with no error — until this has run for the session.
+   * Must complete before the form's first lookup, and before `getUserReportDefinitions()`, whose
+   * pre-7.0 classification reads `ReporTrackDocumentsOnly`.
+   */
+  public primeUserReportLookups(): Observable<boolean> {
+    return this.reporTrackService.userReportDefnLookupsPrime().pipe(catchError(() => of(false)));
+  }
+
+  /** Rebuild the Crystal report file lookup set — legacy re-primes after File Maintenance closes. */
+  public primeCrystalReports(): Observable<boolean> {
+    return this.reporTrackService.userReportDefnCrystalRepLoad().pipe(catchError(() => of(false)));
+  }
+
+  /**
+   * The landing-list feed. Fetches the whole set in one call — searching, sorting and paging are the
+   * component's job, exactly as in `getAllDocumentGroups()`.
+   *
+   * `PageSize: 9999` is not laziness: the underlying dictionary lookup has a page SIZE but no page
+   * OFFSET, so there is no way to ask for page 2. See the endpoint's own comment.
+   */
+  public getUserReportDefinitions(): Observable<UserReportDefnRow[]> {
+    return this.reporTrackService
+      .userReportDefnList({ SearchTerm: '', PageNumber: 1, PageSize: 9999 })
+      .pipe(map((response: UserReportDefnListResponse) => ReportingService.toDefinitionRows(response)));
+  }
+
+  /** Maps the list response onto rows, preserving `IsSecured` through the mapping (CF-025). */
+  private static toDefinitionRows(response: UserReportDefnListResponse): UserReportDefnRow[] {
+    return (response?.Rows ?? []).map((row: UserReportDefnListRow) => ({
+      oid: row.OID ?? 0,
+      name: row.Name ?? '',
+      code: row.Code ?? '',
+      reportType: row.ReportType ?? '',
+      isSecured: row.IsSecured ?? false,
+    }));
+  }
+
+  /**
+   * Duplicate-name check before save.
+   *
+   * Exists only because the landing list took selection off the Name field (D-13). In legacy, `Name`
+   * was a `dicDesc` dictionary lookup, so it could only ever resolve to a definition that already
+   * existed and a duplicate was unreachable by construction. Now the user types it, so it isn't.
+   *
+   * Checked over the same feed as the list, case-insensitively, excluding the record's own OID.
+   * There is no server-side `UserReportDefn` duplicate check to call — `Set^mmUserReportDefn` does not
+   * guard the name — so this is the only guard, which is why it must run before every save.
+   */
+  public isDuplicateDefinitionName(name: string, oid: number): Observable<boolean> {
+    const candidate = (name ?? '').trim().toLowerCase();
+    if (!candidate) {
+      return of(false);
+    }
+    return this.getUserReportDefinitions().pipe(
+      map((rows) =>
+        rows.some((row) => row.oid !== oid && (row.name ?? '').trim().toLowerCase() === candidate)
+      ),
+      catchError(() => of(false))
+    );
+  }
+
+  /**
+   * Load one definition by OID. **This call also TAKES THE RECORD LOCK** — `Get^mmUserReportDefn`
+   * ends in `Lock^mmLock(…)`, which fills `LockID` / `LockMessage` on the returned object. So every
+   * caller owes a `releaseDefinitionLock(LockID)` on every exit path, and must check `LockMessage`
+   * before treating the record as editable.
+   */
+  public getUserReportDefinition(oid: number): Observable<UserReportDefn> {
+    return this.reporTrackService.userReportDefnGet(oid);
+  }
+
+  /**
+   * Save a definition. Returns the OID.
+   *
+   * **`ReportType` is sent as the full four-value text, never collapsed to `"ReporTrack"`.** This is
+   * the opposite of what a reading of legacy's load path suggests, and getting it wrong is silent data
+   * loss, so the reasoning is recorded here rather than left to be rediscovered:
+   *
+   *   `Set^mmUserReportDefn` (:635-645) branches on the LONG values only — `"ReporTrack Report"` →
+   *   `@RQRY_`, `"ReporTrack Document"` → `@DQRY_`, `"ReporTrack Group"` → `@GRP_`, `"Crystal"` →
+   *   the file-name list. A bare `"ReporTrack"` matches no branch, so `Repnames` stays empty and the
+   *   report association is wiped — while the save still returns an OID and reports success (CF-027).
+   *
+   *   The `"ReporTrack"` literal only ever appears on the STORED side, for pre-7.0 records written
+   *   with the old `MQRY` prefix, and `Get` (:44-47) is what produces it. Legacy sends `cboType.Text`
+   *   verbatim for exactly this reason.
+   *
+   * Three more contract rules the caller MUST honour, all verified against `Set^mmUserReportDefn`:
+   *
+   *   1. **Send the complete child collections every time.** `Set` opens by killing every child node
+   *      (`:626` `KL^MIDSYS24(629,UserDefOID,1)`) and rebuilds `Users` and `UserQuestions` from the
+   *      payload. A null or short array DELETES those rows and still returns an OID (CF-016).
+   *   2. **`UserQuestions[].PromptType` persists by `Name`, not `OID`** (`:661`) — the reverse of
+   *      `Users[].User`, which persists by `OID` only (`:694`). Populate both members of each `DictTerm`.
+   *   3. **`ReportSQLType` is write-once on insert.** On update `Set` overwrites the caller's value with
+   *      what is already on disk (`:623-625`), so it never round-trips. Re-derive it for display with
+   *      `getReportSqlType()` — never read it back off a saved record.
+   *
+   * And one concurrency consequence: **`Set` releases the record lock** (`:711`). After a plain Save that
+   * leaves the screen open the record is unlocked and another session — or the legacy client — can take
+   * it, so `releaseDefinitionLock` afterwards is a no-op and the screen is no longer holding the record.
+   *
+   * `isNew` is accepted for call-site symmetry with `saveDocumentGroup`; the server keys off `OID`.
+   */
+  public saveUserReportDefinition(defn: UserReportDefn, isNew: boolean): Observable<number> {
+    const payload: UserReportDefn = { ...defn, OID: isNew ? 0 : (defn?.OID ?? 0) };
+    return this.reporTrackService.userReportDefnSet(payload);
+  }
+
+  /**
+   * Delete a definition. The endpoint takes the record lock first and refuses on contention, so a
+   * `LockAcquired: false` result is a normal outcome to surface — not an error — and `Message` carries
+   * the server's own wording naming whoever holds it (D-16).
+   */
+  public deleteUserReportDefinition(oid: number): Observable<UserReportDefnDeleteResult> {
+    return this.reporTrackService.userReportDefnDelete(oid);
+  }
+
+  /**
+   * Release a record lock taken by `getUserReportDefinition`. Call from EVERY exit path — Cancel,
+   * Save &amp; close, pill close, route away — because only `Set` releases the lock server-side, so an
+   * abandoned open otherwise holds the record against every other session and the legacy client.
+   */
+  public releaseDefinitionLock(lockId: number): Observable<boolean> {
+    if (!lockId) {
+      return of(false);
+    }
+    return this.reporTrackService.userReportDefnLockRelease(lockId).pipe(catchError(() => of(false)));
+  }
+
+  /**
+   * Expand a pre-7.0 `"ReporTrack"` value into the Report / Document mode the UI needs.
+   *
+   * Only reached when `Get` could not derive it: for `RQRY` / `DQRY` / `@GRP_` / Crystal records the
+   * server already returns one of the four values, so this returns them untouched.
+   *
+   * The split predicate is `ReportStyle > 1`, and it is answered WITHOUT a per-record report read:
+   * `ReporTrackRptDocLUBuild` — run by `primeUserReportLookups()` — has already partitioned every
+   * report by exactly that predicate into the `ReporTrackDocumentsOnly` / `ReporTrackReportsOnly` term
+   * sets, so membership in the documents set is the whole test.
+   */
+  public deriveReportTypeMode(defn: UserReportDefn): Observable<string> {
+    const stored = defn?.ReportType ?? '';
+    if (stored !== LEGACY_REPORTRACK_LITERAL) {
+      return of(stored);
+    }
+    const reportName = defn?.ReporTrackName ?? '';
+    if (!reportName) {
+      return of('ReporTrack Report');
+    }
+    return this.coreService
+      .dictionaryLookup({
+        DictNum: Dictionary.ReporTrackDocumentsOnly,
+        Input: reportName,
+        DisplayFields: DictDisplayFields.Name,
+        SortColumn: 0,
+        SortColumnDirection: SortColumnDirection.Ascending,
+        MaxToReturn: 50,
+        PageSize: 50,
+      })
+      .pipe(
+        map((results: DictLookupResults) =>
+          ReportingService.dictionaryContainsName(results, reportName)
+            ? 'ReporTrack Document'
+            : 'ReporTrack Report'
+        ),
+        // A failed classification must not strand the record: Report is the pre-7.0 majority and the
+        // less destructive guess, since it leaves the SQL-type panel visible rather than hiding it.
+        catchError(() => of('ReporTrack Report'))
+      );
+  }
+
+  /** Exact (case-insensitive) name match within a dictionary lookup result set. */
+  private static dictionaryContainsName(results: DictLookupResults, name: string): boolean {
+    const table = results?.Results?.Tables?.[0];
+    const rows: unknown[] = table?.Rows ?? [];
+    const target = (name ?? '').trim().toLowerCase();
+    return rows.some((row) => {
+      const record = row as { Name?: unknown; DisplayValue?: unknown };
+      const value = ((record.Name ?? record.DisplayValue ?? '') as string).trim().toLowerCase();
+      return value === target;
+    });
+  }
+
+  /**
+   * FriendlyName + LockID for a chosen ReporTrack report/document, mirroring legacy
+   * `dicReportName_Validated` (`UserReportDefn.vb`:1527-1529). The `LockID` is a SECOND lock, on the
+   * document, held alongside the definition's own and released separately.
+   */
+  public getDocumentInfo(documentName: string): Observable<UserReportDefnDocumentInfo> {
+    return this.reporTrackService.userReportDefnDocumentInfoGet(documentName);
+  }
+
+  /** Field data type for a question row's view + column pair (`grdQuestions_AfterColUpdate`). */
+  public getQuestionFieldDataType(view: string, column: string): Observable<string> {
+    if (!view || !column) {
+      return of('');
+    }
+    return this.reporTrackService
+      .userReportDefnFieldTypeGet(view, column)
+      .pipe(map((type) => type ?? ''));
+  }
+
+  /**
+   * Build the SQL column lookup set for a chosen view: resolve the view's OID, then load its columns.
+   * Flattened with `switchMap` — never nested subscriptions.
+   */
+  public primeSqlColumns(view: string): Observable<boolean> {
+    if (!view) {
+      return of(false);
+    }
+    return this.reporTrackService.userReportDefnSQLViewOIDGet(view).pipe(
+      // `!== 0`, NOT `> 0`: legacy says so in as many words — "iViewOID can be negative (for a view) or
+      // positive (for a table)" (`UserReportDefn.vb`:1494). A `> 0` guard silently drops every VIEW and
+      // leaves the column lookup empty for exactly the case the screen is named after.
+      switchMap((viewOID: number) =>
+        viewOID ? this.reporTrackService.userReportDefnColumnLoad(viewOID) : of(false)
+      ),
+      catchError(() => of(false))
+    );
+  }
+
+  /** `ReportSQLType` for a chosen ReporTrack report (drives the read-only SQL-type radios). */
+  public getReportSqlType(reportName: string): Observable<string> {
+    if (!reportName) {
+      return of('');
+    }
+    return this.reporTrackService.getRptType(reportName).pipe(
+      map((type) => type ?? ''),
+      catchError(() => of(''))
+    );
+  }
+
+  /** Reserve the next auto-assigned code for a new record. Must be committed or cancelled. */
+  public reserveCode(dictionary: Dictionary, fileManNo: number = 0): Observable<string> {
+    return this.coreService.nextDictionaryCode(dictionary, fileManNo).pipe(map((code) => code ?? ''));
+  }
+
+  /** Commit a reserved code after a successful save. */
+  public commitCode(dictionary: Dictionary, code: string, fileManNo: number = 0): Observable<string> {
+    return this.coreService
+      .commitDictionaryCode(dictionary, code, fileManNo)
+      .pipe(map((result) => result ?? ''));
+  }
+
+  /**
+   * Release a reserved code. Required on Cancel, pill close, route away, AND when the user hand-edits
+   * the code — otherwise the reservation leaks and the next record skips a number.
+   */
+  public cancelCode(dictionary: Dictionary, code: string, fileManNo: number = 0): Observable<string> {
+    if (!code) {
+      return of('');
+    }
+    return this.coreService
+      .cancelDictionaryCode(dictionary, code, fileManNo)
+      .pipe(catchError(() => of('')));
+  }
+
+  /**
+   * Who already owns `code` in `dictionary` — `''` when it is free.
+   *
+   * The port of legacy `Utilities.CodeCheckDuplicate` (`Utilities.vb`:898-918), which is what
+   * `MaintenanceBaseForm.FormDataSave` (:233-251) blocks the save on. Server-side, unlike the NAME check:
+   * the code lives on the dictionary entry, not on the definition row, so the landing list cannot answer it.
+   *
+   * A blank code is free by definition — legacy returns early on one (`Utilities.vb`:903) rather than
+   * asking the server, so a record saved without a code is never rejected as a duplicate of another.
+   *
+   * `catchError` deliberately does **not** swallow to `''`: a failed check must not read as "code is free"
+   * and let a duplicate through. The caller surfaces the failure.
+   */
+  public codeDuplicateOwner(dictionary: Dictionary, code: string, oid: number): Observable<string> {
+    const candidate = (code ?? '').trim();
+    if (!candidate) {
+      return of('');
+    }
+    return this.hcmService.codeCheckDuplicate(dictionary, candidate, oid, 0).pipe(map((owner) => owner ?? ''));
   }
 
   /** Maps a dictionary lookup result set onto document rows carrying Name + OID. */

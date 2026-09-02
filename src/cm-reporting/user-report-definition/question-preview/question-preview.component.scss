@@ -1,0 +1,83 @@
+@import 'src/cm-app/commonmixins.scss';
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 0;
+  margin-bottom: 0;
+
+  .btn-close {
+    width: 0.75rem;
+    height: 0.75rem;
+    font-size: 0.75rem;
+    padding: 0.25rem;
+    margin-right: 0.5rem;
+    flex-shrink: 0;
+  }
+}
+
+.preview-body {
+  max-height: 60vh;
+  overflow-y: auto;
+  padding-top: 1rem;
+}
+
+.preview-empty {
+  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
+}
+
+// The prompt canvas. Legacy stacks lines top-to-bottom in a picture box and never wraps a line, so this is
+// a column of rows rather than the wrapping flex grid the first cut used — a wrap would invent a line break
+// legacy does not have, which is the whole thing the `New Line` / `Same Line` flag controls.
+.preview-canvas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+// One rendered line: its fields run left-to-right, in order, and the line ends where legacy ends it.
+.preview-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+// Label and control side by side, not stacked: legacy places the control at `lblField.Right + 2`
+// (`FieldProcessingBaseForm.vb`:799), i.e. immediately after its own label on the same baseline.
+.preview-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.field-label {
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+  margin-bottom: 0;
+  white-space: nowrap;
+}
+
+// The gutter that aligns every line's control into one column. Width comes from the component as a `ch`
+// count, so it tracks the rendered font the way legacy's `MeasureString` tracked Tahoma 8.25.
+.field-label-gutter {
+  flex: 0 0 auto;
+}
+
+// Read-only controls keep their legacy character widths. `flex: 0 0 auto` so a narrow prompt is not
+// stretched to fill the line — legacy sizes each control absolutely, it does not distribute space.
+.preview-control {
+  flex: 0 0 auto;
+  display: inline-block;
+}
+
+// The `MGrid` cases: an empty, scrollable, three-row box. Height is three rows because that is what the
+// `grdChk` template grid gives the multi-lookup control (`:3203`), and the box stays empty because a
+// preview collects no answers.
+.preview-listbox {
+  flex: 0 0 auto;
+  height: 4.5rem;
+  overflow-y: auto;
+  border: 1px solid var(--alloy-alias-color-border-default, #c8c8c8);
+  border-radius: 2px;
+  background-color: var(--alloy-alias-color-background-disabled, #f2f2f2);
+}

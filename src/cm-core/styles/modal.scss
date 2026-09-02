@@ -180,6 +180,27 @@ modal-container .document-details {
   width: 690px;
 }
 
+// Rename File dialog (File Manager drawer, 17.1). Narrower than `.message-dialog`: it carries one
+// single-line field, not a wrapped message block.
+.preview-report-modal {
+  @extend .modal-dialog-align-center;
+}
+
+.preview-report-modal .modal-content {
+  width: fit-content;
+  max-width: 90vw;
+  min-width: 300px;
+  min-height: auto;
+  resize: none;
+}
+
+.rename-file-dialog .modal-content {
+  resize: none;
+  border-radius: 10px;
+  opacity: 1;
+  width: min(440px, 95vw);
+}
+
 .patient-lookup-modal .modal-content {
   @extend .large-modal-content;
   min-width: min(750px, 95vw);
@@ -479,7 +500,8 @@ cm-core-grid-comment {
 .qualifying-criteria-modal,
 .focus-restriction-inner-modal,
 .risk-event-inner-modal,
-.payer-info-inner-modal, .indicator-support-service-modal{
+.payer-info-inner-modal, .indicator-support-service-modal,
+.rename-file-dialog {
   @extend .modal-dialog-align-center;
 }
 .risk-event-inner-modal {

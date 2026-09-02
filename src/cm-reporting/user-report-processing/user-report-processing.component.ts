@@ -50,6 +50,7 @@ import { OpenitemsService } from 'src/cm-services/app/openitems.service';
 import { AccessLogService } from 'src/cm-services/core/accesslog.service';
 import { AuthenticationService } from 'src/cm-services/core/authentication.service';
 import { CoreService } from 'src/cm-services/core/core.service';
+import { MenuService } from 'src/cm-services/core/menu.service';
 import { FieldRulesService } from 'src/cm-services/core/field-rules.service';
 import { LoaderService } from 'src/cm-services/core/loader.service';
 import { LockingService } from 'src/cm-services/core/locking.service';
@@ -311,6 +312,23 @@ export class UserReportProcessComponent
   public hasUserReportsAccess = signal<boolean>(true);
   public hasScheduledReportsAccess = signal<boolean>(true);
   public hasStandardReportsAccess = signal<boolean>(true);
+  /**
+   * Cross-connection to User Report Definition (`RPD`), the screen that DEFINES the user reports this one
+   * executes (CF-026, both directions).
+   *
+   * Gated on the **target's** function code, not this screen's: a user who can run reports may well not be
+   * allowed to maintain their definitions, and an affordance that navigates into a screen the user cannot
+   * open is the defect this guards against.
+   */
+  public hasDefinitionMaintenanceAccess = signal<boolean>(false);
+
+  /**
+   * Used only for the `RPD` cross-connection below. `MenuService.openDefaultRouteFunction` is the same
+   * dispatcher the mega menu and the Favorites rail use, so the traverse goes through one code path
+   * (pill reuse, `FeatureLevel.System` lock check, development-status gating) instead of a bare
+   * `router.navigate` that would bypass all three.
+   */
+  private readonly menuService = inject(MenuService);
 
   // Schedule sidebar
   public showScheduleSidebar = signal<boolean>(false);
@@ -417,6 +435,22 @@ export class UserReportProcessComponent
       });
   }
 
+  /**
+   * Traverse to User Report Definition (`RPD`) — the definition side of this screen (CF-026 direction 1 of 2;
+   * the return leg is the `Reports` button on that screen's header).
+   *
+   * No save-before-traverse gate is needed here: this screen's own work is a report *run*, not an edit of
+   * persisted data, and the pill it leaves behind restores its selection criteria. The definition screen
+   * owns its own dirty guard for the other direction.
+   */
+  public openDefinitionMaintenance(): void {
+    this.menuService.openDefaultRouteFunction({
+      DisplayName: 'User Report Definition',
+      FunctionCode: 'RPD' as MidasFunctions,
+      ClickAction: 'openDefaultRouteFunction',
+    });
+  }
+
   private setTabAccess(): void {
     const userReportsAccess = this.authenticationService.hasFunctionOrWorklistFunctionSecurity(
       'GRPT' as MidasFunctions,
@@ -444,6 +478,9 @@ export class UserReportProcessComponent
     this.hasUserReportsAccess.set(userReportsAccess);
     this.hasScheduledReportsAccess.set(scheduledReportsAccess);
     this.hasStandardReportsAccess.set(standardReportsAccess);
+    this.hasDefinitionMaintenanceAccess.set(
+      this.authenticationService.hasFunctionOrWorklistFunctionSecurity('RPD' as MidasFunctions, true, false, false, false)
+    );
 
     // Default to the first visible tab
     if (userReportsAccess) {

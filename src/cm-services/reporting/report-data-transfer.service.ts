@@ -115,11 +115,11 @@ export class ReportDataTransferService {
   }
 
   compileReport(request: GetTabularReportRequest): Observable<string> {
-    return this.reporTrackService.apiReporTrackCompileReportPost(request);
+    return this.reporTrackService.apiReporTrackCompilereportPost(request);
   }
 
   getCompileResult(userId: string, jobId: string): Observable<unknown> {
-    return this.reporTrackService.apiReporTrackGetCompileReportResultGet(userId, jobId);
+    return this.reporTrackService.apiReporTrackCompilereportresultUserIdJobIdGet(userId, jobId);
   }
 
   checkWorkerStatus(): Observable<unknown> {
@@ -127,7 +127,7 @@ export class ReportDataTransferService {
   }
 
   downloadFileFromDisk(jobId: string, userId: string): Observable<Blob> {
-    return this.reporTrackService.apiReporTrackGetCompileReportResultGet(userId, jobId).pipe(
+    return this.reporTrackService.apiReporTrackCompilereportresultUserIdJobIdGet(userId, jobId).pipe(
       switchMap((filePaths: string[]) => {
         if (!filePaths?.length) {
           throw new Error('No file paths returned');

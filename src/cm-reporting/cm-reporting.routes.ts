@@ -73,6 +73,15 @@ export const REPORTS_ROUTES: Routes = [
       ),
   },
   {
+    // User Report Definition (RPD). One route for BOTH surfaces — the list and the maintenance form swap
+    // in place (D-1), so there is no `/:OID` variant and the pill key stays the bare function code.
+    path: 'user-report-definition/:FunctionCode',
+    loadComponent: () =>
+      import('./user-report-definition/user-report-definition.component').then(
+        (c) => c.UserReportDefinitionComponent
+      ),
+  },
+  {
     path: 'datavision-navigator/:FunctionCode',
     loadComponent: () =>
       import('./datavision-navigator/datavision-navigator.component').then((c) => c.DatavisionNavigatorComponent),

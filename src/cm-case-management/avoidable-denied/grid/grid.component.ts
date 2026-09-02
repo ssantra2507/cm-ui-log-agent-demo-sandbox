@@ -227,7 +227,12 @@ export class GridComponent implements OnInit, OnInit, AfterViewInit, OnChanges, 
       expandRowIndex = this.customGrid.value[index]?.get('FieldID').value;
     }
     // if requiredExpandRowValidation is enabled, validating the expanded row.
-    if (this.requiredExpandRowValidation && !isRowExpanded) {
+    // `selectedRow >= 0` is required, not defensive: it is seeded from `expandedRowIndex.ID`, whose initial
+    // value is -1 ("nothing open"), and `FormArray.at()` resolves a NEGATIVE index from the end — so
+    // without the guard the gate validates the LAST row instead of the open one. On the first `Add entry`
+    // that last row is the empty row `addNewRow` just pushed, so the gate stamps `required` on it and
+    // returns early, and the row the user asked for never opens.
+    if (this.requiredExpandRowValidation && !isRowExpanded && this.selectedRow >= 0) {
       let selectedGrid = this.theForm as unknown as UntypedFormArray;
       const originalFormGroup = selectedGrid.at(this.selectedRow) as UntypedFormGroup;
       if (this.triggerExpandRowValidation(originalFormGroup)) return;

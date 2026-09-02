@@ -41,11 +41,11 @@ describe('ReportCompileViewerComponent', () => {
     };
 
     reporTrackServiceMock = {
-      apiReporTrackCompileReportPost: jasmine
-        .createSpy('apiReporTrackCompileReportPost')
+      apiReporTrackCompilereportPost: jasmine
+        .createSpy('apiReporTrackCompilereportPost')
         .and.returnValue(of('job-123')),
-      apiReporTrackGetCompileReportResultGet: jasmine
-        .createSpy('apiReporTrackGetCompileReportResultGet')
+      apiReporTrackCompilereportresultUserIdJobIdGet: jasmine
+        .createSpy('apiReporTrackCompilereportresultUserIdJobIdGet')
         .and.returnValue(of(['/path/to/report.pdf'])),
     };
 
@@ -300,12 +300,12 @@ describe('ReportCompileViewerComponent', () => {
       );
     });
 
-    it('should call apiReporTrackCompileReportPost when worker is running', () => {
+    it('should call apiReporTrackCompilereportPost when worker is running', () => {
       const compileData = { reportId: 1 };
       createComponent();
       component['startCompilation'](compileData);
 
-      expect(reporTrackServiceMock.apiReporTrackCompileReportPost).toHaveBeenCalledWith(compileData);
+      expect(reporTrackServiceMock.apiReporTrackCompilereportPost).toHaveBeenCalledWith(compileData);
     });
 
     it('should store jobID and call connectSignalR on successful compile', () => {
@@ -318,7 +318,7 @@ describe('ReportCompileViewerComponent', () => {
     });
 
     it('should not call connectSignalR when jobId is null', () => {
-      reporTrackServiceMock.apiReporTrackCompileReportPost.and.returnValue(of(null));
+      reporTrackServiceMock.apiReporTrackCompilereportPost.and.returnValue(of(null));
       createComponent();
       const connectSpy = spyOn<any>(component, 'connectSignalR');
       component['startCompilation']({ reportId: 1 });
@@ -327,7 +327,7 @@ describe('ReportCompileViewerComponent', () => {
     });
 
     it('should show error when compile request fails', () => {
-      reporTrackServiceMock.apiReporTrackCompileReportPost.and.returnValue(throwError(() => new Error('fail')));
+      reporTrackServiceMock.apiReporTrackCompilereportPost.and.returnValue(throwError(() => new Error('fail')));
       createComponent();
       const showErrorSpy = spyOn<any>(component, 'showError');
       component['startCompilation']({ reportId: 1 });
@@ -632,14 +632,14 @@ describe('ReportCompileViewerComponent', () => {
       component['jobID'] = 'job-123';
     });
 
-    it('should call apiReporTrackGetCompileReportResultGet with userId and jobID', () => {
+    it('should call apiReporTrackCompilereportresultUserIdJobIdGet with userId and jobID', () => {
       component['retrieveCompiledOutput']();
 
-      expect(reporTrackServiceMock.apiReporTrackGetCompileReportResultGet).toHaveBeenCalledWith('user1', 'job-123');
+      expect(reporTrackServiceMock.apiReporTrackCompilereportresultUserIdJobIdGet).toHaveBeenCalledWith('user1', 'job-123');
     });
 
     it('should show error when filePaths is null', () => {
-      reporTrackServiceMock.apiReporTrackGetCompileReportResultGet.and.returnValue(of(null));
+      reporTrackServiceMock.apiReporTrackCompilereportresultUserIdJobIdGet.and.returnValue(of(null));
       const showErrorSpy = spyOn<any>(component, 'showError');
       component['retrieveCompiledOutput']();
 
@@ -647,7 +647,7 @@ describe('ReportCompileViewerComponent', () => {
     });
 
     it('should show error when filePaths is empty array', () => {
-      reporTrackServiceMock.apiReporTrackGetCompileReportResultGet.and.returnValue(of([]));
+      reporTrackServiceMock.apiReporTrackCompilereportresultUserIdJobIdGet.and.returnValue(of([]));
       const showErrorSpy = spyOn<any>(component, 'showError');
       component['retrieveCompiledOutput']();
 
@@ -655,7 +655,7 @@ describe('ReportCompileViewerComponent', () => {
     });
 
     it('should show error when API call fails', () => {
-      reporTrackServiceMock.apiReporTrackGetCompileReportResultGet.and.returnValue(throwError(() => new Error('fail')));
+      reporTrackServiceMock.apiReporTrackCompilereportresultUserIdJobIdGet.and.returnValue(throwError(() => new Error('fail')));
       const showErrorSpy = spyOn<any>(component, 'showError');
       component['retrieveCompiledOutput']();
 
@@ -1050,7 +1050,7 @@ describe('ReportCompileViewerComponent', () => {
       expect(component.statusMessage).toBe('Compilation completed! Loading output...');
 
       tick(1000);
-      expect(reporTrackServiceMock.apiReporTrackGetCompileReportResultGet).toHaveBeenCalledWith('user1', 'job-123');
+      expect(reporTrackServiceMock.apiReporTrackCompilereportresultUserIdJobIdGet).toHaveBeenCalledWith('user1', 'job-123');
       expect(documentViewerServiceMock.downloadDocumentViewer).toHaveBeenCalled();
       expect(fileSaver.saveAs).toHaveBeenCalled();
     }));

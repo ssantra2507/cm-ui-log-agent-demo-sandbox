@@ -596,6 +596,22 @@ describe('GridComponent', () => {
         expect(component.getExpandedRowIndexFromStore.emit).toHaveBeenCalled();
       });
 
+      it('should skip the containment gate when no row is open yet (selectedRow = -1)', () => {
+        // The first `Add entry` on a freshly loaded grid: `selectedRow` is still the initial -1 that
+        // `expandedRowIndex.ID` seeds, so there is NO open row for the containment gate to validate.
+        // `FormArray.at(-1)` resolves negative indices from the end, so the gate would otherwise validate
+        // the LAST row — which, 150ms after `addNewRow` pushed it, is the brand-new empty row. It is
+        // invalid by definition, so the gate stamps `required` on it and returns early, and the row the
+        // user just asked for never opens.
+        component.requiredExpandRowValidation = true;
+        component.selectedRow = -1;
+        spyOn(component, 'triggerExpandRowValidation').and.callThrough();
+
+        expect(() => component.rowExpand(0, false)).not.toThrow();
+        expect(component.triggerExpandRowValidation).not.toHaveBeenCalled();
+        expect(component.scrollToTop).toHaveBeenCalled();
+      });
+
       it('should toggle row and emit when isExpandInError, control invalid, index >= 0, not isRowExpanded', () => {
         component.pTableParam.isExpandInError = true;
         const fa = component.theForm as unknown as UntypedFormArray;
