@@ -1,5 +1,12 @@
 @if (theForm) {
-<div class="col-lg-12 col-md-12 col-sm-12 col-xs-12 form-area mt-2" [formGroup]="theForm">
+<div class="form-section text-wrap pt-3 over-flow-x-hidden criticalcare-basic-info" [formGroup]="theForm">
+  <!-- Required-fields helper line (common-layout-pattern.md §7) -->
+  <div class="row">
+    <div class="col-md-12 basic-info-helper">
+      <div class="required asterisk-text pb-1">Asterisks indicate required fields.</div>
+      <div class="helper-note">Edits are not saved until you either 'Save' or 'Save &amp; close'.</div>
+    </div>
+  </div>
   <!-- ============ Components grid ============ -->
   <!-- The section title goes through the grid's own <ng-content> slot (same <p> as its Add button):
        title left, Add button right, on one line. `.blood-grid` turns that <p> into a flex row — as a

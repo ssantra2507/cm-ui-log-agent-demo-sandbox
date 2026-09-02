@@ -38,6 +38,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CriticalCareTabs } from 'src/cm-model/public-api';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 
 import { CriticalCareComponent } from './critical-care.component';
 
@@ -904,8 +905,12 @@ describe('CriticalCareComponent', () => {
     // A reader takes no lock, so the inquiry path never refuses. Inquiry is now seeded from the function
     // code inside loadTheData(), so the launch code is what has to be set — assigning isInquiryMode
     // directly no longer survives the call.
+    //
+    // Inquiry mode is DERIVED, not settable from a test: loadTheData() opens with
+    // `isInquiryMode = functionCode === CMFunctionsTree.CriticalCare.IDView` (AB#1739965), which
+    // clobbers any flag assigned here. Drive it through the function code instead.
     it('should NOT refuse a new episode in inquiry mode even under contention', () => {
-      component.functionCode = 'CI' as any;
+      component.functionCode = CMFunctionsTree.CriticalCare.IDView;
       const payload = mockCriticalCare();
       payload.OID = 0;
       payload.LockMessage = 'locked by someone';
@@ -950,8 +955,9 @@ describe('CriticalCareComponent', () => {
       expect((component as any).openMessage).not.toHaveBeenCalled();
     });
 
-    it('should NOT open a lock modal on an inquiry launch', () => {
-      component.functionCode = 'CI' as any;
+    // Driven through the function code, not the flag — see the inquiry-mode note above.
+    it('should NOT announce in inquiry mode', () => {
+      component.functionCode = CMFunctionsTree.CriticalCare.IDView;
       const payload = mockCriticalCare();
       payload.LockID = 0;
       mockQMService.getCriticalCare.and.returnValue(of({ Data: payload, ExtScreenData: null } as any));
@@ -2728,6 +2734,34 @@ describe('CriticalCareComponent', () => {
       expect(stored.monitorsExpandedRow).toEqual({ ID: 2, Status: true });
     });
 
+    // growGridArrays() rebuilds every row PRISTINE and UNTOUCHED on the restore path, and `touched` is
+    // what lets a row's lone `required` error render red (hasError on support-monitors-tab). Without
+    // these flags the red state a failed Save had put on screen vanished on every pill revisit.
+    it('should store the per-row touched state of both grids, index-aligned with the rows', () => {
+      (component as any).growGridArrays(
+        [...mockCriticalCare().Supports, ...mockCriticalCare().Supports],
+        mockCriticalCare().Monitors,
+      );
+      component.supports.at(0).markAllAsTouched();
+      component.monitors.at(0).markAllAsTouched();
+      const stored = component.getDataToStore();
+      expect(stored.supportsRowTouched).toEqual([true, false]);
+      expect(stored.monitorsRowTouched).toEqual([true]);
+    });
+
+    it('should store every row as untouched when nothing has been touched', () => {
+      const stored = component.getDataToStore();
+      expect(stored.supportsRowTouched).toEqual([false]);
+      expect(stored.monitorsRowTouched).toEqual([false]);
+    });
+
+    it('should store empty touched arrays when both grids are empty', () => {
+      (component as any).growGridArrays([], []);
+      const stored = component.getDataToStore();
+      expect(stored.supportsRowTouched).toEqual([]);
+      expect(stored.monitorsRowTouched).toEqual([]);
+    });
+
     // The ngx-bootstrap tabset is destroyed with the component and has no [active] binding of its own.
     it('should store the active tab index (AB#1738914)', () => {
       component.activeTabIndex = 2;
@@ -2949,6 +2983,60 @@ describe('CriticalCareComponent', () => {
       expect(component.supports.length).toBe(1);
       expect(component.monitors.length).toBe(1);
       expect((component as any).assignFields).toHaveBeenCalledWith(true);
+    });
+
+    // The bug this pair fixes: growGridArrays() above rebuilds every row untouched, so the red state a
+    // failed Save had already put on screen was silently dropped on every pill revisit. Only the
+    // dictionary column appeared to survive (it renders its own required state), which is exactly the
+    // "some fields keep their error, the dates don't" symptom that was reported.
+    it('should re-apply the stored touched state to the rebuilt rows', () => {
+      const stored = storedPayload();
+      stored.supportsRowTouched = [true];
+      stored.monitorsRowTouched = [true];
+      (component as any).assignDataFromStorage(stored);
+      expect(component.supports.at(0).touched).toBeTrue();
+      expect(component.monitors.at(0).touched).toBeTrue();
+    });
+
+    // The behaviour the hasError() override exists to protect: a row added AFTER the failed Save was
+    // stored untouched, so it must still come back clean rather than red.
+    it('should leave rows stored as untouched untouched after the restore', () => {
+      const stored = storedPayload();
+      stored.supportsRowTouched = [false];
+      stored.monitorsRowTouched = [false];
+      (component as any).assignDataFromStorage(stored);
+      expect(component.supports.at(0).touched).toBeFalse();
+      expect(component.monitors.at(0).touched).toBeFalse();
+    });
+
+    it('should apply the flags per row, not to the whole grid', () => {
+      const stored = storedPayload();
+      stored.theData = { ...mockCriticalCare(), Supports: [...mockCriticalCare().Supports, ...mockCriticalCare().Supports] };
+      stored.supportsRowTouched = [false, true];
+      (component as any).assignDataFromStorage(stored);
+      expect(component.supports.at(0).touched).toBeFalse();
+      expect(component.supports.at(1).touched).toBeTrue();
+    });
+
+    // Payloads written by an older build carry no flags at all — restore must degrade to "all clean",
+    // not throw.
+    it('should not throw and should leave rows untouched when the flags are absent from storage', () => {
+      const stored = storedPayload();
+      delete stored.supportsRowTouched;
+      delete stored.monitorsRowTouched;
+      expect(() => (component as any).assignDataFromStorage(stored)).not.toThrow();
+      expect(component.supports.at(0).touched).toBeFalse();
+      expect(component.monitors.at(0).touched).toBeFalse();
+    });
+
+    it('should tolerate a flag array longer or shorter than the rebuilt row count', () => {
+      const stored = storedPayload();
+      stored.supportsRowTouched = [true, true, true]; // longer than the single stored row
+      stored.monitorsRowTouched = []; // shorter
+      expect(() => (component as any).assignDataFromStorage(stored)).not.toThrow();
+      expect(component.supports.length).toBe(1);
+      expect(component.supports.at(0).touched).toBeTrue();
+      expect(component.monitors.at(0).touched).toBeFalse();
     });
 
     // D-14 again: Total Days is never recomputed on a restore either.
