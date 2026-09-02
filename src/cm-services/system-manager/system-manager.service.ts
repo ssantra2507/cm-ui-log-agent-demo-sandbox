@@ -485,7 +485,7 @@ export class SystemManagerService {
     // No catchError on purpose. Falling back to "no version needed" would let the caller preview a
     // versioned file with VersionOID 0 and blame the server for the resulting failure; the error is
     // left to propagate so the modal can report it.
-    return this.http.get<any>(url).pipe(
+    return this.http.get<unknown>(url).pipe(
       map((response) => {
         // Try Results wrapper first (standard pattern), fallback to direct property
         const data = response?.Results ?? response;
@@ -603,7 +603,7 @@ export class SystemManagerService {
   getPatientDataFileName(interfaceTypeOID: number): Observable<PatientDataFileNameInfo> {
     const url = `${this.baseUrl}/api/SystemManager/patientdataload/filename/${interfaceTypeOID}`;
 
-    return this.http.get<any>(url).pipe(
+    return this.http.get<unknown>(url).pipe(
       map((response) => {
         // Try Results wrapper first (standard pattern), fallback to direct property
         const data = response?.Results ?? response;
@@ -901,29 +901,32 @@ export class SystemManagerService {
    * not `''`, and these values are bound straight into the template.
    */
   private mapFileManagerFileList(
-    response: any,
+    response: unknown,
     folder: string,
     lookup: string
   ): FileManagerFileList {
     // Unwrap Results if present (standard API pattern)
-    const data = (response as any)?.Results ?? response;
+    const data = (response as Record<string, unknown>)?.Results ?? response;
 
     return {
-      Files: (data?.Files ?? []).map((file: any) => ({
-        DateModifiedDisplay: file?.DateModifiedDisplay ?? '',
-        DateModifiedSort: file?.DateModifiedSort ?? '',
-        Extension: file?.Extension ?? '',
-        FileSize: file?.FileSize ?? 0,
-        FileSizeDisplay: file?.FileSizeDisplay ?? '',
-        IsMaxReachedPlaceholder: file?.IsMaxReachedPlaceholder === true,
-        Name: file?.Name ?? '',
-        OID: file?.OID ?? 0,
-      })),
-      FolderName: data?.FolderName ?? (folder ?? ''),
-      Lookup: data?.Lookup ?? (lookup ?? ''),
-      MaxReached: data?.MaxReached === true,
-      MaxReachedMessage: data?.MaxReachedMessage ?? '',
-      StatusMessage: data?.StatusMessage ?? '',
+      Files: ((data as Record<string, unknown>)?.Files as unknown[] ?? []).map((file: unknown) => {
+        const f = file as Record<string, unknown>;
+        return {
+          DateModifiedDisplay: (f?.DateModifiedDisplay as string) ?? '',
+          DateModifiedSort: (f?.DateModifiedSort as string) ?? '',
+          Extension: (f?.Extension as string) ?? '',
+          FileSize: (f?.FileSize as number) ?? 0,
+          FileSizeDisplay: (f?.FileSizeDisplay as string) ?? '',
+          IsMaxReachedPlaceholder: f?.IsMaxReachedPlaceholder === true,
+          Name: (f?.Name as string) ?? '',
+          OID: (f?.OID as number) ?? 0,
+        };
+      }),
+      FolderName: ((data as Record<string, unknown>)?.FolderName as string) ?? (folder ?? ''),
+      Lookup: ((data as Record<string, unknown>)?.Lookup as string) ?? (lookup ?? ''),
+      MaxReached: (data as Record<string, unknown>)?.MaxReached === true,
+      MaxReachedMessage: ((data as Record<string, unknown>)?.MaxReachedMessage as string) ?? '',
+      StatusMessage: ((data as Record<string, unknown>)?.StatusMessage as string) ?? '',
     };
   }
 
