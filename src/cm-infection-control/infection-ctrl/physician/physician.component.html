@@ -261,7 +261,6 @@
                 formControlName="DateOfSurgery"
                 id="cm_DateOfSurgery"
                 [readonly]="surgeryReadOnly()"
-                (onfocus)="surgeryDateFocused.emit()"
                 (onblur)="surgeryDateChanged.emit()"
               ></cm-date>
 
