@@ -200,7 +200,9 @@
                 [theForm]="theForm"
                 [theModel]="theData"
                 [isInquiry]="isInquiryMode"
+                [initialSelectedOrganismIndex]="restoredOrganismIndex"
                 (organismAssociationCleared)="removeRowAssociation($event)"
+                (selectedOrganismIndexChanged)="onOrganismSelectionChanged($event)"
               ></cm-infection-organisms>
               }
             </sympl-tab>
@@ -240,6 +242,8 @@
                   [functionCode]="functionCode"
                   [encounterOID]="encounterOID"
                   [patientOID]="patientOID"
+                  [resultsRevision]="resultsRevision()"
+                  [hasUnsavedChanges]="hasUnsavedChanges()"
                   (importResult)="importMicrobiologyResult($event)"
                   (unattachResult)="unattachMicrobiologyResult($event)"
                 ></cm-infection-microbiology-results>

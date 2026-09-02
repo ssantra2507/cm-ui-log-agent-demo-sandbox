@@ -140,6 +140,13 @@ export class InfectionResultEntryComponent
   canViewAttached = signal(false);
   /** True once the Organisms/Antibiotics tab has been selected at least once — gates its @defer block. */
   hasSelectedOrganismsTab = signal(false);
+  /** Selected organism row handed DOWN to the Organisms tab. Written only while restoring the pill, i.e.
+   *  before that tab mounts, and deliberately kept separate from `currentOrganismIndex`: this one is a
+   *  template binding, so letting the child's own `(selectedOrganismIndexChanged)` update it would change
+   *  an already-checked binding from inside change detection (NG0100). */
+  restoredOrganismIndex: number = -1;
+  /** Live selected organism row reported by the Organisms tab — the value `getDataToStore()` persists. */
+  private currentOrganismIndex: number = -1;
   MicrobiologyTabs = MicrobiologyTabs;
   /** Drives <sympl-tabs active-index>. Set whenever the detail view (re)mounts — from a restored pill
    *  (resolveInitialActiveTabIndex()) or a fresh/new result (always General) — so the tab strip mounts
@@ -404,7 +411,13 @@ export class InfectionResultEntryComponent
       selectedTab: this.selectedTab,
       loadedUserFields: this.loadedUserFields(),
       userfieldsClicked: this.renderedUF,
+      selectedOrganismIndex: this.currentOrganismIndex,
     } as MicrobiologyStorageEntity;
+  }
+
+  /** Tracks the Organisms tab's selected row for `getDataToStore()`. */
+  onOrganismSelectionChanged(index: number): void {
+    this.currentOrganismIndex = index;
   }
 
   /** Merges the current (possibly unsaved) form values into selectedResult() so navigating away and back retains in-progress edits. */
@@ -486,6 +499,11 @@ export class InfectionResultEntryComponent
     // Restore the document-list open state strictly from the saved sidebar state.
     // isInvalidDocSidebar only represents the invalid/validation state and must
     // not cause the document sidebar to open.
+    // Seed BOTH: the tab may never be opened on this visit, and `getDataToStore()` must then still write
+    // the selection back rather than clearing it.
+    this.restoredOrganismIndex = storedData.selectedOrganismIndex ?? -1;
+    this.currentOrganismIndex = this.restoredOrganismIndex;
+
     this.storedRenderedUf = storedData.userfieldsClicked;
     if (storedData.extScreenData) {
       this.extScreenDataSig.set(storedData.extScreenData);

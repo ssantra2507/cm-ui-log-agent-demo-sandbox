@@ -1655,6 +1655,20 @@ describe('InfectionCtrlComponent', () => {
 
       expect(stored.theData.Agency.length).toBe(1);
     });
+
+    // Verifies the Organisms / Antimicrobial tab's selected row is persisted, so the pill reopens on
+    // the same organism (and its Lab antimicrobial list) instead of falling back to the first one
+    it('should store the organism index reported by the Organisms tab', () => {
+      component.onOrganismSelectionChanged(2);
+
+      expect(component['getDataToStore']().selectedOrganismIndex).toBe(2);
+    });
+
+    // Verifies the unvisited-tab default: nothing selected is stored as -1, which the child then
+    // treats as "pre-select the first organism"
+    it('should store -1 as the organism index when the tab never reported a selection', () => {
+      expect(component['getDataToStore']().selectedOrganismIndex).toBe(-1);
+    });
   });
 
   describe('cancelForm override', () => {
@@ -2031,6 +2045,7 @@ describe('InfectionCtrlComponent', () => {
         hasMandatoryField: false,
         isInvalidUf: false,
         hasMandatoryUserFieldsRules: false,
+        selectedOrganismIndex: 2,
       };
       spyOn(component, 'getOrInitializePill').and.returnValue(true);
       spyOn(component, 'getStoredData').and.returnValue(storedData);
@@ -2070,6 +2085,42 @@ describe('InfectionCtrlComponent', () => {
 
       expect(component.storedRenderedUf).toBeTrue();
       expect(component.hasMandatoryUserFields).toBeFalse();
+    }));
+
+    // Verifies the stored organism row is handed to the Organisms / Antimicrobial tab on restore, and
+    // that the live copy is seeded too — the tab may never be opened on this visit, and getDataToStore()
+    // must still write the selection back rather than clearing it
+    it('should restore the selected organism index for the Organisms tab', fakeAsync(() => {
+      component.theData = mockInfectionData;
+
+      component.initializePageTracking({
+        FunctionCode: 'II',
+        PatientOID: '123',
+        EncounterOID: '456',
+        EpisodeOID: '789',
+      });
+      tick(20);
+
+      expect(component.restoredOrganismIndex).toBe(2);
+      expect(component['currentOrganismIndex']).toBe(2);
+    }));
+
+    // Verifies the `?? -1` fallback for a pill stored before this field existed
+    it('should default the restored organism index to -1 when none was stored', fakeAsync(() => {
+      // getStoredData is stubbed above — drop the key off the payload it hands back
+      const stored = component.getStoredData() as { selectedOrganismIndex?: number };
+      delete stored.selectedOrganismIndex;
+      component.theData = mockInfectionData;
+
+      component.initializePageTracking({
+        FunctionCode: 'II',
+        PatientOID: '123',
+        EncounterOID: '456',
+        EpisodeOID: '789',
+      });
+      tick(20);
+
+      expect(component.restoredOrganismIndex).toBe(-1);
     }));
   });
 
@@ -3182,6 +3233,159 @@ describe('InfectionCtrlComponent', () => {
     it('should tolerate a result with no payload at all', () => {
       expect(() => component.importMicrobiologyResult(null as any)).not.toThrow();
       expect(organisms.length).toBe(0);
+    });
+  });
+
+  describe('hasUnsavedChanges', () => {
+    /** Stands in for the deferred UserFieldsComponent (ModuleComponent's @ViewChild `child`). */
+    const setUserFields = (opts: { dirty?: boolean; touched?: boolean; isLoading?: boolean }) => {
+      const userFieldsForm = component['fb'].group({ UF1: [''] });
+      if (opts.dirty) {
+        userFieldsForm.markAsDirty();
+      }
+      if (opts.touched) {
+        userFieldsForm.markAllAsTouched();
+      }
+      component.child = {
+        theForm: userFieldsForm,
+        isLoading: !!opts.isLoading,
+        userFieldsData: () => component.extScreenData,
+      } as any;
+    };
+
+    beforeEach(() => {
+      component.theForm = component.getDefaultForm();
+      component.child = undefined;
+    });
+
+    it('should be false for a pristine form and no User Fields child', () => {
+      expect(component.hasUnsavedChanges()).toBeFalse();
+    });
+
+    it('should be true when theForm is dirty', () => {
+      component.theForm.markAsDirty();
+
+      expect(component.hasUnsavedChanges()).toBeTrue();
+    });
+
+    it('should be true when only the User Fields form is dirty', () => {
+      setUserFields({ dirty: true, touched: true });
+
+      expect(component.theForm.dirty).toBeFalse();
+      expect(component.hasUnsavedChanges()).toBeTrue();
+    });
+
+    it('should ignore a User Fields form that is dirty but untouched', () => {
+      // The user-fields form is marked dirty programmatically as it renders; only real interaction
+      // touches it (same conditions as OpenitemsService.handleDirtyStatus).
+      setUserFields({ dirty: true, touched: false });
+
+      expect(component.hasUnsavedChanges()).toBeFalse();
+    });
+
+    it('should ignore the User Fields form while it is still loading', () => {
+      setUserFields({ dirty: true, touched: true, isLoading: true });
+
+      expect(component.hasUnsavedChanges()).toBeFalse();
+    });
+
+    it('should still report theForm dirty while User Fields is loading', () => {
+      setUserFields({ dirty: true, touched: true, isLoading: true });
+      component.theForm.markAsDirty();
+
+      expect(component.hasUnsavedChanges()).toBeTrue();
+    });
+
+    it('should tolerate a missing theForm', () => {
+      component.theForm = null;
+
+      expect(() => component.hasUnsavedChanges()).not.toThrow();
+      expect(component.hasUnsavedChanges()).toBeFalse();
+    });
+
+    it('should feed the pill snapshot so a user-field-only edit survives as unsaved', () => {
+      setUserFields({ dirty: true, touched: true });
+      component.theData = component.theData ?? ({} as any);
+
+      expect(component['getDataToStore']().isDirty).toBeTrue();
+    });
+  });
+
+  /** Microbiology's "Create Infection Episode" traverse — legacy `FormDataLoad`'s
+   *  `TraverseObject Is Traverse.MICEtoIE` branch (InfectionCtrl.vb:3226-3249 -> ImportFromTraverse). */
+  describe('applyMicrobiologyPrefill', () => {
+    const prefill = () => component['applyMicrobiologyPrefill']();
+
+    beforeEach(() => {
+      component.theForm = component.getDefaultForm();
+      component.theData = { OID: 0 } as any;
+      component['microResultFromNav'] = {
+        OID: 100,
+        DiagnosticTest: { OID: 9, Name: 'Culture' },
+        Organisms: [{ Organism: { OID: 1, Name: 'MRSA' } }],
+      } as any;
+    });
+
+    it('should do nothing when the episode was not opened from Microbiology', () => {
+      component['microResultFromNav'] = null;
+
+      prefill();
+
+      expect(component.theData.Results).toBeUndefined();
+      expect(component['resultsRevision']()).toBe(0);
+    });
+
+    it('should do nothing when the carried result has no OID', () => {
+      component['microResultFromNav'] = { OID: 0 } as any;
+
+      prefill();
+
+      expect(component.theData.Results).toBeUndefined();
+    });
+
+    it('should add the source result to Results when the loaded list does not carry it', () => {
+      prefill();
+
+      expect(component.theData.Results.length).toBe(1);
+      expect(component.theData.Results[0].OID).toBe(100);
+    });
+
+    it('should reuse the loaded association rather than duplicating it', () => {
+      const existing = { OID: 100, Result: { OID: 100 } } as any;
+      component.theData.Results = [existing];
+
+      prefill();
+
+      expect(component.theData.Results.length).toBe(1);
+      expect(component.theData.Results[0]).toBe(existing);
+    });
+
+    it('should attach and stamp the import fields (InfectionCtrl.vb:4609-4614)', () => {
+      prefill();
+
+      const result = component.theData.Results[0];
+      expect(result.Attached).toBeTrue();
+      expect(result.LastImportDate).toBeTruthy();
+      expect(result.LastImportTime).toBeTruthy();
+      expect(result.LastImportUser?.OID).toBe(1);
+    });
+
+    it('should run the same import mapping as the Import button', () => {
+      prefill();
+
+      const organisms = component.theForm.get('Organisms').get('Organisms') as UntypedFormArray;
+      const diagnostics = component.theForm.get('PriorConditions').get('Diagnostics') as UntypedFormArray;
+      expect(organisms.length).toBe(1);
+      expect(diagnostics.length).toBe(1);
+      expect(component.theForm.dirty).toBeTrue();
+    });
+
+    it('should bump resultsRevision so the Microbiology Results tab rebuilds its rows', () => {
+      // Everything above mutates theData.Results IN PLACE, so [theModel] cannot notify the tab and the
+      // Attach checkbox / attached-first sort would still show the pre-prefill state.
+      prefill();
+
+      expect(component['resultsRevision']()).toBe(1);
     });
   });
 
