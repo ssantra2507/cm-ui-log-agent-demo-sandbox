@@ -48,7 +48,7 @@
         dataKey="{{ pTableParam?.dataKey }}"
         [scrollHeight]="tableHeight"
         [value]="formArray$"
-        [columnResizeMode]="fromUtility ? 'fit' :'expand'"
+        [columnResizeMode]="fromUtility ? 'fit' : 'expand'"
         [resizableColumns]="fromUtility ? true : false"
         responsiveLayout="scroll"
         #customGrid
@@ -70,7 +70,7 @@
             <th class="border-gap first-width position-relative"><span class="border-space-between"></span></th>
             @for (item of tableInfo; track item) {
             <th
-              class="border-gap position-relative text-ellipsis"
+              class="border-gap position-relative"
               [ngClass]="[item?.tableHeader?.headerCssClass, item?.tableHeader?.isMandatory ? 'required' : '']"
               [pSortableColumnDisabled]="!item?.tableHeader?.isSortEnabled"
               [pSortableColumn]="item?.formControl"
@@ -326,7 +326,8 @@
           </tr>
         </ng-template>
       </p-table>
-      @if(pTableParam?.pagination && pTableParam?.documentTotalCount > 0 && pTableParam?.documentLength > 0 && initialLoadComplete ) {
+      @if(pTableParam?.pagination && pTableParam?.documentTotalCount > 0 && pTableParam?.documentLength > 0 &&
+      initialLoadComplete ) {
       <sympl-paginator
         [current]="pTableParam?.currentPage"
         (paginate)="onPageChange($event)"
