@@ -71,6 +71,12 @@ export class EpisodeselectComponent implements OnInit {
   isInquiryMode = true;
   /** isQualityReviewMode: Boolean set during load to determine if select component function is QualityReview. Default to false to show the Add Button and hide if Quality review for both Entry or Inquiry  */
   public isQualityReviewMode = false;
+  /** hideAddButton: true when the legacy source never allows adding a new event from this picker.
+   *  Covers Quality Review plus Infection Control's "IE-SURG" pseudo function code — legacy's
+   *  EpisodeLookup.btnAdd_Click never resolves a real function record for it, so AllowAddEpisode is
+   *  false and Add is effectively unavailable (PtLookup\PatientLookupSupport.vb:327-330).
+   */
+  public hideAddButton = false;
   /** To hold Patient Information like First, Last name from EpisodeResult.TitleText */
   public patientLabel: string = '';
   /** To hold Encounter Start date information  */
@@ -119,6 +125,9 @@ export class EpisodeselectComponent implements OnInit {
     // Set isQualityReviewMode boolean to hide 'Add' button. For Quality Review, Add button should not be there
     this.isQualityReviewMode =
       this.episoderesult.FunctionCode === MidasFunctions.QAR || this.episoderesult.FunctionCode === MidasFunctions.QARI;
+    // "IE-SURG" is Infection Control's pseudo function code for its surgery-episode picker — legacy
+    // never allows adding a new surgery case from here (see hideAddButton above).
+    this.hideAddButton = this.isQualityReviewMode || this.episoderesult.FunctionCode === ('IE-SURG' as MidasFunctions);
 
     // If all episodes are secured, select first episode if user allowed read-only access
     if (!this.selectedepisode && this.allowLookup && this.episoderesult.Episodes) {
@@ -137,10 +146,12 @@ export class EpisodeselectComponent implements OnInit {
   }
 
   /** returns the Header label for Episode Selection screen
-   * For Quality Review Entry/Inquiry header should not display 'Add new Event'
+   * For Quality Review Entry/Inquiry, or whenever the Add button itself is hidden (e.g. the
+   * IE-SURG surgery-case picker, which only ever lists existing cases), header should not
+   * display 'add a new Event'.
    */
   public getHeaderLabel(): string {
-    if (this.isQualityReviewMode || this.isInquiryMode) {
+    if (this.isQualityReviewMode || this.isInquiryMode || this.hideAddButton) {
       return 'Open an existing Event';
     } else {
       return 'Open an existing Event or add a new Event';

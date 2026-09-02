@@ -80,9 +80,8 @@ export enum InfectionAuthFunctionsObjKey {
 export function GetInfectionControlTabReference() {
   return {
     ByField: {
-      // Header band
-      DateOfOnset: InfectionControlTabs.General,
-      Infection: InfectionControlTabs.General,
+      // Header band (DateOfOnset, Infection) is intentionally omitted here: it sits above the tab
+      // strip and applies to every tab, so it must never mark a specific tab's alert-triangle icon.
       // General tab
       InfectionType: InfectionControlTabs.General,
       CultSource: InfectionControlTabs.General,
@@ -120,8 +119,6 @@ export function GetInfectionControlTabReference() {
     },
     ByTab: {
       General: [
-        'DateOfOnset',
-        'Infection',
         'InfectionType',
         'CultSource',
         'CultureSite',
