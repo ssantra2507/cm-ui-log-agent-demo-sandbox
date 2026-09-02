@@ -48,8 +48,9 @@
     // padding here would sit inside the <ul> and stretch the border-bottom past the first tab.
     margin-left: 0;
     padding-left: 0;
-    // Remove bottom border to prevent visual underline under tab labels
-    border-bottom: none;
+    // Underline under the tab labels — shrink-wrapped to the tab strip's width because the <ul> is
+    // inline-flex, so it stops at the last tab instead of running the full card width.
+    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
 
     > li.midastab,
     > li.midastab-invalid {
