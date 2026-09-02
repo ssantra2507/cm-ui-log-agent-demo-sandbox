@@ -1344,6 +1344,7 @@ describe('InfectionCtrlComponent', () => {
         Episodes: [{ OID: 999, IsSecured: true } as any],
       };
       mockCoreService.getEpisodes.and.returnValue(of(securedEpisode));
+      mockModalService.show.and.returnValue({ onHidden: new Subject<void>() } as any);
 
       component.selectSurgeryEpisode();
       tick();
@@ -1356,11 +1357,63 @@ describe('InfectionCtrlComponent', () => {
         Episodes: [{ OID: 999, IsSecured: false } as any, { OID: 1000, IsSecured: false } as any],
       };
       mockCoreService.getEpisodes.and.returnValue(of(multipleEpisodes));
+      mockModalService.show.and.returnValue({ onHidden: new Subject<void>() } as any);
 
       component.selectSurgeryEpisode();
       tick();
 
       expect(mockModalService.show).toHaveBeenCalled();
+    }));
+
+    it('should link the chosen episode once the picker is closed with a selection', fakeAsync(() => {
+      const multipleEpisodes: EpisodeLUResults = {
+        Episodes: [{ OID: 999, IsSecured: false } as any, { OID: 1000, IsSecured: false } as any],
+      };
+      mockCoreService.getEpisodes.and.returnValue(of(multipleEpisodes));
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ onHidden, content: { formResult: { OID: 1000 } } } as any);
+      spyOn(component, 'linkSurgery');
+
+      component.selectSurgeryEpisode();
+      tick();
+      onHidden.next();
+
+      expect(component.linkSurgery).toHaveBeenCalledWith(1000);
+    }));
+
+    it('should not link anything when the picker is dismissed without a selection', fakeAsync(() => {
+      const multipleEpisodes: EpisodeLUResults = {
+        Episodes: [{ OID: 999, IsSecured: false } as any, { OID: 1000, IsSecured: false } as any],
+      };
+      mockCoreService.getEpisodes.and.returnValue(of(multipleEpisodes));
+      const onHidden = new Subject<void>();
+      mockModalService.show.and.returnValue({ onHidden, content: { formResult: undefined } } as any);
+      spyOn(component, 'linkSurgery');
+
+      component.selectSurgeryEpisode();
+      tick();
+      onHidden.next();
+
+      expect(component.linkSurgery).not.toHaveBeenCalled();
+    }));
+
+    it('should pass the "IE-SURG" pseudo function code and the onset date to getEpisodes', fakeAsync(() => {
+      component.theForm = component.getDefaultForm();
+      component.theForm.get('DateOfOnset')?.setValue('01/15/2026');
+      mockCoreService.getEpisodes.and.returnValue(of({ Episodes: [] } as EpisodeLUResults));
+
+      component.selectSurgeryEpisode();
+      tick();
+
+      expect(mockCoreService.getEpisodes).toHaveBeenCalledWith(
+        'IE-SURG' as MidasFunctions,
+        component.encounterOID,
+        component.patientOID,
+        jasmine.anything(),
+        0,
+        false,
+        { MatchString: '01/15/2026' }
+      );
     }));
   });
 
