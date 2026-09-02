@@ -17,6 +17,7 @@ import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.component';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import {
   CommentTemplatePromptRow,
   CommentTemplateSidebarDetails,
@@ -55,6 +56,7 @@ export const COMMENT_TEMPLATE_LIMITS = {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './comment-template-defn.component.html',
   styleUrl: './comment-template-defn.component.scss',
+  providers: [CMValidators],
 })
 export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
   /** The drawer is popped out over the page rather than sitting in the sidebar column. */
@@ -84,6 +86,7 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly modalService = inject(BsModalService);
   private readonly sidebarCommentStatus = inject(SidebarCommentsService);
+  private readonly customValidators = inject(CMValidators);
 
   ngOnInit(): void {
     this.commentTemplateForm = this.buildCommentTemplateForm();
@@ -149,8 +152,15 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
 
   private buildCommentTemplateForm(details?: CommentTemplateSidebarDetails | null): FormGroup {
     return this.fb.group({
-      Name: [details?.name ?? '', [Validators.required, Validators.maxLength(COMMENT_TEMPLATE_LIMITS.nameMaxLength)]],
-      Code: [details?.code ?? '', Validators.maxLength(COMMENT_TEMPLATE_LIMITS.codeMaxLength)],
+      Name: [
+        details?.name ?? '',
+        [
+          Validators.required,
+          Validators.maxLength(COMMENT_TEMPLATE_LIMITS.nameMaxLength),
+          this.customValidators.noInvalidCacheCharacters(),
+        ],
+      ],
+      Code: [details?.code ?? '', Validators.maxLength(COMMENT_TEMPLATE_LIMITS.codeMaxLength), ],
       Prompts: this.fb.array((details?.prompts ?? []).map((prompt) => this.buildCommentTemplatePrompt(prompt))),
     });
   }
