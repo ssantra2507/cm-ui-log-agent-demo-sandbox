@@ -13,7 +13,7 @@
 <div class="container-fluid no-padding file-manager">
   <div class="row">
     <!-- ============================ Folders (divergence D-2) ============================ -->
-    <div class="col-md-3">
+    <div class="col-md-4">
       <div class="fm-pane">
         <div class="fm-pane-header">
           <span class="heading-small">Folders</span>
@@ -82,7 +82,7 @@
     </div>
 
     <!-- ============================ File list ============================ -->
-    <div class="col-md-6">
+    <div class="col-md-8">
       <div class="fm-pane">
         <div class="fm-pane-header">
           <span class="heading-small">{{ selectedFolder || 'Files' }}</span>
@@ -147,10 +147,8 @@
         />
 
         <!--
-          Bulk action bar. Legacy's Open, Export and Delete are all loops over the ListView selection
-          (:1112-1120, :1225-1233, :1689-1698), so multi-select is preserved alongside D-4's per-row
-          icons rather than dropped.
-        -->
+          Bulk action bar - Hidden since checkboxes removed per design
+        <!--
         @if (selectedFiles.length > 0) {
         <div class="d-flex align-items-center gap-2 px-2 pb-2 fm-bulkbar" [attr.data-testid]="'file-manager-bulk-bar'">
           <span class="fm-bulk-count">{{ selectedFiles.length }} selected</span>
@@ -175,7 +173,6 @@
             [attr.data-testid]="'file-manager-bulk-download-btn'"
           ></sympl-secondary-button>
 
-          <!-- FMD (legacy :896-897). -->
           @if (canModify) {
           <sympl-secondary-button
             type="button"
@@ -189,6 +186,7 @@
           }
         </div>
         }
+        -->
 
         <p-table
           [value]="files"
@@ -196,44 +194,29 @@
           dataKey="OID"
           styleClass="p-datatable-sm file-manager-grid"
           [attr.data-testid]="'file-manager-grid'"
+          sortField="Name"
+          [sortOrder]="1"
         >
           <ng-template pTemplate="header">
             <tr>
-              <th style="width: 40px" class="text-center">
-                <input
-                  type="checkbox"
-                  [checked]="allSelected"
-                  [disabled]="selectableFiles.length === 0 || isLocked"
-                  (change)="toggleAll($any($event.target).checked)"
-                  [attr.data-testid]="'file-manager-select-all'"
-                />
+              <th pSortableColumn="Name">
+                Name
+                <p-sortIcon field="Name"></p-sortIcon>
               </th>
-              <!-- Legacy's columns and their widths (:204-216): Name 184, Size, Date Modified 127. -->
-              <th>Name</th>
-              <th style="width: 110px" class="text-end">Size</th>
-              <th style="width: 170px">Date Modified</th>
-              <th style="width: 130px" class="text-center">Actions</th>
+              <th style="width: 110px" pSortableColumn="FileSize">
+                Size
+                <p-sortIcon field="FileSize"></p-sortIcon>
+              </th>
+              <th style="width: 170px" pSortableColumn="DateModifiedDisplay">
+                Date Modified
+                <p-sortIcon field="DateModifiedDisplay"></p-sortIcon>
+              </th>
+              <th style="width: 260px" class="text-center">Actions</th>
             </tr>
           </ng-template>
 
           <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
             <tr [attr.data-testid]="'file-manager-row-' + rowIndex">
-              <td class="p-2 text-center">
-                <!--
-                  The "<Maximum number of files returned.>" placeholder row (:1044) has no OID, so it
-                  is neither selectable nor actionable — exactly as legacy's SelectedFileOIDs skips it.
-                -->
-                @if (isActionable(row)) {
-                <input
-                  type="checkbox"
-                  [checked]="isSelected(row)"
-                  [disabled]="isLocked"
-                  (change)="toggleRow(row, $any($event.target).checked)"
-                  [attr.data-testid]="'file-manager-row-select-' + rowIndex"
-                />
-                }
-              </td>
-
               <!-- Name — click-to-edit rename (divergence D-5), FMD only. -->
               <td class="p-2">
                 @if (editingOID === row.OID) {
@@ -267,43 +250,30 @@
                   ></sympl-secondary-button>
                 </div>
                 } @else {
-                <div class="d-flex align-items-center gap-1">
-                  <!--
-                    Clicking the name selects just this row and moves the preview, as a plain ListView
-                    click does in legacy (:1700-1713). The checkboxes are the additive selection.
-                  -->
-                  <span
-                    class="fm-file-name text-ellipsis"
-                    [class.fm-clickable]="isActionable(row)"
-                    [tooltip]="row.Name"
-                    container="body"
-                    [adaptivePosition]="false"
-                    triggers="mouseenter:mouseleave"
-                    tabindex="0"
-                    role="button"
-                    (click)="selectOnly(row)"
-                    (keyup.enter)="selectOnly(row)"
-                  >
-                    {{ row.Name || '—' }}
-                  </span>
-
-                  @if (canModify && isActionable(row)) {
-                  <sympl-icon-button
-                    type="button"
-                    size="sm"
-                    icon="si-edit"
-                    aria-label="Rename"
-                    [disabled]="isLocked"
-                    (click)="startRename(row)"
-                    [attr.data-testid]="'file-manager-rename-btn-' + rowIndex"
-                  ></sympl-icon-button>
-                  }
-                </div>
+                <!--
+                  Clicking the name selects just this row and moves the preview, as a plain ListView
+                  click does in legacy (:1700-1713). The checkboxes are the additive selection.
+                  Note: The Rename action is now in the Actions column, not inline with the name.
+                -->
+                <span
+                  class="fm-file-name text-ellipsis"
+                  [class.fm-clickable]="isActionable(row)"
+                  [tooltip]="row.Name"
+                  container="body"
+                  [adaptivePosition]="false"
+                  triggers="mouseenter:mouseleave"
+                  tabindex="0"
+                  role="button"
+                  (click)="selectOnly(row)"
+                  (keyup.enter)="selectOnly(row)"
+                >
+                  {{ row.Name || '—' }}
+                </span>
                 }
               </td>
 
               <td
-                class="p-2 text-end text-ellipsis"
+                class="p-2 text-ellipsis"
                 [tooltip]="row.FileSizeDisplay"
                 container="body"
                 [adaptivePosition]="false"
@@ -324,39 +294,46 @@
 
               <td class="p-2 text-center">
                 @if (isActionable(row)) {
-                <div class="d-flex justify-content-center gap-1">
+                <div class="d-flex justify-content-center gap-1 flex-wrap">
                   <!-- Legacy's Open (:1122-1173) — an in-app view, see the component remarks. -->
-                  <sympl-icon-button
+                  <sympl-secondary-button
                     type="button"
                     size="sm"
-                    icon="si-eye"
-                    aria-label="Open"
+                    text="Open"
                     [disabled]="isBusy"
                     (click)="openRow(row)"
                     [attr.data-testid]="'file-manager-open-btn-' + rowIndex"
-                  ></sympl-icon-button>
+                  ></sympl-secondary-button>
 
                   <!-- Legacy's Export (:1235-1277). -->
-                  <sympl-icon-button
+                  <sympl-secondary-button
                     type="button"
                     size="sm"
-                    icon="si-download"
-                    aria-label="Download"
+                    text="Export"
                     [disabled]="isBusy"
                     (click)="downloadRow(row)"
-                    [attr.data-testid]="'file-manager-download-btn-' + rowIndex"
-                  ></sympl-icon-button>
+                    [attr.data-testid]="'file-manager-export-btn-' + rowIndex"
+                  ></sympl-secondary-button>
 
                   @if (canModify) {
-                  <sympl-icon-button
+                  <!-- Rename - inline edit trigger -->
+                  <sympl-secondary-button
                     type="button"
                     size="sm"
-                    icon="si-trash"
-                    aria-label="Delete"
+                    text="Rename"
+                    [disabled]="isLocked"
+                    (click)="startRename(row)"
+                    [attr.data-testid]="'file-manager-action-rename-btn-' + rowIndex"
+                  ></sympl-secondary-button>
+
+                  <sympl-secondary-button
+                    type="button"
+                    size="sm"
+                    text="Delete"
                     [disabled]="isLocked"
                     (click)="deleteRow(row)"
-                    [attr.data-testid]="'file-manager-delete-btn-' + rowIndex"
-                  ></sympl-icon-button>
+                    [attr.data-testid]="'file-manager-action-delete-btn-' + rowIndex"
+                  ></sympl-secondary-button>
                   }
                 </div>
                 }
@@ -366,7 +343,7 @@
 
           <ng-template pTemplate="emptymessage">
             <tr>
-              <td colspan="5" class="p-3">
+              <td colspan="4" class="p-3">
                 {{ selectedFolder ? 'No files were found.' : 'Select a folder to see its files.' }}
               </td>
             </tr>
@@ -385,7 +362,8 @@
       </div>
     </div>
 
-    <!-- ============================ Preview (divergence D-1, retained) ============================ -->
+    <!-- Preview pane hidden for now - not in current design prototype -->
+    <!--
     <div class="col-md-3">
       <div class="fm-pane">
         <div class="fm-pane-header">
@@ -401,7 +379,6 @@
             [attr.data-testid]="'file-manager-preview-image'"
           />
           } @else {
-          <!-- DocViewer's own empty-state wording (Controls/DocViewer.vb:198, :216). -->
           <div class="fm-empty" [attr.data-testid]="'file-manager-preview-message'">{{ previewMessage }}</div>
           }
         </div>
@@ -422,5 +399,6 @@
         }
       </div>
     </div>
+    -->
   </div>
 </div>

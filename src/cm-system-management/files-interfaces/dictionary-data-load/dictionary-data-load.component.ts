@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
@@ -31,12 +32,15 @@ import { FileLoadUploadModalComponent } from './upload-modal/file-load-upload-mo
   templateUrl: './dictionary-data-load.component.html',
   styleUrls: ['./dictionary-data-load.component.scss'],
   standalone: true,
-  imports: [CommonModule, TableModule, TooltipModule, AlloyFormsModule],
+  imports: [CommonModule, FormsModule, TableModule, TooltipModule, AlloyFormsModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class DictionaryDataLoadComponent extends CleanUpComponent implements OnInit {
   /** Every ^MIDILD load specification. Read-only: this screen never edits a specification. */
   public dictionaries: FileLoadDictionary[] = [];
+
+  /** Search filter for dictionary name. */
+  public searchFilter: string = '';
 
   /** In-flight flag for p-table's own loading overlay; `LoaderService` is interceptor-only. */
   public isLoading: boolean = false;
@@ -54,10 +58,25 @@ export class DictionaryDataLoadComponent extends CleanUpComponent implements OnI
 
   private loadDictionaries(): void {
     this.isLoading = true;
-    this.subSink.sink = this.systemManagerService.getFileLoadDictionaries().subscribe((dictionaries) => {
-      this.dictionaries = dictionaries ?? [];
-      this.isLoading = false;
+    this.subSink.sink = this.systemManagerService.getFileLoadDictionaries().subscribe({
+      next: (dictionaries) => {
+        this.dictionaries = dictionaries ?? [];
+        this.isLoading = false;
+      },
+      error: () => {
+        this.dictionaries = [];
+        this.isLoading = false;
+      },
     });
+  }
+
+  /** Filtered dictionaries based on search text. */
+  public get filteredDictionaries(): FileLoadDictionary[] {
+    if (!this.searchFilter?.trim()) {
+      return this.dictionaries;
+    }
+    const search = this.searchFilter.toLowerCase();
+    return this.dictionaries.filter((d) => d.Name?.toLowerCase().includes(search));
   }
 
   /**

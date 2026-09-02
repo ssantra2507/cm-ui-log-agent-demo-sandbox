@@ -370,6 +370,19 @@ export class FileLoadUploadModalComponent extends CleanUpComponent implements On
 
   /** Error text for the disk-file control — legacy's own wording for both of its rules. */
   public diskFileError(): string {
+    const control = this.theForm?.get('DiskFile');
+    if (!control || !control.invalid || !control.touched) {
+      return '';
+    }
+
+    if (control.hasError('required')) {
+      return FILE_LOAD_MESSAGES.invalidFileName;
+    }
+
+    if (control.hasError('invalidCacheCharacters')) {
+      return 'Cannot contain ~ or ^';
+    }
+
     return FILE_LOAD_MESSAGES.invalidFileName;
   }
 }

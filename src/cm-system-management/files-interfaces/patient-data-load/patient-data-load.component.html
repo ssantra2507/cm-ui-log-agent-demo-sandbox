@@ -11,21 +11,35 @@
   read-only datLastLoaded field (PatDataBatchLoad.vb:437).
 -->
 <div class="container-fluid no-padding">
+  <div class="row mb-3">
+    <div class="col-md-4">
+      <sympl-text-field
+        label="Search interfaces"
+        placeholder="Search..."
+        [(ngModel)]="searchFilter"
+        [attr.data-testid]="'patient-data-search'"
+      ></sympl-text-field>
+    </div>
+  </div>
   <div class="row">
     <div class="col-md-12">
       <p-table
-        [value]="interfaces"
+        [value]="filteredInterfaces"
         [loading]="isLoading"
         dataKey="OID"
         styleClass="p-datatable-sm patient-data-load-grid"
         [attr.data-testid]="'patient-data-interface-grid'"
+        sortField="Name"
+        [sortOrder]="1"
       >
         <ng-template pTemplate="header">
           <tr>
-            <th style="width: 140px">Code</th>
-            <th>Interface</th>
+            <th pSortableColumn="Name">
+              Interface Name
+              <p-sortIcon field="Name"></p-sortIcon>
+            </th>
             <th style="width: 160px">Date Last Loaded</th>
-            <th style="width: 120px" class="text-center">Load</th>
+            <th style="width: 120px" class="text-center">Actions</th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-row let-rowIndex="rowIndex">
@@ -34,15 +48,6 @@
             a long interface name stays readable without widening the grid.
           -->
           <tr [attr.data-testid]="'patient-data-interface-row-' + rowIndex">
-            <td
-              class="p-2 text-ellipsis"
-              [tooltip]="row.Code"
-              container="body"
-              [adaptivePosition]="false"
-              triggers="mouseenter:mouseleave"
-            >
-              {{ row.Code || '—' }}
-            </td>
             <td
               class="p-2 text-ellipsis"
               [tooltip]="row.Name"
@@ -76,7 +81,13 @@
         </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="4" class="p-3">No interfaces are defined.</td>
+            <td colspan="3" class="p-3">
+              @if (searchFilter?.trim()) {
+                No items found matching "{{ searchFilter }}"
+              } @else {
+                No interfaces are defined.
+              }
+            </td>
           </tr>
         </ng-template>
       </p-table>

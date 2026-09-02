@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
@@ -33,12 +34,15 @@ import { PatientDataUploadModalComponent } from './upload-modal/patient-data-upl
   templateUrl: './patient-data-load.component.html',
   styleUrls: ['./patient-data-load.component.scss'],
   standalone: true,
-  imports: [CommonModule, TableModule, TooltipModule, AlloyFormsModule],
+  imports: [CommonModule, FormsModule, TableModule, TooltipModule, AlloyFormsModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class PatientDataLoadComponent extends CleanUpComponent implements OnInit {
   /** Every ^MIDIC(2019) interface. Read-only: this screen never edits an interface. */
   public interfaces: PatientDataInterface[] = [];
+
+  /** Search filter for interface name. */
+  public searchFilter: string = '';
 
   /** In-flight flag for p-table's own loading overlay; `LoaderService` is interceptor-only. */
   public isLoading: boolean = false;
@@ -56,10 +60,25 @@ export class PatientDataLoadComponent extends CleanUpComponent implements OnInit
 
   private loadInterfaces(): void {
     this.isLoading = true;
-    this.subSink.sink = this.systemManagerService.getPatientDataInterfaces().subscribe((interfaces) => {
-      this.interfaces = interfaces ?? [];
-      this.isLoading = false;
+    this.subSink.sink = this.systemManagerService.getPatientDataInterfaces().subscribe({
+      next: (interfaces) => {
+        this.interfaces = interfaces ?? [];
+        this.isLoading = false;
+      },
+      error: () => {
+        this.interfaces = [];
+        this.isLoading = false;
+      },
     });
+  }
+
+  /** Filtered interfaces based on search text. */
+  public get filteredInterfaces(): PatientDataInterface[] {
+    if (!this.searchFilter?.trim()) {
+      return this.interfaces;
+    }
+    const search = this.searchFilter.toLowerCase();
+    return this.interfaces.filter((i) => i.Name?.toLowerCase().includes(search));
   }
 
   /**

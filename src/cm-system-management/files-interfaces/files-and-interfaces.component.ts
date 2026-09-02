@@ -1,5 +1,5 @@
 import { CommonModule, Location } from '@angular/common';
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -100,6 +100,9 @@ export class FilesAndInterfacesComponent
 
   protected activeTab: string = '';
 
+  /** Reference to Interface Mapping component for save actions. */
+  @ViewChild(InterfaceMappingComponent) interfaceMappingComponent: InterfaceMappingComponent;
+
   /**
    * Tab label -> function code. Drives both the URL rewrite on tab change and which pill the user
    * lands back on, so the code in the URL always matches the tab on screen.
@@ -143,7 +146,7 @@ export class FilesAndInterfacesComponent
 
     const foundPill = this.getOrInitializePill({
       Name: this.title,
-      Description: this.title,
+      Description: this.activeTab || this.title,
       Route: routeParams.join(''),
       componentKey: pillKey,
     });
@@ -158,6 +161,9 @@ export class FilesAndInterfacesComponent
         }
       }
     }
+
+    // Update the pill description to show the active tab name on the second line.
+    this.updateMyFooter({ description: this.activeTab || this.title });
 
     // CF-005: subscribe on both the found-pill and new-pill paths. Closing the pill from the footer
     // has to tear this page down; wiring it inside the `if (foundPill)` branch leaves a freshly
@@ -230,6 +236,7 @@ export class FilesAndInterfacesComponent
       return;
     }
     this.activeTab = tab;
+    this.updateMyFooter({ description: this.activeTab });
     this.rewriteURL(this.tabToFunctionCode[tab]);
   }
 
@@ -276,6 +283,26 @@ export class FilesAndInterfacesComponent
     // See HELP_DOCUMENT_KEY_TODO — an empty key opens the help root; a guessed topic name would
     // silently open the wrong document.
     this.helpService.loadHelpDocument(HELP_DOCUMENT_KEY_TODO);
+  }
+
+  /** True when Interface Mapping tab is active (needs Save buttons in footer). */
+  public get isInterfaceMappingActive(): boolean {
+    return this.activeTab === FILES_AND_INTERFACES_TABS.interfaceMapping;
+  }
+
+  /** Calls save on Interface Mapping component. */
+  public saveInterfaceMapping(): void {
+    this.interfaceMappingComponent?.saveForm();
+  }
+
+  /** Calls saveAndClose on Interface Mapping component. */
+  public saveAndCloseInterfaceMapping(): void {
+    this.interfaceMappingComponent?.saveAndClose();
+  }
+
+  /** Calls cancel on Interface Mapping component. */
+  public cancelInterfaceMapping(): void {
+    this.interfaceMappingComponent?.cancelForm();
   }
 
   protected getDataToStore(): FilesAndInterfacesStorageEntity {
