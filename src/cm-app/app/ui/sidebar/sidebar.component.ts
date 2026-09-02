@@ -907,7 +907,9 @@ export class SidebarComponent implements OnInit, OnDestroy, AfterContentInit {
       ReviewDate: [{ value: null, disabled: true }],
       RescheduledDate: [null, [this.customValidators?.noPastDateValidator()]],
       RescheduledReason: [null],
-      Comments: [null],
+      // Comments go to Cache, so the invalid-character guard applies here as it does in the
+      // Comments drawer.
+      Comments: [null, [this.customValidators?.noInvalidCacheCharacters()]],
     });
 
     this.subSink.sink = this.sidebarCommentStatus
