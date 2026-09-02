@@ -24,10 +24,7 @@
             <div class="tree-container">
                 <!-- TODO -->
                 <div class="shrink-0 px-3 pt-3 pb-2">
-                    <p
-                        class="text-[12px] text-[var(--alloy-alias-color-text-subtle)]"
-                        style="color: var(--alloy-alias-color-text-subtle)"
-                    >
+                    <p class="tree-select-hint">
                         Select a standard term from the tree to link or unlink your facility terms.
                     </p>
                 </div>
@@ -45,30 +42,9 @@
                 </div>
 
                 <div class="sections-scrollable-container">
-                    <!-- TODO -->
-                    <div
-                        style="
-                            padding-inline: calc(var(--spacing) * 1);
-                            gap: calc(var(--spacing) * 2);
-                            margin-bottom: calc(var(--spacing) * 1);
-                            align-items: center;
-                            display: flex;
-                            padding-left: 1rem;
-                            padding-top: 1rem;
-                        "
-                    >
-                        <span style="text-transform: uppercase; color: var(--alloy-alias-color-text-subtle)"
-                            >Dictionaries</span
-                        >
-                        <div
-                            style="
-                                height: 1px;
-                                flex: 1;
-                                background-color: var(--alloy-alias-color-border-subtle);
-                                margin-left: 0.5rem;
-                                margin-right: 1rem;
-                            "
-                        ></div>
+                    <div class="dictionaries-section-header">
+                        <span class="dictionaries-section-label">Dictionaries</span>
+                        <div class="dictionaries-section-divider"></div>
                     </div>
 
                     <cpms-mapping-tree

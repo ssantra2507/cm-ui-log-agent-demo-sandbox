@@ -120,6 +120,34 @@
       position: relative;
       transition: opacity 0.2s ease;
     }
+
+    .tree-select-hint {
+      font-size: 12px;
+      color: var(--alloy-alias-color-text-subtle);
+    }
+
+    .dictionaries-section-header {
+      padding-inline: calc(var(--spacing) * 1);
+      gap: calc(var(--spacing) * 2);
+      margin-bottom: calc(var(--spacing) * 1);
+      align-items: center;
+      display: flex;
+      padding-left: 1rem;
+      padding-top: 1rem;
+    }
+
+    .dictionaries-section-label {
+      text-transform: uppercase;
+      color: var(--alloy-alias-color-text-subtle);
+    }
+
+    .dictionaries-section-divider {
+      height: 1px;
+      flex: 1;
+      background-color: var(--alloy-alias-color-border-subtle);
+      margin-left: 0.5rem;
+      margin-right: 1rem;
+    }
   }
 }
 

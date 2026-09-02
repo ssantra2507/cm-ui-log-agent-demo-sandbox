@@ -12,6 +12,6 @@
 import { DictTerm } from './dictTerm';
 
 export interface CPMSMapperGroupStandardTerm {
-    Term?: DictTerm;
     MappedTerms?: Array<DictTerm>;
+    Term?: DictTerm;
 }

@@ -9,10 +9,10 @@
  * https://github.com/swagger-api/swagger-codegen.git
  * Do not edit the class manually.
  */
-import { CPMSMapperGroup } from './cPMSMapperGroup';
+import { CPMSMapperGroup } from './cpmsMapperGroup';
 
 export interface CPMSMapper {
+    Groups?: Array<CPMSMapperGroup>;
     LockID?: number;
     LockMessage?: string;
-    Groups?: Array<CPMSMapperGroup>;
 }

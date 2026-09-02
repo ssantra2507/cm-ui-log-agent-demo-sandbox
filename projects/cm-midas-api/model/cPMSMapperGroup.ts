@@ -9,11 +9,11 @@
  * https://github.com/swagger-api/swagger-codegen.git
  * Do not edit the class manually.
  */
-import { CPMSMapperGroupStandardTerm } from './cPMSMapperGroupStandardTerm';
+import { CPMSMapperGroupStandardTerm } from './cpmsMapperGroupStandardTerm';
 import { Dictionary } from './dictionary';
 
 export interface CPMSMapperGroup {
+    DictName?: string;
     DictNum?: Dictionary;
     StandardTerms?: Array<CPMSMapperGroupStandardTerm>;
-    DictName?: string;
 }
