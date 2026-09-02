@@ -93,23 +93,45 @@
         @if (hasError(theForm.get('reportName'))) {
           <span class="text-invalid pt-1 d-block mt-1">{{ validationError(theForm.get('reportName')) }}</span>
         }
+        <!-- D-3 is a FALSE divergence: `UserReportDefn.vb`:751 and :763 both set `Enabled = False`, so
+             legacy renders these read-only at ALL times and only toggles `Visible` (:1822-1823). Rendering
+             them disabled IS parity. The value is always derived via `getReportSqlType()`, never typed and
+             never round-tripped. -->
+        @if (showSqlType()) {
+          <div class="mt-2">
+            <!-- Legacy caption `SQL Type:` (`UserReportDefn.vb`:779); colon dropped per app convention. -->
+            <label class="field-label">SQL Type</label>
+            <!-- Read-only text, not the two disabled radios: legacy never enables them, so there is nothing to
+                 pick. Same `.readonly-value` treatment as the Group Definition sheet's Name in edit mode
+                 (`group-sheet.component.html`:38). -->
+            <div class="readonly-value" [attr.data-testid]="testIds.detailSqlType">{{ sqlTypeLabel() }}</div>
+          </div>
+        }
       </div>
 
-      <!-- D-3 is a FALSE divergence: `UserReportDefn.vb`:751 and :763 both set `Enabled = False`, so
-           legacy renders these read-only at ALL times and only toggles `Visible` (:1822-1823). Rendering
-           them disabled IS parity. The value is always derived via `getReportSqlType()`, never typed and
-           never round-tripped. -->
-      @if (showSqlType()) {
-        <div class="col-md-6 mb-3">
-          <!-- Legacy caption `SQL Type:` (`UserReportDefn.vb`:779); colon dropped per app convention. -->
-          <label class="field-label">SQL Type</label>
-          <!-- Read-only text, not the two disabled radios: legacy never enables them, so there is nothing to
-               pick. Same `.readonly-value` treatment as the Group Definition sheet's Name in edit mode
-               (`group-sheet.component.html`:38). -->
-          <div class="readonly-value" [attr.data-testid]="testIds.detailSqlType">{{ sqlTypeLabel() }}</div>
+      <!-- D-9 — User/Role alongside Report Name, matching the Group Name layout. -->
+      <div class="col-md-6 mb-3 form-icon-wrapper" [attr.data-testid]="testIds.detailUsersPanel">
+        <div class="border-rounded multiline-frame lookup-frame">
+          <label class="field-label">User/Role</label>
+          <cm-dictionarymultr
+            [dictionary]="userDictionary"
+            fgName="users"
+            [templateItem]="userTemplate"
+            [parentArray]="usersSeed()"
+            lookuptitle="User/Role"
+            fieldLabelText="User/Role"
+            [dictDisplayFields]="lookupDisplayFields"
+            [functionCode]="functionCode"
+            [maxToReturn]="dictionaryMaxToReturn"
+            (changed)="onUsersChanged()"
+          ></cm-dictionarymultr>
         </div>
-      }
+        @if (theForm.get('users')?.hasError('duplicates')) {
+          <span class="text-invalid pt-1 d-block mt-1">Duplicate entries found.</span>
+        }
+      </div>
     </div>
+
   }
 
   <!-- ReporTrack Group mode. D-15 is a FALSE divergence — `UserReportDefn.vb`:1712 does
@@ -132,6 +154,28 @@
         ></cm-dictionary>
         @if (hasError(theForm.get('group'))) {
           <span class="text-invalid pt-1 d-block mt-1">{{ validationError(theForm.get('group')) }}</span>
+        }
+      </div>
+
+      <!-- D-9 — User/Role alongside Group Name. -->
+      <div class="col-md-6 mb-3 form-icon-wrapper" [attr.data-testid]="testIds.detailUsersPanel">
+        <div class="border-rounded multiline-frame lookup-frame">
+          <label class="field-label">User/Role</label>
+          <cm-dictionarymultr
+            [dictionary]="userDictionary"
+            fgName="users"
+            [templateItem]="userTemplate"
+            [parentArray]="usersSeed()"
+            lookuptitle="User/Role"
+            fieldLabelText="User/Role"
+            [dictDisplayFields]="lookupDisplayFields"
+            [functionCode]="functionCode"
+            [maxToReturn]="dictionaryMaxToReturn"
+            (changed)="onUsersChanged()"
+          ></cm-dictionarymultr>
+        </div>
+        @if (theForm.get('users')?.hasError('duplicates')) {
+          <span class="text-invalid pt-1 d-block mt-1">Duplicate entries found.</span>
         }
       </div>
     </div>
@@ -181,28 +225,29 @@
             <span class="text-invalid pt-1 d-block mt-1">Duplicate entries found.</span>
           }
         </div>
-      }
-      <div class="col-md-6 mb-3 form-icon-wrapper" [attr.data-testid]="testIds.detailUsersPanel">
+
         <!-- D-9 — captioned `User/Role`, per Figma (legacy's grid caption is `User`). -->
-        <div class="border-rounded multiline-frame lookup-frame">
-          <label class="field-label">User/Role</label>
-          <cm-dictionarymultr
-            [dictionary]="userDictionary"
-            fgName="users"
-            [templateItem]="userTemplate"
-            [parentArray]="usersSeed()"
-            lookuptitle="User/Role"
-            fieldLabelText="User/Role"
-            [dictDisplayFields]="lookupDisplayFields"
-            [functionCode]="functionCode"
-            [maxToReturn]="dictionaryMaxToReturn"
-            (changed)="onUsersChanged()"
-          ></cm-dictionarymultr>
+        <div class="col-md-6 mb-3 form-icon-wrapper" [attr.data-testid]="testIds.detailUsersPanel">
+          <div class="border-rounded multiline-frame lookup-frame">
+            <label class="field-label">User/Role</label>
+            <cm-dictionarymultr
+              [dictionary]="userDictionary"
+              fgName="users"
+              [templateItem]="userTemplate"
+              [parentArray]="usersSeed()"
+              lookuptitle="User/Role"
+              fieldLabelText="User/Role"
+              [dictDisplayFields]="lookupDisplayFields"
+              [functionCode]="functionCode"
+              [maxToReturn]="dictionaryMaxToReturn"
+              (changed)="onUsersChanged()"
+            ></cm-dictionarymultr>
+          </div>
+          @if (theForm.get('users')?.hasError('duplicates')) {
+            <span class="text-invalid pt-1 d-block mt-1">Duplicate entries found.</span>
+          }
         </div>
-        @if (theForm.get('users')?.hasError('duplicates')) {
-          <span class="text-invalid pt-1 d-block mt-1">Duplicate entries found.</span>
-        }
-      </div>
+      }
     </div>
   }
 

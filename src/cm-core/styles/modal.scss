@@ -182,6 +182,18 @@ modal-container .document-details {
 
 // Rename File dialog (File Manager drawer, 17.1). Narrower than `.message-dialog`: it carries one
 // single-line field, not a wrapped message block.
+.preview-report-modal {
+  @extend .modal-dialog-align-center;
+}
+
+.preview-report-modal .modal-content {
+  width: fit-content;
+  max-width: 90vw;
+  min-width: 300px;
+  min-height: auto;
+  resize: none;
+}
+
 .rename-file-dialog .modal-content {
   resize: none;
   border-radius: 10px;

@@ -344,6 +344,7 @@ export class DefinitionDetailComponent {
     actionsRowFrozen: false,
     // `Add entry`, per Figma — the same caption the Avoidable/Denied grid this is modelled on uses.
     addText: 'Add entry',
+    addTitle: 'Add new User Report Question Fields',
     editText: 'Edit entry',
     deleteText: 'User Report Question Field',
     deleteTitle: 'question field?',
@@ -554,8 +555,12 @@ export class DefinitionDetailComponent {
 
   private afterQuestionsChanged(): void {
     this.questionCount.set(this.userQuestions.length);
-    // Re-apply the Prompt Type 2/5 lock on every load and every structural change (3.8).
-    this.userQuestions.controls.forEach((row) => this.applyPromptTypeLock(row as UntypedFormGroup));
+    // Re-apply the Prompt Type 2/5 lock and the SQL Column dependency lock on every load and every
+    // structural change (3.8).
+    this.userQuestions.controls.forEach((row) => {
+      this.applyPromptTypeLock(row as UntypedFormGroup);
+      this.applySqlColumnLock(row as UntypedFormGroup);
+    });
   }
 
   onQuestionRowDeleted(): void {
@@ -594,6 +599,7 @@ export class DefinitionDetailComponent {
       return;
     }
     this.applyPromptTypeLock(row);
+    this.applySqlColumnLock(row);
 
     const view = DefinitionDetailComponent.termName(row.get('SQLViewName')?.value);
     const column = DefinitionDetailComponent.termName(row.get('SQLColumnName')?.value);
@@ -675,6 +681,30 @@ export class DefinitionDetailComponent {
         control.enable({ emitEvent: false });
       }
     });
+  }
+
+  /**
+   * SQL Column Name is only meaningful once a SQL View Name is chosen — the column dictionary is built
+   * from the view (`onSqlColumnFocus`), so without a view the column lookup is always empty. Disable and
+   * clear it when the view is absent; re-enable when one is present. Does not interfere with the Prompt
+   * Type 2/5 lock: if the view control is already disabled by that lock, nothing is touched here.
+   */
+  private applySqlColumnLock(row: UntypedFormGroup): void {
+    const viewControl = row.get('SQLViewName');
+    const columnControl = row.get('SQLColumnName');
+    if (!viewControl || !columnControl) {
+      return;
+    }
+    if (viewControl.disabled) {
+      return;
+    }
+    const hasView = !!DefinitionDetailComponent.termName(viewControl.value);
+    if (!hasView && columnControl.enabled) {
+      columnControl.setValue(null, { emitEvent: false });
+      columnControl.disable({ emitEvent: false });
+    } else if (hasView && columnControl.disabled) {
+      columnControl.enable({ emitEvent: false });
+    }
   }
 
   /** Confirm, then append the paired `To:` row legacy appends for a Prompt Type 4 DATE range. */
@@ -1354,7 +1384,7 @@ export class DefinitionDetailComponent {
           newLine: String(row.NewLine ?? '') === NEW_LINE,
         })),
       },
-      'modal-lg'
+      'preview-report-modal'
     );
     this.modalService.show(QuestionPreviewComponent, modalOptions);
   }

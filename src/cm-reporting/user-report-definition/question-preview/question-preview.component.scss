@@ -1,13 +1,26 @@
 @import 'src/cm-app/commonmixins.scss';
 
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 0;
+  margin-bottom: 0;
+
+  .btn-close {
+    width: 0.75rem;
+    height: 0.75rem;
+    font-size: 0.75rem;
+    padding: 0.25rem;
+    margin-right: 0.5rem;
+    flex-shrink: 0;
+  }
+}
+
 .preview-body {
   max-height: 60vh;
   overflow-y: auto;
-}
-
-.preview-hint {
-  @include typography-content('bodysm', --alloy-alias-color-text-subtle);
-  margin-bottom: 1rem;
+  padding-top: 1rem;
 }
 
 .preview-empty {
