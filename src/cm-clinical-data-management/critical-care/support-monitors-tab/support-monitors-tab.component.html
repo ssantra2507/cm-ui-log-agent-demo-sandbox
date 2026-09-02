@@ -21,7 +21,8 @@
           [expandedRowTemplateRef]="supportRowExpand"
           [tableInfo]="supportsTableData"
           [pTableParam]="supportsTableParam"
-          [enableAddBtn]="!invalidRowNumbers(supports).length"
+          [enableAddBtn]="true"
+          [class.grid-add-disabled]="!canAddRow(supports)"
           [expandedRowIndex]="supportsExpandedRow"
           (getExpandedRowIndexFromStore)="onSupportExpansionChanged($event)"
           (selectedRowIndex)="onSupportRowSelected($event)"
@@ -51,7 +52,8 @@
           [expandedRowTemplateRef]="monitorRowExpand"
           [tableInfo]="monitorsTableData"
           [pTableParam]="monitorsTableParam"
-          [enableAddBtn]="!invalidRowNumbers(monitors).length"
+          [enableAddBtn]="true"
+          [class.grid-add-disabled]="!canAddRow(monitors)"
           [expandedRowIndex]="monitorsExpandedRow"
           (getExpandedRowIndexFromStore)="onMonitorExpansionChanged($event)"
           (selectedRowIndex)="onMonitorRowSelected($event)"
@@ -94,7 +96,7 @@
             [attr.data-testid]="testIds.support"
           ></cm-dictionary>
           @if (hasError(grid?.get('Support'))) {
-          <span class="d-block text-invalid">{{ validationError(grid?.get('Support'), 'Support System') }}</span>
+          <span class="d-block text-invalid">{{ validationError(grid?.get('Support')) }}</span>
           }
         </div>
 
@@ -109,7 +111,7 @@
             [attr.data-testid]="testIds.supportStartDate"
           ></cm-date>
           @if (hasError(grid?.get('SupportStartDate'))) {
-          <span class="d-block text-invalid">{{ validationError(grid?.get('SupportStartDate'), 'Start Date') }}</span>
+          <span class="d-block text-invalid">{{ validationError(grid?.get('SupportStartDate')) }}</span>
           }
         </div>
 
@@ -125,7 +127,7 @@
             [attr.data-testid]="testIds.supportEndDate"
           ></cm-date>
           @if (hasError(grid?.get('SupportEndDate'))) {
-          <span class="d-block text-invalid">{{ validationError(grid?.get('SupportEndDate'), 'End Date') }}</span>
+          <span class="d-block text-invalid">{{ validationError(grid?.get('SupportEndDate')) }}</span>
           }
         </div>
 
@@ -162,7 +164,7 @@
             [attr.data-testid]="testIds.monitor"
           ></cm-dictionary>
           @if (hasError(grid?.get('Monitor'))) {
-          <span class="d-block text-invalid">{{ validationError(grid?.get('Monitor'), 'Monitors') }}</span>
+          <span class="d-block text-invalid">{{ validationError(grid?.get('Monitor')) }}</span>
           }
         </div>
 
@@ -177,7 +179,7 @@
             [attr.data-testid]="testIds.monitorStartDate"
           ></cm-date>
           @if (hasError(grid?.get('MonitorStartDate'))) {
-          <span class="d-block text-invalid">{{ validationError(grid?.get('MonitorStartDate'), 'Start Date') }}</span>
+          <span class="d-block text-invalid">{{ validationError(grid?.get('MonitorStartDate')) }}</span>
           }
         </div>
 
@@ -192,7 +194,7 @@
             [attr.data-testid]="testIds.monitorEndDate"
           ></cm-date>
           @if (hasError(grid?.get('MonitorEndDate'))) {
-          <span class="d-block text-invalid">{{ validationError(grid?.get('MonitorEndDate'), 'End Date') }}</span>
+          <span class="d-block text-invalid">{{ validationError(grid?.get('MonitorEndDate')) }}</span>
           }
         </div>
 

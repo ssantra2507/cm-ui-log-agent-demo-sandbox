@@ -401,6 +401,11 @@ export interface BloodBankStorageEntity extends PillEntity {
   reactionsExpandedRow?: { ID: number; Status: boolean };
   testsExpandedRow?: { ID: number; Status: boolean };
   reviewsExpandedRow?: { ID: number; Status: boolean };
+  /** Which `<tab>` was active, so a pill revisit reopens the same tab instead of defaulting to the
+   * first one — this module's ngx-bootstrap `<tabset>` (`formTabs`) is destroyed/recreated on every
+   * pill switch and has no `[active]` binding of its own, unlike the alloy-tabs modules that restore
+   * via `ModuleComponent.selectedTab`/`setActiveTab()`. */
+  activeTabIndex?: number;
   secureOverride: boolean;
   secureAbstract: boolean;
   secureAction: boolean;
@@ -445,6 +450,14 @@ export interface CriticalCareStorageEntity extends PillEntity {
   updatedEpisodeOID: number;
   expandedSupportRowIndex: number;
   expandedMonitorRowIndex: number;
+  /** Which Supports/Monitors row was left expanded, so cm-app-grid can re-expand it on a pill
+   * revisit. Separate from expanded*RowIndex (the *selected* row): a row can be selected but
+   * collapsed. Mirrors BloodBankStorageEntity.componentsExpandedRow. */
+  supportsExpandedRow?: { ID: number; Status: boolean };
+  monitorsExpandedRow?: { ID: number; Status: boolean };
+  /** Which `<tab>` was active, so a pill revisit reopens the same tab instead of defaulting to
+   * General — see `BloodBankStorageEntity.activeTabIndex` for the full explanation. */
+  activeTabIndex?: number;
   secureOverride: boolean;
   secureComments: boolean;
   isInvalidUf: boolean;

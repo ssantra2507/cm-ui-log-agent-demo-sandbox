@@ -785,6 +785,25 @@ describe('CriticalCareComponent', () => {
       expect(mockQMService.getCriticalCare).toHaveBeenCalledWith(100, 500, (component as any).isInquiryMode);
     });
 
+    // The inquiry flag is what tells CriticalCareGet not to take a MIDCC lock, and it has to be right
+    // BEFORE the call — setInquiryMode() cannot run until the response is back. A CI launch that read in
+    // entry mode took a lock as a mere viewer AND came back with the contention LockMessage, which
+    // re-announced the lock after the pre-navigation gate had already asked (the CE->CI 'oaro' landing).
+    it('should seed isInquiryMode from the function code and pass TRUE for a CI launch', () => {
+      component.functionCode = 'CI' as any;
+      component.loadTheData();
+      expect((component as any).isInquiryMode).toBeTrue();
+      expect(mockQMService.getCriticalCare).toHaveBeenCalledWith(100, 500, true);
+    });
+
+    it('should pass FALSE for a CE launch even if isInquiryMode was left set from a prior pass', () => {
+      (component as any).isInquiryMode = true;
+      component.functionCode = 'CE' as any;
+      component.loadTheData();
+      expect((component as any).isInquiryMode).toBeFalse();
+      expect(mockQMService.getCriticalCare).toHaveBeenCalledWith(100, 500, false);
+    });
+
     // A new episode posts episodeOID 0 and the server allocates the real OID on save.
     it('should pass episodeOID 0 when the route carries no episode', () => {
       component.episodeOID = null;
@@ -882,9 +901,11 @@ describe('CriticalCareComponent', () => {
       expect((component as any).assignFields).toHaveBeenCalledWith(false);
     });
 
-    // A reader takes no lock, so the inquiry path never refuses.
+    // A reader takes no lock, so the inquiry path never refuses. Inquiry is now seeded from the function
+    // code inside loadTheData(), so the launch code is what has to be set — assigning isInquiryMode
+    // directly no longer survives the call.
     it('should NOT refuse a new episode in inquiry mode even under contention', () => {
-      (component as any).isInquiryMode = true;
+      component.functionCode = 'CI' as any;
       const payload = mockCriticalCare();
       payload.OID = 0;
       payload.LockMessage = 'locked by someone';
@@ -893,41 +914,44 @@ describe('CriticalCareComponent', () => {
       expect((component as any).leavePage).not.toHaveBeenCalled();
     });
 
-    // ===== CF-024 mechanism 3: ANNOUNCE the read-only degrade =====
-    it('should announce a lock-forced read-only load on an EXISTING record with a LockMessage', () => {
+    // ===== No component-level lock modal on an EXISTING record (Blood Bank parity) =====
+    // THE REGRESSION. The pre-fix code announced on `LockMessage !== '' || LockID === 0`, so a single
+    // open could raise three 'Record is Locked' prompts: the pre-navigation gate (navigation.ts's MIDCC
+    // arm), then this one, then the base class's own showRecordLockedOnLoadMessage() reached through
+    // assignFields() -> setInquiryMode() -> forceInquiry on that same LockMessage. Blood Bank removed its
+    // equivalent (surfaceLockMessage) for exactly this reason; Critical Care now matches it and opens no
+    // lock modal of its own. Only the NEW-EPISODE refusal above is the component's, and legacy grounds it.
+    it('should NOT open a lock modal when a LockMessage came back on an existing record', () => {
       const payload = mockCriticalCare();
       payload.OID = 500;
       payload.LockMessage = 'Record currently being processed by SMITH.';
       mockQMService.getCriticalCare.and.returnValue(of({ Data: payload, ExtScreenData: null } as any));
       component.loadTheData();
-      const args = ((component as any).openMessage as jasmine.Spy).calls.mostRecent().args;
-      expect(args[1]).toContain('Function will be converted to Inquiry mode.');
-      // The form still LOADS — legacy converts to inquiry rather than refusing.
+      expect((component as any).openMessage).not.toHaveBeenCalled();
+      // The form still LOADS — legacy converts to inquiry rather than refusing, and the base class is
+      // what tells the user, once.
       expect((component as any).assignFields).toHaveBeenCalled();
       expect((component as any).leavePage).not.toHaveBeenCalled();
     });
 
-    // The OTHER side of the || — LockID === 0 is what the base class silently degrades on.
-    it('should announce on LockID 0 alone, even with an empty LockMessage', () => {
+    it('should NOT open a lock modal on LockID 0 either — forceInquiry in the base class owns it', () => {
       const payload = mockCriticalCare();
       payload.OID = 500;
       payload.LockID = 0;
       payload.LockMessage = '';
       mockQMService.getCriticalCare.and.returnValue(of({ Data: payload, ExtScreenData: null } as any));
       component.loadTheData();
-      const args = ((component as any).openMessage as jasmine.Spy).calls.mostRecent().args;
-      expect(args[1]).toBe(
-        'This record is currently being edited by another user. Function will be converted to Inquiry mode.'
-      );
+      expect((component as any).openMessage).not.toHaveBeenCalled();
+      expect((component as any).assignFields).toHaveBeenCalled();
     });
 
-    it('should NOT announce when the record is held cleanly (LockID non-zero, no message)', () => {
+    it('should NOT open a lock modal when the record is held cleanly (LockID non-zero, no message)', () => {
       component.loadTheData();
       expect((component as any).openMessage).not.toHaveBeenCalled();
     });
 
-    it('should NOT announce in inquiry mode', () => {
-      (component as any).isInquiryMode = true;
+    it('should NOT open a lock modal on an inquiry launch', () => {
+      component.functionCode = 'CI' as any;
       const payload = mockCriticalCare();
       payload.LockID = 0;
       mockQMService.getCriticalCare.and.returnValue(of({ Data: payload, ExtScreenData: null } as any));
@@ -1569,7 +1593,9 @@ describe('CriticalCareComponent', () => {
         AccessLogAction.Create,
         (component as any).accessLog,
         component.functionCode,
-        (component as any).theData
+        (component as any).theData,
+        undefined,
+        true
       );
     });
 
@@ -1580,7 +1606,9 @@ describe('CriticalCareComponent', () => {
         AccessLogAction.Modify,
         (component as any).accessLog,
         component.functionCode,
-        (component as any).theData
+        (component as any).theData,
+        undefined,
+        true
       );
     });
 
@@ -1594,7 +1622,9 @@ describe('CriticalCareComponent', () => {
         AccessLogAction.Modify,
         (component as any).accessLog,
         component.functionCode,
-        (component as any).theData
+        (component as any).theData,
+        undefined,
+        true
       );
     });
 
@@ -2136,6 +2166,40 @@ describe('CriticalCareComponent', () => {
     });
   });
 
+  // ===========================================================================
+  // Active-tab tracking (AB#1738914)
+  // ===========================================================================
+  describe('onTabSelect', () => {
+    /** The tabset as ngx-bootstrap presents it mid-emission: `selectTab` fires BEFORE the siblings are
+     * deactivated, so the PREVIOUSLY active tab (General) still reports active === true. */
+    const tabsMidEmission = () => [
+      { heading: 'General', active: true },
+      { heading: 'Consultants / Admit Reasons', active: false },
+      { heading: 'Support Systems / Monitors', active: false },
+      { heading: 'User Fields', active: false },
+    ];
+
+    it('should take the index from the emitted tab, not from the still-active previous tab', () => {
+      const tabs = tabsMidEmission();
+      component.formTabs = { tabs } as any;
+      component.onTabSelect(tabs[CriticalCareTabs.Support]);
+      expect(component.activeTabIndex).toBe(CriticalCareTabs.Support);
+      expect(component.activeTabHeading).toBe('Support Systems / Monitors');
+    });
+
+    it('should keep the previous index when the emitted tab is not in the tabset', () => {
+      component.formTabs = { tabs: tabsMidEmission() } as any;
+      component.activeTabIndex = 2;
+      component.onTabSelect({ heading: 'Detached' });
+      expect(component.activeTabIndex).toBe(2);
+    });
+
+    it('should not throw when formTabs is undefined', () => {
+      component.formTabs = undefined;
+      expect(() => component.onTabSelect({ heading: 'General' })).not.toThrow();
+    });
+  });
+
   describe('navigateToUserFieldsTab', () => {
     it('should flag the User Fields tab as invalid', () => {
       (component as any).navigateToUserFieldsTab();
@@ -2195,6 +2259,20 @@ describe('CriticalCareComponent', () => {
     it('should fall back to 0 for a null Monitors index', () => {
       component.onMonitorRowSelected(null);
       expect(component.selectedMonitorIndex).toBe(0);
+    });
+
+    // AB#1738914 — the child reports its genuine expand/collapse here so the parent can persist it.
+    it('should record the expanded row reported by each grid', () => {
+      component.onSupportsExpandedRowChanged({ ID: 1, Status: true });
+      component.onMonitorsExpandedRowChanged({ ID: 2, Status: true });
+      expect(component.supportsExpandedRow).toEqual({ ID: 1, Status: true } as any);
+      expect(component.monitorsExpandedRow).toEqual({ ID: 2, Status: true } as any);
+    });
+
+    it('should fall back to collapsed row 0 when the reported expansion is missing', () => {
+      component.supportsExpandedRow = { ID: 4, Status: true };
+      component.onSupportsExpandedRowChanged(undefined);
+      expect(component.supportsExpandedRow).toEqual({ ID: 0, Status: false } as any);
     });
 
     // CF-017 — the two indices are separate fields precisely so the grids never share state.
@@ -2640,6 +2718,22 @@ describe('CriticalCareComponent', () => {
       expect(stored.expandedMonitorRowIndex).toBe(3);
     });
 
+    // AB#1738914: the SELECTED index alone is not enough — a row can be selected but collapsed, so the
+    // expand/collapse state is its own persisted field or the rebuilt grid always comes back closed.
+    it('should store both grids expanded-row state (AB#1738914)', () => {
+      component.supportsExpandedRow = { ID: 1, Status: true };
+      component.monitorsExpandedRow = { ID: 2, Status: true };
+      const stored = component.getDataToStore();
+      expect(stored.supportsExpandedRow).toEqual({ ID: 1, Status: true });
+      expect(stored.monitorsExpandedRow).toEqual({ ID: 2, Status: true });
+    });
+
+    // The ngx-bootstrap tabset is destroyed with the component and has no [active] binding of its own.
+    it('should store the active tab index (AB#1738914)', () => {
+      component.activeTabIndex = 2;
+      expect(component.getDataToStore().activeTabIndex).toBe(2);
+    });
+
     // CF-006's restore half: both flags default to FALSE on the base class and are NOT re-fetched, so a
     // reopened pill would silently show privileged comment text.
     it('should store both secure-comment flags (CF-006)', () => {
@@ -2716,6 +2810,9 @@ describe('CriticalCareComponent', () => {
         updatedEpisodeOID: 777,
         expandedSupportRowIndex: 2,
         expandedMonitorRowIndex: 3,
+        supportsExpandedRow: { ID: 2, Status: true },
+        monitorsExpandedRow: { ID: 3, Status: true },
+        activeTabIndex: 2,
         secureOverride: true,
         secureComments: true,
         lastCommentSidebarState: true,
@@ -2745,6 +2842,66 @@ describe('CriticalCareComponent', () => {
       (component as any).assignDataFromStorage(stored);
       expect(component.selectedSupportIndex).toBe(0);
       expect(component.selectedMonitorIndex).toBe(0);
+    });
+
+    // AB#1738914 — the whole point of the fix: the expansion the user left behind must come back.
+    it('should restore both grids expanded-row state (AB#1738914)', () => {
+      (component as any).assignDataFromStorage(storedPayload());
+      expect(component.supportsExpandedRow).toEqual({ ID: 2, Status: true } as any);
+      expect(component.monitorsExpandedRow).toEqual({ ID: 3, Status: true } as any);
+    });
+
+    // Collapsed is the safe default: Status true on a payload that never carried it would auto-expand a
+    // row on a plain restore (CF-021).
+    it('should default both expanded rows to collapsed when absent from storage', () => {
+      const stored = storedPayload();
+      delete stored.supportsExpandedRow;
+      delete stored.monitorsExpandedRow;
+      (component as any).assignDataFromStorage(stored);
+      expect(component.supportsExpandedRow).toEqual({ ID: 0, Status: false } as any);
+      expect(component.monitorsExpandedRow).toEqual({ ID: 0, Status: false } as any);
+    });
+
+    it('should restore the active tab index, defaulting to the General tab', () => {
+      (component as any).assignDataFromStorage(storedPayload());
+      expect(component.activeTabIndex).toBe(2);
+
+      const stored = storedPayload();
+      delete stored.activeTabIndex;
+      (component as any).assignDataFromStorage(stored);
+      expect(component.activeTabIndex).toBe(0);
+    });
+
+    // AB#1738914, invalid-row half. `isExpandInError` opens an invalid row through a shared-grid path
+    // that reports nothing back, so there is never anything to persist — the expansion is re-DERIVED
+    // from form validity instead, mirroring Microbiology's organisms tab (organisms-tab.component.ts
+    // populateOrganisms). Doing it here is what let the shared cm-app-grid stay untouched.
+    it('should re-derive the expanded row from the first invalid Supports row', () => {
+      const stored = storedPayload();
+      // A blank Support System (required) makes the loaded row invalid, exactly as the ADO repro does.
+      stored.theData = { ...mockCriticalCare(), Supports: [{ ...mockCriticalCare().Supports[0], Support: null }] };
+      delete stored.supportsExpandedRow;
+      (component as any).assignDataFromStorage(stored);
+      expect(component.supportsExpandedRow).toEqual({ ID: 0, Status: true } as any);
+      expect(component.selectedSupportIndex).toBe(0);
+    });
+
+    it('should re-derive the expanded row from the first invalid Monitors row, independently (CF-017)', () => {
+      const stored = storedPayload();
+      stored.theData = { ...mockCriticalCare(), Monitors: [{ ...mockCriticalCare().Monitors[0], Monitor: null }] };
+      (component as any).assignDataFromStorage(stored);
+      expect(component.monitorsExpandedRow).toEqual({ ID: 0, Status: true } as any);
+      expect(component.selectedMonitorIndex).toBe(0);
+      // Supports is untouched by the Monitors derivation — it keeps what the pill restored.
+      expect(component.supportsExpandedRow).toEqual({ ID: 2, Status: true } as any);
+    });
+
+    // Only overrides when a row IS invalid: an all-valid record must keep the restored expansion rather
+    // than being reset or auto-expanded somewhere else.
+    it('should leave the restored expansion alone when every row is valid', () => {
+      (component as any).assignDataFromStorage(storedPayload());
+      expect(component.supportsExpandedRow).toEqual({ ID: 2, Status: true } as any);
+      expect(component.monitorsExpandedRow).toEqual({ ID: 3, Status: true } as any);
     });
 
     it('should restore both secure-comment flags (CF-006)', () => {

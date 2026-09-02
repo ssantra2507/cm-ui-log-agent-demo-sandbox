@@ -16,7 +16,14 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { NgxSpinnerService } from 'ngx-spinner';
 import { ToastrService } from 'ngx-toastr';
-import { AccessLogAction, DictFilter, DrugTherapy, MidasFunctions, UIUXLockStatus } from 'projects/cm-midas-api';
+import {
+  AccessLogAction,
+  DictFilter,
+  DrugTherapy,
+  MidasFunctions,
+  ReporTrackDocumentListItem,
+  UIUXLockStatus,
+} from 'projects/cm-midas-api';
 import { Subscription } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
 import { ModuleComponent } from 'src/cm-core/classes/modulecomponent';
@@ -234,14 +241,10 @@ export class DrugTherapyComponent
         FocusOID: null,
       };
       this.countOfList();
-      this.registerForSidebarDocument();
-      // documentList must exist as a control on theForm before the sidebar opens — registerForSidebarDocument
-      // reads this.theForm?.get('documentList') to hand the FormArray to cm-app-document-list, and without it
-      // the sidebar renders with no bound form so the API-returned rows never appear (matches Quality
-      // Management's identical addControl call in its ngOnInit).
       if (!this.drugTherapyForm.get('documentList')) {
         this.drugTherapyForm.addControl('documentList', this.fb.array([]));
       }
+      this.registerForSidebarDocument();
     }
 
     this.setSecureComments();
@@ -257,7 +260,7 @@ export class DrugTherapyComponent
       }
     });
 
-    this.storageKey = `${this.functionCode}_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
   }
 
   /** AfterViewInit - restore comment panel state and register the sidebar subscription. */
@@ -286,6 +289,8 @@ export class DrugTherapyComponent
     this.lastCommentStatus = this.commentSidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     this.commentSidebarEnabled = false;
+    this.sidebarCommentService.setDocumentSidebarStatus(false);
+    this.sidebarEnabled = false;
     super.ngOnDestroy();
     this.cdRef.detach();
   }
@@ -489,11 +494,13 @@ export class DrugTherapyComponent
       .pipe(
         map((status: boolean) => {
           this.sidebarEnabled = status;
-          if (this.sidebarEnabled) {
+          const documentList = this.theForm?.get('documentList');
+          if (this.sidebarEnabled && documentList) {
             this.sidebarCommentService.setDocumentDetails({
-              documentList: this.theForm?.get('documentList'),
+              documentList,
               patientOID: this.patientOID,
               encounterOID: this.encounterOID,
+              episodeOID: this.episodeOID,
               formOID: value?.formOID,
               extID: value?.extID,
               discardCleanup: value?.discardCleanup,
@@ -672,8 +679,58 @@ export class DrugTherapyComponent
     }
   }
 
+  private saveDocumentListEdits(): void {
+    const documentsToSave = new Map<string, ReporTrackDocumentListItem>();
+    const savedData = sessionStorage.getItem(this.storageKey);
+    if (savedData) {
+      const documentData = JSON.parse(savedData);
+      if (typeof documentData === 'object' && documentData !== null) {
+        Object.entries(documentData)
+          // document-list parks `expandedDocumentOID` / `invalidPage` / `invalidDocumentOID` under the
+          // same key (document-list.component.ts:867-876) — only the DocumentOID keys are documents.
+          .filter(
+            ([docOID]) =>
+              docOID !== 'expandedDocumentOID' && docOID !== 'invalidPage' && docOID !== 'invalidDocumentOID'
+          )
+          .forEach(([docOID, data]: [string, { DocumentComment?: string; Files?: unknown[] }]) => {
+            documentsToSave.set(docOID, {
+              DocumentOID: docOID,
+              Comment: data?.DocumentComment ?? '',
+              OID: docOID,
+              Files: Array.isArray(data?.Files) ? this.sharedExtractFiles(data.Files) : [],
+            } as unknown as ReporTrackDocumentListItem);
+          });
+      }
+    }
+
+    const documentListArray = this.theForm?.get('documentList') as UntypedFormArray;
+    documentListArray?.controls.forEach((control) => {
+      const documentOID = String(control.get('DocumentOID')?.value ?? '');
+      const filesArray = control.get('Files') as UntypedFormArray;
+      const edited = (control.get('DocumentComment')?.dirty || filesArray?.touched) ?? false;
+      // Untouched rows are posted only when the snapshot already carries that document, so its stale
+      // copy is replaced rather than sent alongside — an unedited row that nothing cached has nothing
+      // to save (same rows the base sharedDocumentListSave skips).
+      if (!documentOID || (!edited && !documentsToSave.has(documentOID))) return;
+      documentsToSave.set(documentOID, {
+        DocumentOID: Number(documentOID) || 0,
+        Comment: control.get('DocumentComment')?.value?.trim() || null,
+        OID: Number(documentOID) || 0,
+        Files: filesArray?.controls.length
+          ? this.sharedExtractFiles(filesArray.controls.map((ctrl) => ctrl.value.File as unknown))
+          : [],
+      } as unknown as ReporTrackDocumentListItem);
+    });
+
+   documentsToSave.forEach((item) => {
+      this.coreService.documentCMDocListSet(item).subscribe();
+    });
+  }
+
   /** finishSave builds the payload and posts it. */
   private finishSave(): void {
+    this.saveDocumentListEdits();
+
     this.buildDrugTherapy();
 
     if (this.child) {
@@ -747,6 +804,9 @@ export class DrugTherapyComponent
 
   /** cleanUpForm removes empty adverse-reaction rows so blank lookups do not persist. */
   protected cleanUpForm(): void {
+    if (this.drugTherapy) {
+      delete (this.drugTherapy as Record<string, unknown>).documentList;
+    }
     if (this.drugTherapy?.AdverseReactions) {
       this.drugTherapy.AdverseReactions = this.drugTherapy.AdverseReactions.filter((ar) => {
         const reaction = ar?.Reaction;
@@ -924,6 +984,7 @@ export class DrugTherapyComponent
     }
     segments[segments.length - 1].path = this.episodeOID?.toString();
     const componentKey = this.functionCode + '|' + this.patientOID + '|' + this.encounterOID + '|' + this.episodeOID;
+    this.storageKey = `docList_${this.patientOID}_${this.encounterOID}_${this.episodeOID}`;
     this.updateMyFooter({ componentKey });
     const newUrl = this.router?.serializeUrl(currentUrlTree);
     const openItem = this.openItemsService.cmItemList?.OpenItems[this.footerItemIndex];

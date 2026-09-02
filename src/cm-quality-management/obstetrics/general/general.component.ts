@@ -5,6 +5,7 @@ import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { Obstetrics, ObstetricsChild } from 'projects/cm-midas-api';
 import { constantRDE } from 'src/cm-core/classes/constant';
+import { GeneralTestIds } from './general.testids';
 
 /**
  * Obstetrics General tab (legacy tpGeneral) — the delivery event, four clinical dictionary collections
@@ -23,6 +24,9 @@ import { constantRDE } from 'src/cm-core/classes/constant';
   encapsulation: ViewEncapsulation.None,
 })
 export class GeneralComponent extends MidasTabComponent<Obstetrics> {
+  readonly testIds: Readonly<Record<string, string>> = GeneralTestIds;
+
+
   /** bubbled to the parent (which owns the save-before-traverse gate + Neonatal navigation, CF-026). */
   @Output() addNewborn = new EventEmitter<void>();
   @Output() babySelected = new EventEmitter<ObstetricsChild>();

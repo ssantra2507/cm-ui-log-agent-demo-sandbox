@@ -4,9 +4,10 @@
     <sympl-secondary-button
       size="sm"
       icon="si-plus"
-      [text]="'Add Procedure'"
+      [text]="'Add Procedures'"
       [disabled]="gridReadOnly || !allowAdd"
       (click)="onAddProcedure()"
+      [attr.data-testid]="testIds.symplSecondaryButton"
     ></sympl-secondary-button>
   </div>
   <cm-app-grid
@@ -18,6 +19,7 @@
     [enableAddBtn]="false"
     [expandedRowIndex]="expandedRow"
     (getExpandedRowIndexFromStore)="expandedRowChanged.emit($event)"
+    [attr.data-testid]="testIds.cmAppGrid"
   ></cm-app-grid>
 </div>
 
@@ -38,6 +40,7 @@
             [id]="'cm_' + arrayName + 'Procedure' + index"
             [readonly]="gridReadOnly"
             (changed)="onProcedure(index)"
+            [attr.data-testid]="testIds.procedure + '-' + index"
           ></cm-dictionary>
         </div>
         <div class="form-group col-md-4 form-icon-wrapper">
@@ -46,6 +49,7 @@
             [formControlName]="scoreControl"
             [id]="'cm_' + arrayName + 'Score' + index"
             [readonly]="true"
+            [attr.data-testid]="testIds.cmText + '-' + (scoreControl)"
           ></cm-text>
         </div>
       </div>

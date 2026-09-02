@@ -12,93 +12,7 @@
   class="h-100"
 >
   <div id="{{ this.id }}" class="d-flex flex-column h-100">
-    <!-- Secure Comment -->
-    @if (secure && getOldComment()?.length > 0) {
-    <div
-      formArrayName="OldComment"
-      class="old-comment"
-      [ngClass]="{
-        'mb-3': getDisplayText(getOldComment()?.controls[0])?.charCodeAt(0) !== 4,
-        'old-comments-sidebar': inSidebar && showTemplateSelection,
-        'old-comments-sidebar-without-template': inSidebar && !showTemplateSelection,
-        'full-height-comments': disabled || viewonly
-      }"
-      #oldCommentSection
-    >
-      @for (item of getOldComment()?.controls; track item; let seq = $index;) {
-      <div formGroupName="{{ seq }}">
-        <!-- Don't display if comments has control character still embedded.
-             This can happen when user traverses back to Risk after CopyToQM and prior to Risk Comments being saved.
-             In this case, original comments will appear in editable text area ('New Comment'), do not try to render as secure comment display.
-            Also, do not show comments in 'transitionary phase' (when secure comments have been newly enabled, previously unsecured comments will have blank header) -->
-        @if (getDisplayText(item)?.charCodeAt(0) !== 4 ) {
-        <p>
-          <!-- Secure comments without a header is the result of security update, display temporary heading -->
-          <i class="secure-header">{{
-            item?.get('Header')?.value.trim() ? item?.get('Header')?.value : 'Prior comments (entered as unsecured)'
-          }}</i>
-          <!-- Edit icon should always appear after secure comment heading -->
-          <!-- Don't display pencil icon for Outcomes or Comments copied from Risk Management -->
-          @if (showPencil(seq) && !item?.get('IsEditMode')?.value && !getDisplayText(item)?.startsWith('Outcomes: ') &&
-          !getDisplayText(item)?.startsWith('Risk Comments:')) {
-          <span (click)="toggleTextArea(seq)"><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon> </span>
-          }
-          <br />
-          <!-- the call to getDisplayText is needed because the text may contain embedded HTML tags, so we cannot use {{...}} -->
-          @if(!item?.get('IsEditMode')?.value){
-          <span
-            id="Old_{{ this.id }}_Text_{{ seq }}"
-            class="white-spce-normal old-comments"
-            [innerHTML]="getDisplayText(item)"
-          ></span>
-          } @if(item.get('IsEditMode')?.value){
-          <span id="Old_{{ this.id }}_{{ seq }}">
-            <textarea
-              #textarea
-              (blur)="updateValues()"
-              [maxlength]="maximumCharacters(seq)"
-              id="Comment_{{ this.id }}_{{ seq }}_{{ spellCheckID }}"
-              [ngClass]="
-                commentsCSS
-                  ? commentsCSS
-                  : 'form-control w-100' + item.get('CommentText').invalid && clikedsaveForm
-                  ? ' form-icon-field-invalid'
-                  : ''
-              "
-              formControlName="CommentText"
-              [attr.nospell]="nospell"
-              class="w-100 min-h-10-vh"
-              [rows]="commentRows"
-              (keyup)="onKeyUp(seq)"
-              (change)="onValueChange(seq)"
-              (focus)="onChanging()"
-              [placeholder]="placeHolder"
-              (paste)="onPaste($event, seq)"
-            ></textarea>
-            @if (item?.get('CommentText')?.hasError('invalidCacheCharacters')) {
-            <span class="text-invalid pt-1 error--spl-char">{{
-              ' Cannot contain ' + item?.get('CommentText')?.errors['invalidCacheCharacters']
-            }}</span>
-            } @if (textOverflow && this.fieldDataType === 'WordProcessing' ? 240 : 32500 <
-            item?.get('CommentText')?.value?.length) {
-            <span class="text-invalid pt-1 error--char-limit">
-              Total
-              {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType?.toLowerCase() }}
-              length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : 32500 }}.</span
-            >
-            }
-
-            <div class="mb-0 pb-1 counter-qualifying">
-              <span>{{ item?.get('CommentText')?.value?.length }}/{{ maxlen }} characters</span>
-            </div>
-          </span>
-          }
-        </p>
-        }
-      </div>
-      }
-    </div>
-    } @if (!!(showTemplateSelection && templateOrigin && filterTemplates) && (((disabled || viewonly) &&
+    @if (!!(showTemplateSelection && templateOrigin && filterTemplates) && (((disabled || viewonly) &&
     getOldComment()?.length < 1) || !(disabled || viewonly))) {
     <div class="row mb-3 mx-0">
       <div class="col px-0">
@@ -203,6 +117,100 @@
           }
         </div>
       </div>
+    </div>
+    }
+    <!-- Secure Comment -->
+    @if (secure && getOldComment()?.length > 0) {
+    <!-- Read-only has no entry field to carry the heading, so it is repeated here to head the history.
+         No `for` attribute: there is no input to point at in this mode. -->
+    @if (showNewCommentLabel && (disabled || viewonly)) { @if (templateText) {
+    <label class="pb-1 pt-0">{{ templateText }}</label>
+    } @else {
+    <label class="pb-1 pt-0" [ngClass]="{ 'cust-mt': !showTemplateSelection }">Comments</label>
+    } }
+    <div
+      formArrayName="OldComment"
+      class="old-comment"
+      [ngClass]="{
+        'mt-3': getDisplayText(getOldComment()?.controls[0])?.charCodeAt(0) !== 4 && !(disabled || viewonly),
+        'old-comments-sidebar': inSidebar && showTemplateSelection,
+        'old-comments-sidebar-without-template': inSidebar && !showTemplateSelection,
+        'full-height-comments': disabled || viewonly
+      }"
+      #oldCommentSection
+    >
+      @for (item of getOldComment()?.controls; track item; let seq = $index;) {
+      <div formGroupName="{{ seq }}">
+        <!-- Don't display if comments has control character still embedded.
+             This can happen when user traverses back to Risk after CopyToQM and prior to Risk Comments being saved.
+             In this case, original comments will appear in editable text area ('New Comment'), do not try to render as secure comment display.
+            Also, do not show comments in 'transitionary phase' (when secure comments have been newly enabled, previously unsecured comments will have blank header) -->
+        @if (getDisplayText(item)?.charCodeAt(0) !== 4 ) {
+        <p>
+          <!-- Secure comments without a header is the result of security update, display temporary heading -->
+          <i class="secure-header">{{
+            item?.get('Header')?.value.trim() ? item?.get('Header')?.value : 'Prior comments (entered as unsecured)'
+          }}</i>
+          <!-- Edit icon should always appear after secure comment heading -->
+          <!-- Don't display pencil icon for Outcomes or Comments copied from Risk Management -->
+          @if (showPencil(seq) && !item?.get('IsEditMode')?.value && !getDisplayText(item)?.startsWith('Outcomes: ') &&
+          !getDisplayText(item)?.startsWith('Risk Comments:')) {
+          <span (click)="toggleTextArea(seq)"><sympl-icon name="si-edit" size="sm" class="ml-2"></sympl-icon> </span>
+          }
+          <br />
+          <!-- the call to getDisplayText is needed because the text may contain embedded HTML tags, so we cannot use {{...}} -->
+          @if(!item?.get('IsEditMode')?.value){
+          <span
+            id="Old_{{ this.id }}_Text_{{ seq }}"
+            class="white-spce-normal old-comments"
+            [innerHTML]="getDisplayText(item)"
+          ></span>
+          } @if(item.get('IsEditMode')?.value){
+          <span id="Old_{{ this.id }}_{{ seq }}">
+            <textarea
+              #textarea
+              (blur)="updateValues()"
+              [maxlength]="maximumCharacters(seq)"
+              id="Comment_{{ this.id }}_{{ seq }}_{{ spellCheckID }}"
+              [ngClass]="
+                commentsCSS
+                  ? commentsCSS
+                  : 'form-control w-100' + item.get('CommentText').invalid && clikedsaveForm
+                  ? ' form-icon-field-invalid'
+                  : ''
+              "
+              formControlName="CommentText"
+              [attr.nospell]="nospell"
+              class="w-100 min-h-10-vh"
+              [rows]="commentRows"
+              (keyup)="onKeyUp(seq)"
+              (change)="onValueChange(seq)"
+              (focus)="onChanging()"
+              [placeholder]="placeHolder"
+              (paste)="onPaste($event, seq)"
+            ></textarea>
+            @if (item?.get('CommentText')?.hasError('invalidCacheCharacters')) {
+            <span class="text-invalid pt-1 error--spl-char">{{
+              ' Cannot contain ' + item?.get('CommentText')?.errors['invalidCacheCharacters']
+            }}</span>
+            } @if (textOverflow && this.fieldDataType === 'WordProcessing' ? 240 : 32500 <
+            item?.get('CommentText')?.value?.length) {
+            <span class="text-invalid pt-1 error--char-limit">
+              Total
+              {{ this.fieldDataType === 'WordProcessing' ? 'word processing' : fieldDataType?.toLowerCase() }}
+              length cannot exceed {{ this.fieldDataType === 'WordProcessing' ? 240 : 32500 }}.</span
+            >
+            }
+
+            <div class="mb-0 pb-1 counter-qualifying">
+              <span>{{ item?.get('CommentText')?.value?.length }}/{{ maxlen }} characters</span>
+            </div>
+          </span>
+          }
+        </p>
+        }
+      </div>
+      }
     </div>
     }
 

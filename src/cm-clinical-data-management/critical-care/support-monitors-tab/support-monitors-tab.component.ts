@@ -5,6 +5,7 @@ import {
   CUSTOM_ELEMENTS_SCHEMA,
   EventEmitter,
   inject,
+  Input,
   OnInit,
   Output,
 } from '@angular/core';
@@ -16,6 +17,7 @@ import { customTable, expandRowDetail, pTableParameters } from 'src/cm-case-mana
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { MidasTabPushComponent } from 'src/cm-core/classes/tab-push-component';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { SelectFirstInvalidDirective } from 'src/cm-core/directives/select-first-invalid.directive';
@@ -70,10 +72,16 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
   /** Emits the newly selected row index per grid so the parent can persist it to the pill. */
   @Output() supportRowSelected = new EventEmitter<number>();
   @Output() monitorRowSelected = new EventEmitter<number>();
+  /** Emits each grid's expanded/collapsed row so the parent can persist it to the pill — mirrors
+   * Blood Bank's expandedRowChanged (general-tab.component.ts). */
+  @Output() supportsExpandedRowChanged = new EventEmitter<expandRowDetail>();
+  @Output() monitorsExpandedRowChanged = new EventEmitter<expandRowDetail>();
 
-  /** Currently selected/expanded row per grid — each block keys to ITS OWN row, not the last touched. */
-  public selectedSupportIndex = 0;
-  public selectedMonitorIndex = 0;
+  /** Currently selected/expanded row per grid — each block keys to ITS OWN row, not the last touched.
+   * Owned by the parent (critical-care.component.ts getDataToStore/assignDataFromStorage) so it
+   * survives a pill switch, which destroys and recreates this whole tab. */
+  @Input() selectedSupportIndex = 0;
+  @Input() selectedMonitorIndex = 0;
 
   /**
    * The `[expandedRowIndex]` each grid is restored to. MUST be bound (CF-021): left unbound the shared
@@ -83,31 +91,12 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
    * modal on a plain form load. With `{ ID: 0, Status: false }` that programmatic call takes the
    * isRowExpanded branch instead, and `Status: false` keeps it from auto-expanding a row on load.
    *
-   * MUTATED IN PLACE, never reassigned: a new object reference would re-fire the grid's ngOnChanges and
-   * re-run rowExpand, re-opening (or re-closing) a row behind the user's back.
+   * Owned by the parent, same reason as selectedSupportIndex/selectedMonitorIndex above: the grid only
+   * re-expands a row on (re)creation when this is bound from OUTSIDE this component. Left as a local
+   * field, it always resets to its default on a pill switch even though the parent had the right value.
    */
-  public readonly supportsExpandedRow: expandRowDetail = { ID: 0, Status: false };
-  public readonly monitorsExpandedRow: expandRowDetail = { ID: 0, Status: false };
-
-  /**
-   * Row index whose add-row expansion is still outstanding, per grid — mirrors the pattern in
-   * infection-ctrl/general.component.ts's `pendingAddRow`.
-   *
-   * Both row builders attach mandatory validators at construction, so a freshly added row is invalid
-   * the instant it lands, and cm-app-grid's `rowExpand` takes its `isExpandInError` branch to auto
-   * re-expand it — a branch that (unlike the plain-expand branch) never reports back via
-   * `getExpandedRowIndexFromStore`. Left alone, the bound `supportsExpandedRow.Status`/
-   * `monitorsExpandedRow.Status` stays stale at its pre-add value, and the grid's NEXT unrelated
-   * ngOnChanges/ngAfterViewInit restore call reads that stale Status against the real (now expanded)
-   * state, sees a mismatch, and collapses the row it just opened.
-   *
-   * `(selectedRowIndex)` fires at the tail of every `rowExpand` call, including the isExpandInError one
-   * that performs the real toggle — so once the emitted index matches the row we just added, the real
-   * toggle has already happened and it's safe to mark Status true ourselves, closing the gap locally
-   * without changing the shared grid.
-   */
-  private pendingSupportAddIndex: number = null;
-  private pendingMonitorAddIndex: number = null;
+  @Input() supportsExpandedRow: expandRowDetail = { ID: 0, Status: false };
+  @Input() monitorsExpandedRow: expandRowDetail = { ID: 0, Status: false };
 
   /**
    * Whether the user has actually interacted with this grid yet, per grid.
@@ -184,35 +173,30 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
   /* -------- Row selection -------- */
   public onSupportRowSelected(index: number): void {
     this.selectedSupportIndex = index ?? 0;
-    this.supportsExpandedRow.ID = this.selectedSupportIndex;
-    if (this.pendingSupportAddIndex === this.selectedSupportIndex) {
-      this.supportsExpandedRow.Status = true;
-      this.pendingSupportAddIndex = null;
-    }
     this.supportRowSelected.emit(this.selectedSupportIndex);
     this.detectChanges();
   }
 
   public onMonitorRowSelected(index: number): void {
     this.selectedMonitorIndex = index ?? 0;
-    this.monitorsExpandedRow.ID = this.selectedMonitorIndex;
-    if (this.pendingMonitorAddIndex === this.selectedMonitorIndex) {
-      this.monitorsExpandedRow.Status = true;
-      this.pendingMonitorAddIndex = null;
-    }
     this.monitorRowSelected.emit(this.selectedMonitorIndex);
     this.detectChanges();
   }
 
-  /** Expand/collapse state from the grid. Mutates the bound object rather than replacing it (see the
-   * field's comment) and keeps the selected index in step. */
+  /** Expand/collapse state from the grid — the one signal worth persisting to the pill. Reassigns
+   * (not mutates) the bound object and reports it to the parent so it survives a pill switch; must
+   * not be done from onSupportRowSelected/onMonitorRowSelected, which also runs on the grid's own
+   * lifecycle-restore emission and would otherwise loop (same split as Blood Bank's
+   * onComponentExpandedRowChanged vs onComponentRowSelected). */
   public onSupportExpansionChanged(detail?: expandRowDetail): void {
-    this.supportsExpandedRow.Status = detail?.Status ?? false;
+    this.supportsExpandedRow = { ID: detail?.ID ?? 0, Status: detail?.Status ?? false };
+    this.supportsExpandedRowChanged.emit(this.supportsExpandedRow);
     this.onSupportRowSelected(detail?.ID);
   }
 
   public onMonitorExpansionChanged(detail?: expandRowDetail): void {
-    this.monitorsExpandedRow.Status = detail?.Status ?? false;
+    this.monitorsExpandedRow = { ID: detail?.ID ?? 0, Status: detail?.Status ?? false };
+    this.monitorsExpandedRowChanged.emit(this.monitorsExpandedRow);
     this.onMonitorRowSelected(detail?.ID);
   }
 
@@ -251,25 +235,64 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
       : `Entries ${rows.join(', ')} have unresolved errors`;
   }
 
+  /** Whether Add entry should be enabled for this grid — exposed for the spec/hint text; the actual
+   * Add-click guard lives in onAddRow (see its comment for why this is NOT wired to `[enableAddBtn]`).
+   * `blockingRowIndex` (the first still-invalid `isNew` row, or -1) lives on `Utilities` — see its
+   * doc comment there for why it's scoped to `isNew` rows rather than `hasError`/whole-array checks. */
+  public canAddRow(array: UntypedFormArray): boolean {
+    return Utilities.blockingRowIndex(array) === -1;
+  }
+
+  /**
+   * Surface the still-incomplete row's errors instead of adding another one, so the blocked click has a
+   * visible reason instead of silently doing nothing.
+   *
+   * markAllAsTouched() is what flips `hasError()` back on for a lone `required` error before any Save
+   * attempt (see the override above) — without it the row would refuse the click but show no red box.
+   */
+  private revealBlockingRow(array: UntypedFormArray, index: number, selectorPrefix: string): void {
+    (array?.at(index) as UntypedFormGroup)?.markAllAsTouched();
+    this.detectChanges();
+    this.revealNewRow(`${selectorPrefix}${index}`);
+  }
+
   /* -------- Add row (shared grid -> service -> here) -------- */
+  /**
+   * `[enableAddBtn]` is intentionally left static `true` in the template — cm-app-grid's own
+   * `ngOnChanges` reruns its 100ms-delayed `rowExpand()` restore dance on ANY input change, not only
+   * on the inputs that dance actually cares about. Wiring `canAddRow(...)` straight into
+   * `[enableAddBtn]` made that boolean flip the instant a mandatory field emptied/filled, and each flip
+   * re-triggered `rowExpand()` — which collapsed the row the user was mid-edit on. Guarding here, before
+   * the push, blocks the same action without ever touching the grid's inputs.
+   */
   private onAddRow(pTableId: string, length: number): void {
     switch (pTableId) {
-      case 'CriticalCareSupports':
+      case 'CriticalCareSupports': {
+        const blockingIndex = Utilities.blockingRowIndex(this.supports);
+        if (blockingIndex > -1) {
+          this.revealBlockingRow(this.supports, blockingIndex, '#cm_Support');
+          break;
+        }
         this.supports?.push(buildSupportRow(this.fb, this.cv, undefined, length));
         this.selectedSupportIndex = this.supports.length - 1;
-        this.pendingSupportAddIndex = this.selectedSupportIndex;
         this.supportRowSelected.emit(this.selectedSupportIndex);
         this.detectChanges();
         this.revealNewRow(`#cm_Support${this.selectedSupportIndex}`);
         break;
-      case 'CriticalCareMonitors':
+      }
+      case 'CriticalCareMonitors': {
+        const blockingIndex = Utilities.blockingRowIndex(this.monitors);
+        if (blockingIndex > -1) {
+          this.revealBlockingRow(this.monitors, blockingIndex, '#cm_Monitor');
+          break;
+        }
         this.monitors?.push(buildMonitorRow(this.fb, this.cv, undefined, length));
         this.selectedMonitorIndex = this.monitors.length - 1;
-        this.pendingMonitorAddIndex = this.selectedMonitorIndex;
         this.monitorRowSelected.emit(this.selectedMonitorIndex);
         this.detectChanges();
         this.revealNewRow(`#cm_Monitor${this.selectedMonitorIndex}`);
         break;
+      }
     }
   }
 
@@ -372,12 +395,13 @@ export class SupportMonitorsTabComponent extends MidasTabPushComponent<CriticalC
       SelectionRequired: true,
       // An already-invalid row RE-EXPANDS rather than hiding its error behind a summary row.
       isExpandInError: true,
-      // Two mandatory columns (three under D-9) mean a fresh row is invalid the instant it is added, so
-      // `true` would permanently disable Add after the first row — it only sees `theForm?.invalid`, with
-      // no touched/submitted gate. Add is instead disabled from the template via `[enableAddBtn]`, bound
-      // to `invalidRowNumbers`, which (like `hasError`) only counts errors that have been surfaced
-      // (`submittedInvalid`), so it blocks Add once a row has known, visible errors without ever
-      // permanently locking it out over an untouched new row.
+      // Two mandatory columns (three under D-9) mean a fresh row is invalid the instant it is added, and
+      // this gate only sees `theForm?.invalid` for the WHOLE array — a pre-existing loaded row can stay
+      // legitimately invalid forever (e.g. End Date was optional under legacy), which would permanently
+      // disable Add for a record no single new entry can fix. Add is instead guarded in onAddRow (see
+      // its comment), which refuses the push and surfaces the blocking row's errors instead of relying
+      // on either this flag or `[enableAddBtn]` (binding that dynamically re-triggers the grid's own
+      // ngOnChanges restore dance and collapses the row mid-edit — see onAddRow).
       disableAddOnInvalid: false,
       // Deliberately NOT set (unlike an earlier revision): it marks a COLLAPSED row red purely from
       // `grid?.invalid`, with no touched/submitted gate. A brand-new row is invalid from construction

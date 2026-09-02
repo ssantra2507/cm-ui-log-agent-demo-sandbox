@@ -5,6 +5,7 @@ import { BsModalService } from 'ngx-bootstrap/modal';
 import { Subject } from 'rxjs';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { expandRowDetail } from 'src/cm-case-management/cm-case-management';
+import { Utilities } from 'src/cm-core/classes/utilities';
 import { CMValidators } from 'src/cm-core/classes/validators';
 import { UIControlComponentService } from 'src/cm-services/core/UIControlComponent.service';
 import { buildMonitorRow, buildSupportRow } from '../critical-care-row-builders';
@@ -46,6 +47,27 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
     row.get('Monitor').setValue({ OID: 14, Code: 'ECG', Name: 'Cardiac Monitor' });
     row.get('MonitorStartDate').setValue('02/01/2026');
     row.get('MonitorEndDate').setValue('02/15/2026');
+    return row;
+  };
+
+  /**
+   * A blank (therefore invalid) row whose controls are TOUCHED, i.e. one that was already on screen when
+   * a Save attempt ran `theForm.markAllAsTouched()`.
+   *
+   * The overridden `hasError()` suppresses a LONE `required` error while a control is still untouched and
+   * pristine, so that a row added AFTER a failed save does not show red instantly. That suppression is
+   * intentional, which means the invalid-row hint / Add gate only counts rows the user (or a Save) has
+   * actually touched — these helpers produce exactly that state.
+   */
+  const touchedInvalidSupportRow = (): UntypedFormGroup => {
+    const row = buildSupportRow(fb, cv);
+    row.markAllAsTouched();
+    return row;
+  };
+
+  const touchedInvalidMonitorRow = (): UntypedFormGroup => {
+    const row = buildMonitorRow(fb, cv);
+    row.markAllAsTouched();
     return row;
   };
 
@@ -345,12 +367,16 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
   // Row selection
   // ===========================================================================
   describe('onSupportRowSelected', () => {
-    it('should store the index, sync the expanded-row ID, emit and repaint', () => {
+    // Deliberately does NOT touch supportsExpandedRow: this also runs on the grid's own
+    // lifecycle-restore emission, and writing the expanded row here would clobber the value the parent
+    // just restored from the pill. onSupportExpansionChanged owns that field.
+    it('should store the index, emit and repaint without touching the expanded row', () => {
       const spy = jasmine.createSpy('supportRowSelected');
       component.supportRowSelected.subscribe(spy);
+      const originalRow = component.supportsExpandedRow;
       component.onSupportRowSelected(3);
       expect(component.selectedSupportIndex).toBe(3);
-      expect(component.supportsExpandedRow.ID).toBe(3);
+      expect(component.supportsExpandedRow).toBe(originalRow);
       expect(spy).toHaveBeenCalledWith(3);
       expect(component.detectChanges).toHaveBeenCalled();
     });
@@ -382,41 +408,19 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
       expect(component.monitorsExpandedRow.ID).toBe(0);
     });
 
-    // Local workaround for cm-app-grid's isExpandInError branch, which never reports Status back via
-    // getExpandedRowIndexFromStore (unlike the plain-expand branch). selectedRowIndex fires right after
-    // that branch's real toggle, so once the emitted index matches the row we just added, it's safe to
-    // mark it expanded ourselves rather than leaving Status stale for the grid's next restore call.
-    it('should mark the row expanded when the emitted index matches the pending add', () => {
-      component['pendingSupportAddIndex'] = 2;
-      component.onSupportRowSelected(2);
-      expect(component.supportsExpandedRow.Status).toBeTrue();
-      expect(component['pendingSupportAddIndex']).toBeNull();
-    });
-
-    // A plain click or the grid's own unrelated restore-echo carries no pending add — Status must be
-    // left untouched rather than being forced true for a row that was never added.
-    it('should NOT mark the row expanded when there is no matching pending add', () => {
-      component.supportsExpandedRow.Status = false;
-      component.onSupportRowSelected(2);
-      expect(component.supportsExpandedRow.Status).toBeFalse();
-    });
-
-    it('should NOT clear or mark Status when the emitted index does not match the pending add', () => {
-      component['pendingSupportAddIndex'] = 5;
-      component.supportsExpandedRow.Status = false;
-      component.onSupportRowSelected(2);
-      expect(component.supportsExpandedRow.Status).toBeFalse();
-      expect(component['pendingSupportAddIndex']).toBe(5);
-    });
+    // The pending-add tracking mechanism was removed when row selection was simplified. Row expansion
+    // state is now managed through onSupportExpansionChanged, which receives status directly from the
+    // grid and reports it to the parent for persistence — no intermediate tracking needed.
   });
 
   describe('onMonitorRowSelected', () => {
-    it('should store the index, sync the expanded-row ID, emit and repaint', () => {
+    it('should store the index, emit and repaint without touching the expanded row', () => {
       const spy = jasmine.createSpy('monitorRowSelected');
       component.monitorRowSelected.subscribe(spy);
+      const originalRow = component.monitorsExpandedRow;
       component.onMonitorRowSelected(2);
       expect(component.selectedMonitorIndex).toBe(2);
-      expect(component.monitorsExpandedRow.ID).toBe(2);
+      expect(component.monitorsExpandedRow).toBe(originalRow);
       expect(spy).toHaveBeenCalledWith(2);
       expect(component.detectChanges).toHaveBeenCalled();
     });
@@ -437,22 +441,19 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
       expect(component.supportsExpandedRow.ID).toBe(0);
     });
 
-    it('should mark the row expanded when the emitted index matches the pending add', () => {
-      component['pendingMonitorAddIndex'] = 1;
+    it('should not touch the expanded row (managed by onMonitorExpansionChanged)', () => {
+      const originalStatus = component.monitorsExpandedRow.Status;
       component.onMonitorRowSelected(1);
-      expect(component.monitorsExpandedRow.Status).toBeTrue();
-      expect(component['pendingMonitorAddIndex']).toBeNull();
-    });
-
-    it('should NOT mark the row expanded when there is no matching pending add', () => {
-      component.monitorsExpandedRow.Status = false;
-      component.onMonitorRowSelected(1);
-      expect(component.monitorsExpandedRow.Status).toBeFalse();
+      expect(component.monitorsExpandedRow.Status).toBe(originalStatus);
     });
   });
 
   // ===========================================================================
-  // Expansion changes — the MUTATE-IN-PLACE contract (CF-021)
+  // Expansion changes — the report-to-parent contract (CF-021)
+  //
+  // The bound object is REPLACED, not mutated in place, and the new value is emitted upward: the parent
+  // owns supports/monitorsExpandedRow and persists it to the pill (AB#1738914). Mutating in place left
+  // the parent with nothing to persist, so a pill switch always rebuilt the grid collapsed.
   // ===========================================================================
   describe('onSupportExpansionChanged', () => {
     it('should record Status and index from the detail', () => {
@@ -489,12 +490,17 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
       expect(component.supportsExpandedRow.ID).toBe(3);
     });
 
-    // CF-021: MUTATED IN PLACE, never reassigned. A new object reference would re-fire the grid's
-    // ngOnChanges and re-run rowExpand, reopening or closing a row behind the user's back.
-    it('should MUTATE the bound object rather than replacing the reference (CF-021)', () => {
+    // The reference is replaced and reported upward, so the parent can persist it. The new reference is
+    // safe: the grid's ngOnChanges restore path calls rowExpand(index, true, Status) and only toggles
+    // when the row's current state differs from Status, so re-emitting the row it just reported is a
+    // no-op rather than a collapse behind the user's back.
+    it('should REPLACE the bound object and report it to the parent (AB#1738914)', () => {
       const originalRef = component.supportsExpandedRow;
+      const spy = jasmine.createSpy('supportsExpandedRowChanged');
+      component.supportsExpandedRowChanged.subscribe(spy);
       component.onSupportExpansionChanged({ ID: 4, Status: true } as expandRowDetail);
-      expect(component.supportsExpandedRow).toBe(originalRef);
+      expect(component.supportsExpandedRow).not.toBe(originalRef);
+      expect(spy).toHaveBeenCalledWith({ ID: 4, Status: true });
     });
   });
 
@@ -513,10 +519,13 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
       expect(component.monitorsExpandedRow.ID).toBe(0);
     });
 
-    it('should MUTATE the bound object rather than replacing the reference (CF-021)', () => {
+    it('should REPLACE the bound object and report it to the parent (AB#1738914)', () => {
       const originalRef = component.monitorsExpandedRow;
+      const spy = jasmine.createSpy('monitorsExpandedRowChanged');
+      component.monitorsExpandedRowChanged.subscribe(spy);
       component.onMonitorExpansionChanged({ ID: 1, Status: true } as expandRowDetail);
-      expect(component.monitorsExpandedRow).toBe(originalRef);
+      expect(component.monitorsExpandedRow).not.toBe(originalRef);
+      expect(spy).toHaveBeenCalledWith({ ID: 1, Status: true });
     });
   });
 
@@ -545,20 +554,20 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
 
     // 1-BASED, because the numbers are shown to the user.
     it('should return 1-based row numbers for invalid rows', () => {
-      component.supports.push(buildSupportRow(fb, cv)); // brand-new row: invalid
+      component.supports.push(touchedInvalidSupportRow());
       expect(component.invalidRowNumbers(component.supports)).toEqual([1]);
     });
 
     it('should list only the invalid rows out of a mixed set, in order', () => {
-      component.supports.push(buildSupportRow(fb, cv)); // invalid  -> 1
-      component.supports.push(validSupportRow()); //        valid    -> -
-      component.supports.push(buildSupportRow(fb, cv)); // invalid  -> 3
+      component.supports.push(touchedInvalidSupportRow()); // invalid -> 1
+      component.supports.push(validSupportRow()); //          valid   -> -
+      component.supports.push(touchedInvalidSupportRow()); // invalid -> 3
       expect(component.invalidRowNumbers(component.supports)).toEqual([1, 3]);
     });
 
     it('should list every row when all are invalid', () => {
-      component.supports.push(buildSupportRow(fb, cv));
-      component.supports.push(buildSupportRow(fb, cv));
+      component.supports.push(touchedInvalidSupportRow());
+      component.supports.push(touchedInvalidSupportRow());
       expect(component.invalidRowNumbers(component.supports)).toEqual([1, 2]);
     });
 
@@ -572,9 +581,17 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
     });
 
     it('should work on the Monitors array too', () => {
-      component.monitors.push(buildMonitorRow(fb, cv));
+      component.monitors.push(touchedInvalidMonitorRow());
       component.monitors.push(validMonitorRow());
       expect(component.invalidRowNumbers(component.monitors)).toEqual([1]);
+    });
+
+    // `rowGroup?.controls ?? {}` — a row that is not a FormGroup (e.g. a plain FormControl) has no
+    // `.controls`, so the fallback must kick in rather than throwing on Object.values(undefined).
+    it('should not throw when a row in the array is not a FormGroup', () => {
+      component.supports.push(fb.control('not a group'));
+      expect(() => component.invalidRowNumbers(component.supports)).not.toThrow();
+      expect(component.invalidRowNumbers(component.supports)).toEqual([]);
     });
 
     // Before a save attempt, a freshly-added row's lone `required` errors aren't yet "visible", so it
@@ -586,37 +603,50 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
     });
   });
 
-  // The template gates each grid's Add button with `[enableAddBtn]="!invalidRowNumbers(<array>).length"`
-  // rather than the grid's own `disableAddOnInvalid` (left `false` — see initGridConfigs), because that
-  // gate only sees `theForm?.invalid`, which is unconditionally true for a fresh, unsubmitted row and
-  // would permanently lock Add out after the very first entry. Asserting the boolean here pins the exact
-  // expression the template relies on.
-  describe('Add button gating (enableAddBtn = !invalidRowNumbers(array).length)', () => {
+  // canAddRow/blockingRowIndex back the Add-click guard in onAddRow (see that describe block below) —
+  // NOT `[enableAddBtn]`. Binding either straight into `[enableAddBtn]` was tried and reverted: cm-app-
+  // grid's own `ngOnChanges` reruns its 100ms-delayed `rowExpand()` restore dance on ANY input change,
+  // so a boolean that flips the instant a mandatory field empties/fills re-triggered that dance and
+  // collapsed the row mid-edit. NOT `invalidRowNumbers`/`hasError` either: those hide a lone `required`
+  // error until the field is touched or a Save attempt fails — too late to stop the user stacking
+  // several blank rows. `canAddRow`/`blockingRowIndex` use the row's RAW validity, scoped to rows
+  // flagged `isNew`, so they catch the instant a mandatory field is empty without permanently locking
+  // out a pre-existing row whose data predates D-9.
+  describe('canAddRow / blockingRowIndex', () => {
     it('should keep Add enabled with no rows', () => {
-      expect(component.invalidRowNumbers(component.supports).length).toBe(0);
+      expect(component.canAddRow(component.supports)).toBeTrue();
+      expect(Utilities.blockingRowIndex(component.supports)).toBe(-1);
     });
 
-    it('should keep Add enabled for a brand-new, unsubmitted invalid row', () => {
+    it('should disable Add for a brand-new, unsubmitted, untouched invalid row', () => {
       component.supports.push(buildSupportRow(fb, cv));
-      expect(component.invalidRowNumbers(component.supports).length).toBe(0);
+      expect(component.canAddRow(component.supports)).toBeFalse();
+      expect(Utilities.blockingRowIndex(component.supports)).toBe(0);
     });
 
     it('should disable Add once a row has surfaced, unresolved errors', () => {
       component.submittedInvalid = true;
-      component.supports.push(buildSupportRow(fb, cv));
+      component.supports.push(touchedInvalidSupportRow());
       expect(component.invalidRowNumbers(component.supports).length).toBeGreaterThan(0);
     });
 
     it('should re-enable Add once the offending row is fixed', () => {
       component.submittedInvalid = true;
       component.supports.push(validSupportRow());
-      expect(component.invalidRowNumbers(component.supports).length).toBe(0);
+      expect(component.canAddRow(component.supports)).toBeTrue();
+    });
+
+    it('should not lock Add out over a pre-existing (non-isNew) invalid row', () => {
+      const legacyRow = buildSupportRow(fb, cv);
+      legacyRow.get('isNew').setValue(false);
+      component.supports.push(legacyRow);
+      expect(component.canAddRow(component.supports)).toBeTrue();
     });
 
     it('should gate the Monitors grid independently of Supports', () => {
       component.submittedInvalid = true;
       component.supports.push(validSupportRow());
-      component.monitors.push(buildMonitorRow(fb, cv));
+      component.monitors.push(touchedInvalidMonitorRow());
       expect(component.invalidRowNumbers(component.supports).length).toBe(0);
       expect(component.invalidRowNumbers(component.monitors).length).toBeGreaterThan(0);
     });
@@ -641,26 +671,26 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
     // Singular wording for exactly one offending row.
     it('should use singular wording for a single invalid row', () => {
       component.supports.push(validSupportRow());
-      component.supports.push(buildSupportRow(fb, cv));
+      component.supports.push(touchedInvalidSupportRow());
       expect(component.invalidRowHint(component.supports)).toBe('Entry 2 has unresolved errors');
     });
 
     // Plural wording, comma-joined — names the rows so a COLLAPSED invalid row still has a stated cause.
     it('should use plural wording and list every offending row', () => {
-      component.supports.push(buildSupportRow(fb, cv));
+      component.supports.push(touchedInvalidSupportRow());
       component.supports.push(validSupportRow());
-      component.supports.push(buildSupportRow(fb, cv));
+      component.supports.push(touchedInvalidSupportRow());
       expect(component.invalidRowHint(component.supports)).toBe('Entries 1, 3 have unresolved errors');
     });
 
     it('should use plural wording for two adjacent invalid rows', () => {
-      component.supports.push(buildSupportRow(fb, cv));
-      component.supports.push(buildSupportRow(fb, cv));
+      component.supports.push(touchedInvalidSupportRow());
+      component.supports.push(touchedInvalidSupportRow());
       expect(component.invalidRowHint(component.supports)).toBe('Entries 1, 2 have unresolved errors');
     });
 
     it('should work on the Monitors array too', () => {
-      component.monitors.push(buildMonitorRow(fb, cv));
+      component.monitors.push(touchedInvalidMonitorRow());
       expect(component.invalidRowHint(component.monitors)).toBe('Entry 1 has unresolved errors');
     });
   });
@@ -752,18 +782,38 @@ describe('SupportMonitorsTabComponent (Critical Care — Tab 3)', () => {
       expect(component.supports.at(0).invalid).toBeTrue();
       expect(component.supportsTableParam.disableAddOnInvalid).toBeFalse();
     });
+  });
 
-    // Records the new row's index so onSupportRowSelected/onMonitorRowSelected can recognise the grid's
-    // own confirmation (via selectedRowIndex) that it auto-expanded this exact row.
-    it('should record the new row as the pending Supports add', () => {
-      newRow$.next({ length: 0, pTableId: 'CriticalCareSupports' });
-      expect(component['pendingSupportAddIndex']).toBe(0);
-    });
+  // The `blockingIndex > -1` branch of onAddRow: a pre-existing invalid, unsubmitted, untouched
+  // `isNew` row must block the Add click and reveal itself instead of stacking another blank row.
+  describe('onAddRow — blocked by an existing invalid row', () => {
+    beforeEach(() => component.ngOnInit());
 
-    it('should record the new row as the pending Monitors add', () => {
-      newRow$.next({ length: 0, pTableId: 'CriticalCareMonitors' });
-      expect(component['pendingMonitorAddIndex']).toBe(0);
-    });
+    it('should reveal the blocking Supports row instead of pushing a new one', fakeAsync(() => {
+      const blockingRow = buildSupportRow(fb, cv);
+      component.supports.push(blockingRow);
+      spyOn(document, 'querySelector').and.returnValue(null);
+
+      newRow$.next({ length: 1, pTableId: 'CriticalCareSupports' });
+      tick(250);
+
+      expect(component.supports.length).toBe(1); // no row pushed — the click was blocked
+      expect(blockingRow.touched).toBeTrue(); // markAllAsTouched() ran
+      expect(component.detectChanges).toHaveBeenCalled();
+    }));
+
+    it('should reveal the blocking Monitors row instead of pushing a new one', fakeAsync(() => {
+      const blockingRow = buildMonitorRow(fb, cv);
+      component.monitors.push(blockingRow);
+      spyOn(document, 'querySelector').and.returnValue(null);
+
+      newRow$.next({ length: 1, pTableId: 'CriticalCareMonitors' });
+      tick(250);
+
+      expect(component.monitors.length).toBe(1);
+      expect(blockingRow.touched).toBeTrue();
+      expect(component.detectChanges).toHaveBeenCalled();
+    }));
   });
 
   // ===========================================================================

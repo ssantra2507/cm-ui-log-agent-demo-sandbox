@@ -2941,6 +2941,27 @@ describe('InfectionCtrlComponent', () => {
       expect((organisms.at(0) as UntypedFormGroup).get('Results')?.value.OID).toBe(55);
     });
 
+    it('should carry the organism Lab Antimicrobial/Sensitivity rows across (InfectionCtrl.vb:3457-3468)', () => {
+      component.importMicrobiologyResult({
+        OID: 55,
+        Result: {
+          Organisms: [
+            {
+              Organism: { OID: 1, Name: 'MRSA' },
+              Susceptibilities: [
+                { LabAntimicrobial: { OID: 7, Name: 'Vancomycin' }, Resistance: { OID: 2, Name: 'Resistant' } },
+              ],
+            },
+          ],
+        },
+      } as any);
+
+      const sensitivities = (organisms.at(0) as UntypedFormGroup).get('Sensitivities') as UntypedFormArray;
+      expect(sensitivities.length).toBe(1);
+      expect(sensitivities.at(0).get('LabAntimicrobial')?.value).toEqual({ OID: 7, Name: 'Vancomycin' });
+      expect(sensitivities.at(0).get('Sensitivity')?.value).toEqual({ OID: 2, Name: 'Resistant' });
+    });
+
     it('should skip organisms with no OID', () => {
       component.importMicrobiologyResult({
         OID: 55,
