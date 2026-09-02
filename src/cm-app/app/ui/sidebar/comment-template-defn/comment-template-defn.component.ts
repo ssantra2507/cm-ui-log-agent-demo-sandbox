@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { BsModalRef, BsModalService } from 'ngx-bootstrap/modal';
-import { DictTerm } from 'projects/cm-midas-api';
+import { Dictionary, DictTerm } from 'projects/cm-midas-api';
 import { DictionaryEnum } from 'src/cm-core/classes/dictionaries';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
@@ -20,9 +20,11 @@ import { DictLookupComponent } from 'src/cm-core/modal/dictlookup/dictlookup.com
 import { CMValidators } from 'src/cm-core/classes/validators';
 import {
   CommentTemplatePromptRow,
+  CommentTemplateSaveRequest,
   CommentTemplateSidebarDetails,
   SidebarCommentsService,
 } from 'src/cm-services/app/sidebar-comments.service';
+import { DictionaryService } from 'src/cm-services/public-api';
 import { SubSink } from 'subsink';
 
 /**
@@ -87,6 +89,7 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
   private readonly modalService = inject(BsModalService);
   private readonly sidebarCommentStatus = inject(SidebarCommentsService);
   private readonly customValidators = inject(CMValidators);
+  private readonly dictionaryService = inject(DictionaryService);
 
   ngOnInit(): void {
     this.commentTemplateForm = this.buildCommentTemplateForm();
@@ -236,7 +239,12 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Hands the edited template to the Comments Template Definition screen, which owns persistence. */
+  /**
+   * Hands the edited template to the Comments Template Definition screen, which owns persistence.
+   * A blank Code is filled in here rather than left for the save to fail on or silently drop — the
+   * blur-triggered request (`onCommentTemplateNameBlur`) only fires once and never re-arms once the
+   * field is cleared, so Save is the one point guaranteed to run before every save.
+   */
   saveCommentTemplate(): void {
     if (this.commentTemplateForm.invalid) {
       // Touching every control reveals the inline message under the offending field — that red text is
@@ -245,15 +253,35 @@ export class CommentTemplateDefnComponent implements OnInit, OnDestroy {
       this.cdr.detectChanges();
       return;
     }
-    this.sidebarCommentStatus.requestCommentTemplateSave({
+    const codeControl = this.commentTemplateForm.get('Code');
+    const code = ((codeControl.value as string) ?? '').trim();
+    if (code) {
+      this.dispatchCommentTemplateSave(code);
+      return;
+    }
+    this.subSink.sink = this.dictionaryService.getAutoAssignCode(Dictionary.HCMCommentsTemplates531).subscribe({
+      next: (assigned) => {
+        codeControl.setValue(assigned);
+        this.cdr.detectChanges();
+        this.dispatchCommentTemplateSave(assigned ?? '');
+      },
+      // No code could be assigned — save anyway with a blank Code rather than block the user; the
+      // Comments Template Definition screen's own save path makes one more attempt to resolve it.
+      error: () => this.dispatchCommentTemplateSave(''),
+    });
+  }
+
+  private dispatchCommentTemplateSave(code: string): void {
+    const request: CommentTemplateSaveRequest = {
       name: (this.commentTemplateForm.get('Name').value as string) ?? '',
-      code: (this.commentTemplateForm.get('Code').value as string) ?? '',
+      code,
       functions: [...this.commentTemplateFunctions],
       prompts: this.getCommentTemplatePromptControls().map((control) => ({
         Comments: (control.get('Comments').value as string) ?? '',
         Lines: (control.get('Lines').value as string)?.toString() ?? '',
       })),
-    });
+    };
+    this.sidebarCommentStatus.requestCommentTemplateSave(request);
   }
 
   /** Pop out and close both belong to the sidebar; this only reports that they were asked for. */
