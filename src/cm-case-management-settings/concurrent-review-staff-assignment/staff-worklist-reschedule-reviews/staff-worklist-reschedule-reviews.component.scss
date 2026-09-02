@@ -69,19 +69,20 @@
   white-space: nowrap;
   user-select: none;
   border-right: 0.063rem solid var(--alloy-comp-color-table-border-light);
-  transition: background-color 0.15s;
 
   &:last-child {
     border-right: none;
   }
 
-  // The whole cell is the sort target, so it takes the pointer and the hover feedback.
+  // A header cell holds its background through every state - the sort arrow is the only affordance.
+  // Pinned rather than left to the declaration above so nothing outside this file can tint it on hover.
+  &:hover {
+    background: var(--alloy-comp-color-table-background-subtle);
+  }
+
+  // The whole cell is the sort target, so it takes the pointer.
   &.swrr-table-header-sortable {
     cursor: pointer;
-
-    &:hover {
-      background: var(--alloy-comp-color-table-background-light);
-    }
   }
 }
 
