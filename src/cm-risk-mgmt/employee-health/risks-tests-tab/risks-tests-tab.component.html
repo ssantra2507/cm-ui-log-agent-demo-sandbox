@@ -3,7 +3,7 @@
   <div class="d-flex justify-content-between align-items-center pt-2 pb-1">
     <header class="heading-xsmall">Risks</header>
     @if (!isInquiry) {
-    <sympl-secondary-button size="sm" type="button" text="Add risk" icon="si-plus" (click)="addRow('Risks')" [attr.data-testid]="testIds.addRiskBtn"></sympl-secondary-button>
+    <sympl-secondary-button size="sm" type="button" text="Add risk" icon="si-plus" [disabled]="isInquiry || isGridInvalid('Risks')" (click)="addRow('Risks')" [attr.data-testid]="testIds.addRiskBtn"></sympl-secondary-button>
     }
   </div>
   <p-table [value]="getArray('Risks').controls" formArrayName="Risks" responsiveLayout="scroll">
@@ -11,7 +11,7 @@
       <tr><th>Risk</th><th>Start Date</th><th>End Date</th>@if (!isInquiry) {<th>Actions</th>}</tr>
     </ng-template>
     <ng-template pTemplate="body" let-row let-i="rowIndex">
-      <tr [formGroupName]="i" [class.invalid-row]="row?.invalid">
+      <tr [formGroupName]="i">
         <td class="p-2 form-icon-wrapper"><cm-dictionary dictionary="EmpHlthRisk" formControlName="Risk" fieldLabelText="Risk" [readonly]="isInquiry" [attr.data-testid]="testIds.risk + '-' + i"></cm-dictionary></td>
         <td class="p-2 form-icon-wrapper">
           <cm-date
@@ -52,8 +52,8 @@
   [theForm]="theForm"
   arrayName="StdDxTests"
   [isInquiry]="isInquiry"
-  title="Std Diagnostic Tests"
   entityLabel="test"
+  titleValue="Std Diagnostic Tests"
   addButtonText="Add test"
   emptyMessage="No tests have been added."
   [columnCount]="7"

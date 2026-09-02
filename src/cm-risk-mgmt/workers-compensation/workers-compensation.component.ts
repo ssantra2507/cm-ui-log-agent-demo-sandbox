@@ -203,6 +203,7 @@ export class WorkersCompensationComponent
    *  the Comments panel owns — sharing one flag left this form's link dead on the second click
    *  (AB#1711053 issue 1). */
   public isDocumentSidebarEnabled = false;
+  private lastDocumentStatus = false;
   /** Guards the one-time registerForSidebarDocument() call in afterUserFieldsLoaded so it only fires
    *  once even when afterUserFieldsLoaded is re-entered (e.g. from a stored pill restore). */
   private documentSidebarRegistered = false;
@@ -346,6 +347,7 @@ export class WorkersCompensationComponent
   }
 
   ngOnDestroy(): void {
+this.lastDocumentStatus = this.isDocumentSidebarEnabled;
     // Clear the employee context so the shared patient header doesn't carry it into the next form.
     this.patientService.clearEmployee();
     // Reset the document panel, or the next form opened inherits this one's open state (AB#1711053).
@@ -505,7 +507,7 @@ export class WorkersCompensationComponent
     if (!fromStorage || !this.commentBaseline) {
       this.captureCommentBaseline();
     }
-    if (!fromStorage && this.workersCompEvent?.OID !== 0) {
+    if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.workersCompEvent);
     }
   }
@@ -914,6 +916,12 @@ export class WorkersCompensationComponent
       this.workersCompEvent.ExtScreen = this.extScreenData;
       this.coreService.cleanupSecureCommentsFrom(this.workersCompEvent.ExtScreen);
     }
+    // Post the audit-log entry BEFORE the save request goes out, so it has a head start over the
+    // Save & Close navigation below (which destroys this component and cancels any still-in-flight
+    // subSink subscription, including a post-save audit POST) - AB#1733989, mirrors AB#1731676/PR #7101,
+    // hoisted into ModuleComponent.logAccessOnSave so it's shared rather than duplicated per form. Also
+    // fixes the document-generate branch below, which previously `return`ed before ever posting an entry.
+    const loggedAction = this.logAccessOnSave(this.workersCompEvent);
     this.subSink.sink = this.wcService
       .saveWorkersCompensation(this.workersCompEvent, this.workersCompEvent.ExtScreen, this.saveOnly)
       .subscribe(
@@ -927,22 +935,25 @@ export class WorkersCompensationComponent
             // still 0 — rebuild now that the save has assigned the real OID, before the deferred
             // document-generation dispatch below reads it (AB#1705234).
             this.buildDocumentContext();
+            // Mark the save logged BEFORE the document-generate branch below, which returns early:
+            // leaving this until after it let closeAccessLog() post a spurious Cancel entry on destroy,
+            // and left formState unpromoted. Must precede every early return on a success path.
+            this.afterAccessLoggedSave(loggedAction);
             if (this.documentGenerateSelected !== null) {
               if (this.documentGenerateSelected === 'singleDocument') {
                 this.generateDocumentsComponent.loadSingleDocument();
               } else if (this.documentGenerateSelected === 'groupDocument') {
                 this.generateDocumentsComponent.loadGroupDocument();
               }
+              // The Create entry above was posted with OID 0 (record didn't exist yet); now that the
+              // save returned the real OID, follow up so the audit trail carries it instead of 0.
+              if (loggedAction === AccessLogAction.Create) {
+                this.postAccessLogUpdate(AccessLogAction.Modify, response);
+              }
               this.documentGenerateSelected = null;
               return;
             }
             this.toastService.successToast();
-            if (this.workersCompEvent.OID === 0) {
-              this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.workersCompEvent);
-            } else {
-              this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.workersCompEvent);
-            }
-            this.AccessLogSaved = true;
             if (saveAndClose) {
               this.cleanupPage(this.workersCompEvent.LockID);
               this.router.navigate([this.getReturnRoute()]);
@@ -1234,6 +1245,7 @@ export class WorkersCompensationComponent
 
         this.isDirty = storedData.isDirty;
         this.commentBaseline = storedData.commentBaseline ?? null;
+        this.isDocumentSidebarEnabled = storedData.documentSidebarState ?? false;
         this.updateMyFooter({ description: this.employeeName });
         this.subSink.sink = timer(0)
           .pipe(take(1))
@@ -1307,6 +1319,7 @@ export class WorkersCompensationComponent
       isDirty: this.workersCompForm.dirty,
       commentBaseline: this.commentBaseline,
       selectedTabIndex: this.selectedTabIndex,
+      documentSidebarState: this.lastDocumentStatus,
     };
   }
 
@@ -1406,6 +1419,7 @@ export class WorkersCompensationComponent
    * can never disagree. `formOID` must stay null — the shared grid maps it to FocusOID, a Focus study
    * key (see AB#1711880). */
   public registerForSidebarDocument(): void {
+    const reopenPanel = this.isDocumentSidebarEnabled;
     this.subSink.sink = this.sidebarCommentService
       .getDocumentSidebarStatus()
       .pipe(
@@ -1429,6 +1443,9 @@ export class WorkersCompensationComponent
         })
       )
       .subscribe();
+    if (reopenPanel) {
+      this.sidebarCommentService.setDocumentSidebarStatus(true);
+    }
   }
 
   /** Opens/closes the Document list side panel from the top-bar link (AB#1711053 issue 1).

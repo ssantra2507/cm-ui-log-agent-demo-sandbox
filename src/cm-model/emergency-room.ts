@@ -49,4 +49,5 @@ export interface EmergencyRoomStorageEntity extends PillEntity {
   hasMandatoryField: boolean;
   isInvalidUf: boolean;
   hasMandatoryUserFieldsRules: boolean;
+  documentSidebarState?: boolean;
 }

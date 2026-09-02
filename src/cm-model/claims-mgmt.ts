@@ -156,4 +156,5 @@ export interface ClaimsMgmtStorageEntity extends PillEntity {
   invalidTabAndFields: Map<string, Set<string>>;
   userfieldsClicked?: boolean;
   selectedTabIndex?: number;
+  documentSidebarState?: boolean;
 }

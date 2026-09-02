@@ -3,7 +3,7 @@
   [theForm]="theForm"
   arrayName="CommunicableExposures"
   [isInquiry]="isInquiry"
-  title="Communicable Exposures"
+  titleValue="Communicable Exposures"
   entityLabel="communicable exposure"
   addButtonText="Add communicable exposure"
   emptyMessage="No communicable exposures have been added."
@@ -126,7 +126,7 @@
   <div class="d-flex justify-content-between align-items-center pt-2 pb-1">
     <header class="heading-xsmall">Environmental Exposures</header>
     @if (!isInquiry) {
-    <sympl-secondary-button size="sm" type="button" text="Add environmental exposure" icon="si-plus" (click)="addRow('EnvironmentalExposures')" [attr.data-testid]="testIds.addEnvironmentalExposureBtn"></sympl-secondary-button>
+    <sympl-secondary-button size="sm" type="button" text="Add environmental exposure" icon="si-plus" [disabled]="isInquiry || isGridInvalid('EnvironmentalExposures')" (click)="addRow('EnvironmentalExposures')" [attr.data-testid]="testIds.addEnvironmentalExposureBtn"></sympl-secondary-button>
     }
   </div>
   <p-table [value]="getArray('EnvironmentalExposures').controls" formArrayName="EnvironmentalExposures" responsiveLayout="scroll">
@@ -134,7 +134,7 @@
       <tr><th>Environmental Exposure</th><th>Location</th><th>Start Date</th><th>End Date</th>@if (!isInquiry) {<th>Actions</th>}</tr>
     </ng-template>
     <ng-template pTemplate="body" let-row let-i="rowIndex">
-      <tr [formGroupName]="i" [class.invalid-row]="row?.invalid">
+      <tr [formGroupName]="i">
         <td class="p-2 form-icon-wrapper"><cm-dictionary dictionary="EmpHlthEnvExposure" formControlName="Exposure" fieldLabelText="Environmental Exposure" [readonly]="isInquiry" [attr.data-testid]="testIds.exposure + '-' + i"></cm-dictionary></td>
         <td class="p-2 form-icon-wrapper"><cm-dictionary dictionary="Locations" formControlName="Location" fieldLabelText="Location" [readonly]="isInquiry" [attr.data-testid]="testIds.location2 + '-' + i"></cm-dictionary></td>
         <td class="p-2 form-icon-wrapper">
