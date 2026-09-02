@@ -1,6 +1,14 @@
 import { CPMSMapper, CPMSMapperGroup, CPMSMapperGroupStandardTerm, MidasFunctions } from 'projects/cm-midas-api';
 import { PillEntity } from 'src/cm-model/public-api';
 
+/**
+ * Legacy dictionary/term names are stored ALL CAPS in the source data. `text-transform: capitalize`
+ * can't fix that — it only capitalizes the first letter of each word without lowering the rest, so
+ * "PROCEDURE CODES" stays "PROCEDURE CODES". Title-case the string itself for display.
+ */
+export const toDisplayTitleCase = (value: string): string =>
+  value.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+
 /** A standard-term node in the left-pane tree view model (derived, recompute-on-read). */
 export interface CpmsTreeTermVM {
   /** The live model object from the loaded graph — the save payload reads this same reference. */
