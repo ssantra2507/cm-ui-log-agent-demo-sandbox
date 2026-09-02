@@ -20,9 +20,14 @@
 // surface and a 10px top radius but NO border, so the pane had no outline and an over-rounded corner.
 // Matches Avoidable/Denied's `.accordion-border` (avoidable-denied.component.scss:28) — 0.25rem all
 // round, subtle border — overriding form-area's radius rather than adding to it.
+// padding-left/right matches Critical Care's `.form-pane-border` (critical-care.component.scss:23-28):
+// the card's inner gutter is 16px, not the 12px Bootstrap's `.col-md-12` gutter (`--bs-gutter-x` / 2)
+// leaves on this element, so it's the single source of the pane's left/right inset.
 .form-pane-border {
   border: 0.063rem solid var(--alloy-alias-color-border-subtle);
   border-radius: 0.25rem !important;
+  padding-left: 1rem;
+  padding-right: 1rem;
 }
 
 // Tab strip. `justified` is off (see template), so the <ul> is a plain flex row of content-width tabs.

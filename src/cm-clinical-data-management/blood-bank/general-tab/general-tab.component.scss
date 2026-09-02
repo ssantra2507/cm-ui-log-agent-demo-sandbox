@@ -3,8 +3,31 @@
 // cm-case-management/avoidable-denied and certification .scss files, whose components are
 // ViewEncapsulation.None — those rules leak globally only while one of those components is loaded, so
 // the accordions and expanded rows rendered unstyled (no borders, no card surface) on this screen.
+@use 'src/cm-app/commonmixins' as *;
+
 :host {
   display: block;
+}
+
+.basic-info-helper {
+  padding-bottom: 0.5rem;
+}
+
+// Matches Critical Care's correction (critical-care/general-tab/general-tab.component.scss `.required`):
+// the global `.required::before` (cm-core/styles/controls.scss) pulls the "*" 0.625rem to the LEFT of
+// its element, which here would hang the asterisk outside the helper line's own left edge.
+.required {
+  padding-left: 0.625rem;
+}
+
+// Figma-confirmed (Body/Small, 12px/20px line-height) text styles, same as Critical Care's: the
+// asterisk line uses Alias/Text/default, the "not saved" line uses the lighter Alias/Text/midtone.
+.asterisk-text {
+  @include typography-content('bodysm', --alloy-alias-color-text-default);
+}
+
+.helper-note {
+  @include typography-content('bodysm', --alloy-alias-color-text-midtone);
 }
 
 .grid-padding-bottom {
