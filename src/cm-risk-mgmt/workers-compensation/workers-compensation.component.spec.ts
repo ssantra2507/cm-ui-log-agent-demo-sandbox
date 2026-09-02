@@ -707,13 +707,13 @@ describe('WorkersCompensationComponent', () => {
       expect(accessLogAddSpy).not.toHaveBeenCalled();
     });
 
-    it('should not add an access log for a brand-new record (OID === 0)', () => {
+    it('should still add an Access log entry for a brand-new record (OID === 0), for consistency with legacy (AB#1733989)', () => {
       component.workersCompEvent = { ...mockWorkersComp, OID: 0 } as any;
       const accessLogAddSpy = spyOn(component, 'accessLogAdd').and.callFake(() => null);
 
       component['afterUserFieldsLoaded'](false);
 
-      expect(accessLogAddSpy).not.toHaveBeenCalled();
+      expect(accessLogAddSpy).toHaveBeenCalled();
     });
   });
 
@@ -1619,6 +1619,100 @@ describe('WorkersCompensationComponent', () => {
 
       expect((result.workersComp as any).documentList?.length).toEqual(1);
       expect((result.workersComp as any).documentList[0].DocumentComment).toEqual('typed but unsaved');
+    });
+
+    // AB#1736153: persists the ngOnDestroy snapshot, not the live (already-reset) flag — getDataToStore
+    // is called from super.ngOnDestroy(), which runs AFTER this component's own ngOnDestroy body has
+    // already reset isDocumentSidebarEnabled to false.
+    it('should persist documentSidebarState from lastDocumentStatus, not the live flag', () => {
+      spyOn(component as any, 'buildWorkersComp').and.callFake(() => null);
+      (component as any).lastDocumentStatus = true;
+      component.isDocumentSidebarEnabled = false;
+
+      const result = (component as any).getDataToStore();
+
+      expect(result.documentSidebarState).toEqual(true);
+    });
+
+    it('should persist documentSidebarState as false when the panel was closed on destroy', () => {
+      spyOn(component as any, 'buildWorkersComp').and.callFake(() => null);
+      (component as any).lastDocumentStatus = false;
+
+      const result = (component as any).getDataToStore();
+
+      expect(result.documentSidebarState).toEqual(false);
+    });
+  });
+
+  // ngOnDestroy snapshots isDocumentSidebarEnabled into lastDocumentStatus BEFORE resetting the live
+  // flag, so a pill switch-away-and-back restores the panel's open/closed state (AB#1736153).
+  describe('ngOnDestroy document-sidebar snapshot', () => {
+    it('should snapshot isDocumentSidebarEnabled into lastDocumentStatus before resetting it', () => {
+      component.isDocumentSidebarEnabled = true;
+
+      component.ngOnDestroy();
+
+      expect((component as any).lastDocumentStatus).toEqual(true);
+      expect(component.isDocumentSidebarEnabled).toEqual(false);
+    });
+
+    it('should snapshot a closed panel as false when the panel was never opened', () => {
+      component.isDocumentSidebarEnabled = false;
+
+      component.ngOnDestroy();
+
+      expect((component as any).lastDocumentStatus).toEqual(false);
+    });
+  });
+
+  // initializePageTracking's storedData-restore branch sets the flag only — reopening here (before the
+  // record is hydrated) is what caused the "panel opens but the list is empty" regression. The actual
+  // reopen is deferred to registerForSidebarDocument(), called later from afterUserFieldsLoaded.
+  describe('initializePageTracking document-sidebar restore', () => {
+    it('should restore isDocumentSidebarEnabled from storedData without reopening the panel', () => {
+      openItemsService.getItemIndexByProp.and.returnValue(0);
+      spyOn(component, 'getStoredData').and.returnValue({
+        functionCode: 'WKCPI',
+        isInquiryMode: true,
+        employeeOID: 99,
+        workersCompOID: 100,
+        workersComp: { ...mockWorkersComp, OID: 100 },
+        employeeName: 'Restored, Employee',
+        secureOverride: false,
+        secureComments: false,
+        extScreenData: { RootField: { Fields: [] } },
+        invalidTabAndFields: new Map(),
+        userfieldsClicked: false,
+        isDirty: false,
+        documentSidebarState: true,
+      } as any);
+
+      component['initializePageTracking']();
+
+      expect(component.isDocumentSidebarEnabled).toEqual(true);
+      expect(sidebarCommentsService.setDocumentSidebarStatus).not.toHaveBeenCalled();
+    });
+
+    it('should default isDocumentSidebarEnabled to false when storedData has no documentSidebarState', () => {
+      openItemsService.getItemIndexByProp.and.returnValue(0);
+      spyOn(component, 'getStoredData').and.returnValue({
+        functionCode: 'WKCPI',
+        isInquiryMode: true,
+        employeeOID: 99,
+        workersCompOID: 100,
+        workersComp: { ...mockWorkersComp, OID: 100 },
+        employeeName: 'Restored, Employee',
+        secureOverride: false,
+        secureComments: false,
+        extScreenData: { RootField: { Fields: [] } },
+        invalidTabAndFields: new Map(),
+        userfieldsClicked: false,
+        isDirty: false,
+      } as any);
+
+      component['initializePageTracking']();
+
+      expect(component.isDocumentSidebarEnabled).toEqual(false);
     });
   });
 

@@ -443,6 +443,23 @@ describe('EmergencyRoomComponent', () => {
       component.getDataToStore();
       expect(childMock.userFieldsData).toHaveBeenCalled();
     });
+
+    // AB#1736153: getDataToStore must persist the sidebar's last-known state (snapshotted by
+    // ngOnDestroy into lastDocumentStatus), not the live flag, so a pill switch can restore it.
+    it('should persist documentSidebarState from lastDocumentStatus when the panel was open', () => {
+      (component as any).lastDocumentStatus = true;
+      component['theData'] = { OID: 1, DischargeDiagnosis: [] } as any;
+      const result = component.getDataToStore() as any;
+      expect(result.documentSidebarState).toBeTrue();
+    });
+
+    // AB#1736153: persists false when the panel was closed at teardown.
+    it('should persist documentSidebarState as false when the panel was closed', () => {
+      (component as any).lastDocumentStatus = false;
+      component['theData'] = { OID: 1, DischargeDiagnosis: [] } as any;
+      const result = component.getDataToStore() as any;
+      expect(result.documentSidebarState).toBeFalse();
+    });
   });
 
   describe('assignDataFromStorage', () => {
@@ -468,6 +485,89 @@ describe('EmergencyRoomComponent', () => {
     it('should hide spinner and not throw when storedData is falsy', () => {
       expect(() => component['assignDataFromStorage'](null)).not.toThrow();
       expect(spinnerMock.hide).toHaveBeenCalled();
+    });
+
+    // AB#1736153: restoring the flag from storage must NOT itself call setDocumentSidebarStatus(true) —
+    // the reopen is deferred to registerForSidebarDocument() so the list can hydrate first.
+    it('should restore documentSidebarEnabled from storage without eagerly reopening the panel', () => {
+      sidebarCommentServiceMock.setDocumentSidebarStatus.calls.reset();
+      const stored = {
+        theData: { OID: 8, DischargeDiagnosis: [] },
+        extScreenData: {},
+        documentSidebarState: true,
+      } as any;
+      component['assignDataFromStorage'](stored);
+      expect(component.documentSidebarEnabled).toBeTrue();
+      expect(sidebarCommentServiceMock.setDocumentSidebarStatus).not.toHaveBeenCalled();
+    });
+
+    // AB#1736153: defaults to false when the stored entity has no documentSidebarState (older pill data).
+    it('should default documentSidebarEnabled to false when documentSidebarState is missing', () => {
+      const stored = { theData: { OID: 8, DischargeDiagnosis: [] }, extScreenData: {} } as any;
+      component['assignDataFromStorage'](stored);
+      expect(component.documentSidebarEnabled).toBeFalse();
+    });
+  });
+
+  describe('ngOnDestroy document-sidebar snapshot', () => {
+    beforeEach(() => {
+      // Restore the real ngOnDestroy for this block; stub the ModuleComponent-level super call only.
+      (component.ngOnDestroy as jasmine.Spy).and.callThrough();
+      spyOn(Object.getPrototypeOf(Object.getPrototypeOf(component)), 'ngOnDestroy').and.callFake(() => {});
+    });
+
+    // AB#1736153: lastDocumentStatus must snapshot the live flag as the FIRST line of ngOnDestroy,
+    // before it is reset to false, so getDataToStore (called later via the base class) persists the
+    // pre-teardown state rather than the just-reset value.
+    it('should snapshot documentSidebarEnabled into lastDocumentStatus before resetting it', () => {
+      component.documentSidebarEnabled = true;
+      component.ngOnDestroy();
+      expect((component as any).lastDocumentStatus).toBeTrue();
+      expect(component.documentSidebarEnabled).toBeFalse();
+      expect(sidebarCommentServiceMock.setDocumentSidebarStatus).toHaveBeenCalledWith(false);
+    });
+
+    // Verifies the false case snapshots and remains false.
+    it('should snapshot false when the panel was already closed', () => {
+      component.documentSidebarEnabled = false;
+      component.ngOnDestroy();
+      expect((component as any).lastDocumentStatus).toBeFalse();
+      expect(component.documentSidebarEnabled).toBeFalse();
+    });
+  });
+
+  describe('registerForSidebarDocument', () => {
+    beforeEach(() => {
+      sidebarCommentServiceMock.setDocumentSidebarStatus.calls.reset();
+      sidebarCommentServiceMock.setDocumentDetails.calls.reset();
+    });
+
+    // AB#1736153: reopenPanel is captured from the live flag BEFORE subscribing, then
+    // setDocumentSidebarStatus(true) is republished AFTER subscribing so the list rehydrates.
+    it('should republish setDocumentSidebarStatus(true) when the panel was open before registering', () => {
+      component.documentSidebarEnabled = true;
+      sidebarCommentServiceMock.getDocumentSidebarStatus.and.returnValue(of(true));
+      component.registerForSidebarDocument();
+      expect(sidebarCommentServiceMock.setDocumentSidebarStatus).toHaveBeenCalledWith(true);
+      expect(sidebarCommentServiceMock.setDocumentDetails).toHaveBeenCalled();
+    });
+
+    // Verifies no reopen call is made when the panel was closed before registering.
+    it('should not republish setDocumentSidebarStatus when the panel was closed before registering', () => {
+      component.documentSidebarEnabled = false;
+      sidebarCommentServiceMock.getDocumentSidebarStatus.and.returnValue(of(false));
+      component.registerForSidebarDocument();
+      expect(sidebarCommentServiceMock.setDocumentSidebarStatus).not.toHaveBeenCalledWith(true);
+    });
+
+    // Verifies the subscription itself pushes document details whenever status emits true.
+    it('should call setDocumentDetails with the document list whenever the status stream emits true', () => {
+      component.documentSidebarEnabled = false;
+      sidebarCommentServiceMock.getDocumentSidebarStatus.and.returnValue(of(true));
+      component.registerForSidebarDocument();
+      expect(sidebarCommentServiceMock.setDocumentDetails).toHaveBeenCalledWith(
+        jasmine.objectContaining({ documentList: component.theForm.get('documentList') })
+      );
     });
   });
 

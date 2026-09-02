@@ -163,6 +163,12 @@ export class EmployeeHealthComponent
    *  the Comments panel owns — sharing one flag left the WC form's link dead on the second click
    *  (AB#1711053 issue 1); EH inherits the same shared-flag pitfall so it gets the same fix upfront. */
   public isDocumentSidebarEnabled = false;
+  /** Snapshot of `isDocumentSidebarEnabled` taken at the start of `ngOnDestroy`, before that flag is
+   *  reset to false. `getDataToStore()` (called from the base `ngOnDestroy`, which runs after this
+   *  component's own `ngOnDestroy` body) persists this snapshot rather than the already-reset live flag,
+   *  so a pill switch-away-and-back restores the panel open/closed exactly as it was left (AB#1736153;
+   *  mirrors `risk-event.component.ts:529,1662`). */
+  private lastDocumentStatus = false;
   /** Storage key for the document-list panel state (mirrors Workers' Comp AB#1711053). */
   public storageKey: string;
   /** Guards the one-time registerForSidebarDocument() call in afterUserFieldsLoaded so it only fires
@@ -269,6 +275,9 @@ export class EmployeeHealthComponent
   }
 
   ngOnDestroy(): void {
+    // Snapshot before resetting below — this is what getDataToStore() (called from super.ngOnDestroy())
+    // persists, so a pill switch-away-and-back restores the panel's open/closed state (AB#1736153).
+    this.lastDocumentStatus = this.isDocumentSidebarEnabled;
     this.sidebarCommentService.setCommentSidebarStatus(false);
     // Reset document sidebar state so the next form doesn't inherit a stale open state (AB#1711945).
     this.sidebarCommentService.setDocumentSidebarStatus(false);
@@ -417,7 +426,7 @@ export class EmployeeHealthComponent
       this.registerForSidebarDocument();
       this.documentSidebarRegistered = true;
     }
-    if (!fromStorage && this.employeeHealthEvent?.OID !== 0) {
+    if (!fromStorage) {
       this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.employeeHealthEvent);
     }
   }
@@ -430,6 +439,10 @@ export class EmployeeHealthComponent
    *  shared grid maps it to FocusOID, a Focus-study key (AB#1711880). */
   public registerForSidebarDocument(): void {
     this.buildDocumentContext();
+    // Capture the pill-restored open flag before subscribing below — the subscribe's first (synchronous)
+    // emission overwrites isDocumentSidebarEnabled with whatever the shared BehaviorSubject's current
+    // value is (typically false, left behind by whatever form closed it last), clobbering the restore.
+    const reopenPanel = this.isDocumentSidebarEnabled;
     this.subSink.sink = this.sidebarCommentService
       .getDocumentSidebarStatus()
       .pipe(
@@ -453,6 +466,14 @@ export class EmployeeHealthComponent
         })
       )
       .subscribe();
+    // Reopen the panel now that buildDocumentContext() above has run against fully-loaded data
+    // (AB#1736153 pill-restore case). Pushing this AFTER the subscribe is set up means our own tap
+    // is what reacts to it, republishing setDocumentDetails with the correct post-load context —
+    // instead of the global sidebar mounting DocumentListComponent against a stale/previous-form
+    // context the moment the panel is flagged open.
+    if (reopenPanel) {
+      this.sidebarCommentService.setDocumentSidebarStatus(true);
+    }
   }
 
   /** Toggles the document-list side panel. Overrides the base method to use this form's dedicated
@@ -730,12 +751,21 @@ export class EmployeeHealthComponent
       this.employeeHealthEvent.ExtScreen = this.extScreenData;
       this.coreService.cleanupSecureCommentsFrom(this.employeeHealthEvent.ExtScreen);
     }
+    // Post the audit-log entry BEFORE the save request goes out, so it has a head start over the
+    // Save & Close navigation below (which destroys this component and cancels any still-in-flight
+    // subSink subscription, including a post-save audit POST) - AB#1733989, mirrors AB#1731676/PR #7101,
+    // hoisted into ModuleComponent.logAccessOnSave so it's shared rather than duplicated per form.
+    const loggedAction = this.logAccessOnSave(this.employeeHealthEvent);
     this.subSink.sink = this.ehService
       .saveEmployeeHealth(this.employeeHealthEvent, this.employeeHealthEvent.ExtScreen, this.saveOnly)
       .subscribe(
         (response) => {
           if (response && response >= 0) {
             this.employeeHealthForm.get('OID')?.setValue(response);
+            // Mark the save logged BEFORE the document-generate branch below, which returns early:
+            // leaving this until after it let closeAccessLog() post a spurious Cancel entry on destroy,
+            // and left formState unpromoted. Must precede every early return on a success path.
+            this.afterAccessLoggedSave(loggedAction);
             // CF-009: when the save was triggered by the Generate-documents child, launch the document
             // modal instead of firing the "saved" toast, then clear the flag and return (mirrors
             // Workers' Compensation finishSave).
@@ -747,16 +777,15 @@ export class EmployeeHealthComponent
               } else if (this.documentGenerateSelected === 'groupDocument') {
                 this.generateDocumentsComponent?.loadGroupDocument();
               }
+              // The Create entry above was posted with OID 0 (record didn't exist yet); now that the
+              // save returned the real OID, follow up so the audit trail carries it instead of 0.
+              if (loggedAction === AccessLogAction.Create) {
+                this.postAccessLogUpdate(AccessLogAction.Modify, response);
+              }
               this.documentGenerateSelected = null;
               return;
             }
             this.toastService.successToast();
-            if (this.employeeHealthEvent.OID === 0) {
-              this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.employeeHealthEvent);
-            } else {
-              this.accessLogAdd(AccessLogAction.Modify, this.accessLog, this.functionCode, this.employeeHealthEvent);
-            }
-            this.AccessLogSaved = true;
             if (saveAndClose) {
               this.cleanupPage(this.employeeHealthEvent.LockID);
               this.router.navigate([this.getReturnRoute()]);
@@ -968,6 +997,13 @@ export class EmployeeHealthComponent
             this.selectedTabIndex = firstInvalidTab;
           }
         }
+        // Remember the document-list side panel's open/closed state (AB#1736153). Deliberately NOT
+        // re-opened here: the employee record/documentList FormArray aren't hydrated yet at this point
+        // in ngOnInit, and registerForSidebarDocument() (called later, post-hydration, from
+        // afterUserFieldsLoaded) is what actually reopens it — see the reopenPanel handling there.
+        // Opening it here would mount the global sidebar's DocumentListComponent against whatever
+        // context a previous form last left behind (its @Inputs only apply once, on mount).
+        this.isDocumentSidebarEnabled = storedData.documentSidebarState ?? false;
         this.updateMyFooter({ description: this.employeeName });
         this.subSink.sink = timer(0)
           .pipe(take(1))
@@ -1007,6 +1043,7 @@ export class EmployeeHealthComponent
       isDirty: this.employeeHealthForm.dirty,
       selectedTabIndex: this.selectedTabIndex,
       submittedInvalid: this.submittedInvalid,
+      documentSidebarState: this.lastDocumentStatus,
     };
   }
 

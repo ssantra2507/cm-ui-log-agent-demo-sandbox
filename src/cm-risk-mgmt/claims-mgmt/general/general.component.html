@@ -274,6 +274,7 @@
         [attr.data-testid]="testIds.cmClaimsAccordionGrid2"
       ></cm-claims-accordion-grid>
 
+      <header class="heading-small pt-3">Proceedings</header>
       <cm-claims-accordion-grid
         gridTitle="Deposition Information"
         headingClass="heading-xsmall"
@@ -395,6 +396,8 @@
           <label class="pb-1">Settled</label>
           <cm-text
             formControlName="AmtSettled"
+            currency="true"
+            [maxlength]="18"
             [readonly]="isInquiry"
             [cmclass]="hasError(theForm.get('AmtSettled')) ? 'form-icon-field-invalid' : 'form-icon-field'"
             [attr.data-testid]="testIds.amtSettled"

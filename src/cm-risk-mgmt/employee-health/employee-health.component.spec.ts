@@ -378,6 +378,25 @@ describe('EmployeeHealthComponent', () => {
       component.ngOnDestroy();
       expect(destroySpy).toHaveBeenCalled();
     });
+
+    // AB#1736153: getDataToStore() runs from super.ngOnDestroy(), called at the END of this method, so
+    // the live flag is already reset to false by then. lastDocumentStatus must capture it first.
+    it('should snapshot isDocumentSidebarEnabled into lastDocumentStatus before resetting it', () => {
+      component.isDocumentSidebarEnabled = true;
+
+      component.ngOnDestroy();
+
+      expect((component as any).lastDocumentStatus).toEqual(true);
+      expect(component.isDocumentSidebarEnabled).toEqual(false);
+    });
+
+    it('should snapshot a closed panel as false when the panel was never opened', () => {
+      component.isDocumentSidebarEnabled = false;
+
+      component.ngOnDestroy();
+
+      expect((component as any).lastDocumentStatus).toEqual(false);
+    });
   });
 
   // verifies the 3-step init chain (route -> getEmployeeHealthOID -> getEmployeeHealth) flattened with
@@ -786,13 +805,13 @@ describe('EmployeeHealthComponent', () => {
       expect(accessLogAddSpy).not.toHaveBeenCalled();
     });
 
-    it('should not add an access log for a brand-new record (OID === 0)', () => {
+    it('should still add an Access log entry for a brand-new record (OID === 0), for consistency with legacy (AB#1733989)', () => {
       component.employeeHealthEvent = { ...mockEmployeeHealth, OID: 0 } as any;
       const accessLogAddSpy = spyOn(component, 'accessLogAdd').and.callFake(() => null);
 
       component['afterUserFieldsLoaded'](false);
 
-      expect(accessLogAddSpy).not.toHaveBeenCalled();
+      expect(accessLogAddSpy).toHaveBeenCalled();
     });
   });
 
@@ -1307,6 +1326,26 @@ describe('EmployeeHealthComponent', () => {
 
       expect(result.extScreenData).toBeTruthy();
     });
+
+    // AB#1736153: persists the ngOnDestroy snapshot, not the live (already-reset) flag.
+    it('should persist documentSidebarState from lastDocumentStatus, not the live flag', () => {
+      spyOn(component as any, 'buildEmployeeHealth').and.callFake(() => null);
+      (component as any).lastDocumentStatus = true;
+      component.isDocumentSidebarEnabled = false;
+
+      const result = (component as any).getDataToStore();
+
+      expect(result.documentSidebarState).toEqual(true);
+    });
+
+    it('should persist documentSidebarState as false when the panel was closed on destroy', () => {
+      spyOn(component as any, 'buildEmployeeHealth').and.callFake(() => null);
+      (component as any).lastDocumentStatus = false;
+
+      const result = (component as any).getDataToStore();
+
+      expect(result.documentSidebarState).toEqual(false);
+    });
   });
 
   // verifies initializePageTracking restores the full component state when relaunched from a stored pill
@@ -1340,6 +1379,55 @@ describe('EmployeeHealthComponent', () => {
       expect(component.employeeOID).toEqual(99);
       expect(component.employeeName).toEqual('Restored, Employee');
       expect(component.loadedUserFields).toEqual(true);
+    });
+
+    // AB#1736153: restores the flag only — reopening the panel here (before the record is hydrated)
+    // is what caused the "panel opens but the list is empty" regression. The actual reopen is deferred
+    // to registerForSidebarDocument(), called later from afterUserFieldsLoaded.
+    it('should restore isDocumentSidebarEnabled from storedData without reopening the panel', () => {
+      openItemsService.getItemIndexByProp.and.returnValue(0);
+      spyOn(component, 'getStoredData').and.returnValue({
+        functionCode: 'EMHI',
+        isInquiryMode: true,
+        employeeOID: 99,
+        employeeHealthOID: 100,
+        employeeHealth: { ...mockEmployeeHealth, OID: 100 },
+        employeeName: 'Restored, Employee',
+        secureOverride: false,
+        secureComments: false,
+        extScreenData: { RootField: { Fields: [] } },
+        invalidTabAndFields: new Map(),
+        userfieldsClicked: false,
+        isDirty: false,
+        documentSidebarState: true,
+      } as any);
+
+      component['initializePageTracking']();
+
+      expect(component.isDocumentSidebarEnabled).toEqual(true);
+      expect(sidebarCommentsService.setDocumentSidebarStatus).not.toHaveBeenCalled();
+    });
+
+    it('should default isDocumentSidebarEnabled to false when storedData has no documentSidebarState', () => {
+      openItemsService.getItemIndexByProp.and.returnValue(0);
+      spyOn(component, 'getStoredData').and.returnValue({
+        functionCode: 'EMHI',
+        isInquiryMode: true,
+        employeeOID: 99,
+        employeeHealthOID: 100,
+        employeeHealth: { ...mockEmployeeHealth, OID: 100 },
+        employeeName: 'Restored, Employee',
+        secureOverride: false,
+        secureComments: false,
+        extScreenData: { RootField: { Fields: [] } },
+        invalidTabAndFields: new Map(),
+        userfieldsClicked: false,
+        isDirty: false,
+      } as any);
+
+      component['initializePageTracking']();
+
+      expect(component.isDocumentSidebarEnabled).toEqual(false);
     });
   });
 
@@ -1429,6 +1517,46 @@ describe('EmployeeHealthComponent', () => {
       component.registerForSidebarDocument();
 
       expect(countSpy).toHaveBeenCalled();
+    });
+
+    // AB#1736153: a pill-restore leaves isDocumentSidebarEnabled=true before this call. reopenPanel must
+    // be captured from that BEFORE subscribing (the subscribe's synchronous emission of the shared
+    // BehaviorSubject's current value — typically false — would otherwise clobber it), then the panel is
+    // explicitly reopened AFTER the subscription so this component's own tap() pushes fresh details.
+    it('should reopen the panel when isDocumentSidebarEnabled was restored true', () => {
+      sidebarCommentsService.getDocumentSidebarStatus.and.returnValue(of(false));
+      component.isDocumentSidebarEnabled = true;
+      component.employeeOID = 42;
+      component.employeeHealthEvent = { ...mockEmployeeHealth, OID: 5 };
+      component.functionCode = 'EMHE' as any;
+
+      component.registerForSidebarDocument();
+
+      expect(sidebarCommentsService.setDocumentSidebarStatus).toHaveBeenCalledWith(true);
+    });
+
+    it('should not reopen the panel when isDocumentSidebarEnabled was not restored', () => {
+      sidebarCommentsService.getDocumentSidebarStatus.and.returnValue(of(false));
+      component.isDocumentSidebarEnabled = false;
+      component.employeeOID = 42;
+
+      component.registerForSidebarDocument();
+
+      expect(sidebarCommentsService.setDocumentSidebarStatus).not.toHaveBeenCalled();
+    });
+
+    it('should republish setDocumentDetails against the now-hydrated record when reopening', () => {
+      sidebarCommentsService.getDocumentSidebarStatus.and.returnValue(of(true));
+      component.isDocumentSidebarEnabled = true;
+      component.employeeOID = 42;
+      component.employeeHealthEvent = { ...mockEmployeeHealth, OID: 5 };
+      component.functionCode = 'EMHE' as any;
+
+      component.registerForSidebarDocument();
+
+      expect(sidebarCommentsService.setDocumentDetails).toHaveBeenCalledWith(
+        jasmine.objectContaining({ patientOID: 42, episodeOID: 5 })
+      );
     });
   });
 
