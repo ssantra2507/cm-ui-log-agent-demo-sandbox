@@ -392,6 +392,18 @@ export class DefinitionDetailComponent {
       this.publishState();
     });
 
+    // When the name is cleared (e.g. via the cm-text clear button) after an auto-code was reserved,
+    // release the code and clear the field — a code without a name must not persist.
+    this.theForm.get('name')?.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((value) => {
+        if (!String(value ?? '').trim() && this.reservedCode()) {
+          this.releaseReservedCode();
+          this.generatedCode = '';
+          this.theForm.get('code')?.setValue('', { emitEvent: false });
+        }
+      });
+
     // Cancel any still-open code reservation if the component goes away without an explicit exit
     // (route away, pill close, host swap) — otherwise the number is burned (3.6).
     this.destroyRef.onDestroy(() => this.releaseReservedCode());
