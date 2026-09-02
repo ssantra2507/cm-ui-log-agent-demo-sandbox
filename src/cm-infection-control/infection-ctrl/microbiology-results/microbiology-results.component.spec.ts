@@ -868,6 +868,102 @@ describe('InfectionMicrobiologyResultsComponent', () => {
     it('should not throw when there is no table at all', () => {
       expect(() => followRow(component.rows()[0])).not.toThrow();
     });
+
+    it('should fall back to a zero offset when the grid renders no header', () => {
+      // `renderTable` always builds a <thead>; without one there is no sticky header to clear, and the
+      // `?? 0` fallback is what keeps scroll-margin a valid length instead of `undefinedpx`.
+      const table = document.createElement('table');
+      const tbody = document.createElement('tbody');
+      const tr = document.createElement('tr');
+
+      tr.scrollIntoView = jasmine.createSpy('scrollIntoView');
+      tbody.appendChild(tr);
+      table.appendChild(tbody);
+      (component as never as { host: { nativeElement: HTMLElement } }).host.nativeElement.appendChild(table);
+
+      followRow(component.rows()[0]);
+
+      expect(tr.style.scrollMarginTop).toBe('0px');
+      expect(tr.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    });
+  });
+
+  /** `onAttachChange` cannot follow the row inline: `sortRows()` has only just updated the `rows()`
+   *  signal, so the re-ordered <tr>s do not exist yet. The follow is handed to `afterNextRender`
+   *  instead — the suites above drive `followRow` directly, so the deferred hop is exercised here. */
+  describe('scrollRowIntoView — deferring the follow to the next render', () => {
+    let followRowSpy: jasmine.Spy;
+
+    const stubFollowRow = () =>
+      spyOn(component as never as { followRow: (r: MicroResultRowVM) => void }, 'followRow');
+
+    beforeEach(() => {
+      component.theForm = fb.group({});
+    });
+
+    it('should not follow the row while the re-sort is still un-rendered', () => {
+      component.theModel = makeModel([makeResult({ Attached: false })]);
+      component.ngOnInit();
+      followRowSpy = stubFollowRow();
+
+      component.rows()[0].group.controls.Attached.setValue(true);
+
+      expect(followRowSpy).not.toHaveBeenCalled();
+    });
+
+    it('should follow the row on the next render after an attach', () => {
+      component.theModel = makeModel([makeResult({ Attached: false })]);
+      component.ngOnInit();
+      followRowSpy = stubFollowRow();
+
+      const row = component.rows()[0];
+
+      row.group.controls.Attached.setValue(true);
+      TestBed.tick();
+
+      expect(followRowSpy).toHaveBeenCalledOnceWith(row);
+    });
+
+    it('should follow the row on the next render after an un-imported un-attach', () => {
+      component.theModel = makeModel([makeResult({ Attached: true })]);
+      component.ngOnInit();
+      followRowSpy = stubFollowRow();
+
+      const row = component.rows()[0];
+
+      row.group.controls.Attached.setValue(false);
+      TestBed.tick();
+
+      expect(followRowSpy).toHaveBeenCalledOnceWith(row);
+    });
+
+    it('should follow the row on the next render after a confirmed un-attach', () => {
+      component.theModel = makeModel([makeResult({ Attached: true, LastImportDate: '01/01/2026' })]);
+      component.ngOnInit();
+      followRowSpy = stubFollowRow();
+      mockModalService.show.and.returnValue({ content: { value: 'Yes' } } as never);
+
+      const row = component.rows()[0];
+
+      row.group.controls.Attached.setValue(false);
+      mockModalService.onHide.emit();
+      TestBed.tick();
+
+      expect(followRowSpy).toHaveBeenCalledOnceWith(row);
+    });
+
+    it('should not follow the row when the un-attach is declined', () => {
+      component.theModel = makeModel([makeResult({ Attached: true, LastImportDate: '01/01/2026' })]);
+      component.ngOnInit();
+      followRowSpy = stubFollowRow();
+      mockModalService.show.and.returnValue({ content: { value: 'No' } } as never);
+
+      component.rows()[0].group.controls.Attached.setValue(false);
+      mockModalService.onHide.emit();
+      TestBed.tick();
+
+      expect(followRowSpy).not.toHaveBeenCalled();
+    });
   });
 
   describe('canImportRow', () => {
