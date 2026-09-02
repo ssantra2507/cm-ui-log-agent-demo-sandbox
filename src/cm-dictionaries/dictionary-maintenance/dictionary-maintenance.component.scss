@@ -354,6 +354,13 @@ cm-form-header {
   }
 }
 
+/* Highlight the row whose term is currently open in the Edit sidebar. Uses the same token as the
+   table's hover state so the selected row reads as a persistent hover rather than a foreign colour. */
+:host ::ng-deep .color-table tbody tr.term-row-selected,
+:host ::ng-deep .color-table tbody tr.term-row-selected:hover {
+  background-color: var(--alloy-comp-color-table-background-light);
+}
+
 /*
  * The three-line clamp the long-text columns use (dictionary name, description, term code and name).
  *
