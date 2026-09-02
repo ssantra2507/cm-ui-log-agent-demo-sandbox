@@ -27,6 +27,7 @@ import { CommentsObj } from 'src/cm-model/sidebarComments';
 import { HelpService } from 'src/cm-help/service/help.service';
 import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 import {
+  BloodBankComponentRowTouched,
   BloodBankEvent,
   BloodBankStorageEntity,
   BloodBankTabs,
@@ -56,6 +57,9 @@ import {
 } from './blood-bank-row-builders';
 import { GeneralTabComponent } from './general-tab/general-tab.component';
 import { AbstractActionsTabComponent } from './abstract-actions-tab/abstract-actions-tab.component';
+
+/** The three child FormArray keys on a Components row — everything else on the row is a leaf control. */
+const NESTED_GRID_KEYS = ['Reactions', 'Reviews', 'Tests'];
 
 /**
  * Blood Bank Entry — parent container (D-1: three tabs, not legacy's four).
@@ -577,7 +581,12 @@ export class BloodBankComponent
   }
 
   /** Grow the Components FormArray and, per component, its Reactions / Reviews / Tests arrays to the
-   * saved counts. Angular's patchValue only fills existing controls, so the shape must exist first. */
+   * saved counts. Angular's patchValue only fills existing controls, so the shape must exist first.
+   *
+   * Every row at every level is rebuilt PRISTINE and UNTOUCHED here, on the pill-restore path as much
+   * as on the load path. `touched` carries real UI meaning on these grids (it gates the red state of a
+   * lone `required` error — see `hasError` on general-tab), so the restore path has to put it back
+   * afterwards; `restoreRowTouchedState()` below does that from `captureRowTouchedState()`'s flags. */
   private growComponentArrays(rows?: BloodBankComponents[]): void {
     this.components.clear();
     let fieldId = 0;
@@ -593,6 +602,60 @@ export class BloodBankComponent
       let tId = 0;
       (row?.Tests ?? []).forEach((t) => tests.push(buildTestRow(this.fb, this.customValidators, t, tId++)));
       this.components.push(group);
+    });
+  }
+
+  /**
+   * Snapshot the per-row `touched` flags for all four grids, for `getDataToStore()`.
+   *
+   * A Components row's own flag deliberately ignores its three nested arrays: a FormGroup reports
+   * `touched` when ANY descendant is, so `component.touched` would read true for a row the user never
+   * went near just because one nested row was touched — and re-applying that would paint the parent
+   * row's blank required Component field red. Each nested row keeps its own flag for the same reason.
+   */
+  private captureRowTouchedState(): BloodBankComponentRowTouched[] {
+    const nestedFlags = (group: UntypedFormGroup, key: string): boolean[] =>
+      ((group?.get(key) as UntypedFormArray)?.controls ?? []).map((row) => row.touched);
+
+    return (this.components?.controls ?? []).map((control) => {
+      const group = control as UntypedFormGroup;
+      return {
+        touched: Object.keys(group?.controls ?? {}).some(
+          (key) => !NESTED_GRID_KEYS.includes(key) && group.get(key)?.touched
+        ),
+        reactions: nestedFlags(group, 'Reactions'),
+        reviews: nestedFlags(group, 'Reviews'),
+        tests: nestedFlags(group, 'Tests'),
+      };
+    });
+  }
+
+  /**
+   * Re-apply the flags captured by `captureRowTouchedState()` after a pill restore.
+   *
+   * Runs on the restore path only, where the base class's `onAssignedField(fromStorage = true)` skips
+   * its `markAsUntouched()` and `patchValue()` leaves touched state alone — so nothing downstream
+   * undoes this. The parent row is touched control-by-control rather than with `markAllAsTouched()`,
+   * which would recurse into the nested arrays and touch child rows whose own flag says otherwise.
+   */
+  private restoreRowTouchedState(flags?: BloodBankComponentRowTouched[]): void {
+    const applyNested = (array: UntypedFormArray, nestedFlags?: boolean[]): void =>
+      (array?.controls ?? []).forEach((row, index) => {
+        if (nestedFlags?.[index]) row.markAllAsTouched();
+      });
+
+    (this.components?.controls ?? []).forEach((control, index) => {
+      const rowFlags = flags?.[index];
+      if (!rowFlags) return;
+      const group = control as UntypedFormGroup;
+      if (rowFlags.touched) {
+        Object.keys(group?.controls ?? {}).forEach((key) => {
+          if (!NESTED_GRID_KEYS.includes(key)) group.get(key)?.markAsTouched();
+        });
+      }
+      applyNested(group.get('Reactions') as UntypedFormArray, rowFlags.reactions);
+      applyNested(group.get('Reviews') as UntypedFormArray, rowFlags.reviews);
+      applyNested(group.get('Tests') as UntypedFormArray, rowFlags.tests);
     });
   }
 
@@ -915,7 +978,7 @@ export class BloodBankComponent
   private updateFormIsNewStatus(): void {
     this.components?.controls?.forEach((component) => {
       component.get('isNew')?.setValue(false);
-      ['Reactions', 'Reviews', 'Tests'].forEach((key) => {
+      NESTED_GRID_KEYS.forEach((key) => {
         (component.get(key) as UntypedFormArray)?.controls?.forEach((row) => row.get('isNew')?.setValue(false));
       });
     });
@@ -1024,6 +1087,9 @@ export class BloodBankComponent
       extScreenData: this.extScreenData,
       updatedEpisodeOID: this.updatedEpisodeOID,
       expandedRowIndex: this.selectedComponentIndex,
+      // Captured because growComponentArrays() rebuilds all four arrays untouched on restore, which
+      // would otherwise wipe the red state a failed Save had already put on screen (interface docs).
+      componentsRowTouched: this.captureRowTouchedState(),
       componentsExpandedRow: this.componentsExpandedRow,
       reactionsExpandedRow: this.reactionsExpandedRow,
       testsExpandedRow: this.testsExpandedRow,
@@ -1123,6 +1189,7 @@ export class BloodBankComponent
     }
     this.hasOldComments = storedData?.hasOldComments ?? !!this.theData?.EpisodeComments;
     this.growComponentArrays(this.theData?.Components);
+    this.restoreRowTouchedState(storedData?.componentsRowTouched);
     this.deriveExpandedRowsFromInvalid();
     // AFTER growComponentArrays, never before: pushing an enabled FormGroup into a disabled FormArray
     // re-enables the array (a group is DISABLED only while *all* its children are), so disabling first

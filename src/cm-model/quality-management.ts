@@ -371,6 +371,30 @@ export interface BloodBankEvent extends BloodBank {
   ExtScreen?: UserFormForm;
 }
 
+/**
+ * Per-row `touched` state for one Components row and its three nested grids, index-aligned with
+ * `theData.Components` and each row's `Reactions` / `Reviews` / `Tests`.
+ *
+ * A pill restore REBUILDS all four FormArrays from scratch (growComponentArrays), so every row comes
+ * back pristine and untouched — and `touched` is exactly what decides whether a row's lone `required`
+ * error is allowed to render red (`hasError` on the General tab, over `Utilities.hasError`). Without
+ * this the red state a failed Save had put on screen silently vanished on every pill revisit.
+ * `isNew` cannot stand in for it: it round-trips through `theData` via `getRawValue()` and so comes
+ * back `true` for a row added *before* the failed Save as well as one added after it.
+ *
+ * The nesting is not cosmetic. A single flag per Components row, re-applied with `markAllAsTouched()`,
+ * would also touch child rows added AFTER the failed Save — re-introducing the instant-red regression
+ * the `hasError` override exists to prevent. Each level therefore carries its own flags.
+ */
+export interface BloodBankComponentRowTouched {
+  /** Whether the Components row's OWN controls were touched, ignoring the three nested arrays (a
+   * FormGroup reports `touched` when any descendant is, which would over-report here). */
+  touched: boolean;
+  reactions: boolean[];
+  reviews: boolean[];
+  tests: boolean[];
+}
+
 /** Pill-storage entity for the Blood Bank form. Mirrors QMEventStorageEntity, carrying the five
  * secure-comment flags + secureOverride + the selected/expanded row index + updatedEpisodeOID. */
 export interface BloodBankStorageEntity extends PillEntity {
@@ -401,6 +425,9 @@ export interface BloodBankStorageEntity extends PillEntity {
   reactionsExpandedRow?: { ID: number; Status: boolean };
   testsExpandedRow?: { ID: number; Status: boolean };
   reviewsExpandedRow?: { ID: number; Status: boolean };
+  /** Per-row `touched` state for the Components grid and its three nested grids — see
+   * {@link BloodBankComponentRowTouched} for why this has to be persisted and why it is nested. */
+  componentsRowTouched?: BloodBankComponentRowTouched[];
   /** Which `<tab>` was active, so a pill revisit reopens the same tab instead of defaulting to the
    * first one — this module's ngx-bootstrap `<tabset>` (`formTabs`) is destroyed/recreated on every
    * pill switch and has no `[active]` binding of its own, unlike the alloy-tabs modules that restore
