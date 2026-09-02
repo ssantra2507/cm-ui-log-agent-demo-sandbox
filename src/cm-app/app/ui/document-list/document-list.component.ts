@@ -991,7 +991,9 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
       const documentName = control.get('DocumentName')?.value;
       const valuechange = control.get('DocumentComment')?.dirty;
       if (docOID && !deleteOrSave) {
-        if (valuechange || (files && files.length > 0 && files.some((f) => f.File?.OID > 0))) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const liveFiles = ((files ?? []) as Array<any>).filter((f) => f?.File?.OID > 0);
+        if (valuechange || liveFiles.length > 0) {
           if (!valuechange) {
             control.get('Files').markAsDirty();
             control.get('Files').markAllAsTouched();
@@ -999,7 +1001,16 @@ export class DocumentListComponent implements OnInit, OnChanges, OnDestroy {
           existingData[docOID] = {
             DocumentComment: comment,
             DocumentName: documentName,
-            Files: files,
+            Files: liveFiles,
+          };
+        } else if (existingData[docOID]) {
+          // every attachment was removed and the comment was not edited: clear the stored file
+          // snapshot (keeping any already-saved comment) so restorePageData cannot re-add a
+          // deleted file that the server no longer returns.
+          existingData[docOID] = {
+            ...existingData[docOID],
+            DocumentName: documentName,
+            Files: [],
           };
         }
       } else if (docOID === existingData.invalidDocumentOID && deleteOrSave) {
