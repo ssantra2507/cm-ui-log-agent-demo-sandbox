@@ -333,7 +333,19 @@ export class CpmsMappingComponent extends ModuleComponent<CPMSMapper, CpmsMappin
           // Announce lock contention the way legacy does — the base's setInquiryMode surfaces the
           // payload's LockMessage via showRecordLockedOnLoadMessage (CF-024). LockID 0 + a message =
           // contention; a successful load returns a positive LockID and stays editable.
-          this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
+          // footerName is passed explicitly: this facility-wide singleton has no separate view/edit
+          // function code (CMFunctionsTree.ComparativeDatabaseDictionary sets only IDEdit), so the
+          // base's default footerName lookup (via getFavoriteListDataForItem(IDView)) would resolve
+          // to null and throw on forced inquiry. Suffix mirrors the base's own fallback so the pill
+          // still communicates read-only on lock contention.
+          const lockedForRead = this.theData?.LockID === 0 && !this.route.snapshot.paramMap.get('ItemIndex');
+          this.setInquiryMode(
+            this.theData,
+            this.moduleFunction?.IDView,
+            this.moduleFunction?.IDEdit,
+            this.theForm,
+            lockedForRead ? this.formName + ' - Read-Only' : this.formName
+          );
           this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
           this.theForm.markAsPristine();
           this.spinner?.hide();
