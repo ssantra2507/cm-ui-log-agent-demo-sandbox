@@ -30,12 +30,17 @@
 
 .basic-info-helper {
   padding-bottom: 0.5rem;
+}
 
-  // .required::before's -0.625rem margin-left is tuned for form labels sitting next to a field;
-  // here it's a standalone line, so cancel it or the red asterisk gets pulled off the card edge.
-  .required::before {
-    margin-left: 0;
-  }
+// The global `.required::before` (cm-core/styles/controls.scss) pulls the "*" 0.625rem to the LEFT of
+// its element, which is meant for labels that sit in an indented cell. Here the label already starts at
+// the card's own gutter, so the asterisk hangs outside that line while the field box below it does not.
+// Cancel the pull with an equal padding-left so the "*" starts exactly on the box's left edge and the
+// label text follows inline — the same correction Certification makes
+// (cm-case-management/certification/certification.component.scss `.required { padding-left: 10px }`).
+// Applies to the standalone "Asterisks indicate required fields." line too, so it shares that left edge.
+.required {
+  padding-left: 0.625rem;
 }
 
 // Figma-confirmed (Body/Small, 12px/20px line-height) text styles: the asterisk line's own text is

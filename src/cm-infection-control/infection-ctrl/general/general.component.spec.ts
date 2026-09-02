@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ReactiveFormsModule, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { constantRDE } from 'src/cm-core/classes/constant';
 import { InfectionGeneralComponent } from './general.component';
 
 describe('InfectionGeneralComponent', () => {
@@ -353,6 +354,43 @@ describe('InfectionGeneralComponent', () => {
       expect(() => component.rowAdded('Agency', null)).not.toThrow();
       expect(component.expandRowValidation('Agency')).toBeFalse();
     });
+
+    it('should record index -1 when the form array is missing', () => {
+      // `(form?.length ?? 0) - 1` falls back to 0 for a missing array, so the recorded index is -1 and
+      // only a matching -1 expansion clears the guard.
+      component.rowAdded('Agency', null);
+
+      component.rowExpanded('Agency', 0);
+      expect(component.expandRowValidation('Agency')).toBeFalse();
+
+      component.rowExpanded('Agency', -1);
+      expect(component.expandRowValidation('Agency')).toBeTrue();
+    });
+
+    it('should ignore rowExpanded for a grid that has no pending add-row', () => {
+      expect(() => component.rowExpanded('Agency', 0)).not.toThrow();
+
+      expect(component.expandRowValidation('Agency')).toBeTrue();
+    });
+
+    it('should track the two grids independently', () => {
+      component.agencyForm.push(fb.group({ ReportedAgency: [''] }));
+      component.treatmentForm.push(fb.group({ Treatment: [''] }));
+
+      component.rowAdded('Agency', component.agencyForm);
+      component.rowAdded('PredispTreatment', component.treatmentForm);
+
+      component.rowExpanded('Agency', 0);
+
+      expect(component.expandRowValidation('Agency')).toBeTrue();
+      expect(component.expandRowValidation('PredispTreatment')).toBeFalse();
+    });
+  });
+
+  describe('asterisksMessage', () => {
+    it('should expose the shared mandatory-fields legend', () => {
+      expect(component.asterisksMessage).toBe(constantRDE.asterisksMessage);
+    });
   });
 
   describe('onTreatmentDateChange', () => {
@@ -547,135 +585,6 @@ describe('InfectionGeneralComponent', () => {
     });
   });
 
-  describe('setupGridMenuUpdates with effects', () => {
-    beforeEach(() => {
-      component.theForm = fb.group({
-        Agency: fb.array([
-          fb.group({
-            ReportedAgency: ['Agency 1'],
-            ReportedDate: ['2026-01-01'],
-            FieldID: [1],
-          }),
-        ]),
-        PredispTreatment: fb.array([
-          fb.group({
-            Treatment: ['Treatment A'],
-            DateTreatmentStarts: ['2026-01-01'],
-            DateTreatmentStops: ['2026-01-05'],
-            TreatmentTotalDays: [5],
-            FieldID: [1],
-          }),
-        ]),
-      });
-    });
-
-    it('should call setDefaultMenuItems on agency form array value changes', (done) => {
-      // Create a mock grid component with setDefaultMenuItems method
-      const mockAgencyGrid = jasmine.createSpyObj('GridComponent', ['setDefaultMenuItems']);
-
-      // Access the private agencyGridRef signal and set it
-      const agencyGridSignal = component['agencyGridRef'];
-
-      // Since we can't directly set the viewChild signal, we'll test the behavior indirectly
-      // by verifying the form array exists and valueChanges can be subscribed to
-      const agencyForm = component.agencyForm;
-      expect(agencyForm).toBeDefined();
-
-      // Subscribe to value changes to verify the effect would trigger
-      const subscription = agencyForm.valueChanges.subscribe(() => {
-        expect(agencyForm.length).toBe(1);
-        subscription.unsubscribe();
-        done();
-      });
-
-      // Trigger a value change
-      agencyForm.at(0).get('ReportedAgency')?.setValue('Updated Agency');
-    });
-
-    it('should call setDefaultMenuItems on treatment form array value changes', (done) => {
-      // Create a mock grid component with setDefaultMenuItems method
-      const mockTreatmentGrid = jasmine.createSpyObj('GridComponent', ['setDefaultMenuItems']);
-
-      // Test that treatment form array exists and can be subscribed to
-      const treatmentForm = component.treatmentForm;
-      expect(treatmentForm).toBeDefined();
-
-      // Subscribe to value changes to verify the effect would trigger
-      const subscription = treatmentForm.valueChanges.subscribe(() => {
-        expect(treatmentForm.length).toBe(1);
-        subscription.unsubscribe();
-        done();
-      });
-
-      // Trigger a value change
-      treatmentForm.at(0).get('Treatment')?.setValue('Updated Treatment');
-    });
-
-    it('should handle agency form array being null or undefined in effect', () => {
-      component.theForm = fb.group({
-        PredispTreatment: fb.array([]),
-      });
-
-      // The effect should handle null/undefined gracefully without throwing
-      expect(() => {
-        const agencyForm = component.agencyForm;
-        expect(agencyForm).toBeNull();
-      }).not.toThrow();
-    });
-
-    it('should handle treatment form array being null or undefined in effect', () => {
-      component.theForm = fb.group({
-        Agency: fb.array([]),
-      });
-
-      // The effect should handle null/undefined gracefully without throwing
-      expect(() => {
-        const treatmentForm = component.treatmentForm;
-        expect(treatmentForm).toBeNull();
-      }).not.toThrow();
-    });
-
-    it('should subscribe to agency form array valueChanges', () => {
-      const agencyForm = component.agencyForm;
-      const valueChangesSpy = spyOn(agencyForm.valueChanges, 'subscribe').and.callThrough();
-
-      // Manually trigger what the effect does
-      const subscription = agencyForm.valueChanges.subscribe(() => {});
-
-      expect(valueChangesSpy).toHaveBeenCalled();
-      subscription.unsubscribe();
-    });
-
-    it('should subscribe to treatment form array valueChanges', () => {
-      const treatmentForm = component.treatmentForm;
-      const valueChangesSpy = spyOn(treatmentForm.valueChanges, 'subscribe').and.callThrough();
-
-      // Manually trigger what the effect does
-      const subscription = treatmentForm.valueChanges.subscribe(() => {});
-
-      expect(valueChangesSpy).toHaveBeenCalled();
-      subscription.unsubscribe();
-    });
-  });
-
-  describe('viewChild references', () => {
-    it('should have agencyGridRef viewChild signal', () => {
-      const agencyGridRef = component['agencyGridRef'];
-      expect(agencyGridRef).toBeDefined();
-    });
-
-    it('should have treatmentGridRef viewChild signal', () => {
-      const treatmentGridRef = component['treatmentGridRef'];
-      expect(treatmentGridRef).toBeDefined();
-    });
-
-    it('should not throw when accessing grid refs before view init', () => {
-      expect(() => {
-        const agencyRef = component['agencyGridRef'];
-        const treatmentRef = component['treatmentGridRef'];
-      }).not.toThrow();
-    });
-  });
 
   describe('input signals', () => {
     it('should accept agencyExpandedRow as input signal', () => {
@@ -787,6 +696,64 @@ describe('InfectionGeneralComponent', () => {
         expect(component.canAddTreatment).toBeDefined();
         expect(typeof component.canAddTreatment).toBe('function');
       });
+    });
+
+    it('should cache the inquiry verdict from the first read', () => {
+      component.isInquiry = true;
+
+      expect(component.canAddAgency()).toBeFalse();
+
+      component.isInquiry = false;
+
+      // isInquiry is a plain @Input, not a signal, so the computed has no dependency to invalidate. The
+      // host sets it once before the tab renders, which is why the Add button is still correct in the app.
+      expect(component.canAddAgency()).toBeFalse();
+    });
+  });
+
+  describe('rowAdded / rowExpanded round trip', () => {
+    beforeEach(() => {
+      component.theForm = fb.group({
+        Agency: fb.array([fb.group({ ReportedAgency: ['A'] }), fb.group({ ReportedAgency: [''] })]),
+      });
+    });
+
+    it('should suspend and restore the guard across a full add-then-expand cycle', () => {
+      component.rowAdded('Agency', component.agencyForm);
+
+      expect(component.expandRowValidation('Agency')).toBeFalse();
+
+      component.rowExpanded('Agency', component.agencyForm.length - 1);
+
+      expect(component.expandRowValidation('Agency')).toBeTrue();
+    });
+
+    it('should keep the guard suspended when the grid re-emits its restore index of -1', () => {
+      component.rowAdded('Agency', component.agencyForm);
+
+      component.rowExpanded('Agency', -1);
+
+      // The grid replays selectedRowIndex with expandedRowIndex.ID (-1) before the add-row expansion.
+      expect(component.expandRowValidation('Agency')).toBeFalse();
+    });
+
+    it('should treat index 0 as a real match rather than a falsy miss', () => {
+      component.theForm = fb.group({ Agency: fb.array([fb.group({ ReportedAgency: [''] })]) });
+      component.rowAdded('Agency', component.agencyForm);
+
+      component.rowExpanded('Agency', 0);
+
+      expect(component.expandRowValidation('Agency')).toBeTrue();
+    });
+
+    it('should leave the other grid untouched when one grid restores its guard', () => {
+      component.rowAdded('Agency', component.agencyForm);
+      component.rowAdded('PredispTreatment', fb.array([fb.group({ Treatment: [''] })]));
+
+      component.rowExpanded('Agency', component.agencyForm.length - 1);
+
+      expect(component.expandRowValidation('Agency')).toBeTrue();
+      expect(component.expandRowValidation('PredispTreatment')).toBeFalse();
     });
   });
 });

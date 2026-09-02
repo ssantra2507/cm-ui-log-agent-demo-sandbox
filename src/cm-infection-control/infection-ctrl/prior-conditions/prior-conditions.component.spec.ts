@@ -663,20 +663,7 @@ describe('InfectionPriorConditionsComponent', () => {
     });
   });
 
-  describe('viewChild references', () => {
-    it('should have preopGridRef viewChild signal', () => {
-      const preopGridRef = component['preopGridRef'];
-      expect(preopGridRef).toBeDefined();
-    });
-
-    it('should not throw when accessing grid ref before view init', () => {
-      expect(() => {
-        const preopRef = component['preopGridRef'];
-      }).not.toThrow();
-    });
-  });
-
-  describe('setupGridMenuUpdates with effects', () => {
+  describe('form array valueChanges', () => {
     beforeEach(() => {
       component.theForm = fb.group({
         PreopAntimicrobials: fb.array([
@@ -715,7 +702,7 @@ describe('InfectionPriorConditionsComponent', () => {
       preopForm.at(0).get('PreopAntimicrobialDose')?.setValue('2g');
     });
 
-    it('should handle preop form array being null or undefined in effect', () => {
+    it('should handle preop form array being null when form lacks the control', () => {
       component.theForm = fb.group({});
 
       expect(() => {
@@ -724,7 +711,7 @@ describe('InfectionPriorConditionsComponent', () => {
       }).not.toThrow();
     });
 
-    it('should handle empty preop form array in effect', () => {
+    it('should handle empty preop form array', () => {
       component.theForm = fb.group({
         PreopAntimicrobials: fb.array([]),
       });

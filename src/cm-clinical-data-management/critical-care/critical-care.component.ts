@@ -66,6 +66,7 @@ import { buildMonitorRow, buildSupportRow, criticalCareDateLOS } from './critica
 import { GeneralTabComponent } from './general-tab/general-tab.component';
 import { ConsultantsTabComponent } from './consultants-tab/consultants-tab.component';
 import { SupportMonitorsTabComponent } from './support-monitors-tab/support-monitors-tab.component';
+import { CriticalCareTestIds } from './critical-care.testids';
 
 /**
  * Critical Care Entry / Inquiry (CE / CI) — parent container.
@@ -111,6 +112,9 @@ export class CriticalCareComponent
   extends ModuleComponent<CriticalCareEvent, CriticalCareStorageEntity>
   implements OnInit, AfterViewInit, OnDestroy
 {
+  readonly testIds: Readonly<Record<string, string>> = CriticalCareTestIds;
+
+
   /** Container for the episode user fields form */
   public extScreenData: UserFormForm = {};
   /** User Fields lazy-render gate — set true BEFORE assignFields() (see user-fields-pattern.md). */
@@ -131,6 +135,12 @@ export class CriticalCareComponent
   /** Selected/expanded row index per grid — separate fields so the two grids never share state (CF-017). */
   public selectedSupportIndex = 0;
   public selectedMonitorIndex = 0;
+
+  /** The `[expandedRowIndex]` each grid is bound to via cm-cc-support-monitors-tab's matching
+   * @Input(). Owned here (not the child) so it survives a pill switch, which destroys and recreates
+   * the whole tab — mirrors Blood Bank's componentsExpandedRow (blood-bank.component.ts). */
+  public supportsExpandedRow: { ID: number; Status: boolean } = { ID: 0, Status: false };
+  public monitorsExpandedRow: { ID: number; Status: boolean } = { ID: 0, Status: false };
 
   /** User Fields validation state.
    *  - `isInvalidUF` drives the UF tab's invalid highlight (bound in the template);
@@ -168,6 +178,12 @@ export class CriticalCareComponent
 
   /** Tab enum exposed for the template's isTabValid() calls — preferred over string literals. */
   public CriticalCareTabs = CriticalCareTabs;
+
+  /** Index of the currently active `<tab>`, kept in step with `formTabs` so it can be persisted to the
+   * pill and reapplied via `selectTab()` in ngAfterViewInit — this module's ngx-bootstrap `<tabset>` has
+   * no `[active]` binding, so a pill revisit (which destroys/recreates this whole component) would
+   * otherwise always land back on the first tab regardless of where the user actually was. */
+  public activeTabIndex = 0;
 
   @ViewChild('formTabs') formTabs;
 
@@ -247,6 +263,16 @@ export class CriticalCareComponent
   }
 
   ngAfterViewInit(): void {
+    // Restore the tab the user was on before this pill was recreated. `formTabs` is already resolved by
+    // this lifecycle hook, so no setTimeout is needed here (unlike the sidebar registration below).
+    // Check for null/undefined explicitly: `activeTabIndex` can legitimately be 0 (first tab).
+    if (this.activeTabIndex != null) {
+      this.selectTab(this.activeTabIndex);
+      // OnPush: selectTab mutates the tabset's directive state after this view was checked, so without an
+      // explicit pass the headers/panes keep rendering the first tab. The base ngAfterViewInit does the
+      // same thing right after its own selectTab(0) call.
+      this.cd.detectChanges();
+    }
     // Deferred like Blood Bank / avoidable-denied: the comment sidebar's panel measures its rendered
     // dimensions synchronously once opened, so registering before the view has laid out makes the
     // textarea render with zero size on first load.
@@ -254,6 +280,21 @@ export class CriticalCareComponent
       this.registerForSidebarDocument();
       this.registerForSidebarComments();
     }, 100);
+  }
+
+  /** Keeps `activeTabIndex` in step with the base class's `activeTabHeading` so the active tab can be
+   * persisted to the pill and restored via `selectTab()` on the next visit (see ngAfterViewInit).
+   *
+   * The index comes from the emitted `TabDirective` itself, NOT from `getActiveTabIndex()`: ngx-bootstrap's
+   * `active` setter emits `selectTab` BEFORE it deactivates the sibling tabs, so at this point the
+   * PREVIOUSLY active tab still reports `active === true`. `getActiveTabIndex()` returns the first such
+   * match and would hand back the old (usually lower) index — leaving this permanently at 0. */
+  public onTabSelect(event): void {
+    super.onTabSelect(event);
+    const index = this.formTabs?.tabs?.indexOf(event) ?? -1;
+    if (index > -1) {
+      this.activeTabIndex = index;
+    }
   }
 
   ngOnDestroy(): void {
@@ -528,10 +569,49 @@ export class CriticalCareComponent
     }
   }
 
+  /** onAssignedField override — the base version's three steps, with the load-time Access log gated on
+   * theData having ARRIVED (neonatal.component.ts:541-547; same override blood-bank.component.ts:420 got
+   * for AB#1732500).
+   *
+   * beforeOnInit calls assignFields(false) right after the *async* loadTheData(), behind a tautological
+   * guard (modulecomponent.ts:1950 — `OID !== 0 || OID !== undefined` can never be false), so this hook
+   * first runs with theData undefined. Nothing throws on the way to the log call — patchValue(undefined)
+   * returns early and setInquiryMode is fully optional-chained — so accessLogAdd posts an audit row with
+   * PatientOID/EncounterOID undefined and only FunctionCode set: the blank "CRITICAL CARE ENTRY" row with
+   * no patient, MRN or facility, at the same timestamp as the real one. That first POST is also the one
+   * whose response seeds this.AccessLogID (modulecomponent.ts:1271-1277), so every later save row closes
+   * the loop on the BLANK row instead of the real one.
+   *
+   * `if (this.theData)` drops only that premature call. Do NOT gate on `OID > 0`
+   * (drug-therapy.component.ts:580): the audit matrix wants Access on every fresh open, new record
+   * included, and `undefined !== 0` is no guard anyway. */
+  protected override onAssignedField(fromStorage?: boolean): void {
+    this.theForm.patchValue(this.theData);
+    this.setInquiryMode(this.theData, this.moduleFunction?.IDView, this.moduleFunction?.IDEdit, this.theForm);
+
+    if (!fromStorage) {
+      if (this.theData) {
+        this.accessLogAdd(AccessLogAction.Access, this.accessLog, this.functionCode, this.theData);
+      }
+      this.theForm.markAsUntouched();
+      this.theForm.markAsPristine();
+    }
+  }
+
   /** loadTheData — invoked by beforeOnInit when there is no stored pill data.
    * CriticalCareGet is EPISODE-keyed, so both OIDs go out; a new episode passes episodeOID 0 and the
    * server allocates the real OID on save. */
   public loadTheData(): void {
+    // isInquiryMode has to be known BEFORE getCriticalCare: it is the flag that tells CriticalCareGet not
+    // to take a MIDCC lock. ModuleComponent only ever assigns isInquiryMode inside setInquiryMode(), which
+    // cannot run until the response is back — so seed it from the function code here, exactly as
+    // blood-bank.component.ts:459 and obstetrics.component.ts:231 do. Without this, a CI launch read the
+    // record in ENTRY mode: it took a lock (so a read-only viewer locked every other user out), and when
+    // the record was already contended the server's LockMessage came back and re-announced the lock
+    // post-load — the second prompt after the pre-navigation gate had already asked and the user had
+    // already chosen 'Open as Read-Only', which is precisely what that CE->CI re-navigation lands on.
+    // beforeOnInit() resolves functionCode (modulecomponent.ts:1802) before calling us, so it is set.
+    this.isInquiryMode = this.functionCode === CMFunctionsTree.CriticalCare.IDView;
     this.subSink.sink = this.qmService
       .getCriticalCare(this.encounterOID, this.episodeOID ?? 0, this.isInquiryMode)
       .subscribe({
@@ -558,15 +638,17 @@ export class CriticalCareComponent
             this.refuseLockedNewEntry(lockMessage);
             return;
           }
-          // CF-024, mechanism 3: ANNOUNCE the degrade, don't let it happen silently.
-          // setInquiryMode forces read-only from `LockID === 0` alone and NEVER reads LockMessage, even
-          // though the payload carries it — where legacy's HandleLockInfo shows the message
-          // unconditionally as part of the conversion to inquiry mode. Announce on EITHER signal: the
-          // message is legacy's own trigger, and `LockID === 0` is what the base class silently degrades
-          // on, so covering both means no read-only load is ever unexplained.
-          if (!this.isInquiryMode && this.theData?.OID > 0 && (lockMessage !== '' || this.theData?.LockID === 0)) {
-            this.announceLockedReadOnly(lockMessage);
-          }
+          // NO post-load lock announcement for an EXISTING record. Lock contention is surfaced by the
+          // pre-navigation gate (navigation.ts's MIDCC arm, via criticalCareLockCheck) and, if the load
+          // still comes back locked, by the base class's own prompt — assignFields() below reaches
+          // setInquiryMode(), whose forceInquiry arm calls showRecordLockedOnLoadMessage() on that same
+          // `LockMessage`, with the shared wording and the standard Cancel / Open-as-Read-Only buttons.
+          // A component-level announce here was a THIRD prompt for one open, which is what re-asked the
+          // user after the form had already been shown. This is Blood Bank's shape: its own
+          // surfaceLockMessage() was removed for exactly this reason, and it opens no lock modal of its
+          // own (blood-bank.component.ts's applyInquiryMode). The new-entry refusal above stays — legacy
+          // refuses that load outright rather than converting it to read-only, and it returns before
+          // assignFields(), so the base prompt is never reached on that path.
           if (res?.ExtScreenData?.RootField) {
             this.extScreenData = { ...res.ExtScreenData };
             this.theData.ExtScreen = this.extScreenData;
@@ -617,18 +699,6 @@ export class CriticalCareComponent
     ).subscribe(() => this.leavePage(this.theData, this.accessLog));
   }
 
-  /** Announce a lock-forced read-only load on an EXISTING record. The form still loads (legacy converts
-   * to inquiry mode rather than refusing), but the user is told why it is read-only. */
-  private announceLockedReadOnly(lockMessage?: string): void {
-    this.openMessage(
-      'Record is Locked',
-      (lockMessage || 'This record is currently being edited by another user.') +
-        ' Function will be converted to Inquiry mode.',
-      MessageIcon.warning,
-      [{ text: 'Ok', value: 'Ok', buttonType: MessageButtonType.primary, action: MessageAction.close }]
-    ).subscribe();
-  }
-
   /** countOfList override — the base sets documentLength inside a subscribe with no CD nudge, so under
    * OnPush the tools-bar button keeps reading "Document list (0)". */
   public override countOfList(): void {
@@ -639,7 +709,14 @@ export class CriticalCareComponent
     });
   }
 
-  /** Grow the two grid FormArrays to the saved row counts. */
+  /**
+   * Grow the two grid FormArrays to the saved row counts.
+   *
+   * Every row is rebuilt PRISTINE and UNTOUCHED here, on the pill-restore path as much as on the load
+   * path. `touched` carries real UI meaning on these grids (it gates the red state of a lone `required`
+   * error — see `hasError` on support-monitors-tab), so the restore path has to put it back afterwards;
+   * `restoreRowTouchedState()` below does that from the flags captured in `getDataToStore()`.
+   */
   private growGridArrays(supports?: CriticalCareSupports[], monitors?: CriticalCareMonitors[]): void {
     this.supports.clear();
     this.monitors.clear();
@@ -647,6 +724,24 @@ export class CriticalCareComponent
     (supports ?? []).forEach((row) => this.supports.push(buildSupportRow(this.fb, this.customValidators, row, fieldId++)));
     fieldId = 0;
     (monitors ?? []).forEach((row) => this.monitors.push(buildMonitorRow(this.fb, this.customValidators, row, fieldId++)));
+  }
+
+  /**
+   * Re-apply the per-row `touched` flags captured by `getDataToStore()` after a pill restore.
+   *
+   * MUST run after `assignFields(true)`: that path patches the stored values in and would otherwise be
+   * free to reset control state underneath us. Row-level granularity (not per control) is deliberate —
+   * the only writer of `touched` that matters here is `saveForm()`'s `theForm.markAllAsTouched()`, which
+   * touches every control of every row that existed at that Save, so a single flag per row reproduces it
+   * exactly.
+   */
+  private restoreRowTouchedState(supportsTouched?: boolean[], monitorsTouched?: boolean[]): void {
+    const apply = (array: UntypedFormArray, flags?: boolean[]): void =>
+      (array?.controls ?? []).forEach((row, i) => {
+        if (flags?.[i]) row.markAllAsTouched();
+      });
+    apply(this.supports, supportsTouched);
+    apply(this.monitors, monitorsTouched);
   }
 
   /* -------- Computed LOS (CF-018) -------- */
@@ -933,7 +1028,48 @@ export class CriticalCareComponent
     // CriticalCareSet — without these two the sidebar's typed comments are dropped on save.
     this.sharedProcessSessionStorageData();
     this.sharedDocumentListSave();
-    this.subSink.sink = this.qmService.setCriticalCare(this.buildSavePayload()).subscribe({
+    const payload = this.buildSavePayload();
+
+    // Post the audit row BEFORE the save, not from handleSaveResponse (blood-bank.component.ts:719,
+    // AB#1732500 defect D). accessLogAdd registers its POST on subSink (modulecomponent.ts:1271), which
+    // ngOnDestroy tears down (:909) — and this form's Save & close path reaches
+    // afterSuccessfulSave(…, blockRedirection = false, …) → router.navigate (modulecomponent.ts:1873),
+    // which destroys the component and makes the browser CANCEL the in-flight AddAccessLog. The payload
+    // was correct; it simply never landed, so no Save & close has ever produced a save row. A plain Save
+    // does not navigate, which is why only the close variants were affected.
+    //
+    // MUST stay after buildSavePayload(), which restores theData.OID from updatedEpisodeOID (:950) — read
+    // the OID earlier and a second save in the same sitting logs Create again instead of Modify.
+    //
+    // Sibling precedent is split, so neither is copied wholesale: neonatal pre-fires only Create
+    // (neonatal.component.ts:940-943) and leaves Modify in the response handler (:978); drug-therapy posts
+    // both from the handler (drug-therapy.component.ts:710-714) and therefore still has defect D. Like
+    // Blood Bank, Critical Care pre-fires BOTH, because it is the Modify row on an existing record +
+    // Save & close that navigation cancels.
+    //
+    // Accepted trade-off (same as Blood Bank): setAccessLogAction stamps DataSaved true on Modify
+    // unconditionally (accesslog.service.ts:89-95) and on Create once an AccessLogID exists to close
+    // against (:104-111), so a save that subsequently FAILS leaves a row claiming DataSaved true. Not
+    // correctable from the client without reintroducing defect D — a compensating post from the error
+    // handler registers on the same subSink and dies the same way. The durable fix is server-side, where
+    // CriticalCareSet already knows the outcome.
+    //
+    // postAsNewEntry (the trailing true) makes each save its OWN audit row instead of an exit log closing
+    // the load-time Access row: setAccessLogAction stamps this.AccessLogID onto a Create/Modify, and
+    // legacy reads AccessLog.OID > 0 as "this call is from an exit point, OID is the corresponding ^MPLOG
+    // lfn" (FormFunctions/General.vb:41-43), so Access, Create, Modify[, Modify] collapsed onto the one
+    // row. Member Relations is the form verified against that matrix and posts its saves as entry rows
+    // (member-relations.component.ts:976, :1026-1031); this is the shared equivalent, same as Blood Bank.
+    this.accessLogAdd(
+      this.theData?.OID ? AccessLogAction.Modify : AccessLogAction.Create,
+      this.accessLog,
+      this.functionCode,
+      this.theData,
+      undefined,
+      true
+    );
+
+    this.subSink.sink = this.qmService.setCriticalCare(payload).subscribe({
       next: (response) => this.handleSaveResponse(response),
       error: () => {
         this.showSaveFailure();
@@ -954,10 +1090,14 @@ export class CriticalCareComponent
       this.updatedEpisodeOID = response;
       this.moduleInfo = { ...this.moduleInfo, EpisodeOID: this.updatedEpisodeOID.toString() };
       this.cd.detectChanges();
+      // The audit row is posted in saveData(), BEFORE the request — not here, where Save & close's
+      // navigation cancels it (AB#1732500 defect D). It also no longer routes the Modify through the old
+      // hand-rolled `accessLogApi`, which posted the bare `this.accessLog` (PatientOID 0, EncounterOID 0,
+      // FunctionCode null, DataSaved false) and bypassed setAccessLogAction, so the Modify row carried no
+      // patient identification and never linked back to its entry log.
       if (this.theData.OID === 0) {
         this.episodeOID = response;
         this.theData.OID = response;
-        this.accessLogAdd(AccessLogAction.Create, this.accessLog, this.functionCode, this.theData);
 
         // Keep the open footer pill's key/route in sync with the now-allocated episode OID.
         // Without this the pill stays registered under its pre-save "...|0" key, so re-entering
@@ -979,8 +1119,6 @@ export class CriticalCareComponent
           )
           .join('/');
         this.updateMyFooter({ componentKey, route });
-      } else {
-        this.accessLogApi(AccessLogAction.Modify);
       }
       this.AccessLogSaved = true;
       this.openItemsService.setItemIsDirty(this.footerItemIndex, false);
@@ -1025,12 +1163,6 @@ export class CriticalCareComponent
     }
   }
 
-  private accessLogApi(action: AccessLogAction, oid: number = null): void {
-    this.accessLog.Action = action;
-    this.accessLog.OID = oid;
-    this.subSink.sink = this.accesslogService.addAuditLog(this.accessLog).subscribe();
-  }
-
   /** Clears the row-level isNew flag across both grid arrays after a plain Save. */
   private updateFormIsNewStatus(): void {
     [this.supports, this.monitors].forEach((array) => {
@@ -1059,6 +1191,16 @@ export class CriticalCareComponent
 
   public onMonitorRowSelected(index: number): void {
     this.selectedMonitorIndex = index ?? 0;
+  }
+
+  /** The child reports its own genuine expand/collapse here (not on plain row selection) so it can be
+   * persisted to the pill — mirrors Blood Bank's onComponentExpandedRowChanged. */
+  public onSupportsExpandedRowChanged(status: { ID: number; Status: boolean }): void {
+    this.supportsExpandedRow = status ?? { ID: 0, Status: false };
+  }
+
+  public onMonitorsExpandedRowChanged(status: { ID: number; Status: boolean }): void {
+    this.monitorsExpandedRow = status ?? { ID: 0, Status: false };
   }
 
   /**
@@ -1151,6 +1293,13 @@ export class CriticalCareComponent
       updatedEpisodeOID: this.updatedEpisodeOID,
       expandedSupportRowIndex: this.selectedSupportIndex,
       expandedMonitorRowIndex: this.selectedMonitorIndex,
+      // Captured because growGridArrays() rebuilds both arrays untouched on restore, which would
+      // otherwise wipe the red state a failed Save had already put on screen (see the interface docs).
+      supportsRowTouched: (this.supports?.controls ?? []).map((row) => row.touched),
+      monitorsRowTouched: (this.monitors?.controls ?? []).map((row) => row.touched),
+      supportsExpandedRow: this.supportsExpandedRow,
+      monitorsExpandedRow: this.monitorsExpandedRow,
+      activeTabIndex: this.activeTabIndex,
       functionCode: this.functionCode,
       isInquiryMode: this.isInquiryMode,
       encounterOID: this.encounterOID,
@@ -1171,6 +1320,40 @@ export class CriticalCareComponent
     } as CriticalCareStorageEntity;
   }
 
+  /**
+   * Re-point each grid's expanded row at its first INVALID row, after a pill restore has rebuilt the
+   * FormArrays.
+   *
+   * The restored `supportsExpandedRow` / `monitorsExpandedRow` covers a row the user left open and
+   * VALID — that expansion reaches this component through the grid's own emission and is persisted. It
+   * does NOT cover a row left open and INVALID: `isExpandInError` (support-monitors-tab.component.ts)
+   * opens such a row through a shared-grid path that reports nothing back, so there was never anything
+   * to persist and the rebuilt grid came back collapsed on the offending row.
+   *
+   * Derived here rather than fixed in the shared grid, mirroring Microbiology's organisms tab
+   * (organisms-tab.component.ts populateOrganisms) — which is why that module, on the same
+   * `isExpandInError` chrome, never showed this bug and never needed a change to cm-app-grid.
+   *
+   * Only overrides when a row IS invalid, so a restored valid-row expansion is never clobbered. Runs on
+   * the restore path only, never the initial load — CF-021: a plain form load must not auto-expand.
+   */
+  private deriveExpandedRowsFromInvalid(): void {
+    const firstInvalidRow = (array: UntypedFormArray): number =>
+      (array?.controls ?? []).findIndex((row) => row.invalid);
+
+    const supportRow = firstInvalidRow(this.supports);
+    if (supportRow >= 0) {
+      this.supportsExpandedRow = { ID: supportRow, Status: true };
+      this.selectedSupportIndex = supportRow;
+    }
+
+    const monitorRow = firstInvalidRow(this.monitors);
+    if (monitorRow >= 0) {
+      this.monitorsExpandedRow = { ID: monitorRow, Status: true };
+      this.selectedMonitorIndex = monitorRow;
+    }
+  }
+
   protected assignDataFromStorage(storedData: CriticalCareStorageEntity): void {
     if (storedData) {
       this.theData = storedData.theData;
@@ -1179,6 +1362,9 @@ export class CriticalCareComponent
       this.updatedEpisodeOID = storedData.updatedEpisodeOID;
       this.selectedSupportIndex = storedData.expandedSupportRowIndex ?? 0;
       this.selectedMonitorIndex = storedData.expandedMonitorRowIndex ?? 0;
+      this.supportsExpandedRow = storedData.supportsExpandedRow ?? { ID: 0, Status: false };
+      this.monitorsExpandedRow = storedData.monitorsExpandedRow ?? { ID: 0, Status: false };
+      this.activeTabIndex = storedData.activeTabIndex ?? 0;
       this.secureOverride = storedData.secureOverride;
       this.secureComments = storedData.secureComments;
       this.lastCommentSidebarState = storedData.lastCommentSidebarState ?? false;
@@ -1194,6 +1380,8 @@ export class CriticalCareComponent
     // D-14 again: rows are rebuilt from the STORED values; Total Days is never recomputed here.
     this.growGridArrays(this.theData?.Supports, this.theData?.Monitors);
     this.assignFields(true);
+    this.restoreRowTouchedState(storedData?.supportsRowTouched, storedData?.monitorsRowTouched);
+    this.deriveExpandedRowsFromInvalid();
     if (this.lastCommentSidebarState) this.openCommentSidebar();
     this.spinner?.hide();
   }

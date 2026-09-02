@@ -1542,12 +1542,18 @@ export class CareManagementFunctions {
     // null otherwise, and getUserFavoriteObject then silently drops the favourite while the mega menu
     // keeps working (CF-023). CI's LookupOptions.ReadOnly is the unconditional signal that survives every
     // patientlookup branch and forces the read-only route.
+    // AB#1739323: Critical Care carries no SpecialIDPrompt in the legacy function definition, so legacy
+    // hides the spec-number field outright (PatientLookup.vb:2353-2361) and Standard mode shows Facility
+    // unconditionally (PatientLookup.vb:2990-2992). The modal defaults both the other way, so both flags
+    // are required to match legacy. Same pair Blood Bank needed (AB#1728745, line ~1524).
     {
       DisplayName: 'Critical Care Entry',
       FunctionCode: MidasFunctions.CE,
       ClickAction: 'openPatientLookup',
       LookupOptions: {
         FormLevel: 'Encounter',
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
       },
     },
     {
@@ -1557,6 +1563,8 @@ export class CareManagementFunctions {
       LookupOptions: {
         ReadOnly: true,
         FormLevel: 'Encounter',
+        HideEventNumberField: true,
+        ShowFacilitySearch: true,
       },
     },
     {
@@ -2270,22 +2278,19 @@ export class CareManagementFunctions {
           {
             FunctionCode: MidasFunctions.BI,
           },
-          // Critical Care: ONE sub-menu entry, keyed on the EDIT code only — deliberately unlike the
-          // OBE/OBI and BE/BI pairs above, and matching Neonatal's reasoning and legacy's own menu map
-          // ("Critical Care Entry | MenuItem | CE/CI … Entry and Inquiry use same form").
-          // applyFunctionProperty strips the ' Entry' suffix from the functionList DisplayName, so this
-          // renders as plain 'Critical Care' with no extra config.
-          //
-          // Cost, carried deliberately: menu.service.ts traverseCMFunctionForAccess filters each sub-menu
-          // on its own FunctionCode, so a user holding ONLY CI sees no Critical Care item here.
-          // AlternateFunctionCodes: [CI] would restore VISIBILITY but not the launch — openPatientLookup
-          // hands cmFunction to the modal unresolved and patientlookup never derives read-only from "the
-          // user lacks the edit code", so the item would fire CE and open in EDIT mode (the Obstetrics bug
-          // recorded above). Inquiry-only users therefore arrive via a CI favourite, the worklist, a
-          // rule-email link, or the secured-episode getViewFromEdit route — the same position Neonatal
-          // ships with.
+          // Critical Care. TWO separate SubMenus (edit CE + inquiry CI), matching Surgery/Neonatal/Obstetrics/
+          // Blood Bank above: a CI-only user (who lacks CE) clicks the Critical Care Inquiry entry directly;
+          // CI's functionList entry (line ~1554) carries LookupOptions.ReadOnly = true, which forces the
+          // read-only route through every openPatientLookup branch. applyFunctionProperty strips the
+          // ' Entry'/' Inquiry' suffix so both render as 'Critical Care'. A single CE + AlternateFunctionCodes
+          // entry only kept the item VISIBLE for a CI-only user but still fired CE (openPatientLookup does
+          // not resolve alternates the way openDefaultRouteFunction does), so Critical Care opened in edit
+          // mode — the Obstetrics bug recorded above.
           {
             FunctionCode: MidasFunctions.CE,
+          },
+          {
+            FunctionCode: MidasFunctions.CI,
           },
           {
             FunctionCode: MidasFunctions.DTE,

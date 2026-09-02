@@ -38,6 +38,7 @@
                 [Inquiry]="isInquiryMode"
                 (isFormValid)="validateForm($event)"
                 [moduleInfo]="moduleInfo"
+                [attr.data-testid]="testIds.cmAppGenerateDocuments"
               >
               </cm-app-generate-documents>
               <sympl-tertiary-button
@@ -45,6 +46,7 @@
                 [text]="'Document list (' + documentLength + ')'"
                 class="mirror-sympl-tools-menu"
                 (click)="documentListToast()"
+                [attr.data-testid]="testIds.symplTertiaryButton"
               >
               </sympl-tertiary-button>
               <sympl-tertiary-button
@@ -52,6 +54,7 @@
                 text="Help"
                 class="mirror-sympl-tools-menu"
                 (click)="loadHelpDocument()"
+                [attr.data-testid]="testIds.helpBtn"
               >
               </sympl-tertiary-button>
             </div>
@@ -105,6 +108,7 @@
                               [cmclass]="
                                 hasError(theForm.get('MomName')) ? 'form-icon-field-invalid' : 'form-icon-field'
                               "
+                              [attr.data-testid]="testIds.momName"
                             ></cm-text>
                             @if (hasError(theForm.get('MomName'))) {
                             <div class="text-invalid invalid-error pt-1">
@@ -122,6 +126,7 @@
                               [cmclass]="
                                 hasError(theForm.get('MomEncounterId')) ? 'form-icon-field-invalid' : 'form-icon-field'
                               "
+                              [attr.data-testid]="testIds.momEncounterId"
                             ></cm-text>
                             @if (hasError(theForm.get('MomEncounterId'))) {
                             <div class="text-invalid invalid-error pt-1">
@@ -151,6 +156,7 @@
                               class="text-nowrap button-pad"
                               [disabled]="!canClearMother()"
                               (click)="clearMother()"
+                              [attr.data-testid]="testIds.clearMotherBtn"
                             ></sympl-secondary-button>
                             <sympl-primary-button
                               type="button"
@@ -158,6 +164,7 @@
                               class="text-nowrap button-pad"
                               [disabled]="!canLinkMother()"
                               (click)="linkMother()"
+                              [attr.data-testid]="testIds.linkMother"
                             ></sympl-primary-button>
                           </div>
                         </div>
@@ -180,6 +187,7 @@
                             [cmclass]="
                               hasError(theForm.get('TimeOfBirth')) ? 'form-icon-field-invalid' : 'form-icon-field'
                             "
+                            [attr.data-testid]="testIds.timeOfBirth"
                           ></cm-time>
                           @if (hasError(theForm.get('TimeOfBirth'))) {
                           <div class="text-invalid invalid-error pt-1">
@@ -201,6 +209,7 @@
                             [maxlength]="10"
                             (onblur)="normalizeWeightToGrams()"
                             [cmclass]="hasError(theForm.get('Weight')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                            [attr.data-testid]="testIds.weight"
                           ></cm-text>
                           @if (hasError(theForm.get('Weight'))) {
                           <div class="text-invalid invalid-error pt-1">
@@ -224,6 +233,7 @@
                             [cmclass]="
                               hasError(theForm.get('TransportHospital')) ? 'form-icon-field-invalid' : 'form-icon-field'
                             "
+                            [attr.data-testid]="testIds.transportHospital"
                           ></cm-dictionary>
                           @if (hasError(theForm.get('TransportHospital'))) {
                           <div class="text-invalid invalid-error pt-1">
@@ -246,6 +256,7 @@
                                 ? 'form-icon-field-invalid'
                                 : 'form-icon-field'
                             "
+                            [attr.data-testid]="testIds.congenitalAnomalies"
                           ></cm-text>
                           @if (hasError(theForm.get('CongenitalAnomalies'))) {
                           <div class="text-invalid invalid-error pt-1">
@@ -268,6 +279,7 @@
                             [cmclass]="
                               hasError(theForm.get('Disposition')) ? 'form-icon-field-invalid' : 'form-icon-field'
                             "
+                            [attr.data-testid]="testIds.disposition"
                           ></cm-dictionary>
                           @if (hasError(theForm.get('Disposition'))) {
                           <div class="text-invalid invalid-error pt-1">
@@ -292,6 +304,7 @@
                             [cmclass]="
                               hasError(theForm.get('Physician')) ? 'form-icon-field-invalid' : 'form-icon-field'
                             "
+                            [attr.data-testid]="testIds.physician"
                           ></cm-dictionary>
                           @if (hasError(theForm.get('Physician'))) {
                           <div class="text-invalid invalid-error pt-1">
@@ -310,6 +323,7 @@
                             [readonly]="isInquiryMode"
                             [maxlength]="100"
                           [cmclass]="hasError(theForm.get('Tracer')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+                          [attr.data-testid]="testIds.tracer"
                           ></cm-text>
                           @if (hasError(theForm.get('Tracer'))) {
                           <div class="text-invalid invalid-error pt-1">
@@ -335,6 +349,7 @@
                             [cmclass]="
                               hasError(theForm.get('Apgar1Min')) ? 'form-icon-field-invalid' : 'form-icon-field'
                             "
+                            [attr.data-testid]="testIds.apgar1Min"
                           ></cm-text>
                           @if (hasError(theForm.get('Apgar1Min'))) {
                           <div class="text-invalid invalid-error pt-1">
@@ -354,6 +369,7 @@
                             [cmclass]="
                               hasError(theForm.get('Apgar5Min')) ? 'form-icon-field-invalid' : 'form-icon-field'
                             "
+                            [attr.data-testid]="testIds.apgar5Min"
                           ></cm-text>
                           @if (hasError(theForm.get('Apgar5Min'))) {
                           <div class="text-invalid invalid-error pt-1">
@@ -373,6 +389,7 @@
                             [cmclass]="
                               hasError(theForm.get('Apgar10Min')) ? 'form-icon-field-invalid' : 'form-icon-field'
                             "
+                            [attr.data-testid]="testIds.apgar10Min"
                           ></cm-text>
                           @if (hasError(theForm.get('Apgar10Min'))) {
                           <div class="text-invalid invalid-error pt-1">
@@ -396,13 +413,13 @@
                       <div class="row checkbox-row">
                         <div class="col-6">
                           <div class="checkboxinput checkbox-pad">
-                            <input type="checkbox" id="Circumcision" formControlName="Circumcision" />
+                            <input type="checkbox" id="Circumcision" formControlName="Circumcision" [attr.data-testid]="testIds.circumcision" />
                             <label for="Circumcision" class="check-box-label">Circumcision</label>
                           </div>
                         </div>
                         <div class="col-6">
                           <div class="checkboxinput checkbox-pad">
-                            <input type="checkbox" id="Phototherapy" formControlName="Phototherapy" />
+                            <input type="checkbox" id="Phototherapy" formControlName="Phototherapy" [attr.data-testid]="testIds.phototherapy" />
                             <label for="Phototherapy" class="check-box-label">Phototherapy</label>
                           </div>
                         </div>
@@ -410,7 +427,7 @@
                       <!-- 18. Special Care Nursery on its own row -->
                       <div class="row pt-2">
                         <div class="col-12 checkboxinput checkbox-indent checkbox-pad">
-                          <input type="checkbox" id="SpecialCareNursery" formControlName="SpecialCareNursery" />
+                          <input type="checkbox" id="SpecialCareNursery" formControlName="SpecialCareNursery" [attr.data-testid]="testIds.specialCareNursery" />
                           <label for="SpecialCareNursery" class="check-box-label">Special Care Nursery</label>
                         </div>
                       </div>
@@ -427,6 +444,7 @@
                             [value]="theForm?.get('FeedingMethod')?.value"
                             [Isdisabled]="isInquiryMode ? true : null"
                             (dropdownValueChanged)="onFeedingMethodChanged($event)"
+                            [attr.data-testid]="testIds.cmStaticdropdown"
                           ></cm-staticdropdown>
                         </div>
                       </div>
@@ -438,7 +456,7 @@
                        control purely to feed the User Fields date/time AppVar; there is no
                        DateTimeBirth property on ServerClasses.Neonatal, so getPayload() destructures
                        it out of the payload. -->
-                  <input type="hidden" formControlName="DateTimeBirth" />
+                  <input type="hidden" formControlName="DateTimeBirth" [attr.data-testid]="testIds.dateTimeBirth" />
                   <div class="pb-4"></div>
                 </form>
               </div>
@@ -456,6 +474,7 @@
                   [isInquiry]="isInquiryMode"
                   [deferRenderUntilSelected]="true"
                   [tabIsSelected]="activeTabHeading === 'User Fields'"
+                  [attr.data-testid]="testIds.cmTabUserFields"
                 ></cm-tab-user-fields>
                 }
               </div>
@@ -492,18 +511,21 @@
               text="Save &amp; close"
               class="text-nowrap button-pad float-end"
               (click)="saveForm(true)"
+              [attr.data-testid]="testIds.saveCloseBtn"
             ></sympl-primary-button>
             <sympl-secondary-button
               type="button"
               text="Save"
               class="text-nowrap button-pad float-end"
               (click)="saveForm(false)"
+              [attr.data-testid]="testIds.saveBtn"
             ></sympl-secondary-button>
             <sympl-tertiary-button
               type="button"
               text="Cancel"
               class="text-nowrap button-pad float-end"
               (click)="cancelForm(theForm, theData, accessLog); onClosePillFromCancel(storageKey)"
+              [attr.data-testid]="testIds.cancelBtn"
             ></sympl-tertiary-button>
             } @else {
             <sympl-secondary-button
@@ -511,6 +533,7 @@
               text="Close"
               class="text-nowrap button-pad float-end"
               (click)="closeForm()"
+              [attr.data-testid]="testIds.closeBtn"
             ></sympl-secondary-button>
             }
           </div>

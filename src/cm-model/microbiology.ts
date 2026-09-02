@@ -21,6 +21,16 @@ export interface MicrobiologyStorageEntity extends PillEntity {
 /** Error shown on the General tab when the entered Result ID already belongs to another microbiology result. */
 export const DUPLICATE_RESULT_ID_MESSAGE = 'Result ID already assigned.';
 
+/** Carried via `Navigation.navigate(...)`'s `navParams` (router `state`) when Microbiology's "Create
+ *  Infection Episode" opens a brand-new Infection Control episode — mirrors legacy's `Traverse.MICEtoIE`
+ *  (FormFunctions/Traverse.vb:137-139), which carries the whole source `MicrobiologyResults` object
+ *  across the traversal rather than just its OID, so the new episode can attach/import from it even if
+ *  the server's own `Results` list for the encounter doesn't yet reflect it (InfectionCtrl.vb:3226-3249). */
+export interface InfectionEpisodeFromMicrobiologyNavParams {
+  fromMicrobiology: true;
+  microResult: MicrobiologyResults;
+}
+
 export enum MicrobiologyTabs {
   General,
   Organisms,

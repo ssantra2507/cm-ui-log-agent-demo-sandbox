@@ -1,5 +1,5 @@
 @if (theForm) {
-<div class="form-section text-wrap pt-3 ps-3 over-flow-x-hidden criticalcare-consultants" [formGroup]="theForm">
+<div class="form-section text-wrap pt-3 over-flow-x-hidden criticalcare-consultants" [formGroup]="theForm">
   <div class="row pt-2">
     <!-- ============ Consultants ============ -->
     <!-- CF-017: distinct fgName, distinct templateItem key, distinct parentArray snapshot.
@@ -20,6 +20,7 @@
           [disabled]="isInquiry"
           [applyInvalidClass]="consultants?.hasError('duplicates')"
           (changed)="onListChanged()"
+          [attr.data-testid]="testIds.providers"
         ></cm-dictionarymultr>
       </div>
       @if (consultants?.hasError('duplicates')) {
@@ -44,6 +45,7 @@
           [disabled]="isInquiry"
           [applyInvalidClass]="admissionReasons?.hasError('duplicates')"
           (changed)="onListChanged()"
+          [attr.data-testid]="testIds.critAdmissionReason"
         ></cm-dictionarymultr>
       </div>
       @if (admissionReasons?.hasError('duplicates')) {

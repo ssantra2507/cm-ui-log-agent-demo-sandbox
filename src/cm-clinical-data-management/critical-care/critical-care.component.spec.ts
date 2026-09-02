@@ -38,6 +38,7 @@ import { UIControlComponentService } from 'src/cm-services/core/UIControlCompone
 import { DocumentService } from 'src/cm-services/core/document.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { CriticalCareTabs } from 'src/cm-model/public-api';
+import { CMFunctionsTree } from 'src/cm-model/classes/care-management-functions';
 
 import { CriticalCareComponent } from './critical-care.component';
 
@@ -257,7 +258,7 @@ describe('CriticalCareComponent', () => {
     mockAccessLogService.addAuditLog.and.returnValue(of(0));
 
     mockSpinner = jasmine.createSpyObj('NgxSpinnerService', ['show', 'hide', 'getSpinner']);
-    mockSpinner.getSpinner.and.returnValue({ hide: () => {}, show: () => {} } as any);
+    mockSpinner.getSpinner.and.returnValue({ hide: () => { }, show: () => { } } as any);
 
     mockHelpService = jasmine.createSpyObj('HelpService', ['loadHelpDocument']);
 
@@ -551,10 +552,11 @@ describe('CriticalCareComponent', () => {
       expect(component.theForm.get('Acuity').valid).toBeTrue();
     });
 
-    // D-9, user-directed: Comments IS required, even though legacy has it optional. MaxLength 32500
-    // comes from CriticalCare.vb:1201.
-    it('should make Comments required per D-9 and cap it at 32500 characters', () => {
-      expect(component.theForm.get('Comments').hasError('required')).toBeTrue();
+    // Not required (reverted by the "comment issue fix" commit — Comments lives only in the sidebar
+    // sheet with no on-screen way to surface a required error). MaxLength 32500 comes from
+    // CriticalCare.vb:1201 and still applies.
+    it('should leave Comments optional and cap it at 32500 characters', () => {
+      expect(component.theForm.get('Comments').hasError('required')).toBeFalse();
       component.theForm.get('Comments').setValue('x'.repeat(32501));
       expect(component.theForm.get('Comments').hasError('maxlength')).toBeTrue();
       component.theForm.get('Comments').setValue('x'.repeat(32500));
@@ -784,6 +786,25 @@ describe('CriticalCareComponent', () => {
       expect(mockQMService.getCriticalCare).toHaveBeenCalledWith(100, 500, (component as any).isInquiryMode);
     });
 
+    // The inquiry flag is what tells CriticalCareGet not to take a MIDCC lock, and it has to be right
+    // BEFORE the call — setInquiryMode() cannot run until the response is back. A CI launch that read in
+    // entry mode took a lock as a mere viewer AND came back with the contention LockMessage, which
+    // re-announced the lock after the pre-navigation gate had already asked (the CE->CI 'oaro' landing).
+    it('should seed isInquiryMode from the function code and pass TRUE for a CI launch', () => {
+      component.functionCode = 'CI' as any;
+      component.loadTheData();
+      expect((component as any).isInquiryMode).toBeTrue();
+      expect(mockQMService.getCriticalCare).toHaveBeenCalledWith(100, 500, true);
+    });
+
+    it('should pass FALSE for a CE launch even if isInquiryMode was left set from a prior pass', () => {
+      (component as any).isInquiryMode = true;
+      component.functionCode = 'CE' as any;
+      component.loadTheData();
+      expect((component as any).isInquiryMode).toBeFalse();
+      expect(mockQMService.getCriticalCare).toHaveBeenCalledWith(100, 500, false);
+    });
+
     // A new episode posts episodeOID 0 and the server allocates the real OID on save.
     it('should pass episodeOID 0 when the route carries no episode', () => {
       component.episodeOID = null;
@@ -881,9 +902,15 @@ describe('CriticalCareComponent', () => {
       expect((component as any).assignFields).toHaveBeenCalledWith(false);
     });
 
-    // A reader takes no lock, so the inquiry path never refuses.
+    // A reader takes no lock, so the inquiry path never refuses. Inquiry is now seeded from the function
+    // code inside loadTheData(), so the launch code is what has to be set — assigning isInquiryMode
+    // directly no longer survives the call.
+    //
+    // Inquiry mode is DERIVED, not settable from a test: loadTheData() opens with
+    // `isInquiryMode = functionCode === CMFunctionsTree.CriticalCare.IDView` (AB#1739965), which
+    // clobbers any flag assigned here. Drive it through the function code instead.
     it('should NOT refuse a new episode in inquiry mode even under contention', () => {
-      (component as any).isInquiryMode = true;
+      component.functionCode = CMFunctionsTree.CriticalCare.IDView;
       const payload = mockCriticalCare();
       payload.OID = 0;
       payload.LockMessage = 'locked by someone';
@@ -892,41 +919,45 @@ describe('CriticalCareComponent', () => {
       expect((component as any).leavePage).not.toHaveBeenCalled();
     });
 
-    // ===== CF-024 mechanism 3: ANNOUNCE the read-only degrade =====
-    it('should announce a lock-forced read-only load on an EXISTING record with a LockMessage', () => {
+    // ===== No component-level lock modal on an EXISTING record (Blood Bank parity) =====
+    // THE REGRESSION. The pre-fix code announced on `LockMessage !== '' || LockID === 0`, so a single
+    // open could raise three 'Record is Locked' prompts: the pre-navigation gate (navigation.ts's MIDCC
+    // arm), then this one, then the base class's own showRecordLockedOnLoadMessage() reached through
+    // assignFields() -> setInquiryMode() -> forceInquiry on that same LockMessage. Blood Bank removed its
+    // equivalent (surfaceLockMessage) for exactly this reason; Critical Care now matches it and opens no
+    // lock modal of its own. Only the NEW-EPISODE refusal above is the component's, and legacy grounds it.
+    it('should NOT open a lock modal when a LockMessage came back on an existing record', () => {
       const payload = mockCriticalCare();
       payload.OID = 500;
       payload.LockMessage = 'Record currently being processed by SMITH.';
       mockQMService.getCriticalCare.and.returnValue(of({ Data: payload, ExtScreenData: null } as any));
       component.loadTheData();
-      const args = ((component as any).openMessage as jasmine.Spy).calls.mostRecent().args;
-      expect(args[1]).toContain('Function will be converted to Inquiry mode.');
-      // The form still LOADS — legacy converts to inquiry rather than refusing.
+      expect((component as any).openMessage).not.toHaveBeenCalled();
+      // The form still LOADS — legacy converts to inquiry rather than refusing, and the base class is
+      // what tells the user, once.
       expect((component as any).assignFields).toHaveBeenCalled();
       expect((component as any).leavePage).not.toHaveBeenCalled();
     });
 
-    // The OTHER side of the || — LockID === 0 is what the base class silently degrades on.
-    it('should announce on LockID 0 alone, even with an empty LockMessage', () => {
+    it('should NOT open a lock modal on LockID 0 either — forceInquiry in the base class owns it', () => {
       const payload = mockCriticalCare();
       payload.OID = 500;
       payload.LockID = 0;
       payload.LockMessage = '';
       mockQMService.getCriticalCare.and.returnValue(of({ Data: payload, ExtScreenData: null } as any));
       component.loadTheData();
-      const args = ((component as any).openMessage as jasmine.Spy).calls.mostRecent().args;
-      expect(args[1]).toBe(
-        'This record is currently being edited by another user. Function will be converted to Inquiry mode.'
-      );
+      expect((component as any).openMessage).not.toHaveBeenCalled();
+      expect((component as any).assignFields).toHaveBeenCalled();
     });
 
-    it('should NOT announce when the record is held cleanly (LockID non-zero, no message)', () => {
+    it('should NOT open a lock modal when the record is held cleanly (LockID non-zero, no message)', () => {
       component.loadTheData();
       expect((component as any).openMessage).not.toHaveBeenCalled();
     });
 
+    // Driven through the function code, not the flag — see the inquiry-mode note above.
     it('should NOT announce in inquiry mode', () => {
-      (component as any).isInquiryMode = true;
+      component.functionCode = CMFunctionsTree.CriticalCare.IDView;
       const payload = mockCriticalCare();
       payload.LockID = 0;
       mockQMService.getCriticalCare.and.returnValue(of({ Data: payload, ExtScreenData: null } as any));
@@ -1396,26 +1427,31 @@ describe('CriticalCareComponent', () => {
 
   describe('handleSaveResponse', () => {
     // THE OID adoption — the single highest-risk line on the save path.
-    it('should adopt the returned OID for a NEW episode and log Create', () => {
+    it('should adopt the returned OID for a NEW episode', () => {
       (component as any).theData.OID = 0;
       (component as any).handleSaveResponse(777);
       expect(component.updatedEpisodeOID).toBe(777);
       expect(component.episodeOID).toBe(777);
       expect((component as any).theData.OID).toBe(777);
-      expect((component as any).accessLogAdd).toHaveBeenCalledWith(
-        AccessLogAction.Create,
-        (component as any).accessLog,
-        component.functionCode,
-        (component as any).theData
-      );
     });
 
-    it('should log Modify rather than Create for an EXISTING record', () => {
+    // AB#1732500 defect D: the audit row is posted from saveData(), BEFORE the request — posting it here
+    // meant Save & close's navigation tore down subSink and cancelled the in-flight AddAccessLog.
+    it('should NOT post an audit row from handleSaveResponse (that lives in saveData)', () => {
+      const accessLogSpy = (component as any).accessLogAdd as jasmine.Spy;
+      accessLogSpy.calls.reset();
+      mockAccessLogService.addAuditLog.calls.reset();
       (component as any).theData.OID = 500;
-      const apiSpy = spyOn(component as any, 'accessLogApi');
       (component as any).handleSaveResponse(500);
-      expect(apiSpy).toHaveBeenCalledWith(AccessLogAction.Modify);
-      expect((component as any).accessLogAdd).not.toHaveBeenCalled();
+      expect(accessLogSpy).not.toHaveBeenCalled();
+      expect(mockAccessLogService.addAuditLog).not.toHaveBeenCalled();
+    });
+
+    it('should set the AccessLogSaved flag after a successful save', () => {
+      component.AccessLogSaved = false;
+      (component as any).theData.OID = 500;
+      (component as any).handleSaveResponse(500);
+      expect(component.AccessLogSaved).toBeTrue();
     });
 
     // Regression: the pill must be re-keyed to the allocated episode OID on first save, or a
@@ -1431,7 +1467,6 @@ describe('CriticalCareComponent', () => {
 
     it('should NOT refresh the footer pill for an EXISTING record', () => {
       (component as any).theData.OID = 500;
-      spyOn(component as any, 'accessLogApi');
       (component as any).handleSaveResponse(500);
       expect((component as any).updateMyFooter).not.toHaveBeenCalled();
     });
@@ -1546,17 +1581,120 @@ describe('CriticalCareComponent', () => {
     });
   });
 
-  describe('accessLogApi', () => {
-    it('should stamp the action and post the audit log', () => {
-      (component as any).accessLogApi(AccessLogAction.Modify);
-      expect((component as any).accessLog.Action).toBe(AccessLogAction.Modify);
-      expect((component as any).accessLog.OID).toBeNull();
-      expect(mockAccessLogService.addAuditLog).toHaveBeenCalled();
+  // AB#1732500 (Blood Bank's fix, same three defects here): the save-path audit row is posted from
+  // saveData() BEFORE the request, and through accessLogAdd — never the old hand-rolled `accessLogApi`,
+  // which posted the bare accessLog (PatientOID 0, EncounterOID 0, FunctionCode null, DataSaved false).
+  describe('save-path audit row (posted before the request)', () => {
+    let accessLogSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      accessLogSpy = (component as any).accessLogAdd as jasmine.Spy;
+      accessLogSpy.calls.reset();
     });
 
-    it('should carry an explicit OID when one is supplied', () => {
-      (component as any).accessLogApi(AccessLogAction.Modify, 42);
-      expect((component as any).accessLog.OID).toBe(42);
+    it('should post Create through accessLogAdd for a NEW episode', () => {
+      (component as any).theData = { ...mockCriticalCare(), OID: 0 };
+      (component as any).saveData();
+      expect(accessLogSpy).toHaveBeenCalledWith(
+        AccessLogAction.Create,
+        (component as any).accessLog,
+        component.functionCode,
+        (component as any).theData,
+        undefined,
+        true
+      );
+    });
+
+    it('should post Modify through accessLogAdd for an EXISTING episode', () => {
+      (component as any).theData = { ...mockCriticalCare(), OID: 500 };
+      (component as any).saveData();
+      expect(accessLogSpy).toHaveBeenCalledWith(
+        AccessLogAction.Modify,
+        (component as any).accessLog,
+        component.functionCode,
+        (component as any).theData,
+        undefined,
+        true
+      );
+    });
+
+    // The ordering constraint: buildSavePayload() restores theData.OID from updatedEpisodeOID, so the
+    // audit call must run AFTER it — otherwise a second save in the same sitting logs Create again.
+    it('should log Modify on a second save, using the OID buildSavePayload restored', () => {
+      (component as any).theData = { ...mockCriticalCare(), OID: 0 };
+      component.updatedEpisodeOID = 777;
+      (component as any).saveData();
+      expect(accessLogSpy).toHaveBeenCalledWith(
+        AccessLogAction.Modify,
+        (component as any).accessLog,
+        component.functionCode,
+        (component as any).theData,
+        undefined,
+        true
+      );
+    });
+
+    it('should post the audit row BEFORE issuing the save request', () => {
+      const order: string[] = [];
+      accessLogSpy.and.callFake(() => order.push('audit'));
+      mockQMService.setCriticalCare.and.callFake(() => {
+        order.push('save');
+        return of(500);
+      });
+      (component as any).theData = { ...mockCriticalCare(), OID: 500 };
+      (component as any).saveData();
+      expect(order).toEqual(['audit', 'save']);
+    });
+  });
+
+  // AB#1732500 defect A: beforeOnInit calls assignFields(false) right after the async loadTheData(), so
+  // onAssignedField first runs with theData undefined — and the base class would post an audit row
+  // identifying no patient (the blank duplicate row on the Access Log Report).
+  describe('onAssignedField — load-time Access log gated on theData having arrived', () => {
+    let accessLogSpy: jasmine.Spy;
+
+    beforeEach(() => {
+      accessLogSpy = (component as any).accessLogAdd as jasmine.Spy;
+      accessLogSpy.calls.reset();
+    });
+
+    it('should NOT post an Access row when theData has not arrived yet', () => {
+      (component as any).theData = undefined;
+      (component as any).onAssignedField(false);
+      expect(accessLogSpy).not.toHaveBeenCalled();
+    });
+
+    it('should post exactly one Access row once theData has arrived', () => {
+      (component as any).theData = { ...mockCriticalCare(), OID: 500 };
+      (component as any).onAssignedField(false);
+      expect(accessLogSpy).toHaveBeenCalledTimes(1);
+      expect(accessLogSpy).toHaveBeenCalledWith(
+        AccessLogAction.Access,
+        (component as any).accessLog,
+        component.functionCode,
+        (component as any).theData
+      );
+    });
+
+    // The matrix wants Access on every fresh open, NEW record included — so do not gate on OID > 0.
+    it('should post Access for a brand-new record (OID 0)', () => {
+      (component as any).theData = { ...mockCriticalCare(), OID: 0 };
+      (component as any).onAssignedField(false);
+      expect(accessLogSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not post anything on a pill restore', () => {
+      (component as any).theData = { ...mockCriticalCare(), OID: 500 };
+      (component as any).onAssignedField(true);
+      expect(accessLogSpy).not.toHaveBeenCalled();
+    });
+
+    it('should still patch the form and re-pristine it on a fresh load', () => {
+      (component as any).theData = { ...mockCriticalCare(), OID: 500, Room: 'ICU-4' };
+      component.theForm.markAsDirty();
+      (component as any).onAssignedField(false);
+      expect(component.theForm.get('Room').value).toBe('ICU-4');
+      expect(component.theForm.pristine).toBeTrue();
     });
   });
 
@@ -1793,7 +1931,7 @@ describe('CriticalCareComponent', () => {
   });
 
   // ===========================================================================
-  // processInvalidSaveForCriticalCare — D-9's consequence for the sidebar-only Comments field
+  // processInvalidSaveForCriticalCare — the sidebar-only Comments field's off-screen consequence
   // ===========================================================================
   describe('processInvalidSaveForCriticalCare', () => {
     // ONE honest call with checkForFormArrays: true, so the grid rows are walked in the same pass.
@@ -1802,10 +1940,11 @@ describe('CriticalCareComponent', () => {
       expect((component as any).processInvalidSave).toHaveBeenCalledWith(CriticalCareTabs, true, null, true);
     });
 
-    // Comments is REQUIRED but lives in the sidebar sheet, not a tab — without this the user gets
-    // "one or more problems found" with the offending field off-screen and no way to discover it.
+    // Comments is not required, but it lives in the sidebar sheet, not a tab — if maxLength (or another
+    // validator) does make it invalid, the offending field would otherwise be off-screen with no way to
+    // discover it.
     it('should force the comment sheet open when Comments is invalid', () => {
-      component.theForm.get('Comments').setValue('');
+      component.theForm.get('Comments').setValue('x'.repeat(32501));
       (component as any).processInvalidSaveForCriticalCare();
       expect(mockSidebarCommentService.setCommentSidebarStatus).toHaveBeenCalledWith(true);
     });
@@ -2033,6 +2172,40 @@ describe('CriticalCareComponent', () => {
     });
   });
 
+  // ===========================================================================
+  // Active-tab tracking (AB#1738914)
+  // ===========================================================================
+  describe('onTabSelect', () => {
+    /** The tabset as ngx-bootstrap presents it mid-emission: `selectTab` fires BEFORE the siblings are
+     * deactivated, so the PREVIOUSLY active tab (General) still reports active === true. */
+    const tabsMidEmission = () => [
+      { heading: 'General', active: true },
+      { heading: 'Consultants / Admit Reasons', active: false },
+      { heading: 'Support Systems / Monitors', active: false },
+      { heading: 'User Fields', active: false },
+    ];
+
+    it('should take the index from the emitted tab, not from the still-active previous tab', () => {
+      const tabs = tabsMidEmission();
+      component.formTabs = { tabs } as any;
+      component.onTabSelect(tabs[CriticalCareTabs.Support]);
+      expect(component.activeTabIndex).toBe(CriticalCareTabs.Support);
+      expect(component.activeTabHeading).toBe('Support Systems / Monitors');
+    });
+
+    it('should keep the previous index when the emitted tab is not in the tabset', () => {
+      component.formTabs = { tabs: tabsMidEmission() } as any;
+      component.activeTabIndex = 2;
+      component.onTabSelect({ heading: 'Detached' });
+      expect(component.activeTabIndex).toBe(2);
+    });
+
+    it('should not throw when formTabs is undefined', () => {
+      component.formTabs = undefined;
+      expect(() => component.onTabSelect({ heading: 'General' })).not.toThrow();
+    });
+  });
+
   describe('navigateToUserFieldsTab', () => {
     it('should flag the User Fields tab as invalid', () => {
       (component as any).navigateToUserFieldsTab();
@@ -2092,6 +2265,20 @@ describe('CriticalCareComponent', () => {
     it('should fall back to 0 for a null Monitors index', () => {
       component.onMonitorRowSelected(null);
       expect(component.selectedMonitorIndex).toBe(0);
+    });
+
+    // AB#1738914 — the child reports its genuine expand/collapse here so the parent can persist it.
+    it('should record the expanded row reported by each grid', () => {
+      component.onSupportsExpandedRowChanged({ ID: 1, Status: true });
+      component.onMonitorsExpandedRowChanged({ ID: 2, Status: true });
+      expect(component.supportsExpandedRow).toEqual({ ID: 1, Status: true } as any);
+      expect(component.monitorsExpandedRow).toEqual({ ID: 2, Status: true } as any);
+    });
+
+    it('should fall back to collapsed row 0 when the reported expansion is missing', () => {
+      component.supportsExpandedRow = { ID: 4, Status: true };
+      component.onSupportsExpandedRowChanged(undefined);
+      expect(component.supportsExpandedRow).toEqual({ ID: 0, Status: false } as any);
     });
 
     // CF-017 — the two indices are separate fields precisely so the grids never share state.
@@ -2333,19 +2520,20 @@ describe('CriticalCareComponent', () => {
     });
 
     // CF-001 — the required flag is DERIVED from the control so it cannot drift from the validator.
-    it('should derive isMandatory from the control validator (CF-001)', () => {
+    // Comments carries no required validator by default (reverted by the "comment issue fix" commit).
+    it('should derive isMandatory false from the control validator by default (CF-001)', () => {
       mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(true));
-      component.registerForSidebarComments();
-      const details = mockSidebarCommentService.setCommentDetails.calls.mostRecent().args[0] as any;
-      expect(details.isMandatory).toBeTrue();
-    });
-
-    it('should report isMandatory false once the required validator is removed', () => {
-      mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(true));
-      component.theForm.get('Comments').clearValidators();
       component.registerForSidebarComments();
       const details = mockSidebarCommentService.setCommentDetails.calls.mostRecent().args[0] as any;
       expect(details.isMandatory).toBeFalse();
+    });
+
+    it('should report isMandatory true if the required validator is ever added back', () => {
+      mockSidebarCommentService.getCommentSidebarStatus.and.returnValue(of(true));
+      component.theForm.get('Comments').addValidators(Validators.required);
+      component.registerForSidebarComments();
+      const details = mockSidebarCommentService.setCommentDetails.calls.mostRecent().args[0] as any;
+      expect(details.isMandatory).toBeTrue();
     });
 
     // hasOldComments must reflect ONLY the persisted-comment flag, never the live/unsaved form
@@ -2536,6 +2724,50 @@ describe('CriticalCareComponent', () => {
       expect(stored.expandedMonitorRowIndex).toBe(3);
     });
 
+    // AB#1738914: the SELECTED index alone is not enough — a row can be selected but collapsed, so the
+    // expand/collapse state is its own persisted field or the rebuilt grid always comes back closed.
+    it('should store both grids expanded-row state (AB#1738914)', () => {
+      component.supportsExpandedRow = { ID: 1, Status: true };
+      component.monitorsExpandedRow = { ID: 2, Status: true };
+      const stored = component.getDataToStore();
+      expect(stored.supportsExpandedRow).toEqual({ ID: 1, Status: true });
+      expect(stored.monitorsExpandedRow).toEqual({ ID: 2, Status: true });
+    });
+
+    // growGridArrays() rebuilds every row PRISTINE and UNTOUCHED on the restore path, and `touched` is
+    // what lets a row's lone `required` error render red (hasError on support-monitors-tab). Without
+    // these flags the red state a failed Save had put on screen vanished on every pill revisit.
+    it('should store the per-row touched state of both grids, index-aligned with the rows', () => {
+      (component as any).growGridArrays(
+        [...mockCriticalCare().Supports, ...mockCriticalCare().Supports],
+        mockCriticalCare().Monitors,
+      );
+      component.supports.at(0).markAllAsTouched();
+      component.monitors.at(0).markAllAsTouched();
+      const stored = component.getDataToStore();
+      expect(stored.supportsRowTouched).toEqual([true, false]);
+      expect(stored.monitorsRowTouched).toEqual([true]);
+    });
+
+    it('should store every row as untouched when nothing has been touched', () => {
+      const stored = component.getDataToStore();
+      expect(stored.supportsRowTouched).toEqual([false]);
+      expect(stored.monitorsRowTouched).toEqual([false]);
+    });
+
+    it('should store empty touched arrays when both grids are empty', () => {
+      (component as any).growGridArrays([], []);
+      const stored = component.getDataToStore();
+      expect(stored.supportsRowTouched).toEqual([]);
+      expect(stored.monitorsRowTouched).toEqual([]);
+    });
+
+    // The ngx-bootstrap tabset is destroyed with the component and has no [active] binding of its own.
+    it('should store the active tab index (AB#1738914)', () => {
+      component.activeTabIndex = 2;
+      expect(component.getDataToStore().activeTabIndex).toBe(2);
+    });
+
     // CF-006's restore half: both flags default to FALSE on the base class and are NOT re-fetched, so a
     // reopened pill would silently show privileged comment text.
     it('should store both secure-comment flags (CF-006)', () => {
@@ -2612,6 +2844,9 @@ describe('CriticalCareComponent', () => {
         updatedEpisodeOID: 777,
         expandedSupportRowIndex: 2,
         expandedMonitorRowIndex: 3,
+        supportsExpandedRow: { ID: 2, Status: true },
+        monitorsExpandedRow: { ID: 3, Status: true },
+        activeTabIndex: 2,
         secureOverride: true,
         secureComments: true,
         lastCommentSidebarState: true,
@@ -2641,6 +2876,66 @@ describe('CriticalCareComponent', () => {
       (component as any).assignDataFromStorage(stored);
       expect(component.selectedSupportIndex).toBe(0);
       expect(component.selectedMonitorIndex).toBe(0);
+    });
+
+    // AB#1738914 — the whole point of the fix: the expansion the user left behind must come back.
+    it('should restore both grids expanded-row state (AB#1738914)', () => {
+      (component as any).assignDataFromStorage(storedPayload());
+      expect(component.supportsExpandedRow).toEqual({ ID: 2, Status: true } as any);
+      expect(component.monitorsExpandedRow).toEqual({ ID: 3, Status: true } as any);
+    });
+
+    // Collapsed is the safe default: Status true on a payload that never carried it would auto-expand a
+    // row on a plain restore (CF-021).
+    it('should default both expanded rows to collapsed when absent from storage', () => {
+      const stored = storedPayload();
+      delete stored.supportsExpandedRow;
+      delete stored.monitorsExpandedRow;
+      (component as any).assignDataFromStorage(stored);
+      expect(component.supportsExpandedRow).toEqual({ ID: 0, Status: false } as any);
+      expect(component.monitorsExpandedRow).toEqual({ ID: 0, Status: false } as any);
+    });
+
+    it('should restore the active tab index, defaulting to the General tab', () => {
+      (component as any).assignDataFromStorage(storedPayload());
+      expect(component.activeTabIndex).toBe(2);
+
+      const stored = storedPayload();
+      delete stored.activeTabIndex;
+      (component as any).assignDataFromStorage(stored);
+      expect(component.activeTabIndex).toBe(0);
+    });
+
+    // AB#1738914, invalid-row half. `isExpandInError` opens an invalid row through a shared-grid path
+    // that reports nothing back, so there is never anything to persist — the expansion is re-DERIVED
+    // from form validity instead, mirroring Microbiology's organisms tab (organisms-tab.component.ts
+    // populateOrganisms). Doing it here is what let the shared cm-app-grid stay untouched.
+    it('should re-derive the expanded row from the first invalid Supports row', () => {
+      const stored = storedPayload();
+      // A blank Support System (required) makes the loaded row invalid, exactly as the ADO repro does.
+      stored.theData = { ...mockCriticalCare(), Supports: [{ ...mockCriticalCare().Supports[0], Support: null }] };
+      delete stored.supportsExpandedRow;
+      (component as any).assignDataFromStorage(stored);
+      expect(component.supportsExpandedRow).toEqual({ ID: 0, Status: true } as any);
+      expect(component.selectedSupportIndex).toBe(0);
+    });
+
+    it('should re-derive the expanded row from the first invalid Monitors row, independently (CF-017)', () => {
+      const stored = storedPayload();
+      stored.theData = { ...mockCriticalCare(), Monitors: [{ ...mockCriticalCare().Monitors[0], Monitor: null }] };
+      (component as any).assignDataFromStorage(stored);
+      expect(component.monitorsExpandedRow).toEqual({ ID: 0, Status: true } as any);
+      expect(component.selectedMonitorIndex).toBe(0);
+      // Supports is untouched by the Monitors derivation — it keeps what the pill restored.
+      expect(component.supportsExpandedRow).toEqual({ ID: 2, Status: true } as any);
+    });
+
+    // Only overrides when a row IS invalid: an all-valid record must keep the restored expansion rather
+    // than being reset or auto-expanded somewhere else.
+    it('should leave the restored expansion alone when every row is valid', () => {
+      (component as any).assignDataFromStorage(storedPayload());
+      expect(component.supportsExpandedRow).toEqual({ ID: 2, Status: true } as any);
+      expect(component.monitorsExpandedRow).toEqual({ ID: 3, Status: true } as any);
     });
 
     it('should restore both secure-comment flags (CF-006)', () => {
@@ -2688,6 +2983,60 @@ describe('CriticalCareComponent', () => {
       expect(component.supports.length).toBe(1);
       expect(component.monitors.length).toBe(1);
       expect((component as any).assignFields).toHaveBeenCalledWith(true);
+    });
+
+    // The bug this pair fixes: growGridArrays() above rebuilds every row untouched, so the red state a
+    // failed Save had already put on screen was silently dropped on every pill revisit. Only the
+    // dictionary column appeared to survive (it renders its own required state), which is exactly the
+    // "some fields keep their error, the dates don't" symptom that was reported.
+    it('should re-apply the stored touched state to the rebuilt rows', () => {
+      const stored = storedPayload();
+      stored.supportsRowTouched = [true];
+      stored.monitorsRowTouched = [true];
+      (component as any).assignDataFromStorage(stored);
+      expect(component.supports.at(0).touched).toBeTrue();
+      expect(component.monitors.at(0).touched).toBeTrue();
+    });
+
+    // The behaviour the hasError() override exists to protect: a row added AFTER the failed Save was
+    // stored untouched, so it must still come back clean rather than red.
+    it('should leave rows stored as untouched untouched after the restore', () => {
+      const stored = storedPayload();
+      stored.supportsRowTouched = [false];
+      stored.monitorsRowTouched = [false];
+      (component as any).assignDataFromStorage(stored);
+      expect(component.supports.at(0).touched).toBeFalse();
+      expect(component.monitors.at(0).touched).toBeFalse();
+    });
+
+    it('should apply the flags per row, not to the whole grid', () => {
+      const stored = storedPayload();
+      stored.theData = { ...mockCriticalCare(), Supports: [...mockCriticalCare().Supports, ...mockCriticalCare().Supports] };
+      stored.supportsRowTouched = [false, true];
+      (component as any).assignDataFromStorage(stored);
+      expect(component.supports.at(0).touched).toBeFalse();
+      expect(component.supports.at(1).touched).toBeTrue();
+    });
+
+    // Payloads written by an older build carry no flags at all — restore must degrade to "all clean",
+    // not throw.
+    it('should not throw and should leave rows untouched when the flags are absent from storage', () => {
+      const stored = storedPayload();
+      delete stored.supportsRowTouched;
+      delete stored.monitorsRowTouched;
+      expect(() => (component as any).assignDataFromStorage(stored)).not.toThrow();
+      expect(component.supports.at(0).touched).toBeFalse();
+      expect(component.monitors.at(0).touched).toBeFalse();
+    });
+
+    it('should tolerate a flag array longer or shorter than the rebuilt row count', () => {
+      const stored = storedPayload();
+      stored.supportsRowTouched = [true, true, true]; // longer than the single stored row
+      stored.monitorsRowTouched = []; // shorter
+      expect(() => (component as any).assignDataFromStorage(stored)).not.toThrow();
+      expect(component.supports.length).toBe(1);
+      expect(component.supports.at(0).touched).toBeTrue();
+      expect(component.monitors.at(0).touched).toBeFalse();
     });
 
     // D-14 again: Total Days is never recomputed on a restore either.
