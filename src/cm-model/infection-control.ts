@@ -36,6 +36,9 @@ export interface InfectionControlStorageEntity extends PillEntity {
   secureOverride?: boolean;
   /** User Fields tab has been visited (extended-screen pattern) */
   userfieldsClicked?: boolean;
+  /** Selected row of the Organisms / Antimicrobial tab's master grid, so the pill reopens on the same
+   *  organism (and its Lab antimicrobial list) instead of falling back to the first one. `-1` = none. */
+  selectedOrganismIndex?: number;
   hasMandatoryField?: boolean;
   isInvalidUf?: boolean;
   hasMandatoryUserFieldsRules?: boolean;

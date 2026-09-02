@@ -11,6 +11,7 @@ import {
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AbstractControl, FormGroup, UntypedFormArray, UntypedFormBuilder, UntypedFormGroup } from '@angular/forms';
@@ -45,8 +46,13 @@ export class OrganismsTabComponent {
   theModel = input<MicrobiologyResults>();
   isInquiry = input(false);
   isInterfaced = input(false);
+  /** Selected organism row carried over from the pill's session storage (`-1` = none was selected).
+   *  Only ever consulted when nothing is selected yet — see `resolveOrganismSelection()`. */
+  initialSelectedOrganismIndex = input<number>(-1);
 
   dataChanged = output<void>();
+  /** Reports the selected organism row so the host can persist it with the rest of the pill state. */
+  selectedOrganismIndexChanged = output<number>();
 
   private readonly fb = inject(UntypedFormBuilder);
   private readonly customValidators = inject(CMValidators);
@@ -135,17 +141,35 @@ export class OrganismsTabComponent {
   selectedOrganismIndex = signal<number>(-1);
   susceptibilitiesLoading = signal<boolean>(false);
 
+  /** OID of the result the Organisms FormArray was last populated from — see `populateOrganisms()`. */
+  private populatedResultOID: number | null = null;
+  /** Last index reported through `selectedOrganismIndexChanged` — see `selectOrganism()`. */
+  private lastEmittedOrganismIndex: number = -1;
+
   /** Live FormArray reference — re-read whenever theForm() changes identity. */
   organismsArray = computed<UntypedFormArray>(() => this.theForm()?.get('Organisms') as UntypedFormArray);
 
   private readonly emptySusceptibilitiesArray = this.fb.array([]);
 
   selectedSusceptibilitiesArray = computed<UntypedFormArray>(() => {
+    // `organismsValueVersion()` is a dependency because the index alone is not enough: `populateOrganisms()`
+    // clears and rebuilds the Organisms FormArray (save-refresh, model reload), which replaces every row's
+    // nested Susceptibilities array. Without it this stays cached on the row group from BEFORE the rebuild
+    // and the detail grid renders an orphaned FormArray that no longer belongs to the form.
+    this.organismsValueVersion();
     const index = this.selectedOrganismIndex();
     if (index < 0) return this.emptySusceptibilitiesArray;
     return (this.getOrganismGroupByIndex(index)?.get('Susceptibilities') as UntypedFormArray) || this.emptySusceptibilitiesArray;
   });
 
+  /** Row the master grid shows as selected. Feeds the p-table `[(selection)]` highlight
+   *  (`[entrySelectedRow]`) so a pre-selected/restored organism is visibly the selected one, without
+   *  expanding its editor the way a click does. */
+  selectedOrganismRow = computed<UntypedFormGroup | null>(() => {
+    this.organismsValueVersion();
+    const index = this.selectedOrganismIndex();
+    return index < 0 ? null : this.getOrganismGroupByIndex(index);
+  });
 
   /** Bumped on every Organisms FormArray value change — `computed()` only reacts to signals, so
    *  reading a plain AbstractControl's `.value` (e.g. picking the organism in the expanded row)
@@ -210,11 +234,24 @@ export class OrganismsTabComponent {
   private populateOrganisms(): void {
     const organisms = this.organismsArray();
     if (!organisms) return;
+
+    // A switch to a DIFFERENT result must not keep the previous one's selected row. Identity can't tell
+    // the two cases apart: `buildData()` re-creates the model object on every pill snapshot/save with the
+    // same OID, so compare the record instead.
+    const resultOID = this.theModel()?.OID ?? 0;
+    if (this.populatedResultOID !== null && this.populatedResultOID !== resultOID) {
+      this.selectedOrganismIndex.set(-1);
+    }
+    this.populatedResultOID = resultOID;
+
     organisms.clear();
     const data = this.theModel()?.Organisms || [];
     data.forEach((organism, index) => {
       organisms.push(this.buildOrganismGroup(organism, index));
     });
+    // Every row group (and every nested Susceptibilities array) is new — invalidate the computeds that
+    // reach into them. `clear()` on an already-empty array emits nothing, so don't rely on valueChanges.
+    this.organismsValueVersion.update((v) => v + 1);
 
     // `isExpandInError` (tableParam above) forbids collapsing a row while it is invalid, but that
     // guard only fires on a user's collapse click — it does nothing to RE-expand an invalid row when
@@ -223,6 +260,58 @@ export class OrganismsTabComponent {
     // Re-derive it here so a freshly (re)populated grid opens back on its still-invalid row.
     const firstInvalidIndex = organisms.controls.findIndex((control) => control.invalid);
     this.expandedRowIndex.set(firstInvalidIndex >= 0 ? { ID: firstInvalidIndex, Status: true } : NO_ROW_EXPANDED);
+
+    this.resolveOrganismSelection();
+  }
+
+  /**
+   * Selection policy for the master grid: keep whatever is already selected, else the row restored from
+   * pill session storage, else pre-select the first organism — i.e. only default to the first one when
+   * nothing is selected. Runs after every (re)population, so the tab always opens with an organism (and
+   * therefore its Lab antimicrobial list) showing, whether the instance survived the trip (tab switch)
+   * or was rebuilt from storage (home navigation).
+   *
+   * `initialSelectedOrganismIndex` is read through `untracked()` deliberately: this runs inside the
+   * effect that rebuilds the Organisms FormArray, and tracking the host's index would make every
+   * host-side change to it re-run that effect, wiping in-progress edits.
+   */
+  private resolveOrganismSelection(): void {
+    const count = this.organismsArray()?.length ?? 0;
+    if (count === 0) {
+      this.selectOrganism(-1);
+      return;
+    }
+    const current = untracked(this.selectedOrganismIndex);
+    const restored = untracked(this.initialSelectedOrganismIndex);
+    const candidate = current >= 0 ? current : restored >= 0 ? restored : 0;
+    // Clamp: a stored index outlives the rows it referred to (a row deleted on another pill visit).
+    this.selectOrganism(Math.min(candidate, count - 1));
+  }
+
+  /**
+   * The one place the selected organism changes: keeps the detail grid, its expand-in-error state and
+   * the host's persisted index in step.
+   *
+   * The susceptibility expand state is DERIVED from validity rather than reset, because this also runs
+   * off `GridComponent.rowExpand()`'s automatic re-expand of an invalid organism row (see
+   * `getSelectedRowIndex()`); unconditionally collapsing here would immediately re-close the very row
+   * `populateOrganisms()` needs to keep open (e.g. a blank Lab antimicrobial surviving a home-navigation
+   * destroy/recreate).
+   */
+  private selectOrganism(index: number): void {
+    this.selectedOrganismIndex.set(index);
+    const susceptibilities =
+      index >= 0 ? (this.getOrganismGroupByIndex(index)?.get('Susceptibilities') as UntypedFormArray) : null;
+    const invalidSubIndex = susceptibilities?.controls.findIndex((control) => control.invalid) ?? -1;
+    this.susceptibilityExpandedRowIndex.set(
+      invalidSubIndex >= 0 ? { ID: invalidSubIndex, Status: true } : NO_ROW_EXPANDED
+    );
+    // Compared against what the host was last told, not against the signal's previous value: a model
+    // switch resets the signal directly (`populateOrganisms()`), and the host still has to hear about it.
+    if (this.lastEmittedOrganismIndex !== index) {
+      this.lastEmittedOrganismIndex = index;
+      this.selectedOrganismIndexChanged.emit(index);
+    }
   }
 
   private buildOrganismGroup(data?: Partial<MicrobiologyResultsOrganisms> & { isNew?: boolean }, index?: number): FormGroup {
@@ -283,21 +372,15 @@ export class OrganismsTabComponent {
   /**
    * `GridComponent.rowExpand()` (avoidable-denied/grid/grid.component.ts) unconditionally emits
    * `selectedRowIndex` at the end of every call — including the automatic `ngAfterViewInit`/
-   * `ngOnChanges` re-expand of an invalid organism row on a freshly (re)constructed component (see
-   * `populateOrganisms()`'s `expandedRowIndex` derivation above). So this runs not just on a user's
-   * click but also right after that auto re-expand — meaning it MUST derive the susceptibility
-   * expand state from validity here rather than unconditionally collapsing it, or it would immediately
-   * re-collapse the very row `populateOrganisms()` needs to keep open (e.g. a blank Lab Antimicrobial
-   * surviving a home-navigation destroy/recreate).
+   * `ngOnChanges` re-expand pass, which carries `expandedRowIndex.ID`: `-1` whenever no organism row is
+   * expanded. Taking that as "the user deselected everything" would wipe the pre-selected (or restored)
+   * organism roughly 100ms after the grid renders, and again on every grid re-init, so only a real row
+   * index counts as a click here.
    */
   getSelectedRowIndex(index: number): void {
+    if (!(index >= 0)) return;
     this.susceptibilitiesLoading.set(true);
-    this.selectedOrganismIndex.set(index);
-    const susceptibilities = this.getOrganismGroupByIndex(index)?.get('Susceptibilities') as UntypedFormArray;
-    const invalidSubIndex = susceptibilities?.controls.findIndex((control) => control.invalid) ?? -1;
-    this.susceptibilityExpandedRowIndex.set(
-      invalidSubIndex >= 0 ? { ID: invalidSubIndex, Status: true } : NO_ROW_EXPANDED
-    );
+    this.selectOrganism(index);
     this.ngZone.onStable.pipe(take(1)).subscribe(() => this.susceptibilitiesLoading.set(false));
   }
 
@@ -309,9 +392,13 @@ export class OrganismsTabComponent {
     this.susceptibilityExpandedRowIndex.set(selectedObject);
   }
 
-  getDeletedOrganism(): void {
-    this.selectedOrganismIndex.set(-1);
-    this.susceptibilityExpandedRowIndex.set(NO_ROW_EXPANDED);
+  /** The grid removes the row from the FormArray before emitting and moves its own selection to the
+   *  neighbouring row (`removeRow()` in grid.component.ts) — follow it, so the detail grid shows that
+   *  neighbour's antimicrobials instead of the tab being left with nothing selected. */
+  getDeletedOrganism(deletedIndex: number): void {
+    const count = this.organismsArray()?.length ?? 0;
+    const neighbour = deletedIndex > 0 ? deletedIndex - 1 : 0;
+    this.selectOrganism(count === 0 ? -1 : Math.min(neighbour, count - 1));
     this.markDirty();
   }
 

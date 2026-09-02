@@ -16,6 +16,9 @@ export interface MicrobiologyStorageEntity extends PillEntity {
   isInvalidDocSidebar?: boolean;
   loadedUserFields?: boolean;
   userfieldsClicked?: boolean;
+  /** Selected row of the Organisms tab's master grid, so the pill reopens on the same organism (and its
+   *  Lab antimicrobial list) instead of falling back to the first one. `-1` = nothing was selected. */
+  selectedOrganismIndex?: number;
 }
 
 /** Error shown on the General tab when the entered Result ID already belongs to another microbiology result. */

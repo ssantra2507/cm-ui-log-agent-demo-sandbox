@@ -113,6 +113,8 @@
                         [theModel]="selectedResult()"
                         [isInquiry]="isInquiryMode"
                         [isInterfaced]="readOnlyExceptReviewStatus()"
+                        [initialSelectedOrganismIndex]="restoredOrganismIndex"
+                        (selectedOrganismIndexChanged)="onOrganismSelectionChanged($event)"
                         (dataChanged)="isDirty = true">
                       </cm-micro-organisms-tab>
                     } @placeholder {

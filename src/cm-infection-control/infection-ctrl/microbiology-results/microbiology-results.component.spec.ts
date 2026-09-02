@@ -259,6 +259,80 @@ describe('InfectionMicrobiologyResultsComponent', () => {
     });
   });
 
+  /** The host mutates `theModel.Results` in place when Microbiology's "Create Infection Episode" action
+   *  auto-attaches and imports the source result (`applyMicrobiologyPrefill()`), so the `theModel`
+   *  reference is unchanged and `resultsRevision` is the only signal this tab gets. */
+  describe('ngOnChanges — resultsRevision (host mutated Results in place)', () => {
+    const bumpRevision = () =>
+      component.ngOnChanges({
+        resultsRevision: { firstChange: false, currentValue: 1, previousValue: 0, isFirstChange: () => false },
+      });
+
+    it('should rebuild rows when resultsRevision changes after the first change', () => {
+      component.theModel = makeModel([makeResult({ OID: 1 })]);
+      component.ngOnInit();
+
+      component.theModel.Results.push(makeResult({ OID: 2 }));
+      bumpRevision();
+
+      expect(component.rows().length).toBe(2);
+    });
+
+    it('should not rebuild rows on the first change', () => {
+      component.theModel = makeModel([makeResult()]);
+
+      component.ngOnChanges({
+        resultsRevision: { firstChange: true, currentValue: 0, previousValue: undefined, isFirstChange: () => true },
+      });
+
+      expect(component.rows()).toEqual([]);
+    });
+
+    it('should re-seed the Attach checkbox from a result the host attached in place', () => {
+      const result = makeResult({ OID: 1, Attached: false });
+
+      component.theModel = makeModel([result]);
+      component.ngOnInit();
+      expect(component.rows()[0].group.controls.Attached.value).toBeFalse();
+
+      // What applyMicrobiologyPrefill() does: mutate the SAME record the row is already holding.
+      result.Attached = true;
+      result.LastImportDate = '9/1/2026';
+      bumpRevision();
+
+      expect(component.rows()[0].group.controls.Attached.value).toBeTrue();
+    });
+
+    it('should re-sort so the host-attached result leads the grid', () => {
+      const older = makeResult({ OID: 1, Result: { OID: 100, LastUpdateDate: '01/01/2026' } as never });
+      const attached = makeResult({ OID: 2, Result: { OID: 200, LastUpdateDate: '12/01/2025' } as never });
+
+      component.theModel = makeModel([older, attached]);
+      component.ngOnInit();
+      expect(component.rows()[0].result.OID).toBe(1);
+
+      attached.Attached = true;
+      bumpRevision();
+
+      expect(component.rows()[0].result.OID).toBe(2);
+    });
+
+    it('should not re-confirm or clear the import when re-seeding an attached row', () => {
+      const result = makeResult({ OID: 1, Attached: true, LastImportDate: '9/1/2026' });
+      const openMessageSpy = spyOn(component, 'openMessage').and.callThrough();
+
+      component.theModel = makeModel([result]);
+      component.ngOnInit();
+      bumpRevision();
+
+      // Seeding uses the control's initial value, not setValue(), so no valueChanges fires and the
+      // un-attach confirmation cannot be triggered by a rebuild.
+      expect(openMessageSpy).not.toHaveBeenCalled();
+      expect(result.Attached).toBeTrue();
+      expect(result.LastImportDate).toBe('9/1/2026');
+    });
+  });
+
   describe('ngOnDestroy', () => {
     it('should unsubscribe row subscriptions', () => {
       component.theModel = makeModel([makeResult()]);
@@ -585,6 +659,313 @@ describe('InfectionMicrobiologyResultsComponent', () => {
     });
   });
 
+  describe('onAttachChange — unchecking a result that was never imported', () => {
+    let result: InfectionControlResult;
+    let row: MicroResultRowVM;
+
+    beforeEach(() => {
+      // Attached but never imported: no LastImportDate stamp, so there is no imported data to warn about.
+      result = makeResult({ Attached: true });
+      component.theModel = makeModel([result]);
+      component.ngOnInit();
+      row = component.rows()[0];
+    });
+
+    it('should not open a confirmation modal', () => {
+      row.group.controls.Attached.setValue(false);
+
+      expect(mockModalService.show).not.toHaveBeenCalled();
+    });
+
+    it('should detach the result immediately', () => {
+      row.group.controls.Attached.setValue(false);
+
+      expect(result.Attached).toBeFalse();
+    });
+
+    it('should leave the checkbox unchecked', () => {
+      row.group.controls.Attached.setValue(false);
+
+      expect(row.group.controls.Attached.value).toBeFalse();
+    });
+
+    it('should not emit unattachResult', () => {
+      const emitted: InfectionControlResult[] = [];
+
+      component.unattachResult.subscribe((r) => emitted.push(r));
+      row.group.controls.Attached.setValue(false);
+
+      expect(emitted).toEqual([]);
+    });
+
+    it('should not confirm when attaching and then un-attaching without importing', () => {
+      const unimported = makeResult({ OID: 2, Attached: false });
+
+      component.theModel = makeModel([unimported]);
+      component.ngOnInit();
+
+      const target = component.rows()[0];
+
+      target.group.controls.Attached.setValue(true);
+      target.group.controls.Attached.setValue(false);
+
+      expect(mockModalService.show).not.toHaveBeenCalled();
+      expect(unimported.Attached).toBeFalse();
+    });
+
+    it('should re-sort after the silent detach', () => {
+      const other = makeResult({ OID: 2, Attached: false, Result: { LastUpdateDate: '12/31/2026' } as never });
+
+      component.theModel = makeModel([result, other]);
+      component.ngOnInit();
+
+      const attachedRow = component.rows().find((r) => r.result.OID === 1);
+
+      attachedRow.group.controls.Attached.setValue(false);
+
+      expect(component.rows().map((r) => r.result.OID)).toEqual([2, 1]);
+    });
+
+    it('should still confirm once the result has been imported', () => {
+      result.LastImportDate = '01/01/2026';
+
+      row.group.controls.Attached.setValue(false);
+
+      expect(mockModalService.show).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('onAttachChange — unsaved-changes tracking', () => {
+    // `Attached` lives on theModel, not on a form control, so the tab has to mark theForm dirty itself:
+    // the host's unsaved-changes prompt and pill isDirty state both read theForm.dirty.
+    let result: InfectionControlResult;
+    let row: MicroResultRowVM;
+
+    const initRow = (overrides: Partial<InfectionControlResult> = {}) => {
+      result = makeResult(overrides);
+      component.theForm = fb.group({});
+      component.theModel = makeModel([result]);
+      component.ngOnInit();
+      row = component.rows()[0];
+    };
+
+    it('should start with a pristine form', () => {
+      initRow();
+
+      expect(component.theForm.dirty).toBeFalse();
+    });
+
+    it('should mark the form dirty when a result is attached', () => {
+      initRow({ Attached: false });
+
+      row.group.controls.Attached.setValue(true);
+
+      expect(component.theForm.dirty).toBeTrue();
+    });
+
+    it('should mark the form dirty when an un-imported result is un-attached', () => {
+      initRow({ Attached: true });
+
+      row.group.controls.Attached.setValue(false);
+
+      expect(component.theForm.dirty).toBeTrue();
+    });
+
+    it('should mark the form dirty when an imported result is un-attached', () => {
+      initRow({ Attached: true, LastImportDate: '01/01/2026' });
+      mockModalService.show.and.returnValue({ content: { value: 'Yes' } } as never);
+
+      row.group.controls.Attached.setValue(false);
+      mockModalService.onHide.emit();
+
+      expect(component.theForm.dirty).toBeTrue();
+    });
+
+    it('should leave the form pristine when the user declines the un-attach', () => {
+      initRow({ Attached: true, LastImportDate: '01/01/2026' });
+      mockModalService.show.and.returnValue({ content: { value: 'No' } } as never);
+
+      row.group.controls.Attached.setValue(false);
+      mockModalService.onHide.emit();
+
+      expect(component.theForm.dirty).toBeFalse();
+    });
+  });
+
+  describe('followRow — keeping the toggled row in view', () => {
+    // The template is stubbed out in this suite, so a minimal table stands in for the rendered p-table.
+    let rowEls: HTMLTableRowElement[];
+
+    const renderTable = (rowCount: number, headerHeight = 32) => {
+      const table = document.createElement('table');
+      const thead = document.createElement('thead');
+      const tbody = document.createElement('tbody');
+
+      Object.defineProperty(thead, 'offsetHeight', { value: headerHeight, configurable: true });
+      rowEls = Array.from({ length: rowCount }, () => document.createElement('tr'));
+      rowEls.forEach((tr) => {
+        tr.scrollIntoView = jasmine.createSpy('scrollIntoView');
+        tbody.appendChild(tr);
+      });
+      table.append(thead, tbody);
+      (component as never as { host: { nativeElement: HTMLElement } }).host.nativeElement.appendChild(table);
+    };
+
+    const followRow = (row: MicroResultRowVM) =>
+      (component as never as { followRow: (r: MicroResultRowVM) => void }).followRow(row);
+
+    beforeEach(() => {
+      component.theModel = makeModel([
+        makeResult({ OID: 1, Attached: false, Result: { LastUpdateDate: '01/20/2026' } as never }),
+        makeResult({ OID: 2, Attached: false, Result: { LastUpdateDate: '01/10/2026' } as never }),
+      ]);
+      component.ngOnInit();
+    });
+
+    it('should scroll the row at its post-sort index', () => {
+      // Attaching OID 2 lifts it from index 1 to index 0, so the FIRST <tr> is the one to follow.
+      const row = component.rows().find((r) => r.result.OID === 2);
+
+      row.result.Attached = true;
+      component.theModel.Results[1].Attached = true;
+      renderTable(2);
+      // Re-sort so rows() order matches what the DOM would render.
+      component.ngOnChanges({ theModel: { firstChange: false } as never });
+      const attached = component.rows().find((r) => r.result.OID === 2);
+
+      followRow(attached);
+
+      expect(component.rows().indexOf(attached)).toBe(0);
+      expect(rowEls[0].scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+      expect(rowEls[1].scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('should offset the scroll by the sticky header height', () => {
+      renderTable(2, 41);
+
+      followRow(component.rows()[0]);
+
+      expect(rowEls[0].style.scrollMarginTop).toBe('41px');
+    });
+
+    it('should not throw when the row is no longer in the grid', () => {
+      const orphan = component.rows()[0];
+
+      renderTable(2);
+      component.theModel = makeModel([]);
+      component.ngOnChanges({ theModel: { firstChange: false } as never });
+
+      expect(() => followRow(orphan)).not.toThrow();
+      expect(rowEls[0].scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('should not throw when the table has not rendered the row yet', () => {
+      renderTable(0);
+
+      expect(() => followRow(component.rows()[0])).not.toThrow();
+    });
+
+    it('should not throw when there is no table at all', () => {
+      expect(() => followRow(component.rows()[0])).not.toThrow();
+    });
+
+    it('should fall back to a zero offset when the grid renders no header', () => {
+      // `renderTable` always builds a <thead>; without one there is no sticky header to clear, and the
+      // `?? 0` fallback is what keeps scroll-margin a valid length instead of `undefinedpx`.
+      const table = document.createElement('table');
+      const tbody = document.createElement('tbody');
+      const tr = document.createElement('tr');
+
+      tr.scrollIntoView = jasmine.createSpy('scrollIntoView');
+      tbody.appendChild(tr);
+      table.appendChild(tbody);
+      (component as never as { host: { nativeElement: HTMLElement } }).host.nativeElement.appendChild(table);
+
+      followRow(component.rows()[0]);
+
+      expect(tr.style.scrollMarginTop).toBe('0px');
+      expect(tr.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    });
+  });
+
+  /** `onAttachChange` cannot follow the row inline: `sortRows()` has only just updated the `rows()`
+   *  signal, so the re-ordered <tr>s do not exist yet. The follow is handed to `afterNextRender`
+   *  instead — the suites above drive `followRow` directly, so the deferred hop is exercised here. */
+  describe('scrollRowIntoView — deferring the follow to the next render', () => {
+    let followRowSpy: jasmine.Spy;
+
+    const stubFollowRow = () =>
+      spyOn(component as never as { followRow: (r: MicroResultRowVM) => void }, 'followRow');
+
+    beforeEach(() => {
+      component.theForm = fb.group({});
+    });
+
+    it('should not follow the row while the re-sort is still un-rendered', () => {
+      component.theModel = makeModel([makeResult({ Attached: false })]);
+      component.ngOnInit();
+      followRowSpy = stubFollowRow();
+
+      component.rows()[0].group.controls.Attached.setValue(true);
+
+      expect(followRowSpy).not.toHaveBeenCalled();
+    });
+
+    it('should follow the row on the next render after an attach', () => {
+      component.theModel = makeModel([makeResult({ Attached: false })]);
+      component.ngOnInit();
+      followRowSpy = stubFollowRow();
+
+      const row = component.rows()[0];
+
+      row.group.controls.Attached.setValue(true);
+      TestBed.tick();
+
+      expect(followRowSpy).toHaveBeenCalledOnceWith(row);
+    });
+
+    it('should follow the row on the next render after an un-imported un-attach', () => {
+      component.theModel = makeModel([makeResult({ Attached: true })]);
+      component.ngOnInit();
+      followRowSpy = stubFollowRow();
+
+      const row = component.rows()[0];
+
+      row.group.controls.Attached.setValue(false);
+      TestBed.tick();
+
+      expect(followRowSpy).toHaveBeenCalledOnceWith(row);
+    });
+
+    it('should follow the row on the next render after a confirmed un-attach', () => {
+      component.theModel = makeModel([makeResult({ Attached: true, LastImportDate: '01/01/2026' })]);
+      component.ngOnInit();
+      followRowSpy = stubFollowRow();
+      mockModalService.show.and.returnValue({ content: { value: 'Yes' } } as never);
+
+      const row = component.rows()[0];
+
+      row.group.controls.Attached.setValue(false);
+      mockModalService.onHide.emit();
+      TestBed.tick();
+
+      expect(followRowSpy).toHaveBeenCalledOnceWith(row);
+    });
+
+    it('should not follow the row when the un-attach is declined', () => {
+      component.theModel = makeModel([makeResult({ Attached: true, LastImportDate: '01/01/2026' })]);
+      component.ngOnInit();
+      followRowSpy = stubFollowRow();
+      mockModalService.show.and.returnValue({ content: { value: 'No' } } as never);
+
+      component.rows()[0].group.controls.Attached.setValue(false);
+      mockModalService.onHide.emit();
+      TestBed.tick();
+
+      expect(followRowSpy).not.toHaveBeenCalled();
+    });
+  });
+
   describe('canImportRow', () => {
     let row: MicroResultRowVM;
 
@@ -875,6 +1256,47 @@ describe('InfectionMicrobiologyResultsComponent', () => {
         'Save the form before opening the microbiology result.',
         'warning'
       );
+    });
+
+    // User Fields edits never reach `theForm` — they live on the host's deferred UserFieldsComponent —
+    // so the host passes its combined state down or this guard misses them entirely.
+    it('should block navigation when only the User Fields tab is dirty', () => {
+      fixture.componentRef.setInput('hasUnsavedChanges', true);
+
+      component.onMoreClick(row);
+
+      expect(component.theForm.dirty).toBeFalse();
+      expect(mockRouter.navigate).not.toHaveBeenCalled();
+    });
+
+    it('should warn the user when only the User Fields tab is dirty', () => {
+      fixture.componentRef.setInput('hasUnsavedChanges', true);
+
+      component.onMoreClick(row);
+
+      expect(mockToastService.genericToast).toHaveBeenCalledWith(
+        'Save Required',
+        'Save the form before opening the microbiology result.',
+        'warning'
+      );
+    });
+
+    it('should navigate in inquiry mode even when the host reports unsaved changes', () => {
+      component.isInquiry = true;
+      fixture.componentRef.setInput('hasUnsavedChanges', true);
+
+      component.onMoreClick(row);
+
+      expect(mockRouter.navigate).toHaveBeenCalled();
+      expect(mockToastService.genericToast).not.toHaveBeenCalled();
+    });
+
+    it('should navigate when the host reports no unsaved changes', () => {
+      fixture.componentRef.setInput('hasUnsavedChanges', false);
+
+      component.onMoreClick(row);
+
+      expect(mockRouter.navigate).toHaveBeenCalled();
     });
 
     it('should block navigation when the event has not been saved yet', () => {

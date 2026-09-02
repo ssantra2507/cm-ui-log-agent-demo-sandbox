@@ -11,6 +11,7 @@ import {
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AlloyFormsModule } from '@symplr-ux/alloy-ng';
@@ -85,9 +86,14 @@ export class InfectionOrganismsComponent {
   theForm = input.required<FormGroup>();
   theModel = input<InfectionControl>();
   isInquiry = input(false);
+  /** Selected organism row carried over from the pill's session storage (`-1` = none was selected).
+   *  Only ever consulted when nothing is selected yet — see `resolveOrganismSelection()`. */
+  initialSelectedOrganismIndex = input<number>(-1);
 
   dataChanged = output<void>();
   organismAssociationCleared = output<number>();
+  /** Reports the selected organism row so the host can persist it with the rest of the pill state. */
+  selectedOrganismIndexChanged = output<number>();
 
   private readonly fb = inject(UntypedFormBuilder);
   private readonly customValidators = inject(CMValidators);
@@ -236,6 +242,17 @@ export class InfectionOrganismsComponent {
   selectedOrganismIndex = signal<number>(-1);
   sensitivitiesLoading = signal<boolean>(false);
 
+  /** Last index reported through `selectedOrganismIndexChanged` — see `selectOrganism()`. */
+  private lastEmittedOrganismIndex: number = -1;
+
+  /** True only while `populateOrganisms()` is rebuilding the Organisms FormArray, so that the
+   *  `valueChanges` selection resolve (`resolveSelectionForExternalRows()`) stays out of its way. */
+  private isRepopulating = false;
+  /** A `resolveSelectionForExternalRows()` pass is already queued for the end of this turn. */
+  private selectionResolveQueued = false;
+  /** Set on teardown — the queued pass above must not emit through a destroyed output. */
+  private isDestroyed = false;
+
   private readonly emptyFormArray = this.fb.array([]);
 
   /** Live FormArray reference — re-read whenever theForm() changes identity. */
@@ -268,11 +285,25 @@ export class InfectionOrganismsComponent {
   });
 
   selectedSensitivitiesArray = computed<UntypedFormArray>(() => {
+    // `organismsValueVersion()` is a dependency because the index alone is not enough: `populateOrganisms()`
+    // clears and rebuilds the Organisms FormArray (save-refresh, model reload), which replaces every row's
+    // nested Sensitivities array. Without it this stays cached on the row group from BEFORE the rebuild and
+    // the detail grid renders an orphaned FormArray that no longer belongs to the form.
+    this.organismsValueVersion();
     const index = this.selectedOrganismIndex();
     if (index < 0) return this.emptyFormArray;
     const organismGroup = this.getOrganismGroupByIndex(index);
     if (!organismGroup) return this.emptyFormArray;
     return (organismGroup.get('Sensitivities') as UntypedFormArray) || this.emptyFormArray;
+  });
+
+  /** Row the master grid shows as selected. Feeds the p-table `[(selection)]` highlight
+   *  (`[entrySelectedRow]`) so a pre-selected/restored organism is visibly the selected one, without
+   *  expanding its editor the way a click does. */
+  selectedOrganismRow = computed<UntypedFormGroup | null>(() => {
+    this.organismsValueVersion();
+    const index = this.selectedOrganismIndex();
+    return index < 0 ? null : this.getOrganismGroupByIndex(index);
   });
 
   isOrganismSelected = computed<boolean>(() => this.selectedOrganismIndex() >= 0);
@@ -327,6 +358,10 @@ export class InfectionOrganismsComponent {
 
     // Subscribe to grid row additions
     this.setupNewRowSubscription();
+
+    this.destroyRef.onDestroy(() => {
+      this.isDestroyed = true;
+    });
   }
 
   /** Tracks organisms array value changes to invalidate the selectedOrganismName computed */
@@ -337,11 +372,48 @@ export class InfectionOrganismsComponent {
         if (!arr) return;
         const sub = arr.valueChanges.subscribe(() => {
           this.organismsValueVersion.update((v) => v + 1);
+          this.resolveSelectionForExternalRows(arr);
         });
         onCleanup(() => sub.unsubscribe());
       },
       { allowSignalWrites: true }
     );
+  }
+
+  /**
+   * The HOST adds and removes Organisms rows straight in the form, outside any `theModel`/`theForm`
+   * change: Microbiology's "Create Infection Episode" prefill (`applyMicrobiologyPrefill()`) and the
+   * Microbiology Results tab's Import / un-attach both go through the host's
+   * `importMicrobiologyResult()` / `removeOrganismsLinkedToMicroResult()`. The prefill in particular runs
+   * AFTER `assignFields()`, i.e. after this component's populate effect has already settled on "the model
+   * carries no organisms -> nothing selected" for the brand-new episode, and nothing afterwards re-runs
+   * `populateOrganisms()` (`theData`/`theForm` keep their identity), so the tab used to show the imported
+   * organisms with none selected and an empty Lab antimicrobial grid.
+   *
+   * Re-resolve here instead, but only when the current selection can no longer stand — it is either
+   * unset while rows exist, or now past the end of the array — so an ordinary edit keystroke, and any
+   * selection the user made or the pill restored, is left completely alone. Skipped while
+   * `populateOrganisms()` is mid-rebuild: its own `push()`es would otherwise claim row 0 through here
+   * before `resolveOrganismSelection()` gets to consider `initialSelectedOrganismIndex`.
+   *
+   * Deferred to a microtask (and coalesced) because the host imports organisms one `push()` at a time:
+   * resolving on the first of them would clamp a restored index of 1 onto the only row that exists yet.
+   */
+  private resolveSelectionForExternalRows(arr: UntypedFormArray): void {
+    if (this.isRepopulating || this.selectionResolveQueued || this.isSelectionStillValid(arr)) return;
+    this.selectionResolveQueued = true;
+    void Promise.resolve().then(() => {
+      this.selectionResolveQueued = false;
+      if (this.isDestroyed || this.isRepopulating || this.isSelectionStillValid(this.organismsArray())) return;
+      this.resolveOrganismSelection();
+    });
+  }
+
+  /** Can the currently selected index stay as it is for this Organisms FormArray? */
+  private isSelectionStillValid(arr: UntypedFormArray): boolean {
+    const count = arr?.length ?? 0;
+    const current = untracked(this.selectedOrganismIndex);
+    return current >= 0 ? current < count : count === 0;
   }
 
   /** Map of table IDs to their FormArray + row builder for the grid-driven add pattern */
@@ -395,15 +467,20 @@ export class InfectionOrganismsComponent {
     const model = this.theModel();
     if (!model) return;
 
-    this.populateFormArray(this.organismsArray(), model.Organisms, (data, idx) =>
-      this.buildOrganismGroup(data, idx)
-    );
-    this.populateFormArray(this.antimicrobialsArray(), model.Antimicrobials, (data, idx) =>
-      this.buildAntimicrobialGroup(data, idx)
-    );
-    this.populateFormArray(this.isolationsArray(), model.Isolations, (data, idx) =>
-      this.buildIsolationGroup(data, idx)
-    );
+    this.isRepopulating = true;
+    try {
+      this.populateFormArray(this.organismsArray(), model.Organisms, (data, idx) =>
+        this.buildOrganismGroup(data, idx)
+      );
+      this.populateFormArray(this.antimicrobialsArray(), model.Antimicrobials, (data, idx) =>
+        this.buildAntimicrobialGroup(data, idx)
+      );
+      this.populateFormArray(this.isolationsArray(), model.Isolations, (data, idx) =>
+        this.buildIsolationGroup(data, idx)
+      );
+    } finally {
+      this.isRepopulating = false;
+    }
 
     // `isExpandInError` (tableParam above) forbids collapsing a row while it is invalid, but that
     // guard only fires on a user's collapse click — it does nothing to RE-expand an invalid row when
@@ -414,6 +491,57 @@ export class InfectionOrganismsComponent {
     this.expandedRowIndex.set(this.deriveExpandedRow(this.organismsArray()));
     this.antimicrobialsExpandedRowIndex.set(this.deriveExpandedRow(this.antimicrobialsArray()));
     this.isolationsExpandedRowIndex.set(this.deriveExpandedRow(this.isolationsArray()));
+
+    // Every row group (and every nested Sensitivities array) is new — invalidate the computeds that reach
+    // into them. `clear()` on an already-empty array emits nothing, so don't rely on valueChanges alone.
+    this.organismsValueVersion.update((v) => v + 1);
+    this.resolveOrganismSelection();
+  }
+
+  /**
+   * Selection policy for the master grid: keep whatever is already selected, else the row restored from
+   * pill session storage, else pre-select the first organism — i.e. only default to the first one when
+   * nothing is selected. Runs after every (re)population, so the tab always opens with an organism (and
+   * therefore its Lab antimicrobial list) showing, whether the instance survived the trip (tab switch)
+   * or was rebuilt from storage (home navigation).
+   *
+   * `initialSelectedOrganismIndex` is read through `untracked()` deliberately: this runs inside the
+   * effect that rebuilds the Organisms FormArray, and tracking the host's index would make every
+   * host-side change to it re-run that effect, wiping in-progress edits. `selectedOrganismIndex` is
+   * untracked for a harder reason — the same effect writes it, so tracking it would loop.
+   */
+  private resolveOrganismSelection(): void {
+    const count = this.organismsArray()?.length ?? 0;
+    if (count === 0) {
+      this.selectOrganism(-1);
+      return;
+    }
+    const current = untracked(this.selectedOrganismIndex);
+    const restored = untracked(this.initialSelectedOrganismIndex);
+    const candidate = current >= 0 ? current : restored >= 0 ? restored : 0;
+    // Clamp: a stored index outlives the rows it referred to (a row deleted on another pill visit).
+    this.selectOrganism(Math.min(candidate, count - 1));
+  }
+
+  /**
+   * The one place the selected organism changes: keeps the detail grid, its expand-in-error state and
+   * the host's persisted index in step.
+   *
+   * The sensitivities expand state is DERIVED from validity rather than reset, because this also runs off
+   * `GridComponent.rowExpand()`'s automatic re-expand of an invalid organism row (see
+   * `getSelectedRowIndex()`); unconditionally collapsing here would immediately re-close the very row
+   * `populateOrganisms()` needs to keep open (e.g. a blank Lab Antimicrobial surviving a home-navigation
+   * destroy/recreate).
+   */
+  private selectOrganism(index: number): void {
+    this.selectedOrganismIndex.set(index);
+    const sensitivities =
+      index >= 0 ? (this.getOrganismGroupByIndex(index)?.get('Sensitivities') as UntypedFormArray) : null;
+    this.sensitivitiesExpandedRowIndex.set(this.deriveExpandedRow(sensitivities));
+    if (this.lastEmittedOrganismIndex !== index) {
+      this.lastEmittedOrganismIndex = index;
+      this.selectedOrganismIndexChanged.emit(index);
+    }
   }
 
   /** Finds the first invalid row in a FormArray and reports the `expandRowDetail` that would open it,
@@ -511,18 +639,15 @@ export class InfectionOrganismsComponent {
   /**
    * `GridComponent.rowExpand()` (avoidable-denied/grid/grid.component.ts) unconditionally emits
    * `selectedRowIndex` at the end of every call — including the automatic `ngAfterViewInit`/
-   * `ngOnChanges` re-expand of an invalid organism row on a freshly (re)constructed component (see
-   * `populateOrganisms()`'s expand-signal derivation above). So this runs not just on a user's click
-   * but also right after that auto re-expand — meaning it MUST derive the sensitivities expand state
-   * from validity here rather than unconditionally collapsing it, or it would immediately re-collapse
-   * the very row `populateOrganisms()` needs to keep open (e.g. a blank Lab Antimicrobial surviving a
-   * home-navigation destroy/recreate).
+   * `ngOnChanges` re-expand pass, which carries `expandedRowIndex.ID`: `-1` whenever no organism row is
+   * expanded. Taking that as "the user deselected everything" would wipe the pre-selected (or restored)
+   * organism roughly 100ms after the grid renders, and again on every grid re-init, so only a real row
+   * index counts as a click here.
    */
   getSelectedRowIndex(index: number): void {
+    if (!(index >= 0)) return;
     this.sensitivitiesLoading.set(true);
-    this.selectedOrganismIndex.set(index);
-    const sensitivities = this.getOrganismGroupByIndex(index)?.get('Sensitivities') as UntypedFormArray;
-    this.sensitivitiesExpandedRowIndex.set(this.deriveExpandedRow(sensitivities));
+    this.selectOrganism(index);
     this.ngZone.onStable.pipe(take(1)).subscribe(() => this.sensitivitiesLoading.set(false));
   }
 
@@ -542,9 +667,13 @@ export class InfectionOrganismsComponent {
     this.isolationsExpandedRowIndex.set(selectedObject);
   }
 
-  getDeletedOrganism(): void {
-    this.selectedOrganismIndex.set(-1);
-    this.sensitivitiesExpandedRowIndex.set(NO_ROW_EXPANDED);
+  /** The grid removes the row from the FormArray before emitting and moves its own selection to the
+   *  neighbouring row (`removeRow()` in grid.component.ts) — follow it, so the detail grid shows that
+   *  neighbour's lab antimicrobials instead of the tab being left with nothing selected. */
+  getDeletedOrganism(deletedIndex: number): void {
+    const count = this.organismsArray()?.length ?? 0;
+    const neighbour = deletedIndex > 0 ? deletedIndex - 1 : 0;
+    this.selectOrganism(count === 0 ? -1 : Math.min(neighbour, count - 1));
     this.markDirty();
   }
 
