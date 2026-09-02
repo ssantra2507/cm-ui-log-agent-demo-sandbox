@@ -59,15 +59,15 @@
   user-select: none;
   border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
   border-right: 1px solid var(--alloy-comp-color-table-border-light);
-  transition: background-color 0.15s;
 
   &:last-child {
     border-right: none;
   }
 
-  // The whole cell is the sort target, so it takes the hover feedback.
-  &.employee-table-header-sortable:hover {
-    background: var(--alloy-comp-color-table-background-light);
+  // A header cell holds its background through every state - the sort arrow is the only affordance.
+  // Pinned rather than left to the declaration above so nothing outside this file can tint it on hover.
+  &:hover {
+    background: var(--alloy-comp-color-table-background-subtle);
   }
 }
 

@@ -1,11 +1,12 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
+import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { BsModalService } from 'ngx-bootstrap/modal';
 import { filter, Observable, skip, take, takeUntil, tap } from 'rxjs';
 import moment from 'moment';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { CMValidators } from 'src/cm-core/classes/validators';
 import { ToastNotificationService } from 'src/cm-services/core/toast-notification.service';
 import { PatientlookupComponent } from 'src/cm-core/modal/patientlookup/patientlookup.component';
 import {
@@ -39,6 +40,23 @@ export interface PendingReviewRow {
 /** Columns the pending cases grid can be sorted by. */
 export type PendingReviewSortColumn = 'PatientName' | 'EncounterNo' | 'Location' | 'StartDate' | 'Reviewer';
 
+/**
+ * Everything the tab has to remember to come back looking the way the user left it. The shell owns
+ * the pill's session storage, so this rides along in its pill entity; keeping the loaded grid means
+ * switching pills does not silently drop unsaved reviewer edits.
+ */
+export interface PendingReviewsStorageEntity {
+  Date: string;
+  Reviewer: DictTerm;
+  Cases: PendingReviewRow[];
+  PatientEncDetails: { PatientOID: number; EncounterOID: number }[];
+  CasesLoaded: boolean;
+  IsDirty: boolean;
+  CurrentPage: number;
+  SortColumn: PendingReviewSortColumn;
+  SortAscending: boolean;
+}
+
 /** Rows per page. Matches the other tabs of this screen. */
 const PAGE_SIZE = 10;
 
@@ -49,6 +67,7 @@ const PAGE_SIZE = 10;
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, FormsModule, CmCoreModule],
+  providers: [CMValidators],
 })
 export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
   private modalService = inject(BsModalService);
@@ -136,15 +155,77 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
   constructor(
     private fb: FormBuilder,
     private hcmApiService: HCMService,
-    private toastService: ToastNotificationService
+    private toastService: ToastNotificationService,
+    private customValidators: CMValidators
   ) {}
 
   ngOnInit(): void {
     // Date defaults to today so the reviewer is the only thing the user has to pick before loading.
     this.theForm = this.fb.group({
-      Date: [moment().format('MM/DD/YYYY')],
+      Date: [moment().format('MM/DD/YYYY'), this.customValidators.dateSyntaxValidator('Date')],
       Reviewer: [null],
     });
+  }
+
+  /**
+   * getDataToStore - snapshot of the tab for the pill's session storage. Called by the shell when the
+   * user navigates away, so the arrays are the live ones: they are not mutated after this point.
+   */
+  getDataToStore(): PendingReviewsStorageEntity {
+    return {
+      Date: this.theForm?.get('Date')?.value ?? '',
+      Reviewer: this.theForm?.get('Reviewer')?.value ?? null,
+      Cases: this.pendingCases,
+      PatientEncDetails: this.patientEncDetails,
+      CasesLoaded: this.casesLoaded,
+      IsDirty: this.isDirty,
+      CurrentPage: this.currentPage,
+      SortColumn: this.sortColumn,
+      SortAscending: this.sortAscending,
+    };
+  }
+
+  /**
+   * assignDataFromStorage - re-applies a snapshot taken by `getDataToStore()`. The filter bar is
+   * patched without events so restoring does not read as a user edit, and the derived count/page are
+   * recomputed from the restored rows.
+   */
+  assignDataFromStorage(state: PendingReviewsStorageEntity): void {
+    if (!state) {
+      return;
+    }
+
+    this.theForm.patchValue(
+      {
+        Date: state.Date || moment().format('MM/DD/YYYY'),
+        Reviewer: state.Reviewer ?? null,
+      },
+      { emitEvent: false }
+    );
+
+    this.pendingCases = state.Cases ?? [];
+    this.patientEncDetails = state.PatientEncDetails ?? [];
+    this.casesLoaded = state.CasesLoaded ?? false;
+    this.isDirty = state.IsDirty ?? false;
+    this.sortColumn = state.SortColumn ?? 'PatientName';
+    this.sortAscending = state.SortAscending ?? true;
+    this.currentPage = state.CurrentPage ?? 1;
+    this.selectedCase = this.pendingCases.find((c) => !c.Remove) ?? null;
+    this.updatePendingCount();
+  }
+
+  /** hasError determines if the field has an error. */
+  hasError(field: AbstractControl): boolean {
+    return Utilities.hasError(field);
+  }
+
+  /** validationError returns the error message for the field in error
+   *
+   * @param field field with error
+   * @param fieldLabel field label
+   */
+  validationError(field: AbstractControl, fieldLabel: string = ''): string | boolean {
+    return Utilities.validationError(field, fieldLabel);
   }
 
   ngOnDestroy(): void {
@@ -220,8 +301,11 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
   }
 
   loadPendingCases(): void {
-    const rawDate: string = this.theForm.get('Date')?.value;
-    if (!rawDate) {
+    const dateControl = this.theForm.get('Date');
+    const rawDate: string = dateControl?.value;
+    // A syntactically bad date would be sent to the API verbatim, so stop at the control instead.
+    if (!rawDate || dateControl?.invalid) {
+      dateControl?.markAsTouched();
       return;
     }
     const reviewDate = rawDate.replace(/\//g, '-');
@@ -356,7 +440,6 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
     const target = this.pendingCases.find((c) => c === row);
     if (target) {
       target.Remove = remove;
-      this.pendingCount = this.pendingCases?.filter((c) => !c.Remove).length ?? 0;
     }
     this.markDirty();
   }
@@ -385,16 +468,20 @@ export class StaffWorklistPendingReviewsComponent implements OnInit, OnDestroy {
     this.markDirty();
   }
 
-  /** hasPendingCases - returns true if there are active (non-removed) pending cases */
-  hasPendingCases(): boolean {
-    return this.pendingCount > 0;
+  /**
+   * saveDisabled - Save is offered as soon as the grid holds unsaved edits. Removing a row is a
+   * saveable change in its own right, so removing the last case leaves Save enabled even though the
+   * grid is now empty; only the cases that remain have to carry a reviewer.
+   */
+  saveDisabled(): boolean {
+    return !this.isDirty || !this.allReviewersAssigned() || !!this.theForm?.get('Date')?.invalid;
   }
 
-  /** allReviewersAssigned - returns true if all visible cases have a reviewer assigned */
+  /**
+   * allReviewersAssigned - returns true if every remaining case has a reviewer assigned. An empty
+   * grid has nothing left to assign, so it counts as complete.
+   */
   allReviewersAssigned(): boolean {
-    if (this.visibleCases.length === 0) {
-      return false;
-    }
-    return this.visibleCases.every(c => c.Reviewer && c.Reviewer.trim() !== '');
+    return this.visibleCases.every((c) => c.Reviewer && c.Reviewer.trim() !== '');
   }
 }
