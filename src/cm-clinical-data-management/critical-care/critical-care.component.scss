@@ -29,10 +29,10 @@
 
 // Tab strip. `justified` is off (see template), so the <ul> is a plain flex row of content-width tabs.
 //
-// `inline-flex`, not `flex`: without it the <ul> stretches full-width and its (unrelated) layout box
-// would misreport hit-testing past the last tab. No border-bottom here — Figma's "Scrolling tabs
-// container" node (the 36px tab row) has no stroke; the border seen on the wider "Tabs" instance belongs
-// to the whole panel outline, already supplied by `.form-pane-border` on the wrapping div in the template.
+// `inline-flex`, not `flex`, on the <ul>: the underline below is this <ul>'s own border-bottom, so it
+// has to shrink-wrap the tabs or the line would run the full card width instead of stopping under the
+// labels. Same mechanism as Blood Bank's `.tabset-wrapper > ul.nav` (blood-bank.component.scss:38) and
+// Avoidable/Denied's `.avoidable-header-border .sympl-tabs__header`.
 // `> ul.nav` / `> li` throughout: the tab bodies are siblings of this <ul>, but a tab body can itself
 // contain a nav (User Fields), so nothing here may match a descendant.
 // :host-scoped: a bare leading ::ng-deep would leak these rules to every tabset in the app.
@@ -45,6 +45,9 @@
     // No inset of its own — the first tab's own 16px left padding is the strip's left inset.
     margin-left: 0;
     padding-left: 0;
+    // Underline under the tab labels — shrink-wrapped to the tab strip's width because the <ul> is
+    // inline-flex, so it stops at the last tab instead of running the full card width.
+    border-bottom: 0.063rem solid var(--alloy-alias-color-border-subtle);
 
     > li.midastab,
     > li.midastab-invalid {
