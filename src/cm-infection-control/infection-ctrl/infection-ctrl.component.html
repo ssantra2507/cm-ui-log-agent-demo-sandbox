@@ -200,7 +200,9 @@
                 [theForm]="theForm"
                 [theModel]="theData"
                 [isInquiry]="isInquiryMode"
+                [initialSelectedOrganismIndex]="restoredOrganismIndex"
                 (organismAssociationCleared)="removeRowAssociation($event)"
+                (selectedOrganismIndexChanged)="onOrganismSelectionChanged($event)"
               ></cm-infection-organisms>
               }
             </sympl-tab>

@@ -1559,6 +1559,20 @@ describe('InfectionCtrlComponent', () => {
 
       expect(stored.theData.Agency.length).toBe(1);
     });
+
+    // Verifies the Organisms / Antimicrobial tab's selected row is persisted, so the pill reopens on
+    // the same organism (and its Lab antimicrobial list) instead of falling back to the first one
+    it('should store the organism index reported by the Organisms tab', () => {
+      component.onOrganismSelectionChanged(2);
+
+      expect(component['getDataToStore']().selectedOrganismIndex).toBe(2);
+    });
+
+    // Verifies the unvisited-tab default: nothing selected is stored as -1, which the child then
+    // treats as "pre-select the first organism"
+    it('should store -1 as the organism index when the tab never reported a selection', () => {
+      expect(component['getDataToStore']().selectedOrganismIndex).toBe(-1);
+    });
   });
 
   describe('cancelForm override', () => {
@@ -1935,6 +1949,7 @@ describe('InfectionCtrlComponent', () => {
         hasMandatoryField: false,
         isInvalidUf: false,
         hasMandatoryUserFieldsRules: false,
+        selectedOrganismIndex: 2,
       };
       spyOn(component, 'getOrInitializePill').and.returnValue(true);
       spyOn(component, 'getStoredData').and.returnValue(storedData);
@@ -1974,6 +1989,42 @@ describe('InfectionCtrlComponent', () => {
 
       expect(component.storedRenderedUf).toBeTrue();
       expect(component.hasMandatoryUserFields).toBeFalse();
+    }));
+
+    // Verifies the stored organism row is handed to the Organisms / Antimicrobial tab on restore, and
+    // that the live copy is seeded too — the tab may never be opened on this visit, and getDataToStore()
+    // must still write the selection back rather than clearing it
+    it('should restore the selected organism index for the Organisms tab', fakeAsync(() => {
+      component.theData = mockInfectionData;
+
+      component.initializePageTracking({
+        FunctionCode: 'II',
+        PatientOID: '123',
+        EncounterOID: '456',
+        EpisodeOID: '789',
+      });
+      tick(20);
+
+      expect(component.restoredOrganismIndex).toBe(2);
+      expect(component['currentOrganismIndex']).toBe(2);
+    }));
+
+    // Verifies the `?? -1` fallback for a pill stored before this field existed
+    it('should default the restored organism index to -1 when none was stored', fakeAsync(() => {
+      // getStoredData is stubbed above — drop the key off the payload it hands back
+      const stored = component.getStoredData() as { selectedOrganismIndex?: number };
+      delete stored.selectedOrganismIndex;
+      component.theData = mockInfectionData;
+
+      component.initializePageTracking({
+        FunctionCode: 'II',
+        PatientOID: '123',
+        EncounterOID: '456',
+        EpisodeOID: '789',
+      });
+      tick(20);
+
+      expect(component.restoredOrganismIndex).toBe(-1);
     }));
   });
 

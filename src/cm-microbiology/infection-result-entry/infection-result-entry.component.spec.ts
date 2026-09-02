@@ -822,6 +822,24 @@ describe('InfectionResultEntryComponent', () => {
 
       expect(stored.isDirty).toBeFalse();
     });
+
+    // Verifies the Organisms tab's selected row is persisted, so the pill reopens on the same
+    // organism (and its Lab antimicrobial list) instead of falling back to the first one
+    it('should store the organism index reported by the Organisms tab', () => {
+      component.onOrganismSelectionChanged(2);
+
+      const stored = component['getDataToStore']() as { selectedOrganismIndex: number };
+
+      expect(stored.selectedOrganismIndex).toBe(2);
+    });
+
+    // Verifies the unvisited-tab default: nothing selected is stored as -1, which the child
+    // then treats as "pre-select the first organism"
+    it('should store -1 as the organism index when the tab never reported a selection', () => {
+      const stored = component['getDataToStore']() as { selectedOrganismIndex: number };
+
+      expect(stored.selectedOrganismIndex).toBe(-1);
+    });
   });
 
   describe('SESSION STORAGE — assignDataFromStorage()', () => {
@@ -935,6 +953,32 @@ describe('InfectionResultEntryComponent', () => {
       expect(component.extScreenDataSig()).toEqual({ FormOID: 3 } as never);
       expect(component.extScreenData).toEqual({ FormOID: 3 } as never);
       expect(component.loadedUserFields()).toBeTrue();
+    });
+
+    // Verifies the stored organism row is handed to the Organisms tab on restore (home navigation),
+    // and that the live copy is seeded too — the tab may never be opened on this visit, and
+    // getDataToStore() must still write the selection back rather than clearing it
+    it('should restore the selected organism index for the Organisms tab', () => {
+      component['assignDataFromStorage']({
+        theData: buildResult(),
+        extScreenData: null,
+        patient: null,
+        selectedOrganismIndex: 3,
+      } as never);
+
+      expect(component.restoredOrganismIndex).toBe(3);
+      expect((component['getDataToStore']() as { selectedOrganismIndex: number }).selectedOrganismIndex).toBe(3);
+    });
+
+    // Verifies the `?? -1` fallback for a pill stored before this field existed
+    it('should default the restored organism index to -1 when none was stored', () => {
+      component['assignDataFromStorage']({
+        theData: buildResult(),
+        extScreenData: null,
+        patient: null,
+      } as never);
+
+      expect(component.restoredOrganismIndex).toBe(-1);
     });
 
     // Verifies the `if (storedData.extScreenData)` false branch leaves user fields unloaded

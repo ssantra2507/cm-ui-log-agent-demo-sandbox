@@ -154,6 +154,14 @@ export class InfectionCtrlComponent
   public activeTabHeadingLocal: string;
   /** form-array reset guard */
   public resettingForm = false;
+  /** Selected organism row handed DOWN to the Organisms / Antimicrobial tab. Written only while restoring
+   *  the pill (initializePageTracking(), before the first render) and deliberately kept separate from
+   *  `currentOrganismIndex`: this one is a template binding, so letting the child's own
+   *  `(selectedOrganismIndexChanged)` update it would change an already-checked binding from inside change
+   *  detection (NG0100). */
+  public restoredOrganismIndex: number = -1;
+  /** Live selected organism row reported by that tab — the value `getDataToStore()` persists. */
+  private currentOrganismIndex: number = -1;
   /** Drives <sympl-tabs active-index>. Computed once in ngOnInit (before first render) from the
    *  restored pill state, so the tab strip mounts directly on the right tab instead of flashing
    *  General first and then jumping — see getInitialActiveTabIndex() below for the precedence rules. */
@@ -510,6 +518,10 @@ export class InfectionCtrlComponent
         this.submittedInvalid = storedData.submittedInvalid;
         this.invalidTabAndFields = storedData.invalidTabAndFields ?? this.invalidTabAndFields;
         this.selectedTab = storedData?.selectedTab;
+        // Seed BOTH: the tab may never be opened on this visit, and getDataToStore() must then still write
+        // the selection back rather than clearing it.
+        this.restoredOrganismIndex = storedData.selectedOrganismIndex ?? -1;
+        this.currentOrganismIndex = this.restoredOrganismIndex;
         this.isDirty = storedData.isDirty;
         this.storedRenderedUf = storedData.userfieldsClicked;
         this.loadedUserFields =
@@ -982,6 +994,11 @@ export class InfectionCtrlComponent
   public removeRowAssociation(organismIndex: number): void {
     const arr = this.theForm.get('Organisms').get('Organisms') as UntypedFormArray;
     (arr.at(organismIndex) as UntypedFormGroup)?.get('Results')?.setValue(EMPTY_DICT_ENTRY);
+  }
+
+  /** Tracks the Organisms tab's selected row for getDataToStore(). */
+  public onOrganismSelectionChanged(index: number): void {
+    this.currentOrganismIndex = index;
   }
 
   /** ---------------------------------------------------------------- Microbiology Results tab (8.2 track A) */
@@ -1645,6 +1662,7 @@ export class InfectionCtrlComponent
       submittedInvalid: this.submittedInvalid,
       invalidTabAndFields: this.invalidTabAndFields,
       selectedTab: this.selectedTab,
+      selectedOrganismIndex: this.currentOrganismIndex,
       isInquiryMode: this.isInquiryMode,
       // ngOnDestroy copies sidebarEnabled into lastCommentStatus BEFORE super.ngOnDestroy() runs this,
       // so the panel reopens on the pill it was left open on (PillEntity.commentSidebarState).
