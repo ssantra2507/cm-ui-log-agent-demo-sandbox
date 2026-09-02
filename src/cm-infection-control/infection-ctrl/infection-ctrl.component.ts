@@ -1494,6 +1494,11 @@ export class InfectionCtrlComponent
     }
 
     const value = this.theForm.value;
+    // The form's OID control is never re-patched after finishSave() stamps the real, server-assigned
+    // OID onto theData (e.g. after a "Generate Document" save) — so `...value` below would clobber it
+    // back to the stale 0 it was created with, causing the next save to insert a duplicate record
+    // instead of updating the one just created. Preserve the identity stamp across the rebuild.
+    const savedOID = this.theData?.OID ?? value.OID;
     this.theData = {
       ...this.theData,
       ...value,
@@ -1502,6 +1507,7 @@ export class InfectionCtrlComponent
       ...value.Organisms,
       ...value.PriorConditions,
     };
+    this.theData.OID = savedOID;
     delete (this.theData as Record<string, unknown>).General;
     // NOT Physician: the Physician GROUP has its own field named "Physician" (the dictionary
     // picker), so `...value.Physician` above already overwrote the top-level `Physician` key with
