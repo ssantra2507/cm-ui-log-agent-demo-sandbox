@@ -952,7 +952,7 @@ export class MemberRelationsComponent
     this.memberRelationsEvent.OID = this.episodeOID;
     this.memberRelationsEvent.PatientOID = this.patientOID;
     let saveOnly = !saveAndClose ? 1 : 0;
-    if (this.documentGenerateSelectied !== null) {
+    if (this.documentGenerateSelectied === 'singleDocument' || this.documentGenerateSelectied === 'groupDocument') {
       saveOnly = 1;
     }
     this.processSessionStorageData();
