@@ -1593,7 +1593,9 @@ describe('CriticalCareComponent', () => {
         AccessLogAction.Create,
         (component as any).accessLog,
         component.functionCode,
-        (component as any).theData
+        (component as any).theData,
+        undefined,
+        true
       );
     });
 
@@ -1604,7 +1606,9 @@ describe('CriticalCareComponent', () => {
         AccessLogAction.Modify,
         (component as any).accessLog,
         component.functionCode,
-        (component as any).theData
+        (component as any).theData,
+        undefined,
+        true
       );
     });
 
@@ -1618,7 +1622,9 @@ describe('CriticalCareComponent', () => {
         AccessLogAction.Modify,
         (component as any).accessLog,
         component.functionCode,
-        (component as any).theData
+        (component as any).theData,
+        undefined,
+        true
       );
     });
 

@@ -1155,6 +1155,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
    * @param theData form data/RiskEvent/PatientEvent
    * @param accessLogID optional - when in Pat.Registration
    * @param newRegName used with new registration
+   * @param postAsNewEntry post this row as its own entry log rather than as an exit log closing the
+   * page's load-time Access row - see the flag's own note below
    */
 
   accessLogAdd(
@@ -1162,7 +1164,8 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
     accessLog: AccessLog,
     functionCode: MidasFunctions,
     theData,
-    newRegName?: string
+    newRegName?: string,
+    postAsNewEntry = false
   ): void {
     if (
       (!theData?.OID || theData?.OID === 0) &&
@@ -1191,6 +1194,22 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
       action = AccessLogAction.Cancel;
     }
     accessLog = this.accesslogService.setAccessLogAction(action, this.AccessLogID, accessLog);
+
+    // Post this row as its own entry log instead of as an exit log closing the page's Access row.
+    // Legacy states the server contract in FormFunctions/General.vb:41-43 - "If objAccess.LogID property
+    // is greater than zero, then the call is from an exit point and the LogID represents a corresponding
+    // exit ^MPLOG lfn which is needed by the Cache Set code." setAccessLogAction stamps exactly that
+    // AccessLogID onto a Create/Modify (accesslog.service.ts:89-113, EntryLog false), so every save closed
+    // the loop on the single load-time row rather than appending one - which is why repeat saves produced
+    // no audit row of their own. Overridden after setAccessLogAction, which owns all three fields.
+    // Shape mirrors Member Relations, the one form verified against the 11-row audit matrix
+    // (member-relations.component.ts:976 EntryLog, :1026-1031 Action/DataSaved/OID): the record's own OID,
+    // never the AccessLogID, so the row is written rather than used to close a previous one.
+    if (postAsNewEntry) {
+      accessLog.EntryLog = true;
+      accessLog.DataSaved = true;
+      accessLog.OID = theData?.OID ?? null;
+    }
 
     /* Default AccessLog Configuration */
     accessLog.GenericID = theData?.EventNo;
@@ -1271,7 +1290,9 @@ export abstract class ModuleComponent<T extends IDEntity, S extends PillEntity>
         this.subSink.sink = this.accesslogService.addAuditLog(accessLog).subscribe(
           (response) => {
             //To create new entry log, we require new access logID
-            if (!this.AccessLogID) {
+            // A postAsNewEntry save row is not this page's entry log, so it must not become the
+            // AccessLogID that later exit posts close against.
+            if (!this.AccessLogID && !postAsNewEntry) {
               this.AccessLogID = response;
             }
           },
