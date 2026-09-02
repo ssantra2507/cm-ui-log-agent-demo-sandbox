@@ -89,7 +89,7 @@ const PAGE_SIZE = 10;
 const MAX_VISIBLE_AREAS = 3;
 
 /** Suffix the API uses to mark a template as deactivated. */
-const DEACTIVATED_SUFFIX = ' @';
+const DEACTIVATED_SUFFIX = '@';
 
 @Component({
   selector: 'cm-comments-template-definition',
