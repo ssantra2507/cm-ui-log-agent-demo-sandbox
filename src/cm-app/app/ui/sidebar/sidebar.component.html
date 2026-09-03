@@ -1169,17 +1169,17 @@
           }
         </div>
       </form>
-      <div class="row me-1 ms-1 mt-2 mb-3 reschedule-review-footer d-flex justify-content-start align-items-center">
+      <!-- Actions sit at the trailing edge, primary last. Plain flex rather than a grid row: the row's
+           gutter padding would fight the footer's own gap and leave the buttons short of the edge. -->
+      <div class="me-1 ms-1 mt-2 mb-3 reschedule-review-footer d-flex justify-content-end align-items-center">
         <sympl-tertiary-button
           type="button"
           text="Cancel"
-          class="col-auto"
           (click)="closeRescheduleReview()"
         ></sympl-tertiary-button>
         <sympl-primary-button
           type="button"
           text="Reschedule"
-          class="col-auto"
           [disabled]="rescheduleReviewForm.invalid"
           (click)="saveRescheduleReview()"
         ></sympl-primary-button>
