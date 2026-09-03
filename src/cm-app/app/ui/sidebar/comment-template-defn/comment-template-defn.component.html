@@ -50,7 +50,11 @@
             placeholder="Enter template name"
             (onblur)="onCommentTemplateNameBlur()"
           ></cm-text>
-          @if (commentTemplateForm.get('Name').touched && commentTemplateForm.get('Name').invalid) {
+            @if (commentTemplateForm.get('Name').touched && commentTemplateForm.get('Name').hasError('invalidCacheCharacters')) {
+            <p class="ctd-panel-error">{{
+              'Remove invalid characters ' + commentTemplateForm.get('Name').errors['invalidCacheCharacters']
+            }}</p>
+           }@else if (commentTemplateForm.get('Name').touched && commentTemplateForm.get('Name').invalid) {
             <p class="ctd-panel-error">Template name is required</p>
           }
         </div>
