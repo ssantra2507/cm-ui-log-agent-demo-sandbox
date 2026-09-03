@@ -9,7 +9,7 @@
       spellcheck="false"
       class="container-fluid ind-scrollbar py-3 pb-1 pt-0"
     >
-      <div class="container-fluid no-padding alloybody form-background pb-3 rca-form-body">
+      <div class="container-fluid no-padding alloybody form-background pb-3">
         <div class="d-flex flex-column pt-4 pb-1">
           <div class="d-flex justify-content-between align-items-center">
             <div class="form-header page-title">Review Criteria Assignment</div>
@@ -52,7 +52,7 @@
           }
 
           <!-- Facilities Table -->
-          <div formArrayName="Facilities" class="rca-facilities-panel">
+          <div formArrayName="Facilities">
             @if (facilitiesFormArray.length === 0) {
               <div class="rca-empty-state">
                 <div class="rca-empty-state-title">No facilities available</div>
