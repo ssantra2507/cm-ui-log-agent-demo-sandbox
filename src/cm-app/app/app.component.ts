@@ -86,7 +86,8 @@ export class AppComponent implements OnInit {
    * pagehide event fails to detect that user moved away from the application
    */
   @HostListener('window:pagehide') pageHideHandler() {
-    if (this.viewerOnlyRoutes.some((route) => this.router.url.includes(route))) {
+    const segments = this.router.url.split('?')[0].split('/');
+    if (segments.some((segment) => this.viewerOnlyRoutes.includes(segment))) {
       return;
     }
     if (this.environmentService?.Config?.ApiToken) {
