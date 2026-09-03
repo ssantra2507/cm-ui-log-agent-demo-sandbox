@@ -114,9 +114,9 @@
         <!-- Case Include Type (radio buttons) -->
         <div class="row mb-3">
           <div class="col-md-12">
-            <label class="ControlLabel required mb-2">Case include type</label>
+            <label class="ControlLabel required mb-1">Case include type</label>
             @for (type of includeTypes; track type.key) {
-              <div class="form-check mb-2">
+              <div class="form-check mb-1">
                 <input
                   class="form-check-input"
                   type="radio"
@@ -132,11 +132,6 @@
                 </label>
               </div>
             }
-            @if (fieldError('IncludeType', 'Case include type')) {
-              <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                fieldError('IncludeType', 'Case include type')
-              }}</span>
-            }
           </div>
         </div>
 
@@ -144,24 +139,28 @@
         @if (showModifiedDate) {
           <div class="row mb-3">
             <div class="col-md-12">
-              <div class="form-icon-wrapper">
-                <label class="ControlLabel required" for="outboundExportModifiedDate">Modified On or After</label>
-                <cm-date
-                  id="outboundExportModifiedDate"
-                  formControlName="DateOnOrAfter"
-                  [dpConfig]="modifiedDateConfig"
-                  [readonly]="isExporting"
-                  [currentDateError]="fieldError('DateOnOrAfter', 'Modified On or After')"
-                  [cmclass]="
-                    fieldError('DateOnOrAfter', 'Modified On or After') ? 'form-icon-field-invalid' : 'form-icon-field'
-                  "
-                  [attr.data-testid]="'outbound-export-modified-date'"
-                ></cm-date>
-                @if (fieldError('DateOnOrAfter', 'Modified On or After')) {
-                  <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                    fieldError('DateOnOrAfter', 'Modified On or After')
-                  }}</span>
-                }
+              <label class="ControlLabel required mb-2">Modified on or after</label>
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="form-icon-wrapper">
+                    <cm-date
+                      id="outboundExportModifiedDate"
+                      formControlName="DateOnOrAfter"
+                      [dpConfig]="modifiedDateConfig"
+                      [readonly]="isExporting"
+                      [currentDateError]="fieldError('DateOnOrAfter', 'Modified On or After')"
+                      [cmclass]="
+                        fieldError('DateOnOrAfter', 'Modified On or After') ? 'form-icon-field-invalid' : 'form-icon-field'
+                      "
+                      [attr.data-testid]="'outbound-export-modified-date'"
+                    ></cm-date>
+                    @if (fieldError('DateOnOrAfter', 'Modified On or After')) {
+                      <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
+                        fieldError('DateOnOrAfter', 'Modified On or After')
+                      }}</span>
+                    }
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -170,44 +169,50 @@
         <!-- Include Type 1 — Admit Date Range -->
         @if (showAdmitDates) {
           <div class="row mb-3">
-            <div class="col-md-6">
-              <div class="form-icon-wrapper">
-                <label class="ControlLabel required" for="outboundExportAdmitFrom">Admit Date Start</label>
-                <cm-date
-                  id="outboundExportAdmitFrom"
-                  formControlName="AdmitFromDate"
-                  [readonly]="isExporting"
-                  [currentDateError]="fieldError('AdmitFromDate', 'Admit Date Start')"
-                  [cmclass]="
-                    fieldError('AdmitFromDate', 'Admit Date Start') ? 'form-icon-field-invalid' : 'form-icon-field'
-                  "
-                  [attr.data-testid]="'outbound-export-admit-from'"
-                ></cm-date>
-                @if (fieldError('AdmitFromDate', 'Admit Date Start')) {
-                  <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                    fieldError('AdmitFromDate', 'Admit Date Start')
-                  }}</span>
-                }
-              </div>
-            </div>
-            <div class="col-md-6">
-              <div class="form-icon-wrapper">
-                <label class="ControlLabel required" for="outboundExportAdmitThrough">End</label>
-                <cm-date
-                  id="outboundExportAdmitThrough"
-                  formControlName="AdmitThroughDate"
-                  [readonly]="isExporting"
-                  [currentDateError]="fieldError('AdmitThroughDate', 'End')"
-                  [cmclass]="
-                    fieldError('AdmitThroughDate', 'End') || dateRangeError ? 'form-icon-field-invalid' : 'form-icon-field'
-                  "
-                  [attr.data-testid]="'outbound-export-admit-through'"
-                ></cm-date>
-                @if (fieldError('AdmitThroughDate', 'End')) {
-                  <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                    fieldError('AdmitThroughDate', 'End')
-                  }}</span>
-                }
+            <div class="col-md-12">
+              <label class="ControlLabel required mb-2">Admit date range</label>
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="form-icon-wrapper">
+                    <label class="form-label" for="outboundExportAdmitFrom">Start</label>
+                    <cm-date
+                      id="outboundExportAdmitFrom"
+                      formControlName="AdmitFromDate"
+                      [readonly]="isExporting"
+                      [currentDateError]="fieldError('AdmitFromDate', 'Admit Date Start')"
+                      [cmclass]="
+                        fieldError('AdmitFromDate', 'Admit Date Start') ? 'form-icon-field-invalid' : 'form-icon-field'
+                      "
+                      [attr.data-testid]="'outbound-export-admit-from'"
+                    ></cm-date>
+                    @if (fieldError('AdmitFromDate', 'Admit Date Start')) {
+                      <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
+                        fieldError('AdmitFromDate', 'Admit Date Start')
+                      }}</span>
+                    }
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="form-icon-wrapper">
+                    <label class="form-label" for="outboundExportAdmitThrough">End</label>
+                    <cm-date
+                      id="outboundExportAdmitThrough"
+                      formControlName="AdmitThroughDate"
+                      [dpConfig]="endDateConfig"
+                      [readonly]="isExporting"
+                      [currentDateError]="fieldError('AdmitThroughDate', 'End')"
+                      [cmclass]="
+                        fieldError('AdmitThroughDate', 'End') || dateRangeError ? 'form-icon-field-invalid' : 'form-icon-field'
+                      "
+                      [attr.data-testid]="'outbound-export-admit-through'"
+                    ></cm-date>
+                    @if (fieldError('AdmitThroughDate', 'End')) {
+                      <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
+                        fieldError('AdmitThroughDate', 'End')
+                      }}</span>
+                    }
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -216,48 +221,54 @@
         <!-- Include Type 2 — Discharge Date Range -->
         @if (showDischargeDates) {
           <div class="row mb-3">
-            <div class="col-md-6">
-              <div class="form-icon-wrapper">
-                <label class="ControlLabel required" for="outboundExportDischargeFrom">Discharge Date Start</label>
-                <cm-date
-                  id="outboundExportDischargeFrom"
-                  formControlName="DischargeFromDate"
-                  [readonly]="isExporting"
-                  [currentDateError]="fieldError('DischargeFromDate', 'Discharge Date Start')"
-                  [cmclass]="
-                    fieldError('DischargeFromDate', 'Discharge Date Start')
-                      ? 'form-icon-field-invalid'
-                      : 'form-icon-field'
-                  "
-                  [attr.data-testid]="'outbound-export-discharge-from'"
-                ></cm-date>
-                @if (fieldError('DischargeFromDate', 'Discharge Date Start')) {
-                  <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                    fieldError('DischargeFromDate', 'Discharge Date Start')
-                  }}</span>
-                }
-              </div>
-            </div>
-            <div class="col-md-6">
-              <div class="form-icon-wrapper">
-                <label class="ControlLabel required" for="outboundExportDischargeThrough">End</label>
-                <cm-date
-                  id="outboundExportDischargeThrough"
-                  formControlName="DischargeThroughDate"
-                  [readonly]="isExporting"
-                  [currentDateError]="fieldError('DischargeThroughDate', 'End')"
-                  [cmclass]="
-                    fieldError('DischargeThroughDate', 'End') || dateRangeError
-                      ? 'form-icon-field-invalid'
-                      : 'form-icon-field'
-                  "
-                  [attr.data-testid]="'outbound-export-discharge-through'"
-                ></cm-date>
-                @if (fieldError('DischargeThroughDate', 'End')) {
-                  <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
-                    fieldError('DischargeThroughDate', 'End')
-                  }}</span>
-                }
+            <div class="col-md-12">
+              <label class="ControlLabel required mb-2">Discharge date range</label>
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="form-icon-wrapper">
+                    <label class="form-label" for="outboundExportDischargeFrom">Start</label>
+                    <cm-date
+                      id="outboundExportDischargeFrom"
+                      formControlName="DischargeFromDate"
+                      [readonly]="isExporting"
+                      [currentDateError]="fieldError('DischargeFromDate', 'Discharge Date Start')"
+                      [cmclass]="
+                        fieldError('DischargeFromDate', 'Discharge Date Start')
+                          ? 'form-icon-field-invalid'
+                          : 'form-icon-field'
+                      "
+                      [attr.data-testid]="'outbound-export-discharge-from'"
+                    ></cm-date>
+                    @if (fieldError('DischargeFromDate', 'Discharge Date Start')) {
+                      <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
+                        fieldError('DischargeFromDate', 'Discharge Date Start')
+                      }}</span>
+                    }
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="form-icon-wrapper">
+                    <label class="form-label" for="outboundExportDischargeThrough">End</label>
+                    <cm-date
+                      id="outboundExportDischargeThrough"
+                      formControlName="DischargeThroughDate"
+                      [dpConfig]="endDateConfig"
+                      [readonly]="isExporting"
+                      [currentDateError]="fieldError('DischargeThroughDate', 'End')"
+                      [cmclass]="
+                        fieldError('DischargeThroughDate', 'End') || dateRangeError
+                          ? 'form-icon-field-invalid'
+                          : 'form-icon-field'
+                      "
+                      [attr.data-testid]="'outbound-export-discharge-through'"
+                    ></cm-date>
+                    @if (fieldError('DischargeThroughDate', 'End')) {
+                      <span class="text-invalid pt-0 ps-0 prompt-required-error">{{
+                        fieldError('DischargeThroughDate', 'End')
+                      }}</span>
+                    }
+                  </div>
+                </div>
               </div>
             </div>
           </div>

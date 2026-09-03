@@ -207,6 +207,10 @@ export class InterfaceMappingComponent extends CleanUpComponent implements OnIni
    * `Facility` is legacy's `Dictionary.Facility_501` (:179); `MidsDictDirectory` is
    * `Dictionary.MidsDictDirectory_0` (:209). Neither is filtered: both legacy controls set
    * `FilterParameter = Nothing` (:185, :215).
+   *
+   * Note: MidsDictDirectory_0 is a meta-dictionary containing the list of all dictionaries. The standard
+   * DictLookupExecute doesn't handle it properly, so the backend CoreController has special-case handling
+   * that uses DictGetByEnum instead.
    */
   public readonly facilityDictionary = DictionaryEnum.Facility;
   public readonly directoryDictionary = DictionaryEnum.MidsDictDirectory;

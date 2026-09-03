@@ -244,6 +244,14 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
    */
   public readonly modifiedDateConfig: Partial<BsDatepickerConfig> = { maxDate: new Date() };
 
+  /**
+   * Date config for second column date fields to prevent calendar from running off screen.
+   * Uses adaptivePosition to make the calendar reposition itself when it would overflow.
+   */
+  public readonly endDateConfig: Partial<BsDatepickerConfig> = {
+    adaptivePosition: true
+  };
+
   public isLoading: boolean = false;
   public isExporting: boolean = false;
 
@@ -417,11 +425,6 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
 
         this.lastExportedDate = result?.LastExportedDate ?? '';
         this.theForm.get('LastExportedDate').setValue(this.lastExportedDate);
-
-        // If the user has already chosen Include Type 0, legacy's :578 seed applies now.
-        if (this.includeType === INCLUDE_TYPE_MODIFIED && !this.theForm.get('DateOnOrAfter').value) {
-          this.theForm.get('DateOnOrAfter').setValue(this.lastExportedDate);
-        }
       },
     });
 
@@ -442,10 +445,11 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
 
   /**
    * Mirrors legacy branch for branch. Each case makes exactly one set of dates visible and mandatory,
-   * un-mandatories the rest, and clears the pair it is about to show — except Case 0, which **seeds**
-   * `datModified` from `mLastDate` (:578) instead of blanking it. That asymmetry is legacy's, and it
-   * matters: the seeded value is what gets exported if the user does not touch the field, so it is
-   * written onto the control the payload reads and not merely displayed (CF-018).
+   * un-mandatories the rest, and clears the pair it is about to show. All date fields start empty and
+   * require the user to fill them in.
+   *
+   * Note: Legacy auto-populated the Modified On or After field with the last exported date (:578),
+   * but this behavior has been removed per design requirements.
    */
   public onIncludeTypeChange(event: CustomEvent): void {
     const value = ((event?.detail ?? '') as string) || '';
@@ -456,9 +460,8 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
 
     switch (this.includeType) {
       case INCLUDE_TYPE_MODIFIED:
-        // :577-578
+        // :577-578 - Make mandatory but don't auto-populate
         this.setRequired('DateOnOrAfter', true);
-        this.theForm.get('DateOnOrAfter').setValue(this.lastExportedDate);
         break;
 
       case INCLUDE_TYPE_ADMIT:
@@ -636,7 +639,7 @@ export class OutboundInterfaceExportComponent extends CleanUpComponent implement
   // -----------------------------------------------------------------------------------------------
 
   public get canExport(): boolean {
-    return !this.isExporting && !this.isLoading && !!this.interfaceName;
+    return !this.isExporting && !this.isLoading && !!this.interfaceName && this.theForm?.valid === true;
   }
 
   /**

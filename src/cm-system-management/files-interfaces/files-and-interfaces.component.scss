@@ -12,7 +12,36 @@
 .files-interfaces-content {
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+
+  /* The padding-content div inside needs proper flex setup too */
+  .padding-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+/* Title bar stays fixed height */
+.form-top-bar {
+  flex: 0 0 auto;
+}
+
+/* Form background - flex container but scroll is deeper in the tree */
+.form-background {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+
+  .form-area {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
 }
 
 /* Title container - flexbox layout matching Dictionary Maintenance */
@@ -30,9 +59,18 @@
   gap: 0.5rem;
 }
 
-/* Tabs container with proper styling */
+/* Footer buttons stay fixed at bottom */
+.bottom-buttons {
+  flex: 0 0 auto;
+}
+
+/* Tabs container with proper styling - flex container for tabs */
 .tabs-container {
-  padding: 1rem 1.5rem;
+  padding: 1rem 1rem 0rem 1.5rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 /*
@@ -41,11 +79,24 @@
  */
 ::ng-deep .files-interfaces-page {
   sympl-tabs {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 100%;
 
-    /* Tabs header container - inset from edge like Bootstrap tabs */
-    .sympl-tabs-header {
+    /* Tabs header container - inset from edge like Bootstrap tabs, fixed height */
+    .sympl-tabs__header__container {
       padding-left: 1rem;
+      flex: 0 0 auto;
+    }
+
+    /* Tab content area - this is where scrolling happens - BEM naming with double underscores */
+    .sympl-tabs__content {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      max-height: 100%;
     }
 
     /* Individual tab buttons - matches Bootstrap .nav-link styling */

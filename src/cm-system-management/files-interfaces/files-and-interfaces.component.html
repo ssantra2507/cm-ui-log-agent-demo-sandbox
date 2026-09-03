@@ -6,8 +6,8 @@
   its own function code.
 -->
 <div class="files-interfaces-page position-relative">
-  <div class="d-flex flex-column pt-4 pb-1 scrollbar files-interfaces-content">
-    <div class="flex-grow-1 d-flex flex-column col-md-12 pb-4 padding-content">
+  <div class="d-flex flex-column pt-4 scrollbar files-interfaces-content">
+    <div class="flex-grow-1 d-flex flex-column col-md-12 padding-content">
       <div class="container-fluid form-top-bar">
         <div class="main-title-container">
           <div class="title title-container">
@@ -94,33 +94,33 @@
         <div class="col">
           <div class="lower-btn-row d-flex justify-content-end align-items-center gap-2">
             @if (isInterfaceMappingActive) {
-              <!-- Interface Mapping footer: Cancel, Save, Save & Close -->
-              <sympl-tertiary-button
-                type="button"
-                text="Cancel"
-                (click)="cancelInterfaceMapping()"
-                [attr.data-testid]="'files-interfaces-cancel-btn'"
-              ></sympl-tertiary-button>
-              <sympl-secondary-button
-                type="button"
-                text="Save"
-                (click)="saveInterfaceMapping()"
-                [attr.data-testid]="'files-interfaces-save-btn'"
-              ></sympl-secondary-button>
-              <sympl-primary-button
-                type="button"
-                text="Save & close"
-                (click)="saveAndCloseInterfaceMapping()"
-                [attr.data-testid]="'files-interfaces-save-close-btn'"
-              ></sympl-primary-button>
+            <!-- Interface Mapping footer: Cancel, Save, Save & Close -->
+            <sympl-tertiary-button
+              type="button"
+              text="Cancel"
+              (click)="cancelInterfaceMapping()"
+              [attr.data-testid]="'files-interfaces-cancel-btn'"
+            ></sympl-tertiary-button>
+            <sympl-secondary-button
+              type="button"
+              text="Save"
+              (click)="saveInterfaceMapping()"
+              [attr.data-testid]="'files-interfaces-save-btn'"
+            ></sympl-secondary-button>
+            <sympl-primary-button
+              type="button"
+              text="Save & close"
+              (click)="saveAndCloseInterfaceMapping()"
+              [attr.data-testid]="'files-interfaces-save-close-btn'"
+            ></sympl-primary-button>
             } @else {
-              <!-- Default footer: Close only -->
-              <sympl-tertiary-button
-                type="button"
-                text="Close"
-                (click)="cancelForm()"
-                [attr.data-testid]="'files-interfaces-close-btn'"
-              ></sympl-tertiary-button>
+            <!-- Default footer: Close only -->
+            <sympl-tertiary-button
+              type="button"
+              text="Close"
+              (click)="cancelForm()"
+              [attr.data-testid]="'files-interfaces-close-btn'"
+            ></sympl-tertiary-button>
             }
           </div>
         </div>
