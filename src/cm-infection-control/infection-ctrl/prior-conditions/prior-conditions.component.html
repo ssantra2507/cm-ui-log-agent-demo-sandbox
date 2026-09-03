@@ -1,4 +1,4 @@
-<div #fcontainer class="row over-flow-x-hidden">
+<div #fcontainer class="row over-flow-x-hidden" [attr.data-testid]="testIds.priorConditionsTab">
   <form
     [formGroup]="theForm"
     autocomplete="off"
@@ -12,7 +12,7 @@
       <div class="pb-3"><span class="modal-title">Risk &amp; Clinical history</span></div>
 
       <div class="form-group pb-3">
-        <sympl-check-box label="Readmit < 30" formControlName="Readmit"></sympl-check-box>
+        <sympl-check-box label="Readmit < 30" formControlName="Readmit" [attr.data-testid]="testIds.readmit"></sympl-check-box>
       </div>
 
       <div class="row g-3">

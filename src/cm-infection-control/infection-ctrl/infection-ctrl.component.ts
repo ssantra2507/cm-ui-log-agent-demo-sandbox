@@ -86,6 +86,7 @@ import { InfectionPhysicianComponent } from './physician/physician.component';
 import { InfectionOrganismsComponent } from './organisms/organisms.component';
 import { InfectionPriorConditionsComponent } from './prior-conditions/prior-conditions.component';
 import { InfectionMicrobiologyResultsComponent } from './microbiology-results/microbiology-results.component';
+import { InfectionCtrlTestIds } from './infection-ctrl.testids';
 
 const INFECTION_CTRL_COMMENTS_SECURE_FIELD = 'INFECTIONCONTROL.COMMENTS';
 const NO_ROW_EXPANDED: expandRowDetail = { ID: -1, Status: false };
@@ -116,6 +117,9 @@ export class InfectionCtrlComponent
   extends ModuleComponent<InfectionControl, InfectionControlStorageEntity>
   implements OnInit, OnDestroy, AfterViewInit
 {
+  /** Test IDs for e2e testing */
+  public readonly testIds = InfectionCtrlTestIds;
+
   /** row builders shared with the tab children */
   public rowBuilders: InfectionCtrlRowBuilders;
   /** site parameter driving the two-tier entry model */

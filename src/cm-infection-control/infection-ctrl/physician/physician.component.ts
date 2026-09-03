@@ -21,6 +21,7 @@ import { InfectionControl } from 'projects/cm-midas-api';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { Utilities } from 'src/cm-core/classes/utilities';
+import { InfectionPhysicianTestIds } from './physician.testids';
 
 /** Event payload interface for grid row action outputs. */
 export interface GridRowEvent {
@@ -49,6 +50,9 @@ export interface AttributionToggleEvent extends GridRowEvent {
   styleUrl: './physician.component.scss',
 })
 export class InfectionPhysicianComponent extends MidasTabComponent<InfectionControl> {
+  /** Test IDs for e2e testing */
+  public readonly testIds = InfectionPhysicianTestIds;
+
   protected override readonly modalService = inject(BsModalService);
   private readonly cdRef = inject(ChangeDetectorRef);
 

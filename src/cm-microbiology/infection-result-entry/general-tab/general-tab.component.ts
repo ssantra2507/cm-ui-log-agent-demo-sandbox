@@ -6,6 +6,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { constantRDE } from 'src/cm-core/classes/constant';
 import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { DUPLICATE_RESULT_ID_MESSAGE } from 'src/cm-model/microbiology';
+import { MicroGeneralTabTestIds } from './general-tab.testids';
 
 @Component({
   standalone: true,
@@ -16,6 +17,9 @@ import { DUPLICATE_RESULT_ID_MESSAGE } from 'src/cm-model/microbiology';
   styleUrls: ['./general-tab.component.scss'],
 })
 export class GeneralTabComponent {
+  /** Test IDs for e2e testing */
+  public readonly testIds = MicroGeneralTabTestIds;
+
   theForm = input.required<UntypedFormGroup>();
   theModel = input<MicrobiologyResults>();
   isInquiry = input(false);

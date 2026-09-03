@@ -21,6 +21,7 @@ import { CmCoreModule } from 'src/cm-core/cm-core.module';
 import { MidasTabComponent } from 'src/cm-core/classes/tab-component';
 import { Utilities } from 'src/cm-core/classes/utilities';
 import { constantRDE } from 'src/cm-core/classes/constant';
+import { InfectionGeneralTestIds } from './general.testids';
 
 /** General tab of the Infection Control form. */
 @Component({
@@ -33,6 +34,9 @@ import { constantRDE } from 'src/cm-core/classes/constant';
   styleUrls: ['./general.component.scss'],
 })
 export class InfectionGeneralComponent extends MidasTabComponent<InfectionControl> implements OnInit, OnDestroy {
+  /** Test IDs for e2e testing */
+  public readonly testIds = InfectionGeneralTestIds;
+
   /** the expanded-row state for the Agency grid */
   agencyExpandedRow = input<{ ID; Status }>({ ID: -1, Status: false });
   /** the expanded-row state for the Predisposing Treatment grid */

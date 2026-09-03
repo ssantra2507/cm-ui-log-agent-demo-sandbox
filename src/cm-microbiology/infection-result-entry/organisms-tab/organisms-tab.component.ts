@@ -27,6 +27,7 @@ import { Utilities } from 'src/cm-core/classes/utilities';
 import { customTable, expandRowDetail, pTableParameters } from 'src/cm-case-management/cm-case-management';
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
+import { MicroOrganismsTabTestIds } from './organisms-tab.testids';
 
 const ORGANISMS_TABLE_ID = 'Organisms';
 const SUSCEPTIBILITIES_TABLE_ID = 'Susceptibilities';
@@ -42,6 +43,9 @@ const NO_ROW_EXPANDED: expandRowDetail = { ID: -1, Status: false };
   styleUrls: ['./organisms-tab.component.scss'],
 })
 export class OrganismsTabComponent {
+  /** Test IDs for e2e testing */
+  public readonly testIds = MicroOrganismsTabTestIds;
+
   theForm = input.required<FormGroup>();
   theModel = input<MicrobiologyResults>();
   isInquiry = input(false);

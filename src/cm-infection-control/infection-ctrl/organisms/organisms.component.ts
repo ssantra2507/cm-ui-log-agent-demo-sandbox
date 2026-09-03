@@ -25,6 +25,7 @@ import { customTable, expandRowDetail, pTableParameters } from 'src/cm-case-mana
 import { CmCaseManagementService } from 'src/cm-case-management/cm-case-management.service';
 import { GridComponent } from 'src/cm-case-management/avoidable-denied/grid/grid.component';
 import { EMPTY_DICT_ENTRY } from '../infection-ctrl-row-builders';
+import { InfectionOrganismsTestIds } from './organisms.testids';
 
 const ORGANISMS_TABLE_ID = 'Organisms';
 const SENSITIVITIES_TABLE_ID = 'Sensitivities';
@@ -83,6 +84,9 @@ interface IsolationData {
   styleUrls: ['./organisms.component.scss'],
 })
 export class InfectionOrganismsComponent {
+  /** Test IDs for e2e testing */
+  public readonly testIds = InfectionOrganismsTestIds;
+
   theForm = input.required<FormGroup>();
   theModel = input<InfectionControl>();
   isInquiry = input(false);
