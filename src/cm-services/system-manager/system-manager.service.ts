@@ -57,9 +57,9 @@ export interface FileLoadVersionRequirement {
 }
 
 interface FileLoadVersionRequirementResponse {
-  Results?: Partial<FileLoadVersionRequirement>;
   DictionaryNumber?: number;
   IsVersioned?: boolean;
+  Results?: Partial<FileLoadVersionRequirement>;
   VersionLookupPrimed?: boolean;
   VersionSelectionRequired?: boolean;
   VersionVariableDefined?: boolean;
@@ -122,10 +122,10 @@ export interface PatientDataFileNameInfo {
 }
 
 interface PatientDataFileNameInfoResponse {
-  Results?: Partial<PatientDataFileNameInfo>;
   Filename?: string;
   LastProcessDate?: string;
   LoadedToday?: boolean;
+  Results?: Partial<PatientDataFileNameInfo>;
 }
 
 /**
