@@ -3422,14 +3422,18 @@ describe('InfectionCtrlComponent', () => {
       expect(component.assignFields).toHaveBeenCalledWith(true);
     });
 
-    it('should assign directly when no surgery is linked', () => {
+    it('should still resolve the procedure lookup when no surgery is linked', () => {
+      // Legacy calls SurgBuildProcedureDictLU unconditionally, passing SurgeryOID even when it's 0
+      // (InfectionCtrl.vb:3129) — bHasProcs reflects the encounter's own recorded procedures, not
+      // whether a surgery is linked, so this must not be gated on surgeryOID.
       mockInfectionService.getInfectionControl.and.returnValue(
         of({ Data: { ...mockInfectionData, SurgeryOID: 0 }, ExtScreenData: null })
       );
+      mockInfectionService.buildProcedureLookup.and.returnValue(of(false));
 
       component['refreshCurrentResult']();
 
-      expect(mockInfectionService.buildProcedureLookup).not.toHaveBeenCalled();
+      expect(mockInfectionService.buildProcedureLookup).toHaveBeenCalledWith(456, 0);
       expect(component.assignFields).toHaveBeenCalledWith(true);
     });
 

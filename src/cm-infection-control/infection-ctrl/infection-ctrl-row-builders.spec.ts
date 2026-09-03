@@ -444,8 +444,8 @@ describe('InfectionCtrlRowBuilders', () => {
       expect(builders.Procedures({ NnisRiskFactor: 3 }).get('NnisRiskFactor').value).toBe(3);
     });
 
-    it('should default InfectionAttribution to an empty string', () => {
-      expect(builders.Procedures().get('InfectionAttribution').value).toBe('');
+    it('should default InfectionAttribution to false', () => {
+      expect(builders.Procedures().get('InfectionAttribution').value).toBeFalse();
     });
 
     it('should keep an InfectionAttribution of false', () => {
@@ -488,8 +488,8 @@ describe('InfectionCtrlRowBuilders', () => {
       expect(builders.EncounterProcedures({ NhsnScore: 2 }).get('NhsnScore').value).toBe(2);
     });
 
-    it('should default ProcedureAttribution to an empty string', () => {
-      expect(builders.EncounterProcedures().get('ProcedureAttribution').value).toBe('');
+    it('should default ProcedureAttribution to false', () => {
+      expect(builders.EncounterProcedures().get('ProcedureAttribution').value).toBeFalse();
     });
 
     it('should keep a ProcedureAttribution of false', () => {
