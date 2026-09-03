@@ -16,6 +16,31 @@
   color: var(--alloy-alias-color-text-strong, #1a1a1a);
 }
 
+// The filter bar is bottom-aligned so Load Cases sits level with the inputs. An inline validation
+// message would grow the Date column and lift its label and input out of that line, so the message is
+// taken out of flow and drawn in the gap between the row and the divider below it.
+.swpr-field {
+  position: relative;
+}
+
+.swpr-field-error {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 0.125rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+// Alloy's sm button is 2.125rem, shorter than a form-control
+// (1.5rem line-height + 0.75rem padding + 0.125rem borders = 2.375rem),
+// so pin it to the input height for the Date/Reviewer fields it sits beside
+.swpr-load-cases {
+  ::ng-deep .sympl-secondary-button--sm {
+    height: 2.375rem;
+  }
+}
+
 .swpr-add-case {
   gap: 0.5rem;
 }
@@ -151,8 +176,10 @@
   color: inherit;
   cursor: pointer;
 
-  &:hover {
-    color: var(--alloy-alias-color-text-primary-default);
+  &:hover,
+  &:focus,
+  &:active {
+    color: inherit;
   }
 }
 
@@ -198,6 +225,14 @@
   background: transparent;
   border: none;
   cursor: pointer;
+
+  // Alloy icons paint themselves with a masked ::before background, so `color`
+  // on the button alone leaves the "x" its default dark shade
+  --sympl-icon-color: currentColor;
+
+  ::ng-deep .sympl-icon::before {
+    background-color: currentColor;
+  }
 
   &:hover {
     text-decoration: underline;

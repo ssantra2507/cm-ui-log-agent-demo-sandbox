@@ -1,4 +1,12 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import {
+  Component,
+  CUSTOM_ELEMENTS_SCHEMA,
+  DoCheck,
+  HostListener,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BsModalService } from 'ngx-bootstrap/modal';
@@ -15,12 +23,33 @@ import { PatientService } from 'src/cm-services/core/patient.service';
 import { SidebarCommentsService } from 'src/cm-services/app/sidebar-comments.service';
 import { StaffWorkAssignmentDefinitionComponent } from './staff-work-assignment-definition/staff-work-assignment-definition.component';
 import { StaffWorkAssignmentComponent } from './staff-work-assignment/staff-work-assignment.component';
-import { StaffWorklistPendingReviewsComponent } from './staff-worklist-pending-reviews/staff-worklist-pending-reviews.component';
-import { StaffWorklistReassignmentProcessingComponent } from './staff-worklist-reassignment-processing/staff-worklist-reassignment-processing.component';
+import {
+  PendingReviewsStorageEntity,
+  StaffWorklistPendingReviewsComponent,
+} from './staff-worklist-pending-reviews/staff-worklist-pending-reviews.component';
+import {
+  ReassignmentProcessingStorageEntity,
+  StaffWorklistReassignmentProcessingComponent,
+} from './staff-worklist-reassignment-processing/staff-worklist-reassignment-processing.component';
 import { StaffWorklistRescheduleReviewsComponent } from './staff-worklist-reschedule-reviews/staff-worklist-reschedule-reviews.component';
+
+/** Security flags for the screen's tabs, keyed by tab. */
+export interface ConcurrentReviewTabAccess {
+  pendingReviews: boolean;
+  rescheduleReviews: boolean;
+  workAssignment: boolean;
+  reassignmentProcessing: boolean;
+  assignmentDefinition: boolean;
+}
 
 export interface ConcurrentReviewStaffAssignmentStorageEntity extends PillEntity {
   Title: string;
+  /** Tab the user was last on, so the pill re-opens where it was left. */
+  activeTab?: string;
+  /** Pending Reviews tab state, including any unsaved reviewer edits. */
+  pendingReviews?: PendingReviewsStorageEntity;
+  /** Reassignment Processing tab state: the queued reviewers and the results of any run. */
+  reassignmentProcessing?: ReassignmentProcessingStorageEntity;
 }
 
 @Component({
@@ -41,19 +70,60 @@ export interface ConcurrentReviewStaffAssignmentStorageEntity extends PillEntity
 })
 export class ConcurrentReviewStaffAssignmentComponent
   extends OpenComponent<ConcurrentReviewStaffAssignmentStorageEntity>
-  implements OnInit, OnDestroy
+  implements OnInit, OnDestroy, DoCheck
 {
   title: string = 'Concurrent Review Staff Assignment';
+
+  /**
+   * Name shown on the footer pill. Kept shorter than the screen title: the pill's name row is clipped
+   * to the space left by the close and unsaved-changes icons, so the full title runs into them. The
+   * tab the user is on carries the rest of the context on the pill's second row.
+   */
+  private readonly pillName = 'CR Staff Assignment';
+
   functionCode: MidasFunctions;
 
+  /** Last dirty state pushed to the pill, so the flag is only written when it actually changes. */
+  private pillIsDirty = false;
+
+  /**
+   * Set once the pill is on its way out. `cancelForm()` purges the stored state, so the save on
+   * destroy has to be skipped afterwards or the pill would be written back after being closed.
+   */
+  private isClosing = false;
+
+  /**
+   * Pending Reviews state read back from session storage. Kept here so it is written out again even
+   * when the tab was never rendered on this visit.
+   */
+  private cachedPendingReviews: PendingReviewsStorageEntity;
+
+  /**
+   * Reassignment Processing state read back from session storage. Kept here so it is written out again even
+   * when the tab was never rendered on this visit.
+   */
+  private cachedReassignmentProcessing: ReassignmentProcessingStorageEntity;
+
+  /** Handle for the deferred hand-off of stored state to the tabs, cleared if the pill closes first. */
+  private restoreTimerId: ReturnType<typeof setTimeout> = null;
+
   /** Per-tab security access. A tab is only rendered/selectable when its code is granted. */
-  public tabAccess = {
+  public tabAccess: ConcurrentReviewTabAccess = {
     pendingReviews: false,
     rescheduleReviews: false,
     workAssignment: false,
     reassignmentProcessing: false,
     assignmentDefinition: false,
   };
+
+  /** Tab names in display order, paired with the access flag that grants each one. */
+  private readonly tabOrder: { name: string; access: keyof ConcurrentReviewTabAccess }[] = [
+    { name: 'Pending Reviews', access: 'pendingReviews' },
+    { name: 'Reschedule Reviews', access: 'rescheduleReviews' },
+    { name: 'Work Assignment', access: 'workAssignment' },
+    { name: 'Reassignment Processing', access: 'reassignmentProcessing' },
+    { name: 'Assignment Definition', access: 'assignmentDefinition' },
+  ];
 
   constructor(
     openItemsService: OpenitemsService,
@@ -81,17 +151,16 @@ export class ConcurrentReviewStaffAssignmentComponent
     this.tabAccess.assignmentDefinition = this.hasAccess('URSD' as MidasFunctions);
 
     // Pick the first accessible tab as the default active tab
-    if (this.tabAccess.pendingReviews) {
-      this.activeTab = 'Pending Reviews';
-    } else if (this.tabAccess.rescheduleReviews) {
-      this.activeTab = 'Reschedule Reviews';
-    } else if (this.tabAccess.workAssignment) {
-      this.activeTab = 'Work Assignment';
-    } else if (this.tabAccess.reassignmentProcessing) {
-      this.activeTab = 'Reassignment Processing';
-    } else if (this.tabAccess.assignmentDefinition) {
-      this.activeTab = 'Assignment Definition';
+    const firstAccessible = this.tabOrder.find((tab) => this.tabAccess[tab.access]);
+    if (firstAccessible) {
+      this.activeTab = firstAccessible.name;
     }
+  }
+
+  /** isTabAccessible - whether the named tab is granted to this user. */
+  private isTabAccessible(tabName: string): boolean {
+    const tab = this.tabOrder.find((t) => t.name === tabName);
+    return tab ? this.tabAccess[tab.access] : false;
   }
 
   ngOnInit(): void {
@@ -106,7 +175,7 @@ export class ConcurrentReviewStaffAssignmentComponent
 
 
     const foundPill = this.getOrInitializePill({
-      Name: this.title,
+      Name: this.pillName,
       Description: this.activeTab,
       Route: routeParams.join('/'),
       componentKey: pillKey,
@@ -115,9 +184,11 @@ export class ConcurrentReviewStaffAssignmentComponent
     if (foundPill) {
       const storedData = this.getStoredData();
       if (storedData) {
-        this.title = storedData.Title;
+        this.assignDataFromStorage(storedData);
       }
     }
+    // The name is also pushed here so a pill restored from an earlier session picks up the short form.
+    this.updateMyFooter({ name: this.pillName, description: this.activeTab });
 
     this.subSink.sink = this.openItemsService.pillCloseEvent.subscribe((event) => {
       if (event?.id === this.footerItemIndex) {
@@ -132,10 +203,10 @@ export class ConcurrentReviewStaffAssignmentComponent
   @ViewChild(StaffWorklistRescheduleReviewsComponent)
   rescheduleReviews: StaffWorklistRescheduleReviewsComponent;
 
-  /** saveDisabled - disables Save / Save & close until the active tab has unsaved changes, has pending cases, and all reviewers are assigned */
+  /** saveDisabled - disables Save / Save & close until the active tab has unsaved changes it considers complete */
   get saveDisabled(): boolean {
     if (this.activeTab === 'Pending Reviews') {
-      return !this.pendingReviews?.isDirty || !this.pendingReviews?.hasPendingCases() || !this.pendingReviews?.allReviewersAssigned();
+      return this.pendingReviews?.saveDisabled() ?? true;
     }
     if (this.activeTab === 'Reschedule Reviews') {
       return this.rescheduleReviews?.saveDisabled() ?? true;
@@ -150,6 +221,37 @@ export class ConcurrentReviewStaffAssignmentComponent
       return this.definitionComponent?.saveDisabled ?? true;
     }
     return false;
+  }
+
+  /**
+   * hasUnsavedChanges - true while any tab is holding edits that have not been written yet. Each tab is
+   * read through a signal that only a user edit can raise, the way ModuleComponent reads `theForm.dirty`
+   * for the form modules. A tab's `saveDisabled` is deliberately not used as that signal: it gates the
+   * Save button, which can open on an untouched screen (see `saveDisabled` on the Assignment Definition
+   * tab, where changing the stored assignment method is a change to write in its own right), and that
+   * would put the unsaved-changes icon on the pill before anything had been edited.
+   */
+  get hasUnsavedChanges(): boolean {
+    return (
+      (this.pendingReviews?.isDirty ?? false) ||
+      (this.rescheduleReviews?.isDirty ?? false) ||
+      // Work Assignment is the one tab whose Save gate is an edit signal: it opens only once the user
+      // has edited a rule, so it can stand in for a dirty flag.
+      this.workAssignment?.saveDisabled === false ||
+      (this.definitionComponent?.isDirty ?? false)
+    );
+  }
+
+  /**
+   * Keeps the pill's unsaved-changes save icon in step with the tabs, the way ModuleComponent does it
+   * for form modules. This shell extends OpenComponent, so nothing tracks dirty state for it.
+   */
+  ngDoCheck(): void {
+    const dirty = this.hasUnsavedChanges;
+    if (dirty !== this.pillIsDirty) {
+      this.pillIsDirty = dirty;
+      this.openItemsService.setItemIsDirty(this.footerItemIndex, dirty);
+    }
   }
 
   saveForm(): void {
@@ -203,6 +305,7 @@ export class ConcurrentReviewStaffAssignmentComponent
   }
 
   cancelForm(): void {
+    this.isClosing = true;
     this.sidebarCommentsService.setAssignmentRulesSidebarStatus(false);
     this.sidebarCommentsService.setFacilityAssignmentSidebarStatus(false);
     this.sidebarCommentsService.setWorkAssignmentSidebarStatus(false);
@@ -211,11 +314,64 @@ export class ConcurrentReviewStaffAssignmentComponent
     this.router.navigate([this.getReturnRoute()]);
   }
 
+  /**
+   * assignDataFromStorage - restores the pill from its stored entity, handing each tab back the state
+   * it saved. Mirrors the pill-entity pattern the ModuleComponent screens use, with the tabs standing
+   * in for the form sections.
+   */
+  protected assignDataFromStorage(storedData: ConcurrentReviewStaffAssignmentStorageEntity): void {
+    if (!storedData) {
+      return;
+    }
+    this.title = storedData.Title ?? this.title;
+    // A tab the user has since lost access to is not selectable, so fall back to the default.
+    if (storedData.activeTab && this.isTabAccessible(storedData.activeTab)) {
+      this.activeTab = storedData.activeTab;
+    }
+    this.cachedPendingReviews = storedData.pendingReviews;
+    this.cachedReassignmentProcessing = storedData.reassignmentProcessing;
+    if (this.cachedPendingReviews || this.cachedReassignmentProcessing) {
+      // The tabs are view children that do not exist yet, so hand their state over on the next tick.
+      this.restoreTimerId = setTimeout(() => {
+        this.restoreTimerId = null;
+        this.pendingReviews?.assignDataFromStorage(this.cachedPendingReviews);
+        this.reassignmentProcessing?.assignDataFromStorage(this.cachedReassignmentProcessing);
+      });
+    }
+  }
+
   protected getDataToStore(): ConcurrentReviewStaffAssignmentStorageEntity {
-    return { Title: this.title };
+    return {
+      Title: this.title,
+      activeTab: this.activeTab,
+      // A tab the user has no access to is never rendered, so fall back to what was stored for it.
+      pendingReviews: this.pendingReviews?.getDataToStore() ?? this.cachedPendingReviews,
+      reassignmentProcessing: this.reassignmentProcessing?.getDataToStore() ?? this.cachedReassignmentProcessing,
+    };
+  }
+
+  /**
+   * persistState - writes the pill's state to session storage. Skipped once the pill is closing (the
+   * state has already been purged) and when the user is logging out, matching ModuleComponent.
+   */
+  private persistState(): void {
+    if (this.isClosing || !this.authenticationService.isUserLoggedIn()) {
+      return;
+    }
+    this.saveDataToSessionStorage();
+  }
+
+  /** A browser refresh destroys the component without a navigation, so state is flushed here too. */
+  @HostListener('window:pagehide') pagehideHandler(): void {
+    this.persistState();
   }
 
   override ngOnDestroy(): void {
+    if (this.restoreTimerId !== null) {
+      clearTimeout(this.restoreTimerId);
+      this.restoreTimerId = null;
+    }
+    this.persistState();
     super.ngOnDestroy();
   }
 

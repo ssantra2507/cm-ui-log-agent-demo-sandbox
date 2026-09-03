@@ -1497,4 +1497,39 @@ describe('SidebarComponent', () => {
       expect(authServiceMock.setSideBarState).toHaveBeenCalledWith(false, false);
     });
   });
+
+  // ════════════════════════════════════════════
+  // Reschedule Review drawer
+  // ════════════════════════════════════════════
+  describe('RESCHEDULE REVIEW DRAWER', () => {
+    // Comments are stored in Cache, so ^ ~ \ are rejected here the same way the Comments drawer
+    // rejects them. The real validator is swapped in - the shared mock always passes.
+    beforeEach(() => {
+      customValidatorsMock.noInvalidCacheCharacters.and.returnValue(new CMValidators().noInvalidCacheCharacters());
+      component.registerSidebarRescheduleReview();
+    });
+
+    afterEach(() => {
+      customValidatorsMock.noInvalidCacheCharacters.and.returnValue(() => null);
+      sidebarCommentsServiceMock.requestRescheduleReviewSave.calls.reset();
+    });
+
+    it('flags invalid Cache characters in Comments', () => {
+      const comments = component.rescheduleReviewForm.get('Comments');
+
+      comments.setValue('Rescheduled ~ per payer');
+      expect(comments.errors['invalidCacheCharacters']).toEqual('~');
+
+      comments.setValue('Rescheduled per payer');
+      expect(comments.valid).toBeTrue();
+    });
+
+    it('does not reschedule while Comments hold an invalid character', () => {
+      component.rescheduleReviewForm.get('Comments').setValue('bad ^ comment');
+
+      component.saveRescheduleReview();
+
+      expect(sidebarCommentsServiceMock.requestRescheduleReviewSave).not.toHaveBeenCalled();
+    });
+  });
 });

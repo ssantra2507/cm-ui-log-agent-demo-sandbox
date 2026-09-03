@@ -8,26 +8,35 @@
     <div class="reassign-toolbar mb-4">
       <div class="reassign-fields">
         <div class="reassign-date-field">
-          <label class="reassign-field-label">
-            Start Date <span class="reassign-required">*</span>
-          </label>
-          <div class="form-icon-wrapper">
-            <cm-date formControlName="StartDate" cmclass="form-icon-field"></cm-date>
+          <label for="inpReassignStartDate" class="reassign-field-label required">Start Date</label>
+          <div class="form-icon-wrapper reassign-field">
+            <cm-date
+              id="inpReassignStartDate"
+              formControlName="StartDate"
+              [cmclass]="hasError(theForm.get('StartDate')) ? 'form-icon-field-invalid' : 'form-icon-field'"
+              [currentDateError]="validationError(theForm.get('StartDate'), 'Start Date')"
+            ></cm-date>
+            @if (hasError(theForm.get('StartDate'))) {
+              <span class="text-invalid reassign-field-error">{{
+                validationError(theForm.get('StartDate'), 'Start Date')
+              }}</span>
+            }
           </div>
         </div>
 
         <div class="reassign-reviewer-field">
-          <label class="reassign-field-label">
-            Original Reviewer
-          </label>
-          <cm-dictionary
-            dictionary="Employees"
-            formControlName="ReviewerLookup"
-            fieldLabelText="Original Reviewer"
-            container="body"
-            cmclass="form-control"
-            (changed)="onReviewerSelected($event)"
-          ></cm-dictionary>
+          <label class="reassign-field-label required">Original Reviewer</label>
+          <div class="form-icon-wrapper">
+            <cm-dictionary
+              dictionary="Employees"
+              formControlName="ReviewerLookup"
+              fieldLabelText="Original Reviewer"
+              placeholder="Search reviewer..."
+              container="body"
+              cmclass="form-icon-field"
+              (changed)="onReviewerSelected($event)"
+            ></cm-dictionary>
+          </div>
         </div>
       </div>
 
@@ -38,7 +47,7 @@
         <sympl-primary-button
           type="button"
           text="Reassign"
-          [disabled]="pendingRows.length === 0"
+          [disabled]="!canReassign"
           (click)="handleConfirmReassign()"
         ></sympl-primary-button>
       </div>
@@ -58,7 +67,7 @@
           <tr>
             @for (column of sortableColumns; track column.key) {
               <th
-                class="reassign-table-header reassign-table-header-sortable"
+                class="reassign-table-header"
                 [attr.aria-sort]="sortDirection(column.key)"
                 (click)="toggleSort(column.key)"
               >
@@ -91,7 +100,11 @@
                 {{ reviewerName(row.reviewer) }}
               </td>
               <td class="reassign-table-cell">
-                {{ row.evaluated }}
+                @if (row.evaluated !== undefined) {
+                  {{ row.evaluated }}
+                } @else {
+                  <span class="reassign-cell-empty">—</span>
+                }
               </td>
               <td class="reassign-table-cell">
                 @if (row.reassigned !== undefined) {

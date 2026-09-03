@@ -1158,9 +1158,15 @@
             id="inpComments"
             formControlName="Comments"
             class="form-control reschedule-comments-box"
+            [class.form-icon-field-invalid]="rescheduleReviewForm.get('Comments')?.hasError('invalidCacheCharacters')"
             rows="5"
             placeholder="Add any notes about this reschedule..."
           ></textarea>
+          @if (rescheduleReviewForm.get('Comments')?.hasError('invalidCacheCharacters')) {
+            <span class="text-invalid pt-1">{{
+              'Cannot contain ' + rescheduleReviewForm.get('Comments')?.errors['invalidCacheCharacters']
+            }}</span>
+          }
         </div>
       </form>
       <div class="row me-1 ms-1 mt-2 mb-3 reschedule-review-footer d-flex justify-content-start align-items-center">

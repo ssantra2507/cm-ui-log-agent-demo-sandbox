@@ -30,14 +30,31 @@
   font-size: 12px;
   font-weight: bold;
   color: var(--alloy-alias-color-text-strong);
-}
 
-.reassign-required {
-  color: var(--alloy-alias-color-feedback-danger-default);
+  // The global .required::before pulls the asterisk 0.625rem outside the label,
+  // so pad it back to line the asterisk up with the field's left edge — same as
+  // concurrent review entry.
+  &.required {
+    padding-left: 0.625rem;
+  }
 }
 
 .reassign-date-field {
   width: 220px;
+}
+
+// The date error is absolutely positioned so showing it does not shift the toolbar row.
+.reassign-field {
+  position: relative;
+}
+
+.reassign-field-error {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 0.125rem;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .reassign-reviewer-field {
@@ -70,15 +87,9 @@
   user-select: none;
   border-bottom: 1px solid var(--alloy-comp-color-table-border-default);
   border-right: 1px solid var(--alloy-comp-color-table-border-light);
-  transition: background-color 0.15s;
 
   &:last-child {
     border-right: none;
-  }
-
-  // The whole cell is the sort target, so it takes the hover feedback.
-  &.reassign-table-header-sortable:hover {
-    background: var(--alloy-comp-color-table-background-light);
   }
 }
 

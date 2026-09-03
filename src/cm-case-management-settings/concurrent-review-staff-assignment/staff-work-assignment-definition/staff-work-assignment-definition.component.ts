@@ -624,6 +624,19 @@ export class StaffWorkAssignmentDefinitionComponent extends MidasTabComponent<HC
     return this.assignmentToggleVisible && this.multipleFacilityAssignments !== this.savedMultipleFacilityAssignments;
   }
 
+  /**
+   * isDirty - whether the tab is holding user edits, for the shell's pill indicator. Mirrors the
+   * `isDirty` the other tabs expose, and is deliberately not `saveDisabled`: Save opens on an untouched
+   * screen once the assignment method differs from the stored one, which is not an edit to warn about.
+   */
+  get isDirty(): boolean {
+    if (!this.priorityRuleAssignment) {
+      // The toggle only differs from what was stored once the user has moved it.
+      return this.assignmentSelectionChanged || !(this.activeAssignmentScreen?.saveDisabled ?? true);
+    }
+    return this.theForm.dirty;
+  }
+
   get saveDisabled(): boolean {
     // Both assignment-field screens write the same object through `HCMStaffAssignMethodSet`, and each
     // decides for itself whether it has anything to write.
