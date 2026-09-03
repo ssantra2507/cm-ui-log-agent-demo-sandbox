@@ -47,7 +47,7 @@
         <sympl-primary-button
           type="button"
           text="Reassign"
-          [disabled]="pendingRows.length === 0"
+          [disabled]="!canReassign"
           (click)="handleConfirmReassign()"
         ></sympl-primary-button>
       </div>

@@ -192,6 +192,17 @@ export class StaffWorklistReassignmentProcessingComponent
     return this.batchRows.some((row) => this.isProcessed(row));
   }
 
+  /**
+   * Whether the Reassign button is enabled: a Start Date that clears every validator — present, parseable,
+   * not in the past — and at least one reviewer still queued. Gating the button on the date as well as the
+   * reviewers means a bad date never reaches the confirmation prompt, so the user cannot agree to a run that
+   * is only going to be rejected. `cm-date` reverts text it cannot parse, so the control's own validity is
+   * the whole picture here.
+   */
+  get canReassign(): boolean {
+    return this.pendingRows.length > 0 && this.theForm?.get('StartDate')?.valid === true;
+  }
+
   /** Names of the reviewers the next run will process. */
   get reviewerNames(): string[] {
     return this.pendingRows.map((r) => this.reviewerName(r.reviewer)).filter((n) => !!n);
