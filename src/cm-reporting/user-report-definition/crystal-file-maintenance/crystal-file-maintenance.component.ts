@@ -15,6 +15,7 @@ import { FormsModule } from '@angular/forms';
 import { take } from 'rxjs';
 import { saveAs } from 'file-saver';
 import { BsModalService } from 'ngx-bootstrap/modal';
+import { NgxSpinnerService } from 'ngx-spinner';
 import { TableModule } from 'primeng/table';
 import { TooltipModule } from 'ngx-bootstrap/tooltip';
 import { SymplPaginationEvent } from '@symplr-ux/alloy-components';
@@ -70,12 +71,18 @@ export class CrystalFileMaintenanceComponent implements OnInit {
   private readonly fileService = inject(CrystalReportFileService);
   private readonly toastService = inject(ToastNotificationService);
   private readonly modalService = inject(BsModalService);
+  // The overlay `<ngx-spinner>` element lives in the host's template
+  // (`user-report-definition.component.html`:2), but the service is root-provided, so the drawer raises
+  // the same full-screen mask rather than owning a second loader — same reasoning as the sibling
+  // `group-sheet.component.ts`:130-132.
+  private readonly spinner = inject(NgxSpinnerService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly testIds = UserReportDefinitionTestIds;
 
   readonly rows = signal<FileRowState[]>([]);
   readonly searchTerm = signal('');
+  /** An API call is in flight. Raised and dropped only via `beginBusy`/`endBusy`, which also mask. */
   readonly isBusy = signal(false);
   readonly loadFailed = signal(false);
   /** The server's own truncation flag — the drawer must say so rather than look complete. */
@@ -128,11 +135,31 @@ export class CrystalFileMaintenanceComponent implements OnInit {
   private activePortal: { host: HTMLElement; menu: HTMLElement } | null = null;
 
   constructor() {
-    this.destroyRef.onDestroy(() => this.returnPortalledMenu());
+    this.destroyRef.onDestroy(() => {
+      this.returnPortalledMenu();
+      // The spinner service is app-scoped and `takeUntilDestroyed` means an in-flight call's handlers
+      // never run after this — so closing the drawer mid-fetch would strand the mask over the page.
+      this.spinner.hide();
+    });
   }
 
   ngOnInit(): void {
     this.load();
+  }
+
+  // --- Busy state --------------------------------------------------------------------------------
+  // `isBusy` and the overlay mask are raised and dropped together, through this pair, so the two can
+  // never disagree: an in-flight call that disables Import but shows no loader reads as a dead drawer.
+
+  /** The one place the overlay spinner's options are set, so every caller masks identically. */
+  private beginBusy(): void {
+    this.isBusy.set(true);
+    this.spinner.show(undefined, { color: 'var(--alloy-alias-color-graphic-brand)' });
+  }
+
+  private endBusy(): void {
+    this.isBusy.set(false);
+    this.spinner.hide();
   }
 
   // --- Listing -----------------------------------------------------------------------------------
@@ -142,13 +169,13 @@ export class CrystalFileMaintenanceComponent implements OnInit {
    * `filteredRows`, so typing in the search box never hits the server.
    */
   load(): void {
-    this.isBusy.set(true);
+    this.beginBusy();
     this.fileService
       .folderGet('')
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (folder) => {
-          this.isBusy.set(false);
+          this.endBusy();
           this.loadFailed.set(false);
           this.maxReached.set(folder.maxReached);
           this.rows.set(folder.rows.map((row) => ({ ...row, selected: false })));
@@ -157,7 +184,7 @@ export class CrystalFileMaintenanceComponent implements OnInit {
           this.clampPage();
         },
         error: () => {
-          this.isBusy.set(false);
+          this.endBusy();
           this.loadFailed.set(true);
           this.rows.set([]);
           this.currentPage.set(1);
@@ -250,16 +277,16 @@ export class CrystalFileMaintenanceComponent implements OnInit {
   }
 
   private importFile(file: Blob, originalFileName: string, replace: boolean): void {
-    this.isBusy.set(true);
+    this.beginBusy();
     this.fileService
       .fileImport(file, originalFileName, replace)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
-          this.isBusy.set(false);
           if (result?.AlreadyExists && !replace) {
             // `ExistingFile` is a `FileFolderItem`, not a string — the confirm names the file the server
             // found, which can differ in case from what the user picked.
+            this.endBusy();
             this.confirmReplace(file, originalFileName, result.ExistingFile?.Name ?? originalFileName);
             return;
           }
@@ -267,14 +294,17 @@ export class CrystalFileMaintenanceComponent implements OnInit {
           // success signal, and `Message` carries the refusal reason when there isn't one.
           if (!result?.OID) {
             // The server returns legacy's own wording (invalid Cache characters, over 25 MB).
+            this.endBusy();
             this.toastService.ErrorToast('Unable to import the file', result?.Message ?? 'Please try again.');
             return;
           }
           this.toastService.genericToast('Imported successfully', `${originalFileName} imported.`, 'success');
+          // No `endBusy()` here: `load()` masks again in the same tick and owns the final drop. Dropping
+          // it first flashes the drawer between the two.
           this.load();
         },
         error: () => {
-          this.isBusy.set(false);
+          this.endBusy();
           this.toastService.ErrorToast('Unable to import the file', 'Please try again.');
         },
       });
@@ -404,7 +434,7 @@ export class CrystalFileMaintenanceComponent implements OnInit {
     if (!newName || newName === row.name) {
       return;
     }
-    this.isBusy.set(true);
+    this.beginBusy();
     // `filename` is the CURRENT name and is required: it is what the server's referenced-file guard
     // tests, so omitting it would skip the guard.
     this.fileService
@@ -412,17 +442,18 @@ export class CrystalFileMaintenanceComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
-          this.isBusy.set(false);
           if (!result?.Succeeded) {
             // A `false` result is a normal outcome (name taken, or referenced) with the reason in Message.
+            this.endBusy();
             this.toastService.ErrorToast(`Unable to rename ${row.name}`, result?.Message ?? 'Please try again.');
             return;
           }
           this.toastService.genericToast('Renamed successfully', `${row.name} renamed to ${newName}.`, 'success');
+          // `load()` re-masks in the same tick and owns the final drop — see `importFile`.
           this.load();
         },
         error: () => {
-          this.isBusy.set(false);
+          this.endBusy();
           this.toastService.ErrorToast(`Unable to rename ${row.name}`, 'Please try again.');
         },
       });
@@ -463,22 +494,23 @@ export class CrystalFileMaintenanceComponent implements OnInit {
   }
 
   private deleteRow(row: FileRowState): void {
-    this.isBusy.set(true);
+    this.beginBusy();
     this.fileService
       .fileDelete(row.oid, row.name)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (deleted) => {
-          this.isBusy.set(false);
           if (!deleted) {
+            this.endBusy();
             this.toastService.ErrorToast(`Unable to delete ${row.name}`, 'The server refused the delete.');
             return;
           }
           this.toastService.genericToast('Deleted successfully', `${row.name} deleted.`, 'success');
+          // `load()` re-masks in the same tick and owns the final drop — see `importFile`.
           this.load();
         },
         error: () => {
-          this.isBusy.set(false);
+          this.endBusy();
           this.toastService.ErrorToast(`Unable to delete ${row.name}`, 'Please try again.');
         },
       });
