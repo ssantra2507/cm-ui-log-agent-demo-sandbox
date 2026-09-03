@@ -1391,6 +1391,13 @@ export class InfectionCtrlComponent
     const saveData: InfectionControl = { ...this.theData };
     delete (saveData as Record<string, unknown>).Results;
 
+    // The CM document list is a separate store (DocumentCMDocListSet/Get), not part of the episode
+    // record — the side panel re-reads it with documentGenerateList every time it opens, so comments and
+    // file attachments only survive a reopen if they are pushed there. buildData() strips documentList
+    // from the payload; this is what actually persists it. Called as a pair immediately before the save,
+    this.sharedProcessSessionStorageData();
+    this.sharedDocumentListSave();
+
     // Cleanup secure comment markers from user fields before save
     if (this.secureComments && this.extScreenData) {
       this.coreService.cleanupSecureCommentsFrom(this.extScreenData);
@@ -1574,6 +1581,11 @@ export class InfectionCtrlComponent
     // the correct DictTerm via that natural name collision — deleting it here would strip the
     // selected physician from the payload right before save (silent data loss on reopen).
     delete (this.theData as Record<string, unknown>).PriorConditions;
+    // documentList is the UI-only FormArray initDocumentList() adds for the side panel to bind to, so the
+    // `...value` spread above sweeps it in. `ServerClasses.InfectionControl` has no such member: the save
+    // silently drops it (still returning an OID, which is why this looked like it worked) and the episode
+    // GET can never return it. The rows belong to a separate store, pushed there by finishSave()'s
+    delete (this.theData as Record<string, unknown>).documentList;
 
     if (wasDisabled) {
       surgTime.disable({ emitEvent: false });

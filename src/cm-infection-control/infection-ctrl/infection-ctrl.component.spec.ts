@@ -4,6 +4,7 @@ import {
   ReactiveFormsModule,
   UntypedFormArray,
   UntypedFormBuilder,
+  UntypedFormControl,
   UntypedFormGroup,
   Validators,
 } from '@angular/forms';
@@ -191,10 +192,23 @@ describe('InfectionCtrlComponent', () => {
     const countOfDocumentSignal = Object.assign(jasmine.createSpy('countOfDocument').and.returnValue(false), {
       set: jasmine.createSpy('set'),
     });
-    mockCoreService = jasmine.createSpyObj('CoreService', ['setCommonCodes', 'getSecureComment', 'getEpisodes', 'cleanupSecureCommentsFrom'], {
-      countOfDocument: countOfDocumentSignal,
-      listOfDocument: { set: jasmine.createSpy('set') },
-    });
+    mockCoreService = jasmine.createSpyObj(
+      'CoreService',
+      [
+        'setCommonCodes',
+        'getSecureComment',
+        'getEpisodes',
+        'cleanupSecureCommentsFrom',
+        // finishSave persists the document list rows through this (sharedProcessSessionStorageData /
+        // sharedDocumentListSave on the base class) — the CM document list is its own store.
+        'documentCMDocListSet',
+      ],
+      {
+        countOfDocument: countOfDocumentSignal,
+        listOfDocument: { set: jasmine.createSpy('set') },
+      }
+    );
+    mockCoreService.documentCMDocListSet.and.returnValue(of(true));
     mockAccessLogService = jasmine.createSpyObj('AccessLogService', ['add', 'setAccessLogAction', 'addAuditLog']);
     mockLoaderService = jasmine.createSpyObj('LoaderService', ['show', 'hide'], {
       isLoading: new Subject<boolean>(),
@@ -1035,6 +1049,66 @@ describe('InfectionCtrlComponent', () => {
 
       expect(mockInfectionService.removeLock).toHaveBeenCalledWith(200);
     }));
+
+    /** The CM document list is a separate store — `ServerClasses.InfectionControl` has no documentList
+     *  member, so posting it was silently dropped and the episode GET could never return it. */
+    describe('document list persistence', () => {
+      /** Builds the row shape cm-app-document-list binds into theForm's documentList array. */
+      const addDocumentRow = (documentOID: number, comment: string): UntypedFormGroup => {
+        const row = new UntypedFormGroup({
+          DocumentOID: new UntypedFormControl(documentOID),
+          DocumentComment: new UntypedFormControl(comment),
+          Files: new UntypedFormArray([]),
+        });
+        (component.theForm.get('documentList') as UntypedFormArray).push(row);
+        return row;
+      };
+
+      beforeEach(() => {
+        component.theForm.addControl('documentList', new UntypedFormArray([]));
+        mockInfectionService.saveInfectionControl.and.returnValue(of(999));
+      });
+
+      afterEach(() => {
+        sessionStorage.clear();
+      });
+
+      it('should persist a dirty document comment through the document list store', () => {
+        addDocumentRow(668, 'a comment').get('DocumentComment').markAsDirty();
+
+        component.finishSave(false);
+
+        expect(mockCoreService.documentCMDocListSet).toHaveBeenCalledWith(
+          jasmine.objectContaining({ DocumentOID: 668, OID: 668, Comment: 'a comment' })
+        );
+      });
+
+      it('should leave an untouched document row alone', () => {
+        addDocumentRow(668, 'a comment');
+
+        component.finishSave(false);
+
+        expect(mockCoreService.documentCMDocListSet).not.toHaveBeenCalled();
+      });
+
+      it('should persist rows the panel parked in session storage', () => {
+        component.storageKey = 'docList_123_456_789';
+        sessionStorage.setItem(
+          component.storageKey,
+          JSON.stringify({
+            expandedDocumentOID: [-1, -1],
+            667: { DocumentComment: 'stored comment', DocumentName: 'Letter', Files: [] },
+          })
+        );
+
+        component.finishSave(false);
+
+        expect(mockCoreService.documentCMDocListSet).toHaveBeenCalledWith(
+          jasmine.objectContaining({ Comment: 'stored comment' })
+        );
+      });
+
+    });
   });
 
   describe('buildData', () => {
@@ -1045,6 +1119,28 @@ describe('InfectionCtrlComponent', () => {
       component.encounterOID = 456;
       component.surgeryOID = 789;
       component.surgeryLockID = 200;
+    });
+
+    /** documentList is the side panel's UI-only FormArray and has no member on the server class, so the
+     *  `...this.theForm.value` spread must not leave it on theData — it would be dropped by the save and
+     *  duplicated into the pill snapshot (getDataToStore also calls buildData). The rows are persisted
+     *  separately via sharedProcessSessionStorageData/sharedDocumentListSave. */
+    it('should not leave documentList on theData', () => {
+      component.theData = { ...mockInfectionData } as InfectionControl;
+      const documentList = new UntypedFormArray([
+        new UntypedFormGroup({
+          DocumentOID: new UntypedFormControl(668),
+          DocumentComment: new UntypedFormControl('a comment'),
+          Files: new UntypedFormArray([]),
+        }),
+      ]);
+      component.theForm.addControl('documentList', documentList);
+      // Guard the premise: the spread really does sweep it in, so this test can't pass vacuously.
+      expect(component.theForm.value.documentList).toBeTruthy();
+
+      component.buildData();
+
+      expect('documentList' in component.theData).toBeFalse();
     });
 
     it('should merge all tab data into theData', () => {
