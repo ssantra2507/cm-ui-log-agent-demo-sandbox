@@ -39,10 +39,15 @@
     }
   }
 
-  // Derived SQL type — read-only text, never selectable (D-3). Matches `group-sheet.component.scss`:109.
-  .readonly-value {
+  // Derived SQL type — read-only text, never selectable (D-3). A single caption line under the Report
+  // field, `LABEL: value` inline, rather than the stacked label+value a real field gets: uppercase and at
+  // the label weight so it reads as an annotation of the field above it and not as an editable field of
+  // its own. Typography token is the same `bodysm` every label on this form uses.
+  .sql-type-caption {
     @include typography-content('bodysm', --alloy-alias-color-text-default);
-    padding: 0.25rem 0 0 0;
+    font-weight: 700;
+    //text-transform: uppercase;
+    padding-top: 0.375rem;
     word-break: break-word;
   }
 

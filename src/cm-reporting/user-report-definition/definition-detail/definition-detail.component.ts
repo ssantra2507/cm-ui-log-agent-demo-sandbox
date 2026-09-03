@@ -180,7 +180,21 @@ export class DefinitionDetailComponent {
   readonly reportTemplate = { Report: [''], ReportName: '' };
   readonly userTemplate = { User: [''], UserName: '' };
 
+  /**
+   * The Report/Document lookups are name-only: a Crystal report or a ReporTrack item is identified by its
+   * name, and `Name` is the set that returns the single `Description` column
+   * (`dictlookup.component.ts`:431).
+   */
   readonly lookupDisplayFields = DictDisplayFields.Name;
+
+  /**
+   * User/Role is the exception: it shows `Code` alongside `Description`. `DefaultValue` is the set that
+   * makes Cache return that generic column pair (`commondictionary.component.ts`:290-295) — and it is
+   * legacy parity, not an addition: `UserReportDefn.vb`'s `grdUser` never assigns `DictDisplayFields`
+   * (contrast `dicReportName`, :484), so it falls through to the same default pair. Users are picked by
+   * login code as often as by name, so a name-only lookup hides the column people search on.
+   */
+  readonly userDisplayFields = DictDisplayFields.DefaultValue;
 
   /**
    * The typeahead path always sends `DictionaryConfigs.MaxToReturn`
