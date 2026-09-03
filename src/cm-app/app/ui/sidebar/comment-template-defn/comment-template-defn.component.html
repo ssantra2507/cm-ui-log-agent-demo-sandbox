@@ -22,13 +22,6 @@
       <div class="col-auto pe-0 popout-section">
         <sympl-tertiary-button
           type="button"
-          icon="si-arrow-up-right"
-          aria-label="Popout"
-          text="Pop out"
-          (click)="popOutPanel()"
-        ></sympl-tertiary-button>
-        <sympl-tertiary-button
-          type="button"
           icon="si-x"
           aria-label="close"
           (click)="closePanel()"
@@ -50,7 +43,11 @@
             placeholder="Enter template name"
             (onblur)="onCommentTemplateNameBlur()"
           ></cm-text>
-          @if (commentTemplateForm.get('Name').touched && commentTemplateForm.get('Name').invalid) {
+            @if (commentTemplateForm.get('Name').touched && commentTemplateForm.get('Name').hasError('invalidCacheCharacters')) {
+            <p class="ctd-panel-error">{{
+              'Remove invalid characters ' + commentTemplateForm.get('Name').errors['invalidCacheCharacters']
+            }}</p>
+           }@else if (commentTemplateForm.get('Name').touched && commentTemplateForm.get('Name').invalid) {
             <p class="ctd-panel-error">Template name is required</p>
           }
         </div>
